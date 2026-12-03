@@ -27,6 +27,7 @@ type AskTask struct {
 	Issues        []ghissue.Issue    `json:"issues,omitempty"`
 	MaxIssues     int                `json:"max_issues,omitempty"`
 	Images        []string           `json:"images,omitempty"`
+	RedrawMock    bool               `json:"redraw_mock,omitempty"`
 	Agent         *project.RoleModel `json:"agent,omitempty"`
 }
 

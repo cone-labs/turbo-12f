@@ -128,8 +128,7 @@ func (s *Server) releasePage(w http.ResponseWriter, r *http.Request, v viewer) {
 	if !ok {
 		return
 	}
-	jb := s.cloudJob(a.ID)
-	page := releasePage{pageBase: s.baseOf(a, r), jobView: jobView{Busy: s.actionBusy(a.ID), Failed: jb.failed}, NeedsOK: []rollup.Task{}, Pairs: []Pair{}}
+	page := releasePage{pageBase: s.baseOf(a, r), jobView: s.jobViewOf(a.ID), NeedsOK: []rollup.Task{}, Pairs: []Pair{}}
 	if brief, err := rollup.BriefOf(s.Home, a.ID); err == nil {
 		page.Review = &brief
 	}

@@ -183,6 +183,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 			Project:    in.Project,
 			Repository: in.Repository,
 			Images:     relImgs,
+			RedrawMock: in.RedrawMock,
 			Agent:      in.Agent,
 		}
 		if err := cloudstate.Open(home).SaveTask(in.RequestID, task); err != nil {
@@ -199,6 +200,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 		Issues:        in.Issues,
 		MaxIssues:     in.MaxIssues,
 		Images:        in.Images,
+		RedrawMock:    in.RedrawMock,
 		DirectSession: true,
 		Session:       llm.NewSession(cfg),
 		Timeout:       50 * time.Second,
@@ -765,8 +767,17 @@ func (b *Backend) RunReleaseHoldOrSignoff(home record.Home, reqID, verb, by, why
 	}
 }
 
-func (b *Backend) RunChange(home record.Home, reqID, decision, by, to, newID string) error {
-	return home.LockRequest(record.LockContext, reqID, func() error {
+func (b *Backend) RunChange(home record.Home, reqID, decision, by, to, newID string) (string, error) {
+	var (
+		text          string
+		projectName   string
+		repoSlug      string
+		defaultBranch string
+		projectType   string
+		draftTeam     string
+		confirmed     bool
+	)
+	if err := home.LockRequest(record.LockContext, reqID, func() error {
 		ds, err := home.Decisions(reqID)
 		if err != nil {
 			return err
@@ -781,27 +792,96 @@ func (b *Backend) RunChange(home record.Home, reqID, decision, by, to, newID str
 		if target == nil {
 			return fmt.Errorf("decision %q not found on %s", decision, reqID)
 		}
-		if _, err := home.WriteDecision(record.Decision{
-			ID:         decision + "-change",
-			Request:    reqID,
-			Kind:       "change",
-			Question:   target.Question,
-			Options:    target.Options,
-			Choice:     to,
-			Reason:     fmt.Sprintf("%s changed %s from %q to %q", by, decision, target.Choice, to),
-			By:         "person:" + by,
-			Changeable: true,
-		}); err != nil {
+		text = fmt.Sprintf("Please change this: %s You chose: %s. I want instead: %s",
+			strings.TrimSpace(target.Question), strings.TrimSpace(target.Choice), strings.TrimSpace(to))
+
+		events, err := home.Events(reqID)
+		if err != nil {
 			return err
 		}
-		if newID == "" {
-			newID = record.NewRequestID(time.Now())
+		conv, _ := rolecontext.View(home, reqID)
+		projectName = conv.Project
+		repoSlug = conv.Repository
+		defaultBranch = conv.DefaultBranch
+		projectType = conv.ProjectType
+		confirmed = conv.Confirmed != ""
+		for _, ev := range events {
+			switch ev.Type {
+			case record.EvRequestOpened:
+				if v, _ := ev.Detail["team"].(string); v != "" {
+					draftTeam = v
+				} else if v, _ := ev.Detail["draft_team"].(string); v != "" {
+					draftTeam = v
+				}
+				if projectName == "" {
+					projectName, _ = ev.Detail["project"].(string)
+				}
+			case record.EvConfirmed:
+				confirmed = true
+			case record.EvProjectBound:
+				if gh, _ := ev.Detail["github"].(string); gh != "" {
+					repoSlug = gh
+				}
+				if repo, _ := ev.Detail["repo"].(string); repo != "" && projectName == "" {
+					projectName = filepath.Base(filepath.Clean(repo))
+				}
+			}
 		}
-		_, err = home.Append(reqID, record.Event{Type: record.EvDecision, Detail: map[string]any{
+		if projectName == "" && repoSlug != "" {
+			if cp, ok, err := home.FindProjectByRepo(repoSlug); err == nil && ok {
+				projectName = cp.Name
+				if defaultBranch == "" {
+					defaultBranch = cp.DefaultBranch
+				}
+			}
+		} else if repoSlug == "" && projectName != "" {
+			if cp, ok, err := home.FindProjectByName(projectName); err == nil && ok {
+				repoSlug = cp.Repository
+				if defaultBranch == "" {
+					defaultBranch = cp.DefaultBranch
+				}
+			}
+		}
+		return nil
+	}); err != nil {
+		return "", err
+	}
+
+	askIn := ui.CloudAskInput{
+		RequestID:     reqID,
+		Text:          text,
+		First:         false,
+		By:            by,
+		Project:       projectName,
+		DraftTeam:     draftTeam,
+		ProjectType:   projectType,
+		Repository:    repoSlug,
+		DefaultBranch: defaultBranch,
+	}
+	if !confirmed {
+		return "", b.RunAsk(home, askIn)
+	}
+
+	if newID == "" {
+		newID = record.NewRequestID(time.Now())
+	}
+	askIn.RequestID = newID
+	askIn.First = true
+	if projectName != "" || repoSlug != "" {
+		askIn.DraftTeam = ""
+	}
+	if err := b.RunAsk(home, askIn); err != nil {
+		return "", err
+	}
+	if err := home.LockRequest(record.LockContext, reqID, func() error {
+		_, err := home.Append(reqID, record.Event{Type: record.EvDecision, Detail: map[string]any{
 			"id": decision, "to": to, "by": by, "new_request": newID,
 		}})
 		return err
-	})
+	}); err != nil {
+		return newID, err
+	}
+	return newID, nil
 }
 
 var _ ui.CloudBackend = (*Backend)(nil)

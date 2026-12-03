@@ -155,8 +155,8 @@ export function ProjectAccessPanel({
     })
   }
 
-  const updateLevel = (memberEmail: string, nextLevel: string): Promise<boolean> => {
-    const selfRemoved = nextLevel === "" && !isOperator && Boolean(myEmail) && memberEmail.toLowerCase() === myEmail
+  const updateLevel = (memberEmail: string, nextLevel: string, hasInherited = false): Promise<boolean> => {
+    const selfRemoved = nextLevel === "" && !isOperator && !hasInherited && Boolean(myEmail) && memberEmail.toLowerCase() === myEmail
     return runMutation(async () => {
       const res = await api.post<{ notice: string }>(`${endpoint}/level`, {
         email: memberEmail,
@@ -199,6 +199,12 @@ export function ProjectAccessPanel({
   }
 
   if (!data) return null
+
+  const directEmails = new Set(data.members.map((m) => m.email.trim().toLowerCase()))
+  const rawInherited = data.teamMembers ?? []
+  const inheritedByEmail = new Map(rawInherited.map((tm) => [tm.email.trim().toLowerCase(), tm.role] as const))
+  const inherited = rawInherited.filter((tm) => !directEmails.has(tm.email.trim().toLowerCase()))
+  const totalTeamMembers = data.team?.memberCount ?? rawInherited.length
 
   return (
     <div className="grid gap-8">
@@ -315,23 +321,29 @@ export function ProjectAccessPanel({
                 {data.team.name}
               </Link>
             </h3>
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {(data.teamMembers ?? []).length} {(data.teamMembers ?? []).length === 1 ? "member" : "members"}
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {inherited.length} {inherited.length === 1 ? "member" : "members"}
             </span>
           </div>
-          {(data.teamMembers ?? []).length === 0 ? (
+          {inherited.length === 0 ? (
             <p className="text-muted-foreground border-y py-2.5 text-sm">
-              No team members yet. Add members at{" "}
-              <Link to={`/t/${encodeURIComponent(data.team.slug)}`} onClick={onClose} className="underline">
-                team settings
-              </Link>
-              .
+              {totalTeamMembers > 0 ? (
+                "Every team member has a direct role below."
+              ) : (
+                <>
+                  No team members yet. Add members at{" "}
+                  <Link to={`/t/${encodeURIComponent(data.team.slug)}`} onClick={onClose} className="underline">
+                    team settings
+                  </Link>
+                  .
+                </>
+              )}
             </p>
           ) : (
             <ul className="divide-y border-y">
-              {(data.teamMembers ?? []).map((tm) => (
+              {inherited.map((tm) => (
                 <li key={tm.email} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-                  <span className="truncate font-medium">{tm.email}</span>
+                  <span className="min-w-0 break-all font-medium">{tm.email}</span>
                   <div className="flex items-center gap-1.5">
                     <Badge variant={tm.role === "admin" ? "default" : "secondary"}>{roleLabel(tm.role)}</Badge>
                   </div>
@@ -364,11 +376,15 @@ export function ProjectAccessPanel({
         ) : (
           <ul className="divide-y border-y">
             {data.members.map((m) => {
+              const effectiveInherited = m.inheritedRole ?? inheritedByEmail.get(m.email.trim().toLowerCase())
               return (
                 <li key={m.email} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate text-sm">{m.email}</span>
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="min-w-0 break-all text-sm">{m.email}</span>
                     <Badge variant="secondary">{roleLabel(m.level)}</Badge>
+                    {effectiveInherited && effectiveInherited !== m.level && (
+                      <Badge variant="outline">Team: {roleLabel(effectiveInherited)}</Badge>
+                    )}
                   </div>
                   {data.canManage && (
                     <div className="flex items-center gap-1.5">
@@ -391,11 +407,15 @@ export function ProjectAccessPanel({
                           </Button>
                         }
                         title={`Remove ${m.email}?`}
-                        description={`They will immediately lose visibility and write access across ${project}.`}
+                        description={
+                          effectiveInherited && data.team
+                            ? `They will lose their direct project role and fall back to ${roleLabel(effectiveInherited)} via ${data.team.name}.`
+                            : `They will immediately lose visibility and write access across ${project}.`
+                        }
                         confirmLabel="Remove member"
                         destructive
                         disabled={busy}
-                        onConfirm={() => updateLevel(m.email, "")}
+                        onConfirm={() => updateLevel(m.email, "", Boolean(effectiveInherited))}
                       />
                     </div>
                   )}

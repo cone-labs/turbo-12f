@@ -282,6 +282,7 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 	draft := set.Bool("draft", false, "open a local draft conversation without a repository yet")
 	draftTeam := set.String("draft-team", "", "team containing a new draft conversation (t12 ui passes this)")
 	resume := set.Bool("resume", false, "with --conversation: run the pending turn again (after a pause in t12 ui)")
+	redrawMock := set.Bool("redraw-mock", false, "with --conversation: require a fresh mock UI on this turn (t12 ui passes this)")
 	asJSON := set.Bool("json", false, "print JSON output")
 	var issues, addIssues, removeIssues, setIssues, images stringList
 	set.Var(&issues, "issue", "GitHub issue to import (owner/repo#N or URL; repeatable)")
@@ -531,7 +532,7 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 	case hasIssueUpdate || *issuesFile != "":
 		res, updatedConv, err = applyRequestIssueUpdate(e, h, *req, addIssues, removeIssues, setIssues, false, *issuesFile, *answer, *by)
 	default:
-		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Images: images, Session: e.AskSession})
+		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Images: images, RedrawMock: *redrawMock, Session: e.AskSession})
 	}
 	if err != nil {
 		return failErr(err)

@@ -60,6 +60,23 @@ Docker daemon to a running factory in five steps:
    ([`docs/hosting.md`](docs/hosting.md), [`docs/cloud-hosting.md`](docs/cloud-hosting.md)),
    and configure email ([`docs/smtp.md`](docs/smtp.md)).
 
+### Local UI & feature dev (with mock data)
+
+To test features and the web UI locally without a Neon database, GitHub App, or
+`~/.config/t12/env` setup, run one command:
+
+```sh
+scripts/dev.sh               # local Postgres (or Docker fallback) + mock data + t12-ui (:8796) + Vite HMR (:5198)
+scripts/dev.sh --reset       # wipe and re-seed the isolated t12_dev database fresh
+scripts/dev.sh --no-vite     # serve the embedded built SPA directly on :8796 (add --rebuild-ui to rebuild first)
+scripts/dev.sh --stop        # stop any Docker Postgres container/shim started by dev.sh
+```
+
+`scripts/dev.sh` keeps all state isolated under `~/.local/share/t12/dev` (database `t12_dev`,
+never touching Neon, `t12_test`, or `~/.config/t12/env`) and prints a one-click sign-in link plus
+three ready-to-use accounts (`dev@local.test` Operator, `alex@local.test` developer, `sam@local.test`
+client; password `dev-pass-1234`).
+
 ### CLI workflow (`t12`)
 
 ```sh

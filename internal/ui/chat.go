@@ -154,16 +154,15 @@ func (s *Server) forgetChatSession(session string) {
 // submitChatAnswer is a person's message in an existing conversation when the chat database is configured: it is
 // stored there first, then handed to the factory. If the factory cannot take it now it stays queued and the person's
 // message is still accepted; if the factory refuses it, the stored copy is dropped and the refusal is returned.
-func (s *Server) submitChatAnswer(a reqAccess, v viewer, text string) error {
+func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) error {
 	ctx, cancel := context.WithTimeout(context.Background(), chatSendTimeout)
 	defer cancel()
 	email := v.User.Email
-	sub := turnSubmission{text: text}
 	aiErr := s.classifySend(s.requireAI(email))
 	if aiErr != nil && !chatdb.Down(aiErr) {
 		return aiErr
 	}
-	m, err := s.Chat.Post(ctx, chatdb.Draft{Request: a.ID, Writer: email, Text: text})
+	m, err := s.Chat.Post(ctx, chatdb.Draft{Request: a.ID, Writer: email, Text: sub.text})
 	if err != nil {
 		fmt.Fprintf(s.Log, "t12 ui: chat database: %v; sending to the factory directly\n", err)
 		if aiErr != nil {
@@ -171,7 +170,16 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, text string) error {
 		}
 		return s.deliverAnswer(a, v, sub, false)
 	}
+	recordQueuedRedraw := func() {
+		if !sub.redrawMock {
+			return
+		}
+		if rerr := rolecontext.RequestMockRedraw(s.Home, a.ID, email); rerr != nil {
+			fmt.Fprintf(s.Log, "t12 ui: record mock redraw for %s: %v\n", a.ID, rerr)
+		}
+	}
 	if aiErr != nil {
+		recordQueuedRedraw()
 		return nil
 	}
 	delivered, err := s.Chat.Deliver(ctx, m, func(context.Context, chatdb.Message) error {
@@ -187,6 +195,7 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, text string) error {
 		return nil
 	case chatdb.Down(err):
 		fmt.Fprintf(s.Log, "t12 ui: message %s of %s queued: %v\n", m.Key, a.ID, err)
+		recordQueuedRedraw()
 		return nil
 	}
 	dctx, dcancel := context.WithTimeout(context.WithoutCancel(ctx), chatTimeout)

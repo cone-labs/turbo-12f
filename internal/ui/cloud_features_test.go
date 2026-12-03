@@ -134,8 +134,8 @@ func (stubCloudBackend) RunApprove(record.Home, string, string, string, string, 
 func (stubCloudBackend) RunReleaseHoldOrSignoff(record.Home, string, string, string, string, string, string) error {
 	return nil
 }
-func (stubCloudBackend) RunChange(record.Home, string, string, string, string, string) error {
-	return nil
+func (stubCloudBackend) RunChange(record.Home, string, string, string, string, string) (string, error) {
+	return "", nil
 }
 
 func TestCloudProjectsAndHomeResolveWorkerBoundProjects(t *testing.T) {
@@ -498,7 +498,26 @@ func TestCloudTeamEndpointsAndStagingSession(t *testing.T) {
 	if err := json.Unmarshal(paRec.Body.Bytes(), &pap); err != nil {
 		t.Fatal(err)
 	}
-	if pap.Team == nil || pap.Team.Slug != "commerce" || len(pap.TeamMembers) != 1 {
+	if pap.Team == nil || pap.Team.Slug != "commerce" || pap.Team.MemberCount != 1 || len(pap.TeamMembers) != 1 {
 		t.Fatalf("expected team inheritance in projectAccessPage, got %+v", pap)
+	}
+
+	if _, _, err := acc.ShareProject(v.User, "storefront", "op@example.com", access.TeamPM); err != nil {
+		t.Fatalf("ShareProject: %v", err)
+	}
+	paRec2 := httptest.NewRecorder()
+	srv.projectAccessPage(paRec2, paReq, v)
+	if paRec2.Code != http.StatusOK {
+		t.Fatalf("projectAccessPage after direct role = %d %s", paRec2.Code, paRec2.Body.String())
+	}
+	var pap2 projectAccessPage
+	if err := json.Unmarshal(paRec2.Body.Bytes(), &pap2); err != nil {
+		t.Fatal(err)
+	}
+	if pap2.Team == nil || pap2.Team.MemberCount != 1 || len(pap2.TeamMembers) != 0 {
+		t.Fatalf("expected direct member deduplicated from teamMembers with pre-dedupe memberCount=1, got %+v", pap2)
+	}
+	if len(pap2.Members) != 1 || pap2.Members[0].Email != "op@example.com" || pap2.Members[0].Level != access.TeamPM || pap2.Members[0].InheritedRole != access.TeamAdmin {
+		t.Fatalf("expected direct member with inheritedRole=admin, got %+v", pap2.Members)
 	}
 }

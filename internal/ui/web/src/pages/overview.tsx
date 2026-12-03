@@ -13,7 +13,7 @@ import { ActivityTile, BlockersTile, MapTile, ModelsTile, PartsTile, ReleaseTile
 import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { useConversation } from "@/components/overview/actions/use-conversation"
 import { NextBand } from "@/components/overview/next-band"
-import { etaSeconds, readConversation } from "@/components/overview/stage"
+import { askFactsOf, etaSeconds, readConversation } from "@/components/overview/stage"
 import { PipelineTrack } from "@/components/overview/track"
 import { Tile } from "@/components/ui-kit"
 import { TimelineView } from "@/components/timeline-tile"
@@ -122,7 +122,7 @@ function OverviewBody({
   const name = nameDraft ?? conv?.suggestedRepoName ?? ""
 
   const asking = d.state === "asking" && d.lanes.length === 0
-  const ask = asking && conv ? { planReady: Boolean(conv.plain), questions: conv.questions?.length ?? 0 } : null
+  const ask = asking && conv ? askFactsOf(conv) : null
   const timeline = useTimeline(id)
   const laneQuestions = useLaneQuestions(id, d.waitPaused === true)
   const reading = readConversation(d, ask, new Set(laneQuestions.map((q) => q.lane ?? "")))

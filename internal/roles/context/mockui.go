@@ -215,6 +215,8 @@ const (
 	EvMockDeleted   = "mock-ui-comment-deleted"
 	EvMockSubmitted = "mock-ui-comments-submitted"
 	EvMockAddressed = "mock-ui-comments-addressed"
+	EvMockRedraw    = "mock-ui-redraw-requested"
+	EvMockApproved  = "mock-ui-approved"
 )
 
 const maxMockComments = 60
@@ -442,8 +444,35 @@ func SubmitMockComments(home record.Home, req, by string) ([]MockComment, error)
 	return send, err
 }
 
-func markMockAddressed(home record.Home, req string, turn int, ids []string) error {
-	if len(ids) == 0 {
+func RequestMockRedraw(home record.Home, req, by string) error {
+	_, err := home.Append(req, record.Event{Role: Role, Type: EvMockRedraw, Detail: map[string]any{"by": by}})
+	return err
+}
+
+func PendingMockRedraw(events []record.Event) bool {
+	pending := false
+	for _, ev := range events {
+		switch ev.Type {
+		case EvMockRedraw:
+			pending = true
+		case EvMockAddressed:
+			pending = false
+		}
+	}
+	return pending
+}
+
+func IsMockApproved(events []record.Event) bool {
+	for _, ev := range events {
+		if ev.Type == EvMockApproved {
+			return true
+		}
+	}
+	return false
+}
+
+func markMockAddressed(home record.Home, req string, turn int, ids []string, redraw bool) error {
+	if len(ids) == 0 && !redraw {
 		return nil
 	}
 	list := make([]any, len(ids))
@@ -462,10 +491,13 @@ func mockCommentIDs(cs []MockComment) []string {
 	return out
 }
 
-func mockPrompt(spec *MockUISpec, pending []MockComment) string {
+func mockPrompt(spec *MockUISpec, pending []MockComment, redrawNeeded bool) string {
 	var b strings.Builder
 	if spec != nil {
 		fmt.Fprintf(&b, "\n## Your earlier mock UI (change it as needed; keep what works)\n\n%s\n", mustJSON(spec))
+		if len(pending) == 0 && redrawNeeded {
+			b.WriteString("\nThe person asked to change the preview/visuals or attached a reference image this turn. Send an updated `mock_ui` reflecting their request (layout, colors, and copy); keep the wireframe templates and placeholder plates.\n")
+		}
 	}
 	if len(pending) > 0 {
 		b.WriteString("\n## Change requests the person pinned on the mock UI\n\n" +
