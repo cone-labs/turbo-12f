@@ -93,13 +93,14 @@ export const conversationLinks: ConversationLink[] = [
   ...settingsLinks,
 ]
 
-export type ProjectSettingsSection = "general" | "preferences" | "access" | "danger"
+export type ProjectSettingsSection = "general" | "preferences" | "rules" | "access" | "danger"
 
 export const projectSettingsLink: ConversationLink = { label: "Settings", icon: GearSix, path: "settings/general" }
 
 export const projectSettingsLinks: (ConversationLink & { section: ProjectSettingsSection })[] = [
   { label: "General", icon: GearSix, path: "settings/general", section: "general" },
   { label: "Preferences", icon: SlidersHorizontal, path: "settings/preferences", section: "preferences" },
+  { label: "Rules", icon: ListChecks, path: "settings/rules", section: "rules" },
   { label: "Access", icon: UsersThree, path: "settings/access", section: "access" },
   { label: "Danger zone", icon: Warning, path: "settings/danger", section: "danger", operatorOnly: true },
 ]

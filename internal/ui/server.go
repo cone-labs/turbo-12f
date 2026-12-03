@@ -214,6 +214,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/p/{project}/storage", s.signedIn(s.teamOnly(s.projectStoragePage)))
 	mux.HandleFunc("POST /api/p/{project}/storage/cleanup", s.signedIn(s.teamOnly(s.projectStorageCleanup)))
 	mux.HandleFunc("GET /api/p/{project}/usage", s.signedIn(s.teamOnly(s.projectUsagePage)))
+	mux.HandleFunc("GET /api/p/{project}/rules", s.signedIn(s.teamOnly(s.projectRulesPage)))
+	mux.HandleFunc("POST /api/p/{project}/rules", s.signedIn(s.teamOnly(s.createProjectRule)))
+	mux.HandleFunc("PATCH /api/p/{project}/rules/{id}", s.signedIn(s.teamOnly(s.updateProjectRule)))
+	mux.HandleFunc("DELETE /api/p/{project}/rules/{id}", s.signedIn(s.teamOnly(s.deleteProjectRule)))
 	mux.HandleFunc("POST /api/p/{project}/preferences/decide", s.signedIn(s.teamOnly(s.decidePref)))
 	mux.HandleFunc("GET /api/p/{project}/board", s.signedIn(s.boardPage))
 	mux.HandleFunc("GET /api/p/{project}/board/issues/{issue}", s.signedIn(s.boardIssuePage))
@@ -239,6 +243,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/t/{team}/requests/approve", s.signedIn(s.approveTeamRequest))
 	mux.HandleFunc("POST /api/t/{team}/requests/deny", s.signedIn(s.denyTeamRequest))
 	mux.HandleFunc("POST /api/t/{team}/projects", s.signedIn(s.assignTeamProject))
+	mux.HandleFunc("GET /api/t/{team}/rules", s.signedIn(s.teamRulesPage))
+	mux.HandleFunc("POST /api/t/{team}/rules", s.signedIn(s.createTeamRule))
+	mux.HandleFunc("PATCH /api/t/{team}/rules/{id}", s.signedIn(s.updateTeamRule))
+	mux.HandleFunc("DELETE /api/t/{team}/rules/{id}", s.signedIn(s.deleteTeamRule))
 	mux.HandleFunc("GET /", s.spa())
 	return s.metered(s.headers(s.chatFailover(mux)))
 }
@@ -334,11 +342,11 @@ func (s *Server) headers(next http.Handler) http.Handler {
 		// browsers send `Origin: null` on the app's own posts, which the same-origin check must refuse.
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
-		if r.Method == http.MethodPost && !s.sameOrigin(r) {
+		if isWriteMethod(r.Method) && !s.sameOrigin(r) {
 			deny(w, http.StatusForbidden, "cross-site request refused")
 			return
 		}
-		if r.Method == http.MethodPost {
+		if isWriteMethod(r.Method) {
 			defer s.cond.writes.Add(1)
 		}
 		next.ServeHTTP(w, r)
@@ -571,7 +579,7 @@ func (s *Server) signedIn(next handler) http.HandlerFunc {
 			return
 		}
 		v := viewer{User: u, Session: c.Value, CSRF: csrf(c.Value)}
-		if r.Method == http.MethodPost && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-CSRF-Token")), []byte(v.CSRF)) != 1 {
+		if isWriteMethod(r.Method) && subtle.ConstantTimeCompare([]byte(r.Header.Get("X-CSRF-Token")), []byte(v.CSRF)) != 1 {
 			deny(w, http.StatusForbidden, "this page is out of date; reload it")
 			return
 		}
@@ -579,10 +587,14 @@ func (s *Server) signedIn(next handler) http.HandlerFunc {
 	}
 }
 
+func isWriteMethod(m string) bool {
+	return m == http.MethodPost || m == http.MethodPatch || m == http.MethodDelete || m == http.MethodPut
+}
+
 func (s *Server) operator(next handler) handler {
 	return func(w http.ResponseWriter, r *http.Request, v viewer) {
 		if !v.User.Operator {
-			if r.Method == http.MethodPost {
+			if isWriteMethod(r.Method) {
 				deny(w, http.StatusForbidden, "only an Operator can do that")
 			} else {
 				notFound(w)
