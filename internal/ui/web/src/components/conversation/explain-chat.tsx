@@ -1,49 +1,217 @@
-import { PaperPlaneRight } from "@phosphor-icons/react"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { ArrowUp, Image as ImageIcon } from "@phosphor-icons/react"
+import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
+import { formatModelName } from "@/components/agent-tile"
+import { BrandMark } from "@/components/brand"
 import { ConnectGate, useCan } from "@/components/connect-gate"
+import { DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
+import { Markdown } from "@/components/markdown"
+import { Chat, ChatContent, ChatFooter, ChatTurn, ChatViewport } from "@/components/optics/ai-elements/chat"
+import { AIMessage, AIMessageActions, AIMessageContent, AIMessageCopyButton } from "@/components/optics/ai-elements/message"
+import { Bubble, BubbleContent } from "@/components/optics/bubble"
 import { Button } from "@/components/optics/button"
 import { Label } from "@/components/optics/label"
+import { MessageAvatar } from "@/components/optics/message"
 import { Spinner } from "@/components/optics/spinner"
 import { Textarea } from "@/components/optics/textarea"
+import { Tip } from "@/components/optics/tooltip"
+import { buildTurnFormData, formatImageBytes, IMAGE_ACCEPT, IMAGE_MAX_PER_TURN } from "@/lib/image-attach"
 import { cn } from "@/lib/utils"
 
-type Turn = { role: "user" | "assistant"; content: string }
+type Turn = { role: "user" | "assistant"; content: string; model?: string; images?: PreviewImage[] }
 
-const starters = ["Why did it stop?", "What should I do?"]
+const laneStarters = ["Why did it stop?", "What should I do?"]
+const jobStarters = ["Why did this fail?", "What should I do?"]
+const workspaceStarters = ["What can you help me with?", "How do I debug a failed run?"]
 
 const maxQuestion = 2000
 
 const noAgent = "Connect agy or omp under Your connections to ask the factory why."
+const tokenLimitTip = "Runs read-only on your connected AI token using a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Scoped to this factory error."
 
-/** "Ask why": questions about one stopped part, answered by the person's own agent from what the factory recorded. Read-only. */
-export function ExplainChat({ id, lane, laneTitle }: { id: string; lane: string; laneTitle: string }) {
+function ExplainAssistantAvatar() {
+  return (
+    <MessageAvatar className="size-6 min-w-6 self-start bg-transparent">
+      <BrandMark className="h-3.5" />
+    </MessageAvatar>
+  )
+}
+
+function ExplainTurns({
+  turns,
+  pending,
+  endRef,
+  inScroller,
+  onPreview,
+}: {
+  turns: Turn[]
+  pending: boolean
+  endRef: React.RefObject<HTMLDivElement | null>
+  inScroller: boolean
+  onPreview: (img: PreviewImage) => void
+}) {
+  const wrap = (key: string | number, node: React.ReactNode, scrollAnchor = false) =>
+    inScroller ? (
+      <ChatTurn key={key} scrollAnchor={scrollAnchor}>
+        {node}
+      </ChatTurn>
+    ) : (
+      <div key={key}>{node}</div>
+    )
+
+  return (
+    <>
+      {turns.map((t, i) =>
+        t.role === "user"
+          ? wrap(
+              i,
+              <AIMessage from="user">
+                <AIMessageContent bubbleVariant="muted" className="min-w-0 max-w-full *:data-[slot=bubble]:max-w-[88%]">
+                  {t.content && <p className="text-sm leading-relaxed text-pretty break-words whitespace-pre-wrap">{t.content}</p>}
+                  {t.images && t.images.length > 0 && (
+                    <div className={cn("flex max-w-full flex-wrap gap-2 overflow-hidden", Boolean(t.content) && "mt-2")}>
+                      {t.images.map((im) => (
+                        <button
+                          key={im.url || im.name}
+                          type="button"
+                          onClick={() => onPreview(im)}
+                          aria-label={`View ${im.name} full size`}
+                          className="focus-visible:ring-ring block max-w-full overflow-hidden rounded-lg border bg-background/60 focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          <img src={im.url} alt={im.name} className="block h-auto max-h-40 w-auto max-w-full object-contain" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </AIMessageContent>
+              </AIMessage>,
+              true,
+            )
+          : wrap(
+              i,
+              <AIMessage from="assistant" className="group/message">
+                <ExplainAssistantAvatar />
+                <AIMessageContent
+                  className="min-w-0 max-w-full"
+                  header={t.model ? <span>{formatModelName(t.model)}</span> : undefined}
+                >
+                  <Bubble variant="outline" className="max-w-full">
+                    <BubbleContent>
+                      <Markdown className="text-sm [&_p]:my-1.5 [&_p]:leading-6 [&_li]:leading-6 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0">
+                        {t.content}
+                      </Markdown>
+                    </BubbleContent>
+                  </Bubble>
+                  <AIMessageActions className="opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
+                    <AIMessageCopyButton value={t.content} tooltip="Copy answer" />
+                  </AIMessageActions>
+                </AIMessageContent>
+              </AIMessage>,
+            ),
+      )}
+      {pending &&
+        wrap(
+          "pending",
+          <AIMessage from="assistant">
+            <ExplainAssistantAvatar />
+            <AIMessageContent>
+              <div role="status" className="text-muted-foreground flex items-center gap-2 py-1 text-xs">
+                <Spinner size="size-3.5" aria-hidden /> Reading the record
+              </div>
+            </AIMessageContent>
+          </AIMessage>,
+        )}
+      <div ref={endRef} />
+    </>
+  )
+}
+
+/** "Ask why": questions about a failed job, stopped part, or workspace error, answered by the person's own agent on a cheap model. Read-only. */
+export function ExplainChat({
+  id,
+  lane,
+  laneTitle,
+  project,
+  pagePath,
+  errorSummary,
+  variant = "inline",
+  surface = "card",
+  docked = false,
+}: {
+  id?: string
+  lane: string
+  laneTitle: string
+  project?: string
+  pagePath?: string
+  errorSummary?: string
+  variant?: "inline" | "drawer"
+  surface?: "card" | "background"
+  docked?: boolean
+}) {
   const can = useCan().startConversation
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState("")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
-  const fieldId = `explain-${id}-${lane}`
+  const [preview, setPreview] = useState<PreviewImage | null>(null)
+  const draft = useDraftImages(pending)
+  const fieldId = useId()
   const end = useRef<HTMLDivElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
+  const sentUrlsRef = useRef<string[]>([])
+  const starters = id ? (lane ? laneStarters : jobStarters) : workspaceStarters
+  const isDrawer = variant === "drawer"
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "nearest" })
   }, [turns, pending])
 
-  if (!can.allowed) return <ConnectGate reason={can.reason ?? noAgent} action="Connect an AI" />
+  useEffect(
+    () => () => {
+      if (typeof URL.revokeObjectURL !== "function") return
+      for (const url of sentUrlsRef.current) URL.revokeObjectURL(url)
+    },
+    [],
+  )
 
-  async function ask(question: string) {
+  if (!can.allowed) {
+    return (
+      <div className={isDrawer ? "p-4" : undefined}>
+        <ConnectGate reason={can.reason ?? noAgent} action="Connect an AI" />
+      </div>
+    )
+  }
+
+  async function ask(question: string, includeDraft = false) {
     const q = question.trim()
-    if (q === "" || pending) return
-    const history = turns.slice(-6)
-    setTurns((t) => [...t, { role: "user", content: q }])
+    const attached = includeDraft ? draft.images : []
+    if ((q === "" && attached.length === 0) || pending) return
+    const history = turns.slice(-6).map(({ role, content }) => ({ role, content: content || "[Attached image]" }))
+    const sentImages: PreviewImage[] = attached.map((img) => {
+      const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(img.file) : ""
+      if (url) sentUrlsRef.current.push(url)
+      return { name: img.name, url, detail: formatImageBytes(img.size) }
+    })
+    setTurns((t) => [...t, { role: "user", content: q, images: sentImages.length > 0 ? sentImages : undefined }])
     setText("")
+    if (includeDraft) draft.clearImages()
     setError(null)
     setPending(true)
     try {
-      const reply = await api.post<{ answer: string }>(`/api/c/${id}/explain`, { lane, question: q, history: JSON.stringify(history) })
-      setTurns((t) => [...t, { role: "assistant", content: reply.answer }])
+      const endpoint = id ? `/api/c/${id}/explain` : "/api/explain"
+      const fields: Record<string, string> = id
+        ? { lane, question: q, history: JSON.stringify(history) }
+        : {
+            question: q,
+            history: JSON.stringify(history),
+            ...(project ? { project } : {}),
+            ...(pagePath ? { page: pagePath } : {}),
+            ...(errorSummary ? { error: errorSummary } : {}),
+          }
+      const payload = buildTurnFormData(fields, attached)
+      const reply = await api.post<{ answer: string; model?: string }>(endpoint, payload)
+      setTurns((t) => [...t, { role: "assistant", content: reply.answer, model: reply.model }])
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, "Something went wrong. Try again."))
     } finally {
@@ -53,61 +221,169 @@ export function ExplainChat({ id, lane, laneTitle }: { id: string; lane: string;
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    void ask(text)
+    void ask(text, true)
   }
 
   const needsAgent = error?.status === 409
+  const canSend = (text.trim() !== "" || draft.images.length > 0) && !pending
+  const atImageCap = draft.images.length >= IMAGE_MAX_PER_TURN
+  const composerSurface = surface === "card" ? "bg-background" : "bg-card"
+
+  const composer = (
+    <form onSubmit={submit} className="grid gap-2">
+      <input
+        ref={imageInputRef}
+        type="file"
+        multiple
+        accept={IMAGE_ACCEPT}
+        aria-label="Choose image files"
+        className="sr-only"
+        tabIndex={-1}
+        onChange={(e) => {
+          const files = Array.from(e.target.files ?? [])
+          e.target.value = ""
+          if (files.length > 0) draft.addFiles(files)
+        }}
+      />
+      {error && (
+        needsAgent ? (
+          <ConnectGate reason={error.message} action="Connect an AI" />
+        ) : (
+          <p role="alert" className="text-danger px-1 text-xs text-pretty">
+            {error.message}
+          </p>
+        )
+      )}
+      <div
+        data-slot="explain-composer"
+        {...draft.dropProps}
+        className={cn(
+          composerSurface,
+          "focus-within:ring-ring rounded-xl border p-2.5 shadow-xs transition-shadow focus-within:ring-2",
+          draft.dragging && "ring-ring ring-2",
+        )}
+      >
+        {draft.images.length > 0 && (
+          <div className="mb-2">
+            <DraftImageStrip images={draft.images} disabled={pending} onRemove={draft.removeImage} onPreview={setPreview} />
+          </div>
+        )}
+        <Label htmlFor={fieldId} className="sr-only">
+          {id ? (lane ? "Ask about this part" : "Ask about this error") : "Ask about this workspace"}
+        </Label>
+        <Textarea
+          id={fieldId}
+          value={text}
+          maxLength={maxQuestion}
+          rows={2}
+          disabled={pending}
+          placeholder={turns.length > 0 ? "Ask a follow-up…" : id ? "Ask why this stopped…" : "Ask about a failed run…"}
+          onChange={(e) => setText(e.target.value)}
+          onPaste={draft.onPaste}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault()
+              void ask(text, true)
+            }
+          }}
+          className="max-h-64 min-h-14 resize-none border-0 bg-transparent px-1 py-1 text-sm shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
+        />
+        <div className="flex items-center justify-between gap-2 pt-1.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Tip label={atImageCap ? `Maximum ${IMAGE_MAX_PER_TURN} images per turn` : "Attach images (paste or drop)"}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={pending || atImageCap}
+                aria-label="Attach images"
+                className="rounded-full"
+                onClick={() => imageInputRef.current?.click()}
+              >
+                <ImageIcon className="size-4" aria-hidden />
+              </Button>
+            </Tip>
+            <Tip label={tokenLimitTip}>
+              <span
+                tabIndex={0}
+                className="text-muted-foreground focus-visible:outline-ring inline-flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span aria-hidden className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" />
+                <span className="truncate">Your token · Read-only</span>
+              </span>
+            </Tip>
+          </div>
+          <Tip label="Send (Ctrl+Enter)">
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!canSend}
+              aria-busy={pending}
+              aria-label="Send question"
+              className="size-9 shrink-0 rounded-full"
+            >
+              {pending ? <Spinner size="size-4" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
+            </Button>
+          </Tip>
+        </div>
+      </div>
+    </form>
+  )
+
+  if (isDrawer) {
+    const padX = docked ? "pr-0 pl-4" : "px-4"
+    return (
+      <>
+        <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
+          <ChatViewport aria-label="Ask why messages" className="[scrollbar-color:var(--scrollbar-thumb)_transparent] [scrollbar-gutter:stable]">
+            <ChatContent className={cn("flex min-h-full flex-col gap-4 py-4", padX)}>
+              {turns.length === 0 ? (
+                <div className="my-auto flex flex-col items-center gap-4 py-6 text-center">
+                  <BrandMark className="h-5" />
+                  <p className="text-muted-foreground max-w-[26ch] text-sm text-pretty">
+                    {id ? "Ask why this stopped." : "Ask about a failed run."}
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {starters.map((s) => (
+                      <Button key={s} variant="outline" size="sm" disabled={pending} onClick={() => void ask(s)} className="rounded-full">
+                        {s}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div role="log" aria-live="polite" className="grid gap-4">
+                  <ExplainTurns turns={turns} pending={pending} endRef={end} inScroller onPreview={setPreview} />
+                </div>
+              )}
+            </ChatContent>
+          </ChatViewport>
+          <ChatFooter className={cn("pt-2 pb-3", padX)}>{composer}</ChatFooter>
+        </Chat>
+        <ImagePreviewDialog image={preview} onClose={() => setPreview(null)} />
+      </>
+    )
+  }
 
   return (
-    <div className="bg-muted/25 grid gap-3 rounded-lg border p-3" role="group" aria-label={`Ask why about ${laneTitle}`}>
-      {turns.length > 0 && (
-        <div role="log" aria-live="polite" className="grid max-h-80 gap-2 overflow-y-auto pr-1">
-          {turns.map((t, i) => (
-            <p key={i} className={cn("max-w-[92%] rounded-lg px-3 py-2 text-sm text-pretty break-words whitespace-pre-wrap", t.role === "user" ? "bg-secondary justify-self-end" : "bg-card border justify-self-start")}>
-              {t.content}
-            </p>
-          ))}
-          {pending && (
-            <p className="text-muted-foreground flex items-center gap-2 text-xs">
-              <Spinner size="size-3.5" /> Reading what the factory recorded
-            </p>
-          )}
-          <div ref={end} />
-        </div>
-      )}
-      {turns.length === 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {starters.map((s) => (
-            <Button key={s} variant="outline" size="sm" disabled={pending} onClick={() => void ask(s)}>
-              {s}
-            </Button>
-          ))}
-        </div>
-      )}
-      {error && (needsAgent ? <ConnectGate reason={error.message} action="Connect an AI" /> : <p role="alert" className="text-danger text-xs text-pretty">{error.message}</p>)}
-      <form onSubmit={submit} className="grid gap-1.5">
-        <Label htmlFor={fieldId} className="text-muted-foreground text-xs font-normal">
-          Ask about this part. Your agent only reads what the factory recorded; it changes nothing.
-        </Label>
-        <div className="flex items-end gap-2">
-          <Textarea
-            id={fieldId}
-            value={text}
-            maxLength={maxQuestion}
-            rows={2}
-            disabled={pending}
-            placeholder="For example: is this a problem with my project or with the factory?"
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(e)
-            }}
-            className="min-h-0 flex-1"
-          />
-          <Button type="submit" size="icon" aria-label="Send question" disabled={pending || text.trim() === ""}>
-            <PaperPlaneRight aria-hidden />
-          </Button>
-        </div>
-      </form>
-    </div>
+    <>
+      <div className="bg-muted/25 grid gap-3 rounded-xl border p-3" role="group" aria-label={`Ask why about ${laneTitle}`}>
+        {turns.length > 0 ? (
+          <div role="log" aria-live="polite" className="grid max-h-80 gap-3 overflow-y-auto pr-1">
+            <ExplainTurns turns={turns} pending={pending} endRef={end} inScroller={false} onPreview={setPreview} />
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {starters.map((s) => (
+              <Button key={s} variant="outline" size="sm" disabled={pending} onClick={() => void ask(s)} className="rounded-full">
+                {s}
+              </Button>
+            ))}
+          </div>
+        )}
+        {composer}
+      </div>
+      <ImagePreviewDialog image={preview} onClose={() => setPreview(null)} />
+    </>
   )
 }

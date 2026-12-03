@@ -12,7 +12,7 @@ import { ConversationColumns } from "@/components/conversation/columns"
 import { DeliveryMark, OfflineBanner } from "@/components/conversation/delivery"
 import { ReplyStamp } from "@/components/conversation/reply-stamp"
 import { useChatScrollbar } from "@/components/conversation/scroll-gutter"
-import { retryFailed } from "@/components/overview/actions/use-retry-failed"
+import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
 import { Plan } from "@/components/overview/actions/plan-card"
 import { WorkControls } from "@/components/overview/actions/work-controls"
 import { ConfirmedPlanCard, DeliveryWorkspace, LiveActivityCard } from "@/components/conversation-workspace"
@@ -440,7 +440,7 @@ function Conversation({
   const needsYou = parts.length > 0 || commands.length > 0
   const showFailures = !anyWorking && laneQuestions.length === 0
   const stuckShown = parts.some((p) => p.state === STUCK)
-  const failedPhase = d.confirmed && d.lanes.length > 0 ? "build" : d.confirmed || d.plain ? "confirm" : "ask"
+  const failedPhase = failedPhaseOf(d)
   const nextAnchor = useRef<HTMLDivElement>(null)
   const nextKey = `${d.messages.length}|${laneQuestions.map((q) => q.id).join(",")}`
   useEffect(() => {
@@ -448,7 +448,7 @@ function Conversation({
     nextAnchor.current?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" })
   }, [composer, nextKey, reduceMotion])
 
-  const sendQuick = (form: { text: string; decide?: string }, notice: string) => {
+  const sendQuick = (form: { text: string; decide?: string; redraw_mock?: string }, notice: string) => {
     if (blocked) return
     void run(`/api/c/${id}/answer`, buildTurnFormData(form, []), notice)
   }
@@ -487,9 +487,10 @@ function Conversation({
               {!d.job && workControls}
               {showFailures && (
                 <FailedBanner
+                  conversationId={id}
                   failed={d.failed}
                   phase={failedPhase}
-                  details={d.activity?.lines}
+                  details={d.failedLines ?? d.activity?.lines}
                   onRetry={onRetryFailed}
                   retryLabel={retryLabel}
                   retryDisabled={blocked}
@@ -497,10 +498,11 @@ function Conversation({
               )}
               {showFailures && d.buildFailed !== d.failed && (
                 <FailedBanner
+                  conversationId={id}
                   failed={d.buildFailed ?? ""}
                   lead="The build stopped with an error"
                   phase="build"
-                  details={d.activity?.lines}
+                  details={d.buildFailedLines ?? d.activity?.lines}
                   onRetry={d.access.run && d.bound && !stuckShown ? () => void run(`/api/c/${id}/build`, {}, "The build has started.") : undefined}
                   retryLabel="Retry build"
                   retryDisabled={pending}
@@ -516,7 +518,7 @@ function Conversation({
                   canApprove={d.access.acceptor}
                   disabled={blocked}
                   run={run}
-                  onSendFeedback={(txt) => sendQuick({ text: txt }, "Sent UI feedback.")}
+                  onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
                   onSkipToPlan={() => setSkipMockUI(true)}
                 />
               )}
@@ -574,9 +576,10 @@ function Conversation({
                   )}
                   <LiveActivityCard d={d}>{d.job && workControls}</LiveActivityCard>
                   <FailedBanner
+                    conversationId={id}
                     failed={d.failed}
-                    phase={d.plain ? "confirm" : "ask"}
-                    details={d.activity?.lines}
+                    phase={failedPhase}
+                    details={d.failedLines ?? d.activity?.lines}
                     onRetry={onRetryFailed}
                     retryLabel={retryLabel}
                     retryDisabled={blocked}
@@ -589,7 +592,7 @@ function Conversation({
                       canApprove={d.access.acceptor}
                       disabled={blocked}
                       run={run}
-                      onSendFeedback={(txt) => sendQuick({ text: txt }, "Sent UI feedback.")}
+                      onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
                       onSkipToPlan={() => setSkipMockUI(true)}
                     />
                   )}
@@ -602,7 +605,7 @@ function Conversation({
                       earlyPreview
                       disabled={blocked}
                       run={run}
-                      onSendFeedback={(txt) => sendQuick({ text: txt }, "Sent UI feedback.")}
+                      onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
                       onSkipToPlan={() => setSkipMockUI(true)}
                     />
                   )}

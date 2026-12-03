@@ -32,6 +32,11 @@ export function RequestLink({ id, tab = "", className }: { id: string; tab?: Tab
   )
 }
 
+function shortCwd(cwd: string): string {
+  const parts = cwd.split("/").filter(Boolean)
+  return parts.length <= 2 ? cwd : `…/${parts.slice(-2).join("/")}`
+}
+
 function CommandRow({ approval: a, showRequest, edge, compact }: { approval: Approval; showRequest: boolean; edge: boolean; compact: boolean }) {
   const [denying, setDenying] = useState(false)
   const [reason, setReason] = useState("")
@@ -59,29 +64,34 @@ function CommandRow({ approval: a, showRequest, edge, compact }: { approval: App
   }
 
   return (
-    <li className={cn("relative grid gap-2", edge && "pl-4")}>
+    <li className={cn("relative grid gap-2.5", edge && "pl-4")}>
       {edge && <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1 rounded-full" />}
-      <div className={cn("flex items-start justify-between gap-x-4 gap-y-2", compact ? "flex-col" : "flex-wrap")}>
-        <div className={cn("grid min-w-0 flex-1 gap-1.5", compact ? "w-full" : "basis-80")}>
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-sm">
-            <TerminalWindow className="size-4 shrink-0" aria-hidden />
-            <span className="text-foreground font-medium">{a.role || "An agent"}</span>
-            <span>wants to run a command</span>
-            {a.lane && <span>for part {a.lane}</span>}
+      <div className={cn("flex items-start justify-between gap-x-4 gap-y-2.5", compact ? "flex-col" : "flex-wrap")}>
+        <div className={cn("grid min-w-0 flex-1 gap-2", compact ? "w-full" : "basis-80")}>
+          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            <TerminalWindow className="size-3.5 shrink-0" aria-hidden />
+            <span className="text-foreground text-sm font-medium">{a.role || "An agent"}</span>
+            {a.lane && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="font-mono">{a.lane}</span>
+              </>
+            )}
             {showRequest && (
               <>
-                <span>in</span>
+                <span aria-hidden>·</span>
                 <RequestLink id={a.request} className="max-w-64 truncate" />
               </>
             )}
-            <span>{formatAgoAt(a.asked_at)}</span>
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">{formatAgoAt(a.asked_at)}</span>
           </p>
-          <pre className="bg-muted/60 max-h-36 overflow-auto rounded-md border px-2.5 py-2 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
+          <pre className="bg-muted/60 max-h-36 overflow-auto rounded-lg border px-3 py-2.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
             <code>{a.command}</code>
           </pre>
           {a.cwd && (
             <Tip label={a.cwd}>
-              <p className="text-muted-foreground truncate font-mono text-xs">{a.cwd}</p>
+              <p className="text-muted-foreground w-fit max-w-full truncate font-mono text-xs">{shortCwd(a.cwd)}</p>
             </Tip>
           )}
         </div>

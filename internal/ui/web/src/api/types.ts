@@ -181,6 +181,7 @@ export type KnownContact = {
 export type ProjectTeamRef = {
   slug: string
   name: string
+  memberCount?: number
 }
 
 export type TeamRole = "admin" | "pm" | "ba" | "developer" | "client"
@@ -224,7 +225,7 @@ export type AccountProject = {
   name: string
   role: TeamRole
   via: "direct" | "team" | "operator"
-  team?: { slug: string; name: string }
+  team?: ProjectTeamRef
 }
 
 export type AccountSettingsPage = {
@@ -347,7 +348,7 @@ export type ProjectsPage = {
 
 export type AccessPage = {
   users: { email: string; operator: boolean; hasPassword: boolean; tailscale?: string }[]
-  teams: { project: string; members: { email: string; level: ShareRole }[] }[]
+  teams: { project: string; members: { email: string; level: ShareRole; inheritedRole?: TeamRole }[] }[]
   projects: string[]
   knownContacts?: KnownContact[]
 }
@@ -418,7 +419,7 @@ export type PageBase = {
   maxIssues?: number
   waitPaused?: boolean
 }
-export type Job = { busy: boolean; failed: string }
+export type Job = { busy: boolean; failed: string; failedLines?: string[] }
 export type Preview = { running: boolean; url: string; other: string; failed: string }
 
 export type TrySite = {
@@ -741,6 +742,7 @@ export type ConversationPage = PageBase &
     bound: boolean
     building: boolean
     buildFailed?: string
+    buildFailedLines?: string[]
     preview: Preview
     trySite?: TrySite
     lanes: Lane[]
@@ -753,6 +755,7 @@ export type ConversationPage = PageBase &
 
 export type DecisionsPage = PageBase &
   Job & {
+    confirmed?: string
     decisions: {
       id: string
       question: string
@@ -1102,7 +1105,7 @@ export type ProjectAccessPage = {
   team?: ProjectTeamRef
   canManage: boolean
   mail: boolean
-  members: { email: string; level: ShareRole }[]
+  members: { email: string; level: ShareRole; inheritedRole?: TeamRole }[]
   teamMembers?: ProjectInheritedMember[]
   knownUsers?: string[]
   knownContacts?: KnownContact[]
