@@ -1906,3 +1906,34 @@ export type FeedbackPage = {
   items: FeedbackItem[]
   more: boolean
 }
+
+export type RuleSeverity = "advisory" | "blocking"
+
+export type ScopedRule = {
+  id: string
+  scope: "team" | "project"
+  scopeId: string
+  title: string
+  description: string
+  severity: RuleSeverity
+  enabled: boolean
+  createdBy: string
+  updatedBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type TeamRulesPage = {
+  team: string
+  canManage: boolean
+  rules: ScopedRule[]
+}
+
+export type ProjectRulesPage = {
+  project: string
+  teamSlug?: string
+  teamName?: string
+  canManage: boolean
+  inheritedRules: ScopedRule[]
+  rules: ScopedRule[]
+}

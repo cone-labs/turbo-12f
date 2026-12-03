@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Navigate, useLocation, useNavigate, useParams } from "react-router"
 
 import { api } from "@/api/client"
-import type { TeamPage } from "@/api/types"
+import type { TeamPage, TeamRulesPage } from "@/api/types"
 import { AskAccess } from "@/components/account/team/ask-access"
 import { TeamHeader } from "@/components/account/team/header"
 import { TeamOverview } from "@/components/account/team/overview"
@@ -16,6 +16,7 @@ import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { TeamActivity } from "@/components/person/team-activity"
+import { RulesManager } from "@/components/rules-manager"
 import { TeamSetupPanel } from "@/components/team-setup-panel"
 import { useTopBarViewSwitch } from "@/components/view-switch"
 import { fetchHome } from "@/lib/home"
@@ -169,11 +170,41 @@ export function TeamSetupPageView() {
   )
 }
 
+function TeamRulesSection({ slug }: { slug: string }) {
+  const path = `/api/t/${encodeURIComponent(slug)}/rules`
+  const rulesPage = usePage<TeamRulesPage>(path)
+  if (rulesPage.error && !rulesPage.data) {
+    return (
+      <Alert variant="destructive" role="alert">
+        <WarningCircle aria-hidden />
+        <AlertDescription>{rulesPage.error.message}</AlertDescription>
+      </Alert>
+    )
+  }
+  return (
+    <Loaded page={rulesPage} skeleton={<PageSkeleton rows={2} />}>
+      {(r) => (
+        <RulesManager
+          id="team-rules"
+          title="Team rules"
+          basePath={path}
+          rules={r.rules}
+          canManage={r.canManage}
+          readOnlyNote="Team admins manage team rules."
+          emptyLabel="No team rules yet"
+        />
+      )}
+    </Loaded>
+  )
+}
+
 export function TeamDetailPageView() {
   const { team = "" } = useParams()
   const { pathname } = useLocation()
-  const people = pathname.replace(/\/+$/, "").endsWith("/people")
-  useTopBarViewSwitch(!people)
+  const trimmed = pathname.replace(/\/+$/, "")
+  const people = trimmed.endsWith("/people")
+  const rules = trimmed.endsWith("/rules")
+  useTopBarViewSwitch(!people && !rules)
   const page = usePage<TeamPage>(`/api/t/${encodeURIComponent(team)}`, 8000)
   const refetch = page.refetch
 
@@ -198,6 +229,8 @@ export function TeamDetailPageView() {
             <TeamHeader key={d.slug} d={d} syncAfterMutation={syncAfterMutation} />
             {people ? (
               <TeamPeople d={d} syncAfterMutation={syncAfterMutation} />
+            ) : rules ? (
+              <TeamRulesSection key={`rules-${d.slug}`} slug={d.slug} />
             ) : (
               <>
                 <TeamActivity slug={d.slug} name={d.name} />

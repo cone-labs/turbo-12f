@@ -1,4 +1,4 @@
-import { Buildings, ChatCircleDots, Eye, Gauge, GearSix, PlugsConnected, SquaresFour, UserCircle, UsersThree } from "@phosphor-icons/react"
+import { Buildings, ChatCircleDots, Eye, Gauge, GearSix, ListChecks, PlugsConnected, SquaresFour, UserCircle, UsersThree } from "@phosphor-icons/react"
 import { Link, useLocation } from "react-router"
 
 import { useApprovals, useObserver } from "@/api/observer"
@@ -89,13 +89,15 @@ export function SettingsPanel({ team, onBack, onNavigate }: { team: string; onBa
   const link = { collapsed: false, onNavigate }
   const base = team ? `/t/${encodeURIComponent(team)}` : ""
   const people = pathname.endsWith("/people")
+  const rules = pathname.endsWith("/rules")
   return (
     <Panel label="Settings">
       <BackHeader title="Settings" name="Settings" onBack={onBack} />
       <SidebarMenu className="gap-0.5">
         <NavLink {...link} to="/settings" label="Account" icon={UserCircle} active={pathname === "/settings"} />
-        {base && <NavLink {...link} to={base} label="Team" icon={Buildings} active={pathname.startsWith("/t/") && !people} />}
+        {base && <NavLink {...link} to={base} label="Team" icon={Buildings} active={pathname.startsWith("/t/") && !people && !rules} />}
         {base && <NavLink {...link} to={`${base}/people`} label="People" icon={UsersThree} active={people} />}
+        {base && <NavLink {...link} to={`${base}/rules`} label="Rules" icon={ListChecks} active={rules} />}
       </SidebarMenu>
     </Panel>
   )

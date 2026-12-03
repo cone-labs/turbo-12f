@@ -5,8 +5,10 @@ export function abortError(): DOMException {
   return new DOMException("The operation was aborted.", "AbortError")
 }
 
+type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE"
+
 type ErrorTrace = {
-  method: "GET" | "POST"
+  method: HttpMethod
   path: string
   detail?: string
   ref?: string
@@ -52,7 +54,7 @@ const fallback = "Something went wrong. Try again."
 const remembered = new Map<string, unknown>()
 const REMEMBERED_MAX = 64
 
-async function send<T>(method: "GET" | "POST", path: string, init: RequestInit): Promise<T> {
+async function send<T>(method: HttpMethod, path: string, init: RequestInit): Promise<T> {
   let res: Response
   let text: string
   const trace = () => ({ method, path: path.split(/[?#]/, 1)[0] ?? path, at: new Date().toISOString() })
@@ -125,6 +127,24 @@ export const api = {
     }
     headers["Content-Type"] = "application/x-www-form-urlencoded"
     return send<T>("POST", path, { headers, body: params.toString() })
+  },
+  postJson<T>(path: string, body: unknown): Promise<T> {
+    const { session } = useApp.getState()
+    const headers: Record<string, string> = { "Content-Type": "application/json" }
+    if (session?.signedIn) headers["X-CSRF-Token"] = session.csrf
+    return send<T>("POST", path, { headers, body: JSON.stringify(body) })
+  },
+  patch<T>(path: string, body: unknown): Promise<T> {
+    const { session } = useApp.getState()
+    const headers: Record<string, string> = { "Content-Type": "application/json" }
+    if (session?.signedIn) headers["X-CSRF-Token"] = session.csrf
+    return send<T>("PATCH", path, { headers, body: JSON.stringify(body) })
+  },
+  del<T = { ok: true }>(path: string): Promise<T> {
+    const { session } = useApp.getState()
+    const headers: Record<string, string> = {}
+    if (session?.signedIn) headers["X-CSRF-Token"] = session.csrf
+    return send<T>("DELETE", path, { headers })
   },
   session(signal?: AbortSignal): Promise<Session> {
     return api.get<Session>("/api/session", signal)
