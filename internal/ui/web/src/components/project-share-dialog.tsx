@@ -234,7 +234,7 @@ export function ProjectAccessPanel({
             <div className="grid gap-1.5">
               <Label id={levelLabelId}>Access level</Label>
               <Select<ShareRole> value={level} onValueChange={(v) => v && setLevel(v)} items={levels} disabled={busy}>
-                <SelectTrigger aria-labelledby={levelLabelId} className="h-9 w-full text-xs sm:w-56">
+                <SelectTrigger aria-labelledby={levelLabelId} className="min-h-9 w-full text-xs sm:w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

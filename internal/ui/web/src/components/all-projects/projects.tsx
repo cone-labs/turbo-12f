@@ -38,7 +38,7 @@ function Tile({ name, draft = false }: { name: string; draft?: boolean }) {
   )
 }
 
-const rowLink ="hover:bg-accent/40 -mx-2 flex items-center gap-3 rounded-lg px-2 py-3 outline-none"
+const rowLink = "hover:bg-accent/40 -mx-2 flex items-center gap-3 rounded-lg px-2 py-3 outline-none"
 
 export function ProjectStatusList({ rows, drafts }: { rows: ProjectRow[]; drafts: DraftEntry[] }) {
   const own = rows.filter((r) => !r.loose)

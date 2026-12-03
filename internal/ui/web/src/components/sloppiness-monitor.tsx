@@ -91,9 +91,9 @@ function Offenders({ offenders }: { offenders: SloppinessOffender[] }) {
   return (
     <ol className="divide-y border-y">
       {offenders.map((o) => (
-        <li key={o.conversation} className="grid gap-1.5 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
+        <li key={o.conversation} className="grid gap-1.5 py-3 @2xl/main:grid-cols-[minmax(0,1fr)_auto] @2xl/main:items-start @2xl/main:gap-4">
           <div className="min-w-0">
-            <Link to={conversationPath(o.conversation,"overview")} className="hover:underline rounded text-sm font-medium outline-none">
+            <Link to={conversationPath(o.conversation, "overview")} className="hover:underline rounded text-sm font-medium outline-none">
               {o.title || o.conversation}
             </Link>
             <p className="text-muted-foreground truncate text-xs">{o.project ? `${o.project}, ${o.conversation}` : o.conversation}</p>
@@ -149,7 +149,7 @@ export function SloppinessMonitor({ project, id = "sloppiness", className }: { p
         )
       ) : (
         <div className="space-y-5">
-          <ul className="grid gap-x-8 gap-y-5 md:grid-cols-2 @5xl/main:grid-cols-3" aria-label={`${scopes.find((s) => s.value === scope)?.label} metrics`}>
+          <ul className="grid gap-x-8 gap-y-5 @3xl/main:grid-cols-2 @5xl/main:grid-cols-3" aria-label={`${scopes.find((s) => s.value === scope)?.label} metrics`}>
             {d.metrics.map((m) => (
               <MetricCard key={m.metric} metric={m} fromMs={d.fromMs} toMs={d.toMs} range={d.range} />
             ))}

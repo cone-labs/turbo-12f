@@ -205,7 +205,7 @@ export function TeamOverview({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
 
       <Tile id="team-projects" title="Projects" meta={d.projects.length} action={adders}>
         {(d.projects.length > 0 || d.totalRequests > 0) && (
-          <MetricRow label="Team totals" className={detailed ? "[&>*]:border-b-0 @4xl/main:grid-cols-4" : "[&>*]:border-b-0 sm:grid-cols-3"}>
+          <MetricRow label="Team totals" className={detailed ? "[&>*]:border-b-0 @4xl/main:grid-cols-4" : "[&>*]:border-b-0 @2xl/main:grid-cols-3"}>
             <MetricCell label="Conversations" value={formatNumber(d.totalRequests)} />
             <MetricCell label="Released" value={formatNumber(d.released)} />
             <MetricCell label="Spent" value={formatUsd(projectCost(d.spend))} />

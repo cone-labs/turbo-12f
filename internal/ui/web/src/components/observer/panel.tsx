@@ -126,7 +126,7 @@ export function ObserverPanel({
       <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
         {heading}
         <div className="flex items-center gap-2">
-          <Link to="/observer"onClick={onNavigate} className="text-primary inline-flex items-center gap-1 rounded text-xs font-medium outline-none hover:underline">
+          <Link to="/observer" onClick={onNavigate} className="text-primary inline-flex items-center gap-1 rounded text-xs font-medium outline-none hover:underline">
             Details <ArrowRight className="size-3" aria-hidden />
           </Link>
           {headerActions}

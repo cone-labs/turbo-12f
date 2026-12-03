@@ -31,7 +31,7 @@ export function ProjectSwitcher() {
           <button
             type="button"
             aria-label={draftName ? `Draft project: ${draftName}. Switch project` : current ? `Project: ${current}. Switch project` : "All projects. Switch project"}
-            className="border-input bg-background hover:bg-accent flex h-8 max-w-80 min-w-0 shrink items-center gap-2 rounded-lg border px-2.5 text-sm font-medium outline-none"
+            className="border-input bg-background hover:bg-accent flex min-h-8 max-w-80 min-w-0 shrink items-center gap-2 rounded-lg border px-2.5 py-1 text-sm font-medium outline-none"
           >
             <Glyph className="text-muted-foreground size-4 shrink-0" aria-hidden />
             <span className={label ? "truncate font-mono text-[0.8125rem]" : "truncate"}>{label || "All projects"}</span>

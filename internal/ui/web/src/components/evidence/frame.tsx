@@ -20,7 +20,7 @@ export function EvidenceHeadline({ headline, sub, attention, action }: Headline 
     <header className={cn("relative flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-4", stripe && "pl-5")}>
       {stripe && <span aria-hidden className={cn("absolute inset-y-0.5 left-0 w-1 rounded-full", stripe)} />}
       <div className="min-w-0 max-w-3xl">
-        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance md:text-3xl">{headline}</h2>
+        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance @3xl/main:text-3xl">{headline}</h2>
         {sub && <p className="text-muted-foreground mt-2 text-sm text-pretty">{sub}</p>}
       </div>
       {action}

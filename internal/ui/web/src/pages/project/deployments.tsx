@@ -60,7 +60,7 @@ function SitePreview({ url, label, className }: { url?: string; label: string; c
             referrerPolicy="no-referrer"
             className="pointer-events-none absolute top-0 left-0 h-[400%] w-[400%] origin-top-left scale-25 border-0 bg-white"
           />
-          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${siteHost(url)}`} className="absolute inset-0 rounded-lg outline-none focus-visible:-outline-offset-2" />
+          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${siteHost(url)}`} data-focus-inset className="absolute inset-0 rounded-lg outline-none" />
         </>
       ) : (
         <div className="text-muted-foreground grid size-full place-content-center justify-items-center gap-2 text-xs">

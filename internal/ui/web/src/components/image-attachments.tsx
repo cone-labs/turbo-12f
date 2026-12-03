@@ -229,8 +229,8 @@ export function ImagePreviewDialog({ image, onClose }: { image: PreviewImage | n
           <DialogDescription>{image?.detail || "Attached image preview"}</DialogDescription>
         </DialogHeader>
         {image && (
-          <div className="flex max-h-[75vh] w-full items-center justify-center overflow-auto rounded-md bg-muted/40 p-2">
-            <img src={image.url} alt={image.name} className="h-auto max-h-[70vh] w-auto max-w-full object-contain rounded" />
+          <div className="flex max-h-[75dvh] w-full items-center justify-center overflow-auto rounded-md bg-muted/40 p-2">
+            <img src={image.url} alt={image.name} className="h-auto max-h-[70dvh] w-auto max-w-full object-contain rounded" />
           </div>
         )}
       </DialogPopup>

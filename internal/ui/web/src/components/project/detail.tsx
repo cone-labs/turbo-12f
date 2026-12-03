@@ -24,7 +24,7 @@ export function ProjectFigures({ d, milestone: withMilestone }: { d: ProjectPage
   const next = milestone ? share(milestone.done, milestone.total, "") : { value: "–", hint: d.milestones.length > 0 ? "All finished" : "None planned" }
   return (
     <Tile id="project-figures" title="Progress">
-      <MetricRow label="Progress" className={cn("-mb-4 border-b-0 [&>*]:border-b-0", withMilestone ? "@4xl/main:grid-cols-4" : "sm:grid-cols-3")}>
+      <MetricRow label="Progress" className={cn("-mb-4 border-b-0 [&>*]:border-b-0", withMilestone ? "@4xl/main:grid-cols-4" : "@2xl/main:grid-cols-3")}>
         <MetricCell label="Parts" value={parts.value} hint={parts.hint} />
         <MetricCell label="Requirements" value={requirements.value} hint={requirements.hint} />
         {withMilestone && (
@@ -61,7 +61,7 @@ export function ProjectFacts({ d }: { d: ProjectPage }) {
   const preview = d.preview
   return (
     <Tile id="project-facts" title="Repository">
-      <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 @4xl/main:grid-cols-3 [&_dt]:text-muted-foreground [&_dd]:mt-0.5">
+      <dl className="grid gap-x-8 gap-y-4 text-sm @2xl/main:grid-cols-2 @4xl/main:grid-cols-3 [&_dt]:text-muted-foreground [&_dd]:mt-0.5">
         <div>
           <dt>GitHub</dt>
           <dd>

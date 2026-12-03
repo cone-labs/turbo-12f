@@ -325,7 +325,8 @@
     [role="treeitem"],
     [data-slot^="sidebar-menu"],
     [data-slot="command-item"],
-    .scroll-fade-x > *
+    .scroll-fade-x > *,
+    [data-focus-inset]
   ):focus-visible {
   outline-offset: -2px;
 }

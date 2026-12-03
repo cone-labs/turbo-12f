@@ -444,7 +444,7 @@ export function PromptBar(props: PromptBarProps) {
           {hasChips && (
             <div className="mb-2 flex flex-wrap gap-2">
               {files.map((f) => (
-                <Badge key={f.id} variant="secondary" className="h-7 gap-1.5 pr-1 font-mono text-xs">
+                <Badge key={f.id} variant="secondary" className="min-h-7 gap-1.5 py-0.5 pr-1 font-mono text-xs">
                   <FileText className="size-3.5 shrink-0" aria-hidden />
                   <span className="max-w-40 truncate">{f.name}</span>
                   <span className="text-muted-foreground font-sans text-[0.6875rem]">{formatImageBytes(f.size)}</span>

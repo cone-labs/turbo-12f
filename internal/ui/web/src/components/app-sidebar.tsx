@@ -90,7 +90,7 @@ function Find({ collapsed }: { collapsed: boolean }) {
         type="button"
         aria-keyshortcuts="F"
         onClick={() => setCommandOpen(true)}
-        className="border-sidebar-border bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-lg border px-2.5 text-sm outline-none"
+        className="border-sidebar-border bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent flex min-h-9 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm outline-none"
       >
         <MagnifyingGlass className="size-4 shrink-0" aria-hidden />
         <span className="flex-1 text-left">Find…</span>

@@ -81,7 +81,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
                   aria-pressed={filters.minConfidence === n}
                   onClick={() => onChange({ ...filters, minConfidence: n })}
                   className={cn(
-                    "h-7 flex-1 rounded-md border text-xs tabular-nums outline-none",
+                    "min-h-7 flex-1 rounded-md border py-1 text-xs tabular-nums outline-none",
                     filters.minConfidence === n ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -139,7 +139,7 @@ export function BoardToolbar({
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <Chips label="Which cards" value={filters.scope} onChange={(scope) => onChange({ ...filters, scope })} options={scopes.map((s) => ({ ...s, count: counts[s.value] }))} />
       {!client && <FilterMenu filters={filters} onChange={onChange} labels={labels} assignees={assignees} />}
-      <SearchInput value={filters.query} onChange={(query) => onChange({ ...filters, query })} label="Search cards" placeholder="Search cards" className="w-full sm:w-56" />
+      <SearchInput value={filters.query} onChange={(query) => onChange({ ...filters, query })} label="Search cards" placeholder="Search cards" className="w-full @2xl/main:w-56" />
       <div className="text-muted-foreground ml-auto flex items-center gap-3 text-xs">
         {live && (
           <span role="status" className="flex items-center gap-1.5">

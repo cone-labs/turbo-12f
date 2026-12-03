@@ -74,9 +74,9 @@ export function ActivityLog({ events, filters = true, pageSize = 60, footer }: {
     <div className="space-y-4">
       {filters && (
         <div className="flex flex-wrap items-center gap-2">
-          <SearchInput value={q} onChange={setQ} label="Search activity" placeholder="Search activity" className="w-full sm:w-64" />
+          <SearchInput value={q} onChange={setQ} label="Search activity" placeholder="Search activity" className="w-full @2xl/main:w-64" />
           <Select value={type} onValueChange={(v) => setType(String(v))} items={typeItems}>
-            <SelectTrigger aria-label="Event type" className="w-full sm:w-52">
+            <SelectTrigger aria-label="Event type" className="w-full @2xl/main:w-52">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -88,7 +88,7 @@ export function ActivityLog({ events, filters = true, pageSize = 60, footer }: {
             </SelectContent>
           </Select>
           <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
-            <SelectTrigger aria-label="Part" className="w-full sm:w-64">
+            <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-64">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

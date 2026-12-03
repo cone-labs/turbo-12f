@@ -123,17 +123,17 @@ export function MetricCell({
       {selected && <span aria-hidden className="bg-foreground absolute inset-x-0 -bottom-px h-0.5" />}
     </>
   )
-  const look ="relative block min-w-0 px-4 py-3 text-left outline-none focus-visible:-outline-offset-2"
+  const look = "relative block min-w-0 px-4 py-3 text-left outline-none"
   const cell = onSelect ? (
-    <button type="button" role="tab" aria-selected={selected} onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
+    <button type="button" role="tab" aria-selected={selected} data-focus-inset onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
       {body}
     </button>
   ) : to ? (
-    <Link role="listitem" to={to} className={cn(look, "hover:bg-accent/50")}>
+    <Link role="listitem" to={to} data-focus-inset className={cn(look, "hover:bg-accent/50")}>
       {body}
     </Link>
   ) : (
-    <div role="listitem" tabIndex={tip ? 0 : undefined} className={look}>
+    <div role="listitem" tabIndex={tip ? 0 : undefined} data-focus-inset className={look}>
       {body}
     </div>
   )
@@ -193,7 +193,7 @@ export function SearchInput({ value, onChange, placeholder, label, className }: 
       <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
       <Input type="search" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pr-8 pl-9" />
       {value && (
-        <button type="button"aria-label="Clear search"onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none">
+        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none">
           <X className="size-3.5" aria-hidden />
         </button>
       )}
@@ -253,7 +253,7 @@ export function ClampText({ text, title, lines = 3, className }: { text: string;
         {text}
       </p>
       {clipped && (
-        <button type="button"onClick={() => setOpen(true)} className="text-muted-foreground hover:text-foreground mt-1 rounded text-xs font-medium underline underline-offset-4 outline-none">
+        <button type="button" onClick={() => setOpen(true)} className="text-muted-foreground hover:text-foreground mt-1 rounded text-xs font-medium underline underline-offset-4 outline-none">
           Show more
         </button>
       )}

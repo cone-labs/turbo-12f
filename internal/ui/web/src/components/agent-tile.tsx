@@ -367,7 +367,7 @@ export function AgentPicker({
               disabled={disabled}
               aria-label={`Agent: ${summary}`}
               className={cn(
-                "text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium outline-none transition-colors disabled:opacity-50",
+                "text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium outline-none transition-colors disabled:opacity-50",
                 agent.error ? "text-danger" : !currentConnected && "text-warning",
               )}
             />

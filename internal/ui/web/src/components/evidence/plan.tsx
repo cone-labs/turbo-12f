@@ -72,7 +72,7 @@ function PlanText({ text, confirmed, collapsed }: { text: string; confirmed: boo
 function Understood({ items }: { items: MustHaveStatus[] }) {
   return (
     <Section title="What the factory understood" count={items.length}>
-      <dl className="bg-card grid gap-px overflow-hidden rounded-xl border sm:grid-cols-2">
+      <dl className="bg-card grid gap-px overflow-hidden rounded-xl border @2xl/main:grid-cols-2">
         {items.map((m) => (
           <div key={m.key} className="bg-card px-5 py-3">
             <dt className="text-muted-foreground text-xs">{m.label}</dt>

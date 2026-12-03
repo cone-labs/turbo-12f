@@ -56,7 +56,7 @@ export function TrySiteLine({ site }: { site: TrySite }) {
       <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
         <DotWord tone="success">Live</DotWord>
         <span className="text-muted-foreground text-xs tabular-nums">{left < 60 ? "under a minute left" : `${formatDuration(left)} left`}</span>
-        <a href={site.url} target="_blank"rel="noopener noreferrer"className="text-foreground inline-flex min-w-0 items-center gap-1 rounded text-xs underline underline-offset-4 outline-none">
+        <a href={site.url} target="_blank" rel="noopener noreferrer" className="text-foreground inline-flex min-w-0 items-center gap-1 rounded text-xs underline underline-offset-4 outline-none">
           <span className="truncate">{siteHost(site.url)}</span>
           <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
         </a>

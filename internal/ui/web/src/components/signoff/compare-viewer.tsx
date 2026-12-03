@@ -297,7 +297,8 @@ export function CompareViewer({
           tabIndex={0}
           role="group"
           aria-label="Screenshots. Arrow keys move them, plus and minus zoom, 0 fits the window."
-          className="relative flex min-h-[40dvh] min-w-0 flex-1 outline-none focus-visible:-outline-offset-2"
+          data-focus-inset
+          className="relative flex min-h-[40dvh] min-w-0 flex-1 outline-none"
         >
           <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2">
             {sliderBroken && (

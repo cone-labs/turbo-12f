@@ -418,7 +418,7 @@ export function MockUIViewer({
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div ref={canvas} className="bg-muted/40 relative min-h-[50vh] min-w-0 flex-1 overflow-auto p-4">
+        <div ref={canvas} className="bg-muted/40 relative min-h-[50dvh] min-w-0 flex-1 overflow-auto p-4">
           {commentMode && (
             <p
               role="status"

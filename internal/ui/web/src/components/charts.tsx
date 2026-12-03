@@ -49,17 +49,17 @@ export function BarList({ rows, format = formatNumber, empty = "Nothing to show.
               {r.label}
               {r.hint && <span className="text-muted-foreground block text-xs">{r.hint}</span>}
             </span>
-            <span className="font-mono text-sm tabular-nums sm:order-3 sm:text-right">{format(r.value)}</span>
-            <span className="bg-muted col-span-2 h-2 overflow-hidden rounded-full sm:order-2 sm:col-span-1" role="presentation">
+            <span className="font-mono text-sm tabular-nums @2xl/main:order-3 @2xl/main:text-right">{format(r.value)}</span>
+            <span className="bg-muted col-span-2 h-2 overflow-hidden rounded-full @2xl/main:order-2 @2xl/main:col-span-1" role="presentation">
               <span className={cn("block h-full rounded-full", r.tone ?? "bg-info")} style={{ width: `${Math.max(r.value > 0 ? 2 : 0, (r.value / max) * 100)}%` }} />
             </span>
           </>
         )
-        const layout = "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem] sm:items-center"
+        const layout = "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-sm @2xl/main:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem] @2xl/main:items-center"
         if (!r.tip) return <li key={r.label} className={layout}>{row}</li>
         return (
           <HintTooltip key={r.label}>
-            <TooltipTrigger render={<li tabIndex={0} className={cn(layout,"rounded outline-none")} />}>{row}</TooltipTrigger>
+            <TooltipTrigger render={<li tabIndex={0} className={cn(layout, "rounded outline-none")} />}>{row}</TooltipTrigger>
             <TooltipContent className="w-80">{r.tip}</TooltipContent>
           </HintTooltip>
         )

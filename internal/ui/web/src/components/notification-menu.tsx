@@ -318,7 +318,8 @@ export function NotificationMenu() {
                           if (!item.read) void mutate("read", [item.id])
                           setOpen(false)
                         }}
-                        className={cn("outline-none focus-visible:-outline-offset-2", rowClass)}
+                        data-focus-inset
+                        className={cn("outline-none", rowClass)}
                       >
                         {row}
                         <span className="text-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">

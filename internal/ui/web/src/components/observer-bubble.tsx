@@ -230,7 +230,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
           aria-label={label}
           data-on={on ? "true" : "false"}
           className={cn(
-            "fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] focus-visible:ring-4 active:scale-95 motion-reduce:transition-none",
+            "fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] active:scale-95 motion-reduce:transition-none",
             on ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
           )}
         />

@@ -78,7 +78,8 @@ function Step({ s, id, current, canTest, detailed, pending, run }: { s: BugbashS
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="hover:bg-accent/40 flex w-full items-center gap-3 px-4 py-2.5 text-left outline-none focus-visible:-outline-offset-2"
+        data-focus-inset
+        className="hover:bg-accent/40 flex w-full items-center gap-3 px-4 py-2.5 text-left outline-none"
       >
         <Marker s={s} current={current} />
         <span className={cn("min-w-0 flex-1 text-sm text-pretty", !s.result && "font-medium")}>

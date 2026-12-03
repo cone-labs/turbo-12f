@@ -87,7 +87,8 @@ function EventRow({ r, detailed }: { r: ProjectLogRow; detailed: boolean }) {
       {look.tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
       <Link
         to={`/c/${r.request}/evidence/logs`}
-        className="group hover:bg-accent/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-1 py-2.5 outline-none focus-visible:-outline-offset-2 @xl/main:grid-cols-[10.5rem_minmax(0,1fr)_auto]"
+        data-focus-inset
+        className="group hover:bg-accent/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-1 py-2.5 outline-none @xl/main:grid-cols-[10.5rem_minmax(0,1fr)_auto]"
       >
         <span className={cn("flex items-center gap-2 text-sm", look.tone === "danger" && "pl-3")}>
           <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", toneClasses[dotTone[look.tone]].dot)} />

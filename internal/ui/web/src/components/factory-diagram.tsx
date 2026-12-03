@@ -8,7 +8,7 @@ import { cellSentence } from "@/components/lane-grid"
 import { Badge } from "@/components/optics/badge"
 import { Button } from "@/components/optics/button"
 import { Skeleton } from "@/components/optics/skeleton"
-import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { CellIcon, StateChip, toneClasses } from "@/components/status"
 import { useModalFocus, wrapTab } from "@/lib/modal-focus"
 import { FLOW_LAYOUT, computeFocusBox, layoutFlowGraph, type DisplayStep, type EdgeKind, type LayoutResult } from "@/lib/flow-layout"
@@ -167,7 +167,7 @@ export function FactoryDiagram({
       ref={viewportRef}
       role="region"
       aria-label="Live factory pipeline diagram"
-      onPointerDown={camera.onPointerDown}
+      onPointerDownCapture={camera.onPointerDown}
       onPointerMove={camera.onPointerMove}
       onPointerUp={camera.endDrag}
       onPointerCancel={camera.endDrag}
@@ -367,6 +367,36 @@ function StepBlock({ st, selected, onSelect }: { st: DisplayStep; selected: bool
   )
 }
 
+function LaneTitle({ title }: { title: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [truncated, setTruncated] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setTruncated(el.scrollWidth > el.clientWidth)
+    check()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(check)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [title])
+
+  return (
+    <Tooltip disabled={!truncated}>
+      <TooltipTrigger
+        data-slot={truncated ? "tooltip-trigger" : undefined}
+        render={<span ref={ref} tabIndex={truncated ? 0 : undefined} className="truncate rounded text-sm font-medium outline-none" />}
+      >
+        {title}
+      </TooltipTrigger>
+      <TooltipContent aria-hidden="true" className="text-pretty">
+        {title}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: { layout: LayoutResult; selected: SelectedNode; onSelect: (next: SelectedNode) => void }) {
   return (
     <>
@@ -379,14 +409,10 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
               pl.isSplit && "border-dashed opacity-85",
             )}
           >
-            <div className="flex h-[42px] items-center justify-between gap-2 border-b px-3">
+            <div className="flex min-h-[42px] items-center justify-between gap-2 border-b px-3 py-1.5">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="font-mono text-xs font-medium text-muted-foreground">{pl.lane.id}</span>
-                <Tip label={pl.lane.title}>
-                  <span tabIndex={0} className="truncate text-sm font-medium">
-                    {pl.lane.title}
-                  </span>
-                </Tip>
+                <LaneTitle title={pl.lane.title} />
                 {pl.lane.type && (
                   <Badge variant="outline" className="min-h-4 px-1.5 text-[0.625rem] capitalize">
                     {pl.lane.type}

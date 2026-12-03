@@ -57,7 +57,7 @@ export function ReviewBody({ review, detailed }: { review: ReviewBrief; detailed
   const slopEmpty = slopIncomplete ? `Not checked: ${slopGate.detail}.` : "None."
   return (
     <>
-      <ul className="grid gap-x-6 sm:grid-cols-2 @4xl/main:grid-cols-3" aria-label="Automated checks">
+      <ul className="grid gap-x-6 @2xl/main:grid-cols-2 @4xl/main:grid-cols-3" aria-label="Automated checks">
         {review.gates.map((g) => {
           const look = gateOf(g.status)
           return (

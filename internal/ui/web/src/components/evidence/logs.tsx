@@ -154,7 +154,7 @@ function EventTableRow({ e, open, active, onToggle }: { e: EventRow; open: boole
         </TableCell>
         <TableCell className="text-muted-foreground w-36 align-top text-xs whitespace-nowrap tabular-nums @max-2xl/main:w-auto @max-2xl/main:p-0">{formatTime(e.ts)}</TableCell>
         <TableCell className="min-w-56 align-top whitespace-normal @max-2xl/main:order-first @max-2xl/main:w-full @max-2xl/main:min-w-0 @max-2xl/main:p-0">
-          <button type="button"aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 rounded text-left outline-none">
+          <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 rounded text-left outline-none">
             <span className="mt-0.5 shrink-0">
               <EventIcon weight={weight} parked={e.type === "lane-parked" || e.type === "approval"} />
             </span>
@@ -214,7 +214,7 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
       {events.length > 0 && (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <SearchInput value={text} onChange={setText} label="Search the log" placeholder="Search the log" className="w-full sm:w-64" />
+            <SearchInput value={text} onChange={setText} label="Search the log" placeholder="Search the log" className="w-full @2xl/main:w-64" />
             <Chips
               label="Which events"
               value={scope}
@@ -227,7 +227,7 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
             />
             {lanes.length > 0 && (
               <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
-                <SelectTrigger aria-label="Part" className="w-full sm:w-56">
+                <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-56">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

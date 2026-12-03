@@ -46,7 +46,7 @@ const asks: Record<BoardNeed, { text: string; action: string }> = {
   signoff: { text: "Needs your sign-off", action: "Review and sign off" },
 }
 
-const quiet ="text-muted-foreground hover:text-foreground rounded underline-offset-2 outline-none hover:underline"
+const quiet = "text-muted-foreground hover:text-foreground rounded underline-offset-2 outline-none hover:underline"
 
 export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, detailed = false, busy = false, onOpen, onStart, onAct, onReady, onPointerDown, onKeyDown, consumeClick }: Props) {
   const landing = useLanding()

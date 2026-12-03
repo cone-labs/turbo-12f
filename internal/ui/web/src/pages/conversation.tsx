@@ -241,7 +241,7 @@ function MessageNav({ messages }: { messages: Message[] }) {
                   aria-label={`Message ${n + 1} of ${people.length}: ${messageTitle(m).slice(0, 80)}`}
                   aria-current={current ? "true" : undefined}
                   onClick={() => scrollToMessage(`${turnPrefix}${i}`, { align: "start", behavior: reduce ? "auto" : "smooth" })}
-                  className="group/dot grid size-5 place-items-center rounded-full outline-none"
+                  className="group/dot grid size-6 place-items-center rounded-full outline-none"
                 />
               }
             >
