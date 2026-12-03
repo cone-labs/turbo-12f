@@ -59,7 +59,7 @@ export function ProjectSettingsPage() {
   return (
     <PageBody>
       <ProjectPageFrame project={project} title="Settings">
-        <div className="max-w-4xl min-w-0">
+        <div className="min-w-0">
           <Loaded page={page} skeleton={<PageSkeleton rows={2} />}>
             {(d) =>
               link.section === "rules" ? (

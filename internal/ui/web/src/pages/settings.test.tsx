@@ -341,7 +341,8 @@ test("shows the role models as one table and opens the form for the cell an Oper
 
   mountSettings()
 
-  expect(await screen.findByRole("columnheader", { name: "Reasoning" })).toBeTruthy()
+  expect(await screen.findByRole("region", { name: "Model and reasoning settings by step" })).toBeTruthy()
+  expect(screen.getByRole("columnheader", { name: "Reasoning" })).toBeTruthy()
   expect(screen.getByRole("rowheader", { name: "Review" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Change Every step: model" }).textContent).toBe("gpt-5")
   expect(screen.getByRole("button", { name: "Change Review steps: model" }).textContent).toBe("–")

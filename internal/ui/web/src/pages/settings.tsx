@@ -1,25 +1,27 @@
-import { ArrowSquareOut, Bug, Eye, Hammer } from "@phosphor-icons/react"
+import { ArrowSquareOut, Bug, Eye, Hammer, SlidersHorizontal } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 import { Link, useParams } from "react-router"
 
 import type { SettingsPage } from "@/api/types"
 import { BusyBanner, FailedBanner } from "@/components/banners"
+import { Button, buttonVariants } from "@/components/optics/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/optics/empty"
+import { Tip } from "@/components/optics/tooltip"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { ProjectPreferencesPanel } from "@/components/project-preferences"
-import { Button, buttonVariants } from "@/components/optics/button"
 import { RequestFrame } from "@/components/request-frame"
-import { CopyButton } from "@/components/ui-kit"
+import { CopyButton, Tile } from "@/components/ui-kit"
 import { formatTime } from "@/lib/format"
+import { conversationPath, type SettingsSection } from "@/lib/request-tabs"
 import { useActions } from "@/lib/use-actions"
 import { useRequestPage } from "@/lib/use-request"
-import { conversationPath, type SettingsSection } from "@/lib/request-tabs"
 
 function Fact({ label, children, copy }: { label: string; children: ReactNode; copy?: string }) {
   return (
-    <div className="grid gap-0.5 py-3 @2xl/main:grid-cols-[12rem_minmax(0,1fr)] @2xl/main:gap-4">
+    <div className="grid gap-0.5 py-3 @xl/main:grid-cols-[12rem_minmax(0,1fr)] @xl/main:gap-4">
       <dt className="text-muted-foreground text-sm">{label}</dt>
-      <dd className="flex min-w-0 items-center gap-1 text-sm">
-        <span className="min-w-0 break-words">{children}</span>
+      <dd className="flex min-w-0 items-center gap-1.5 text-sm">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
         {copy && <CopyButton text={copy} label={`Copy ${label.toLowerCase()}`} />}
       </dd>
     </div>
@@ -31,11 +33,11 @@ const mono = (text: string) => (text ? <span className="font-mono text-[0.8125re
 function ActionRow({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
-      <div className="min-w-0 flex-1 basis-80">
-        <p className="text-sm font-medium">{title}</p>
+      <div className="min-w-0 flex-1 basis-72">
+        <h3 className="text-sm font-medium">{title}</h3>
         <div className="text-muted-foreground mt-0.5 text-sm text-pretty">{children}</div>
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </li>
   )
 }
@@ -51,17 +53,59 @@ export function SettingsTab() {
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
         {(d) => {
           const working = d.busy || d.building
+          const buildReason = !d.bound
+            ? "Available once the plan is confirmed."
+            : working
+              ? "The factory is already working on this."
+              : !d.canBuild
+                ? "Only a Developer or Admin of the team can start a build."
+                : undefined
+          const buildButton = (
+            <Button
+              focusableWhenDisabled
+              aria-busy={pending || undefined}
+              disabled={!d.canBuild || pending || working}
+              onClick={() => void run(`/api/c/${id}/build`, {}, "The build has started.")}
+            >
+              <Hammer aria-hidden /> Build it
+            </Button>
+          )
+          const previewReason = d.preview.other
+            ? `The test site of ${d.preview.other} holds the port; it serves one project at a time.`
+            : !d.bound
+              ? "Available once the plan is confirmed."
+              : !d.canPreview
+                ? "You do not have permission to start the test site."
+                : undefined
+          const previewButton = (
+            <Button
+              variant="secondary"
+              focusableWhenDisabled
+              aria-busy={pending || undefined}
+              disabled={!d.canPreview || pending}
+              onClick={() => void run(`/api/c/${id}/preview`, {}, "The test site is starting.")}
+            >
+              <Eye aria-hidden /> Start the test site
+            </Button>
+          )
           return (
-            <div className="mx-auto max-w-4xl space-y-6">
+            <div className="min-w-0 space-y-6">
               {working && <BusyBanner>The factory is working on this. This page refreshes by itself.</BusyBanner>}
               <FailedBanner failed={d.failed} details={d.failedLines} />
 
               {active === "general" && (
-                <section aria-labelledby="facts-title">
-                  <h2 id="facts-title" className="text-xl font-semibold">
-                    Conversation
-                  </h2>
-                  <dl className="mt-4 divide-y border-y">
+                <Tile
+                  id="facts"
+                  title="Conversation"
+                  action={
+                    d.project ? (
+                      <Link to={`/p/${encodeURIComponent(d.project)}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                        <ArrowSquareOut aria-hidden /> Open {d.project} workspace
+                      </Link>
+                    ) : undefined
+                  }
+                >
+                  <dl className="divide-y border-t">
                     <Fact label="Conversation id" copy={d.id}>
                       {mono(d.id)}
                     </Fact>
@@ -72,38 +116,14 @@ export function SettingsTab() {
                       {mono(d.repo)}
                     </Fact>
                   </dl>
-                  {d.project && (
-                    <Link
-                      to={`/p/${encodeURIComponent(d.project)}`}
-                      className="text-foreground mt-4 inline-flex w-fit items-center gap-1.5 rounded text-sm underline underline-offset-4 outline-none"
-                    >
-                      <ArrowSquareOut className="size-4" aria-hidden /> Open {d.project} workspace
-                    </Link>
-                  )}
-                </section>
+                </Tile>
               )}
 
               {active === "actions" && (
-                <section aria-labelledby="actions-title">
-                  <h2 id="actions-title" className="text-xl font-semibold">
-                    Actions
-                  </h2>
-                  <ul className="mt-4 divide-y border-y">
-                    <ActionRow
-                      title="Build"
-                      action={
-                        <Button disabled={!d.canBuild || pending || working} onClick={() => void run(`/api/c/${id}/build`, {}, "The build has started.")}>
-                          <Hammer aria-hidden /> Build it
-                        </Button>
-                      }
-                    >
-                      {!d.bound
-                        ? "Available once the plan is confirmed."
-                        : working
-                          ? "The factory is already working on this."
-                          : d.canBuild
-                            ? "Runs the whole build again from the plan."
-                            : "Only a Developer or Admin of the team can start a build."}
+                <Tile id="actions" title="Actions">
+                  <ul className="divide-y border-t">
+                    <ActionRow title="Build" action={buildReason && !pending ? <Tip label={buildReason}>{buildButton}</Tip> : buildButton}>
+                      {buildReason ?? "Runs the whole build again from the plan."}
                     </ActionRow>
                     <ActionRow
                       title="Test site"
@@ -112,15 +132,15 @@ export function SettingsTab() {
                           <a href={d.preview.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary" })}>
                             <ArrowSquareOut aria-hidden /> Open the test site
                           </a>
+                        ) : previewReason && !pending ? (
+                          <Tip label={previewReason}>{previewButton}</Tip>
                         ) : (
-                          <Button variant="secondary" disabled={!d.canPreview || pending} onClick={() => void run(`/api/c/${id}/preview`, {}, "The test site is starting.")}>
-                            <Eye aria-hidden /> Start the test site
-                          </Button>
+                          previewButton
                         )
                       }
                     >
                       {d.preview.running ? (
-                        <span className="font-mono text-[0.8125rem]">{d.preview.url}</span>
+                        <span className="font-mono text-[0.8125rem] [overflow-wrap:anywhere]">{d.preview.url}</span>
                       ) : d.preview.other ? (
                         `The test site of ${d.preview.other} holds the port; it serves one project at a time.`
                       ) : !d.bound ? (
@@ -142,32 +162,36 @@ export function SettingsTab() {
                       {d.testers.length > 0 ? `${d.testers.length} invited` : "None yet"}
                     </ActionRow>
                   </ul>
-                </section>
+                </Tile>
               )}
 
               {active === "preferences" &&
                 (d.project ? (
-                  <section aria-labelledby="preferences-title">
-                    <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                      <h2 id="preferences-title" className="text-xl font-semibold">
+                  <section aria-labelledby="preferences-title" className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                      <h2 id="preferences-title" className="text-base font-semibold">
                         Preferences for {d.project}
                       </h2>
                       <Link
                         to={`/p/${encodeURIComponent(d.project)}/settings${detailed ? "?view=detailed" : ""}`}
-                        className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded text-sm underline-offset-4 outline-none hover:underline"
+                        className={buttonVariants({ variant: "ghost", size: "sm" })}
                       >
-                        <ArrowSquareOut className="size-4" aria-hidden /> Open full page
+                        <ArrowSquareOut aria-hidden /> Open full page
                       </Link>
                     </div>
                     <ProjectPreferencesPanel key={d.project} project={d.project} detailed={detailed} embedded />
                   </section>
                 ) : (
-                  <section aria-labelledby="preferences-title">
-                    <h2 id="preferences-title" className="text-xl font-semibold">
-                      Preferences
-                    </h2>
-                    <p className="text-muted-foreground mt-2 text-sm">Project preferences appear here once this conversation is bound to a project.</p>
-                  </section>
+                  <Tile id="preferences" title="Preferences">
+                    <Empty className="border-t py-6">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <SlidersHorizontal />
+                        </EmptyMedia>
+                        <EmptyDescription>Project preferences appear here once this conversation is bound to a project.</EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
+                  </Tile>
                 ))}
             </div>
           )

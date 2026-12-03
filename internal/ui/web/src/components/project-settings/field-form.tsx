@@ -32,9 +32,10 @@ export function FieldForm({ f, project, pending, run, onDone }: { f: PrefField; 
   const [value, setValue] = useState(f.kind === "choice" && raw === "" ? (choices[0]?.value ?? "") : raw)
   const [why, setWhy] = useState("")
   const id = `pref-${f.key}`
+  const rangeHint = f.kind === "number" && f.max > 0 ? `Between ${f.min} and ${f.max}.` : ""
   return (
     <form
-      className="grid gap-3 pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end"
+      className="grid gap-3 pt-3 @xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] @xl/main:items-end"
       onSubmit={(e) => {
         e.preventDefault()
         void run(`/api/p/${encodeURIComponent(project)}/preferences`, { key: f.key, value, why: why.trim() }, f.safety ? "Saved. It waits for an Operator to approve it." : "Saved.").then(
@@ -48,7 +49,7 @@ export function FieldForm({ f, project, pending, run, onDone }: { f: PrefField; 
         </Label>
         {f.kind === "choice" ? (
           <Select value={value} onValueChange={(v) => setValue(String(v))} items={choices}>
-            <SelectTrigger id={id} aria-labelledby={`${id}-label`} className="h-9 w-full text-sm">
+            <SelectTrigger id={id} aria-labelledby={`${id}-label`} className="min-h-9 w-full py-1.5 text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -60,20 +61,35 @@ export function FieldForm({ f, project, pending, run, onDone }: { f: PrefField; 
             </SelectContent>
           </Select>
         ) : f.kind === "number" ? (
-          <Input id={id} type="number" min={f.min} max={f.max} value={value} onChange={(e) => setValue(e.target.value)} required className="h-9 font-mono text-sm" />
+          <Input
+            id={id}
+            type="number"
+            min={f.min}
+            max={f.max}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            required
+            aria-describedby={rangeHint ? `${id}-hint` : undefined}
+            className="min-h-9 py-1.5 font-mono text-sm"
+          />
         ) : (
-          <Input id={id} value={value} onChange={(e) => setValue(e.target.value)} placeholder={f.kind} required className="h-9 font-mono text-sm" />
+          <Input id={id} value={value} onChange={(e) => setValue(e.target.value)} placeholder={f.kind} required className="min-h-9 py-1.5 font-mono text-sm" />
+        )}
+        {rangeHint && (
+          <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+            {rangeHint}
+          </p>
         )}
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-why`}>Why</Label>
-        <Input id={`${id}-why`} value={why} onChange={(e) => setWhy(e.target.value)} required autoComplete="off" className="h-9 text-sm" />
+        <Input id={`${id}-why`} value={why} onChange={(e) => setWhy(e.target.value)} required autoComplete="off" className="min-h-9 py-1.5 text-sm" />
       </div>
       <div className="flex gap-2">
-        <Button type="submit" className="h-9" disabled={pending}>
+        <Button type="submit" className="min-h-9 py-1.5" aria-busy={pending || undefined} disabled={pending}>
           <FloppyDisk aria-hidden /> Save
         </Button>
-        <Button type="button" variant="ghost" className="h-9" onClick={onDone}>
+        <Button type="button" variant="ghost" className="min-h-9 py-1.5" onClick={onDone}>
           Cancel
         </Button>
       </div>

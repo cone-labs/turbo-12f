@@ -5,11 +5,13 @@ import type { PrefField, PrefsPage } from "@/api/types"
 import { BusyBanner, FailedBanner, Notice } from "@/components/banners"
 import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/optics/button"
+import { Label } from "@/components/optics/label"
 import { Tip } from "@/components/optics/tooltip"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { FieldForm, fieldTip } from "@/components/project-settings/field-form"
 import { prefGroup, prefGroups, prefLabel, prefValueText, roleKey, sentence } from "@/components/project-settings/pref-labels"
 import { RoleModels } from "@/components/project-settings/role-models"
+import { Tile } from "@/components/ui-kit"
 import { useApp } from "@/lib/store"
 import { useActions, type RunAction } from "@/lib/use-actions"
 import { usePage } from "@/lib/use-page"
@@ -36,6 +38,7 @@ function Waiting({
 }) {
   const [confirmed, setConfirmed] = useState(false)
   const needsSelfConfirm = d.soleOperator && w.by === self
+  const confirmId = `confirm-${w.name}`
   const decide = (decision: "approve" | "reject") => async (why: string) => {
     return run(
       `/api/p/${encodeURIComponent(project)}/preferences/decide`,
@@ -56,14 +59,17 @@ function Waiting({
       {operator && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {needsSelfConfirm && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="size-4 accent-current" />I am the only Operator and confirm my own change
-            </label>
+            <div className="flex items-center gap-2 text-sm">
+              <input id={confirmId} type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="size-4 accent-current" />
+              <Label htmlFor={confirmId} className="font-normal">
+                I am the only Operator and confirm my own change
+              </Label>
+            </div>
           )}
-          <div className="flex gap-2 sm:ml-auto">
+          <div className="flex gap-2 @xl/main:ml-auto">
             <Confirm
               trigger={
-                <Button variant="outline" disabled={pending}>
+                <Button variant="outline" aria-busy={pending || undefined} disabled={pending}>
                   Reject
                 </Button>
               }
@@ -75,7 +81,11 @@ function Waiting({
               onConfirm={decide("reject")}
             />
             <Confirm
-              trigger={<Button disabled={pending || (needsSelfConfirm && !confirmed)}>Approve</Button>}
+              trigger={
+                <Button aria-busy={pending || undefined} disabled={pending || (needsSelfConfirm && !confirmed)}>
+                  Approve
+                </Button>
+              }
               title="Approve this change?"
               description={`${label} is set to ${w.value} on staging.`}
               confirmLabel="Approve"
@@ -160,7 +170,7 @@ function FieldRow({
 function LockMark({ label, tip }: { label: string; tip: string }) {
   return (
     <Tip label={tip}>
-      <span role="img" aria-label={label} className="text-muted-foreground grid size-5 place-items-center">
+      <span role="img" aria-label={label} className="text-muted-foreground grid size-6 place-items-center">
         <Lock className="size-4" aria-hidden />
       </span>
     </Tip>
@@ -169,13 +179,9 @@ function LockMark({ label, tip }: { label: string; tip: string }) {
 
 function Group({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={`pref-${id}`}>
-      <h3 id={`pref-${id}`} className="flex items-center gap-2 text-base font-semibold">
-        {title}
-        {aside}
-      </h3>
+    <Tile id={`pref-${id}`} title={title} action={aside}>
       {children}
-    </section>
+    </Tile>
   )
 }
 
@@ -195,22 +201,19 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
       refreshLabel={embedded ? "The preferences could not be refreshed" : undefined}
     >
       {(d) => (
-        <div className="space-y-8">
+        <div className="space-y-4">
           {d.busy && <BusyBanner>The factory is committing your change on staging. This page refreshes by itself.</BusyBanner>}
           <FailedBanner failed={d.failed} details={d.failedLines} lead="The last change did not go through" />
           {!operator && <Notice>Only an Operator changes these settings; you see them as they are on staging.</Notice>}
 
           {d.waiting.length > 0 && (
-            <section aria-labelledby="pref-waiting">
-              <h3 id="pref-waiting" className="text-base font-semibold">
-                Waiting for an Operator
-              </h3>
-              <ul className="mt-1 divide-y">
+            <Tile id="pref-waiting" title="Waiting for an Operator" meta={d.waiting.length}>
+              <ul className="divide-y border-t">
                 {d.waiting.map((w) => (
                   <Waiting key={w.name} w={w} d={d} project={d.project} pending={pending} run={run} self={self} operator={operator} />
                 ))}
               </ul>
-            </section>
+            </Tile>
           )}
 
           {prefGroups.map((g) => {
@@ -221,13 +224,9 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
             const facts = g.id === "facts"
             return (
               <Group key={g.id} id={g.id} title={g.title} aside={facts && <LockMark label="Set by DevOps in the repository" tip="DevOps sets these in the project's repository." />}>
-                {roles.length > 0 && (
-                  <div className="mt-2">
-                    <RoleModels fields={roles} d={d} operator={operator} editing={editing} setEditing={setEditing} pending={pending} run={run} />
-                  </div>
-                )}
+                {roles.length > 0 && <RoleModels fields={roles} d={d} operator={operator} editing={editing} setEditing={setEditing} pending={pending} run={run} />}
                 {rows.length > 0 && (
-                  <ul className={cn("divide-y border-y", roles.length > 0 ? "mt-4" : "mt-2")}>
+                  <ul className={cn("divide-y border-t", roles.length > 0 && "mt-2")}>
                     {rows.map((f) =>
                       facts ? (
                         <FactRow key={`${f.file}:${f.key}`} f={f} detailed={d.detailed} />
@@ -243,9 +242,9 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
 
           {d.detailed && d.fixed.length > 0 && (
             <Group id="fixed" title="Fixed rules" aside={<LockMark label="Built into the factory" tip="Built into the factory, so no setting turns them off." />}>
-              <ul className="mt-2 divide-y border-y">
+              <ul className="divide-y border-t">
                 {d.fixed.map((r) => (
-                  <li key={r} className="py-2 text-sm">
+                  <li key={r} className="py-2.5 text-sm">
                     {r}
                   </li>
                 ))}

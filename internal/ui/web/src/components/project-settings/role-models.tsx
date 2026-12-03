@@ -56,90 +56,93 @@ export function RoleModels({
 
   return (
     <div>
-      <table className="w-full text-sm @max-xl/main:block">
-        <thead className="@max-xl/main:sr-only">
-          <tr className="text-muted-foreground text-left text-xs">
-            <th scope="col" className="w-40 py-2 font-normal">
-              Step
-            </th>
-            {columns.map((c) => (
-              <th key={c.part} scope="col" className={cn("py-2 font-normal", c.width)}>
-                {c.label}
+      <div role="region" aria-labelledby="role-models-caption" tabIndex={0} className="overflow-x-auto">
+        <table className="w-full text-sm @max-xl/main:block">
+          <caption id="role-models-caption" className="sr-only">
+            Model and reasoning settings by step
+          </caption>
+          <thead className="bg-card sticky top-0 z-1 @max-xl/main:sr-only">
+            <tr className="text-muted-foreground border-b text-left text-xs">
+              <th scope="col" className="w-40 py-2 font-normal">
+                Step
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y border-y @max-xl/main:block">
-          {rows.map((r) => {
-            const owner = ownerOf(r.owner)
-            const unset = r.role === "default" ? "Default" : "–"
-            const inherits =
-              r.role !== "default" &&
-              columns.every((c) => {
-                const f = cell.get(`${r.role}.${c.part}`)
-                return !f || !prefValueText(f)
-              })
-            return (
-              <tr key={r.role} className="@max-xl/main:grid @max-xl/main:grid-cols-[6rem_minmax(0,1fr)] @max-xl/main:py-2">
-                <th scope="row" className="py-1.5 pr-3 text-left font-medium @max-xl/main:col-span-2 @max-xl/main:block @max-xl/main:pb-0">
-                  <span className="flex items-center gap-2">
-                    <span className={cn("size-2 shrink-0 rounded-full", owner.bg)} aria-hidden />
-                    {r.label}
-                  </span>
+              {columns.map((c) => (
+                <th key={c.part} scope="col" className={cn("py-2 font-normal", c.width)}>
+                  {c.label}
                 </th>
-                {inherits && (
-                  <td className="text-muted-foreground mt-0.5 hidden flex-wrap items-center gap-x-1 pl-4 text-xs @max-xl/main:col-span-2 @max-xl/main:flex">
-                    Same as every step
-                    {operator &&
-                      columns.map((c) => {
-                        const f = cell.get(`${r.role}.${c.part}`)
-                        return f ? (
-                          <Button key={c.part} type="button" variant="ghost" size="sm" disabled={pending} aria-label={`Set ${c.label.toLowerCase()} for ${r.label}`} onClick={() => setEditing(f.key)}>
-                            {c.label}
-                          </Button>
-                        ) : null
-                      })}
-                  </td>
-                )}
-                {columns.map((c) => {
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y @max-xl/main:block">
+            {rows.map((r) => {
+              const owner = ownerOf(r.owner)
+              const unset = r.role === "default" ? "Default" : "–"
+              const inherits =
+                r.role !== "default" &&
+                columns.every((c) => {
                   const f = cell.get(`${r.role}.${c.part}`)
-                  if (!f) {
+                  return !f || !prefValueText(f)
+                })
+              return (
+                <tr key={r.role} className="@max-xl/main:grid @max-xl/main:grid-cols-[6rem_minmax(0,1fr)] @max-xl/main:py-2">
+                  <th scope="row" className="py-1.5 pr-3 text-left font-medium @max-xl/main:col-span-2 @max-xl/main:block @max-xl/main:pb-0">
+                    <span className="flex items-center gap-2">
+                      <span className={cn("size-2 shrink-0 rounded-full", owner.bg)} aria-hidden />
+                      {r.label}
+                    </span>
+                  </th>
+                  {inherits && (
+                    <td className="text-muted-foreground mt-0.5 hidden flex-wrap items-center gap-x-1 pl-4 text-xs @max-xl/main:col-span-2 @max-xl/main:flex">
+                      Same as every step
+                      {operator &&
+                        columns.map((c) => {
+                          const f = cell.get(`${r.role}.${c.part}`)
+                          return f ? (
+                            <Button key={c.part} type="button" variant="ghost" size="sm" disabled={pending} aria-label={`Set ${c.label.toLowerCase()} for ${r.label}`} onClick={() => setEditing(f.key)}>
+                              {c.label}
+                            </Button>
+                          ) : null
+                        })}
+                    </td>
+                  )}
+                  {columns.map((c) => {
+                    const f = cell.get(`${r.role}.${c.part}`)
+                    if (!f) {
+                      return (
+                        <td key={c.part} data-label={c.label} className={cn("text-muted-foreground py-1.5 @max-xl/main:col-span-2 @max-xl/main:grid @max-xl/main:grid-cols-subgrid @max-xl/main:items-center @max-xl/main:py-0.5 @max-xl/main:before:text-xs @max-xl/main:before:content-[attr(data-label)]", inherits && "@max-xl/main:hidden")}>
+                          –
+                        </td>
+                      )
+                    }
+                    const text = prefValueText(f)
+                    const value = (
+                      <span className={cn("truncate", !text && "text-muted-foreground", text && c.mono && "font-mono text-[0.8125rem]")}>{text || unset}</span>
+                    )
+                    const tip = fieldTip(f, d.detailed, f.safety ? "An Operator approves a change first." : "")
                     return (
-                      <td key={c.part} data-label={c.label} className={cn("text-muted-foreground py-1.5 @max-xl/main:col-span-2 @max-xl/main:grid @max-xl/main:grid-cols-subgrid @max-xl/main:items-center @max-xl/main:py-0.5 @max-xl/main:before:text-xs @max-xl/main:before:content-[attr(data-label)]", inherits && "@max-xl/main:hidden")}>
-                        –
+                      <td key={c.part} data-label={c.label} className={cn("max-w-0 py-1.5 @max-xl/main:col-span-2 @max-xl/main:grid @max-xl/main:max-w-none @max-xl/main:grid-cols-subgrid @max-xl/main:items-center @max-xl/main:py-0.5 @max-xl/main:before:text-muted-foreground @max-xl/main:before:text-xs @max-xl/main:before:content-[attr(data-label)]", inherits && "@max-xl/main:hidden")}>
+                        {operator ? (
+                          <Tip label={tip}>
+                            <Button type="button" variant="ghost" size="sm" className="-ml-2.5 max-w-full justify-start font-normal" disabled={pending} aria-label={`Change ${prefLabel(f.key)}`} onClick={() => setEditing(f.key)}>
+                              {value}
+                            </Button>
+                          </Tip>
+                        ) : (
+                          <Tip label={tip}>
+                            <span className="flex">{value}</span>
+                          </Tip>
+                        )}
                       </td>
                     )
-                  }
-                  const text = prefValueText(f)
-                  const value = (
-                    <span className={cn("truncate", !text && "text-muted-foreground", text && c.mono && "font-mono text-[0.8125rem]")}>{text || unset}</span>
-                  )
-                  const tip = fieldTip(f, d.detailed, f.safety ? "An Operator approves a change first." : "")
-                  return (
-                    <td key={c.part} data-label={c.label} className={cn("max-w-0 py-1.5 @max-xl/main:col-span-2 @max-xl/main:grid @max-xl/main:max-w-none @max-xl/main:grid-cols-subgrid @max-xl/main:items-center @max-xl/main:py-0.5 @max-xl/main:before:text-muted-foreground @max-xl/main:before:text-xs @max-xl/main:before:content-[attr(data-label)]", inherits && "@max-xl/main:hidden")}>
-                      {operator ? (
-                        <Tip label={tip}>
-                          <Button type="button" variant="ghost" size="sm" className="-ml-2.5 max-w-full justify-start font-normal" disabled={pending} aria-label={`Change ${prefLabel(f.key)}`} onClick={() => setEditing(f.key)}>
-                            {value}
-                          </Button>
-                        </Tip>
-                      ) : (
-                        <Tip label={tip}>
-                          <span tabIndex={0} className="flex outline-none">
-                            {value}
-                          </span>
-                        </Tip>
-                      )}
-                    </td>
-                  )
-                })}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+                  })}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
       {operator && open && (
-        <div className="mt-3 rounded-lg border p-4">
+        <div className="bg-muted/40 mt-3 rounded-lg border p-4">
           <p className="text-sm font-medium">{prefLabel(open.key)}</p>
           <FieldForm key={`${open.key}:${open.value}`} f={open} project={d.project} pending={pending} run={run} onDone={() => setEditing(null)} />
         </div>

@@ -135,7 +135,6 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
   )
 
   expect(await screen.findByText("member@example.com")).toBeTruthy()
-  expect(screen.getByRole("region", { name: "Access" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   cleanup()
 
@@ -148,9 +147,9 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
     </MemoryRouter>,
   )
 
-  const archive = await screen.findByRole("button", { name: "Archive project" })
-  expect(screen.getByRole("region", { name: "Danger zone" }).contains(archive)).toBe(true)
-  fireEvent.click(archive)
+  fireEvent.click(await screen.findByRole("button", { name: "Archive project" }))
+  expect(screen.getByText(/Hide it from the sidebar and project picker/)).toBeTruthy()
+  expect(screen.getByText(/This cannot be undone/)).toBeTruthy()
   await act(async () => {
     fireEvent.click(await screen.findByRole("button", { name: "Archive project" }))
   })
