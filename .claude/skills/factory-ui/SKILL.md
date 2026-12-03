@@ -6,8 +6,9 @@ description: Use when changing the factory web UI (internal/ui/web): a page, til
 # Factory web UI
 
 React 19 + Tailwind v4 + Base UI "optics" components (`src/components/optics`), bun and `vp` (Vite+). Not Next.js.
-The visual rules live in `DESIGN.md` (tokens, racing cues, §7 Interaction) and the information-design rules in
-`design/vercel-lessons.md`. Read both before a redesign; this skill is how to apply them.
+The visual, interaction, spacing and layout rules live in `DESIGN.md` (tokens, §5 racing cues, §7 Interaction, §8 Web
+Platform Baseline, §9 Spacing & Layout Composition), the information-design rules in `design/vercel-lessons.md`, and
+shared card-vs-hairline rules in `design/mock-templates.md`. Read them before a redesign; this skill is how to apply them.
 
 ## Steps
 
@@ -27,15 +28,23 @@ The visual rules live in `DESIGN.md` (tokens, racing cues, §7 Interaction) and 
 
 | Concept | Home | Use |
 |---|---|---|
+| Page frame, header, section, loading & error | `src/components/page.tsx` | `PageBody` (pass `narrow` for `max-w-4xl` settings/reading pages), `PageHeader` (owns `.turbo-plum-divider`), `Section`, `PageSkeleton`, `ErrorState`, `Loaded`. |
 | Team member and colour of a step or role | `src/lib/owners.ts` | `ownerOf(stepOrRoleOrName)` → `name`, `bg`, `text`, `fill`, `border`. Classic checks belong to QA, ship steps to DevOps, so one colour means one person in both flows. Colours are `--role-*` in `design/tokens/tokens.css`. A step's colour is a thin `border`, never a thick stripe. |
 | Step label, icon, one-line description | `src/lib/steps.ts` | `stepInfo(id)`, `stepLabel(id)`; `StepLabel`/`StepHead` in `step-name.tsx`. The tooltip is the description only. |
-| Step state icon | `src/components/status.tsx` | `CellIcon` (done, running, sent back, stopped, not reached); `RunningMark` is the one running look, used by Progress and every grid. Part states: `StateChip`, `stateInfo`. |
-| Card | `Tile` in `src/components/ui-kit.tsx` | `title` 1-2 nouns, `meta` for a muted count, `to` for the chevron link. `info` only for a number that needs a sentence. |
-| Row of big numbers | `MetricRow` + `MetricCell` in `ui-kit.tsx` | Tabs with `onSelect`, links with `to`, plain with `tip`. |
-| Tooltip | `Tip` / `Tooltip` in `optics/tooltip.tsx` | One provider at the root, `TOOLTIP_DELAY` (150 ms). A hand-drawn tooltip (the Gantt) waits the same delay and marks its trigger `data-slot="tooltip-trigger"`. Native `title=` only on iframes. |
+| Step & item state | `src/components/status.tsx`, `src/components/project/standing.tsx` | `CellIcon` (done, running, sent back, stopped, not reached); `RunningMark` is the one running look, used by Progress and every grid. Part states: `StateChip`, `stateInfo`, `VerdictBadge`. Inline dot + word status: `DotWord` in `project/standing.tsx`. |
+| Card, grids, metrics & controls | `src/components/ui-kit.tsx` | `Tile` (`title` 1-2 nouns, `meta` muted count, `to` chevron link, `info` toggletip via `InfoTip` only when a number needs a sentence), `BentoGrid`, `MetricRow` + `MetricCell` (tabs with `onSelect`, links with `to`, plain with `tip`), `StatTile`, `Chips` (one scrolling row), `SearchInput`, `ClampText`, `CopyButton`, `Meter`. |
+| Ranked bar list & settings rows | `src/components/rank-row.tsx`, `src/components/account/settings-group.tsx` | `RankRow` for label-left / value-right lists with a faint share bar behind the row; `SettingsGroup` for hairline key/value settings bands. |
+| Tooltip | `Tip` / `Tooltip` in `optics/tooltip.tsx` | One provider at the root, `TOOLTIP_DELAY` (150 ms). `TitleTip` for truncated text. A hand-drawn tooltip (the Gantt) waits the same delay and marks its trigger `data-slot="tooltip-trigger"`. Native `title=` only on iframes. |
 | Cursor | `@layer base` in `src/index.css` | pointer, help, not-allowed, progress, wait are derived from the element. Components set only grab, zoom-in and resize. A disabled button with a reason uses `focusableWhenDisabled` so its tooltip still opens. |
-| Page width | `@container/main` on `#main` in `app-shell.tsx` | Page grids use `@3xl/main:`…`@5xl/main:`, not `md:`/`lg:`/`xl:`: the sidebar takes 16rem, so the window is not the page. Viewport breakpoints stay for the shell, dialogs and auth pages. A bare `grid` gets one `minmax(0,1fr)` track from `@layer base`, so a wide child can't widen the page. A table with long cells stacks its rows below `@2xl/main` (`@max-2xl/main:` + `data-label`, as in `team-metrics.tsx`); a row of chips or tabs is `Chips`: one row that scrolls (`scroll-fade-x`), never wrapped. Check every page at 390 with Detailed on. |
+| Page width | `@container/main` on `#main` in `app-shell.tsx` | Page grids, headers, gutters and stacked tables use `@xl/main:`…`@5xl/main:` (never `sm:`/`md:`/`lg:`/`xl:`): the sidebar takes 16rem, so the window is not the page. Viewport breakpoints stay only for the shell, dialogs and standalone auth/profile pages. A bare `grid` gets one `minmax(0,1fr)` track from `@layer base`, so a wide child can't widen the page. A table with long cells stacks its rows below `@2xl/main` (`@max-2xl/main:` + `data-label`, as in `team-metrics.tsx` / `deployments.tsx`); a row of chips or tabs is `Chips`: one row that scrolls (`scroll-fade-x`), never wrapped. Check every page at 390 with Detailed on. |
 | Racing cues | `kerb`, `kerb-danger`, `racing-line`, `track-dots`, `chequered` in `index.css` | One meaning each (`DESIGN.md` §5). The chequered tile is the goal: merged. |
+
+## Spacing & layout
+
+- **Scale & rhythm (`DESIGN.md` §9):** `0.25 / 0.5 / 0.75 / 1 / 1.5 / 2 / 3 / 4.5rem`. `PageHeader` leaves `mb-6` after `.turbo-plum-divider`; sibling tiles use `gap-4` (`space-y-4`); major page bands (`People`, `Settings`) use `gap-6` (`space-y-6`); `Tile` uses `p-4 gap-3` with `-mx-4` for full-bleed `MetricRow` or `divide-y` lists.
+- **Arrangement:** Default to **one tile per row**. Use a 2-column grid (`@4xl/main:` / `@5xl/main:`) or a main-list + side-rail split (`grid-cols-[minmax(0,1fr)_16rem|18rem|22rem]`) only for peer summaries or a compact reference rail beside a list (`Members | Roles`). Never nest a card inside a card; use `divide-y` hairlines for rows inside a `Tile` or `SettingsGroup`.
+- **Overview order:** Keep one order in both Simple and Detailed views: `Progress → Map → Needs you → Parts → Release (| Activity) → Tool errors → Blockers → Timeline → Models`. `Blockers` and `Needs you` never share a row.
+- **Text controls:** Use `min-h-*` (`min-block-size`) + padding, never a fixed `h-*`, on buttons, chips, tabs and badges so WCAG 1.4.12 text spacing never clips. Use `dvh`, never `vh`, for viewport-height offsets.
 
 ## Copy and colour
 
@@ -79,7 +88,7 @@ Gotchas, each one cost a round:
 
 ## Deploy and look
 
-Push `staging`, fast-forward `main`, then deploy (the server migrates the schema itself on start):
+Merge/fast-forward to `main` (Vercel deploys production from `main` only; staging branch deploys are disabled), then deploy (the server migrates the schema itself on start):
 
 ```sh
 git worktree add /tmp/t12-main origin/main && mkdir -p /tmp/t12-main/.vercel && cp .vercel/project.json /tmp/t12-main/.vercel/
