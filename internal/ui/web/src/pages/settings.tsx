@@ -167,11 +167,8 @@ export function SettingsTab() {
 
               {active === "preferences" &&
                 (d.project ? (
-                  <section aria-labelledby="preferences-title" className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-                      <h2 id="preferences-title" className="text-base font-semibold">
-                        Preferences for {d.project}
-                      </h2>
+                  <div className="space-y-4">
+                    <div className="flex justify-end">
                       <Link
                         to={`/p/${encodeURIComponent(d.project)}/settings/preferences${detailed ? "?view=detailed" : ""}`}
                         className={buttonVariants({ variant: "ghost", size: "sm" })}
@@ -180,7 +177,7 @@ export function SettingsTab() {
                       </Link>
                     </div>
                     <ProjectPreferencesPanel key={d.project} project={d.project} detailed={detailed} embedded />
-                  </section>
+                  </div>
                 ) : (
                   <Tile id="preferences" title="Preferences">
                     <Empty className="border-t py-6">

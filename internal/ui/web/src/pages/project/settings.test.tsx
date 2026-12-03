@@ -127,6 +127,20 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true, archived: true, notice: "Done." } as never)
 
   render(
+    <MemoryRouter initialEntries={["/p/shop/settings/general"]}>
+      <Routes>
+        <Route path="/p/:project/settings/:section" element={<ProjectSettingsPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole("heading", { level: 1, name: "General" })).toBeTruthy()
+  expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull()
+  expect(screen.queryByRole("heading", { level: 2, name: "General" })).toBeNull()
+  expect(screen.getByText("acme/shop")).toBeTruthy()
+  cleanup()
+
+  render(
     <MemoryRouter initialEntries={["/p/shop/settings/access"]}>
       <Routes>
         <Route path="/p/:project/settings/:section" element={<ProjectSettingsPage />} />
@@ -135,8 +149,12 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
   )
 
   expect(await screen.findByText("member@example.com")).toBeTruthy()
-  expect(screen.getByRole("region", { name: "Invite" })).toBeTruthy()
+  expect(screen.getByRole("heading", { level: 1, name: "Access" })).toBeTruthy()
+  expect(screen.queryByRole("heading", { level: 2, name: "Access" })).toBeNull()
+  expect(screen.queryByRole("heading", { name: "Invite" })).toBeNull()
+  expect(screen.getByRole("form", { name: "Invite someone" })).toBeTruthy()
   expect(screen.getByRole("region", { name: "People" })).toBeTruthy()
+  expect(screen.getByRole("region", { name: "Roles" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   cleanup()
 
@@ -149,7 +167,9 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
     </MemoryRouter>,
   )
 
-  fireEvent.click(await screen.findByRole("button", { name: "Archive project" }))
+  expect(await screen.findByRole("heading", { level: 1, name: "Danger zone" })).toBeTruthy()
+  expect(screen.queryByRole("heading", { level: 2, name: "Danger zone" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Archive project" }))
   expect(screen.getByText(/Hide it from the sidebar and project picker/)).toBeTruthy()
   expect(screen.getByText(/This cannot be undone/)).toBeTruthy()
   await act(async () => {

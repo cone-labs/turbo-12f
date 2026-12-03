@@ -110,7 +110,8 @@ test("renders project preferences on the Preferences settings page and saves edi
 
   mountSettings()
 
-  expect(await screen.findByText("Preferences for shop")).toBeTruthy()
+  expect(await screen.findByText("Allow web documentation lookups")).toBeTruthy()
+  expect(screen.queryByText("Preferences for shop")).toBeNull()
   expect(screen.queryByRole("heading", { name: "Conversation" })).toBeNull()
   expect(screen.getByRole("link", { name: /Open full page/ }).getAttribute("href")).toBe("/p/shop/settings/preferences")
 
@@ -342,7 +343,8 @@ test("shows the role models as one table and opens the form for the cell an Oper
   mountSettings()
 
   expect(await screen.findByRole("region", { name: "Model and reasoning settings by step" })).toBeTruthy()
-  expect(screen.getByRole("columnheader", { name: "Reasoning" })).toBeTruthy()
+  expect(screen.getByRole("columnheader", { name: "Agent" })).toBeTruthy()
+  expect(screen.queryByRole("columnheader", { name: "Reasoning" })).toBeNull()
   expect(screen.getByRole("rowheader", { name: "Review" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Change Every step: model" }).textContent).toBe("gpt-5")
   expect(screen.getByRole("button", { name: "Change Review steps: model" }).textContent).toBe("–")

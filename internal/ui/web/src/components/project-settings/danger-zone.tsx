@@ -9,7 +9,6 @@ import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, Dia
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
-import { Tile } from "@/components/ui-kit"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
 import { projectApi } from "@/pages/project/shared"
@@ -145,9 +144,9 @@ export function DangerZone({ project, archived, archivedAt, onChanged }: { proje
 
   return (
     <>
-      <Tile id="danger" title="Danger zone" className="border-danger/40 relative overflow-hidden pl-5">
+      <section aria-label="Danger zone" className="bg-card border-danger/40 relative overflow-hidden rounded-xl border px-4 pl-5 shadow-xs">
         <span className="kerb-danger absolute inset-y-0 left-0 w-1" aria-hidden />
-        <ul className="divide-y border-t">
+        <ul className="divide-y">
           <DangerRow
             title={archived ? "Restore" : "Archive"}
             detail={
@@ -193,7 +192,7 @@ export function DangerZone({ project, archived, archivedAt, onChanged }: { proje
             }
           />
         </ul>
-      </Tile>
+      </section>
       <DeleteProjectDialog project={project} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </>
   )

@@ -5,7 +5,6 @@ import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { AboutProject } from "@/components/project-settings/about"
 import { DangerZone } from "@/components/project-settings/danger-zone"
-import { GarageSection } from "@/components/project-settings/section"
 import { ProjectPreferencesPanel } from "@/components/project-preferences"
 import { ProjectAccessPanel } from "@/components/project-share-dialog"
 import { InheritedTeamRules, RulesManager } from "@/components/rules-manager"
@@ -58,19 +57,19 @@ export function ProjectSettingsPage() {
 
   return (
     <PageBody>
-      <ProjectPageFrame project={project} title="Settings">
+      <ProjectPageFrame project={project} title={link.label}>
         <div className="min-w-0">
           <Loaded page={page} skeleton={<PageSkeleton rows={2} />}>
             {(d) =>
               link.section === "rules" ? (
                 <ProjectRulesSection key={project} project={project} />
               ) : (
-                <GarageSection id={link.section} title={link.label} tone={link.section === "danger" ? "danger" : "default"}>
+                <>
                   {link.section === "general" && <AboutProject d={d} />}
                   {link.section === "preferences" && <ProjectPreferencesPanel key={project} project={project} detailed={detailed} />}
                   {link.section === "access" && <ProjectAccessPanel key={project} project={project} surface="page" />}
                   {link.section === "danger" && <DangerZone project={project} archived={Boolean(d.archived)} archivedAt={d.archivedAt} onChanged={page.refetch} />}
-                </GarageSection>
+                </>
               )
             }
           </Loaded>
