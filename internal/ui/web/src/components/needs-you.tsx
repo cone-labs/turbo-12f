@@ -51,10 +51,10 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
   const answer = text.trim() || picked
   const hasOptions = question.options.length > 0
   return (
-    <div className="grid w-full min-w-0 gap-3">
-      <p className="text-sm font-medium text-pretty break-words">{question.text}</p>
+    <div className="grid w-full min-w-0 gap-4">
+      <p className="max-w-[65ch] text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
       {hasOptions && (
-        <div role="group" aria-label="Options" className="grid gap-2 sm:grid-cols-2">
+        <div role="group" aria-label="Options" className="grid gap-2.5 sm:grid-cols-2">
           {question.options.map((option, i) => {
             const chosen = picked === option.label && !text.trim()
             return (
@@ -68,7 +68,7 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
                   setText("")
                 }}
                 className={cn(
-                  "focus-visible:ring-ring/50 flex items-start gap-2.5 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-2 disabled:opacity-60",
+                  "focus-visible:outline-ring flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
                   chosen ? "border-foreground/60 bg-secondary" : "bg-muted/25 hover:bg-accent/60 hover:border-foreground/30",
                 )}
               >
@@ -84,15 +84,17 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
                       </Badge>
                     )}
                   </span>
-                  {option.description && <small className="text-muted-foreground text-xs text-pretty break-words">{option.description}</small>}
+                  {option.description && <small className="text-muted-foreground text-xs leading-relaxed text-pretty break-words">{option.description}</small>}
                 </span>
               </button>
             )
           })}
         </div>
       )}
-      <div className="grid gap-1.5">
-        <Label htmlFor={fieldId}>{hasOptions ? "Or answer in your own words" : "Your answer"}</Label>
+      <div className="grid gap-2">
+        <Label htmlFor={fieldId} className="text-muted-foreground text-xs font-medium">
+          {hasOptions ? "Or answer in your own words" : "Your answer"}
+        </Label>
         <Textarea id={fieldId} value={text} onChange={(e) => setText(e.target.value)} rows={3} disabled={pending} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -196,7 +198,7 @@ export function NeedsFrame({ label, danger = false, quiet = false, children }: {
   return (
     <section aria-label={label} className="bg-card relative overflow-hidden rounded-xl border shadow-xs">
       {!quiet && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", danger ? "kerb-danger" : "kerb")} />}
-      <div className="grid gap-4 py-4 pr-4 pl-6">{children}</div>
+      <div className="grid gap-6 py-5 pr-5 pl-7">{children}</div>
     </section>
   )
 }
@@ -207,23 +209,29 @@ export function NeedsYou(props: Props) {
   if (parts.length === 0 && commands.length === 0) return null
   const failing = props.paused === "" && parts.some((p) => p.state === STUCK && !laneQuestion(questions, p.lane))
   const label = props.paused ? "Paused" : "We need you"
+  const total = commands.length + parts.length
   return (
     <div className="mb-4">
       <NeedsFrame label={label} danger={failing} quiet={props.paused !== ""}>
-        <h2 className="flex items-center gap-2 text-base font-medium">
-          {props.paused ? <PauseCircle className="size-5" aria-hidden /> : <HandWaving className="size-5" aria-hidden />} {label}
-        </h2>
-        {props.paused && <p className="text-muted-foreground -mt-2 text-sm text-pretty">{props.paused}</p>}
+        <div className="grid gap-1.5">
+          <h2 className="flex items-center gap-2 text-base font-medium text-balance">
+            {props.paused ? <PauseCircle className="size-5" aria-hidden /> : <HandWaving className="size-5" aria-hidden />}
+            <span>{label}</span>
+            {total > 1 && <span className="text-muted-foreground text-xs font-normal tabular-nums">{total}</span>}
+          </h2>
+          {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
+        </div>
         {commands.length > 0 && (
-          <section aria-labelledby="needs-you-commands" className="grid gap-3">
-            <h3 id="needs-you-commands" className="text-sm font-medium">
-              Commands waiting for an OK
+          <section aria-labelledby="needs-you-commands" className="grid gap-3.5">
+            <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+              <span>Commands waiting for an OK</span>
+              {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
             </h3>
             <CommandApprovals items={commands} />
           </section>
         )}
         {parts.length > 0 && (
-          <ul className={cn("grid gap-4", commands.length > 0 && "border-t pt-4")}>
+          <ul className={cn("grid gap-6", commands.length > 0 && "border-t pt-6")}>
             <PartNeeds {...props} parts={parts} />
           </ul>
         )}
