@@ -153,7 +153,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
 
   return (
     <Dialog open onOpenChange={close}>
-      <DialogPopup containerClassName="max-w-xl gap-5">
+      <DialogPopup className="sm:max-w-xl" containerClassName="sm:max-w-xl gap-5" showCloseButton={false}>
         <form onSubmit={submit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" autoComplete="off">
           <DialogHeader>
             <DialogTitle>{connection.connected ? `Manage your ${name} connection` : `Connect ${name}`}</DialogTitle>
@@ -187,16 +187,16 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
 
             {kind === "agy" ? (
               <>
-                <fieldset className="bg-muted/60 grid min-w-0 grid-cols-3 rounded-lg border p-0.5">
+                <fieldset className="bg-muted/60 grid min-w-0 grid-cols-1 gap-1 rounded-lg border p-1 sm:grid-cols-3">
                   <legend className="sr-only">How to connect agy</legend>
                   {(
                     [
-                      ["key", "Gemini API key"],
-                      ["signin", "Google sign-in"],
-                      ["project", "Google Cloud project"],
+                      ["key", "Gemini API key", "Recommended"],
+                      ["signin", "Google sign-in", undefined],
+                      ["project", "Google Cloud project", undefined],
                     ] as const
-                  ).map(([way, text]) => (
-                    <label key={way} className="min-w-0">
+                  ).map(([way, text, badge]) => (
+                    <label key={way} className="flex min-w-0">
                       <input
                         type="radio"
                         name="agy-method"
@@ -208,12 +208,14 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                           setError(null)
                         }}
                       />
-                      <span className={cn(
-                        "flex min-h-6 flex-wrap items-center justify-center rounded-md px-2 py-1.5 text-center text-xs font-medium peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
-                        agyWay === way ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                      )}>
-                        {text}
-                        {way === "key" && <span className="text-muted-foreground ml-1 font-normal"> (recommended)</span>}
+                      <span
+                        className={cn(
+                          "flex h-full w-full flex-col items-center justify-center gap-0.5 rounded-md px-2.5 py-2 text-center text-xs font-medium transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+                          agyWay === way ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <span className="leading-tight">{text}</span>
+                        {badge && <span className="text-muted-foreground text-[0.6875rem] leading-none font-normal">{badge}</span>}
                       </span>
                     </label>
                   ))}
