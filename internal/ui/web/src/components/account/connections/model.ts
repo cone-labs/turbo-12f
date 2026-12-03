@@ -1,4 +1,5 @@
 import type { ConnectionKind } from "@/api/types"
+import type { FormIssue } from "@/lib/form-feedback"
 
 export const usedFor: Record<ConnectionKind, string> = {
   github: "Creating repositories, pushing branches, opening pull requests and issues",
@@ -13,20 +14,20 @@ export const isDeployKind = (kind: ConnectionKind): boolean => deployKinds.inclu
 
 const accountId = /^[0-9a-fA-F]{32}$/
 
-export function cloudflareProblem(token: string, account: string, connected: boolean): string {
-  if (!connected && token.trim() === "") return "Paste your Cloudflare API token first."
-  if (!connected && account.trim() === "") return "Paste your Cloudflare account id too."
-  if (account.trim() !== "" && !accountId.test(account.trim())) return "A Cloudflare account id is 32 letters and digits. Copy it from your dashboard."
-  return ""
+export function cloudflareProblem(token: string, account: string, connected: boolean): FormIssue<"token" | "account"> | null {
+  if (!connected && token.trim() === "") return { field: "token", message: "Paste your Cloudflare API token first." }
+  if (!connected && account.trim() === "") return { field: "account", message: "Paste your Cloudflare account id too." }
+  if (account.trim() !== "" && !accountId.test(account.trim())) return { field: "account", message: "A Cloudflare account id is 32 letters and digits. Copy it from your dashboard." }
+  return null
 }
 
 const projectId = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/
 const location = /^[a-z]+(?:-[a-z]+[0-9]+)?$/
 
-export function gcpProblem(project: string, loc: string): string {
-  if (!projectId.test(project.trim())) return "Enter the Google Cloud project ID: 6 to 30 lowercase letters, digits and hyphens. It is not the project's name or number."
-  if (loc.trim() !== "" && (loc.trim().length > 40 || !location.test(loc.trim()))) return "The location is global, a multi-region such as us or eu, or a region such as europe-west4."
-  return ""
+export function gcpProblem(project: string, loc: string): FormIssue<"project" | "location"> | null {
+  if (!projectId.test(project.trim())) return { field: "project", message: "Enter the Google Cloud project ID: 6 to 30 lowercase letters, digits and hyphens. It is not the project's name or number." }
+  if (loc.trim() !== "" && (loc.trim().length > 40 || !location.test(loc.trim()))) return { field: "location", message: "The location is global, a multi-region such as us or eu, or a region such as europe-west4." }
+  return null
 }
 
 export function when(iso?: string): string {

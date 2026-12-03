@@ -1,7 +1,7 @@
 import { ShieldCheck } from "@phosphor-icons/react"
 import { useEffect, useState, type FormEvent } from "react"
 
-import { api } from "@/api/client"
+import { api, ApiError } from "@/api/client"
 import type { AccountSettingsPage, HandleCheck } from "@/api/types"
 import { PictureEditor } from "@/components/account/avatar-editor"
 import { SettingsGroup } from "@/components/account/settings-group"
@@ -12,6 +12,7 @@ import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
 import { StatusDot } from "@/components/status"
+import { fieldFeedback, type FormIssue } from "@/lib/form-feedback"
 import { useApp } from "@/lib/store"
 
 export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetch: () => void }) {
@@ -19,7 +20,8 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
   const [name, setName] = useState(d.displayName ?? "")
   const [handle, setHandle] = useState(d.handle ?? "")
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState<FormIssue<"displayName" | "handle"> | null>(null)
+  const errorId = "settings-profile-error"
 
   const cleanHandle = handle.trim().replace(/^@/, "").toLowerCase()
   const handleChanged = cleanHandle !== (d.handle ?? "")
@@ -44,7 +46,7 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setSaving(true)
-    setError("")
+    setError(null)
     try {
       const res = await api.post<{ notice: string; displayName: string; handle: string }>("/api/account/general", { displayName: name.trim(), handle: cleanHandle })
       toast.success(res.notice)
@@ -53,7 +55,10 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
       setSession(await api.session())
       refetch()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your details.")
+      const fields = err instanceof ApiError ? err.fields : undefined
+      if (fields?.displayName) setError({ field: "displayName", message: fields.displayName })
+      else if (fields?.handle) setError({ field: "handle", message: fields.handle })
+      else setError({ message: err instanceof Error ? err.message : "Could not save your details." })
     } finally {
       setSaving(false)
     }
@@ -85,10 +90,21 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
           }}
         />
       </div>
-      <form onSubmit={(e) => void submit(e)} className="grid max-w-md gap-4">
+      <form onSubmit={(e) => void submit(e)} className="grid max-w-md gap-4" aria-labelledby="you-title">
         <div className="grid gap-1.5">
           <Label htmlFor="settings-name">Name</Label>
-          <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={120} autoComplete="name" />
+          <Input
+            id="settings-name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value)
+              if (error?.field !== "handle") setError(null)
+            }}
+            placeholder="Your name"
+            maxLength={120}
+            autoComplete="name"
+            {...fieldFeedback(error, "displayName", errorId)}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="settings-handle">Handle</Label>
@@ -99,15 +115,23 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
             <Input
               id="settings-handle"
               value={handle.replace(/^@/, "")}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={(e) => {
+                setHandle(e.target.value)
+                if (error?.field !== "displayName") setError(null)
+              }}
               placeholder="your-handle"
               className="pl-7 font-mono"
               maxLength={30}
-              autoComplete="off"
+              autoComplete="username"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              {...fieldFeedback(error, "handle", errorId, handleChanged && check && cleanHandle !== "" ? "settings-handle-status" : undefined)}
+              aria-invalid={(handleChanged && cleanHandle !== "" && check?.ok === false) || error?.field === "handle" || undefined}
             />
           </div>
           {handleChanged && check && cleanHandle !== "" && (
-            <p role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
+            <p id="settings-handle-status" role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
               {check.ok ? (
                 <>
                   <StatusDot tone="success" /> Free
@@ -128,12 +152,12 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
           <Input id="settings-email" value={d.email} readOnly disabled />
         </div>
         {error && (
-          <p role="alert" className="text-danger text-sm">
-            {error}
+          <p id={errorId} role="alert" className="text-danger text-sm">
+            {error.message}
           </p>
         )}
         <div>
-          <Button type="submit" disabled={saving || !dirty || (handleChanged && cleanHandle !== "" && check?.ok === false)}>
+          <Button type="submit" aria-busy={saving || undefined} disabled={saving || !dirty || (handleChanged && cleanHandle !== "" && check?.ok === false)}>
             {saving ? "Saving…" : "Save changes"}
           </Button>
         </div>

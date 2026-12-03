@@ -40,7 +40,7 @@ async function readBase64(file: File): Promise<string> {
   return btoa(bin)
 }
 
-export function FilePick({ id, label, hint, path, as, onValue }: { id: string; label: string; hint?: string; path: string; as: "base64" | "text"; onValue: (value: string) => void }) {
+export function FilePick({ id, label, hint, path, as, onValue, errorId }: { id: string; label: string; hint?: string; path: string; as: "base64" | "text"; onValue: (value: string) => void; errorId?: string }) {
   const os = detectOS()
   const where = pathFor(os, path)
   const input = useRef<HTMLInputElement>(null)
@@ -63,7 +63,7 @@ export function FilePick({ id, label, hint, path, as, onValue }: { id: string; l
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      <input id={id} ref={input} type="file" className="sr-only" onChange={(e) => void choose(e.target.files?.[0])} />
+      <input id={id} ref={input} type="file" className="sr-only" aria-invalid={errorId ? true : undefined} aria-describedby={errorId} onChange={(e) => void choose(e.target.files?.[0])} />
       {chosen ? (
         <div className="bg-muted/50 flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
           <span className="min-w-0 truncate">
@@ -84,7 +84,7 @@ export function FilePick({ id, label, hint, path, as, onValue }: { id: string; l
           </Button>
         </div>
       ) : (
-        <Button type="button" variant="outline" className="justify-start" onClick={() => input.current?.click()}>
+        <Button type="button" variant="outline" className="justify-start" aria-describedby={errorId} onClick={() => input.current?.click()}>
           <FileArrowUp aria-hidden /> Choose file
         </Button>
       )}
