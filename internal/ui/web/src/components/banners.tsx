@@ -64,13 +64,16 @@ export function FailedBanner({
           <p className="text-muted-foreground text-sm leading-relaxed text-pretty">{guidance.summary}</p>
         </div>
         {guidance.steps.length > 0 && (
-          <ul className="text-muted-foreground list-disc space-y-1.5 pl-4 text-sm leading-relaxed">
-            {guidance.steps.map((step, idx) => (
-              <li key={idx} className="text-pretty">
-                {step}
-              </li>
-            ))}
-          </ul>
+          <div className="bg-background/80 rounded-md border px-3 py-2 text-xs">
+            <p className="text-foreground font-medium">What to do next</p>
+            <ol className="text-muted-foreground mt-1 list-decimal space-y-1 pl-4">
+              {guidance.steps.map((step, idx) => (
+                <li key={idx} className="text-pretty">
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
         {(onRetry || guidance.suggestedLink || guidance.canReload) && (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
