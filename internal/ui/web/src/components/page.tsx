@@ -1,15 +1,15 @@
-import { WarningCircle, FileX, ArrowClockwise } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
+import { ArrowClockwise, CaretRight, FileX, WarningCircle } from "@phosphor-icons/react"
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { errorReport, type ApiError } from "@/api/client"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
 import { Button } from "@/components/optics/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
 import { Skeleton } from "@/components/optics/skeleton"
-import { InfoTip } from "@/components/ui-kit"
+import { CopyButton, InfoTip } from "@/components/ui-kit"
 import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
-import { classifyError } from "@/lib/error-guidance"
+import { classifyError, type ErrorGuidance } from "@/lib/error-guidance"
+import { useFeedbackDialog } from "@/lib/feedback-dialog"
 import { useApp } from "@/lib/store"
 import type { Page } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
@@ -129,17 +129,90 @@ export function ErrorState({ error, onRetry, title }: { error: ApiError; onRetry
   )
 }
 
+function RefreshErrorBanner({
+  error,
+  guidance,
+  refreshLabel,
+  onRetry,
+  className,
+}: {
+  error: ApiError
+  guidance: ErrorGuidance
+  refreshLabel: string
+  onRetry: () => void
+  className?: string
+}) {
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const feedbackMounted = useFeedbackDialog((s) => s.mounted)
+  const report = errorReport(error) || error.message
+  const isNetwork = guidance.category === "network"
+  const heading = isNetwork ? guidance.title : `${refreshLabel}: ${error.message}`
+  const subtitle = isNetwork ? "Check the connection and try again." : guidance.steps[0] || guidance.summary
+
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "bg-card relative overflow-hidden rounded-xl border border-l-danger/60 py-3 pr-4 pl-5 text-sm shadow-xs",
+        className,
+      )}
+    >
+      <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />
+      <div className="space-y-2.5">
+        <div className="space-y-0.5">
+          <p className="font-medium text-foreground">{heading}</p>
+          <p className="text-muted-foreground text-xs text-pretty">{subtitle}</p>
+        </div>
+        {guidance.canRetry && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+              <ArrowClockwise aria-hidden /> Try again
+            </Button>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((o) => !o)}
+            className="text-muted-foreground hover:text-foreground -ml-2.5"
+          >
+            <CaretRight aria-hidden className={cn("size-3.5 transition-transform", detailsOpen && "rotate-90")} />
+            Technical details
+          </Button>
+          {feedbackMounted && <span aria-hidden className="h-3.5 w-px bg-border" />}
+          <ReportProblemLink detail={report} className="text-muted-foreground hover:text-foreground" />
+        </div>
+        {detailsOpen && (
+          <div className="space-y-2">
+            <pre className="bg-muted overflow-auto rounded-md p-2 font-mono text-[0.7rem] text-muted-foreground whitespace-pre-wrap break-words">
+              {report}
+            </pre>
+            <CopyButton text={report} label="Copy technical details">
+              Copy details
+            </CopyButton>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function Loaded<T>({
   page,
   skeleton,
   errorTitle,
   refreshLabel = "The page could not be refreshed",
+  alertClassName,
   children,
 }: {
   page: Page<T>
   skeleton?: ReactNode
   errorTitle?: string
   refreshLabel?: string
+  alertClassName?: string
   children: (data: T) => ReactNode
 }) {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
@@ -147,36 +220,16 @@ export function Loaded<T>({
     const refreshGuidance = page.error
       ? classifyError(page.error.message, { status: page.error.status, phase: "load", isOperator: operator })
       : null
-    const report = page.error ? errorReport(page.error) || page.error.message : ""
     return (
       <>
         {page.error && refreshGuidance && (
-          <Alert variant="destructive" className="mb-4">
-            <WarningCircle aria-hidden />
-            <AlertTitle>{refreshLabel}: {page.error.message}</AlertTitle>
-            <AlertDescription className="text-foreground/90 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span>{refreshGuidance.steps[0] || refreshGuidance.summary}</span>
-                <div className="flex items-center gap-2">
-                  {refreshGuidance.canRetry && (
-                    <Button type="button" variant="outline" size="sm" onClick={page.refetch}>
-                      <ArrowClockwise aria-hidden /> Try again
-                    </Button>
-                  )}
-                  {refreshGuidance.canReload && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => location.reload()}>
-                      Reload
-                    </Button>
-                  )}
-                  <ReportProblemLink detail={report} />
-                </div>
-              </div>
-              <details className="text-muted-foreground text-xs">
-                <summary className="select-none">Technical details</summary>
-                <pre className="mt-1 font-mono text-[0.7rem] whitespace-pre-wrap break-words">{report}</pre>
-              </details>
-            </AlertDescription>
-          </Alert>
+          <RefreshErrorBanner
+            error={page.error}
+            guidance={refreshGuidance}
+            refreshLabel={refreshLabel}
+            onRetry={page.refetch}
+            className={alertClassName ?? "mb-4"}
+          />
         )}
         {children(page.data)}
       </>
