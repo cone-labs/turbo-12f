@@ -46,7 +46,7 @@ const asks: Record<BoardNeed, { text: string; action: string }> = {
   signoff: { text: "Needs your sign-off", action: "Review and sign off" },
 }
 
-const quiet = "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded underline-offset-2 outline-none hover:underline focus-visible:ring-2"
+const quiet ="text-muted-foreground hover:text-foreground rounded underline-offset-2 outline-none hover:underline"
 
 export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, detailed = false, busy = false, onOpen, onStart, onAct, onReady, onPointerDown, onKeyDown, consumeClick }: Props) {
   const landing = useLanding()
@@ -107,7 +107,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
               target="_blank"
               rel="noreferrer"
               aria-label={`Open GitHub issue #${card.github.number}`}
-              className="hover:text-foreground focus-visible:ring-ring/50 -m-0.5 rounded p-0.5 outline-none focus-visible:ring-2"
+              className="hover:text-foreground -m-0.5 rounded p-0.5 outline-none"
             >
               <GithubLogo className="size-3.5" weight="fill" aria-hidden />
             </a>
@@ -128,7 +128,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
           if (!consumeClick()) onOpen(card)
         }}
         onKeyDown={(e) => onKeyDown(card, e)}
-        className="focus-visible:ring-ring/60 relative mt-1 block w-full rounded text-left text-sm leading-snug font-medium text-pretty outline-none focus-visible:ring-2"
+        className="relative mt-1 block w-full rounded text-left text-sm leading-snug font-medium text-pretty outline-none"
       >
         {card.title}
       </button>
@@ -217,7 +217,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
         )}
         <span className="flex shrink-0 items-center gap-3">
           {card.requestId && view === "factory" && (
-            <Link data-no-drag to={landing(card.requestId)} className="text-primary font-medium underline-offset-2 hover:underline focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2">
+            <Link data-no-drag to={landing(card.requestId)} className="text-primary font-medium underline-offset-2 hover:underline rounded outline-none">
               Open conversation
             </Link>
           )}

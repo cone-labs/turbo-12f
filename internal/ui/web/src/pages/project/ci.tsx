@@ -32,7 +32,7 @@ function Version({ c, latest, detailed }: { c: CICandidate; latest: boolean; det
     <li className="relative">
       {!c.pass && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
       <details open={!c.pass} className="group">
-        <summary className="focus-visible:ring-ring/50 hover:bg-muted/40 flex list-none flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+        <summary className="hover:bg-muted/40 flex list-none flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 outline-none [&::-webkit-details-marker]:hidden">
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <DotWord tone={standing.tone}>{standing.word}</DotWord>
             <span className="text-muted-foreground text-xs tabular-nums">{standing.ratio}</span>
@@ -49,7 +49,7 @@ function Version({ c, latest, detailed }: { c: CICandidate; latest: boolean; det
             <CaretDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
           </span>
         </summary>
-        <ul className="grid gap-x-8 px-4 pt-1 pb-4 sm:grid-cols-2 @5xl/main:grid-cols-3">
+        <ul className="grid gap-x-8 px-4 pt-1 pb-4 @2xl/main:grid-cols-2 @5xl/main:grid-cols-3">
           {checks.map((ck) => (
             <li key={ck.name} className="py-1.5 text-sm">
               <div className="flex items-center justify-between gap-3">
@@ -124,12 +124,12 @@ function WorkflowRuns({ d, detailed }: { d: CIPage; detailed: boolean }) {
             const seconds = runSeconds(run)
             const subtitle = run.title === run.name ? "" : run.title
             return (
-              <li key={run.id} className="hover:bg-muted/40 relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-4 py-3 transition-colors sm:grid-cols-[minmax(0,1fr)_7rem_4rem_5rem]">
+              <li key={run.id} className="hover:bg-muted/40 relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-4 py-3 transition-colors @2xl/main:grid-cols-[minmax(0,1fr)_7rem_4rem_5rem]">
                 {look.tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-baseline gap-2">
                     {run.url ? (
-                      <a href={run.url} target="_blank" rel="noopener noreferrer" className="focus-visible:ring-ring/50 rounded font-medium outline-none after:absolute after:inset-0 focus-visible:ring-2">
+                      <a href={run.url} target="_blank" rel="noopener noreferrer" className="rounded font-medium outline-none after:absolute after:inset-0">
                         {run.name}
                       </a>
                     ) : (
@@ -144,11 +144,11 @@ function WorkflowRuns({ d, detailed }: { d: CIPage; detailed: boolean }) {
                     </p>
                   )}
                 </div>
-                <DotWord tone={look.tone} pulse={look.tone === "info"} className="justify-self-end sm:justify-self-start">
+                <DotWord tone={look.tone} pulse={look.tone === "info"} className="justify-self-end @2xl/main:justify-self-start">
                   {look.label}
                 </DotWord>
-                <span className="text-muted-foreground hidden text-right text-xs tabular-nums sm:block">{seconds === null ? "–" : formatDuration(seconds)}</span>
-                <span className="text-muted-foreground hidden text-right text-xs tabular-nums sm:block">{formatAgoAt(run.updatedAt || run.createdAt)}</span>
+                <span className="text-muted-foreground hidden text-right text-xs tabular-nums @2xl/main:block">{seconds === null ? "–" : formatDuration(seconds)}</span>
+                <span className="text-muted-foreground hidden text-right text-xs tabular-nums @2xl/main:block">{formatAgoAt(run.updatedAt || run.createdAt)}</span>
               </li>
             )
           })}

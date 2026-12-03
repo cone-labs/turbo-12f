@@ -59,7 +59,7 @@ export function BarList({ rows, format = formatNumber, empty = "Nothing to show.
         if (!r.tip) return <li key={r.label} className={layout}>{row}</li>
         return (
           <HintTooltip key={r.label}>
-            <TooltipTrigger render={<li tabIndex={0} className={cn(layout, "focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2")} />}>{row}</TooltipTrigger>
+            <TooltipTrigger render={<li tabIndex={0} className={cn(layout,"rounded outline-none")} />}>{row}</TooltipTrigger>
             <TooltipContent className="w-80">{r.tip}</TooltipContent>
           </HintTooltip>
         )

@@ -123,7 +123,7 @@ export function Models({ d }: { d: ScorecardPage }) {
               key={r.key}
               label={
                 <Tip label={plural(r.runs, "run")}>
-                  <span tabIndex={0} className="focus-visible:ring-ring/50 min-w-0 break-words rounded outline-none focus-visible:ring-2">
+                  <span tabIndex={0} className="min-w-0 break-words rounded outline-none">
                     {r.label}
                   </span>
                 </Tip>
@@ -163,7 +163,7 @@ export function Runs({ d }: { d: ScorecardPage }) {
                 <>
                   <span aria-hidden className={cn("size-2 shrink-0 rounded-full", ownerOf(r.role).bg)} />
                   <Tip label={`${stepInfo(r.role).description} ${formatNumber(r.passed)} passed${r.blocked > 0 ? `, ${formatNumber(r.blocked)} blocked` : ""}${r.findings > 0 ? `, ${plural(r.findings, "finding")}` : ""}.`}>
-                    <span tabIndex={0} className="focus-visible:ring-ring/50 min-w-0 truncate rounded outline-none focus-visible:ring-2">
+                    <span tabIndex={0} className="min-w-0 truncate rounded outline-none">
                       {stepLabel(r.role)}
                     </span>
                   </Tip>

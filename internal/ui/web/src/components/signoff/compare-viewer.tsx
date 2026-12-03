@@ -297,7 +297,7 @@ export function CompareViewer({
           tabIndex={0}
           role="group"
           aria-label="Screenshots. Arrow keys move them, plus and minus zoom, 0 fits the window."
-          className="focus-visible:ring-ring/50 relative flex min-h-[40vh] min-w-0 flex-1 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          className="relative flex min-h-[40dvh] min-w-0 flex-1 outline-none focus-visible:-outline-offset-2"
         >
           <div className="pointer-events-none absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2">
             {sliderBroken && (
@@ -352,7 +352,7 @@ export function CompareViewer({
                       }}
                       onPointerMove={dragSlider}
                       onKeyDown={sliderKey}
-                      className={cn("bg-background text-foreground focus-visible:ring-ring/50 absolute top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none place-items-center rounded-full border shadow-md outline-none focus-visible:ring-2")}
+                      className={cn("bg-background text-foreground absolute top-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none place-items-center rounded-full border shadow-md outline-none")}
                     >
                       <ArrowsHorizontal aria-hidden />
                     </div>

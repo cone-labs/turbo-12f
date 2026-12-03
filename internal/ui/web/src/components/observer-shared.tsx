@@ -89,7 +89,7 @@ function Considered({ entry }: { entry: ObserverEntry }) {
   if (!weighed && !longReason && !entry.text) return null
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded text-xs outline-none focus-visible:ring-2">
+      <CollapsibleTrigger className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded text-xs outline-none">
         <CaretRight className={cn("size-3 transition-transform", open && "rotate-90")} aria-hidden />
         {weighed ? "Options and evidence" : "Details"}
       </CollapsibleTrigger>
@@ -142,7 +142,7 @@ function ResultMark({ entry }: { entry: ObserverEntry }) {
   if (entry.result === "done") return null
   return (
     <Tip label={entry.error || undefined}>
-      <span tabIndex={entry.error ? 0 : undefined} className="text-muted-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded text-xs outline-none focus-visible:ring-2">
+      <span tabIndex={entry.error ? 0 : undefined} className="text-muted-foreground inline-flex items-center gap-1.5 rounded text-xs outline-none">
         <span aria-hidden className="bg-muted-foreground/60 size-2 rounded-full" />
         {resultLabels[entry.result]}
       </span>

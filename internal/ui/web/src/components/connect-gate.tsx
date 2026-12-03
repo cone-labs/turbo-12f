@@ -34,7 +34,7 @@ export function ConnectGate({ reason, action, className, onNavigate }: { reason:
         <span className="bg-warning size-1.5 shrink-0 rounded-full" aria-hidden />
         {reason}
       </span>
-      <Link to="/connections" onClick={onNavigate} className="text-foreground focus-visible:ring-ring/50 rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-2">
+      <Link to="/connections"onClick={onNavigate} className="text-foreground rounded-sm font-medium underline underline-offset-4 outline-none">
         {action}
       </Link>
     </div>

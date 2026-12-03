@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { CreateTeamDialog } from "@/pages/team"
 
 const trigger =
-  "border-sidebar-border bg-sidebar-accent/40 hover:bg-sidebar-accent focus-visible:ring-ring/50 flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-2.5 text-sm font-medium outline-none focus-visible:ring-2"
+  "border-sidebar-border bg-sidebar-accent/40 hover:bg-sidebar-accent flex h-9 w-full items-center justify-between gap-2 rounded-lg border px-2.5 text-sm font-medium outline-none"
 
 export function TeamSwitcher({ onNavigate }: { onNavigate: () => void }) {
   const navigate = useNavigate()

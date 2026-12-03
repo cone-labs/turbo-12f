@@ -34,7 +34,7 @@ function RangeTabs({ value, onChange }: { value: MetricsRange; onChange: (r: Met
           aria-label={r.name}
           onClick={() => onChange(r.value)}
           className={cn(
-            "focus-visible:ring-ring/50 rounded px-2 py-0.5 text-xs tabular-nums outline-none focus-visible:ring-2",
+            "rounded px-2 py-0.5 text-xs tabular-nums outline-none",
             r.value === value ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
           )}
         >

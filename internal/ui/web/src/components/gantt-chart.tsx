@@ -393,7 +393,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
         tabIndex={0}
         onKeyDown={onKey}
         onMouseLeave={() => setTip(null)}
-        className="focus-visible:ring-ring/50 relative overflow-hidden rounded-lg border outline-none focus-visible:ring-2 @max-2xl/main:hidden"
+        className="relative overflow-hidden rounded-lg border outline-none @max-2xl/main:hidden"
       >
         <svg width={width} height={height} role="presentation" className="block select-none">
           <defs>

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 function StepTip({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
     <Tooltip>
-      <TooltipTrigger render={<span tabIndex={0} className={cn("focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2", className)} />}>{children}</TooltipTrigger>
+      <TooltipTrigger render={<span tabIndex={0} className={cn("rounded outline-none", className)} />}>{children}</TooltipTrigger>
       <TooltipContent className="max-w-64 text-pretty">{stepInfo(id).description}</TooltipContent>
     </Tooltip>
   )

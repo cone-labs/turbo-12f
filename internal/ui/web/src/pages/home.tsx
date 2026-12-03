@@ -30,13 +30,13 @@ export function HomePage() {
   const [createdTarget, setCreatedTarget] = useState<RepoTarget | null>(null)
 
   return (
-    <div className="flex min-h-full flex-col px-4 py-8 md:px-6">
+    <div className="flex min-h-full flex-col px-4 py-8 @3xl/main:px-6">
       <div className="mx-auto my-auto w-full max-w-3xl">
         <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
           {(d) => {
             return (
               <div className="w-full space-y-6">
-                <h1 className="text-3xl leading-tight font-semibold text-balance md:text-4xl">What would you like to build?</h1>
+                <h1 className="text-3xl leading-tight font-semibold text-balance @3xl/main:text-4xl">What would you like to build?</h1>
 
                 <PromptBar
                   key={initialProject ?? ""}

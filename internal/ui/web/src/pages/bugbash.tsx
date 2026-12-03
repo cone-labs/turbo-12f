@@ -78,7 +78,7 @@ function Step({ s, id, current, canTest, detailed, pending, run }: { s: BugbashS
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="hover:bg-accent/40 focus-visible:ring-ring/50 flex w-full items-center gap-3 px-4 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="hover:bg-accent/40 flex w-full items-center gap-3 px-4 py-2.5 text-left outline-none focus-visible:-outline-offset-2"
       >
         <Marker s={s} current={current} />
         <span className={cn("min-w-0 flex-1 text-sm text-pretty", !s.result && "font-medium")}>
@@ -97,10 +97,10 @@ function Step({ s, id, current, canTest, detailed, pending, run }: { s: BugbashS
               {s.checks && <span className="font-mono">checks {s.checks}</span>}
             </p>
           )}
-          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[3.5rem_1fr]">
+          <dl className="grid gap-x-4 gap-y-2 text-sm @2xl/main:grid-cols-[3.5rem_1fr]">
             {facts.map(([k, v]) => (
               <div key={k} className="contents">
-                <dt className="text-muted-foreground text-xs font-medium sm:pt-0.5">{k}</dt>
+                <dt className="text-muted-foreground text-xs font-medium @2xl/main:pt-0.5">{k}</dt>
                 <dd className="min-w-0">
                   <ClampText text={v} title={`${s.name}: ${k}`} lines={3} />
                 </dd>
@@ -116,7 +116,7 @@ function Step({ s, id, current, canTest, detailed, pending, run }: { s: BugbashS
             </p>
           )}
           {canTest && (
-            <form className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-end" onSubmit={(e) => e.preventDefault()}>
+            <form className="flex flex-col gap-3 pt-1 @2xl/main:flex-row @2xl/main:items-end" onSubmit={(e) => e.preventDefault()}>
               <div className="grid flex-1 gap-1.5">
                 <Label htmlFor={noteId}>What you saw (needed for a fail)</Label>
                 <Input
@@ -188,7 +188,7 @@ function Testers({ d, id, pending, run }: { d: BugbashPage; id: string; pending:
         </ul>
       )}
       <form
-        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-end"
         onSubmit={(e) => {
           e.preventDefault()
           void run(`/api/c/${id}/bugbash/invite`, { email: email.trim() }, "The invitation is sent.").then((ok) => ok && setEmail(""))
@@ -262,7 +262,7 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
 
       {detailed && (
         <div className="flex flex-wrap items-center gap-3">
-          <SearchInput value={q} onChange={setQ} label="Search steps" placeholder="Search steps" className="w-full sm:w-72" />
+          <SearchInput value={q} onChange={setQ} label="Search steps" placeholder="Search steps" className="w-full @2xl/main:w-72" />
           <Chips
             label="Show"
             value={filter}

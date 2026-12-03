@@ -87,7 +87,7 @@ export function ModeMenu({ page, compact = false, disabled = false }: { page: Mo
             disabled={disabled}
             aria-label={unread ? `Conversation permission: ${label}. The permission setting could not be read.` : `Conversation permission: ${label}`}
             className={cn(
-              "focus-visible:ring-ring/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border outline-none transition-colors focus-visible:ring-2",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border outline-none transition-colors",
               compact ? cn("px-2 text-xs font-medium", compactTone[tone]) : cn("px-2 text-sm font-medium sm:px-2.5", triggerTone[tone]),
               "disabled:pointer-events-none disabled:opacity-50",
             )}

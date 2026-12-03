@@ -21,7 +21,7 @@ function Shot({ src, side, alt, title, onOpen }: { src: string; side: Side; alt:
         type="button"
         onClick={onOpen}
         aria-label={`Compare before and after: ${title}`}
-        className="bg-muted focus-visible:ring-ring/50 block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-lg border outline-none focus-visible:ring-2"
+        className="bg-muted block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-lg border outline-none"
       >
         <ShotImage src={src} alt={alt} compact />
       </button>

@@ -241,7 +241,7 @@ export function NotificationMenu() {
                 aria-selected={activeFilter === tab.value}
                 onClick={() => setFilter(tab.value)}
                 className={cn(
-                  "rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none",
                   activeFilter === tab.value ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -318,7 +318,7 @@ export function NotificationMenu() {
                           if (!item.read) void mutate("read", [item.id])
                           setOpen(false)
                         }}
-                        className={cn("focus-visible:ring-ring/50 outline-none focus-visible:ring-2 focus-visible:ring-inset", rowClass)}
+                        className={cn("outline-none focus-visible:-outline-offset-2", rowClass)}
                       >
                         {row}
                         <span className="text-foreground inline-flex shrink-0 items-center gap-1 text-xs font-medium">

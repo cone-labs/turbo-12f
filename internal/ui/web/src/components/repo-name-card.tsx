@@ -11,7 +11,7 @@ import { type Form } from "@/api/client"
 import { GitHubAppNotice, useGitHubOwners } from "@/components/github-owners"
 
 const selectClass =
-  "bg-background focus-visible:border-ring focus-visible:ring-ring/30 h-9 max-w-40 min-w-0 shrink-0 rounded-md border px-2 font-mono text-xs outline-none focus-visible:ring-[2px] disabled:cursor-not-allowed disabled:opacity-50"
+  "bg-background focus-visible:border-ring min-h-9 max-w-40 min-w-0 shrink-0 rounded-md border px-2 py-1 font-mono text-xs outline-none disabled:opacity-50"
 
 export function RepoNameCard({
   id,

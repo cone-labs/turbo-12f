@@ -242,7 +242,7 @@ export function DeliveryWorkspace({
                 <Link
                   to={projectRelease}
                   aria-label={manage}
-                  className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2"
+                  className="text-muted-foreground hover:text-foreground hover:bg-accent grid size-6 place-items-center rounded-md outline-none"
                 >
                   <Rocket className="size-4" aria-hidden />
                 </Link>

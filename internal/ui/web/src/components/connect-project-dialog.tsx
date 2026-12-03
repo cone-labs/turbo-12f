@@ -221,7 +221,7 @@ function ConnectProjectDialogForm({
           disabled={submitting}
           onClick={() => switchMode("github")}
           className={cn(
-            "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none",
             mode === "github" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -235,7 +235,7 @@ function ConnectProjectDialogForm({
           disabled={submitting}
           onClick={() => switchMode("init")}
           className={cn(
-            "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none",
             mode === "init" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
           )}
         >

@@ -265,7 +265,9 @@
   :disabled,
   [aria-disabled="true"],
   [role="switch"][data-disabled],
-  [role="combobox"][data-disabled] {
+  [role="combobox"][data-disabled],
+  label:has(:disabled),
+  .peer:disabled ~ [data-slot="label"] {
     cursor: not-allowed;
   }
   [aria-busy="true"] {
@@ -322,7 +324,8 @@
     [role="tab"],
     [role="treeitem"],
     [data-slot^="sidebar-menu"],
-    [data-slot="command-item"]
+    [data-slot="command-item"],
+    .scroll-fade-x > *
   ):focus-visible {
   outline-offset: -2px;
 }

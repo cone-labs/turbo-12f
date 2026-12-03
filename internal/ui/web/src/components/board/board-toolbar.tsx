@@ -57,7 +57,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
                   aria-pressed={filters.labels.includes(l)}
                   onClick={() => toggle(l)}
                   className={cn(
-                    "focus-visible:ring-ring/50 rounded-full border px-2.5 py-0.5 text-xs outline-none focus-visible:ring-2",
+                    "rounded-full border px-2.5 py-0.5 text-xs outline-none",
                     filters.labels.includes(l) ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -81,7 +81,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
                   aria-pressed={filters.minConfidence === n}
                   onClick={() => onChange({ ...filters, minConfidence: n })}
                   className={cn(
-                    "focus-visible:ring-ring/50 h-7 flex-1 rounded-md border text-xs tabular-nums outline-none focus-visible:ring-2",
+                    "h-7 flex-1 rounded-md border text-xs tabular-nums outline-none",
                     filters.minConfidence === n ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >

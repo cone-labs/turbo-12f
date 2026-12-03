@@ -93,7 +93,7 @@ function Offenders({ offenders }: { offenders: SloppinessOffender[] }) {
       {offenders.map((o) => (
         <li key={o.conversation} className="grid gap-1.5 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
           <div className="min-w-0">
-            <Link to={conversationPath(o.conversation, "overview")} className="hover:underline focus-visible:ring-ring/50 rounded text-sm font-medium outline-none focus-visible:ring-2">
+            <Link to={conversationPath(o.conversation,"overview")} className="hover:underline rounded text-sm font-medium outline-none">
               {o.title || o.conversation}
             </Link>
             <p className="text-muted-foreground truncate text-xs">{o.project ? `${o.project}, ${o.conversation}` : o.conversation}</p>

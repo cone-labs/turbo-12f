@@ -24,7 +24,7 @@ export function TitleTip({
   const trigger = render ? (
     cloneElement(render, { className: cn(render.props.className, className) })
   ) : (
-    <span tabIndex={focusable ? 0 : undefined} className={cn("focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2", className)} />
+    <span tabIndex={focusable ? 0 : undefined} className={cn("rounded outline-none", className)} />
   )
   return (
     <Tooltip>

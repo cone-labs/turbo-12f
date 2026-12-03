@@ -80,7 +80,7 @@ export function ViewSwitchControl({ className }: { className?: string }) {
             onClick={() => setDetailedPreference(item.label === "Detailed")}
             aria-current={item.on ? "true" : undefined}
             className={cn(
-              "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-md px-3 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2",
+              "text-muted-foreground hover:text-foreground rounded-md px-3 py-1 text-xs font-medium outline-none transition-colors",
               item.on && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
             )}
           >

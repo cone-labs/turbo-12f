@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
 
 const quietLink =
-  "hover:text-foreground focus-visible:ring-ring/50 inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none focus-visible:ring-2"
+  "hover:text-foreground inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none"
 
 export function RequestFrame({
   id,

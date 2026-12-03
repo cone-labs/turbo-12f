@@ -124,7 +124,7 @@ export function TicketDialog({ open, onOpenChange, project, repository, view, as
                         disabled={working}
                         onClick={() => setKind(k.value)}
                         className={cn(
-                          "focus-visible:ring-ring/50 flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-sm font-medium outline-none focus-visible:ring-2",
+                          "flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-sm font-medium outline-none",
                           on ? "border-primary bg-primary/10 text-foreground" : "text-muted-foreground hover:text-foreground",
                         )}
                       >

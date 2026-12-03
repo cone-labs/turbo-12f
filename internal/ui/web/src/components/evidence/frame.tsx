@@ -82,7 +82,7 @@ export function MoreButton({ hidden, open, noun, onClick }: { hidden: number; op
 
 export function ProofLink({ to, children = "Details" }: { to: string; children?: ReactNode }) {
   return (
-    <Link to={to} className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-0.5 rounded text-xs font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2">
+    <Link to={to} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 rounded text-xs font-medium underline-offset-4 outline-none hover:underline">
       {children}
       <CaretRight className="size-3" aria-hidden />
     </Link>

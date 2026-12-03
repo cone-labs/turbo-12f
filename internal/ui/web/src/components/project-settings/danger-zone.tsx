@@ -106,7 +106,7 @@ function DangerRow({ title, detail, action }: { title: string; detail: ReactNode
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
       <Tip label={detail}>
-        <span tabIndex={0} className="focus-visible:ring-ring/50 rounded text-sm font-medium outline-none focus-visible:ring-2">
+        <span tabIndex={0} className="rounded text-sm font-medium outline-none">
           {title}
         </span>
       </Tip>

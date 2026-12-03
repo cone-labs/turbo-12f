@@ -90,7 +90,7 @@ function Find({ collapsed }: { collapsed: boolean }) {
         type="button"
         aria-keyshortcuts="F"
         onClick={() => setCommandOpen(true)}
-        className="border-sidebar-border bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent focus-visible:ring-ring/50 flex h-9 w-full items-center gap-2 rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-2"
+        className="border-sidebar-border bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-lg border px-2.5 text-sm outline-none"
       >
         <MagnifyingGlass className="size-4 shrink-0" aria-hidden />
         <span className="flex-1 text-left">Find…</span>
@@ -159,7 +159,7 @@ export function AppSidebar({ user }: { user: SignedIn }) {
                 type="button"
                 aria-label="Collapse sidebar"
                 onClick={toggleSidebar}
-                className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-ring/50 grid size-8 place-items-center rounded-lg outline-none focus-visible:ring-2"
+                className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground grid size-8 place-items-center rounded-lg outline-none"
               >
                 <SidebarSimple className="size-[18px]" aria-hidden />
               </button>

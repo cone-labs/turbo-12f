@@ -32,7 +32,7 @@ export function SettingsRow({ title, status, detail, hint, action, below }: { ti
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {hint ? (
               <Tip label={hint}>
-                <h3 tabIndex={0} className="focus-visible:ring-ring/50 rounded text-sm font-medium outline-none focus-visible:ring-2">
+                <h3 tabIndex={0} className="rounded text-sm font-medium outline-none">
                   {title}
                 </h3>
               </Tip>

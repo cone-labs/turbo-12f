@@ -440,7 +440,7 @@ export function PromptBar(props: PromptBarProps) {
           </div>
         )}
 
-        <div className="bg-card focus-within:ring-ring/30 rounded-xl border p-2.5 shadow-xs transition-shadow focus-within:ring-[3px]">
+        <div className="bg-card focus-within:border-ring rounded-xl border p-2.5 shadow-xs transition-colors">
           {hasChips && (
             <div className="mb-2 flex flex-wrap gap-2">
               {files.map((f) => (

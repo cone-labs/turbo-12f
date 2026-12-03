@@ -98,9 +98,9 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
             {options.length > 1 && <Chips label="Result" value={filter} onChange={setChosen} options={options} />}
             {detailed && (
               <>
-                <SearchInput value={q} onChange={setQ} label="Search checks" placeholder="Search checks, tests, files" className="w-full sm:ml-auto sm:w-72" />
+                <SearchInput value={q} onChange={setQ} label="Search checks" placeholder="Search checks, tests, files" className="w-full @2xl/main:ml-auto @2xl/main:w-72" />
                 <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
-                  <SelectTrigger aria-label="Part" className="w-full sm:w-56">
+                  <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-56">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -112,7 +112,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
                   </SelectContent>
                 </Select>
                 <Select value={tier} onValueChange={(v) => setTier(String(v))} items={tierItems}>
-                  <SelectTrigger aria-label="Kind of test" className="w-full sm:w-40">
+                  <SelectTrigger aria-label="Kind of test" className="w-full @2xl/main:w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

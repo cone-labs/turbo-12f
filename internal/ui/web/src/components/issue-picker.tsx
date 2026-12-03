@@ -285,7 +285,7 @@ export function IssuePicker({
                     type="button"
                     aria-label={`Remove ${item.ref}`}
                     onClick={() => removeIssue(item.ref)}
-                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded p-0.5 outline-none focus-visible:ring-2"
+                    className="text-muted-foreground hover:text-foreground rounded p-0.5 outline-none"
                   >
                     <X className="size-3" aria-hidden />
                   </button>

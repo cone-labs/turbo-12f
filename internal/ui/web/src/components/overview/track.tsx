@@ -55,7 +55,7 @@ function PartsBar({ lanes }: { lanes: Lane[] }) {
   const summary = groups.map(([s, n]) => `${formatNumber(n)} ${s.toLowerCase()}`).join(", ")
   return (
     <Tooltip>
-      <TooltipTrigger render={<div tabIndex={0} role="img" aria-label={`Parts: ${summary}`} className="focus-visible:ring-ring/50 mt-2 flex h-1.5 w-full max-w-48 gap-0.5 rounded-full outline-none focus-visible:ring-2" />}>
+      <TooltipTrigger render={<div tabIndex={0} role="img"aria-label={`Parts: ${summary}`} className="mt-2 flex h-1.5 w-full max-w-48 gap-0.5 rounded-full outline-none"/>}>
         {lanes
           .toSorted((a, b) => stateInfo(a.state).rank - stateInfo(b.state).rank)
           .map((l) => (

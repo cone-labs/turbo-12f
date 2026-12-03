@@ -82,7 +82,7 @@ function Clamped({ children, fade }: { children: string; fade: string }) {
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 mt-2 rounded text-xs font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
+          className="text-muted-foreground hover:text-foreground mt-2 rounded text-xs font-medium underline underline-offset-4 outline-none"
         >
           {open ? "Show less" : "Show the whole message"}
         </button>
@@ -241,7 +241,7 @@ function MessageNav({ messages }: { messages: Message[] }) {
                   aria-label={`Message ${n + 1} of ${people.length}: ${messageTitle(m).slice(0, 80)}`}
                   aria-current={current ? "true" : undefined}
                   onClick={() => scrollToMessage(`${turnPrefix}${i}`, { align: "start", behavior: reduce ? "auto" : "smooth" })}
-                  className="group/dot focus-visible:ring-ring/50 grid size-5 place-items-center rounded-full outline-none focus-visible:ring-2"
+                  className="group/dot grid size-5 place-items-center rounded-full outline-none"
                 />
               }
             >

@@ -60,7 +60,7 @@ function SitePreview({ url, label, className }: { url?: string; label: string; c
             referrerPolicy="no-referrer"
             className="pointer-events-none absolute top-0 left-0 h-[400%] w-[400%] origin-top-left scale-25 border-0 bg-white"
           />
-          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${siteHost(url)}`} className="focus-visible:ring-ring/50 absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset" />
+          <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${siteHost(url)}`} className="absolute inset-0 rounded-lg outline-none focus-visible:-outline-offset-2" />
         </>
       ) : (
         <div className="text-muted-foreground grid size-full place-content-center justify-items-center gap-2 text-xs">
@@ -83,7 +83,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function SiteLink({ url }: { url: string }) {
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="focus-visible:ring-ring/50 inline-flex max-w-full items-center gap-1 rounded font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 rounded font-medium underline-offset-4 outline-none hover:underline">
       <span className="truncate">{siteHost(url)}</span>
       <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
     </a>
@@ -392,11 +392,11 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
                 <tr key={r.key} className={cn("hover:bg-muted/40 relative align-middle transition-colors", stackRow)}>
                   <th scope="row" className={cn("w-2/5 max-w-0 px-4 py-3 text-left font-normal @max-2xl/main:w-auto @max-2xl/main:max-w-none", stackCell)}>
                     {r.to ? (
-                      <Link to={r.to} className="focus-visible:ring-ring/50 block truncate rounded font-medium outline-none hover:underline focus-visible:ring-2">
+                      <Link to={r.to} className="block truncate rounded font-medium outline-none hover:underline">
                         {r.title}
                       </Link>
                     ) : r.url ? (
-                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="focus-visible:ring-ring/50 inline-flex max-w-full items-center gap-1 rounded font-medium outline-none hover:underline focus-visible:ring-2">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 rounded font-medium outline-none hover:underline">
                         <span className="truncate">{r.title}</span>
                         <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
                       </a>

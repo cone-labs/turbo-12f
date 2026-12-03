@@ -47,7 +47,7 @@ export function NavLink({ to, onNavigate, unavailable, ...props }: RowProps & { 
           aria-disabled="true"
           tabIndex={-1}
           tooltip={`${props.label}: ${unavailable}`}
-          className={cn(rail, row, "cursor-not-allowed opacity-45 hover:bg-transparent active:bg-transparent")}
+          className={cn(rail, row, "opacity-45 hover:bg-transparent active:bg-transparent")}
           render={<span aria-label={`${props.label}. ${unavailable}`} role="link" />}
         >
           <Contents {...props} drill={false} />

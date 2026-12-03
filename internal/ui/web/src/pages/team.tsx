@@ -156,7 +156,7 @@ export function TeamSetupPageView() {
 
   return (
     <PageBody>
-      <div className="mx-auto max-w-xl pt-4 md:pt-[8vh]">
+      <div className="mx-auto max-w-xl pt-4 @3xl/main:pt-[8dvh]">
         <TeamSetupPanel
           onCreated={() => setStarted(true)}
           onDone={(slug) => {

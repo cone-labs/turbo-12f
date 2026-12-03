@@ -21,7 +21,7 @@ export function Wordmark({ className }: { className?: string }) {
 export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Tip label={compact ? "turbo-12f home" : undefined}>
-      <Link to="/" aria-label="turbo-12f home" className="focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2">
+      <Link to="/"aria-label="turbo-12f home"className="flex items-center gap-2.5 rounded-lg outline-none">
         <BrandMark />
         {!compact && <Wordmark />}
       </Link>
