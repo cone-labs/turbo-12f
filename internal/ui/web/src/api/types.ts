@@ -755,6 +755,7 @@ export type ConversationPage = PageBase &
 
 export type DecisionsPage = PageBase &
   Job & {
+    confirmed?: string
     decisions: {
       id: string
       question: string
