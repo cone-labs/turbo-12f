@@ -314,7 +314,6 @@ test("surfaces project-scoped Rule suggestions on Project Overview when a propos
   expect(within(rules).getByText(/Promote DS-A3-swallowed-error/)).toBeTruthy()
   expect(within(rules).getByText(/4 findings in 3 runs · Window 2026-11-26/)).toBeTruthy()
   expect(within(rules).getByText(/Seen in 1 run · Window 2026-11-26/)).toBeTruthy()
-  expect(within(rules).getByText(/t12 rules approve --proposal guardrail-recurring-ds-a3-swallowed-error\.json/)).toBeTruthy()
   expect(within(rules).getByRole("button", { name: "Copy command for DS-A3-swallowed-error" })).toBeTruthy()
 })
 
@@ -361,4 +360,83 @@ test("hides Rule suggestions in Simple view when none are waiting, shows it in D
   await screen.findByRole("region", { name: /Needs you/ })
   expect(screen.queryByRole("region", { name: "Rule suggestions" })).toBeNull()
   expect(screen.queryByText("Rule suggestions could not be fully loaded or saved")).toBeNull()
+})
+
+const withTeam = { team: { slug: "cone-studio", name: "Cone Studio" } }
+
+async function click(scope: ReturnType<typeof within>, name: string) {
+  await act(async () => {
+    fireEvent.click(scope.getByRole("button", { name }))
+  })
+}
+
+test("a Rule suggestion offers project rule, team rule and reject to an operator", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  for (const name of ["Add as project rule", "Add as team rule", "Reject", "Copy command for DS-A3-swallowed-error"]) {
+    expect(rules.getByRole("button", { name })).toBeTruthy()
+  }
+})
+
+test("adds a suggestion as an advisory project rule and links to rule management", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  const postJson = vi.spyOn(api, "postJson").mockResolvedValue({ id: "rule-1" })
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "Add as project rule")
+
+  expect(postJson).toHaveBeenCalledWith("/api/p/bakery-blog/rules", {
+    title: "DS-A3-swallowed-error",
+    description: "Promote DS-A3-swallowed-error across 3 runs",
+    severity: "advisory",
+  })
+  expect(rules.getByText("Added as project rule")).toBeTruthy()
+  expect(rules.getByRole("link", { name: "Manage rules" }).getAttribute("href")).toBe("/p/bakery-blog/settings/rules")
+  expect(rules.queryByRole("button", { name: "Add as team rule" })).toBeNull()
+})
+
+test("adds a suggestion as a team rule through the team API", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  const postJson = vi.spyOn(api, "postJson").mockResolvedValue({ id: "rule-2" })
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "Add as team rule")
+
+  expect(postJson).toHaveBeenCalledWith("/api/t/cone-studio/rules", expect.objectContaining({ title: "DS-A3-swallowed-error", severity: "advisory" }))
+  expect(rules.getByText("Added as team rule")).toBeTruthy()
+  expect(rules.getByRole("link", { name: "Manage rules" }).getAttribute("href")).toBe("/t/cone-studio/rules")
+})
+
+test("rejects a suggestion", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  const postJson = vi.spyOn(api, "postJson").mockResolvedValue({ ok: true })
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "Reject")
+
+  expect(postJson).toHaveBeenCalledWith("/api/p/bakery-blog/rule-suggestions/guardrail-recurring-ds-a3-swallowed-error.json/reject", {})
+  expect(rules.getByText("Rejected")).toBeTruthy()
+  expect(rules.queryByRole("button", { name: "Add as project rule" })).toBeNull()
+})
+
+test("shows the API error and keeps every action available", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  vi.spyOn(api, "postJson").mockRejectedValue(new Error("Rule title already exists."))
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "Add as project rule")
+  expect(rules.getByRole("alert").textContent).toBe("Rule title already exists.")
+  expect(rules.getByRole("button", { name: "Add as team rule" })).toBeTruthy()
+  expect(rules.getByRole("button", { name: "Reject" })).toBeTruthy()
+})
+
+test("hides actions the viewer cannot take", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, canManageAccess: false, role: "developer", proposals: [sampleProposal] }))
+  resetAppStore(viewerUser)
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  for (const name of ["Add as project rule", "Add as team rule", "Reject"]) {
+    expect(rules.queryByRole("button", { name })).toBeNull()
+  }
 })

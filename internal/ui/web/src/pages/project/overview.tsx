@@ -156,7 +156,7 @@ function ProjectBody({ project, d, refetch }: { project: string; d: ProjectPage;
             <ChecksHealth project={project} release={d.release} showChecks={!client} />
           </section>
           <RuleSuggestionErrors errors={proposalErrors} />
-          {showRules && <RuleSuggestions d={{ proposals }} id="project-rules" />}
+          {showRules && <RuleSuggestions d={{ proposals }} id="project-rules" actions={{ project, canManage: d.canManageAccess, team: d.team, canManageTeam: operator || d.role === "admin", canReject: operator, onRejected: refetch }} />}
         </div>
 
         {detailed && (

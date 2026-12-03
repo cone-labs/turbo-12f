@@ -106,6 +106,9 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
+	if _, err := seedRuleSuggestions(cfg); err != nil {
+		return Result{}, err
+	}
 	if _, err := cfg.Home.DB.PutDoc(ctx, sentinelKind, sentinelKey, sentinelDoc{
 		Version:  1,
 		SeededAt: cfg.Now.UTC().Format(time.RFC3339),
