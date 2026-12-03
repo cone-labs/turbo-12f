@@ -28,18 +28,20 @@ type Actions = {
   onNavigate?: (newId: string) => void
 }
 
+const BUSY_CHANGE_TIP = "Wait for the running step to finish before changing a decision."
+
 function ChangeButton({ busy, className, onClick }: { busy: boolean; className?: string; onClick: () => void }) {
   if (busy) {
     return (
-      <Tip label="Wait for the running step to finish before changing a decision.">
-        <Button variant="outline" size="sm" disabled focusableWhenDisabled className={className}>
+      <Tip label={BUSY_CHANGE_TIP}>
+        <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled className={className}>
           Change
         </Button>
       </Tip>
     )
   }
   return (
-    <Button variant="outline" size="sm" className={className} onClick={onClick}>
+    <Button type="button" variant="outline" size="sm" className={className} onClick={onClick}>
       Change
     </Button>
   )
@@ -84,9 +86,17 @@ function ChangeForm({ d, a, onDone }: { d: Decision; a: Actions; onDone: () => v
           ))}
         </datalist>
       </div>
-      <Button type="submit" variant="secondary" disabled={blocked} aria-busy={a.pending || undefined}>
-        Change it
-      </Button>
+      {a.busy && !a.pending ? (
+        <Tip label={BUSY_CHANGE_TIP}>
+          <Button type="submit" variant="secondary" disabled focusableWhenDisabled>
+            Change it
+          </Button>
+        </Tip>
+      ) : (
+        <Button type="submit" variant="secondary" disabled={a.pending} aria-busy={a.pending || undefined}>
+          Change it
+        </Button>
+      )}
       <Button type="button" variant="ghost" onClick={onDone}>
         Cancel
       </Button>

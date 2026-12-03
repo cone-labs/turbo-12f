@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
 import type { DecisionsPage } from "@/api/types"
+import { DecisionsSimple } from "@/components/evidence/decisions"
 import { invalidateCache } from "@/lib/cache"
 import { DecisionsTab } from "@/pages/decisions"
 
@@ -91,10 +92,48 @@ test("disables the Change trigger with focusableWhenDisabled while the conversat
   renderDecisions({ ...basePage, busy: true })
 
   const changeBtn = await screen.findByRole("button", { name: "Change" })
+  expect(changeBtn.getAttribute("type")).toBe("button")
   expect(changeBtn.getAttribute("aria-disabled")).toBe("true")
+  expect(screen.getByRole("status").textContent).toContain("The factory is working on this conversation.")
   fireEvent.click(changeBtn)
   expect(screen.queryByLabelText("Change this to")).toBeNull()
   expect(post).not.toHaveBeenCalled()
+})
+
+test("keeps Change it focusable with aria-disabled when busy flips true while the form is open", async () => {
+  const run = vi.fn().mockResolvedValue(true)
+  const makeActions = (busy: boolean) => ({
+    acceptor: true,
+    busy,
+    confirmed: true,
+    pending: false,
+    run,
+    conversation: "r1",
+  })
+  const { rerender } = render(
+    <MemoryRouter initialEntries={["/c/r1/decisions"]}>
+      <DecisionsSimple decisions={basePage.decisions} a={makeActions(false)} team={0} />
+    </MemoryRouter>,
+  )
+
+  const changeBtn = screen.getByRole("button", { name: "Change" })
+  expect(changeBtn.getAttribute("type")).toBe("button")
+  fireEvent.click(changeBtn)
+
+  const input = screen.getByLabelText("Change this to")
+  fireEvent.change(input, { target: { value: "PostgreSQL" } })
+
+  rerender(
+    <MemoryRouter initialEntries={["/c/r1/decisions"]}>
+      <DecisionsSimple decisions={basePage.decisions} a={makeActions(true)} team={0} />
+    </MemoryRouter>,
+  )
+
+  const submitBtn = screen.getByRole("button", { name: "Change it" })
+  expect(submitBtn.getAttribute("aria-disabled")).toBe("true")
+  expect(submitBtn.hasAttribute("disabled")).toBe(false)
+  fireEvent.submit(input.closest("form")!)
+  expect(run).not.toHaveBeenCalled()
 })
 
 test("submitting a decision change on an unconfirmed draft stays on the current conversation when no new_request is returned", async () => {
