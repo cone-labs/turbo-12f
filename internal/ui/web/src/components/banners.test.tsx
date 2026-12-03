@@ -25,9 +25,10 @@ test("FailedBanner renders What happened, Why it happened, What you can do right
   expect(screen.getByText("Setup and confirmation could not finish.")).toBeTruthy()
   expect(screen.getByText("The factory stopped unexpectedly before finishing this step.")).toBeTruthy()
   expect(screen.getByText(/Retry setup and confirmation/i)).toBeTruthy()
-  expect(screen.queryByText(/project-gate: FAIL TestCheckout/)).toBeNull()
-
-  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
+  const summary = screen.getByText("Technical details")
+  expect(summary.closest("details")?.open).toBe(false)
+  fireEvent.click(summary)
+  expect(summary.closest("details")?.open).toBe(true)
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.getAttribute("tabindex")).toBe("0")
   expect(region.querySelector("code")?.textContent).toContain("project-gate: FAIL TestCheckout")
@@ -41,14 +42,14 @@ test("FailedBanner keeps zero-output diagnostic note inside Technical details an
     </MemoryRouter>,
   )
 
-  expect(screen.queryByText(/No command output was captured/i)).toBeNull()
+  expect(screen.getByText("Technical details").closest("details")?.open).toBe(false)
   expect(screen.getByText(/Retry your last message/i)).toBeTruthy()
-  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
+  fireEvent.click(screen.getByText("Technical details"))
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.textContent).toContain("No command output was captured before the process exited.")
 })
 
-test("FailedBanner tails large captured logs cleanly to 40 lines", () => {
+test("FailedBanner preserves the full captured output", () => {
   const lines = Array.from({ length: 80 }, (_, i) => `log-line-${i + 1}`)
   render(
     <MemoryRouter>
@@ -56,9 +57,9 @@ test("FailedBanner tails large captured logs cleanly to 40 lines", () => {
     </MemoryRouter>,
   )
 
-  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
+  fireEvent.click(screen.getByText("Technical details"))
   const text = screen.getByRole("region", { name: "Technical error details" }).textContent ?? ""
-  expect(text).not.toContain("log-line-1\n")
+  expect(text).toContain("log-line-1\n")
   expect(text).toContain("log-line-41")
   expect(text).toContain("log-line-80")
 })
@@ -75,7 +76,7 @@ test("FailedBanner disambiguates region label with lead and preserves log indent
     </MemoryRouter>,
   )
 
-  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
+  fireEvent.click(screen.getByText("Technical details"))
   const region = screen.getByRole("region", { name: "The build stopped with an error — technical error details" })
   expect(region.querySelector("code")?.textContent).toContain("    expected 200, got 500")
 })

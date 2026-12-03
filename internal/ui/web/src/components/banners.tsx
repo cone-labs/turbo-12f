@@ -22,7 +22,6 @@ export function BusyBanner({ children }: { children: ReactNode }) {
 }
 
 const BARE_EXIT = /^exit status \d+$/i
-const MAX_DETAIL_LINES = 40
 
 export function FailedBanner({
   failed,
@@ -48,8 +47,7 @@ export function FailedBanner({
   const [openKey, setOpenKey] = useState<string | null>(null)
   const explainPanelId = useId()
   if (!failed) return null
-  const cleanDetails = (details ?? []).filter((line) => line.trim() !== "").slice(-MAX_DETAIL_LINES)
-  const hasDetails = cleanDetails.length > 0
+  const hasDetails = details?.some((line) => line.trim() !== "") ?? false
   const guidance = classifyError(failed, { phase, isOperator: operator, hasDetails })
   const what = lead ?? guidance.what
   const currentKey = conversationId ? `${conversationId}:${failed}` : null
@@ -72,7 +70,7 @@ export function FailedBanner({
   }
   const regionLabel = lead ? `${lead} — technical error details` : "Technical error details"
   const rawBlock = hasDetails
-    ? `${failed}\n\nRecent output:\n${cleanDetails.join("\n")}`
+    ? `${failed}\n\nCaptured output:\n${details?.join("\n")}`
     : BARE_EXIT.test(failed.trim())
       ? `${failed}\n\nNo command output was captured before the process exited.`
       : failed

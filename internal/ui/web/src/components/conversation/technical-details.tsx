@@ -1,10 +1,8 @@
-import { CaretRight, Check, Copy } from "@phosphor-icons/react"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { CaretRight } from "@phosphor-icons/react"
+import type { ReactNode } from "react"
 
 import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
-import { Tip } from "@/components/optics/tooltip"
+import { CopyButton } from "@/components/ui-kit"
 import { findingHeadline, stepName, technicalText, type FindingGroup } from "@/components/conversation/blocker"
 import { cn } from "@/lib/utils"
 
@@ -63,64 +61,11 @@ export function FindingGroupList({ groups }: { groups: FindingGroup[] }) {
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span>{g.laneTitle || g.lane}</span>
             {g.step && <span>{stepName(g)}</span>}
-            {g.rule && <span className="font-mono">{g.rule}</span>}
           </div>
           <Viewports list={g.viewports} />
         </li>
       ))}
     </ul>
-  )
-}
-
-let lastCopyAnnouncement = ""
-
-function CopyDetails({ text, label = "Copy" }: { text: string; label?: string }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle")
-  const [announcement, setAnnouncement] = useState("")
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) clearTimeout(timerRef.current)
-    }
-  }, [])
-
-  const announce = (next: "copied" | "failed") => {
-    if (timerRef.current !== null) clearTimeout(timerRef.current)
-    setStatus(next)
-    let message = next === "copied" ? "Copied" : "Copy failed"
-    if (message === lastCopyAnnouncement) message += "\u00A0"
-    lastCopyAnnouncement = message
-    setAnnouncement(message)
-    timerRef.current = setTimeout(() => {
-      setStatus("idle")
-      setAnnouncement("")
-      timerRef.current = null
-    }, 2000)
-  }
-
-  const handleCopy = async () => {
-    if (!text) return
-    try {
-      await navigator.clipboard.writeText(text)
-      announce("copied")
-    } catch {
-      announce("failed")
-    }
-  }
-
-  return (
-    <span className="inline-flex items-center">
-      <Tip label="Copy for a developer">
-        <Button type="button" variant="ghost" size="sm" className="min-h-7 min-w-7" onClick={() => void handleCopy()}>
-          {status === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-          {status === "copied" ? "Copied" : status === "failed" ? "Copy failed" : label}
-        </Button>
-      </Tip>
-      <span role="status" className="sr-only">
-        {announcement}
-      </span>
-    </span>
   )
 }
 
@@ -141,39 +86,36 @@ export function TechnicalDetails({
   regionLabel?: string
   aside?: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
-  const hasRaw = Boolean(rawText && rawText.trim() !== "")
+  const raw = rawText?.trim() ? rawText : undefined
   const count = groups.length
-  if (!hasRaw && count === 0 && reason === "") {
+  if (raw === undefined && count === 0 && reason.trim() === "") {
     return aside ? <div className="flex items-center border-t pt-2">{aside}</div> : null
   }
-  const copyPayload = hasRaw ? rawText! : technicalText(title, lane, groups, reason)
+  const copyPayload = raw ?? technicalText(title, lane, groups, reason)
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="min-w-0 border-t pt-2">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <CollapsibleTrigger className="text-muted-foreground hover:text-foreground focus-visible:outline-ring inline-flex min-h-7 items-center gap-1 rounded-md px-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
-          <CaretRight className={cn("size-3.5 motion-safe:transition-transform", open && "rotate-90")} aria-hidden />
-          Technical details
-          {count > 0 && <span className="tabular-nums">· {count}</span>}
-        </CollapsibleTrigger>
-        {open && <CopyDetails text={copyPayload} />}
-        {aside}
-      </div>
-      <CollapsibleContent>
-        {hasRaw ? (
-          <div className="mt-2">
-            <pre
-              role="region"
-              aria-label={regionLabel}
-              tabIndex={0}
-              className="bg-muted/40 text-foreground max-h-48 overflow-auto rounded-lg border p-2.5 font-mono text-xs whitespace-pre-wrap break-words"
-            >
-              <code>{rawText}</code>
-            </pre>
-          </div>
+    <details className="group/details min-w-0 border-t pt-2">
+      <summary className="text-muted-foreground hover:text-foreground inline-flex min-h-7 items-center gap-1 rounded-md px-1 text-xs font-medium [&::-webkit-details-marker]:hidden">
+        <CaretRight className="size-3.5 group-open/details:rotate-90" aria-hidden />
+        Technical details
+        {count > 0 && <span className="tabular-nums">· {count}</span>}
+      </summary>
+      <div className="mt-2 grid min-w-0 gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyButton text={copyPayload} label="Copy technical details">Copy</CopyButton>
+          {aside}
+        </div>
+        {raw !== undefined ? (
+          <pre
+            role="region"
+            aria-label={regionLabel}
+            tabIndex={0}
+            className="bg-muted/40 text-foreground max-h-48 overflow-auto rounded-lg border p-3 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"
+          >
+            <code>{raw}</code>
+          </pre>
         ) : (
-          <div className="bg-muted/25 mt-2 grid min-w-0 gap-3 rounded-lg border p-3">
+          <div className="grid min-w-0 gap-3">
             {groups.length > 0 && (
               <ul aria-label="Findings" className="divide-y">
                 {groups.map((g) => (
@@ -181,7 +123,7 @@ export function TechnicalDetails({
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       {g.screen && <span className="font-medium">{g.screen}</span>}
                       {g.after && <span className="text-muted-foreground">after “{g.after}”</span>}
-                      {g.step && <span className="text-muted-foreground">{stepName(g)}</span>}
+                      {g.step && <code className="text-muted-foreground">{g.step}</code>}
                       {g.rule && <span className="text-muted-foreground font-mono">{g.rule}</span>}
                       {g.path && (
                         <span className="text-muted-foreground font-mono">
@@ -196,15 +138,15 @@ export function TechnicalDetails({
                 ))}
               </ul>
             )}
-            {reason !== "" && (
+            {reason.trim() !== "" && (
               <div className={cn("grid gap-1", count > 0 && "border-t pt-3")}>
                 <p className="text-muted-foreground text-xs">Other notes from the factory</p>
-                <pre className="font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">{reason}</pre>
+                <pre className="font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"><code>{reason}</code></pre>
               </div>
             )}
           </div>
         )}
-      </CollapsibleContent>
-    </Collapsible>
+      </div>
+    </details>
   )
 }

@@ -22,7 +22,8 @@ const afterStep = /after "([^"]*)"/
 
 const unstableShot = /not byte-identical|not deterministic/i
 
-export const isUnstableShot = (g: Pick<FindingGroup, "rule" | "message">) => (g.rule === "qc-ui-capture" || g.rule === "") && unstableShot.test(g.message)
+export const isUnstableShot = (g: Pick<FindingGroup, "rule" | "message">) =>
+  (g.rule === "qc-ui-capture" || (g.rule === "" && shot.test(g.message))) && unstableShot.test(g.message)
 
 function readFinding(f: OpenFinding) {
   const m = shot.exec(f.message)
@@ -41,7 +42,7 @@ export function groupFindings(findings: OpenFinding[]): FindingGroup[] {
     const step = f.step || f.role
     const rule = f.rule ?? ""
     const shape = viewport ? f.message.replace(viewport, "{viewport}") : f.message
-    const key = [f.lane, step, rule, screen, after, shape].join("\u0000")
+    const key = [f.lane, step, rule, screen, after, f.path, f.line, shape].join("\u0000")
     const seen = groups.get(key)
     if (seen) {
       if (viewport && !seen.viewports.includes(viewport)) seen.viewports.push(viewport)
@@ -57,6 +58,15 @@ export function groupFindings(findings: OpenFinding[]): FindingGroup[] {
 }
 
 const prefix = /^\s*(?:[-*]\s*)?(?:\[(blocking|should-fix|note)\]\s*)?/
+const findingLine = /^\s*[-*]\s+\[(?:blocking|should-fix|note)\]\s+/
+
+export function blockerDiagnostics(findings: OpenFinding[], reason: string, lane: string, title: string) {
+  const lines = reason.split("\n")
+  const recorded = findings.length > 0 ? findings : findingsFromReason(lines.filter((line) => findingLine.test(line)).join("\n"), lane, title)
+  const messages = new Set(recorded.map((f) => f.message.trim()))
+  const otherNotes = lines.filter((line) => !messages.has(line.replace(prefix, "").trim())).join("\n")
+  return { groups: groupFindings(recorded), otherNotes }
+}
 
 /** The findings a stuck part's reason lists, for a page that has no structured findings (one per line, "- [blocking] …"). */
 export function findingsFromReason(reason: string, lane: string, laneTitle: string): OpenFinding[] {
@@ -71,43 +81,93 @@ export type PlainBlocker = {
   what: string
   why: string
   nextAction: string
+  suggestedNote?: string
 }
 
-/** What happened, why it happened, and what the user can do right now — in plain, non-technical language. */
+const checkCopy = {
+  security: {
+    what: "did not pass a safety check",
+    why: "The factory found a risk to the app or the people using it.",
+    nextAction: "Ask the factory to fix the safety issue before trying again.",
+  },
+  policy: {
+    what: "could not move to the test site",
+    why: "The change did not meet a rule that must be followed before it can be shared.",
+    nextAction: "Ask why to find out what needs to change, then tell the factory to try again.",
+  },
+  review: {
+    what: "did not pass review",
+    why: "The reviewer found something the factory needs to correct before this part is ready.",
+    nextAction: "Ask why to see what the reviewer found, then tell the factory what the app should do.",
+  },
+  visual: {
+    what: "could not finish its visual check",
+    why: "The factory could not confirm how the app looks.",
+    nextAction: "Ask the factory to open the affected screen again and check that it looks as expected.",
+  },
+  tests: {
+    what: "did not pass its tests",
+    why: "One or more checks of how the app should work did not pass.",
+    nextAction: "Ask why to find out what did not work, then tell the factory what should happen instead.",
+  },
+  build: {
+    what: "could not be built for testing",
+    why: "An error prevented the factory from getting the app ready to run.",
+    nextAction: "Tell the factory to fix the build and check that the app starts before trying again.",
+  },
+  static: {
+    what: "did not pass a code check",
+    why: "A check found code that needs to be corrected before the change can proceed.",
+    nextAction: "Tell the factory to correct the issue and rerun the checks without changing how the app should work.",
+  },
+}
+
+function checkCategory(context: string): keyof typeof checkCopy | undefined {
+  if (/red[- ]team|\bsecurity\b|vulnerabilit|unsafe dependenc|rate.limit|throttl/i.test(context)) return "security"
+  if (/\bpolicy\b|branch protection|required approval/i.test(context)) return "policy"
+  if (/code[- ]review|\breviewer\b|review (?:failed|rejected)/i.test(context)) return "review"
+  if (/qc-ui-capture|ui-check|visual check|screenshots?/i.test(context)) return "visual"
+  if (/\b(?:eslint|lint|type.?check|static)\b|\bTS\d{4}\b/i.test(context)) return "static"
+  if (/\b(?:build|compil(?:e|ation)) (?:failed|error)|failed to (?:build|compile)|\bqc-build\b/i.test(context)) return "build"
+  if (/\b(?:tests?|unit|e2e|playwright|vitest|jest|qc)\b/i.test(context)) return "tests"
+}
+
+function screenLabel(screen: string) {
+  return screen.replace(/[-_]+/g, " ").replace(/^./, (letter) => letter.toUpperCase())
+}
+
 export function plainBlocker(title: string, groups: FindingGroup[], reason: string): PlainBlocker {
-  const genericAction = "Try again, tell the factory how to fix it, or click Ask why for a plain explanation."
-  if (groups.length > 0 && groups.every(isUnstableShot)) {
+  const unstable = groups.find(isUnstableShot)
+  const shotScreen = shot.exec(reason)?.[1]
+  if (unstable || (shotScreen && unstableShot.test(reason))) {
+    const screen = unstable?.screen || shotScreen
+    const place = screen ? `The ${screenLabel(screen)} screen` : "The screen"
     return {
       what: `“${title}” could not finish its visual check.`,
-      why: "Parts of the screen kept changing while the factory checked how it looks, so it could not confirm the result.",
-      nextAction: "Try again, or tell the factory to pause animations or live updates while checking the page.",
+      why: `${place} kept changing while the factory was checking how it looks.`,
+      nextAction: "Use the suggested note to ask the factory to pause movement and live updates during the check.",
+      suggestedNote: `Keep ${screen ? `the ${screenLabel(screen)} screen` : "the affected screen"} still during visual checks: pause animations and freeze live updates until the check finishes, without changing what people see when they use the app.`,
     }
   }
-  if (groups.some((g) => g.rule !== "" || g.step !== "")) {
-    return {
-      what: `“${title}” could not get past its checks.`,
-      why: "One or more quality checks found an issue that the factory could not resolve on its own.",
-      nextAction: genericAction,
-    }
-  }
-  if (groups.length > 0 || reason.trim() !== "") {
-    return {
-      what: `“${title}” stopped and needs your input.`,
-      why: "The factory hit an issue while working on this part and paused so you can decide what to do.",
-      nextAction: genericAction,
-    }
+  const category = groups.map((g) => checkCategory(`${g.rule} ${g.message}`)).find(Boolean)
+    ?? checkCategory(reason)
+    ?? groups.map((g) => checkCategory(g.step)).find(Boolean)
+  if (category) {
+    const copy = checkCopy[category]
+    return { what: `“${title}” ${copy.what}.`, why: copy.why, nextAction: copy.nextAction }
   }
   return {
     what: `“${title}” stopped before finishing.`,
-    why: "The factory paused this part before it completed.",
-    nextAction: "Try again, or tell the factory how to continue.",
+    why: "The factory couldn’t tell why this part stopped.",
+    nextAction: "Try again, or use Ask why to get help deciding what to do.",
   }
 }
 
 /** The short headline of one finding row in the Blockers tile. */
 export function findingHeadline(g: FindingGroup): string {
-  if (isUnstableShot(g)) return g.screen ? `Pictures of ${g.screen} keep changing` : "Pictures keep changing between shots"
-  return g.message
+  if (isUnstableShot(g)) return g.screen ? `${screenLabel(g.screen)} kept changing during the visual check` : "The screen kept changing during the visual check"
+  const category = checkCategory(`${g.rule} ${g.message}`) ?? checkCategory(g.step)
+  return category ? `This part ${checkCopy[category].what}` : "This part stopped before finishing"
 }
 
 export const stepName = (g: Pick<FindingGroup, "step">) => (g.step ? stepLabel(g.step) : "")

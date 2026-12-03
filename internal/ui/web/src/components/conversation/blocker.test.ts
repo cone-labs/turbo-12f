@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 
 import type { OpenFinding } from "@/api/types"
-import { findingsFromReason, groupFindings, plainBlocker, technicalText } from "@/components/conversation/blocker"
+import { blockerDiagnostics, findingsFromReason, groupFindings, plainBlocker, technicalText } from "@/components/conversation/blocker"
 
 const shot = (screen: string, viewport: string, after = "the page opens"): OpenFinding => ({
   lane: "t4",
@@ -44,20 +44,46 @@ test("the lines of a reason become findings without the list marker or severity 
 })
 
 test("unstable shots are explained in plain what, why, and nextAction without internal screen slugs", () => {
-  const plain = plainBlocker("Drawer", groupFindings([shot("office", "375x812"), shot("telemetry-drawer", "375x812")]), "")
+  const plain = plainBlocker("Drawer", groupFindings([shot("telemetry-drawer", "375x812")]), "")
   expect(plain.what).toBe("“Drawer” could not finish its visual check.")
-  expect(plain.why).toMatch(/kept changing/i)
+  expect(plain.why).toMatch(/Telemetry drawer screen kept changing/i)
   expect(`${plain.what} ${plain.why} ${plain.nextAction}`).not.toMatch(/telemetry-drawer|qc-ui-capture|byte-identical/i)
-  expect(plain.nextAction).toMatch(/^Try again/)
+  expect(plain.suggestedNote).toMatch(/pause animations and freeze live updates/)
 })
 
 test("a part with only a raw reason returns plain what, why, and nextAction without quoting raw logs", () => {
   const raw = "- [blocking] something very long and technical".repeat(5)
   const plain = plainBlocker("Drawer", groupFindings(findingsFromReason(raw, "t1", "Drawer")), raw)
-  expect(plain.what).toBe("“Drawer” stopped and needs your input.")
+  expect(plain.what).toBe("“Drawer” stopped before finishing.")
   expect(plain.why).toBeTruthy()
   expect(plain.nextAction).toBeTruthy()
   expect(`${plain.what} ${plain.why} ${plain.nextAction}`).not.toContain("something very long")
+})
+
+test.each([
+  ["qa", "e2e tests failed", "tests", /what should happen instead/],
+  ["static", "TS2352 at src/shop.ts", "code check", /correct the issue/],
+  ["qc", "build failed", "built for testing", /check that the app starts/],
+  ["red-team", "An unsafe dependency was found", "safety check", /fix the safety issue/],
+  ["code-review", "changes requested", "review", /what the reviewer found/],
+  ["merge-policy", "not approved", "test site", /find out what needs to change/],
+])("translates a %s blocker without quoting the diagnosis", (step, message, what, action) => {
+  const plain = plainBlocker("Pickup", groupFindings([{ ...shot("pickup", "390x844"), rule: "", step, message }]), "")
+  expect(plain.what).toContain(what)
+  expect(plain.nextAction).toMatch(action)
+  expect(`${plain.what} ${plain.why} ${plain.nextAction}`).not.toContain(message)
+})
+
+test("unmatched diagnostic lines retain indentation while structured viewport output is shown once", () => {
+  const findings = ["375x812", "768x1024", "1440x900"].map((v) => shot("telemetry-drawer", v))
+  const log = "Worker exited unexpectedly\n    retry budget exhausted"
+  const raw = `${findings.map((f) => `- [blocking] ${f.message}`).join("\n")}\n${log}`
+  const structured = blockerDiagnostics(findings, raw, "t4", "Telemetry drawer")
+  expect(structured.groups).toHaveLength(1)
+  expect(structured.otherNotes).toBe(log)
+  const onlyRaw = blockerDiagnostics([], log, "t4", "Telemetry drawer")
+  expect(onlyRaw.groups).toEqual([])
+  expect(onlyRaw.otherNotes).toBe(log)
 })
 
 test("the copied text names the part, the reason and every row once", () => {

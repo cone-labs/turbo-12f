@@ -990,7 +990,7 @@ test.each([
   expect(within(frame).getByText(guidance)).toBeTruthy()
   expect(within(frame).queryByRole("button", { name: "Try again" })).toBeNull()
   expect(within(frame).getByRole("button", { name: "Ask why" })).toBeTruthy()
-  fireEvent.click(within(frame).getByRole("button", { name: /Technical details/ }))
+  fireEvent.click(within(frame).getByText("Technical details"))
   expect(within(frame).getByText("question for a person: Which port?")).toBeTruthy()
 })
 
