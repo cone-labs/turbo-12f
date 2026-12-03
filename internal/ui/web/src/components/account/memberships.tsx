@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router"
 
 import type { AccountSettingsPage } from "@/api/types"
 import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/settings-group"
-import { Button } from "@/components/optics/button"
+import { Button, buttonVariants } from "@/components/optics/button"
 import { roleLabel } from "@/lib/roles"
 import { useApp } from "@/lib/store"
 import { CreateTeamDialog } from "@/pages/team"
@@ -29,9 +29,9 @@ export function Memberships({ d }: { d: AccountSettingsPage }) {
           navigate(`/t/${encodeURIComponent(slug)}/people`)
         }}
       />
-      <SettingsGroup id="teams" title="Teams">
+      <SettingsGroup id="teams" title="Teams" meta={d.teams.length > 0 ? d.teams.length : undefined}>
         {d.teams.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-muted-foreground text-sm">None yet.</p>
             <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
               <Plus aria-hidden /> Create a team
@@ -55,24 +55,24 @@ export function Memberships({ d }: { d: AccountSettingsPage }) {
                   }
                   action={
                     t.canManage && (
-                      <Button render={<Link to={`/t/${encodeURIComponent(t.slug)}/people`} />} variant="outline" size="sm">
+                      <Link to={`/t/${encodeURIComponent(t.slug)}/people`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                         Manage people
-                      </Button>
+                      </Link>
                     )
                   }
                 />
               ))}
             </SettingsRows>
-            <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => setCreateOpen(true)}>
+            <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setCreateOpen(true)}>
               <Plus aria-hidden /> Create another team
             </Button>
           </>
         )}
       </SettingsGroup>
 
-      <SettingsGroup id="projects" title="Projects">
+      <SettingsGroup id="projects" title="Projects" meta={d.projects.length > 0 ? d.projects.length : undefined}>
         {d.projects.length === 0 ? (
-          <p className="text-muted-foreground border-y py-4 text-sm">None yet.</p>
+          <p className="text-muted-foreground border-t pt-4 text-sm">None yet.</p>
         ) : (
           <>
             <SettingsRows label="Your projects">
@@ -90,7 +90,7 @@ export function Memberships({ d }: { d: AccountSettingsPage }) {
               ))}
             </SettingsRows>
             {d.projects.length > shownProjects && (
-              <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => setAllProjects((v) => !v)}>
+              <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={() => setAllProjects((v) => !v)}>
                 {allProjects ? "Show fewer" : `Show all ${d.projects.length}`}
               </Button>
             )}

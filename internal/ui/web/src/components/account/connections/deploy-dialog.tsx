@@ -157,6 +157,8 @@ export function DeployDialog({ connection, provider, onOpenChange, onChanged }: 
                 autoComplete="off"
                 spellCheck={false}
                 placeholder={connection.connected ? "Leave empty to keep the one you saved" : "Paste the token"}
+                aria-invalid={Boolean(error) || undefined}
+                aria-describedby={error ? "deploy-dialog-error" : undefined}
               />
             </div>
             {cloudflare ? (
@@ -170,30 +172,43 @@ export function DeployDialog({ connection, provider, onOpenChange, onChanged }: 
                   spellCheck={false}
                   autoCapitalize="none"
                   placeholder={connection.connected ? "Leave empty to keep the one you saved" : "32 letters and digits"}
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "deploy-dialog-error" : undefined}
                   className="font-mono"
                 />
               </div>
             ) : (
               <div className="grid gap-1.5">
                 <Label htmlFor="connection-vercel-team">Team (optional)</Label>
-                <Input id="connection-vercel-team" value={draft.team} onChange={(e) => set({ team: e.target.value })} autoComplete="off" spellCheck={false} autoCapitalize="none" placeholder="your-team" />
-                <p className="text-muted-foreground text-xs text-pretty">Empty deploys to your personal account.</p>
+                <Input
+                  id="connection-vercel-team"
+                  value={draft.team}
+                  onChange={(e) => set({ team: e.target.value })}
+                  autoComplete="off"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  placeholder="your-team"
+                  aria-describedby={["connection-vercel-team-help", error ? "deploy-dialog-error" : ""].filter(Boolean).join(" ")}
+                />
+                <p id="connection-vercel-team-help" className="text-muted-foreground text-xs text-pretty">
+                  Empty deploys to your personal account.
+                </p>
               </div>
             )}
           </div>
           {error && (
-            <Alert variant="destructive">
+            <Alert id="deploy-dialog-error" variant="destructive" role="alert">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>
             {connection.connected && (
-              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" disabled={working} onClick={() => void run(`/api/connections/${provider}/remove`, {}, true)}>
+              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${provider}/remove`, {}, true)}>
                 Disconnect {name}
               </Button>
             )}
             <DialogClose render={<Button type="button" variant="outline" disabled={working} />}>Cancel</DialogClose>
-            <Button type="submit" disabled={working}>
+            <Button type="submit" aria-busy={working || undefined} disabled={working}>
               {working ? "Sealing…" : connection.connected ? "Save changes" : "Connect"}
             </Button>
           </DialogFooter>

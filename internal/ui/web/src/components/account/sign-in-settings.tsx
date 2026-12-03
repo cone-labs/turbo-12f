@@ -57,24 +57,53 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
       {hasPassword && (
         <div className="grid gap-1.5">
           <Label htmlFor="settings-current-password">Current password</Label>
-          <Input id="settings-current-password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required autoComplete="current-password" />
+          <Input
+            id="settings-current-password"
+            type="password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            required
+            autoComplete="current-password"
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? "settings-password-error" : undefined}
+          />
         </div>
       )}
       <div className="grid gap-1.5">
         <Label htmlFor="settings-new-password">New password (8+ characters)</Label>
-        <Input id="settings-new-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+        <Input
+          id="settings-new-password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={8}
+          autoComplete="new-password"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? "settings-password-error" : undefined}
+        />
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="settings-confirm-password">Confirm password</Label>
-        <Input id="settings-confirm-password" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} autoComplete="new-password" />
+        <Input
+          id="settings-confirm-password"
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          required
+          minLength={8}
+          autoComplete="new-password"
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? "settings-password-error" : undefined}
+        />
       </div>
       {error && (
-        <p role="alert" className="text-danger text-sm">
+        <p id="settings-password-error" role="alert" className="text-danger text-sm">
           {error}
         </p>
       )}
       <div>
-        <Button type="submit" size="sm" disabled={saving}>
+        <Button type="submit" size="sm" aria-busy={saving || undefined} disabled={saving}>
           {saving ? "Saving…" : hasPassword ? "Update password" : "Save password"}
         </Button>
       </div>

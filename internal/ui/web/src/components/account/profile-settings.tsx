@@ -85,10 +85,19 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
           }}
         />
       </div>
-      <form onSubmit={(e) => void submit(e)} className="grid max-w-md gap-4">
+      <form onSubmit={(e) => void submit(e)} className="grid max-w-md gap-4" aria-labelledby="you-title">
         <div className="grid gap-1.5">
           <Label htmlFor="settings-name">Name</Label>
-          <Input id="settings-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={120} autoComplete="name" />
+          <Input
+            id="settings-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            maxLength={120}
+            autoComplete="name"
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? "settings-profile-error" : undefined}
+          />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="settings-handle">Handle</Label>
@@ -103,11 +112,18 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
               placeholder="your-handle"
               className="pl-7 font-mono"
               maxLength={30}
-              autoComplete="off"
+              autoComplete="username"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={(handleChanged && cleanHandle !== "" && check?.ok === false) || Boolean(error) || undefined}
+              aria-describedby={
+                [handleChanged && check && cleanHandle !== "" ? "settings-handle-status" : "", error ? "settings-profile-error" : ""].filter(Boolean).join(" ") || undefined
+              }
             />
           </div>
           {handleChanged && check && cleanHandle !== "" && (
-            <p role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
+            <p id="settings-handle-status" role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
               {check.ok ? (
                 <>
                   <StatusDot tone="success" /> Free
@@ -128,12 +144,12 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
           <Input id="settings-email" value={d.email} readOnly disabled />
         </div>
         {error && (
-          <p role="alert" className="text-danger text-sm">
+          <p id="settings-profile-error" role="alert" className="text-danger text-sm">
             {error}
           </p>
         )}
         <div>
-          <Button type="submit" disabled={saving || !dirty || (handleChanged && cleanHandle !== "" && check?.ok === false)}>
+          <Button type="submit" aria-busy={saving || undefined} disabled={saving || !dirty || (handleChanged && cleanHandle !== "" && check?.ok === false)}>
             {saving ? "Saving…" : "Save changes"}
           </Button>
         </div>

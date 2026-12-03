@@ -34,12 +34,43 @@ function Link({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
-function Key({ id, label, value, onChange, placeholder, help }: { id: string; label: string; value: string; onChange: (v: string) => void; placeholder: string; help: ReactNode }) {
+function Key({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  help,
+  invalid,
+  errorId,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  help: ReactNode
+  invalid?: boolean
+  errorId?: string
+}) {
+  const helpId = `${id}-help`
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="password" value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false} placeholder={placeholder} />
-      <p className="text-muted-foreground text-xs text-pretty">{help}</p>
+      <Input
+        id={id}
+        type="password"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={placeholder}
+        aria-invalid={invalid || undefined}
+        aria-describedby={[helpId, invalid && errorId ? errorId : ""].filter(Boolean).join(" ")}
+      />
+      <p id={helpId} className="text-muted-foreground text-xs text-pretty">
+        {help}
+      </p>
     </div>
   )
 }
@@ -150,7 +181,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
 
             {kind === "agy" ? (
               <>
-                <div role="group" aria-label="How to connect agy" className="bg-muted/60 grid grid-cols-3 rounded-lg border p-0.5">
+                <div role="radiogroup" aria-label="How to connect agy" className="bg-muted/60 grid grid-cols-3 rounded-lg border p-0.5">
                   {(
                     [
                       ["key", "Gemini API key"],
@@ -161,10 +192,11 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                     <button
                       key={way}
                       type="button"
-                      aria-pressed={agyWay === way}
+                      role="radio"
+                      aria-checked={agyWay === way}
                       onClick={() => setAgyWay(way)}
                       className={cn(
-                        "rounded-md px-2 py-1.5 text-xs font-medium outline-none",
+                        "rounded-md px-2 py-1.5 text-xs font-medium",
                         agyWay === way ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                       )}
                     >
@@ -180,6 +212,8 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                     value={draft.apiKey}
                     onChange={(v) => set({ apiKey: v })}
                     placeholder="AIza…"
+                    invalid={Boolean(error)}
+                    errorId="connect-dialog-error"
                     help={
                       <>
                         Create one in <Link href="https://aistudio.google.com/apikey">Google AI Studio</Link>.
@@ -200,8 +234,10 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                             spellCheck={false}
                             autoCapitalize="none"
                             placeholder="my-project-123"
+                            aria-invalid={Boolean(error) || undefined}
+                            aria-describedby={["connection-agy-project-help", error ? "connect-dialog-error" : ""].filter(Boolean).join(" ")}
                           />
-                          <p className="text-muted-foreground text-xs text-pretty">
+                          <p id="connection-agy-project-help" className="text-muted-foreground text-xs text-pretty">
                             Not its name or number. Find it in the <Link href="https://console.cloud.google.com/projectselector2/home/dashboard">Google Cloud console</Link>.
                           </p>
                         </div>
@@ -215,8 +251,11 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                             spellCheck={false}
                             autoCapitalize="none"
                             placeholder="global"
+                            aria-describedby="connection-agy-location-help"
                           />
-                          <p className="text-muted-foreground text-xs text-pretty">Empty means global.</p>
+                          <p id="connection-agy-location-help" className="text-muted-foreground text-xs text-pretty">
+                            Empty means global.
+                          </p>
                         </div>
                       </>
                     )}
@@ -299,18 +338,18 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
 
           </div>
           {error && (
-            <Alert variant="destructive">
+            <Alert id="connect-dialog-error" variant="destructive" role="alert">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>
             {connection.connected && (
-              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" disabled={working} onClick={() => void run(`/api/connections/${kind}/remove`, {}, true)}>
+              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${kind}/remove`, {}, true)}>
                 Disconnect {name}
               </Button>
             )}
             <DialogClose render={<Button type="button" variant="outline" disabled={working} />}>Cancel</DialogClose>
-            <Button type="submit" disabled={working}>
+            <Button type="submit" aria-busy={working || undefined} disabled={working}>
               {working ? "Sealing…" : connection.connected ? "Save changes" : "Connect"}
             </Button>
           </DialogFooter>
