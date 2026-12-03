@@ -6,6 +6,7 @@ import type { MockUI } from "@/api/types"
 import { Badge } from "@/components/optics/badge"
 import { Button } from "@/components/optics/button"
 import { Card } from "@/components/optics/card"
+import { WIREFRAME_IMAGE_NOTE } from "@/components/mock/comments-panel"
 import { readMockDesign } from "@/components/mock/designs"
 import { MockUIViewer, approvalTokens, approvedNotice, mockFrameUrl, mockTemplateLabels } from "@/components/mock-ui-viewer"
 
@@ -82,6 +83,7 @@ export function MockUIStudio({
                 </Badge>
               )}
             </div>
+            {!mockUI.approved && <p className="text-muted-foreground text-xs text-pretty">{WIREFRAME_IMAGE_NOTE}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

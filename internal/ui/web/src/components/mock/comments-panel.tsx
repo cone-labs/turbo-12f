@@ -1,5 +1,5 @@
 import { ArrowCounterClockwise, CheckCircle, PaperPlaneTilt, Trash, X } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useId, useState } from "react"
 
 import type { Form } from "@/api/client"
 import type { MockUIComment } from "@/api/types"
@@ -18,6 +18,9 @@ function commentStatus(c: MockUIComment): { label: string; variant: "outline" | 
 }
 
 export type DraftPin = { label: string }
+
+export const WIREFRAME_IMAGE_NOTE =
+  "Reference images pasted in chat guide layout, colors, and copy; the wireframe preview uses placeholder plates."
 
 export function CommentsPanel({
   id,
@@ -53,6 +56,7 @@ export function CommentsPanel({
   onHide: () => void
 }) {
   const [note, setNote] = useState("")
+  const wholeMockHintId = useId()
   const unsent = comments.filter((c) => !c.resolved && !c.submitted)
   return (
     <aside aria-label="Comments" className="flex max-h-[45vh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l">
@@ -163,25 +167,35 @@ export function CommentsPanel({
       </div>
 
       <form
-        className="flex items-center gap-2 border-t p-3"
+        aria-label="Whole-mock feedback"
+        className="space-y-2 border-t p-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (!note.trim() || disabled) return
-          onSendFeedback(note.trim())
+          const trimmed = note.trim()
+          if (!trimmed || disabled) return
+          onSendFeedback(trimmed)
           setNote("")
         }}
       >
-        <Input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          disabled={disabled}
-          placeholder="Describe a change for the whole mock…"
-          aria-label="Change for the whole mock"
-          className="h-8 flex-1 text-xs"
-        />
-        <Button type="submit" size="sm" variant="outline" disabled={disabled || !note.trim()}>
-          Send
-        </Button>
+        <p id={wholeMockHintId} className="text-muted-foreground text-xs leading-snug text-pretty">
+          {WIREFRAME_IMAGE_NOTE}
+        </p>
+        <div className="flex items-center gap-2">
+          <Input
+            name="feedback"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            disabled={disabled}
+            enterKeyHint="send"
+            placeholder="Describe a change for the whole mock…"
+            aria-label="Change for the whole mock"
+            aria-describedby={wholeMockHintId}
+            className="h-8 flex-1 text-base sm:text-xs md:text-xs"
+          />
+          <Button type="submit" size="sm" variant="outline" disabled={disabled || !note.trim()}>
+            Send
+          </Button>
+        </div>
       </form>
     </aside>
   )

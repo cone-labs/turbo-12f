@@ -63,6 +63,7 @@ type Options struct {
 	MaxIssues       int
 	Person          string
 	Images          []string
+	RedrawMock      bool
 	Catalogue       fs.FS
 	Files           fs.FS
 	MaxCost         *float64

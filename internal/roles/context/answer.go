@@ -94,7 +94,7 @@ func argsSchema() schema.S {
 		"change":        changeSchema,
 		"project_type":  schema.Described(schema.Enum(project.ProjectTypes...), "a new project only, on its first turn: the kind of project that fits the request"),
 		"mock_ui": schema.Described(mockUISchema,
-			"the picture of the project the person approves before building: pick the template that fits their request, give it its own palette and the words each page shows; send it every turn once pages and look are known, and send a new one when the person pinned change requests on it"),
+			"the picture of the project the person approves before building: pick the template that fits their request, give it its own palette and the words each page shows; send it every turn once pages and look are known, and send a new one whenever the person pins change requests, asks to edit the mock/layout/colors, or shares a reference image"),
 	}, "message", "must_haves", "questions", "defaults_used", "change")
 }
 
@@ -185,10 +185,35 @@ func decodeAnswer(args map[string]any) (answer, error) {
 }
 
 var (
-	spaceRe        = regexp.MustCompile(`\s+`)
-	refusalRe      = regexp.MustCompile(`(?i)\b(you decide|you choose|you pick|up to you|your call|you tell me|whatever you (think|want|like|prefer)|i (really )?(don'?t|do not) care|doesn'?t matter|does not matter|surprise me|skip (it|this|that|them|everything)|(decide|pick|choose)( (it|them))? for me)\b`)
-	techQuestionRe = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|d1|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular)\b`)
+	spaceRe         = regexp.MustCompile(`\s+`)
+	refusalRe       = regexp.MustCompile(`(?i)\b(you decide|you choose|you pick|up to you|your call|you tell me|whatever you (think|want|like|prefer)|i (really )?(don'?t|do not) care|doesn'?t matter|does not matter|surprise me|skip (it|this|that|them|everything)|(decide|pick|choose)( (it|them))? for me)\b`)
+	techQuestionRe  = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|d1|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular)\b`)
+	explicitMockRe  = regexp.MustCompile(`(?i)\b(mock(?:\s+ui)?|mockup|wireframe|re-?draw|redesign|dark\s+mode|light\s+mode|colou?r\s+palette|palette|visual\s+preview|ui\s+preview)\b`)
+	visualEditRe    = regexp.MustCompile(`(?i)\b(change|update|make|switch|turn|use|adjust|tweak|move|swap|replace|try|more|less|bigger|smaller|darker|lighter|brighter|warmer|cooler|softer|bolder)\b(?:\W+\w+){0,5}\W+\b(colou?rs?|fonts?|typography|layout|minimal|modern|spacious|compact|playful|calm|clean|warm|cool|pastel|navy|blue|green|red|purple|orange|pink|yellow|teal|black|white|gr[ae]y|darker|lighter|brighter|warmer|cooler|softer|bolder|hero|headers?|sidebar|nav(?:bar)?|footer|logo|spacing|text|headings?|headlines?)\b`)
+	visualAdjNounRe = regexp.MustCompile(`(?i)\b(darker|lighter|brighter|warmer|cooler|bigger|smaller|cleaner|simpler|minimal|modern|spacious|compact|pastel|navy|blue|green|purple)\b(?:\W+\w+){0,3}\W+\b(look|feel|design|layout|theme|hero|header|footer|sidebar|text|fonts?|headings?|headlines?|colou?rs?|ui|page|screen)\b`)
 )
+
+func mockRedrawReason(st *state, thisTurn string, turnImages, pinned int, redrawRequested, mockApproved bool) string {
+	if pinned > 0 {
+		return fmt.Sprintf("the person pinned %d change requests on the mock UI (see your prompt); send a new mock_ui that answers them", pinned)
+	}
+	if st == nil || st.MockUI == nil {
+		return ""
+	}
+	if redrawRequested {
+		return "the person requested a change from the mock preview panel; send an updated mock_ui that reflects their request"
+	}
+	if turnImages > 0 {
+		return "the person attached a reference image while a mock UI already exists; send an updated mock_ui reflecting their visual direction (layout, colors, and copy)"
+	}
+	if explicitMockRe.MatchString(thisTurn) {
+		return "the person asked to update the mock preview; send an updated mock_ui that reflects their request"
+	}
+	if !mockApproved && (visualEditRe.MatchString(thisTurn) || visualAdjNounRe.MatchString(thisTurn)) {
+		return "the person asked for a visual or layout change while a mock UI already exists; send an updated mock_ui that reflects their request"
+	}
+	return ""
+}
 
 func questionTechTerm(aq askedQuestion) string {
 	if m := techQuestionRe.FindString(aq.Text); m != "" {
@@ -249,7 +274,17 @@ type merged struct {
 	MockUI    *MockUISpec
 }
 
-func check(cat loadedCatalogue, st *state, words, request string, asked []string, handBack string, pinned int, args map[string]any) (merged, error) {
+type turnCheckInput struct {
+	State        *state
+	Words        string
+	Request      string
+	Asked        []string
+	HandBack     string
+	RedrawReason string
+}
+
+func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged, error) {
+	st, words, request, asked, handBack := in.State, in.Words, in.Request, in.Asked, in.HandBack
 	if vs := schema.Validate(argsSchema(), args); len(vs) > 0 {
 		return merged{}, fmt.Errorf("the call does not match the schema of %s:\n%s", ToolName, schema.Message(vs))
 	}
@@ -263,8 +298,8 @@ func check(cat loadedCatalogue, st *state, words, request string, asked []string
 			return merged{}, err
 		}
 		out.MockUI = a.MockUI
-	} else if pinned > 0 {
-		return merged{}, fmt.Errorf("the person pinned %d change requests on the mock UI (see your prompt); send a new mock_ui that answers them", pinned)
+	} else if in.RedrawReason != "" {
+		return merged{}, fmt.Errorf("%s", in.RedrawReason)
 	}
 
 	mh := st.MustHaves

@@ -95,7 +95,7 @@ func (s *Server) submitAnswer(a reqAccess, v viewer, sub turnSubmission, isObser
 		sub.text = "Decide for me."
 	}
 	if s.Chat != nil && !isObserver && sub.text != "" && len(sub.images) == 0 {
-		return s.submitChatAnswer(a, v, sub.text)
+		return s.submitChatAnswer(a, v, sub)
 	}
 	if err := s.requireAI(v.User.Email); err != nil {
 		return err
@@ -120,16 +120,20 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 			defer cleanup()
 		}
 		return conflictErr(s.Cloud.RunAsk(s.Home, CloudAskInput{
-			RequestID: a.ID,
-			Text:      sub.text,
-			First:     false,
-			By:        by,
-			Images:    paths,
+			RequestID:  a.ID,
+			Text:       sub.text,
+			First:      false,
+			By:         by,
+			Images:     paths,
+			RedrawMock: sub.redrawMock,
 		}))
 	}
 	args := []string{"ask", "--home", s.Home.Dir, "--request", a.ID, "--by", by}
 	if sub.text != "" {
 		args = append(args, "--answer", sub.text)
+	}
+	if sub.redrawMock {
+		args = append(args, "--redraw-mock")
 	}
 	for _, p := range paths {
 		args = append(args, "--image", p)
@@ -328,7 +332,7 @@ func (s *Server) approveMockUI(w http.ResponseWriter, r *http.Request, v viewer)
 			detail["tokens"] = tok
 		}
 	}
-	if _, err := s.Home.Append(a.ID, record.Event{Type: "mock-ui-approved", Detail: detail}); err != nil {
+	if _, err := s.Home.Append(a.ID, record.Event{Type: rolecontext.EvMockApproved, Detail: detail}); err != nil {
 		s.fail(w, err)
 		return
 	}
@@ -773,8 +777,9 @@ type turnSubmission struct {
 	harness  string
 	model    string
 	thinking string
-	decide   bool
-	images   []imginput.Input
+	decide     bool
+	redrawMock bool
+	images     []imginput.Input
 }
 
 func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission, error) {
@@ -795,6 +800,7 @@ func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission
 	sub.model = strings.TrimSpace(form.Get("model"))
 	sub.thinking = strings.TrimSpace(form.Get("thinking"))
 	sub.decide = form.Get("decide") == "1"
+	sub.redrawMock = form.Get("redraw_mock") == "1"
 	if len(headers) > 0 {
 		if err := imginput.ValidateBatchCount(len(headers)); err != nil {
 			return sub, err

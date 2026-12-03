@@ -925,7 +925,7 @@ func mockUIBase(c rolecontext.Conversation, events []record.Event) *mockUIView {
 			mv.Approved = false
 			mv.ApprovedBy = ""
 			mv.ApprovedAt = 0
-		case "mock-ui-approved":
+		case rolecontext.EvMockApproved:
 			mv.Approved = true
 			mv.ApprovedBy, _ = ev.Detail["by"].(string)
 			mv.ApprovedAt = int64(ev.TS)
