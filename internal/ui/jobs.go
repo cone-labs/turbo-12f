@@ -73,6 +73,20 @@ func (b *liveBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+func truncateLineRunes(s string, maxRunes int) string {
+	if len(s) <= maxRunes {
+		return s
+	}
+	r := []rune(s)
+	if len(r) <= maxRunes {
+		return s
+	}
+	if maxRunes <= 3 {
+		return string(r[:maxRunes])
+	}
+	return string(r[:maxRunes-3]) + "..."
+}
+
 func (b *liveBuffer) snapshot() ([]string, uint64) {
 	if b == nil {
 		return nil, 0
@@ -82,9 +96,7 @@ func (b *liveBuffer) snapshot() ([]string, uint64) {
 	out := make([]string, len(b.lines), len(b.lines)+1)
 	copy(out, b.lines)
 	if partial := strings.TrimSpace(b.partial); partial != "" {
-		if len(partial) > 256 {
-			partial = partial[:253] + "..."
-		}
+		partial = truncateLineRunes(partial, 256)
 		out = append(out, partial)
 		if b.max > 0 && len(out) > b.max {
 			out = out[len(out)-b.max:]
@@ -105,9 +117,7 @@ func tailLines(lines []string, limit int) []string {
 		if line == "" {
 			continue
 		}
-		if len(line) > 256 {
-			line = line[:253] + "..."
-		}
+		line = truncateLineRunes(line, 256)
 		out = append(out, line)
 	}
 	if len(out) == 0 {
@@ -264,6 +274,19 @@ func isExitOutcome(err error) bool {
 	return errors.As(err, &exit) && exit.ExitCode() == orchestrator.ExitOutcome
 }
 
+func isBareExitStatus(msg string) bool {
+	rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(msg)), "exit status ")
+	if !ok || rest == "" {
+		return false
+	}
+	for _, r := range rest {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func jobFailureMessage(stderr string, err error) string {
 	return jobFailureMessageWithLines(stderr, nil, err)
 }
@@ -273,7 +296,7 @@ func jobFailureMessageWithLines(stderr string, lines []string, err error) string
 		return err.Error()
 	}
 	msg := strings.TrimSpace(stderr)
-	if msg == "" && len(lines) > 0 {
+	if msg == "" && len(lines) > 0 && (err == nil || isBareExitStatus(err.Error())) {
 		for _, raw := range lines {
 			if trimmed := strings.TrimSpace(raw); strings.HasPrefix(trimmed, "panic:") {
 				return truncateFailureRunes(trimmed, 400)

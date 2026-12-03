@@ -40,9 +40,10 @@ export function FailedBanner({
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const [copied, setCopied] = useState(false)
   if (!failed) return null
-  const cleanDetails = (details ?? []).map((line) => line.trim()).filter(Boolean).slice(-MAX_DETAIL_LINES)
+  const cleanDetails = (details ?? []).filter((line) => line.trim() !== "").slice(-MAX_DETAIL_LINES)
   const hasDetails = cleanDetails.length > 0
   const guidance = classifyError(failed, { phase, isOperator: operator, hasDetails })
+  const regionLabel = lead ? `${lead} — technical error details` : "Technical error details"
   const rawBlock = hasDetails
     ? `${failed}\n\nRecent output:\n${cleanDetails.join("\n")}`
     : BARE_EXIT.test(failed.trim())
@@ -101,9 +102,9 @@ export function FailedBanner({
           <div className="mt-2 space-y-1.5">
             <pre
               role="region"
-              aria-label="Technical error details"
+              aria-label={regionLabel}
               tabIndex={0}
-              className="bg-muted text-foreground focus-visible:outline-ring max-h-48 overflow-auto rounded-md p-2.5 font-mono text-[0.7rem] whitespace-pre-wrap break-words focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="bg-muted text-foreground max-h-48 overflow-auto rounded-md p-2.5 font-mono text-[0.7rem] whitespace-pre-wrap break-words"
             >
               <code>{rawBlock}</code>
             </pre>

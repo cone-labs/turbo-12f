@@ -50,3 +50,19 @@ test("FailedBanner tails large captured logs cleanly to 40 lines", () => {
   expect(text).toContain("log-line-41")
   expect(text).toContain("log-line-80")
 })
+
+test("FailedBanner disambiguates region label with lead and preserves log indentation", () => {
+  render(
+    <MemoryRouter>
+      <FailedBanner
+        failed="exit status 1"
+        lead="The build stopped with an error"
+        phase="build"
+        details={["FAIL TestCheckout", "    expected 200, got 500"]}
+      />
+    </MemoryRouter>,
+  )
+
+  const region = screen.getByRole("region", { name: "The build stopped with an error — technical error details" })
+  expect(region.querySelector("code")?.textContent).toContain("    expected 200, got 500")
+})

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestJobFailureMessage(t *testing.T) {
@@ -122,5 +123,20 @@ func TestLiveBufferFlushesPartialLineAndExtractsStdoutFailure(t *testing.T) {
 	}
 	if got := jobFailureMessageWithLines("", lines, errors.New("exit status 1")); got != "fatal: missing token without newline" {
 		t.Fatalf("jobFailureMessageWithLines() = %q, want last meaningful stdout line", got)
+	}
+	if got := jobFailureMessageWithLines("", lines, errors.New("signal: killed")); got != "signal: killed" {
+		t.Fatalf("jobFailureMessageWithLines(non-bare err) = %q, want %q", got, "signal: killed")
+	}
+
+	utf8Line := "error: " + strings.Repeat("é", 260)
+	buf2 := newLiveBuffer(10)
+	_, _ = buf2.Write([]byte(utf8Line))
+	snap, _ := buf2.snapshot()
+	if len(snap) != 1 || !utf8.ValidString(snap[0]) || len([]rune(snap[0])) != 256 {
+		t.Fatalf("snapshot UTF-8 truncation = %q (valid=%v, runes=%d)", snap[0], utf8.ValidString(snap[0]), len([]rune(snap[0])))
+	}
+	tailed := tailLines([]string{utf8Line}, 10)
+	if len(tailed) != 1 || !utf8.ValidString(tailed[0]) || len([]rune(tailed[0])) != 256 {
+		t.Fatalf("tailLines UTF-8 truncation = %q (valid=%v, runes=%d)", tailed[0], utf8.ValidString(tailed[0]), len([]rune(tailed[0])))
 	}
 }
