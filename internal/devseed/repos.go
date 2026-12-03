@@ -1,19 +1,23 @@
 package devseed
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/gitio"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
 type repoInfo struct {
-	Slug        string
+	Spec        repoSpec
 	Dir         string
 	MainSHA     string
 	StagingSHA  string
@@ -22,67 +26,139 @@ type repoInfo struct {
 
 type repoSpec struct {
 	slug        string
+	team        string
 	projectType string
 	stack       string
 	repository  string
 	readme      string
+	commands    project.Commands
+	globs       project.Globs
+	changes     func() []spec.Change
 }
+
+var (
+	webCommands = project.Commands{
+		Install:      []string{"npm", "ci"},
+		Build:        []string{"npm", "run", "build"},
+		Lint:         []string{"npm", "run", "lint"},
+		Typecheck:    []string{"npm", "run", "typecheck"},
+		Unit:         []string{"npm", "test"},
+		UnitFiles:    []string{"npm", "test", "--", "{files}"},
+		DeployDryRun: []string{"npm", "run", "build"},
+	}
+	webGlobs = project.Globs{
+		Source: []string{"src/**/*.ts", "src/**/*.tsx"},
+		Test:   []string{"src/**/*.test.ts", "src/**/*.test.tsx"},
+	}
+	goCommands = project.Commands{
+		Install:      []string{"go", "mod", "download"},
+		Build:        []string{"go", "build", "./..."},
+		Lint:         []string{"go", "vet", "./..."},
+		Typecheck:    []string{"go", "vet", "./..."},
+		Unit:         []string{"go", "test", "./..."},
+		UnitFiles:    []string{"go", "test", "{files}"},
+		DeployDryRun: []string{"go", "build", "./..."},
+	}
+	goGlobs = project.Globs{
+		Source: []string{"**/*.go"},
+		Test:   []string{"**/*_test.go"},
+	}
+)
 
 var seededRepos = []repoSpec{
 	{
 		slug:        ProjectBakery,
+		team:        TeamConeStudio,
 		projectType: "web-blog",
 		stack:       "react-vite",
 		repository:  "cone-labs/bakery-blog",
 		readme:      "# Bakery Blog\n\nLocal storefront and seasonal pastry menu.\n",
+		commands:    webCommands,
+		globs:       webGlobs,
+		changes: func() []spec.Change {
+			return []spec.Change{
+				bakeryAllergenChange(ConvBuilding),
+				bakeryCateringChange(ConvSignoff),
+			}
+		},
 	},
 	{
 		slug:        ProjectBilling,
+		team:        TeamConeStudio,
 		projectType: "freeform",
 		stack:       "go",
 		repository:  "cone-labs/billing-api",
 		readme:      "# Billing API\n\nInvoice reconciliation and webhook service.\n",
+		commands:    goCommands,
+		globs:       goGlobs,
+		changes: func() []spec.Change {
+			return []spec.Change{
+				billingWebhookChange(ConvDelivered),
+			}
+		},
 	},
 	{
 		slug:        ProjectLabNotes,
+		team:        TeamSandboxLabs,
 		projectType: "web-app",
 		stack:       "react-vite",
 		repository:  "cone-labs/lab-notes",
 		readme:      "# Lab Notes\n\nInternal experiment scratchpad.\n",
+		commands:    webCommands,
+		globs:       webGlobs,
 	},
 }
 
 func ensureProjectRepos(homeDir string) (map[string]repoInfo, error) {
 	out := make(map[string]repoInfo, len(seededRepos))
-	for _, spec := range seededRepos {
-		dir := record.ProjectDir(homeDir, spec.slug)
-		if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
-			if err := createSeedRepo(dir, spec); err != nil {
-				return nil, fmt.Errorf("devseed: repo %s: %w", spec.slug, err)
+	for _, s := range seededRepos {
+		dir := record.ProjectDir(homeDir, s.slug)
+		info, err := inspectRepo(s, dir)
+		if err != nil {
+			if err := os.RemoveAll(dir); err != nil {
+				return nil, fmt.Errorf("devseed: clean broken repo %s: %w", s.slug, err)
+			}
+			if err := createSeedRepo(dir, s); err != nil {
+				return nil, fmt.Errorf("devseed: repo %s: %w", s.slug, err)
+			}
+			info, err = inspectRepo(s, dir)
+			if err != nil {
+				return nil, fmt.Errorf("devseed: inspect repo %s: %w", s.slug, err)
 			}
 		}
-		info, err := inspectRepo(spec.slug, dir)
-		if err != nil {
-			return nil, fmt.Errorf("devseed: inspect repo %s: %w", spec.slug, err)
-		}
-		out[spec.slug] = info
+		out[s.slug] = info
 	}
 	return out, nil
 }
 
-func createSeedRepo(dir string, spec repoSpec) error {
-	if err := os.MkdirAll(filepath.Join(dir, ".t12"), 0o755); err != nil {
+func createSeedRepo(dir string, s repoSpec) error {
+	parent := filepath.Dir(dir)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return err
 	}
-	if err := gitRun(dir, "init", "-b", project.DefaultMainBranch); err != nil {
+	tmpDir, err := os.MkdirTemp(parent, ".devseed-"+s.slug+"-*")
+	if err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		if !ok {
+			_ = os.RemoveAll(tmpDir)
+		}
+	}()
+
+	if err := os.MkdirAll(filepath.Join(tmpDir, ".t12"), 0o755); err != nil {
+		return err
+	}
+	if err := gitRun(tmpDir, "init", "-b", project.DefaultMainBranch); err != nil {
 		return err
 	}
 	cfg := project.Project{
 		Schema:     project.SchemaVersion,
-		Name:       spec.slug,
-		Type:       spec.projectType,
-		Stack:      spec.stack,
-		Repository: spec.repository,
+		Name:       s.slug,
+		Type:       s.projectType,
+		Stack:      s.stack,
+		Repository: s.repository,
 		Branches: project.Branches{
 			Main:    project.DefaultMainBranch,
 			Staging: project.DefaultStagingBranch,
@@ -90,67 +166,72 @@ func createSeedRepo(dir string, spec repoSpec) error {
 		Delivery: project.Delivery{
 			Target: "cloudflare-workers",
 		},
-		Commands: project.Commands{
-			Install:      []string{"npm", "ci"},
-			Build:        []string{"npm", "run", "build"},
-			Lint:         []string{"npm", "run", "lint"},
-			Typecheck:    []string{"npm", "run", "typecheck"},
-			Unit:         []string{"npm", "test"},
-			UnitFiles:    []string{"npm", "test", "--", "{files}"},
-			DeployDryRun: []string{"npm", "run", "build"},
-		},
-		Globs: project.Globs{
-			Source: []string{"src/**/*.ts", "src/**/*.tsx"},
-			Test:   []string{"src/**/*.test.ts", "src/**/*.test.tsx"},
-		},
+		Commands: s.commands,
+		Globs:    s.globs,
 	}
-	prefs := project.DefaultPreferences()
-	if err := writeJSON(filepath.Join(dir, project.ConfigPath), cfg); err != nil {
+	if err := writeJSON(filepath.Join(tmpDir, project.ConfigPath), cfg); err != nil {
 		return err
 	}
-	if err := writeJSON(filepath.Join(dir, project.PreferencesPath), prefs); err != nil {
+	if err := writeJSON(filepath.Join(tmpDir, project.PreferencesPath), project.DefaultPreferences()); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte(spec.readme), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(tmpDir, "README.md"), []byte(s.readme), 0o644); err != nil {
 		return err
 	}
-	if err := gitRun(dir, "add", "."); err != nil {
+	if err := gitRun(tmpDir, "add", "."); err != nil {
 		return err
 	}
-	if err := gitRun(dir, "commit", "-m", "chore: initial project scaffold"); err != nil {
+	if err := gitRun(tmpDir, "commit", "-m", "chore: initial project scaffold"); err != nil {
 		return err
 	}
-	if err := gitRun(dir, "checkout", "-b", project.DefaultStagingBranch); err != nil {
+	if err := gitRun(tmpDir, "checkout", "-b", project.DefaultStagingBranch); err != nil {
 		return err
 	}
-	notes := spec.readme + "\nStaging snapshot for local factory testing.\n"
-	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte(notes), 0o644); err != nil {
+	notes := s.readme + "\nStaging snapshot for local factory testing.\n"
+	if err := os.WriteFile(filepath.Join(tmpDir, "README.md"), []byte(notes), 0o644); err != nil {
 		return err
 	}
-	if err := gitRun(dir, "add", "README.md"); err != nil {
+	if s.changes != nil {
+		for _, ch := range s.changes() {
+			if _, err := spec.Write(tmpDir, ch); err != nil {
+				return fmt.Errorf("write spec %s: %w", ch.ID, err)
+			}
+		}
+	}
+	if err := gitRun(tmpDir, "add", "."); err != nil {
 		return err
 	}
-	if err := gitRun(dir, "commit", "-m", "feat: staging baseline"); err != nil {
+	if err := gitRun(tmpDir, "commit", "-m", "feat: staging baseline"); err != nil {
 		return err
 	}
-	return gitRun(dir, "checkout", project.DefaultMainBranch)
+	if err := gitRun(tmpDir, "checkout", project.DefaultMainBranch); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpDir, dir); err != nil {
+		return err
+	}
+	ok = true
+	return nil
 }
 
-func inspectRepo(slug, dir string) (repoInfo, error) {
-	mainSHA, err := gitOut(dir, "rev-parse", project.DefaultMainBranch)
+func inspectRepo(s repoSpec, dir string) (repoInfo, error) {
+	if !gitio.Exec.IsRepo(dir) {
+		return repoInfo{}, fmt.Errorf("%s is not a git repository", dir)
+	}
+	mainSHA, err := gitio.Exec.RevParse(dir, project.DefaultMainBranch)
 	if err != nil {
 		return repoInfo{}, err
 	}
-	stagingSHA, err := gitOut(dir, "rev-parse", project.DefaultStagingBranch)
+	stagingSHA, err := gitio.Exec.RevParse(dir, project.DefaultStagingBranch)
 	if err != nil {
 		return repoInfo{}, err
 	}
-	stagingTree, err := gitOut(dir, "rev-parse", project.DefaultStagingBranch+"^{tree}")
+	stagingTree, err := gitio.Exec.RevParse(dir, project.DefaultStagingBranch+"^{tree}")
 	if err != nil {
 		return repoInfo{}, err
 	}
 	return repoInfo{
-		Slug:        slug,
+		Spec:        s,
 		Dir:         dir,
 		MainSHA:     mainSHA,
 		StagingSHA:  stagingSHA,
@@ -168,13 +249,15 @@ func writeJSON(path string, v any) error {
 }
 
 func gitRun(dir string, args ...string) error {
-	_, err := gitOut(dir, args...)
-	return err
-}
-
-func gitOut(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	argv := append([]string{"-C", dir}, gitio.Hardened...)
+	argv = append(argv, "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false")
+	argv = append(argv, args...)
+	cmd := exec.CommandContext(ctx, "git", argv...)
 	cmd.Env = append(os.Environ(),
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_NOSYSTEM=1",
 		"GIT_AUTHOR_NAME=Dev Seed",
 		"GIT_AUTHOR_EMAIL=dev@local.test",
 		"GIT_COMMITTER_NAME=Dev Seed",
@@ -184,7 +267,7 @@ func gitOut(dir string, args ...string) (string, error) {
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return "", fmt.Errorf("git %s: %w (%s)", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("git %s: %w (%s)", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}
-	return strings.TrimSpace(string(out)), nil
+	return nil
 }

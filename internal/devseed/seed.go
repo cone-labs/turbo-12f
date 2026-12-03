@@ -84,7 +84,7 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 		if _, err := ensureProjectRepos(cfg.Home.Dir); err != nil {
 			return Result{}, err
 		}
-		if err := refreshUndecidedApproval(ctx, cfg); err != nil {
+		if err := refreshUndecidedApproval(cfg); err != nil {
 			return Result{}, err
 		}
 		return Result{AlreadySeeded: true}, nil
@@ -94,10 +94,11 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	if err := seedAccess(cfg, repos); err != nil {
+	users, err := seedAccess(cfg, repos)
+	if err != nil {
 		return Result{}, err
 	}
-	convCount, err := seedConversations(ctx, cfg, repos)
+	convCount, err := seedConversations(ctx, cfg, repos, users[OperatorEmail])
 	if err != nil {
 		return Result{}, err
 	}
@@ -113,7 +114,7 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 	}
 	return Result{
 		Users:         len(seededUsers),
-		Teams:         2,
+		Teams:         len(seededTeams),
 		Projects:      len(seededRepos),
 		Conversations: convCount,
 		BoardIssues:   boardCount,
@@ -124,10 +125,10 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 
 func isAlreadySeeded(ctx context.Context, cfg Config) (bool, error) {
 	_, err := cfg.Home.DB.GetDoc(ctx, sentinelKind, sentinelKey)
-	if errors.Is(err, db.ErrNotFound) {
-		return false, nil
+	if err == nil {
+		return true, nil
 	}
-	if err != nil {
+	if !errors.Is(err, db.ErrNotFound) {
 		return false, fmt.Errorf("devseed: read sentinel: %w", err)
 	}
 	st, err := cfg.Access.Read()
@@ -136,20 +137,14 @@ func isAlreadySeeded(ctx context.Context, cfg Config) (bool, error) {
 	}
 	for _, u := range st.Users {
 		if u.Email == OperatorEmail {
-			return true, nil
+			return false, errors.New("devseed: database has partial seed data without completion sentinel; run scripts/dev.sh --reset to re-seed fresh")
 		}
 	}
 	return false, nil
 }
 
 func MintDevLoginLink(acc access.Store, baseURL string) (string, error) {
-	if acc.DB != nil {
-		if _, err := acc.DB.ExecIdem(context.Background(), `DELETE FROM auth_tokens WHERE email = $1 AND purpose = $2`, OperatorEmail, access.PurposeSignIn); err != nil {
-			return "", fmt.Errorf("devseed: clear prior dev sign-in token: %w", err)
-		}
-		acc.Invalidate()
-	}
-	token, ok, err := acc.SignInLink(OperatorEmail)
+	token, ok, err := acc.ReplaceSignInLink(OperatorEmail)
 	if err != nil {
 		return "", err
 	}

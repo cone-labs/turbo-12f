@@ -20,7 +20,7 @@ func seedExtras(ctx context.Context, cfg Config) (boardCount, envCount, feedback
 	if err != nil {
 		return 0, 0, 0, err
 	}
-	if err := seedObserver(ctx, cfg); err != nil {
+	if err := seedObserver(cfg); err != nil {
 		return 0, 0, 0, err
 	}
 	feedbackCount, err = seedFeedback(ctx, cfg)
@@ -201,7 +201,7 @@ func seedProjectEnv(cfg Config) (int, error) {
 	return len(vars), nil
 }
 
-func seedObserver(ctx context.Context, cfg Config) error {
+func seedObserver(cfg Config) error {
 	now := cfg.Now
 	if err := observer.WriteSetting(cfg.Home, observer.Setting{
 		On:       false,
@@ -249,21 +249,21 @@ func seedObserver(ctx context.Context, cfg Config) error {
 			At:        now.Add(-15 * time.Minute).UTC().Format(time.RFC3339),
 			Request:   ConvBuilding,
 			Project:   ProjectBakery,
-			Kind:      observer.Answer,
+			Kind:      observer.Command,
 			Item:      "order-inquiry:rate-limit-dep",
 			Options:   []string{"Allow npm install", "Wait for human"},
-			Chosen:    observer.ActAnswer,
+			Chosen:    observer.ActWait,
 			Text:      "Deferred adding a new runtime dependency to the Operator.",
 			Reason:    "New third-party packages require explicit human approval.",
 			Evidence:  []string{"approval:" + SeedApprovalID},
-			Result:    observer.Done,
+			Result:    observer.Skipped,
 			By:        "observer",
 			For:       OperatorEmail,
 			EnabledBy: OperatorEmail,
 		},
 	}
 	for _, e := range entries {
-		if _, err := cfg.Home.DB.AppendLog(ctx, observer.LogStream, e); err != nil {
+		if err := observer.AppendEntry(cfg.Home, e); err != nil {
 			return fmt.Errorf("devseed: observer log: %w", err)
 		}
 	}

@@ -20,6 +20,13 @@ type seededUserSpec struct {
 	operator    bool
 }
 
+type seededTeamSpec struct {
+	slug        string
+	name        string
+	description string
+	icon        string
+}
+
 var seededUsers = []seededUserSpec{
 	{
 		email:       OperatorEmail,
@@ -59,18 +66,30 @@ var seededUsers = []seededUserSpec{
 	},
 }
 
-func seedAccess(cfg Config, repos map[string]repoInfo) error {
-	acc := cfg.Access
-	usersByEmail := make(map[string]access.User, len(seededUsers))
+var seededTeams = []seededTeamSpec{
+	{
+		slug:        TeamConeStudio,
+		name:        "Cone Studio",
+		description: "Primary local product studio workspace.",
+		icon:        "preset:chequer",
+	},
+	{
+		slug:        TeamSandboxLabs,
+		name:        "Sandbox Labs",
+		description: "Secondary workspace for testing team switching.",
+		icon:        "preset:turbo",
+	},
+}
 
+func seedAccess(cfg Config, repos map[string]repoInfo) (map[string]access.User, error) {
+	acc := cfg.Access
 	for _, u := range seededUsers {
-		_, err := acc.SignUp(u.email, access.SignUpOptions{
+		if _, err := acc.SignUp(u.email, access.SignUpOptions{
 			Password:      DevPassword,
 			FirstOperator: u.operator,
 			Local:         true,
-		})
-		if err != nil {
-			return fmt.Errorf("devseed: signup %s: %w", u.email, err)
+		}); err != nil {
+			return nil, fmt.Errorf("devseed: signup %s: %w", u.email, err)
 		}
 		if _, err := acc.SaveProfile(u.email, access.UserProfile{
 			DisplayName:      u.displayName,
@@ -79,25 +98,36 @@ func seedAccess(cfg Config, repos map[string]repoInfo) error {
 			RiskTolerance:    "balanced",
 			AskStyle:         "recommend",
 		}, true); err != nil {
-			return fmt.Errorf("devseed: profile %s: %w", u.email, err)
+			return nil, fmt.Errorf("devseed: profile %s: %w", u.email, err)
 		}
-		_, userObj, err := acc.SignInPassword(u.email, DevPassword)
-		if err != nil {
-			return fmt.Errorf("devseed: signin %s: %w", u.email, err)
+	}
+
+	st, err := acc.Read()
+	if err != nil {
+		return nil, fmt.Errorf("devseed: read users: %w", err)
+	}
+	usersByEmail := make(map[string]access.User, len(seededUsers))
+	for _, u := range st.Users {
+		usersByEmail[u.Email] = u
+	}
+
+	for _, u := range seededUsers {
+		userObj, ok := usersByEmail[u.email]
+		if !ok {
+			return nil, fmt.Errorf("devseed: missing seeded user %s", u.email)
 		}
 		if err := acc.SetHandle(userObj, u.handle); err != nil {
-			return fmt.Errorf("devseed: handle %s: %w", u.email, err)
+			return nil, fmt.Errorf("devseed: handle %s: %w", u.email, err)
 		}
 		if err := acc.SetAvatar(userObj, u.avatar); err != nil {
-			return fmt.Errorf("devseed: avatar %s: %w", u.email, err)
+			return nil, fmt.Errorf("devseed: avatar %s: %w", u.email, err)
 		}
 		if err := acc.SavePublicProfile(u.email, access.PublicProfile{
 			Bio:    u.bio,
 			Pinned: u.pinned,
 		}); err != nil {
-			return fmt.Errorf("devseed: public profile %s: %w", u.email, err)
+			return nil, fmt.Errorf("devseed: public profile %s: %w", u.email, err)
 		}
-		usersByEmail[u.email] = userObj
 	}
 
 	op := usersByEmail[OperatorEmail]
@@ -105,72 +135,51 @@ func seedAccess(cfg Config, repos map[string]repoInfo) error {
 	sam := usersByEmail[ClientEmail]
 	casey := usersByEmail[RequesterEmail]
 
-	if _, err := acc.CreateTeam(op, TeamConeStudio, "Cone Studio", "Primary local product studio workspace."); err != nil {
-		return fmt.Errorf("devseed: create team %s: %w", TeamConeStudio, err)
-	}
-	if err := acc.SetTeamIcon(op, TeamConeStudio, "preset:chequer"); err != nil {
-		return fmt.Errorf("devseed: icon %s: %w", TeamConeStudio, err)
-	}
-	if _, err := acc.CreateTeam(op, TeamSandboxLabs, "Sandbox Labs", "Secondary workspace for testing team switching."); err != nil {
-		return fmt.Errorf("devseed: create team %s: %w", TeamSandboxLabs, err)
-	}
-	if err := acc.SetTeamIcon(op, TeamSandboxLabs, "preset:turbo"); err != nil {
-		return fmt.Errorf("devseed: icon %s: %w", TeamSandboxLabs, err)
+	for _, tm := range seededTeams {
+		if _, err := acc.CreateTeam(op, tm.slug, tm.name, tm.description); err != nil {
+			return nil, fmt.Errorf("devseed: create team %s: %w", tm.slug, err)
+		}
+		if err := acc.SetTeamIcon(op, tm.slug, tm.icon); err != nil {
+			return nil, fmt.Errorf("devseed: icon %s: %w", tm.slug, err)
+		}
 	}
 
-	// Add alex (developer) and sam (client) to cone-studio; alex (admin) to sandbox-labs.
-	if err := addAcceptedMember(acc, op, TeamConeStudio, alex, "developer"); err != nil {
-		return err
+	if err := addAcceptedMember(acc, op, TeamConeStudio, alex, access.TeamDeveloper); err != nil {
+		return nil, err
 	}
-	if err := addAcceptedMember(acc, op, TeamConeStudio, sam, "client"); err != nil {
-		return err
+	if err := addAcceptedMember(acc, op, TeamConeStudio, sam, access.TeamClient); err != nil {
+		return nil, err
 	}
 	if err := addAcceptedMember(acc, op, TeamSandboxLabs, alex, access.TeamAdmin); err != nil {
-		return err
+		return nil, err
 	}
-
-	// Pending invite for jordan@local.test on cone-studio.
-	if _, _, err := acc.InviteTeamMember(op, TeamConeStudio, InviteeEmail, "developer", access.InviteOptions{AllowCreate: true}); err != nil {
-		return fmt.Errorf("devseed: invite %s: %w", InviteeEmail, err)
+	if _, _, err := acc.InviteTeamMember(op, TeamConeStudio, InviteeEmail, access.TeamDeveloper, access.InviteOptions{AllowCreate: true}); err != nil {
+		return nil, fmt.Errorf("devseed: invite %s: %w", InviteeEmail, err)
 	}
-
-	// Pending join request from casey@local.test for cone-studio.
 	if _, err := acc.RequestTeamAccess(casey, TeamConeStudio); err != nil {
-		return fmt.Errorf("devseed: join request %s: %w", RequesterEmail, err)
+		return nil, fmt.Errorf("devseed: join request %s: %w", RequesterEmail, err)
 	}
 
-	// Register connected projects and assign each to its owning team.
-	projectTeams := map[string]string{
-		ProjectBakery:   TeamConeStudio,
-		ProjectBilling:  TeamConeStudio,
-		ProjectLabNotes: TeamSandboxLabs,
-	}
-	repoSlugs := map[string]string{
-		ProjectBakery:   "cone-labs/bakery-blog",
-		ProjectBilling:  "cone-labs/billing-api",
-		ProjectLabNotes: "cone-labs/lab-notes",
-	}
 	connectedAt := cfg.Now.Add(-21 * 24 * time.Hour).UTC().Format(time.RFC3339)
-	for _, spec := range seededRepos {
-		ri := repos[spec.slug]
-		team := projectTeams[spec.slug]
+	for _, s := range seededRepos {
+		ri := repos[s.slug]
 		if err := cfg.Home.RegisterProject(record.ConnectedProject{
-			Name:          spec.slug,
-			Team:          team,
+			Name:          s.slug,
+			Team:          s.team,
 			RepoDir:       ri.Dir,
-			Repository:    repoSlugs[spec.slug],
+			Repository:    s.repository,
 			DefaultBranch: project.DefaultMainBranch,
 			StagingBranch: project.DefaultStagingBranch,
 			ConnectedAt:   connectedAt,
 			ConnectedBy:   OperatorEmail,
 		}); err != nil {
-			return fmt.Errorf("devseed: register project %s: %w", spec.slug, err)
+			return nil, fmt.Errorf("devseed: register project %s: %w", s.slug, err)
 		}
-		if err := acc.AssignProjectToTeam(op, spec.slug, team); err != nil {
-			return fmt.Errorf("devseed: assign project %s to %s: %w", spec.slug, team, err)
+		if err := acc.AssignProjectToTeam(op, s.slug, s.team); err != nil {
+			return nil, fmt.Errorf("devseed: assign project %s to %s: %w", s.slug, s.team, err)
 		}
 	}
-	return nil
+	return usersByEmail, nil
 }
 
 func addAcceptedMember(acc access.Store, by access.User, teamSlug string, target access.User, role string) error {

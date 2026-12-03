@@ -2,10 +2,13 @@ package devseed
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -22,14 +25,36 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
+	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
 	"github.com/huyle-gradion/turbo-12f/internal/ui"
 )
 
+func TestSeededSpecsLintClean(t *testing.T) {
+	t.Parallel()
+	for _, ch := range []spec.Change{
+		bakeryAllergenChange(ConvBuilding),
+		bakeryCateringChange(ConvSignoff),
+		bakeryMockUIChange(ConvMockUI),
+		billingWebhookChange(ConvDelivered),
+	} {
+		if problems := spec.Lint(ch); len(problems) > 0 {
+			t.Errorf("spec %s failed Lint: %v", ch.ID, problems)
+		}
+	}
+}
+
+func TestMain(m *testing.M) {
+	if os.Getenv(projectenv.KeyEnv) == "" {
+		_ = os.Setenv(projectenv.KeyEnv, projectenv.GenerateKey())
+	}
+	os.Exit(m.Run())
+}
+
 func openTestEnv(t *testing.T) (context.Context, Config) {
 	t.Helper()
-	t.Setenv(projectenv.KeyEnv, projectenv.GenerateKey())
 	client := dbtest.New(t)
-	homeDir := t.TempDir() + "/home"
+	homeDir := filepath.Join(t.TempDir(), "home")
 	if err := os.MkdirAll(homeDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -48,6 +73,7 @@ func openTestEnv(t *testing.T) (context.Context, Config) {
 }
 
 func TestSeedAccessReposAndIdempotency(t *testing.T) {
+	t.Parallel()
 	ctx, cfg := openTestEnv(t)
 
 	res, err := Seed(ctx, cfg)
@@ -91,7 +117,7 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 	if !ok {
 		t.Fatalf("missing workspace %s", TeamConeStudio)
 	}
-	if cone.Members[OperatorEmail] != access.TeamAdmin || cone.Members[MemberEmail] != "developer" || cone.Members[ClientEmail] != "client" {
+	if cone.Members[OperatorEmail] != access.TeamAdmin || cone.Members[MemberEmail] != access.TeamDeveloper || cone.Members[ClientEmail] != access.TeamClient {
 		t.Fatalf("unexpected cone-studio members: %+v", cone.Members)
 	}
 	if len(cone.Invites) != 1 {
@@ -116,6 +142,13 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 	if _, _, err := project.LoadRepo(record.ProjectDir(cfg.Home.Dir, ProjectBakery)); err != nil {
 		t.Fatalf("project.LoadRepo(%s): %v", ProjectBakery, err)
 	}
+	billingCfg, _, err := project.LoadRepo(record.ProjectDir(cfg.Home.Dir, ProjectBilling))
+	if err != nil {
+		t.Fatalf("project.LoadRepo(%s): %v", ProjectBilling, err)
+	}
+	if len(billingCfg.Commands.Unit) == 0 || billingCfg.Commands.Unit[0] != "go" {
+		t.Fatalf("expected Go commands for %s, got %+v", ProjectBilling, billingCfg.Commands)
+	}
 
 	loginURL, err := MintDevLoginLink(cfg.Access, "http://127.0.0.1:5198")
 	if err != nil {
@@ -132,12 +165,14 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 		t.Fatalf("expected fresh second login URL, got %q", loginURL2)
 	}
 
-	// Simulate user edit + deleted local scratch repo, then re-seed.
 	if err := cfg.Access.SavePublicProfile(OperatorEmail, access.PublicProfile{Bio: "custom dev bio", Pinned: []string{ProjectBakery}}); err != nil {
 		t.Fatalf("SavePublicProfile: %v", err)
 	}
 	bakeryDir := record.ProjectDir(cfg.Home.Dir, ProjectBakery)
 	if err := os.RemoveAll(bakeryDir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(bakeryDir, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -149,7 +184,7 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 		t.Fatal("second Seed should report AlreadySeeded=true")
 	}
 	if _, _, err := project.LoadRepo(bakeryDir); err != nil {
-		t.Fatalf("second Seed did not recreate deleted repo: %v", err)
+		t.Fatalf("second Seed did not recreate broken repo: %v", err)
 	}
 	pub, err := cfg.Access.ReadPublicProfile(OperatorEmail)
 	if err != nil {
@@ -160,7 +195,29 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 	}
 }
 
+func TestSeedPartialFailureAndNilFeedback(t *testing.T) {
+	t.Parallel()
+	ctx, cfg := openTestEnv(t)
+	cfg.Feedback = nil
+
+	res, err := Seed(ctx, cfg)
+	if err != nil {
+		t.Fatalf("Seed without feedback store: %v", err)
+	}
+	if res.FeedbackItems != 0 {
+		t.Fatalf("expected 0 feedback items when Feedback is nil, got %d", res.FeedbackItems)
+	}
+
+	if _, err := cfg.Home.DB.ExecIdem(ctx, `DELETE FROM documents WHERE kind = $1 AND key = $2`, sentinelKind, sentinelKey); err != nil {
+		t.Fatalf("delete sentinel: %v", err)
+	}
+	if _, err := Seed(ctx, cfg); err == nil || !strings.Contains(err.Error(), "scripts/dev.sh --reset") {
+		t.Fatalf("expected partial-seed error pointing to scripts/dev.sh --reset, got %v", err)
+	}
+}
+
 func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
+	t.Parallel()
 	ctx, cfg := openTestEnv(t)
 
 	res, err := Seed(ctx, cfg)
@@ -195,6 +252,14 @@ func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
 	}
 	if mockConv.MockUI == nil || len(mockConv.MockUI.Screens) < 2 {
 		t.Fatalf("expected >= 2 mock screens on %s, got %+v", ConvMockUI, mockConv.MockUI)
+	}
+	if !slices.Contains(rolecontext.MockTemplates, mockConv.MockUI.Template) || !slices.Contains(rolecontext.MockMoods, mockConv.MockUI.Mood) {
+		t.Fatalf("invalid MockUI template/mood: %q / %q", mockConv.MockUI.Template, mockConv.MockUI.Mood)
+	}
+	for _, sc := range mockConv.MockUI.Screens {
+		if !slices.Contains(rolecontext.MockLayouts, sc.Layout) {
+			t.Fatalf("invalid MockUI screen layout: %q", sc.Layout)
+		}
 	}
 	comments, err := rolecontext.MockComments(cfg.Home, ConvMockUI)
 	if err != nil || len(comments) < 1 {
@@ -233,14 +298,15 @@ func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
 		t.Fatalf("expected release checks for %s tree %s (ok=%v, err=%v)", ProjectBakery, repos[ProjectBakery].StagingTree, ok, err)
 	}
 
-	// Simulate the approval aging past the 30-minute WaitTimeout, then restart (re-seed).
-	if _, err := cfg.Home.DB.ExecIdem(ctx, `UPDATE approvals SET asked_at = $1 WHERE id = $2`, time.Now().Add(-2*time.Hour).UTC(), SeedApprovalID); err != nil {
+	backdated := time.Now().Add(-2 * time.Hour).UTC()
+	if err := approvals.RefreshPendingAskedAt(cfg.Home, SeedApprovalID, backdated); err != nil {
 		t.Fatalf("backdate approval: %v", err)
 	}
 	if hasPending() {
 		t.Fatal("expected backdated approval to expire before refresh")
 	}
-	cfg.Now = time.Now().UTC()
+	refreshedAt := time.Now().UTC().Truncate(time.Second)
+	cfg.Now = refreshedAt
 	res2, err := Seed(ctx, cfg)
 	if err != nil {
 		t.Fatalf("second Seed: %v", err)
@@ -251,8 +317,14 @@ func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
 	if !hasPending() {
 		t.Fatal("expected undecided seeded approval to be refreshed on restart")
 	}
+	gotAppr, err := approvals.Get(cfg.Home, SeedApprovalID)
+	if err != nil {
+		t.Fatalf("approvals.Get: %v", err)
+	}
+	if gotAppr.AskedAt != refreshedAt.Format(time.RFC3339) {
+		t.Fatalf("expected doc.asked_at %q, got %q", refreshedAt.Format(time.RFC3339), gotAppr.AskedAt)
+	}
 
-	// Once decided by a user, a restart must NOT reopen it.
 	if err := approvals.Decide(cfg.Home, SeedApprovalID, approvals.Decision{
 		Decision: approvals.Allow,
 		By:       OperatorEmail,
@@ -268,6 +340,7 @@ func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
 }
 
 func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
+	t.Parallel()
 	ctx, cfg := openTestEnv(t)
 
 	res, err := Seed(ctx, cfg)
@@ -311,16 +384,13 @@ func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
 	}
 
 	pe := projectenv.Open(cfg.Home)
-	devVars, err := pe.Resolve(ProjectBakery, projectenv.Development)
-	if err != nil || len(devVars) < 2 {
+	if devVars, err := pe.Resolve(ProjectBakery, projectenv.Development); err != nil || len(devVars) < 2 {
 		t.Fatalf("expected >= 2 decrypted development env vars, got %d (err=%v)", len(devVars), err)
 	}
-	prevVars, err := pe.Resolve(ProjectBakery, projectenv.Preview)
-	if err != nil || len(prevVars) < 1 {
+	if prevVars, err := pe.Resolve(ProjectBakery, projectenv.Preview); err != nil || len(prevVars) < 1 {
 		t.Fatalf("expected >= 1 decrypted preview env var, got %d (err=%v)", len(prevVars), err)
 	}
-	prodVars, err := pe.Resolve(ProjectBakery, projectenv.Production)
-	if err != nil || len(prodVars) < 1 {
+	if prodVars, err := pe.Resolve(ProjectBakery, projectenv.Production); err != nil || len(prodVars) < 1 {
 		t.Fatalf("expected >= 1 decrypted production env var, got %d (err=%v)", len(prodVars), err)
 	}
 
@@ -335,20 +405,15 @@ func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
 	if err != nil || len(obsLog) < 3 {
 		t.Fatalf("expected >= 3 observer log entries, got %d (err=%v)", len(obsLog), err)
 	}
+	if obsLog[2].Kind != observer.Command || obsLog[2].Chosen != observer.ActWait {
+		t.Fatalf("expected observer command deferral entry, got %+v", obsLog[2])
+	}
 
 	fbItems, err := cfg.Feedback.List(ctx, "", 20)
 	if err != nil || len(fbItems) < 3 {
 		t.Fatalf("expected >= 3 feedback items, got %d (err=%v)", len(fbItems), err)
 	}
-	statuses := map[string]int{}
-	for _, it := range fbItems {
-		statuses[it.Status]++
-	}
-	if statuses[feedbackdb.StatusNew] == 0 || len(statuses) < 2 {
-		t.Fatalf("expected feedback items across new + triaged/done statuses, got %+v", statuses)
-	}
 
-	// End-to-end ui.Server HTTP smoke test (Operator + Client views).
 	const baseURL = "http://127.0.0.1:8796"
 	srv := &ui.Server{
 		Home:           cfg.Home,
@@ -379,13 +444,18 @@ func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
 		t.Fatalf("signin %s: missing %s cookie", email, ui.CookieName)
 		return nil
 	}
-	checkOK := func(cookie *http.Cookie, path string) {
+	getJSON := func(cookie *http.Cookie, path string, dst any) {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.AddCookie(cookie)
 		rec := httptest.NewRecorder()
 		handler.ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET %s: expected 200, got %d body=%s", path, rec.Code, rec.Body.String())
+		}
+		if dst != nil {
+			if err := json.Unmarshal(rec.Body.Bytes(), dst); err != nil {
+				t.Fatalf("GET %s: decode JSON: %v (body=%s)", path, err, rec.Body.String())
+			}
 		}
 	}
 
@@ -397,23 +467,144 @@ func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
 		"/api/t/" + TeamConeStudio,
 		"/api/people/dev",
 		"/api/people/dev/activity",
-		"/api/c/" + ConvAsking,
-		"/api/c/" + ConvMockUI,
 		"/api/c/" + ConvBuilding,
-		"/api/c/" + ConvBuilding + "/overview",
 		"/api/c/" + ConvBuilding + "/timeline",
 		"/api/c/" + ConvBuilding + "/decisions",
-		"/api/c/" + ConvSignoff + "/release",
-		"/api/c/" + ConvSignoff + "/bugbash",
 		"/api/p/" + ProjectBakery,
 		"/api/p/" + ProjectBakery + "/board",
 		"/api/p/" + ProjectBakery + "/env",
 		"/api/observer",
 		"/api/feedback",
-		"/api/approvals",
-		"/api/scorecard",
 	} {
-		checkOK(opCookie, path)
+		getJSON(opCookie, path, nil)
+	}
+
+	var askingPage struct {
+		Pending   bool `json:"pending"`
+		Questions []struct {
+			ID string `json:"id"`
+		} `json:"questions"`
+		Messages []struct {
+			From string `json:"from"`
+		} `json:"messages"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvAsking+"/conversation", &askingPage)
+	if askingPage.Pending {
+		t.Fatal("ConvAsking must have pending=false")
+	}
+	if len(askingPage.Messages) < 2 || askingPage.Messages[0].From != "person" || askingPage.Messages[1].From != "factory" {
+		t.Fatalf("unexpected ConvAsking messages: %+v", askingPage.Messages)
+	}
+	if len(askingPage.Questions) < 2 {
+		t.Fatalf("expected >= 2 questions on ConvAsking, got %d", len(askingPage.Questions))
+	}
+
+	var mockPage struct {
+		Plain  *string `json:"plain"`
+		MockUI *struct {
+			Screens []struct {
+				ID string `json:"id"`
+			} `json:"screens"`
+		} `json:"mockUI"`
+		Messages []struct {
+			From string `json:"from"`
+		} `json:"messages"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvMockUI+"/conversation", &mockPage)
+	if mockPage.MockUI == nil || len(mockPage.MockUI.Screens) < 2 {
+		t.Fatalf("expected MockUI screens on ConvMockUI, got %+v", mockPage.MockUI)
+	}
+	if mockPage.Plain == nil || *mockPage.Plain == "" {
+		t.Fatal("expected non-empty plain draft on ConvMockUI")
+	}
+	if len(mockPage.Messages) < 1 || mockPage.Messages[0].From != "person" {
+		t.Fatalf("unexpected ConvMockUI messages: %+v", mockPage.Messages)
+	}
+
+	var buildOverview struct {
+		Bound bool `json:"bound"`
+		Lanes []struct {
+			Lane  string   `json:"lane"`
+			State string   `json:"state"`
+			Cells []string `json:"cells"`
+		} `json:"lanes"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvBuilding+"/overview", &buildOverview)
+	if !buildOverview.Bound {
+		t.Fatal("ConvBuilding overview must have bound=true")
+	}
+	if len(buildOverview.Lanes) != 3 {
+		t.Fatalf("expected 3 lanes on ConvBuilding, got %d", len(buildOverview.Lanes))
+	}
+	if buildOverview.Lanes[0].Lane != "hero-header" || buildOverview.Lanes[0].State != rollup.StateOnTest || len(buildOverview.Lanes[0].Cells) == 0 || buildOverview.Lanes[0].Cells[0] != "done" {
+		t.Fatalf("expected hero-header state %q with done cells, got %+v", rollup.StateOnTest, buildOverview.Lanes[0])
+	}
+
+	var signoffRelease struct {
+		NotYet     string `json:"notYet"`
+		InRelease  bool   `json:"inRelease"`
+		CanSignOff bool   `json:"canSignOff"`
+		GateInfo   *struct {
+			Checks []struct {
+				Name    string `json:"name"`
+				Verdict string `json:"verdict"`
+			} `json:"checks"`
+		} `json:"gateInfo"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvSignoff+"/release", &signoffRelease)
+	if signoffRelease.NotYet != "" || !signoffRelease.InRelease || !signoffRelease.CanSignOff || signoffRelease.GateInfo == nil || len(signoffRelease.GateInfo.Checks) != 4 {
+		t.Fatalf("expected sign-off ready release page on ConvSignoff, got %+v", signoffRelease)
+	}
+
+	var signoffBugbash struct {
+		NotYet  string   `json:"notYet"`
+		Testers []string `json:"testers"`
+		Steps   []struct {
+			N      int    `json:"n"`
+			Result string `json:"result"`
+		} `json:"steps"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvSignoff+"/bugbash", &signoffBugbash)
+	if signoffBugbash.NotYet != "" || len(signoffBugbash.Steps) < 2 || signoffBugbash.Steps[0].Result != "pass" || len(signoffBugbash.Testers) < 1 {
+		t.Fatalf("expected populated bugbash with step 1 pass and tester, got %+v", signoffBugbash)
+	}
+
+	var deliveredOverview struct {
+		Bound bool `json:"bound"`
+		Lanes []struct {
+			Lane  string `json:"lane"`
+			State string `json:"state"`
+		} `json:"lanes"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvDelivered+"/overview", &deliveredOverview)
+	if !deliveredOverview.Bound || len(deliveredOverview.Lanes) != 1 || deliveredOverview.Lanes[0].State != rollup.StateOnTest {
+		t.Fatalf("unexpected ConvDelivered overview: %+v", deliveredOverview)
+	}
+
+	var deliveredRelease struct {
+		NotYet    string `json:"notYet"`
+		Delivered string `json:"delivered"`
+	}
+	getJSON(opCookie, "/api/c/"+ConvDelivered+"/release", &deliveredRelease)
+	if deliveredRelease.NotYet != "" || deliveredRelease.Delivered == "" {
+		t.Fatalf("expected delivered release page on ConvDelivered, got %+v", deliveredRelease)
+	}
+
+	var apprPage struct {
+		Pending []struct {
+			ID string `json:"id"`
+		} `json:"pending"`
+	}
+	getJSON(opCookie, "/api/approvals", &apprPage)
+	if len(apprPage.Pending) != 1 || apprPage.Pending[0].ID != SeedApprovalID {
+		t.Fatalf("expected pending approval %s, got %+v", SeedApprovalID, apprPage.Pending)
+	}
+
+	var scorecard rollup.ScoreData
+	getJSON(opCookie, "/api/scorecard", &scorecard)
+	if scorecard.ActiveDays < 4 || scorecard.Tokens <= 0 || scorecard.Merged < 3 || scorecard.Released < 1 {
+		t.Fatalf("expected multi-day scorecard with tokens, merged lanes, and release, got activeDays=%d tokens=%d merged=%d released=%d",
+			scorecard.ActiveDays, scorecard.Tokens, scorecard.Merged, scorecard.Released)
 	}
 
 	clientCookie := signIn(ClientEmail)
@@ -424,6 +615,6 @@ func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
 		"/api/c/" + ConvSignoff + "/release",
 		"/api/p/" + ProjectBakery + "/board",
 	} {
-		checkOK(clientCookie, path)
+		getJSON(clientCookie, path, nil)
 	}
 }

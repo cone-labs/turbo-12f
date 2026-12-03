@@ -1,27 +1,25 @@
 #!/usr/bin/env bash
-# A throwaway local PostgreSQL for the database tests, reached through cmd/t12-neon-local (a shim that speaks Neon's
-# SQL-over-HTTP protocol). Neon is never involved and DATABASE_URL is never read or exported.
+# A throwaway local PostgreSQL for database tests and local dev, reached through cmd/t12-neon-local
+# (a shim that speaks Neon's SQL-over-HTTP protocol). Neon is never involved and DATABASE_URL is never read.
 #
-#   scripts/test-db.sh start    create the cluster (first time), start Postgres and the shim, print the exports
-#   scripts/test-db.sh stop     stop the shim and Postgres (the data stays)
-#   scripts/test-db.sh status   what runs where; exit 0 only when both run
-#   scripts/test-db.sh env      print the exports only (eval "$(scripts/test-db.sh env)")
-#   scripts/test-db.sh destroy  stop, then delete the cluster
+#   scripts/test-db.sh start                      create/start Postgres (host or Docker fallback) and shim, print exports
+#   scripts/test-db.sh ensure-db NAME [--reset]   ensure database NAME exists (or drop & recreate with --reset)
+#   scripts/test-db.sh stop                       stop the shim and Postgres (the data stays)
+#   scripts/test-db.sh status                     what runs where; exit 0 only when both run
+#   scripts/test-db.sh env                        print the exports only (eval "$(scripts/test-db.sh env)")
+#   scripts/test-db.sh backend                    print the selected backend ("host" or "docker")
+#   scripts/test-db.sh destroy                    stop, then delete the cluster or Docker container/volume
 #
-# Everything lives under ${XDG_DATA_HOME:-~/.local/share}/t12/pg (override: T12_TEST_PG_HOME), owned by you:
-# data/ the cluster (trust on the unix socket, scram-sha-256 on 127.0.0.1), sock/ the socket, bin/ the shim,
-# *.log. The cluster runs with fsync off: it is disposable and fast, not durable.
-#
-# Environment: T12_TEST_PG_PORT (default 54328, Postgres on 127.0.0.1 and the socket),
-#              T12_TEST_SHIM_PORT (default 54329, the HTTP shim on 127.0.0.1).
-# Needs: initdb, pg_ctl, psql (the `postgresql` package; on Debian/Ubuntu they sit in /usr/lib/postgresql/N/bin and
-# are found there), go, curl.
+# Environment: T12_TEST_PG_HOME, T12_TEST_PG_PORT (54328), T12_TEST_SHIM_PORT (54329),
+#              T12_TEST_DOCKER_CONTAINER (t12-test-pg), T12_TEST_DOCKER_VOLUME (t12-test-pgdata).
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 home="${T12_TEST_PG_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/t12/pg}"
 pg_port="${T12_TEST_PG_PORT:-54328}"
 shim_port="${T12_TEST_SHIM_PORT:-54329}"
+docker_container="${T12_TEST_DOCKER_CONTAINER:-t12-test-pg}"
+docker_volume="${T12_TEST_DOCKER_VOLUME:-t12-test-pgdata}"
 data="$home/data"
 bin="$home/bin"
 pg_user=t12
@@ -31,9 +29,6 @@ db_name=t12_test
 say() { printf '%s\n' "$*" >&2; }
 die() { printf 'test-db: %s\n' "$*" >&2; exit 1; }
 
-[ "$(id -u)" != 0 ] || die "PostgreSQL refuses to run as root; run this as your own user"
-
-# A unix socket path must fit in ~100 bytes; fall back to the runtime dir when the data home is deeply nested.
 sock="$home/sock"
 if [ "${#sock}" -gt 80 ]; then
   sock="${XDG_RUNTIME_DIR:-/tmp}/t12-pg-$(id -u)"
@@ -58,15 +53,33 @@ find_pg_bin() {
   return 1
 }
 
-pgbin="$(find_pg_bin)" || die "PostgreSQL server binaries not found. Install them (Arch: sudo pacman -S postgresql; Debian/Ubuntu: sudo apt install postgresql; macOS: brew install postgresql@17) so initdb, pg_ctl and psql exist, then rerun."
-for tool in pg_ctl psql; do
-  [ -x "$pgbin/$tool" ] || die "$pgbin/$tool is missing; install the PostgreSQL client package"
-done
+pgbin=""
+backend=""
+if [ "$(id -u)" != 0 ] && pgbin="$(find_pg_bin)" && [ -x "$pgbin/pg_ctl" ] && [ -x "$pgbin/psql" ]; then
+  backend="host"
+elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  backend="docker"
+else
+  if [ "$(id -u)" = 0 ]; then
+    die "PostgreSQL refuses to run as root and Docker daemon is unavailable"
+  fi
+  die "PostgreSQL server binaries (initdb/pg_ctl/psql) not found and Docker daemon is unavailable. Install postgresql or start Docker, then rerun."
+fi
 
-pg_running() { "$pgbin/pg_ctl" -D "$data" status >/dev/null 2>&1; }
+pg_running() {
+  if [ "$backend" = "host" ]; then
+    "$pgbin/pg_ctl" -D "$data" status >/dev/null 2>&1
+  else
+    docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$docker_container"
+  fi
+}
 
 psql_admin() {
-  "$pgbin/psql" -X -q -h "$sock" -p "$pg_port" -U "$pg_user" -v ON_ERROR_STOP=1 "$@"
+  if [ "$backend" = "host" ]; then
+    PGSSLMODE=disable "$pgbin/psql" -X -q -h "$sock" -p "$pg_port" -U "$pg_user" -v ON_ERROR_STOP=1 "$@"
+  else
+    docker exec "$docker_container" psql -X -q -U "$pg_user" -v ON_ERROR_STOP=1 "$@"
+  fi
 }
 
 shim_pidfile="$home/shim.pid"
@@ -90,6 +103,11 @@ print_env() {
 }
 
 init_cluster() {
+  if [ "$backend" = "docker" ]; then
+    mkdir -p "$home"
+    chmod 700 "$home"
+    return 0
+  fi
   [ -f "$data/PG_VERSION" ] && return 0
   say "test-db: creating the cluster in $data"
   mkdir -p "$home" "$sock"
@@ -97,7 +115,6 @@ init_cluster() {
   local pwfile locale_args=(--no-locale)
   pwfile="$(mktemp "$home/pw.XXXXXX")"
   printf '%s\n' "$pg_password" >"$pwfile"
-  # Neon's default collation is C.UTF-8; use it when the OS has it so ORDER BY text agrees.
   if locale -a 2>/dev/null | grep -qix 'c\.utf-\?8'; then locale_args=(--locale=C.UTF-8); fi
   if ! "$pgbin/initdb" -D "$data" -U "$pg_user" --pwfile="$pwfile" -E UTF8 "${locale_args[@]}" \
     --auth-local=trust --auth-host=scram-sha-256 >"$home/initdb.log" 2>&1; then
@@ -110,24 +127,57 @@ init_cluster() {
 }
 
 start_pg() {
-  if pg_running; then
+  if [ "$backend" = "host" ]; then
+    if pg_running; then
+      return 0
+    fi
+    mkdir -p "$sock"
+    chmod 700 "$sock"
+    say "test-db: starting PostgreSQL on 127.0.0.1:$pg_port and $sock"
+    if ! "$pgbin/pg_ctl" -D "$data" -l "$home/postgres.log" -w -t 60 start -o "-c listen_addresses=127.0.0.1 -p $pg_port -c unix_socket_directories=$sock -c unix_socket_permissions=0700 -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=100 -c timezone=UTC -c log_timezone=UTC" >/dev/null; then
+      tail -n 20 "$home/postgres.log" >&2 || true
+      die "PostgreSQL did not start (log: $home/postgres.log)"
+    fi
     return 0
   fi
-  mkdir -p "$sock"
-  chmod 700 "$sock"
-  say "test-db: starting PostgreSQL on 127.0.0.1:$pg_port and $sock"
-  # The settings are flags, not postgresql.conf lines, so a different port or socket folder takes effect on the
-  # next start. fsync off: the cluster is disposable.
-  if ! "$pgbin/pg_ctl" -D "$data" -l "$home/postgres.log" -w -t 60 start -o "-c listen_addresses=127.0.0.1 -p $pg_port -c unix_socket_directories=$sock -c unix_socket_permissions=0700 -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=100 -c timezone=UTC -c log_timezone=UTC" >/dev/null; then
-    tail -n 20 "$home/postgres.log" >&2 || true
-    die "PostgreSQL did not start (log: $home/postgres.log)"
+
+  if ! docker ps -a --format '{{.Names}}' | grep -qx "$docker_container"; then
+    say "test-db: starting Docker PostgreSQL container $docker_container on 127.0.0.1:$pg_port"
+    docker run -d --name "$docker_container" \
+      -e "POSTGRES_USER=$pg_user" \
+      -e "POSTGRES_PASSWORD=$pg_password" \
+      -e "POSTGRES_DB=$db_name" \
+      -p "127.0.0.1:$pg_port:5432" \
+      -v "$docker_volume:/var/lib/postgresql/data" \
+      postgres:17-alpine -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
+  elif ! pg_running; then
+    say "test-db: starting existing container $docker_container"
+    docker start "$docker_container" >/dev/null
   fi
+
+  local ready=0 i
+  for i in $(seq 1 60); do
+    if docker exec "$docker_container" pg_isready -U "$pg_user" -d postgres >/dev/null 2>&1; then
+      ready=1
+      break
+    fi
+    sleep 0.25
+  done
+  [ "$ready" = 1 ] || die "Docker container $docker_container did not become ready"
 }
 
-create_db() {
-  if [ "$(psql_admin -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$db_name'")" != 1 ]; then
-    say "test-db: creating database $db_name"
-    psql_admin -d postgres -c "CREATE DATABASE $db_name" >/dev/null
+ensure_db() {
+  local target="$1"
+  local reset_db="${2:-0}"
+  [[ "$target" =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || die "invalid database name: $target"
+  if [ "$reset_db" = 1 ]; then
+    say "test-db: resetting database $target"
+    psql_admin -d postgres \
+      -c "DROP DATABASE IF EXISTS $target WITH (FORCE)" \
+      -c "CREATE DATABASE $target" >/dev/null
+  elif [ "$(psql_admin -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$target'")" != 1 ]; then
+    say "test-db: creating database $target"
+    psql_admin -d postgres -c "CREATE DATABASE $target" >/dev/null
   fi
 }
 
@@ -141,6 +191,16 @@ build_shim() {
   (cd "$root" && go build -buildvcs=false -o "$exe" ./cmd/t12-neon-local) || die "go build ./cmd/t12-neon-local failed"
 }
 
+launch_detached() {
+  local logfile="$1"
+  shift
+  if command -v setsid >/dev/null 2>&1; then
+    nohup setsid "$@" >"$logfile" 2>&1 </dev/null &
+  else
+    nohup "$@" >"$logfile" 2>&1 </dev/null &
+  fi
+}
+
 start_shim() {
   if shim_pid >/dev/null; then
     return 0
@@ -150,8 +210,11 @@ start_shim() {
   fi
   build_shim
   say "test-db: starting the shim on $shim_url"
-  nohup setsid "$bin/t12-neon-local" -listen "127.0.0.1:$shim_port" -pg-socket "$sock" -pg-port "$pg_port" \
-    >"$home/shim.log" 2>&1 </dev/null &
+  if [ "$backend" = "host" ]; then
+    launch_detached "$home/shim.log" "$bin/t12-neon-local" -listen "127.0.0.1:$shim_port" -pg-socket "$sock" -pg-port "$pg_port"
+  else
+    launch_detached "$home/shim.log" "$bin/t12-neon-local" -listen "127.0.0.1:$shim_port" -pg-addr "127.0.0.1:$pg_port"
+  fi
   echo $! >"$shim_pidfile"
   local i
   for i in $(seq 1 100); do
@@ -190,9 +253,16 @@ stop_shim() {
 }
 
 stop_pg() {
-  if [ -f "$data/PG_VERSION" ] && pg_running; then
-    say "test-db: stopping PostgreSQL"
-    "$pgbin/pg_ctl" -D "$data" -m fast -w -t 60 stop >/dev/null
+  if [ "$backend" = "host" ]; then
+    if [ -f "$data/PG_VERSION" ] && pg_running; then
+      say "test-db: stopping PostgreSQL"
+      "$pgbin/pg_ctl" -D "$data" -m fast -w -t 60 stop >/dev/null
+    fi
+  else
+    if pg_running; then
+      say "test-db: stopping Docker container $docker_container"
+      docker stop "$docker_container" >/dev/null
+    fi
   fi
 }
 
@@ -218,14 +288,32 @@ start)
   take_lock
   init_cluster
   start_pg
-  create_db
+  ensure_db "$db_name" 0
   start_shim
   check_through_shim
   say "test-db: ready. Export these (eval \"\$(scripts/test-db.sh env)\") and run: go test ./internal/db/..."
   print_env
   ;;
+ensure-db)
+  [ $# -ge 2 ] || die "usage: scripts/test-db.sh ensure-db NAME [--reset]"
+  target_db="$2"
+  reset_flag=0
+  if [ "${3:-}" = "--reset" ]; then
+    reset_flag=1
+  elif [ -n "${3:-}" ]; then
+    die "unknown option for ensure-db: $3"
+  fi
+  take_lock
+  init_cluster
+  start_pg
+  ensure_db "$target_db" "$reset_flag"
+  start_shim
+  ;;
 env)
   print_env
+  ;;
+backend)
+  printf '%s\n' "$backend"
   ;;
 stop)
   take_lock
@@ -234,11 +322,20 @@ stop)
   ;;
 status)
   ok=0
-  if [ -f "$data/PG_VERSION" ] && pg_running; then
-    say "postgres: running (127.0.0.1:$pg_port, socket $sock, data $data)"
+  if [ "$backend" = "host" ]; then
+    if [ -f "$data/PG_VERSION" ] && pg_running; then
+      say "postgres: running (127.0.0.1:$pg_port, socket $sock, data $data)"
+    else
+      say "postgres: stopped"
+      ok=3
+    fi
   else
-    say "postgres: stopped"
-    ok=3
+    if pg_running; then
+      say "postgres: running (docker $docker_container on 127.0.0.1:$pg_port)"
+    else
+      say "postgres: stopped"
+      ok=3
+    fi
   fi
   if pid="$(shim_pid)"; then
     say "shim:     running (pid $pid, $shim_url/sql)"
@@ -252,13 +349,24 @@ destroy)
   take_lock
   stop_shim
   stop_pg
-  if [ -f "$data/PG_VERSION" ]; then
-    say "test-db: deleting $data"
-    rm -rf "$data"
+  if [ "$backend" = "host" ]; then
+    if [ -f "$data/PG_VERSION" ]; then
+      say "test-db: deleting $data"
+      rm -rf "$data"
+    fi
+  else
+    if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$docker_container"; then
+      say "test-db: removing Docker container $docker_container"
+      docker rm -f "$docker_container" >/dev/null
+    fi
+    if docker volume ls --format '{{.Name}}' 2>/dev/null | grep -qx "$docker_volume"; then
+      say "test-db: removing Docker volume $docker_volume"
+      docker volume rm "$docker_volume" >/dev/null
+    fi
   fi
   ;;
 *)
-  sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
   exit 2
   ;;
 esac

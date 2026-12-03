@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/huyle-gradion/turbo-12f/internal/db"
 	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
 	"github.com/huyle-gradion/turbo-12f/internal/devseed"
 	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
@@ -26,7 +27,7 @@ func run() error {
 	loginURL := flag.String("login-url", "", "optional base URL to mint a one-click operator sign-in link")
 	flag.Parse()
 
-	if err := devseed.CheckLocalSafe(os.Getenv("DATABASE_URL"), os.Getenv("T12_DB_ENDPOINT")); err != nil {
+	if err := devseed.CheckLocalEnv(os.Getenv); err != nil {
 		return err
 	}
 
@@ -38,19 +39,28 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
-	client, err := schema.Open(ctx)
+	endpoint, err := db.EndpointFromEnv()
 	if err != nil {
 		return err
 	}
+	client, err := db.New(db.Config{
+		URL:      os.Getenv(db.EnvURL),
+		Endpoint: endpoint,
+		Objects:  nil,
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := schema.Migrate(ctx, client); err != nil {
+		return err
+	}
+
 	h, err := record.Open(client, homeDir)
 	if err != nil {
 		return err
 	}
 	acc := access.Open(client)
-	fb, err := feedbackdb.Open(os.Getenv, client)
-	if err != nil {
-		return err
-	}
+	fb := feedbackdb.New(client, nil)
 
 	res, err := devseed.Seed(ctx, devseed.Config{
 		Home:     h,
@@ -62,7 +72,7 @@ func run() error {
 		return err
 	}
 	if res.AlreadySeeded {
-		fmt.Println("devseed: already seeded (kept existing data; run with --reset to re-seed fresh)")
+		fmt.Println("devseed: already seeded (kept existing data; run scripts/dev.sh --reset to re-seed fresh)")
 	} else {
 		fmt.Printf("devseed: seeded %d users, %d teams, %d projects, %d conversations, %d board issues, %d env vars, %d feedback reports\n",
 			res.Users, res.Teams, res.Projects, res.Conversations, res.BoardIssues, res.EnvVars, res.FeedbackItems)

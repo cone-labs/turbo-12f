@@ -225,13 +225,39 @@ func Ask(h record.Home, a Approval) (string, error) {
 		return "", err
 	}
 	a.ID = fmt.Sprintf("%d-%s", time.Now().UnixNano(), hex.EncodeToString(suffix))
-	a.AskedAt = cmp.Or(a.AskedAt, now())
-	a.Decision = nil
-	if _, err := h.DB.Do(ctx(), insertAsk(a)); err != nil {
+	if err := AskWithID(h, a); err != nil {
 		return "", err
 	}
-	noteAsked(a)
 	return a.ID, nil
+}
+
+func AskWithID(h record.Home, a Approval) error {
+	if !validID(a.ID) {
+		return fmt.Errorf("invalid approval id %q", a.ID)
+	}
+	a.AskedAt = cmp.Or(a.AskedAt, now())
+	a.Decision = nil
+	res, err := h.DB.Do(ctx(), insertAsk(a))
+	if err != nil {
+		return err
+	}
+	if res.Affected > 0 {
+		noteAsked(a)
+	}
+	return nil
+}
+
+func RefreshPendingAskedAt(h record.Home, id string, at time.Time) error {
+	if !validID(id) {
+		return ErrUnknown
+	}
+	ts := at.UTC()
+	_, err := h.DB.ExecIdem(ctx(), `
+UPDATE approvals
+   SET asked_at = $1,
+       doc = jsonb_set(doc, '{asked_at}', to_jsonb($2::text), true)
+ WHERE id = $3 AND decided_at IS NULL`, ts, ts.Format(time.RFC3339), id)
+	return err
 }
 
 func Get(h record.Home, id string) (Approval, error) {

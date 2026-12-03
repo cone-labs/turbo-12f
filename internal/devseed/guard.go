@@ -6,25 +6,35 @@ import (
 	"net"
 	"net/url"
 	"strings"
+
+	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
 )
+
+func CheckLocalEnv(getenv func(string) string) error {
+	if strings.TrimSpace(getenv(db.EnvBroker)) != "" {
+		return fmt.Errorf("devseed: refusing to run while %s is set (broker sockets may proxy to a remote database)", db.EnvBroker)
+	}
+	if strings.TrimSpace(getenv(feedbackdb.EnvURL)) != "" {
+		return fmt.Errorf("devseed: refusing to run while %s is set (unset it so feedback seeds into the local dev database)", feedbackdb.EnvURL)
+	}
+	if strings.TrimSpace(getenv(db.EnvR2Secret)) != "" || strings.TrimSpace(getenv(db.EnvR2Bucket)) != "" {
+		return fmt.Errorf("devseed: refusing to run while %s or %s is set (dev seeding must not write to R2)", db.EnvR2Secret, db.EnvR2Bucket)
+	}
+	return CheckLocalSafe(getenv(db.EnvURL), getenv(db.EnvEndpoint))
+}
 
 func CheckLocalSafe(databaseURL, endpoint string) error {
 	ep := strings.TrimSpace(endpoint)
 	if ep == "" {
-		return errors.New("devseed: T12_DB_ENDPOINT must be set to a loopback HTTP or unix:// shim endpoint (refusing to target Neon)")
+		return errors.New("devseed: T12_DB_ENDPOINT must be set to a loopback http:// shim endpoint (refusing to target Neon)")
 	}
-	if p, ok := strings.CutPrefix(ep, "unix://"); ok {
-		if strings.TrimSpace(p) == "" {
-			return errors.New("devseed: T12_DB_ENDPOINT unix:// socket path is empty")
-		}
-	} else {
-		eu, err := url.Parse(ep)
-		if err != nil || eu.Host == "" {
-			return fmt.Errorf("devseed: T12_DB_ENDPOINT %q is not a valid URL", ep)
-		}
-		if eu.Scheme != "http" || !isLoopbackHost(eu.Hostname()) {
-			return fmt.Errorf("devseed: refusing T12_DB_ENDPOINT %q: must be http:// to loopback or unix://", ep)
-		}
+	eu, err := url.Parse(ep)
+	if err != nil || eu.Host == "" {
+		return fmt.Errorf("devseed: T12_DB_ENDPOINT %q is not a valid URL", ep)
+	}
+	if eu.Scheme != "http" || !isLoopbackHost(eu.Hostname()) {
+		return fmt.Errorf("devseed: refusing T12_DB_ENDPOINT %q: must be http:// to a loopback host", ep)
 	}
 
 	raw := strings.TrimSpace(databaseURL)
