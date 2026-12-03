@@ -197,7 +197,7 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
       {(d) => (
         <div className="space-y-8">
           {d.busy && <BusyBanner>The factory is committing your change on staging. This page refreshes by itself.</BusyBanner>}
-          <FailedBanner failed={d.failed} lead="The last change did not go through" />
+          <FailedBanner failed={d.failed} details={d.failedLines} lead="The last change did not go through" />
           {!operator && <Notice>Only an Operator changes these settings; you see them as they are on staging.</Notice>}
 
           {d.waiting.length > 0 && (

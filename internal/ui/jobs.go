@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
@@ -71,15 +73,66 @@ func (b *liveBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+func truncateLineRunes(s string, maxRunes int) string {
+	if len(s) <= maxRunes {
+		return s
+	}
+	r := []rune(s)
+	if len(r) <= maxRunes {
+		return s
+	}
+	if maxRunes <= 3 {
+		return string(r[:maxRunes])
+	}
+	return string(r[:maxRunes-3]) + "..."
+}
+
 func (b *liveBuffer) snapshot() ([]string, uint64) {
 	if b == nil {
 		return nil, 0
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	out := make([]string, len(b.lines))
+	out := make([]string, len(b.lines), len(b.lines)+1)
 	copy(out, b.lines)
+	if partial := strings.TrimSpace(b.partial); partial != "" {
+		partial = truncateLineRunes(partial, 256)
+		out = append(out, partial)
+		if b.max > 0 && len(out) > b.max {
+			out = out[len(out)-b.max:]
+		}
+	}
 	return out, b.seq
+}
+
+const maxFailedLines = 40
+
+func tailLines(lines []string, limit int) []string {
+	if len(lines) == 0 || limit <= 0 {
+		return nil
+	}
+	out := make([]string, 0, min(len(lines), limit))
+	for i := len(lines) - 1; i >= 0 && len(out) < limit; i-- {
+		line := strings.TrimSpace(lines[i])
+		if line == "" {
+			continue
+		}
+		line = truncateLineRunes(line, 256)
+		out = append(out, line)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	slices.Reverse(out)
+	return out
+}
+
+func (j job) failureLines() []string {
+	if j.running || j.failed == "" || j.live == nil {
+		return nil
+	}
+	lines, _ := j.live.snapshot()
+	return tailLines(lines, maxFailedLines)
 }
 
 type liveActivity struct {
@@ -193,7 +246,8 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		case succeeded:
 			jb.paused, jb.stopped = nil, nil
 		case jb.paused == nil && jb.stopped == nil:
-			jb.failed = jobFailureMessage(tail.String(), err)
+			lines, _ := live.snapshot()
+			jb.failed = jobFailureMessageWithLines(tail.String(), lines, err)
 		}
 		close(jb.ended)
 		s.jobs.mu.Unlock()
@@ -204,8 +258,56 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 	return nil
 }
 
+func truncateFailureRunes(s string, maxRunes int) string {
+	if len(s) <= maxRunes {
+		return s
+	}
+	r := []rune(s)
+	if len(r) <= maxRunes {
+		return s
+	}
+	return string(r[:maxRunes])
+}
+
+func isExitOutcome(err error) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == orchestrator.ExitOutcome
+}
+
+func isBareExitStatus(msg string) bool {
+	rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(msg)), "exit status ")
+	if !ok || rest == "" {
+		return false
+	}
+	for _, r := range rest {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 func jobFailureMessage(stderr string, err error) string {
+	return jobFailureMessageWithLines(stderr, nil, err)
+}
+
+func jobFailureMessageWithLines(stderr string, lines []string, err error) string {
+	if isExitOutcome(err) {
+		return err.Error()
+	}
 	msg := strings.TrimSpace(stderr)
+	if msg == "" && len(lines) > 0 && (err == nil || isBareExitStatus(err.Error())) {
+		for _, raw := range lines {
+			if trimmed := strings.TrimSpace(raw); strings.HasPrefix(trimmed, "panic:") {
+				return truncateFailureRunes(trimmed, 400)
+			}
+		}
+		for i := len(lines) - 1; i >= 0; i-- {
+			if trimmed := strings.TrimSpace(lines[i]); trimmed != "" {
+				return truncateFailureRunes(trimmed, 400)
+			}
+		}
+	}
 	if msg == "" {
 		if err != nil {
 			return err.Error()
@@ -214,10 +316,7 @@ func jobFailureMessage(stderr string, err error) string {
 	}
 	for _, line := range strings.Split(msg, "\n") {
 		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "panic:") {
-			if len(trimmed) > 400 {
-				return trimmed[:400]
-			}
-			return trimmed
+			return truncateFailureRunes(trimmed, 400)
 		}
 	}
 	if i := strings.LastIndex(msg, "\n"); i >= 0 && len(msg) > 400 {

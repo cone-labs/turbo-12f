@@ -695,7 +695,7 @@ func runMain() error {
 	rec.Status = "completed"
 	if execErr != nil {
 		rec.Conclusion = "failure"
-		rec.Error = execErr.Error()
+		rec.Error = workerFailureMessage(rec.Lines, execErr)
 	} else {
 		rec.Conclusion = "success"
 		rec.Error = ""
@@ -716,6 +716,53 @@ func runMain() error {
 func isFactoryOutcome(err error) bool {
 	var exit *exec.ExitError
 	return errors.As(err, &exit) && exit.ExitCode() == orchestrator.ExitOutcome
+}
+
+func isBareExitStatus(msg string) bool {
+	rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(msg)), "exit status ")
+	if !ok || rest == "" {
+		return false
+	}
+	for _, r := range rest {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func truncateFailureLine(s string, maxRunes int) string {
+	if len(s) <= maxRunes {
+		return s
+	}
+	r := []rune(s)
+	if len(r) <= maxRunes {
+		return s
+	}
+	return string(r[:maxRunes])
+}
+
+func workerFailureMessage(lines []string, err error) string {
+	if err == nil {
+		return ""
+	}
+	raw := strings.TrimSpace(err.Error())
+	if isFactoryOutcome(err) || !isBareExitStatus(raw) {
+		return raw
+	}
+	for _, line := range lines {
+		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "panic:") {
+			return truncateFailureLine(trimmed, 400)
+		}
+	}
+	for i := len(lines) - 1; i >= 0; i-- {
+		trimmed := strings.TrimSpace(lines[i])
+		if trimmed == "" || strings.HasPrefix(trimmed, "Worker started:") || strings.HasPrefix(trimmed, "Credentials ready for ") {
+			continue
+		}
+		return truncateFailureLine(trimmed, 400)
+	}
+	return raw
 }
 
 func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord, tail *rollingTail) error {
@@ -903,7 +950,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			runRec.Lines = tail.snapshot()
 			if err != nil {
 				runRec.Conclusion = "failure"
-				runRec.Error = err.Error()
+				runRec.Error = workerFailureMessage(runRec.Lines, err)
 			} else {
 				runRec.Conclusion = "success"
 			}

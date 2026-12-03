@@ -20,6 +20,9 @@ export function BusyBanner({ children }: { children: ReactNode }) {
   )
 }
 
+const BARE_EXIT = /^exit status \d+$/i
+const MAX_DETAIL_LINES = 40
+
 export function FailedBanner({
   failed,
   lead,
@@ -41,9 +44,16 @@ export function FailedBanner({
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   if (!failed) return null
-  const guidance = classifyError(failed, { phase, isOperator: operator })
+  const cleanDetails = (details ?? []).filter((line) => line.trim() !== "").slice(-MAX_DETAIL_LINES)
+  const hasDetails = cleanDetails.length > 0
+  const guidance = classifyError(failed, { phase, isOperator: operator, hasDetails })
   const title = lead ?? guidance.title
-  const rawBlock = details && details.length > 0 ? `${failed}\n\nRecent output:\n${details.slice(-12).join("\n")}` : failed
+  const regionLabel = lead ? `${lead} — technical error details` : "Technical error details"
+  const rawBlock = hasDetails
+    ? `${failed}\n\nRecent output:\n${cleanDetails.join("\n")}`
+    : BARE_EXIT.test(failed.trim())
+      ? `${failed}\n\nNo command output was captured before the process exited.`
+      : failed
 
   const copyDetails = () => {
     void navigator.clipboard?.writeText(rawBlock).then(
@@ -107,8 +117,13 @@ export function FailedBanner({
           </div>
           <CollapsibleContent>
             <div className="mt-2.5 space-y-1.5">
-              <pre className="bg-muted/40 text-foreground max-h-48 overflow-auto rounded-lg border p-2.5 font-mono text-xs whitespace-pre-wrap break-words">
-                {rawBlock}
+              <pre
+                role="region"
+                aria-label={regionLabel}
+                tabIndex={0}
+                className="bg-muted/40 text-foreground max-h-48 overflow-auto rounded-lg border p-2.5 font-mono text-xs whitespace-pre-wrap break-words"
+              >
+                <code>{rawBlock}</code>
               </pre>
               <Button type="button" size="xs" variant="ghost" onClick={copyDetails}>
                 {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
