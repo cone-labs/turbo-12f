@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, expect, test } from "vite-plus/test"
 
@@ -19,7 +19,8 @@ test("FailedBanner renders captured output lines in Technical details instead of
     </MemoryRouter>,
   )
 
-  expect(screen.getByText(/Open Technical details below/i)).toBeTruthy()
+  expect(screen.getByText(/Retry setup and confirmation/i)).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.getAttribute("tabindex")).toBe("0")
   expect(region.querySelector("code")?.textContent).toContain("project-gate: FAIL TestCheckout")
@@ -32,7 +33,8 @@ test("FailedBanner shows a clear fallback note when a failed job captured zero o
     </MemoryRouter>,
   )
 
-  expect(screen.queryByText(/Open Technical details below/i)).toBeNull()
+  expect(screen.getByText(/No command output was captured/i)).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.textContent).toContain("No command output was captured before the process exited.")
 })
@@ -45,6 +47,7 @@ test("FailedBanner tails large captured logs cleanly to 40 lines", () => {
     </MemoryRouter>,
   )
 
+  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
   const text = screen.getByRole("region", { name: "Technical error details" }).textContent ?? ""
   expect(text).not.toContain("log-line-1\n")
   expect(text).toContain("log-line-41")
@@ -63,6 +66,7 @@ test("FailedBanner disambiguates region label with lead and preserves log indent
     </MemoryRouter>,
   )
 
+  fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
   const region = screen.getByRole("region", { name: "The build stopped with an error — technical error details" })
   expect(region.querySelector("code")?.textContent).toContain("    expected 200, got 500")
 })

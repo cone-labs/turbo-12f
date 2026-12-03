@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"image"
-	"image/color"
 	"image/draw"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -41,34 +40,75 @@ func squarePNG(data []byte) ([]byte, error) {
 	}
 	b := src.Bounds()
 	side := min(b.Dx(), b.Dy())
-	x0, y0 := b.Min.X+(b.Dx()-side)/2, b.Min.Y+(b.Dy()-side)/2
-	dst := image.NewNRGBA(image.Rect(0, 0, avatarSize, avatarSize))
-	draw.Draw(dst, dst.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
-	for y := range avatarSize {
-		sy0, sy1 := y0+y*side/avatarSize, y0+(y+1)*side/avatarSize
-		sy1 = max(sy1, sy0+1)
-		for x := range avatarSize {
-			sx0, sx1 := x0+x*side/avatarSize, x0+(x+1)*side/avatarSize
-			sx1 = max(sx1, sx0+1)
-			var r, g, bl, a, n uint64
-			for sy := sy0; sy < sy1; sy++ {
-				for sx := sx0; sx < sx1; sx++ {
-					pr, pg, pb, pa := src.At(sx, sy).RGBA()
-					r, g, bl, a, n = r+uint64(pr), g+uint64(pg), bl+uint64(pb), a+uint64(pa), n+1
-				}
-			}
-			alpha := a / n
-			white := 0xffff - alpha
-			dst.SetNRGBA(x, y, color.NRGBA{
-				R: uint8((r/n + white) >> 8), G: uint8((g/n + white) >> 8), B: uint8((bl/n + white) >> 8), A: 255,
-			})
-		}
+	if side < 1 {
+		return nil, errAvatarImage
 	}
+	x0, y0 := b.Min.X+(b.Dx()-side)/2, b.Min.Y+(b.Dy()-side)/2
+	dst := downscaleSquare(src, x0, y0, side)
 	var out bytes.Buffer
 	if err := png.Encode(&out, dst); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// downscaleSquare box-averages the centered side×side crop of src into an opaque avatarSize×avatarSize NRGBA
+// composited over white. It reuses one horizontal RGBA strip per output row via image/draw fast paths so every
+// image format (YCbCr, NRGBA, RGBA, Paletted, Gray, 16-bit, sub-images) avoids per-pixel interface boxing.
+func downscaleSquare(src image.Image, x0, y0, side int) *image.NRGBA {
+	dst := image.NewNRGBA(image.Rect(0, 0, avatarSize, avatarSize))
+	maxStripH := max(1, (side+avatarSize-1)/avatarSize)
+	strip := image.NewRGBA(image.Rect(0, 0, side, maxStripH))
+	opaque := isOpaqueImage(src)
+	for y := range avatarSize {
+		sy0, sy1 := y0+y*side/avatarSize, y0+(y+1)*side/avatarSize
+		sy1 = max(sy1, sy0+1)
+		h := sy1 - sy0
+		rowRect := image.Rect(0, 0, side, h)
+		if opaque {
+			draw.Draw(strip, rowRect, src, image.Pt(x0, sy0), draw.Src)
+		} else {
+			fillWhite(strip.Pix[:h*strip.Stride])
+			draw.Draw(strip, rowRect, src, image.Pt(x0, sy0), draw.Over)
+		}
+		dRow := y * dst.Stride
+		for x := range avatarSize {
+			sx0, sx1 := x*side/avatarSize, (x+1)*side/avatarSize
+			sx1 = max(sx1, sx0+1)
+			var r, g, bl uint64
+			n := uint64(h * (sx1 - sx0))
+			for row := range h {
+				off := row*strip.Stride + sx0*4
+				for sx := sx0; sx < sx1; sx++ {
+					r += uint64(strip.Pix[off])
+					g += uint64(strip.Pix[off+1])
+					bl += uint64(strip.Pix[off+2])
+					off += 4
+				}
+			}
+			di := dRow + x*4
+			dst.Pix[di] = uint8(r / n)
+			dst.Pix[di+1] = uint8(g / n)
+			dst.Pix[di+2] = uint8(bl / n)
+			dst.Pix[di+3] = 255
+		}
+	}
+	return dst
+}
+
+func isOpaqueImage(src image.Image) bool {
+	switch src.(type) {
+	case *image.YCbCr, *image.Gray, *image.Gray16, *image.CMYK:
+		return true
+	default:
+		return false
+	}
+}
+
+func fillWhite(pix []byte) {
+	for i := range pix {
+		pix[i] = 0xff
+	}
 }
 
 func (s *Server) pictureChoice(w http.ResponseWriter, r *http.Request) (string, bool) {

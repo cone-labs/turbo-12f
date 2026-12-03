@@ -100,6 +100,11 @@ func WriteSetting(h record.Home, s Setting) error {
 	return err
 }
 
+func AppendEntry(h record.Home, e Entry) error {
+	_, err := h.DB.AppendLog(context.Background(), LogStream, e)
+	return err
+}
+
 type Result string
 
 const (
@@ -600,7 +605,7 @@ func (l *Loop) clearInflight() error {
 }
 
 func (l *Loop) finish(e Entry) error {
-	if _, err := l.Home.DB.AppendLog(context.Background(), LogStream, e); err != nil {
+	if err := AppendEntry(l.Home, e); err != nil {
 		return err
 	}
 	if err := l.clearInflight(); err != nil {
