@@ -141,19 +141,19 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     const steps =
       phase === "ask"
         ? [
-            "Retry your last message using the button below.",
-            "Or send a shorter or clearer message in the chat box.",
-            "If it keeps happening, share feedback or ask an Operator to take a look.",
+            "Retry your last message.",
+            "Or send a shorter, clearer message in the chat.",
+            "If it keeps happening, report a problem below.",
           ]
         : phase === "confirm"
           ? [
-              "Retry setup and confirmation using the button below.",
-              "Or send a message if you want to adjust the plan first.",
-              "If it keeps happening, share feedback or ask an Operator to take a look.",
+              "Retry setup and confirmation.",
+              "Or send a message to adjust the plan first.",
+              "If it keeps happening, report a problem below.",
             ]
           : [
-              "Try this step again using the button below.",
-              "If it keeps happening, share feedback or ask an Operator to take a look.",
+              "Try this step again.",
+              "If it keeps happening, report a problem below.",
             ]
     return {
       category: "run-stopped",

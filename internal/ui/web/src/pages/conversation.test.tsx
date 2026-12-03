@@ -503,7 +503,8 @@ test("renders live step activity lines while setup or devops is running and acti
   await act(async () => {})
 
   expect(await screen.findByText("Project setup or base checks failed")).toBeTruthy()
-  expect(screen.getByText("What to do next")).toBeTruthy()
+  expect(screen.getByRole("alert").querySelector(".kerb-danger")).toBeTruthy()
+  expect(screen.getByText(/Once it is fixed, click Retry below/)).toBeTruthy()
   expect(screen.getByText("Technical details")).toBeTruthy()
 
   await act(async () => {
