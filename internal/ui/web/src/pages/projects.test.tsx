@@ -119,3 +119,13 @@ test("All projects separates the work queue and Projects column with a full-heig
   expect(rightColumn?.className).toContain("@5xl/main:border-l")
   expect(rightColumn?.className).toContain("@5xl/main:pl-10")
 })
+
+test("Finished block displays a racing goal crossline on top and a high-contrast chequered flag beside the heading", () => {
+  mount(home)
+  const finished = screen.getByRole("region", { name: /Finished/ })
+  const crossline = finished.querySelector(".chequered-line")
+  expect(crossline).toBeTruthy()
+  expect(finished.firstElementChild).toBe(crossline)
+  const heading = within(finished).getByRole("heading", { name: /Finished/ })
+  expect(heading.querySelector(".chequered-flag")).toBeTruthy()
+})

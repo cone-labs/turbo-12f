@@ -139,20 +139,28 @@ export function FinishedList({ rows }: { rows: FinishedRow[] }) {
   const landing = useLanding()
   if (rows.length === 0) return null
   return (
-    <Group id="home-finished" title="Finished" count={rows.length} lead={<span aria-hidden className="chequered ring-border h-3.5 w-8 rounded-[3px] ring-1" />}>
-      <Rows rows={rows}>
-        {(row) => (
-          <Link
-            to={landing(row.id)}
-            className="focus-visible:ring-ring/50 hover:bg-accent/40 text-muted-foreground hover:text-foreground -mx-2 flex items-baseline gap-2 rounded-lg px-2 py-2 text-sm outline-none focus-visible:ring-2"
-          >
-            <span className="min-w-0 flex-1 truncate">{row.title}</span>
-            <Where project={row.project} />
-            <span className="shrink-0 text-xs tabular-nums">{formatAgo(row.updated)}</span>
-          </Link>
-        )}
-      </Rows>
-    </Group>
+    <section aria-labelledby="home-finished" className="bg-card/60 border-border/80 relative overflow-hidden rounded-xl border">
+      <div aria-hidden className="chequered-line border-foreground/25 box-content h-3 w-full border-b" />
+      <div className="space-y-1 px-4 pt-3.5 pb-2.5">
+        <h2 id="home-finished" className="flex items-center gap-2.5 pb-1 text-base font-semibold">
+          <span aria-hidden className="chequered-flag border-foreground/45 box-content h-[0.9375rem] w-[1.875rem] shrink-0 rounded-[3px] border" />
+          Finished
+          <span className="text-muted-foreground text-sm font-normal tabular-nums">{rows.length}</span>
+        </h2>
+        <Rows rows={rows}>
+          {(row) => (
+            <Link
+              to={landing(row.id)}
+              className="focus-visible:ring-ring/50 hover:bg-accent/40 text-muted-foreground hover:text-foreground -mx-2 flex items-baseline gap-2 rounded-lg px-2 py-2 text-sm outline-none focus-visible:ring-2"
+            >
+              <span className="min-w-0 flex-1 truncate">{row.title}</span>
+              <Where project={row.project} />
+              <span className="shrink-0 text-xs tabular-nums">{formatAgo(row.updated)}</span>
+            </Link>
+          )}
+        </Rows>
+      </div>
+    </section>
   )
 }
 
