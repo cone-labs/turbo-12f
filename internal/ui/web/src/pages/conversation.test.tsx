@@ -1118,3 +1118,18 @@ test("non-editor acceptor with a failed pending edit is never offered Retry conf
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Retry answer" })).toBeNull()
 })
+
+test("editor without run access is never offered Retry answer or Retry confirm & setup when a pending edit fails", async () => {
+  renderConversation({
+    ...conversation,
+    plain: "## Summary\n\nBuild the basket page.",
+    pending: true,
+    failed: "exit status 1",
+    access: { editor: true, acceptor: true, run: false, signOff: true, manage: true },
+  })
+  await act(async () => {})
+
+  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Retry answer" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
+})
