@@ -978,6 +978,19 @@ test("after the plan is confirmed the messages come first and the status and nex
   expect(transcript.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
+test.each([
+  { name: "viewer", access: { ...conversation.access, run: false }, waitPaused: false, guidance: /can't try again/ },
+  { name: "paused", access: conversation.access, waitPaused: true, guidance: /resume the conversation before trying again/i },
+])("a $name can inspect a stopped part without retry access", async ({ access, waitPaused, guidance }) => {
+  renderConversation({ ...conversation, confirmed: "alice@example.com", bound: true, lanes: [stuckLane], access, waitPaused })
+  const frame = await screen.findByRole("region", { name: waitPaused ? "Paused" : "We need you" })
+  expect(within(frame).getByText(guidance)).toBeTruthy()
+  expect(within(frame).queryByRole("button", { name: "Try again" })).toBeNull()
+  expect(within(frame).getByRole("button", { name: "Ask why" })).toBeTruthy()
+  fireEvent.click(within(frame).getByRole("button", { name: /Technical details/ }))
+  expect(within(frame).getByText("question for a person: Which port?")).toBeTruthy()
+})
+
 test("a part's open question is the one next step: the question, its options and an answer box, without a stale setup error or red release", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
   renderConversation(

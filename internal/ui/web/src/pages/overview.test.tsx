@@ -514,7 +514,11 @@ const shotFinding = (viewport: string) => ({
 
 const unstableShots = [shotFinding("375x812"), shotFinding("768x1024"), shotFinding("1440x900")]
 
-const stuckOnShots = { ...overview, lanes: [{ ...lane("Stuck: needs you"), reason: "- [blocking] raw reason that is not the headline" }], openFindings: unstableShots }
+const stuckOnShots = {
+  ...overview,
+  lanes: [{ ...lane("Stuck: needs you"), reason: `- [blocking] ${unstableShots[0]!.message}\n- [note] The preview server was restarted.` }],
+  openFindings: unstableShots,
+}
 
 test("a blocker opens with one plain sentence, and its three viewports are one row of technical details", async () => {
   resetAppStore(viewerUser)
@@ -529,7 +533,8 @@ test("a blocker opens with one plain sentence, and its three viewports are one r
   expect(rows.filter((r) => r.textContent?.includes("qc-ui-capture"))).toHaveLength(1)
   const chips = within(screen.getByRole("list", { name: "Findings" }).querySelector("ul[aria-label=Viewports]") as HTMLElement).getAllByRole("listitem")
   expect(chips.map((c) => c.textContent)).toEqual(["375x812", "768x1024", "1440x900"])
-  expect(screen.getByText(/raw reason that is not the headline/)).toBeTruthy()
+  expect(screen.getAllByText(/not byte-identical/)).toHaveLength(1)
+  expect(screen.getByText("The preview server was restarted.")).toBeTruthy()
 })
 
 test("a note is labelled for what it does and Try again carries it to the stuck part", async () => {
