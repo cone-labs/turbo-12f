@@ -105,10 +105,10 @@ test("escalating Ask why from FailedBanner opens the side chatbot, closes Observ
   expect(screen.queryByRole("button", { name: "Close the Observer" })).toBeNull()
   expect(screen.queryByText("Popover body")).toBeNull()
 
-  // Ask a question and verify it hits /api/c/r1/explain and displays the cheap model tag.
+  // Ask a question and verify it hits /api/c/r1/explain and displays the formatted cheap model header.
   fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
   expect(await screen.findByText("Tests failed in CheckoutSpec because of a 1-cent rounding diff.")).toBeTruthy()
-  expect(screen.getByText("gemini-4-hydrogen")).toBeTruthy()
+  expect(screen.getByText("Gemini 4 Hydrogen")).toBeTruthy()
   expect(post).toHaveBeenCalledWith("/api/c/r1/explain", {
     lane: "",
     question: "Why did this fail?",
@@ -146,12 +146,12 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
   act(() => {
     openExplainDrawer({ project: "bakery-blog" })
   })
-  expect(await screen.findByText("Sonnet / Luna / Hydrogen")).toBeTruthy()
+  expect(await screen.findByText("Ask about a failed run.")).toBeTruthy()
   expect(screen.queryByText("Observer")).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: "How do I debug a failed run?" }))
   expect(await screen.findByText("Open the conversation logs tab to inspect the last step.")).toBeTruthy()
-  expect(screen.getByText("claude-sonnet-4-5")).toBeTruthy()
+  expect(screen.getByText("Claude Sonnet 4 5")).toBeTruthy()
   expect(post).toHaveBeenCalledWith("/api/explain", {
     question: "How do I debug a failed run?",
     history: "[]",
@@ -163,5 +163,5 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
   fireEvent.click(screen.getByRole("button", { name: "Close" }))
   const floatingTrigger = await screen.findByRole("button", { name: "Ask why" })
   fireEvent.click(floatingTrigger)
-  expect(await screen.findByText("Sonnet / Luna / Hydrogen")).toBeTruthy()
+  expect(await screen.findByText("Ask about a failed run.")).toBeTruthy()
 })

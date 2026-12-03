@@ -1,4 +1,4 @@
-import { ChatCircleDots, WarningCircle, X } from "@phosphor-icons/react"
+import { ChatCircleDots, Info, X } from "@phosphor-icons/react"
 import { useReducedMotion } from "motion/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -6,9 +6,9 @@ import { useLocation } from "react-router"
 
 import { ExplainChat } from "@/components/conversation/explain-chat"
 import { useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
-import { Badge } from "@/components/optics/badge"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/optics/sheet"
 import { Tip } from "@/components/optics/tooltip"
+import { TitleTip } from "@/components/title-tip"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { closeExplainDrawer, openExplainDrawer, registerExplainHost, useExplainDrawer } from "@/lib/explain-chat-store"
 import { useOverlayDismiss } from "@/lib/overlays"
@@ -24,41 +24,50 @@ function decodeSegment(segment: string): string {
 
 const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"][aria-expanded="true"]'
 const SLIDE_MS = 200
+const MODEL_POLICY_TIP = "Uses your own AI token on a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Read-only."
 
 function ExplainDrawerHeader({
-  title,
-  subtitle,
+  scope,
   onClose,
   sheetTitle = false,
 }: {
-  title: string
-  subtitle?: string
+  scope?: string
   onClose?: () => void
   sheetTitle?: boolean
 }) {
   return (
-    <div className="flex shrink-0 items-start justify-between gap-2 border-b px-4 py-3">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          {sheetTitle ? <SheetTitle className="text-base font-semibold">{title}</SheetTitle> : <h2 className="text-base font-semibold">{title}</h2>}
-          <Badge variant="secondary" className="font-mono text-[0.6875rem]">
-            Sonnet / Luna / Hydrogen
-          </Badge>
-        </div>
-        {subtitle && <p className="text-muted-foreground truncate text-xs">{subtitle}</p>}
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
+      <div className="flex min-w-0 items-baseline gap-2">
+        {sheetTitle ? (
+          <SheetTitle className="text-base font-semibold text-balance">Ask why</SheetTitle>
+        ) : (
+          <h2 className="text-base font-semibold text-balance">Ask why</h2>
+        )}
+        {scope && <span className="text-muted-foreground truncate font-mono text-xs">{scope}</span>}
       </div>
-      {onClose ? (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close Ask why"
-          className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 grid size-7 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2"
-        >
-          <X className="size-4" aria-hidden />
-        </button>
-      ) : (
-        <span aria-hidden className="w-7 shrink-0" />
-      )}
+      <div className="flex shrink-0 items-center gap-1">
+        <Tip label={MODEL_POLICY_TIP}>
+          <span
+            tabIndex={0}
+            aria-label="Model and token policy"
+            className="text-muted-foreground hover:text-foreground focus-visible:outline-ring grid size-7 place-items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <Info className="size-4" aria-hidden />
+          </span>
+        </Tip>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Ask why"
+            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring grid size-7 place-items-center rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        ) : (
+          <span aria-hidden className="w-7" />
+        )}
+      </div>
     </div>
   )
 }
@@ -71,6 +80,7 @@ function ExplainDrawerBody({
   title,
   failed,
   sessionKey,
+  surface,
 }: {
   conversationId?: string
   project?: string
@@ -79,15 +89,17 @@ function ExplainDrawerBody({
   title: string
   failed?: string
   sessionKey: number
+  surface: "card" | "background"
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {failed && (
-        <div className="border-b bg-danger/10 px-4 py-2.5 text-xs">
-          <p className="text-foreground flex items-start gap-2">
-            <WarningCircle className="text-danger mt-0.5 size-3.5 shrink-0" aria-hidden />
-            <span className="line-clamp-3 break-words">{failed}</span>
-          </p>
+        <div className="bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 pr-4 pl-4 text-xs">
+          <span aria-hidden className="kerb-danger border-danger/60 absolute inset-y-0 left-0 w-1 border-r" />
+          <span aria-hidden className="bg-danger size-1.5 shrink-0 rounded-full" />
+          <TitleTip shown={failed} className="text-muted-foreground min-w-0 flex-1 truncate">
+            {failed}
+          </TitleTip>
         </div>
       )}
       <ExplainChat
@@ -99,6 +111,7 @@ function ExplainDrawerBody({
         pagePath={pagePath}
         errorSummary={failed}
         variant="drawer"
+        surface={surface}
       />
     </div>
   )
@@ -108,13 +121,13 @@ function DockedDrawer({
   phase,
   focusOnMount,
   onClose,
-  subtitle,
+  scope,
   children,
 }: {
   phase: "in" | "idle" | "out"
   focusOnMount: boolean
   onClose: () => void
-  subtitle?: string
+  scope?: string
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -133,7 +146,7 @@ function DockedDrawer({
         phase === "out" && "animate-out fade-out slide-out-to-right-8 fill-mode-forwards pointer-events-none",
       )}
     >
-      <ExplainDrawerHeader title="Ask why" subtitle={subtitle} onClose={onClose} />
+      <ExplainDrawerHeader scope={scope} onClose={onClose} />
       {children}
     </div>
   )
@@ -214,13 +227,7 @@ export function ExplainBubble() {
   const lane = context?.lane ?? ""
   const title = context?.title || (conversationId ? `conversation ${conversationId}` : project ? `project ${project}` : "this workspace")
   const failed = context?.failed
-  const subtitle = context?.title
-    ? `${context.title}${conversationId ? ` · ${conversationId}` : ""}`
-    : conversationId
-      ? `Conversation ${conversationId} · uses your AI token`
-      : project
-        ? `Project ${project} · uses your AI token`
-        : "Uses your AI token · read-only"
+  const scope = conversationId || project
 
   const openFromTrigger = () => {
     if (beside) {
@@ -229,7 +236,13 @@ export function ExplainBubble() {
     }
     openExplainDrawer(
       conversationId || project
-        ? { conversationId, project, lane: "", title: context?.conversationId === conversationId ? context?.title : undefined, failed: context?.conversationId === conversationId ? context?.failed : undefined }
+        ? {
+            conversationId,
+            project,
+            lane: "",
+            title: context?.conversationId === conversationId ? context?.title : undefined,
+            failed: context?.conversationId === conversationId ? context?.failed : undefined,
+          }
         : undefined,
     )
   }
@@ -241,24 +254,12 @@ export function ExplainBubble() {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-xl border p-1.5 text-left @4xl:pr-3 outline-none transition-colors focus-visible:ring-2 @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-2.5 rounded-xl border p-1.5 text-left @4xl:pr-3 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Ask why</span>
-      <span className="truncate text-xs">Quick assistant</span>
+      <span className="truncate text-xs">Read-only</span>
     </span>
-  )
-
-  const drawerBody = (
-    <ExplainDrawerBody
-      conversationId={conversationId}
-      project={project}
-      pagePath={pathname}
-      lane={lane}
-      title={title}
-      failed={failed}
-      sessionKey={sessionKey}
-    />
   )
 
   if (beside) {
@@ -275,8 +276,17 @@ export function ExplainBubble() {
           : null}
         {mounted && dock.drawer
           ? createPortal(
-              <DockedDrawer phase={open ? (entering ? "in" : "idle") : "out"} focusOnMount={entering} onClose={() => closeDocked(true)} subtitle={subtitle}>
-                {drawerBody}
+              <DockedDrawer phase={open ? (entering ? "in" : "idle") : "out"} focusOnMount={entering} onClose={() => closeDocked(true)} scope={scope}>
+                <ExplainDrawerBody
+                  conversationId={conversationId}
+                  project={project}
+                  pagePath={pathname}
+                  lane={lane}
+                  title={title}
+                  failed={failed}
+                  sessionKey={sessionKey}
+                  surface="card"
+                />
               </DockedDrawer>,
               dock.drawer,
             )
@@ -299,7 +309,7 @@ export function ExplainBubble() {
         aria-expanded={open}
         onClick={openFromTrigger}
         className={cn(
-          "focus-visible:ring-ring/50 fixed right-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] focus-visible:ring-4 active:scale-95 motion-reduce:transition-none",
+          "focus-visible:outline-ring fixed right-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
           open ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
         )}
       >
@@ -321,8 +331,17 @@ export function ExplainBubble() {
       >
         <SheetPopup side={isMobile ? "bottom" : "right"} className={isMobile ? "max-h-[85dvh] gap-0 rounded-t-2xl p-0" : "h-dvh w-full gap-0 p-0 sm:max-w-md"}>
           <SheetDescription className="sr-only">Ask why using your own AI token and a cheap model.</SheetDescription>
-          <ExplainDrawerHeader title="Ask why" subtitle={subtitle} sheetTitle />
-          {drawerBody}
+          <ExplainDrawerHeader scope={scope} sheetTitle />
+          <ExplainDrawerBody
+            conversationId={conversationId}
+            project={project}
+            pagePath={pathname}
+            lane={lane}
+            title={title}
+            failed={failed}
+            sessionKey={sessionKey}
+            surface="background"
+          />
         </SheetPopup>
       </Sheet>
     </>

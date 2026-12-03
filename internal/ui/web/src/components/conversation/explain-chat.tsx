@@ -1,12 +1,20 @@
-import { PaperPlaneRight } from "@phosphor-icons/react"
+import { ArrowUp } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
+import { formatModelName } from "@/components/agent-tile"
+import { BrandMark } from "@/components/brand"
 import { ConnectGate, useCan } from "@/components/connect-gate"
+import { Markdown } from "@/components/markdown"
+import { Chat, ChatContent, ChatFooter, ChatTurn, ChatViewport } from "@/components/optics/ai-elements/chat"
+import { AIMessage, AIMessageActions, AIMessageContent, AIMessageCopyButton } from "@/components/optics/ai-elements/message"
+import { Bubble, BubbleContent } from "@/components/optics/bubble"
 import { Button } from "@/components/optics/button"
 import { Label } from "@/components/optics/label"
+import { MessageAvatar } from "@/components/optics/message"
 import { Spinner } from "@/components/optics/spinner"
 import { Textarea } from "@/components/optics/textarea"
+import { Tip } from "@/components/optics/tooltip"
 import { cn } from "@/lib/utils"
 
 type Turn = { role: "user" | "assistant"; content: string; model?: string }
@@ -18,6 +26,87 @@ const workspaceStarters = ["What can you help me with?", "How do I debug a faile
 const maxQuestion = 2000
 
 const noAgent = "Connect agy or omp under Your connections to ask the factory why."
+const tokenLimitTip = "Runs read-only on your connected AI token using a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen)."
+
+function ExplainAssistantAvatar() {
+  return (
+    <MessageAvatar className="size-6 min-w-6 self-start bg-transparent">
+      <BrandMark className="h-3.5" />
+    </MessageAvatar>
+  )
+}
+
+function ExplainTurns({
+  turns,
+  pending,
+  endRef,
+  inScroller,
+}: {
+  turns: Turn[]
+  pending: boolean
+  endRef: React.RefObject<HTMLDivElement | null>
+  inScroller: boolean
+}) {
+  const wrap = (key: string | number, node: React.ReactNode, scrollAnchor = false) =>
+    inScroller ? (
+      <ChatTurn key={key} scrollAnchor={scrollAnchor}>
+        {node}
+      </ChatTurn>
+    ) : (
+      <div key={key}>{node}</div>
+    )
+
+  return (
+    <>
+      {turns.map((t, i) =>
+        t.role === "user"
+          ? wrap(
+              i,
+              <AIMessage from="user">
+                <AIMessageContent bubbleVariant="muted" className="min-w-0 max-w-full *:data-[slot=bubble]:max-w-[88%]">
+                  <p className="text-sm leading-relaxed text-pretty break-words whitespace-pre-wrap">{t.content}</p>
+                </AIMessageContent>
+              </AIMessage>,
+              true,
+            )
+          : wrap(
+              i,
+              <AIMessage from="assistant" className="group/message">
+                <ExplainAssistantAvatar />
+                <AIMessageContent
+                  className="min-w-0 max-w-full"
+                  header={t.model ? <span>{formatModelName(t.model)}</span> : undefined}
+                >
+                  <Bubble variant="outline" className="max-w-full">
+                    <BubbleContent>
+                      <Markdown className="text-sm [&_p]:my-1.5 [&_p]:leading-6 [&_li]:leading-6 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0">
+                        {t.content}
+                      </Markdown>
+                    </BubbleContent>
+                  </Bubble>
+                  <AIMessageActions className="opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
+                    <AIMessageCopyButton value={t.content} tooltip="Copy answer" />
+                  </AIMessageActions>
+                </AIMessageContent>
+              </AIMessage>,
+            ),
+      )}
+      {pending &&
+        wrap(
+          "pending",
+          <AIMessage from="assistant">
+            <ExplainAssistantAvatar />
+            <AIMessageContent>
+              <div role="status" className="text-muted-foreground flex items-center gap-2 py-1 text-xs">
+                <Spinner size="size-3.5" aria-hidden /> Reading the record
+              </div>
+            </AIMessageContent>
+          </AIMessage>,
+        )}
+      <div ref={endRef} />
+    </>
+  )
+}
 
 /** "Ask why": questions about a failed job, stopped part, or workspace error, answered by the person's own agent on a cheap model. Read-only. */
 export function ExplainChat({
@@ -28,6 +117,7 @@ export function ExplainChat({
   pagePath,
   errorSummary,
   variant = "inline",
+  surface = "card",
 }: {
   id?: string
   lane: string
@@ -36,6 +126,7 @@ export function ExplainChat({
   pagePath?: string
   errorSummary?: string
   variant?: "inline" | "drawer"
+  surface?: "card" | "background"
 }) {
   const can = useCan().startConversation
   const [turns, setTurns] = useState<Turn[]>([])
@@ -93,81 +184,119 @@ export function ExplainChat({
   }
 
   const needsAgent = error?.status === 409
+  const canSend = text.trim() !== "" && !pending
+  const composerSurface = surface === "card" ? "bg-background" : "bg-card"
 
-  const body = (
-    <>
-      {turns.length > 0 && (
-        <div role="log" aria-live="polite" className={cn("grid gap-2 overflow-y-auto pr-1", isDrawer ? "min-h-0 flex-1 content-start" : "max-h-80")}>
-          {turns.map((t, i) => (
-            <div key={i} className={cn("grid max-w-[92%] gap-1", t.role === "user" ? "justify-self-end" : "justify-self-start")}>
-              <p className={cn("rounded-lg px-3 py-2 text-sm text-pretty break-words whitespace-pre-wrap", t.role === "user" ? "bg-secondary" : "bg-card border")}>
-                {t.content}
-              </p>
-              {t.role === "assistant" && t.model && (
-                <span className="text-muted-foreground px-1 font-mono text-[0.6875rem]">{t.model}</span>
-              )}
-            </div>
-          ))}
-          {pending && (
-            <div className="text-muted-foreground flex items-center gap-2 text-xs">
-              <Spinner size="size-3.5" aria-hidden /> Reading what the factory recorded
-            </div>
-          )}
-          <div ref={end} />
-        </div>
+  const composer = (
+    <form onSubmit={submit} className="grid gap-2">
+      {error && (
+        needsAgent ? (
+          <ConnectGate reason={error.message} action="Connect an AI" />
+        ) : (
+          <p role="alert" className="text-danger px-1 text-xs text-pretty">
+            {error.message}
+          </p>
+        )
       )}
-      {turns.length === 0 && (
-        <div className={cn("flex flex-wrap content-start gap-1.5", isDrawer && "flex-1")}>
-          {starters.map((s) => (
-            <Button key={s} variant="outline" size="sm" disabled={pending} onClick={() => void ask(s)}>
-              {s}
-            </Button>
-          ))}
-        </div>
-      )}
-      {error && (needsAgent ? <ConnectGate reason={error.message} action="Connect an AI" /> : <p role="alert" className="text-danger text-xs text-pretty">{error.message}</p>)}
-    </>
-  )
-
-  const form = (
-    <form onSubmit={submit} className={cn("grid gap-1.5", isDrawer && "shrink-0 border-t px-4 py-3")}>
-      <Label htmlFor={fieldId} className="text-muted-foreground text-xs font-normal">
-        {id ? (lane ? "Ask about this part." : "Ask about this error.") : "Ask about this workspace."} Runs on your token with a cheap model; read-only.
-      </Label>
-      <div className="flex items-end gap-2">
+      <div
+        className={cn(
+          composerSurface,
+          "border-input/80 focus-within:ring-ring rounded-xl border p-2 shadow-xs transition-shadow focus-within:ring-2",
+        )}
+      >
+        <Label htmlFor={fieldId} className="sr-only">
+          {id ? (lane ? "Ask about this part" : "Ask about this error") : "Ask about this workspace"}
+        </Label>
         <Textarea
           id={fieldId}
           value={text}
           maxLength={maxQuestion}
           rows={2}
           disabled={pending}
-          placeholder="For example: is this a problem with my project or with the factory?"
+          placeholder={turns.length > 0 ? "Ask a follow-up…" : id ? "Ask why this stopped…" : "Ask about a failed run…"}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(e)
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault()
+              void ask(text)
+            }
           }}
-          className="min-h-0 flex-1"
+          className="max-h-36 min-h-11 resize-none border-0 bg-transparent px-1.5 py-1 text-sm shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
         />
-        <Button type="submit" size="icon" aria-label="Send question" disabled={pending || text.trim() === ""}>
-          <PaperPlaneRight aria-hidden />
-        </Button>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <Tip label={tokenLimitTip}>
+            <span
+              tabIndex={0}
+              className="text-muted-foreground focus-visible:outline-ring inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <span aria-hidden className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" />
+              Your token · Read-only
+            </span>
+          </Tip>
+          <Tip label="Send (Ctrl+Enter)">
+            <Button
+              type="submit"
+              size="icon-sm"
+              disabled={!canSend}
+              aria-busy={pending}
+              aria-label="Send question"
+              className="size-8 rounded-full"
+            >
+              {pending ? <Spinner size="size-3.5" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
+            </Button>
+          </Tip>
+        </div>
       </div>
     </form>
   )
 
   if (isDrawer) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col" role="group" aria-label={`Ask why about ${laneTitle}`}>
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-4 py-3">{body}</div>
-        {form}
-      </div>
+      <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
+        <ChatViewport aria-label="Ask why messages" className="[scrollbar-color:var(--scrollbar-thumb)_transparent] [scrollbar-gutter:stable]">
+          <ChatContent className="flex min-h-full flex-col gap-4 p-4">
+            {turns.length === 0 ? (
+              <div className="my-auto flex flex-col items-center gap-4 py-6 text-center">
+                <BrandMark className="h-5" />
+                <p className="text-muted-foreground max-w-[26ch] text-sm text-pretty">
+                  {id ? "Ask why this stopped." : "Ask about a failed run."}
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {starters.map((s) => (
+                    <Button key={s} variant="outline" size="sm" disabled={pending} onClick={() => void ask(s)} className="rounded-full">
+                      {s}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div role="log" aria-live="polite" className="grid gap-4">
+                <ExplainTurns turns={turns} pending={pending} endRef={end} inScroller />
+              </div>
+            )}
+          </ChatContent>
+        </ChatViewport>
+        <ChatFooter className="p-3 pt-2">{composer}</ChatFooter>
+      </Chat>
     )
   }
 
   return (
-    <div className="bg-muted/25 grid gap-3 rounded-lg border p-3" role="group" aria-label={`Ask why about ${laneTitle}`}>
-      {body}
-      {form}
+    <div className="bg-muted/25 grid gap-3 rounded-xl border p-3" role="group" aria-label={`Ask why about ${laneTitle}`}>
+      {turns.length > 0 ? (
+        <div role="log" aria-live="polite" className="grid max-h-80 gap-3 overflow-y-auto pr-1">
+          <ExplainTurns turns={turns} pending={pending} endRef={end} inScroller={false} />
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {starters.map((s) => (
+            <Button key={s} variant="outline" size="sm" disabled={pending} onClick={() => void ask(s)} className="rounded-full">
+              {s}
+            </Button>
+          ))}
+        </div>
+      )}
+      {composer}
     </div>
   )
 }
