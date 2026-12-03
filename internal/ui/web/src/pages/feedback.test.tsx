@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { api } from "@/api/client"
 import type { FeedbackItem, FeedbackPage } from "@/api/types"
 import { resetAppStore } from "@/lib/store"
-import { jsonResponse, operatorUser, setupShellTestEnv, stubFetch, teardownShellTestEnv } from "@/lib/test-utils"
+import { deferred, jsonResponse, operatorUser, setupShellTestEnv, stubFetch, teardownShellTestEnv } from "@/lib/test-utils"
 import { FeedbackPageView } from "@/pages/feedback"
 
 const original = Object.getOwnPropertyDescriptor(navigator, "clipboard")
@@ -78,6 +78,66 @@ test("reports are listed with their person, words, page link and pictures, and t
   fireEvent.click(screen.getByRole("tab", { name: /Seen/ }))
   await screen.findByText("Seen one")
   expect(get).toHaveBeenCalledWith("/api/feedback?status=seen", expect.anything())
+})
+
+test("rapid filter switches keep the tabs and focus stable and ignore late reports", async () => {
+  const all = deferred<Response>()
+  const seen = deferred<Response>()
+  const done = deferred<Response>()
+  const requests = stubFetch((path) => {
+    if (path.endsWith("status=all")) return all.promise
+    if (path.endsWith("status=seen")) return seen.promise
+    if (path.endsWith("status=done")) return done.promise
+    return jsonResponse(page("new", [item({ wentWrong: "New report" })]))
+  }, false)
+  vi.stubGlobal("fetch", requests)
+  show()
+  await screen.findByText("New report")
+  const statusTab = (status: string) => screen.getByRole("tab", { name: new RegExp(`^${status}`) })
+  const allTab = statusTab("All")
+  const newTab = statusTab("New")
+  newTab.focus()
+  fireEvent.keyDown(newTab, { key: "ArrowLeft" })
+  expect(document.activeElement).toBe(allTab)
+  expect(newTab.getAttribute("aria-selected")).toBe("true")
+  fireEvent.click(allTab)
+  expect(statusTab("All")).toBe(allTab)
+  expect(document.activeElement).toBe(allTab)
+  expect(screen.getByText("New report")).toBeTruthy()
+  expect(screen.getByRole("tabpanel", { name: "All reports" }).getAttribute("aria-busy")).toBe("true")
+  fireEvent.click(statusTab("Seen"))
+  const doneTab = statusTab("Done")
+  doneTab.focus()
+  fireEvent.click(doneTab)
+  expect(requests.mock.calls.filter(([path, init]) => /status=(all|seen)$/.test(String(path)) && init?.signal?.aborted)).toHaveLength(2)
+  done.resolve(jsonResponse(page("done", [item({ status: "done", wentWrong: "Done report" })])))
+  await screen.findByText("Done report")
+  await act(async () => {
+    all.resolve(jsonResponse(page("all", [item({ wentWrong: "Late all report" })])))
+    seen.resolve(jsonResponse(page("seen", [item({ status: "seen", wentWrong: "Late seen report" })])))
+  })
+  expect(screen.queryByText(/Late .* report/)).toBeNull()
+  expect(screen.getByText("Done report")).toBeTruthy()
+  expect(document.activeElement).toBe(doneTab)
+})
+
+test("a failed filter can be retried or switched back without losing the tabs", async () => {
+  let seenRequests = 0
+  vi.stubGlobal("fetch", stubFetch((path) => {
+    if (!path.endsWith("status=seen")) return jsonResponse(page("new", [item({ wentWrong: "Back to new" })]))
+    if (++seenRequests === 1) return jsonResponse({ error: "server error" }, 500)
+    return jsonResponse(page("seen", [item({ status: "seen", wentWrong: "Seen after retry" })]))
+  }))
+  show()
+  await screen.findByText("Back to new")
+  const seen = screen.getByRole("tab", { name: /^Seen/ })
+  fireEvent.click(seen)
+  await screen.findByText("Factory server error")
+  expect(screen.getByRole("tab", { name: /^Seen/ })).toBe(seen)
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }))
+  await screen.findByText("Seen after retry")
+  fireEvent.click(screen.getByRole("tab", { name: /^New/ }))
+  await screen.findByText("Back to new")
 })
 
 test("an empty status says so in one line", async () => {

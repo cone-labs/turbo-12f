@@ -1,6 +1,6 @@
 import NumberFlow from "@number-flow/react"
 import { CaretRight, Copy, Info, MagnifyingGlass, X } from "@phosphor-icons/react"
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { Button } from "@/components/optics/button"
@@ -89,8 +89,17 @@ export function Tile({
 }
 
 export function MetricRow({ label, tabs = false, className, children }: { label: string; tabs?: boolean; className?: string; children: ReactNode }) {
+  const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]"))
+    const index = buttons.findIndex((tab) => tab === event.target)
+    if (index < 0) return
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length
+    event.preventDefault()
+    buttons[next]?.focus()
+  }
   return (
-    <div role={tabs ? "tablist" : "list"} aria-label={label} className={cn("-mx-4 grid grid-cols-2 border-y has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2 [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0", className)}>
+    <div role={tabs ? "tablist" : "list"} aria-label={label} onKeyDown={tabs ? moveFocus : undefined} className={cn("-mx-4 grid grid-cols-2 border-y has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2 [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0", className)}>
       {children}
     </div>
   )
@@ -120,12 +129,12 @@ export function MetricCell({
       <span className="text-muted-foreground block text-xs">{label}</span>
       <span className={cn("mt-1 block text-2xl leading-tight font-semibold tabular-nums", tone)}>{value}</span>
       <span className="text-muted-foreground mt-0.5 block min-h-4 text-xs tabular-nums">{hint}</span>
-      {selected && <span aria-hidden className="bg-foreground absolute inset-x-0 -bottom-px h-0.5" />}
+      {selected && <span aria-hidden className="absolute inset-x-0 bottom-0 border-b-2 border-current" />}
     </>
   )
   const look = "relative block min-w-0 px-4 py-3 text-left outline-none"
   const cell = onSelect ? (
-    <button type="button" role="tab" aria-selected={selected} data-focus-inset onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
+    <button type="button" role="tab" tabIndex={selected ? 0 : -1} aria-selected={selected} data-focus-inset onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
       {body}
     </button>
   ) : to ? (
