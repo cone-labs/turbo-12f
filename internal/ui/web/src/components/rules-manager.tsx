@@ -34,7 +34,7 @@ function RuleSummary({ rule }: { rule: ScopedRule }) {
 
 function RulesEmpty({ title, description, action }: { title: ReactNode; description: ReactNode; action?: ReactNode }) {
   return (
-    <Empty className="border py-8">
+    <Empty className="py-8">
       <EmptyHeader>
         <EmptyMedia variant="icon"><ListChecks aria-hidden /></EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
@@ -108,7 +108,7 @@ function RuleForm({ id, rule, busy, onSubmit, onCancel }: {
       <div className="grid gap-3 @2xl/main:grid-cols-[minmax(0,1fr)_11rem]">
         {field("title", "Title", "Enter a title.")}
         <div className="space-y-1.5">
-          <Label id={`${id}-severity-label`}>Severity</Label>
+          <Label htmlFor={`${id}-severity`} id={`${id}-severity-label`}>Severity</Label>
           <Select<ScopedRule["severity"]>
             value={values.severity}
             onValueChange={(severity) => {

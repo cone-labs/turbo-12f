@@ -28,7 +28,7 @@ function GranularitySwitcher({ value, onChange }: { value: Granularity; onChange
           aria-current={g.value === value ? "true" : undefined}
           onClick={() => onChange(g.value)}
           className={cn(
-            "shrink-0 rounded-sm px-2 py-0.5 text-xs whitespace-nowrap outline-none transition-colors",
+            "min-h-6 shrink-0 rounded-sm px-2.5 py-1 text-xs whitespace-nowrap outline-none transition-colors",
             g.value === value ? "bg-background text-foreground font-medium shadow-xs" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -75,7 +75,8 @@ export function ActivitySection({ path, label, feed = true, granularitySwitch = 
   const [year, setYear] = useState(0)
   const [granularity, setGranularity] = useState<Granularity>("year")
   const [day, setDay] = useState<string | null>(null)
-  const page = usePage<ActivityPage>(`${path}?year=${year}`, 0)
+  const activeYear = granularity === "year" ? year : 0
+  const page = usePage<ActivityPage>(`${path}?year=${activeYear}`, 0)
   const last = useRef<ActivityPage | null>(null)
   if (page.data) last.current = page.data
   const data = page.data ?? last.current

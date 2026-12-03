@@ -93,8 +93,9 @@ export function TeamPermissions({ d }: { d: TeamPage }) {
                             <span className="sr-only">Allowed</span>
                           </span>
                         ) : (
-                          <span className="text-muted-foreground" aria-label="Not allowed">
-                            –
+                          <span className="text-muted-foreground">
+                            <span aria-hidden="true">–</span>
+                            <span className="sr-only">Not allowed</span>
                           </span>
                         )}
                       </td>

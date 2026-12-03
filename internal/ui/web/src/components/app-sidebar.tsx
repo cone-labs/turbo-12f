@@ -143,8 +143,16 @@ export function AppSidebar({ user }: { user: SignedIn }) {
     if (entry && conv && drill === "convsettings") return { level: "convsettings", panel: <ConversationSettingsPanel conv={conv} pathname={pathname} onBack={back("convsettings")} onNavigate={onNavigate} /> }
     if (entry?.kind === "project" && !client && drill === "projsettings") return { level: "projsettings", panel: <ProjectSettingsPanel entry={entry} pathname={pathname} onBack={back("projsettings")} onNavigate={onNavigate} /> }
     if (entry) return { level: "root", panel: <ProjectRoot entry={entry} pathname={pathname} onNavigate={onNavigate} collapsed={false} client={client} onOpenConversations={() => open("conversations")} onOpenSettings={() => open("projsettings")} /> }
-    const pathTeam = /^\/t\/([^/]+)/.exec(pathname)?.[1]
-    const teamSlug = scope.current?.slug || (pathTeam ? decodeURIComponent(pathTeam) : "")
+    const rawPathTeam = /^\/t\/([^/]+)/.exec(pathname)?.[1]
+    let pathTeam = ""
+    if (rawPathTeam) {
+      try {
+        pathTeam = decodeURIComponent(rawPathTeam)
+      } catch {
+        pathTeam = rawPathTeam
+      }
+    }
+    const teamSlug = pathTeam || scope.current?.slug || ""
     if (place.kind === "workspace" && drill === "team" && !collapsed && teamSlug) return { level: "team", panel: <TeamPanel team={teamSlug} onBack={() => setDrill(null)} onNavigate={onNavigate} /> }
     return { level: "root", panel: <TeamRoot user={user} drafts={model.drafts} projects={model.projects} needs={needs} hasTeam={Boolean(scope.current)} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} onOpenTeam={() => open("team")} /> }
   })()

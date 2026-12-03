@@ -197,10 +197,24 @@ test("Overview shows the team, its projects with their health, Activity Week/Mon
   const periodNav = screen.getByRole("navigation", { name: "Period" })
   fireEvent.click(within(periodNav).getByRole("button", { name: "Month" }))
   expect(screen.getByText("November 2026")).toBeTruthy()
-  expect(within(screen.getByRole("grid", { name: "Activity of Core Platform" })).getAllByRole("columnheader")).toHaveLength(7)
+  const monthGrid = screen.getByRole("grid", { name: "Activity of Core Platform" })
+  expect(within(monthGrid).getAllByRole("columnheader")).toHaveLength(7)
+  const monthCells = within(monthGrid).getAllByRole("gridcell")
+  expect(monthCells.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1)
+  const lastMonthCell = monthCells.at(-1)!
+  act(() => lastMonthCell.focus())
+  fireEvent.keyDown(lastMonthCell, { key: "ArrowLeft" })
+  expect(document.activeElement).toBe(monthCells.at(-2))
 
   fireEvent.click(within(periodNav).getByRole("button", { name: "Week" }))
-  expect(within(screen.getByRole("grid", { name: "Activity of Core Platform" })).getAllByRole("gridcell")).toHaveLength(7)
+  const weekGrid = screen.getByRole("grid", { name: "Activity of Core Platform" })
+  const weekCells = within(weekGrid).getAllByRole("gridcell")
+  expect(weekCells).toHaveLength(7)
+  expect(weekCells.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1)
+  const lastWeekCell = weekCells.at(-1)!
+  act(() => lastWeekCell.focus())
+  fireEvent.keyDown(lastWeekCell, { key: "ArrowLeft" })
+  expect(document.activeElement).toBe(weekCells.at(-2))
 })
 
 test("an issue in a project says so with its reason, and only admins can remove a project", async () => {
@@ -351,7 +365,10 @@ test("Permissions page lists roles, capability matrix, and shows read-only notic
   const legend = await screen.findByLabelText("What each role can do")
   expect(within(legend).getByText(/Walk-through only/)).toBeTruthy()
   expect(Array.from(legend.querySelectorAll("dt")).map((t) => t.textContent)).toEqual(["Admin", "PM", "BA", "Developer", "Client"])
-  expect(screen.getByRole("region", { name: "Role permissions" })).toBeTruthy()
+  const permissionsRegion = screen.getByRole("region", { name: "Role permissions" })
+  expect(permissionsRegion).toBeTruthy()
+  expect(permissionsRegion.querySelector("span[aria-label]")).toBeNull()
+  expect(within(permissionsRegion).getAllByText("Not allowed").length).toBeGreaterThan(0)
   expect(screen.getByRole("link", { name: "Manage people" }).getAttribute("href")).toBe("/t/core-platform/people")
   adminView.unmount()
 

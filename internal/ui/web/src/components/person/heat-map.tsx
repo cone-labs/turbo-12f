@@ -62,11 +62,25 @@ function CellTooltip({ tip, tipId }: { tip: { cell: HeatCell; left: number; top:
   )
 }
 
+function moveInDays(days: HeatCell[], date: string, key: string, stepRow: number): string | null {
+  const index = days.findIndex((d) => d.date === date)
+  if (index < 0) return null
+  if (key === "ArrowLeft") return days[Math.max(0, index - 1)]?.date ?? null
+  if (key === "ArrowRight") return days[Math.min(days.length - 1, index + 1)]?.date ?? null
+  if (key === "ArrowUp" && stepRow > 0) return days[Math.max(0, index - stepRow)]?.date ?? null
+  if (key === "ArrowDown" && stepRow > 0) return days[Math.min(days.length - 1, index + stepRow)]?.date ?? null
+  if (key === "Home") return days[0]?.date ?? null
+  if (key === "End") return days.at(-1)?.date ?? null
+  return null
+}
+
 export function WeekGrid({ page, label }: { page: ActivityPage; label: string }) {
   const days = useMemo(() => buildRecentDays(page, 7), [page])
+  const [stop, setStop] = useState(days.at(-1)?.date ?? "")
   const [tip, setTip] = useState<{ cell: HeatCell; left: number; top: number } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const tipId = useId()
+  const activeStop = days.some((d) => d.date === stop) ? stop : (days.at(-1)?.date ?? "")
 
   const show = (cell: HeatCell, el: HTMLElement) => {
     const box = root.current?.getBoundingClientRect()
@@ -74,6 +88,18 @@ export function WeekGrid({ page, label }: { page: ActivityPage; label: string })
     if (!box) return
     const middle = at.left - box.left + at.width / 2
     setTip({ cell, left: Math.min(Math.max(middle, 80), Math.max(box.width - 80, 80)), top: at.top - box.top - 4 })
+  }
+
+  const move = (e: KeyboardEvent<HTMLElement>, date: string) => {
+    if (e.key === "Escape") {
+      setTip(null)
+      return
+    }
+    const next = moveInDays(days, date, e.key, 0)
+    if (!next || next === date) return
+    e.preventDefault()
+    setStop(next)
+    root.current?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus()
   }
 
   return (
@@ -84,15 +110,16 @@ export function WeekGrid({ page, label }: { page: ActivityPage; label: string })
             <div
               key={cell.date}
               role="gridcell"
-              tabIndex={0}
+              tabIndex={activeStop === cell.date ? 0 : -1}
               data-slot="tooltip-trigger"
               data-date={cell.date}
               data-level={cell.level}
               aria-label={cellLabel(cell)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") setTip(null)
+              onKeyDown={(e) => move(e, cell.date)}
+              onFocus={(e) => {
+                setStop(cell.date)
+                show(cell, e.currentTarget)
               }}
-              onFocus={(e) => show(cell, e.currentTarget)}
               onBlur={() => setTip(null)}
               onMouseEnter={(e) => show(cell, e.currentTarget)}
               onMouseLeave={() => setTip(null)}
@@ -121,10 +148,12 @@ export function WeekGrid({ page, label }: { page: ActivityPage; label: string })
 }
 
 export function MonthGrid({ page, label }: { page: ActivityPage; label: string }) {
-  const { weeks } = useMemo(() => buildMonthGrid(page), [page])
+  const { days, weeks } = useMemo(() => buildMonthGrid(page), [page])
+  const [stop, setStop] = useState(days.at(-1)?.date ?? "")
   const [tip, setTip] = useState<{ cell: HeatCell; left: number; top: number } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const tipId = useId()
+  const activeStop = days.some((d) => d.date === stop) ? stop : (days.at(-1)?.date ?? "")
 
   const show = (cell: HeatCell, el: HTMLElement) => {
     const box = root.current?.getBoundingClientRect()
@@ -132,6 +161,18 @@ export function MonthGrid({ page, label }: { page: ActivityPage; label: string }
     if (!box) return
     const middle = at.left - box.left + at.width / 2
     setTip({ cell, left: Math.min(Math.max(middle, 80), Math.max(box.width - 80, 80)), top: at.top - box.top - 4 })
+  }
+
+  const move = (e: KeyboardEvent<HTMLElement>, date: string) => {
+    if (e.key === "Escape") {
+      setTip(null)
+      return
+    }
+    const next = moveInDays(days, date, e.key, 7)
+    if (!next || next === date) return
+    e.preventDefault()
+    setStop(next)
+    root.current?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus()
   }
 
   return (
@@ -153,15 +194,16 @@ export function MonthGrid({ page, label }: { page: ActivityPage; label: string }
                 <div
                   key={cell.date}
                   role="gridcell"
-                  tabIndex={0}
+                  tabIndex={activeStop === cell.date ? 0 : -1}
                   data-slot="tooltip-trigger"
                   data-date={cell.date}
                   data-level={cell.level}
                   aria-label={cellLabel(cell)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setTip(null)
+                  onKeyDown={(e) => move(e, cell.date)}
+                  onFocus={(e) => {
+                    setStop(cell.date)
+                    show(cell, e.currentTarget)
                   }}
-                  onFocus={(e) => show(cell, e.currentTarget)}
                   onBlur={() => setTip(null)}
                   onMouseEnter={(e) => show(cell, e.currentTarget)}
                   onMouseLeave={() => setTip(null)}

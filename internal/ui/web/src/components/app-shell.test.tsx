@@ -204,6 +204,15 @@ test("on team pages the Team panel is already open and marks the active tab; Set
   const settingsNav = mainNav(settingsView.container)
   expect(within(settingsNav).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page")
   expect(within(settingsNav).queryByRole("group", { name: "Team" })).toBeNull()
+  settingsView.unmount()
+
+  const beta = { ...alpha, slug: "beta", name: "Beta" }
+  const multiTeamHome: Home = { ...richHome, teams: [alpha, beta], projectTeams: { shop: "alpha" } }
+  const betaView = mountShell("/t/beta/settings", operatorUser, ["shop"], multiTeamHome)
+  const betaPanel = within(mainNav(betaView.container)).getByRole("group", { name: "Team" })
+  expect(within(betaPanel).getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/t/beta")
+  expect(within(betaPanel).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/t/beta/settings")
+  expect(within(betaPanel).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page")
 })
 
 test("top bar names the project; the account menu is at the bottom of the sidebar", async () => {

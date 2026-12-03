@@ -178,7 +178,7 @@ export function ContributorsTile({
         <p className="text-muted-foreground text-sm">No operator activity recorded yet.</p>
       ) : (
         <div className="grid gap-4">
-          <MetricRow tabs label="Compare contributors by" className="[&>*]:border-b-0 @4xl/main:grid-cols-4">
+          <MetricRow tabs label="Compare contributors by" className="@4xl/main:grid-cols-4 @4xl/main:[&>*]:border-b-0 [&>*:nth-last-child(-n+2)]:border-b-0">
             <MetricCell
               label="Top score"
               value={formatNumber(topScore?.score ?? 0)}
