@@ -204,9 +204,9 @@ export function NextBand({ reading, eta, ...ctx }: Ctx & { reading: Reading; eta
           ))}
         <PartNeeds id={id} parts={parts} access={d.access} working={d.busy || d.building} pending={pending} run={run} paused={paused} findings={d.openFindings} />
         {commands.length > 0 && (
-          <li className="grid gap-3">
-            <p className="text-base font-medium">Commands waiting for an OK</p>
-            <CommandApprovals items={commands} />
+          <li className="grid gap-3.5">
+            <p className="text-muted-foreground text-xs font-medium">Commands waiting for an OK</p>
+            <CommandApprovals items={commands} compact />
           </li>
         )}
         {reading.needs
