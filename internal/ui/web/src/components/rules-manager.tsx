@@ -11,6 +11,7 @@ import { Button } from "@/components/optics/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Switch } from "@/components/optics/switch"
 import { Textarea } from "@/components/optics/textarea"
 import { Tile } from "@/components/ui-kit"
@@ -46,6 +47,11 @@ function RulesEmpty({ title, description, action }: { title: ReactNode; descript
 
 type RuleValues = Pick<ScopedRule, "title" | "description" | "severity">
 type Editor = { kind: "new" } | { kind: "edit"; rule: ScopedRule }
+
+const severityOptions: { value: ScopedRule["severity"]; label: string }[] = [
+  { value: "advisory", label: "Advisory" },
+  { value: "blocking", label: "Blocking" },
+]
 
 function RuleForm({ id, rule, busy, onSubmit, onCancel }: {
   id: string
@@ -102,20 +108,26 @@ function RuleForm({ id, rule, busy, onSubmit, onCancel }: {
       <div className="grid gap-3 @2xl/main:grid-cols-[minmax(0,1fr)_11rem]">
         {field("title", "Title", "Enter a title.")}
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-severity`}>Severity</Label>
-          <select
-            id={`${id}-severity`}
+          <Label id={`${id}-severity-label`}>Severity</Label>
+          <Select<ScopedRule["severity"]>
             value={values.severity}
-            onChange={(event) => {
-              const severity = event.currentTarget.value
+            onValueChange={(severity) => {
               if (severity === "advisory" || severity === "blocking") setValues((prev) => ({ ...prev, severity }))
             }}
+            items={severityOptions}
             disabled={busy}
-            className="border-input bg-background min-h-9 w-full rounded-md border px-2.5 text-sm"
           >
-            <option value="advisory">Advisory</option>
-            <option value="blocking">Blocking</option>
-          </select>
+            <SelectTrigger id={`${id}-severity`} aria-labelledby={`${id}-severity-label`} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {severityOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
       {field("description", "Description", "Enter a description.")}
