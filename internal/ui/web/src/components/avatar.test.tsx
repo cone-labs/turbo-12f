@@ -63,3 +63,39 @@ test("a picture over 4 MB is refused before it is sent", async () => {
   expect(await screen.findByRole("alert")).toBeTruthy()
   expect(post).not.toHaveBeenCalled()
 })
+
+test("custom avatar upload shows aria-busy Uploading… state until saved and clears file input for retry after errors", async () => {
+  let resolveUpload!: (v: { notice: string }) => void
+  const post = vi
+    .spyOn(api, "post")
+    .mockRejectedValueOnce(new Error("Upload failed"))
+    .mockImplementationOnce(() => new Promise<{ notice: string }>((r) => { resolveUpload = r }))
+  vi.spyOn(api, "get").mockResolvedValue({ people: [] })
+  const onSaved = vi.fn()
+
+  render(<PictureEditor path="/api/account/avatar" current="" label="Ada" noun="avatar" onSaved={onSaved} />)
+  fireEvent.click(screen.getByRole("button", { name: "Change avatar" }))
+  const input = (await screen.findByLabelText("Upload an avatar")) as HTMLInputElement
+  const valueSetter = vi.spyOn(input, "value", "set")
+  const pic = new File([new Uint8Array([137, 80, 78, 71])], "me.png", { type: "image/png" })
+
+  // First attempt fails: input value setter must be reset to "" so retrying the same file fires cleanly.
+  fireEvent.change(input, { target: { files: [pic] } })
+  expect(valueSetter).toHaveBeenCalledWith("")
+  expect(await screen.findByRole("alert")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Upload a picture" }).getAttribute("aria-busy")).toBe("false")
+
+  // Second attempt stays in flight: upload button stays focusable with aria-busy="true", "Uploading…", and blocks concurrent picks.
+  fireEvent.change(input, { target: { files: [pic] } })
+  const uploadingBtn = await screen.findByRole("button", { name: "Uploading…" })
+  expect(uploadingBtn.getAttribute("aria-busy")).toBe("true")
+  expect(uploadingBtn.getAttribute("aria-disabled")).toBe("true")
+  expect((uploadingBtn as HTMLButtonElement).disabled).toBe(false)
+  expect(input.disabled).toBe(true)
+  fireEvent.change(input, { target: { files: [pic] } })
+  expect(post).toHaveBeenCalledTimes(2)
+
+  resolveUpload({ notice: "Picture saved." })
+  await vi.waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+  expect(post).toHaveBeenCalledTimes(2)
+})

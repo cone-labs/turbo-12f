@@ -14,9 +14,9 @@ export function Spinner({ size = "size-6", className, ...props }: SpinnerProps) 
 				{bars.map((_, i) => (
 					<div
 						key={`spinner-bar-${String(i)}`}
-						className="-left-[10%] -top-[3.9%] absolute h-[8%] w-[24%] animate-spinner rounded-md bg-foreground"
+						className="-left-[10%] -top-[3.9%] absolute h-[8%] w-[24%] animate-spinner rounded-md bg-current"
 						style={{
-							animationDelay: `-${1.3 - i * 0.1}s`,
+							animationDelay: `calc(var(--spinner-duration, 1.2s) * -${((12 - i) / 12).toFixed(4)})`,
 							transform: `rotate(${30 * i}deg) translate(146%)`,
 						}}
 					/>

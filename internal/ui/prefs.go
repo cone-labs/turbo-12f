@@ -162,7 +162,7 @@ func (s *Server) prefsPage(w http.ResponseWriter, r *http.Request, v viewer) {
 		}
 	}
 	jb := s.cloudJob("p:" + name)
-	page := prefsPage{jobView: jobView{Busy: jb.running, Failed: jb.failed}, Project: name, Detailed: detailed(r),
+	page := prefsPage{jobView: jobView{Busy: jb.running, Failed: jb.failed, FailedLines: jb.failureLines()}, Project: name, Detailed: detailed(r),
 		Fields: make([]fieldView, 0, len(fields)), Fixed: project.FixedRules, Waiting: []waiting{},
 		SoleOperator: operators == 1, EditableFile: project.PreferencesPath}
 	if cp, found, _ := s.Home.FindProjectByName(name); found && cp.Archived {

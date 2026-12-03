@@ -2,6 +2,7 @@ package rollup
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/huyle-gradion/turbo-12f/internal/db"
 	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
@@ -213,18 +215,77 @@ func AggregateTeamRoles(reports []record.RoleReport) []TeamRoleStat {
 }
 
 func NormalizeActor(raw string) string {
-	s := strings.TrimSpace(raw)
-	s = strings.TrimPrefix(s, "person:")
-	s = strings.TrimPrefix(s, "github:")
-	s = strings.TrimSpace(s)
-	if s == "" {
-		return ""
+	s := strings.ToLower(strings.TrimSpace(raw))
+	for {
+		switch {
+		case strings.HasPrefix(s, "person:"):
+			s = strings.TrimSpace(strings.TrimPrefix(s, "person:"))
+		case strings.HasPrefix(s, "github:"):
+			s = strings.TrimSpace(strings.TrimPrefix(s, "github:"))
+		default:
+			goto done
+		}
 	}
-	lower := strings.ToLower(s)
-	if lower == "observer" || lower == "orchestrator" || lower == "system" || strings.HasPrefix(lower, "factory:") {
+done:
+	if s == "" || s == "observer" || s == "orchestrator" || s == "system" || strings.HasPrefix(s, "factory:") {
 		return ""
 	}
 	return s
+}
+
+func actorAliases(h record.Home, actors []string) map[string]string {
+	if h.DB == nil || len(actors) == 0 {
+		return nil
+	}
+	res, err := h.DB.Query(context.Background(), `SELECT email, handle, github_login FROM users
+WHERE lower(email) = ANY($1)
+   OR lower(handle) = ANY($1)
+   OR lower(github_login) = ANY($1)
+   OR split_part(lower(email), '@', 1) = ANY($1)`, db.TextArray(actors))
+	if err != nil {
+		return nil
+	}
+	type userIdent struct {
+		email, handle, ghLogin string
+	}
+	rows, err := db.Collect(res, func(r db.Row) (userIdent, error) {
+		var u userIdent
+		return u, r.Scan(&u.email, &u.handle, &u.ghLogin)
+	})
+	if err != nil {
+		return nil
+	}
+	owners := map[string]map[string]bool{}
+	claim := func(alias, canonical string) {
+		alias = NormalizeActor(alias)
+		if alias == "" {
+			return
+		}
+		if owners[alias] == nil {
+			owners[alias] = map[string]bool{}
+		}
+		owners[alias][canonical] = true
+	}
+	for _, u := range rows {
+		canonical := NormalizeActor(u.email)
+		if canonical == "" {
+			continue
+		}
+		local, _, _ := strings.Cut(canonical, "@")
+		for _, alias := range []string{u.email, u.handle, u.ghLogin, local} {
+			claim(alias, canonical)
+		}
+	}
+	aliases := make(map[string]string, len(owners))
+	for alias, set := range owners {
+		if len(set) != 1 {
+			continue
+		}
+		for canonical := range set {
+			aliases[alias] = canonical
+		}
+	}
+	return aliases
 }
 
 func detailInt(detail map[string]any, key string) int {
@@ -250,9 +311,47 @@ func detailInt(detail map[string]any, key string) int {
 }
 
 func AggregateContributors(h record.Home, reqIDs []string) []ContributorStat {
+	pricing := PricingOf(h, reqIDs)
+	loaded := make([]data, 0, len(reqIDs))
+	seenActors := map[string]struct{}{}
+	recordActor := func(raw string) {
+		if actor := NormalizeActor(raw); actor != "" {
+			seenActors[actor] = struct{}{}
+		}
+	}
+	for _, id := range reqIDs {
+		d, err := loadWith(h, id, pricing)
+		if err != nil || len(d.events) == 0 {
+			continue
+		}
+		loaded = append(loaded, d)
+		for _, e := range d.events {
+			switch e.Type {
+			case record.EvRequestOpened:
+				recordActor(cmp.Or(detailString(e.Detail, "opened_by"), detailString(e.Detail, "by")))
+			case record.EvInput, record.EvConfirmed, record.EvAnswer, "decision-issue-resolved", "mock-ui-approved", mergepolicy.EvApproval, record.EvUATResult, record.EvDelivered:
+				recordActor(detailString(e.Detail, "by"))
+			}
+		}
+	}
+	actorList := make([]string, 0, len(seenActors))
+	for a := range seenActors {
+		actorList = append(actorList, a)
+	}
+	aliases := actorAliases(h, actorList)
+	resolve := func(raw string) string {
+		actor := NormalizeActor(raw)
+		if actor == "" {
+			return ""
+		}
+		if canonical, ok := aliases[actor]; ok {
+			return canonical
+		}
+		return actor
+	}
 	byActor := map[string]*ContributorStat{}
 	ensure := func(raw string) *ContributorStat {
-		actor := NormalizeActor(raw)
+		actor := resolve(raw)
 		if actor == "" {
 			return nil
 		}
@@ -264,12 +363,7 @@ func AggregateContributors(h record.Home, reqIDs []string) []ContributorStat {
 		return st
 	}
 
-	pricing := PricingOf(h, reqIDs)
-	for _, id := range reqIDs {
-		d, err := loadWith(h, id, pricing)
-		if err != nil || len(d.events) == 0 {
-			continue
-		}
+	for _, d := range loaded {
 		openerRaw := ""
 		firstInputRaw := ""
 		released := false
@@ -315,7 +409,7 @@ func AggregateContributors(h record.Home, reqIDs []string) []ContributorStat {
 				}
 			}
 		}
-		opener := cmp.Or(NormalizeActor(openerRaw), NormalizeActor(firstInputRaw))
+		opener := cmp.Or(resolve(openerRaw), resolve(firstInputRaw))
 		if opener != "" {
 			st := ensure(opener)
 			st.RequestsOpened++

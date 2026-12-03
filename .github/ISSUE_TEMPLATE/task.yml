@@ -1,0 +1,61 @@
+name: Task / chore
+description: Maintenance, refactoring, documentation, or tooling work on turbo-12f.
+title: "[Task] "
+type: "Task"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form automatically sets **Type: Task**.
+        Please also set **Fields → Priority** (`Urgent` / `High` / `Medium` / `Low`), **Fields → Effort** (`Low` / `Medium` / `High`), and an `area:*` label in the right sidebar.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Primary subsystem for this task. Match this with the corresponding `area:*` label.
+      options:
+        - area:ui (Factory web UI)
+        - area:cli (CLI commands & local runners)
+        - area:cloud (Cloud worker, API, database)
+        - area:adapters (Forge, intake & harness adapters)
+        - area:cage (Sandbox, container & cage)
+        - area:docs (Docs site & design docs)
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What needs to be updated, refactored, documented, or cleaned up, and why?
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope / acceptance criteria
+      description: Concrete deliverables and verifiable completion conditions.
+      value: |
+        - [ ]
+        - [ ] Existing tests pass without regression.
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope (optional)
+      description: Explicitly excluded work.
+    validations:
+      required: false
+
+  - type: textarea
+    id: dev-notes
+    attributes:
+      label: Dev notes / pointers (optional)
+      description: Verified file paths, symbols, or related issues/PRs.
+      placeholder: "- Code: `path/to/file.go:123`\n- Related: #..."
+    validations:
+      required: false

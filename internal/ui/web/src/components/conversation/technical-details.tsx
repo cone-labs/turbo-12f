@@ -1,5 +1,5 @@
 import { CaretRight, Check, Copy } from "@phosphor-icons/react"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
 import { Badge } from "@/components/optics/badge"
 import { Button } from "@/components/optics/button"
@@ -65,18 +65,35 @@ function CopyDetails({ text }: { text: string }) {
   )
 }
 
-export function TechnicalDetails({ title, lane, groups, reason, className }: { title: string; lane: string; groups: FindingGroup[]; reason: string; className?: string }) {
+export function TechnicalDetails({
+  title,
+  lane,
+  groups,
+  reason,
+  aside,
+  className,
+}: {
+  title: string
+  lane: string
+  groups: FindingGroup[]
+  reason: string
+  aside?: ReactNode
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
-  if (groups.length === 0 && reason.trim() === "") return null
+  if (groups.length === 0 && reason.trim() === "") return aside ? <div className={cn("flex items-center", className)}>{aside}</div> : null
   const count = groups.length
   return (
     <Collapsible open={open} onOpenChange={setOpen} className={className}>
-      <div className="flex items-center justify-between gap-2">
-        <CollapsibleTrigger className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium outline-none focus-visible:ring-2">
-          <CaretRight className={cn("size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
-          Technical details
-          {count > 0 && <span className="tabular-nums">· {count}</span>}
-        </CollapsibleTrigger>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <CollapsibleTrigger className="text-muted-foreground hover:text-foreground focus-visible:outline-ring -ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
+            <CaretRight className={cn("size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
+            Technical details
+            {count > 0 && <span className="tabular-nums">· {count}</span>}
+          </CollapsibleTrigger>
+          {aside}
+        </div>
         {open && <CopyDetails text={technicalText(title, lane, groups, reason)} />}
       </div>
       <CollapsibleContent>

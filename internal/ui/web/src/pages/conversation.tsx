@@ -12,7 +12,7 @@ import { ConversationColumns } from "@/components/conversation/columns"
 import { DeliveryMark, OfflineBanner } from "@/components/conversation/delivery"
 import { ReplyStamp } from "@/components/conversation/reply-stamp"
 import { useChatScrollbar } from "@/components/conversation/scroll-gutter"
-import { retryFailed } from "@/components/overview/actions/use-retry-failed"
+import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
 import { Plan } from "@/components/overview/actions/plan-card"
 import { WorkControls } from "@/components/overview/actions/work-controls"
 import { ConfirmedPlanCard, DeliveryWorkspace, LiveActivityCard } from "@/components/conversation-workspace"
@@ -440,7 +440,7 @@ function Conversation({
   const needsYou = parts.length > 0 || commands.length > 0
   const showFailures = !anyWorking && laneQuestions.length === 0
   const stuckShown = parts.some((p) => p.state === STUCK)
-  const failedPhase = d.confirmed && d.lanes.length > 0 ? "build" : d.confirmed || d.plain ? "confirm" : "ask"
+  const failedPhase = failedPhaseOf(d)
   const nextAnchor = useRef<HTMLDivElement>(null)
   const nextKey = `${d.messages.length}|${laneQuestions.map((q) => q.id).join(",")}`
   useEffect(() => {
@@ -489,7 +489,7 @@ function Conversation({
                 <FailedBanner
                   failed={d.failed}
                   phase={failedPhase}
-                  details={d.activity?.lines}
+                  details={d.failedLines ?? d.activity?.lines}
                   onRetry={onRetryFailed}
                   retryLabel={retryLabel}
                   retryDisabled={blocked}
@@ -500,7 +500,7 @@ function Conversation({
                   failed={d.buildFailed ?? ""}
                   lead="The build stopped with an error"
                   phase="build"
-                  details={d.activity?.lines}
+                  details={d.buildFailedLines ?? d.activity?.lines}
                   onRetry={d.access.run && d.bound && !stuckShown ? () => void run(`/api/c/${id}/build`, {}, "The build has started.") : undefined}
                   retryLabel="Retry build"
                   retryDisabled={pending}
@@ -575,8 +575,8 @@ function Conversation({
                   <LiveActivityCard d={d}>{d.job && workControls}</LiveActivityCard>
                   <FailedBanner
                     failed={d.failed}
-                    phase={d.plain ? "confirm" : "ask"}
-                    details={d.activity?.lines}
+                    phase={failedPhase}
+                    details={d.failedLines ?? d.activity?.lines}
                     onRetry={onRetryFailed}
                     retryLabel={retryLabel}
                     retryDisabled={blocked}
