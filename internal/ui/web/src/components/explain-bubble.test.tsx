@@ -165,3 +165,46 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
   fireEvent.click(floatingTrigger)
   expect(await screen.findByText("Ask about a failed run.")).toBeTruthy()
 })
+
+test("Ask why supports attaching an image, sends multipart FormData, and previews sent thumbnails", async () => {
+  mockObserverApis()
+  const post = vi.spyOn(api, "post").mockResolvedValue({
+    answer: "The screenshot shows a 502 error from the staging proxy.",
+    harness: "agy",
+    model: "gemini-4-hydrogen",
+    durationMs: 280,
+  })
+
+  render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <ExplainBubble />
+    </MemoryRouter>,
+  )
+
+  act(() => {
+    openExplainDrawer({ conversationId: "r1", lane: "", title: "Failed action" })
+  })
+
+  const fileInput = await screen.findByLabelText("Choose image files")
+  const pngFile = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], "error-shot.png", { type: "image/png" })
+  fireEvent.change(fileInput, { target: { files: [pngFile] } })
+
+  expect(await screen.findByText("error-shot.png")).toBeTruthy()
+  fireEvent.change(screen.getByPlaceholderText("Ask why this stopped…"), {
+    target: { value: "What does this error mean?" },
+  })
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }))
+
+  expect(await screen.findByText("The screenshot shows a 502 error from the staging proxy.")).toBeTruthy()
+  expect(post).toHaveBeenCalledTimes(1)
+  const firstCall = post.mock.calls[0]
+  expect(firstCall).toBeDefined()
+  const [endpoint, body] = firstCall!
+  expect(endpoint).toBe("/api/c/r1/explain")
+  expect(body).toBeInstanceOf(FormData)
+  const fd = body as FormData
+  expect(fd.get("question")).toBe("What does this error mean?")
+  expect(fd.getAll("images")).toHaveLength(1)
+  expect(screen.queryByRole("list", { name: "Attached images" })).toBeNull()
+  expect(screen.getByRole("button", { name: "View error-shot.png full size" })).toBeTruthy()
+})
