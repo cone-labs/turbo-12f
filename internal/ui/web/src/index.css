@@ -60,7 +60,7 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
-  --animate-spinner: spinner 1.2s linear infinite;
+  --animate-spinner: spinner var(--spinner-duration, 1.2s) linear infinite;
 
   @keyframes spinner {
     0% {
@@ -297,6 +297,15 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-spin {
     animation-duration: 4s;
+  }
+  .animate-spinner {
+    --spinner-duration: 4.8s;
+  }
+}
+
+@media (forced-colors: active) {
+  .animate-spinner {
+    forced-color-adjust: none;
   }
 }
 

@@ -85,11 +85,12 @@ test("custom avatar upload shows aria-busy Uploading… state until saved and cl
   expect(await screen.findByRole("alert")).toBeTruthy()
   expect(screen.getByRole("button", { name: "Upload a picture" }).getAttribute("aria-busy")).toBe("false")
 
-  // Second attempt stays in flight: upload button shows aria-busy="true", "Uploading…", and blocks concurrent file picks.
+  // Second attempt stays in flight: upload button stays focusable with aria-busy="true", "Uploading…", and blocks concurrent picks.
   fireEvent.change(input, { target: { files: [pic] } })
   const uploadingBtn = await screen.findByRole("button", { name: "Uploading…" })
   expect(uploadingBtn.getAttribute("aria-busy")).toBe("true")
-  expect((uploadingBtn as HTMLButtonElement).disabled).toBe(true)
+  expect(uploadingBtn.getAttribute("aria-disabled")).toBe("true")
+  expect((uploadingBtn as HTMLButtonElement).disabled).toBe(false)
   expect(input.disabled).toBe(true)
   fireEvent.change(input, { target: { files: [pic] } })
   expect(post).toHaveBeenCalledTimes(2)
