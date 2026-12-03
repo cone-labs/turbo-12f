@@ -143,6 +143,12 @@ func isAlreadySeeded(ctx context.Context, cfg Config) (bool, error) {
 }
 
 func MintDevLoginLink(acc access.Store, baseURL string) (string, error) {
+	if acc.DB != nil {
+		if _, err := acc.DB.ExecIdem(context.Background(), `DELETE FROM auth_tokens WHERE email = $1 AND purpose = $2`, OperatorEmail, access.PurposeSignIn); err != nil {
+			return "", fmt.Errorf("devseed: clear prior dev sign-in token: %w", err)
+		}
+		acc.Invalidate()
+	}
 	token, ok, err := acc.SignInLink(OperatorEmail)
 	if err != nil {
 		return "", err

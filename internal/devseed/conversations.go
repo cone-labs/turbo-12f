@@ -17,21 +17,21 @@ import (
 )
 
 type seedContextState struct {
-	Version          int                    `json:"version"`
-	ProjectType      string                 `json:"project_type"`
-	TypeGiven        bool                   `json:"type_given,omitempty"`
-	CatalogueVersion int                    `json:"catalogue_version"`
-	Turns            int                    `json:"turns"`
-	Pending          bool                   `json:"pending"`
-	ChangeID         string                 `json:"change_id,omitempty"`
-	MustHaves        spec.MustHaves         `json:"must_haves"`
-	Questions        []rolecontext.Question `json:"questions,omitempty"`
-	Messages         []seedContextMessage   `json:"messages"`
-	Draft            *spec.Change           `json:"draft,omitempty"`
+	Version          int                     `json:"version"`
+	ProjectType      string                  `json:"project_type"`
+	TypeGiven        bool                    `json:"type_given,omitempty"`
+	CatalogueVersion int                     `json:"catalogue_version"`
+	Turns            int                     `json:"turns"`
+	Pending          bool                    `json:"pending"`
+	ChangeID         string                  `json:"change_id,omitempty"`
+	MustHaves        spec.MustHaves          `json:"must_haves"`
+	Questions        []rolecontext.Question  `json:"questions,omitempty"`
+	Messages         []seedContextMessage    `json:"messages"`
+	Draft            *spec.Change            `json:"draft,omitempty"`
 	MockUI           *rolecontext.MockUISpec `json:"mock_ui,omitempty"`
-	MockRev          int                    `json:"mock_rev,omitempty"`
-	Confirmed        *seedConfirmation      `json:"confirmed,omitempty"`
-	Project          *seedProjectContext    `json:"project,omitempty"`
+	MockRev          int                     `json:"mock_rev,omitempty"`
+	Confirmed        *seedConfirmation       `json:"confirmed,omitempty"`
+	Project          *seedProjectContext     `json:"project,omitempty"`
 }
 
 type seedContextMessage struct {

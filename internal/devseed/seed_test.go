@@ -124,6 +124,13 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 	if !strings.HasPrefix(loginURL, "http://127.0.0.1:5198/link?t=") {
 		t.Fatalf("unexpected login URL: %q", loginURL)
 	}
+	loginURL2, err := MintDevLoginLink(cfg.Access, "http://127.0.0.1:5198")
+	if err != nil {
+		t.Fatalf("second immediate MintDevLoginLink: %v", err)
+	}
+	if !strings.HasPrefix(loginURL2, "http://127.0.0.1:5198/link?t=") || loginURL2 == loginURL {
+		t.Fatalf("expected fresh second login URL, got %q", loginURL2)
+	}
 
 	// Simulate user edit + deleted local scratch repo, then re-seed.
 	if err := cfg.Access.SavePublicProfile(OperatorEmail, access.PublicProfile{Bio: "custom dev bio", Pinned: []string{ProjectBakery}}); err != nil {
