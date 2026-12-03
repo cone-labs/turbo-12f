@@ -503,9 +503,11 @@ test("renders live step activity lines while setup or devops is running and acti
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Project setup or base checks failed")).toBeTruthy()
+  expect(await screen.findByText("Project setup or base checks failed.")).toBeTruthy()
   expect(screen.getByRole("alert").querySelector(".kerb-danger")).toBeTruthy()
-  expect(screen.getByText("What to do next")).toBeTruthy()
+  expect(screen.getByText("What happened")).toBeTruthy()
+  expect(screen.getByText("Why it happened")).toBeTruthy()
+  expect(screen.getByText("What you can do right now")).toBeTruthy()
   expect(screen.getByText("Technical details")).toBeTruthy()
 
   await act(async () => {
@@ -1110,9 +1112,9 @@ test("once parts exist, a failed run is the build that stopped, never a setup er
   })
   await act(async () => {})
 
-  expect(await screen.findByText("The build stopped with an error")).toBeTruthy()
-  expect(screen.queryByText("Setup and confirmation could not finish")).toBeNull()
-  expect(screen.getByText("The run stopped before it finished.")).toBeTruthy()
+  expect(await screen.findByText("The build stopped with an error.")).toBeTruthy()
+  expect(screen.queryByText("Setup and confirmation could not finish.")).toBeNull()
+  expect(screen.getByText("The factory stopped unexpectedly before finishing this step.")).toBeTruthy()
 })
 
 test("FailedBanner surfaces collapsed Ask why chat that posts to /api/c/{id}/explain and renders the explanation", async () => {
@@ -1151,8 +1153,8 @@ test("retry after a failed edit on a drafted plan retries the answer via /resume
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
-  expect(screen.queryByText("Setup and confirmation could not finish")).toBeNull()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
+  expect(screen.queryByText("Setup and confirmation could not finish.")).toBeNull()
 
   const retryBtn = screen.getByRole("button", { name: "Retry answer" })
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
@@ -1174,7 +1176,7 @@ test("retry when confirm itself fails (no pending edit) shows confirm context an
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Setup and confirmation could not finish")).toBeTruthy()
+  expect(await screen.findByText("Setup and confirmation could not finish.")).toBeTruthy()
   const retryBtn = screen.getByRole("button", { name: "Retry confirm & setup" })
   await act(async () => {
     fireEvent.click(retryBtn)
@@ -1193,7 +1195,7 @@ test("non-acceptor editor whose edit fails after a plan exists still gets Retry 
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
   const retryBtn = screen.getByRole("button", { name: "Retry answer" })
   await act(async () => {
     fireEvent.click(retryBtn)
@@ -1211,7 +1213,7 @@ test("non-editor acceptor with a failed pending edit is never offered Retry conf
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Retry answer" })).toBeNull()
 })
@@ -1226,7 +1228,7 @@ test("editor without run access is never offered Retry answer or Retry confirm &
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Retry answer" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
 })

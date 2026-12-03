@@ -67,23 +67,41 @@ export function findingsFromReason(reason: string, lane: string, laneTitle: stri
     .map((message) => ({ lane, laneTitle, role: "", step: "", severity: "blocking", message }))
 }
 
-const list = (names: string[]) => (names.length <= 2 ? names.join(" and ") : `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`)
+export type PlainBlocker = {
+  what: string
+  why: string
+  nextAction: string
+}
 
-export type PlainBlocker = { what: string; todo: string }
-
-/** What happened in one sentence and what to do, for a person who is not a developer. */
+/** What happened, why it happened, and what the user can do right now — in plain, non-technical language. */
 export function plainBlocker(title: string, groups: FindingGroup[], reason: string): PlainBlocker {
-  const generic = "Try again, or tell the factory how to fix it."
+  const genericAction = "Try again, tell the factory how to fix it, or click Ask why for a plain explanation."
   if (groups.length > 0 && groups.every(isUnstableShot)) {
-    const screens = [...new Set(groups.map((g) => g.screen).filter(Boolean))]
     return {
-      what: screens.length > 0 ? `The pictures of ${list(screens)} kept changing between shots, so the checks cannot tell if it looks right.` : `The pictures of “${title}” kept changing between shots, so the checks cannot tell if it looks right.`,
-      todo: "Tell the factory how to make the page hold still (for example, pause the animation while it is photographed), then try again.",
+      what: `“${title}” could not finish its visual check.`,
+      why: "Parts of the screen kept changing while the factory checked how it looks, so it could not confirm the result.",
+      nextAction: "Try again, or tell the factory to pause animations or live updates while checking the page.",
     }
   }
-  if (groups.some((g) => g.rule !== "" || g.step !== "")) return { what: `The factory could not get “${title}” past its checks.`, todo: generic }
-  if (groups.length > 0 || reason.trim() !== "") return { what: `“${title}” stopped and needs you.`, todo: generic }
-  return { what: `“${title}” stopped.`, todo: generic }
+  if (groups.some((g) => g.rule !== "" || g.step !== "")) {
+    return {
+      what: `“${title}” could not get past its checks.`,
+      why: "One or more quality checks found an issue that the factory could not resolve on its own.",
+      nextAction: genericAction,
+    }
+  }
+  if (groups.length > 0 || reason.trim() !== "") {
+    return {
+      what: `“${title}” stopped and needs your input.`,
+      why: "The factory hit an issue while working on this part and paused so you can decide what to do.",
+      nextAction: genericAction,
+    }
+  }
+  return {
+    what: `“${title}” stopped before finishing.`,
+    why: "The factory paused this part before it completed.",
+    nextAction: "Try again, or tell the factory how to continue.",
+  }
 }
 
 /** The short headline of one finding row in the Blockers tile. */

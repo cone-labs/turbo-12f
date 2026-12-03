@@ -40,51 +40,54 @@ test("classifyError classifies container runtime, github, network, auth, csrf, c
 
   const unknown = classifyError("unexpected glitch", { phase: "build" })
   expect(unknown.category).toBe("unknown")
-  expect(unknown.title).toBe("The build stopped with an error")
+  expect(unknown.what).toBe("The build stopped with an error.")
+  expect(unknown.why).not.toContain("unexpected glitch")
+  expect(unknown.nextAction).toBeTruthy()
   expect(unknown.canRetry).toBe(true)
 })
 
-test("a bare exit status explains what happened and gives plain user next steps without pointing to Technical details", () => {
+test("a bare exit status explains what happened, why, and plain user next steps without pointing to Technical details", () => {
   const ask = classifyError("exit status 1", { phase: "ask" })
   expect(ask.category).toBe("run-stopped")
-  expect(ask.title).toBe("Your message could not be processed")
-  expect(ask.summary).toBe("The run stopped before it finished.")
-  expect(ask.steps.join(" ")).not.toMatch(/Technical details/i)
-  expect(ask.steps[0]).toMatch(/Retry your last message/i)
+  expect(ask.what).toBe("Your message could not be processed.")
+  expect(ask.why).toBe("The factory stopped unexpectedly before finishing this step.")
+  expect(ask.nextAction).toMatch(/Retry your last message/i)
+  expect(`${ask.what} ${ask.why} ${ask.nextAction} ${ask.steps.join(" ")}`).not.toMatch(/Technical details|exit status/i)
 
   const confirm = classifyError("exit status 2", { phase: "confirm" })
   expect(confirm.category).toBe("run-stopped")
-  expect(confirm.title).toBe("Setup and confirmation could not finish")
-  expect(confirm.summary).toBe("The run stopped before it finished.")
-  expect(confirm.steps.join(" ")).not.toMatch(/Technical details/i)
-  expect(confirm.steps[0]).toMatch(/Retry setup and confirmation/i)
+  expect(confirm.what).toBe("Setup and confirmation could not finish.")
+  expect(confirm.why).toBe("The factory stopped unexpectedly before finishing this step.")
+  expect(confirm.nextAction).toMatch(/Retry setup and confirmation/i)
+  expect(`${confirm.what} ${confirm.why} ${confirm.nextAction} ${confirm.steps.join(" ")}`).not.toMatch(/Technical details|exit status/i)
 })
 
-test("user-facing next steps never instruct users to open Technical details", () => {
+test("every classified error populates plain what, why, and nextAction without raw codes or Technical details instructions", () => {
   const samples = [
     classifyError("exit status 1", { phase: "ask" }),
+    classifyError("exit status 1", { phase: "ask", hasDetails: false }),
     classifyError("project gate did not pass", { phase: "confirm" }),
     classifyError("colima daemon is not running", { phase: "build" }),
     classifyError("GitHub Actions worker job failed", { phase: "build" }),
     classifyError("port 5173 is busy", { phase: "preview" }),
     classifyError("timed out waiting", { status: 504, phase: "ask" }),
+    classifyError("HTTP 500 internal panic: nil pointer", { status: 500, phase: "build" }),
     classifyError("unexpected glitch", { phase: "ask" }),
   ]
   for (const g of samples) {
-    expect(g.steps.join(" ")).not.toMatch(/Technical details/i)
+    expect(g.what.trim().length).toBeGreaterThan(0)
+    expect(g.why.trim().length).toBeGreaterThan(0)
+    expect(g.nextAction.trim().length).toBeGreaterThan(0)
+    const userText = `${g.what} ${g.why} ${g.nextAction} ${g.steps.join(" ")}`
+    expect(userText).not.toMatch(/Technical details|exit status|nil pointer|port 5173|t12 ui/i)
   }
 })
 
-test("a bare exit status with no captured output does not tell the user to read nonexistent output", () => {
-  const g = classifyError("exit status 1", { phase: "ask", hasDetails: false })
-  expect(g.category).toBe("run-stopped")
-  expect(g.steps[0]).toMatch(/No command output was captured/i)
-  expect(g.steps.join(" ")).not.toMatch(/Open Technical details/i)
-})
-
-test("a preview failure shows its own message and can be retried", () => {
+test("a preview failure keeps raw port diagnostics out of user copy and preserves raw for Technical details", () => {
   const other = classifyError("port 5173 is busy", { phase: "preview" })
   expect(other.category).toBe("preview")
-  expect(other.summary).toBe("port 5173 is busy")
+  expect(other.what).toBe("The preview did not start.")
+  expect(other.why).toBe("The test site could not be launched right now.")
+  expect(other.raw).toBe("port 5173 is busy")
   expect(other.canRetry).toBe(true)
 })

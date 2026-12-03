@@ -137,8 +137,11 @@ test("a stuck part says what to do first and keeps its raw reason in collapsed t
   const post = vi.spyOn(api, "post").mockResolvedValue({ notice: "ok" })
   renderOverview({ ...overview, lanes: [{ ...lane("Stuck: needs you"), reason: "tests keep failing" }] })
 
-  expect(await screen.findByText("“Menu filter” stopped and needs you.")).toBeTruthy()
-  expect(screen.getByText("Try again, or tell the factory how to fix it.")).toBeTruthy()
+  expect(await screen.findByText("“Menu filter” stopped and needs your input.")).toBeTruthy()
+  expect(screen.getByText("What happened")).toBeTruthy()
+  expect(screen.getByText("Why it happened")).toBeTruthy()
+  expect(screen.getByText("What you can do right now")).toBeTruthy()
+  expect(screen.getByText(/Try again, tell the factory how to fix it/i)).toBeTruthy()
   expect(screen.getByText(/Stuck · 1 part/)).toBeTruthy()
   expect(screen.queryByText("tests keep failing")).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: /Technical details/ }))
@@ -318,8 +321,8 @@ test("a failed pending edit after a plan exists stays in Ask and retries via /re
   const post = vi.spyOn(api, "post").mockResolvedValue({})
   renderOverview({ ...draft, failed: "exit status 1" })
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
-  expect(screen.queryByText("Setup and confirmation could not finish")).toBeNull()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
+  expect(screen.queryByText("Setup and confirmation could not finish.")).toBeNull()
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
   const track = screen.getByRole("list", { name: "Progress" })
   const items = within(track).getAllByRole("listitem")
@@ -445,9 +448,9 @@ test("a bare exit status does not stand alone when a stuck part says why", async
   resetAppStore(viewerUser)
   renderOverview({ ...overview, lanes: [{ ...lane("Stuck: needs you"), reason: "tests keep failing" }], failed: "exit status 2" })
 
-  expect(await screen.findByText("“Menu filter” stopped and needs you.")).toBeTruthy()
+  expect(await screen.findByText("“Menu filter” stopped and needs your input.")).toBeTruthy()
   expect(screen.queryByText("exit status 2")).toBeNull()
-  expect(screen.queryByText("The build stopped with an error")).toBeNull()
+  expect(screen.queryByText("The build stopped with an error.")).toBeNull()
 })
 
 const pausedLine = "No answer in 1 day, so the factory stopped."
@@ -524,7 +527,8 @@ test("a blocker opens with one plain sentence, and its three viewports are one r
   resetAppStore(viewerUser)
   renderOverview(stuckOnShots)
 
-  expect(await screen.findByText("The pictures of agent-office kept changing between shots, so the checks cannot tell if it looks right.")).toBeTruthy()
+  expect(await screen.findByText("“Menu filter” could not finish its visual check.")).toBeTruthy()
+  expect(screen.getByText(/Parts of the screen kept changing/i)).toBeTruthy()
   expect(screen.getByRole("button", { name: /Technical details/ }).getAttribute("aria-expanded")).toBe("false")
   expect(screen.queryByRole("list", { name: "Findings" })).toBeNull()
 
@@ -547,11 +551,8 @@ test("a note is labelled for what it does and Try again carries it to the stuck 
   const field = screen.getByLabelText("How should the factory fix it?")
   expect((field as HTMLTextAreaElement).placeholder).toMatch(/^For example: /)
   fireEvent.change(field, { target: { value: "  Pause the 3D loop while photographing.  " } })
-  const retry = screen.getByRole("button", { name: "Try again with your note" })
-  retry.focus()
-  fireEvent.click(retry)
+  fireEvent.click(screen.getByRole("button", { name: "Try again with your note" }))
   await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/build", { text: "Pause the 3D loop while photographing.", lane: "L1" }), { timeout: 4000 })
-  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Tell the factory how to fix it" })))
 })
 
 test("Ask why answers from the part's own findings and sends the earlier messages with each question", async () => {

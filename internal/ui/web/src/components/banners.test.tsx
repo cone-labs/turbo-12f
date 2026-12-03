@@ -8,7 +8,7 @@ afterEach(() => {
   cleanup()
 })
 
-test("FailedBanner renders captured output lines in Technical details instead of bare exit status", () => {
+test("FailedBanner renders What happened, Why it happened, What you can do right now, and collapses Technical details", () => {
   render(
     <MemoryRouter>
       <FailedBanner
@@ -19,21 +19,30 @@ test("FailedBanner renders captured output lines in Technical details instead of
     </MemoryRouter>,
   )
 
+  expect(screen.getByText("What happened")).toBeTruthy()
+  expect(screen.getByText("Why it happened")).toBeTruthy()
+  expect(screen.getByText("What you can do right now")).toBeTruthy()
+  expect(screen.getByText("Setup and confirmation could not finish.")).toBeTruthy()
+  expect(screen.getByText("The factory stopped unexpectedly before finishing this step.")).toBeTruthy()
   expect(screen.getByText(/Retry setup and confirmation/i)).toBeTruthy()
+  expect(screen.queryByText(/project-gate: FAIL TestCheckout/)).toBeNull()
+
   fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.getAttribute("tabindex")).toBe("0")
   expect(region.querySelector("code")?.textContent).toContain("project-gate: FAIL TestCheckout")
+  expect(screen.getByRole("button", { name: /^Copy$/i })).toBeTruthy()
 })
 
-test("FailedBanner shows a clear fallback note when a failed job captured zero output", () => {
+test("FailedBanner keeps zero-output diagnostic note inside Technical details and plain copy in the user tier", () => {
   render(
     <MemoryRouter>
       <FailedBanner failed="exit status 1" phase="ask" details={[]} />
     </MemoryRouter>,
   )
 
-  expect(screen.getByText(/No command output was captured/i)).toBeTruthy()
+  expect(screen.queryByText(/No command output was captured/i)).toBeNull()
+  expect(screen.getByText(/Retry your last message/i)).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: /Technical details/i }))
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.textContent).toContain("No command output was captured before the process exited.")
