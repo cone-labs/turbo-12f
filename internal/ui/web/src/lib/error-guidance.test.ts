@@ -44,11 +44,35 @@ test("classifyError classifies container runtime, github, network, auth, csrf, c
   expect(unknown.canRetry).toBe(true)
 })
 
-test("a bare exit status says the run stopped and points to the details without guessing a cause", () => {
-  const g = classifyError("exit status 2", { phase: "confirm" })
-  expect(g.category).toBe("run-stopped")
-  expect(g.summary).toBe("The run stopped before it finished.")
-  expect(g.steps[0]).toMatch(/Technical details/)
+test("a bare exit status explains what happened and gives plain user next steps without pointing to Technical details", () => {
+  const ask = classifyError("exit status 1", { phase: "ask" })
+  expect(ask.category).toBe("run-stopped")
+  expect(ask.title).toBe("Your message could not be processed")
+  expect(ask.summary).toBe("The run stopped before it finished.")
+  expect(ask.steps.join(" ")).not.toMatch(/Technical details/i)
+  expect(ask.steps[0]).toMatch(/Retry your last message/i)
+
+  const confirm = classifyError("exit status 2", { phase: "confirm" })
+  expect(confirm.category).toBe("run-stopped")
+  expect(confirm.title).toBe("Setup and confirmation could not finish")
+  expect(confirm.summary).toBe("The run stopped before it finished.")
+  expect(confirm.steps.join(" ")).not.toMatch(/Technical details/i)
+  expect(confirm.steps[0]).toMatch(/Retry setup and confirmation/i)
+})
+
+test("user-facing next steps never instruct users to open Technical details", () => {
+  const samples = [
+    classifyError("exit status 1", { phase: "ask" }),
+    classifyError("project gate did not pass", { phase: "confirm" }),
+    classifyError("colima daemon is not running", { phase: "build" }),
+    classifyError("GitHub Actions worker job failed", { phase: "build" }),
+    classifyError("port 5173 is busy", { phase: "preview" }),
+    classifyError("timed out waiting", { status: 504, phase: "ask" }),
+    classifyError("unexpected glitch", { phase: "ask" }),
+  ]
+  for (const g of samples) {
+    expect(g.steps.join(" ")).not.toMatch(/Technical details/i)
+  }
 })
 
 test("a preview failure shows its own message and can be retried", () => {

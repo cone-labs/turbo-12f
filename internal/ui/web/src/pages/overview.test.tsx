@@ -312,6 +312,25 @@ test("a failed confirmation is retried beside the failure", async () => {
   await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/confirm", { autostart: "1" }), { timeout: 4000 })
 })
 
+test("a failed pending edit after a plan exists stays in Ask and retries via /resume", async () => {
+  resetAppStore(viewerUser)
+  conversation = { ...talk, plain: "Build a basket page.", pending: true, failed: "exit status 1" }
+  const post = vi.spyOn(api, "post").mockResolvedValue({})
+  renderOverview({ ...draft, failed: "exit status 1" })
+
+  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(screen.queryByText("Setup and confirmation could not finish")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
+  const track = screen.getByRole("list", { name: "Progress" })
+  const items = within(track).getAllByRole("listitem")
+  expect(items[0]!.textContent).toContain("Stopped")
+  expect(items[1]!.textContent).toContain("Not yet")
+
+  fireEvent.click(screen.getByRole("button", { name: "Retry answer" }))
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/resume", {}), { timeout: 4000 })
+  expect(post).not.toHaveBeenCalledWith("/api/c/r1/confirm", expect.anything())
+})
+
 test("a failed build is retried from the failure itself", async () => {
   resetAppStore(viewerUser)
   const post = vi.spyOn(api, "post").mockResolvedValue({})

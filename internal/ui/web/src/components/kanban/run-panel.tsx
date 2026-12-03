@@ -6,7 +6,7 @@ import type { OverviewPage } from "@/api/types"
 import { useConversation } from "@/components/overview/actions/use-conversation"
 import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { NextBand } from "@/components/overview/next-band"
-import { readConversation } from "@/components/overview/stage"
+import { askFactsOf, readConversation } from "@/components/overview/stage"
 import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Skeleton } from "@/components/optics/skeleton"
 import { apiPath, conversationPath } from "@/lib/request-tabs"
@@ -41,7 +41,7 @@ export function RunPanel({ id, detailed, onChanged }: { id: string; detailed: bo
   }
   const c = conv.data
   const asking = d.state === "asking" && d.lanes.length === 0
-  const reading = readConversation(d, asking && c ? { planReady: Boolean(c.plain), questions: c.questions?.length ?? 0 } : null)
+  const reading = readConversation(d, asking && c ? askFactsOf(c) : null)
   return (
     <div className="space-y-3">
       <NextBand

@@ -1,4 +1,4 @@
-import type { OverviewPage, Task, TimelineSpan } from "@/api/types"
+import type { ConversationPage, OverviewPage, Task, TimelineSpan } from "@/api/types"
 
 export const STUCK = "Stuck: needs you"
 export const YOUR_OK = "Waiting for your OK"
@@ -25,6 +25,10 @@ export type Sector = {
 }
 
 export type AskFacts = { planReady: boolean; questions: number }
+
+export function askFactsOf(conv: Pick<ConversationPage, "plain" | "pending" | "questions">): AskFacts {
+  return { planReady: Boolean(conv.plain && !conv.pending), questions: conv.questions?.length ?? 0 }
+}
 
 export type Need =
   | { kind: "ask"; questions: number | null }
