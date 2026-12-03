@@ -302,7 +302,9 @@ test("a mock that cannot be approved here says so instead of leaving the bar bar
 test("whole-mock change input sends clean user text and explains wireframe placeholder limits via aria-describedby", () => {
   const onSendFeedback = vi.fn()
   render(<MockUIViewer id="r-1" mockUI={withComments} disabled={false} canApprove={false} run={async () => true} onSendFeedback={onSendFeedback} onClose={() => {}} />)
+  const form = screen.getByRole("form", { name: "Whole-mock feedback" })
   const input = screen.getByLabelText("Change for the whole mock")
+  expect(input.getAttribute("enterkeyhint")).toBe("send")
   const hintId = input.getAttribute("aria-describedby")
   expect(hintId).toBeTruthy()
   const hint = document.getElementById(hintId!)
@@ -310,12 +312,12 @@ test("whole-mock change input sends clean user text and explains wireframe place
   expect(hint?.textContent).toContain("placeholder plates")
 
   fireEvent.change(input, { target: { value: "Make the header calmer" } })
-  fireEvent.submit(input.closest("form")!)
+  fireEvent.submit(form)
   expect(onSendFeedback).toHaveBeenCalledWith("Make the header calmer")
 })
 
-test("MockUIStudio preview card explains reference image limits alongside placeholder wireframes", () => {
-  render(
+test("MockUIStudio preview card explains reference image limits only while unapproved", () => {
+  const { rerender } = render(
     <MockUIStudio
       id="r-1"
       mockUI={twoScreens}
@@ -328,4 +330,17 @@ test("MockUIStudio preview card explains reference image limits alongside placeh
   )
   expect(screen.getByText(/Reference images pasted in chat guide layout, colors, and copy/)).toBeTruthy()
   expect(screen.getByText(/placeholder plates/)).toBeTruthy()
+
+  rerender(
+    <MockUIStudio
+      id="r-1"
+      mockUI={{ ...twoScreens, approved: true }}
+      canApprove={false}
+      disabled={false}
+      run={async () => true}
+      onSendFeedback={() => {}}
+      onSkipToPlan={() => {}}
+    />,
+  )
+  expect(screen.queryByText(/placeholder plates/)).toBeNull()
 })

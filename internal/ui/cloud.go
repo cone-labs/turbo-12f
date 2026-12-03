@@ -38,6 +38,7 @@ type CloudAskInput struct {
 	Issues        []ghissue.Issue
 	MaxIssues     int
 	Images        []string
+	RedrawMock    bool
 	Agent         *project.RoleModel
 }
 

@@ -183,6 +183,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 			Project:    in.Project,
 			Repository: in.Repository,
 			Images:     relImgs,
+			RedrawMock: in.RedrawMock,
 			Agent:      in.Agent,
 		}
 		if err := cloudstate.Open(home).SaveTask(in.RequestID, task); err != nil {
@@ -199,6 +200,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 		Issues:        in.Issues,
 		MaxIssues:     in.MaxIssues,
 		Images:        in.Images,
+		RedrawMock:    in.RedrawMock,
 		DirectSession: true,
 		Session:       llm.NewSession(cfg),
 		Timeout:       50 * time.Second,

@@ -167,6 +167,7 @@ export function CommentsPanel({
       </div>
 
       <form
+        aria-label="Whole-mock feedback"
         className="space-y-2 border-t p-3"
         onSubmit={(e) => {
           e.preventDefault()
@@ -181,13 +182,15 @@ export function CommentsPanel({
         </p>
         <div className="flex items-center gap-2">
           <Input
+            name="feedback"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             disabled={disabled}
+            enterKeyHint="send"
             placeholder="Describe a change for the whole mock…"
             aria-label="Change for the whole mock"
             aria-describedby={wholeMockHintId}
-            className="h-8 flex-1 text-xs"
+            className="h-8 flex-1 text-base sm:text-xs md:text-xs"
           />
           <Button type="submit" size="sm" variant="outline" disabled={disabled || !note.trim()}>
             Send

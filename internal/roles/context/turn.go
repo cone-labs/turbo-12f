@@ -257,8 +257,8 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 		return Result{}, err
 	}
 	pinned := PendingMockComments(FoldMockComments(events))
-	redrawRequested := PendingMockRedraw(events)
-	redrawReason := mockRedrawReason(st, thisTurn, len(turnImages), len(pinned), redrawRequested, IsMockApproved(events))
+	pendingRedraw := PendingMockRedraw(events)
+	redrawReason := mockRedrawReason(st, thisTurn, len(turnImages), len(pinned), opts.RedrawMock || pendingRedraw, IsMockApproved(events))
 	var kinds string
 	if choosing {
 		kinds = kindsPrompt(opts)
@@ -322,7 +322,7 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 	if err != nil {
 		return Result{}, failTurn(home, req, st, opts, outcome, started, ended, err)
 	}
-	return finishTurn(home, req, st, cat, opts, *got, outcome, handedBack, thisTurn, mockCommentIDs(pinned), redrawRequested, started, ended)
+	return finishTurn(home, req, st, cat, opts, *got, outcome, handedBack, thisTurn, mockCommentIDs(pinned), pendingRedraw, started, ended)
 }
 
 func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, opts Options, m merged, outcome omprpc.Outcome,

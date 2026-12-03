@@ -21,6 +21,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
 const chatReq = "r-20261202-100000-ab12"
@@ -157,6 +158,41 @@ func TestRefusedMessageIsReportedAndNotKept(t *testing.T) {
 	}
 	if got, _ := f.chat.Transcript(context.Background(), chatReq); len(got) != 0 {
 		t.Fatalf("a refused message stayed in the transcript: %+v", got)
+	}
+}
+
+func TestRefusedRedrawDoesNotLeakMockRedrawEvent(t *testing.T) {
+	refuse := func(record.Home, CloudAskInput) error { return errors.New("request is already confirmed") }
+	f := newChatFixture(t, true, refuse)
+	if err := f.srv.submitAnswer(f.a, f.v, turnSubmission{text: "make it calmer", redrawMock: true}, false); err == nil {
+		t.Fatal("expected refusal error")
+	}
+	events, err := f.srv.Home.Events(chatReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rolecontext.PendingMockRedraw(events) {
+		t.Fatal("refused redraw request leaked a pending EvMockRedraw event")
+	}
+
+	var gotRedraw bool
+	accept := func(_ record.Home, in CloudAskInput) error {
+		gotRedraw = in.RedrawMock
+		return nil
+	}
+	f2 := newChatFixture(t, false, accept)
+	if err := f2.srv.submitAnswer(f2.a, f2.v, turnSubmission{text: "make it calmer", redrawMock: true}, false); err != nil {
+		t.Fatal(err)
+	}
+	if !gotRedraw {
+		t.Fatal("expected CloudAskInput.RedrawMock to be true")
+	}
+	events2, err := f2.srv.Home.Events(chatReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rolecontext.PendingMockRedraw(events2) {
+		t.Fatal("direct redraw delivery should not leave a dangling EvMockRedraw event")
 	}
 }
 

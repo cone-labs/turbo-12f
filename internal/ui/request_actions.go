@@ -95,23 +95,13 @@ func (s *Server) submitAnswer(a reqAccess, v viewer, sub turnSubmission, isObser
 		sub.text = "Decide for me."
 	}
 	if s.Chat != nil && !isObserver && sub.text != "" && len(sub.images) == 0 {
-		if sub.redrawMock {
-			if err := rolecontext.RequestMockRedraw(s.Home, a.ID, v.User.Email); err != nil {
-				return err
-			}
-		}
-		return s.submitChatAnswer(a, v, sub.text)
+		return s.submitChatAnswer(a, v, sub)
 	}
 	if err := s.requireAI(v.User.Email); err != nil {
 		return err
 	}
 	if sub.text == "" && len(sub.images) == 0 {
 		return conflictErr(errors.New("write an answer first"))
-	}
-	if sub.redrawMock {
-		if err := rolecontext.RequestMockRedraw(s.Home, a.ID, v.User.Email); err != nil {
-			return err
-		}
 	}
 	return s.deliverAnswer(a, v, sub, isObserver)
 }
@@ -130,16 +120,20 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 			defer cleanup()
 		}
 		return conflictErr(s.Cloud.RunAsk(s.Home, CloudAskInput{
-			RequestID: a.ID,
-			Text:      sub.text,
-			First:     false,
-			By:        by,
-			Images:    paths,
+			RequestID:  a.ID,
+			Text:       sub.text,
+			First:      false,
+			By:         by,
+			Images:     paths,
+			RedrawMock: sub.redrawMock,
 		}))
 	}
 	args := []string{"ask", "--home", s.Home.Dir, "--request", a.ID, "--by", by}
 	if sub.text != "" {
 		args = append(args, "--answer", sub.text)
+	}
+	if sub.redrawMock {
+		args = append(args, "--redraw-mock")
 	}
 	for _, p := range paths {
 		args = append(args, "--image", p)
@@ -338,7 +332,7 @@ func (s *Server) approveMockUI(w http.ResponseWriter, r *http.Request, v viewer)
 			detail["tokens"] = tok
 		}
 	}
-	if _, err := s.Home.Append(a.ID, record.Event{Type: "mock-ui-approved", Detail: detail}); err != nil {
+	if _, err := s.Home.Append(a.ID, record.Event{Type: rolecontext.EvMockApproved, Detail: detail}); err != nil {
 		s.fail(w, err)
 		return
 	}

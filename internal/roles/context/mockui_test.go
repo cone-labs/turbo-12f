@@ -164,6 +164,7 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		"Make it more minimal",
 		"Switch to blue tones",
 		"Make the header darker",
+		"Change the header to include a search bar",
 		"Use bigger text on the hero",
 		"Redraw the preview in dark mode",
 	} {

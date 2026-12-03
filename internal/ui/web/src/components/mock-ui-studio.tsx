@@ -83,7 +83,7 @@ export function MockUIStudio({
                 </Badge>
               )}
             </div>
-            <p className="text-muted-foreground text-xs text-pretty">{WIREFRAME_IMAGE_NOTE}</p>
+            {!mockUI.approved && <p className="text-muted-foreground text-xs text-pretty">{WIREFRAME_IMAGE_NOTE}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
