@@ -1,12 +1,30 @@
 "use client";
 
-import type * as React from "react";
+import { useState, type ComponentProps } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
+import { useOverlayDismiss } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 
-function Popover<Payload = unknown>(props: PopoverPrimitive.Root.Props<Payload>) {
-	return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+function Popover<Payload = unknown>({
+	open,
+	defaultOpen,
+	onOpenChange,
+	...props
+}: PopoverPrimitive.Root.Props<Payload>) {
+	const controlled = open !== undefined;
+	const [innerOpen, setInnerOpen] = useState(Boolean(defaultOpen));
+	const isOpen = controlled ? open : innerOpen;
+	const handleOpenChange: PopoverPrimitive.Root.Props<Payload>["onOpenChange"] = (next, details) => {
+		if (!controlled) setInnerOpen(next);
+		onOpenChange?.(next, details);
+	};
+	useOverlayDismiss(undefined, () => {
+		if (!isOpen) return;
+		if (!controlled) setInnerOpen(false);
+		(onOpenChange as ((next: boolean) => void) | undefined)?.(false);
+	});
+	return <PopoverPrimitive.Root data-slot="popover" open={isOpen} onOpenChange={handleOpenChange} {...props} />;
 }
 
 function PopoverTrigger<Payload = unknown>(props: PopoverPrimitive.Trigger.Props<Payload>) {
@@ -23,9 +41,9 @@ function PopoverContent({
 	collisionAvoidance,
 	sticky,
 	...props
-}: Omit<React.ComponentProps<typeof PopoverPrimitive.Popup>, "className"> &
+}: Omit<ComponentProps<typeof PopoverPrimitive.Popup>, "className"> &
 	Pick<
-		React.ComponentProps<typeof PopoverPrimitive.Positioner>,
+		ComponentProps<typeof PopoverPrimitive.Positioner>,
 		"align" | "alignOffset" | "side" | "sideOffset" | "collisionAvoidance" | "sticky"
 	> & {
 		className?: string;
@@ -55,7 +73,7 @@ function PopoverContent({
 	);
 }
 
-function PopoverHeader({ className = "", ...props }: React.ComponentProps<"div">) {
+function PopoverHeader({ className = "", ...props }: ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="popover-header"
@@ -68,7 +86,7 @@ function PopoverHeader({ className = "", ...props }: React.ComponentProps<"div">
 function PopoverTitle({
 	className = "",
 	...props
-}: Omit<React.ComponentProps<typeof PopoverPrimitive.Title>, "className"> & {
+}: Omit<ComponentProps<typeof PopoverPrimitive.Title>, "className"> & {
 	className?: string;
 }) {
 	return (
@@ -83,7 +101,7 @@ function PopoverTitle({
 function PopoverDescription({
 	className = "",
 	...props
-}: Omit<React.ComponentProps<typeof PopoverPrimitive.Description>, "className"> & {
+}: Omit<ComponentProps<typeof PopoverPrimitive.Description>, "className"> & {
 	className?: string;
 }) {
 	return (

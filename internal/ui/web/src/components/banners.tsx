@@ -1,13 +1,15 @@
-import { ArrowClockwise, CaretRight, Check, Copy } from "@phosphor-icons/react"
-import { useState, type ReactNode } from "react"
+import { ArrowClockwise, CaretRight, ChatCircleDots, Check, Copy } from "@phosphor-icons/react"
+import { useId, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
+import { ExplainChat } from "@/components/conversation/explain-chat"
 import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
 import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Button } from "@/components/optics/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
 import { Spinner } from "@/components/optics/spinner"
 import { classifyError, type ErrorPhase } from "@/lib/error-guidance"
+import { closeExplainDrawer, hasExplainHost, openExplainDrawer, useExplainDrawer } from "@/lib/explain-chat-store"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -27,6 +29,7 @@ export function FailedBanner({
   failed,
   lead,
   phase,
+  conversationId,
   onRetry,
   retryLabel = "Try again",
   retryDisabled = false,
@@ -35,19 +38,41 @@ export function FailedBanner({
   failed: string
   lead?: string
   phase?: ErrorPhase
+  conversationId?: string
   onRetry?: () => void
   retryLabel?: string
   retryDisabled?: boolean
   details?: string[]
 }) {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+  const explainDrawer = useExplainDrawer()
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const explainPanelId = useId()
   if (!failed) return null
   const cleanDetails = (details ?? []).filter((line) => line.trim() !== "").slice(-MAX_DETAIL_LINES)
   const hasDetails = cleanDetails.length > 0
   const guidance = classifyError(failed, { phase, isOperator: operator, hasDetails })
   const title = lead ?? guidance.title
+  const currentKey = conversationId ? `${conversationId}:${failed}` : null
+  const canAskWhy = currentKey !== null
+  const escalatedOpen =
+    canAskWhy &&
+    explainDrawer.open &&
+    explainDrawer.context?.conversationId === conversationId &&
+    explainDrawer.context?.failed === failed
+  const inlineAsking = canAskWhy && openKey === currentKey
+  const asking = escalatedOpen || inlineAsking
+  const toggleAskWhy = () => {
+    if (!conversationId || !currentKey) return
+    if (hasExplainHost()) {
+      if (escalatedOpen) closeExplainDrawer()
+      else openExplainDrawer({ conversationId, lane: "", title, failed })
+      return
+    }
+    setOpenKey(inlineAsking ? null : currentKey)
+  }
   const regionLabel = lead ? `${lead} — technical error details` : "Technical error details"
   const rawBlock = hasDetails
     ? `${failed}\n\nRecent output:\n${cleanDetails.join("\n")}`
@@ -85,11 +110,16 @@ export function FailedBanner({
             </ol>
           </div>
         )}
-        {(onRetry || guidance.suggestedLink || guidance.canReload) && (
+        {(onRetry || canAskWhy || guidance.suggestedLink || guidance.canReload) && (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {onRetry && (
               <Button type="button" size="sm" variant="outline" disabled={retryDisabled} onClick={onRetry}>
                 <ArrowClockwise aria-hidden /> {retryLabel}
+              </Button>
+            )}
+            {canAskWhy && (
+              <Button type="button" size="sm" variant="outline" aria-expanded={asking} aria-controls={inlineAsking ? explainPanelId : undefined} onClick={toggleAskWhy}>
+                <ChatCircleDots aria-hidden /> Ask why
               </Button>
             )}
             {guidance.suggestedLink && (
@@ -102,6 +132,11 @@ export function FailedBanner({
                 Reload page
               </Button>
             )}
+          </div>
+        )}
+        {inlineAsking && conversationId && currentKey && (
+          <div id={explainPanelId} className="text-foreground">
+            <ExplainChat key={currentKey} id={conversationId} lane="" laneTitle={title} />
           </div>
         )}
         <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen}>

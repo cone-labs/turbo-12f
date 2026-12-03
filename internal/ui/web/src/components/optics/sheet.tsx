@@ -1,14 +1,34 @@
 "use client";
 
+import { useState } from "react";
 import type * as React from "react";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { tv, type VariantProps } from "tailwind-variants";
 
+import { useOverlayDismiss } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 import { XIcon } from "lucide-react";
 
-function Sheet<Payload = unknown>(props: SheetPrimitive.Root.Props<Payload>) {
-	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+function Sheet<Payload = unknown>({
+	overlayId,
+	open,
+	defaultOpen,
+	onOpenChange,
+	...props
+}: SheetPrimitive.Root.Props<Payload> & { overlayId?: string }) {
+	const controlled = open !== undefined;
+	const [innerOpen, setInnerOpen] = useState(Boolean(defaultOpen));
+	const isOpen = controlled ? open : innerOpen;
+	const handleOpenChange: SheetPrimitive.Root.Props<Payload>["onOpenChange"] = (next, details) => {
+		if (!controlled) setInnerOpen(next);
+		onOpenChange?.(next, details);
+	};
+	useOverlayDismiss(overlayId, () => {
+		if (!isOpen) return;
+		if (!controlled) setInnerOpen(false);
+		(onOpenChange as ((next: boolean) => void) | undefined)?.(false);
+	});
+	return <SheetPrimitive.Root data-slot="sheet" open={isOpen} onOpenChange={handleOpenChange} {...props} />;
 }
 
 function SheetTrigger<Payload = unknown>(props: SheetPrimitive.Trigger.Props<Payload>) {
