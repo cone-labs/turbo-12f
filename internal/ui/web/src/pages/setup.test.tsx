@@ -109,6 +109,53 @@ test("agy offers an API key first and a sign-in file chosen from disk, not paste
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/agy", { tokenFile: btoa('{"t":1}') }))
 })
 
+test("agy methods use one native radio group and clear feedback when switching", async () => {
+  resetAppStore(viewerUser)
+  renderPage(none)
+  fireEvent.click(await screen.findByRole("button", { name: "Connect agy" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  const radios = dialog.getAllByRole<HTMLInputElement>("radio")
+  expect(radios.map((radio) => [radio.type, radio.name, radio.checked])).toEqual([
+    ["radio", "agy-method", true], ["radio", "agy-method", false], ["radio", "agy-method", false],
+  ])
+  fireEvent.click(dialog.getByRole("button", { name: "Connect" }))
+  expect(await dialog.findByRole("alert")).toBeTruthy()
+  fireEvent.click(dialog.getByRole("radio", { name: "Google Cloud project" }))
+  expect(dialog.getByLabelText("Google Cloud project ID").getAttribute("aria-invalid")).toBeNull()
+  expect(dialog.queryByRole("alert")).toBeNull()
+})
+
+test("omp reports missing credentials on the key-or-file group", async () => {
+  resetAppStore(viewerUser)
+  renderPage(none)
+  fireEvent.click(await screen.findByRole("button", { name: "Connect omp" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  fireEvent.click(dialog.getByRole("button", { name: "Connect" }))
+  const alert = await dialog.findByRole("alert")
+  expect(dialog.getByRole("group", { name: "omp credentials" }).getAttribute("aria-describedby")).toBe(alert.id)
+  expect(dialog.getByLabelText("Anthropic API key").getAttribute("aria-invalid")).toBeNull()
+})
+
+test("Cloudflare describes each validation error on only the offending field", async () => {
+  resetAppStore(viewerUser)
+  renderPage(editor)
+  fireEvent.click(await screen.findByRole("button", { name: "Connect Cloudflare" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  const token = dialog.getByLabelText("Cloudflare API token")
+  const account = dialog.getByLabelText("Account id")
+  const connect = dialog.getByRole("button", { name: "Connect" })
+  fireEvent.click(connect)
+  const alert = await dialog.findByRole("alert")
+  expect(token.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id)
+  expect(token.getAttribute("aria-invalid")).toBe("true")
+  expect(account.getAttribute("aria-invalid")).toBeNull()
+  fireEvent.change(token, { target: { value: "test-token" } })
+  expect(token.getAttribute("aria-invalid")).toBeNull()
+  fireEvent.click(connect)
+  expect(account.getAttribute("aria-invalid")).toBe("true")
+  expect(token.getAttribute("aria-invalid")).toBeNull()
+})
+
 test("agy can run under a Google Cloud project's licence instead of the personal account", async () => {
   resetAppStore(viewerUser)
   renderPage(none)
@@ -141,6 +188,8 @@ test("a Google Cloud project needs a sign-in, but a connected sign-in is kept wh
   fireEvent.change(within(dialog).getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
   fireEvent.click(within(dialog).getByRole("button", { name: "Connect" }))
   expect(await within(dialog).findByText(/Choose your Google sign-in file as well/)).toBeTruthy()
+  expect(within(dialog).getByLabelText("Google Cloud project ID").getAttribute("aria-invalid")).toBeNull()
+  expect(within(dialog).getByLabelText("agy sign-in file").getAttribute("aria-invalid")).toBe("true")
   expect(post).not.toHaveBeenCalled()
   cleanup()
 

@@ -12,13 +12,13 @@ test("when a run last used a connection is said in plain words", () => {
 })
 
 test("a Google Cloud project is checked for its ID shape and its location, in words", () => {
-  expect(gcpProblem("my-project-123", "")).toBe("")
-  expect(gcpProblem(" my-project-123 ", " europe-west4 ")).toBe("")
-  expect(gcpProblem("my-project-123", "us")).toBe("")
+  expect(gcpProblem("my-project-123", "")).toBeNull()
+  expect(gcpProblem(" my-project-123 ", " europe-west4 ")).toBeNull()
+  expect(gcpProblem("my-project-123", "us")).toBeNull()
   for (const bad of ["", "My Project", "My-Project-1", "123456789012", "abc", "my-project-", "a".repeat(31)]) {
-    expect(gcpProblem(bad, ""), bad).toContain("project ID")
+    expect(gcpProblem(bad, ""), bad).toMatchObject({ field: "project", message: expect.stringContaining("project ID") })
   }
   for (const bad of ["Global", "us central", "us/central1", "europe-west"]) {
-    expect(gcpProblem("my-project-123", bad), bad).toContain("location")
+    expect(gcpProblem("my-project-123", bad), bad).toMatchObject({ field: "location", message: expect.stringContaining("location") })
   }
 })

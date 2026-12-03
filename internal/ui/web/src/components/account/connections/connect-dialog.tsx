@@ -13,6 +13,7 @@ import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { Textarea } from "@/components/optics/textarea"
 import { CopyButton } from "@/components/ui-kit"
+import { fieldFeedback, type FormIssue } from "@/lib/form-feedback"
 import { cn } from "@/lib/utils"
 
 /** agy writes its sign-in to ~/.gemini/antigravity-cli/antigravity-oauth-token only when no D-Bus session bus (and so
@@ -25,6 +26,8 @@ type Draft = { apiKey: string; anthropicKey: string; openaiKey: string; authJson
 const empty: Draft = { apiKey: "", anthropicKey: "", openaiKey: "", authJson: "", tokenFile: "", token: "", scopeFile: "", project: "", location: "" }
 
 type AgyWay = "key" | "signin" | "project"
+type ConnectField = "key" | "project" | "location" | "signin" | "credentials"
+const errorId = "connect-dialog-error"
 
 function Link({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -82,29 +85,32 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
   const holdsSignIn = holds.some((p) => p.field === "oauth_token")
   const [pasteInstead, setPasteInstead] = useState(false)
   const [working, setWorking] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState<FormIssue<ConnectField> | null>(null)
   const name = connection.name
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const set = (patch: Partial<Draft>, field?: ConnectField) => {
+    setDraft((d) => ({ ...d, ...patch }))
+    if (!error?.field || error.field === field) setError(null)
+  }
 
   const close = (next: boolean) => {
     if (working) return
     if (!next) {
       setDraft(empty)
-      setError("")
+      setError(null)
     }
     onOpenChange(next)
   }
 
   const run = async (path: string, body: Record<string, string>, closeAfter: boolean) => {
     setWorking(true)
-    setError("")
+    setError(null)
     try {
       const res = await api.post<{ notice?: string }>(path, body)
       setDraft(empty)
       onChanged(res.notice ?? `${name} is connected.`)
       if (closeAfter) onOpenChange(false)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "That did not save. Try again.")
+      setError({ message: err instanceof ApiError ? err.message : "That did not save. Try again." })
     } finally {
       setWorking(false)
     }
@@ -127,10 +133,10 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
           }
           body.gcpProject = draft.project.trim()
           if (draft.location.trim()) body.gcpLocation = draft.location.trim()
-          if (!body.tokenFile && !body.token && !holdsSignIn) {
-            setError("Choose your Google sign-in file as well: the project is the licence it runs under.")
-            return
-          }
+        }
+        if (!body.tokenFile && !body.token && !holdsSignIn) {
+          setError({ field: "signin", message: agyWay === "project" ? "Choose your Google sign-in file as well: the project is the licence it runs under." : "Choose your Google sign-in file first." })
+          return
         }
       }
     } else {
@@ -139,7 +145,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
       if (draft.authJson.trim()) body.authJson = draft.authJson
     }
     if (Object.keys(body).length === 0 || Object.values(body).every((v) => v.trim() === "")) {
-      setError(kind === "agy" ? (agyWay === "key" ? "Paste your Gemini API key first." : "Choose your Google sign-in file first.") : "Add a key or choose a sign-in file first.")
+      setError(kind === "omp" ? { field: "credentials", message: "Add a key or choose a sign-in file first." } : agyWay === "key" ? { field: "key", message: "Paste your Gemini API key first." } : { message: "Change something first." })
       return
     }
     void run(`/api/connections/${kind}`, body, true)
@@ -181,7 +187,8 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
 
             {kind === "agy" ? (
               <>
-                <div role="radiogroup" aria-label="How to connect agy" className="bg-muted/60 grid grid-cols-3 rounded-lg border p-0.5">
+                <fieldset className="bg-muted/60 grid min-w-0 grid-cols-3 rounded-lg border p-0.5">
+                  <legend className="sr-only">How to connect agy</legend>
                   {(
                     [
                       ["key", "Gemini API key"],
@@ -189,31 +196,37 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                       ["project", "Google Cloud project"],
                     ] as const
                   ).map(([way, text]) => (
-                    <button
-                      key={way}
-                      type="button"
-                      role="radio"
-                      aria-checked={agyWay === way}
-                      onClick={() => setAgyWay(way)}
-                      className={cn(
-                        "rounded-md px-2 py-1.5 text-xs font-medium",
+                    <label key={way} className="min-w-0">
+                      <input
+                        type="radio"
+                        name="agy-method"
+                        value={way}
+                        checked={agyWay === way}
+                        className="peer sr-only"
+                        onChange={() => {
+                          setAgyWay(way)
+                          setError(null)
+                        }}
+                      />
+                      <span className={cn(
+                        "flex min-h-6 flex-wrap items-center justify-center rounded-md px-2 py-1.5 text-center text-xs font-medium peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
                         agyWay === way ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {text}
-                      {way === "key" && <span className="text-muted-foreground ml-1 font-normal">(recommended)</span>}
-                    </button>
+                      )}>
+                        {text}
+                        {way === "key" && <span className="text-muted-foreground ml-1 font-normal"> (recommended)</span>}
+                      </span>
+                    </label>
                   ))}
-                </div>
+                </fieldset>
                 {agyWay === "key" ? (
                   <Key
                     id="connection-agy-key"
                     label="Gemini API key"
                     value={draft.apiKey}
-                    onChange={(v) => set({ apiKey: v })}
+                    onChange={(v) => set({ apiKey: v }, "key")}
                     placeholder="AIza…"
-                    invalid={Boolean(error)}
-                    errorId="connect-dialog-error"
+                    invalid={error?.field === "key"}
+                    errorId={errorId}
                     help={
                       <>
                         Create one in <Link href="https://aistudio.google.com/apikey">Google AI Studio</Link>.
@@ -229,13 +242,12 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                           <Input
                             id="connection-agy-project"
                             value={draft.project}
-                            onChange={(e) => set({ project: e.target.value })}
+                            onChange={(e) => set({ project: e.target.value }, "project")}
                             autoComplete="off"
                             spellCheck={false}
                             autoCapitalize="none"
                             placeholder="my-project-123"
-                            aria-invalid={Boolean(error) || undefined}
-                            aria-describedby={["connection-agy-project-help", error ? "connect-dialog-error" : ""].filter(Boolean).join(" ")}
+                            {...fieldFeedback(error, "project", errorId, "connection-agy-project-help")}
                           />
                           <p id="connection-agy-project-help" className="text-muted-foreground text-xs text-pretty">
                             Not its name or number. Find it in the <Link href="https://console.cloud.google.com/projectselector2/home/dashboard">Google Cloud console</Link>.
@@ -246,12 +258,12 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                           <Input
                             id="connection-agy-location"
                             value={draft.location}
-                            onChange={(e) => set({ location: e.target.value })}
+                            onChange={(e) => set({ location: e.target.value }, "location")}
                             autoComplete="off"
                             spellCheck={false}
                             autoCapitalize="none"
                             placeholder="global"
-                            aria-describedby="connection-agy-location-help"
+                            {...fieldFeedback(error, "location", errorId, "connection-agy-location-help")}
                           />
                           <p id="connection-agy-location-help" className="text-muted-foreground text-xs text-pretty">
                             Empty means global.
@@ -265,7 +277,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                     {pasteInstead ? (
                       <div className="grid gap-1.5">
                         <Label htmlFor="connection-agy-token">agy sign-in file contents</Label>
-                        <Textarea id="connection-agy-token" value={draft.token} onChange={(e) => set({ token: e.target.value })} rows={4} spellCheck={false} className="field-sizing-fixed font-mono text-xs break-all" />
+                        <Textarea id="connection-agy-token" value={draft.token} onChange={(e) => set({ token: e.target.value }, "signin")} {...fieldFeedback(error, "signin", errorId)} rows={4} spellCheck={false} className="field-sizing-fixed font-mono text-xs break-all" />
                       </div>
                     ) : (
                       <FilePick
@@ -273,7 +285,8 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                         label="agy sign-in file"
                         as="base64"
                         path="~/.gemini/antigravity-cli/antigravity-oauth-token"
-                        onValue={(v) => set({ tokenFile: v })}
+                        onValue={(v) => set({ tokenFile: v }, "signin")}
+                        errorId={error?.field === "signin" ? errorId : undefined}
                       />
                     )}
                     {!pasteInstead && (
@@ -300,12 +313,13 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                 )}
               </>
             ) : (
-              <>
+              <fieldset className="grid min-w-0 gap-4" aria-describedby={error?.field === "credentials" ? errorId : undefined}>
+                <legend className="sr-only">omp credentials</legend>
                 <Key
                   id="connection-omp-anthropic"
                   label="Anthropic API key"
                   value={draft.anthropicKey}
-                  onChange={(v) => set({ anthropicKey: v })}
+                  onChange={(v) => set({ anthropicKey: v }, "credentials")}
                   placeholder="sk-ant-…"
                   help={
                     <>
@@ -317,7 +331,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                   id="connection-omp-openai"
                   label="OpenAI API key"
                   value={draft.openaiKey}
-                  onChange={(v) => set({ openaiKey: v })}
+                  onChange={(v) => set({ openaiKey: v }, "credentials")}
                   placeholder="sk-…"
                   help={
                     <>
@@ -331,15 +345,15 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                   as="text"
                   path="~/.omp/profiles/t12-worker/auth.json"
                   hint="Saved by `omp --profile t12-worker` after /login."
-                  onValue={(v) => set({ authJson: v })}
+                  onValue={(v) => set({ authJson: v }, "credentials")}
                 />
-              </>
+              </fieldset>
             )}
 
           </div>
           {error && (
-            <Alert id="connect-dialog-error" variant="destructive" role="alert">
-              <AlertDescription>{error}</AlertDescription>
+            <Alert id={errorId} variant="destructive" role="alert">
+              <AlertDescription>{error.message}</AlertDescription>
             </Alert>
           )}
           <DialogFooter>

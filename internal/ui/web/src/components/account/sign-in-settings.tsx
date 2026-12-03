@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/optics/button"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
+import { fieldFeedback, type FormIssue } from "@/lib/form-feedback"
 import { githubLinkUrl } from "@/lib/github-signin"
 import { useApp } from "@/lib/store"
 
@@ -28,17 +29,18 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
   const [current, setCurrent] = useState("")
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
-  const [error, setError] = useState("")
+  const [error, setError] = useState<FormIssue<"confirm"> | null>(null)
   const [saving, setSaving] = useState(false)
+  const errorId = "settings-password-error"
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (password !== confirm) {
-      setError("The two passwords do not match.")
+      setError({ field: "confirm", message: "The two passwords do not match." })
       return
     }
     setSaving(true)
-    setError("")
+    setError(null)
     try {
       const body: Record<string, string> = { password }
       if (hasPassword) body.current = current
@@ -46,7 +48,7 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
       toast.success(res.notice)
       onSaved()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save password.")
+      setError({ message: err instanceof Error ? err.message : "Could not save password." })
     } finally {
       setSaving(false)
     }
@@ -61,11 +63,12 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
             id="settings-current-password"
             type="password"
             value={current}
-            onChange={(e) => setCurrent(e.target.value)}
+            onChange={(e) => {
+              setCurrent(e.target.value)
+              if (!error?.field) setError(null)
+            }}
             required
             autoComplete="current-password"
-            aria-invalid={Boolean(error) || undefined}
-            aria-describedby={error ? "settings-password-error" : undefined}
           />
         </div>
       )}
@@ -75,12 +78,13 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
           id="settings-new-password"
           type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            setError(null)
+          }}
           required
           minLength={8}
           autoComplete="new-password"
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? "settings-password-error" : undefined}
         />
       </div>
       <div className="grid gap-1.5">
@@ -89,17 +93,19 @@ function PasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved:
           id="settings-confirm-password"
           type="password"
           value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
+          onChange={(e) => {
+            setConfirm(e.target.value)
+            setError(null)
+          }}
           required
           minLength={8}
           autoComplete="new-password"
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? "settings-password-error" : undefined}
+          {...fieldFeedback(error, "confirm", errorId)}
         />
       </div>
       {error && (
-        <p id="settings-password-error" role="alert" className="text-danger text-sm">
-          {error}
+        <p id={errorId} role="alert" className="text-danger text-sm">
+          {error.message}
         </p>
       )}
       <div>
