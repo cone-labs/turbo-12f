@@ -6,7 +6,7 @@ import type { ProjectPage } from "@/api/types"
 import { Badge } from "@/components/optics/badge"
 import { Tip } from "@/components/optics/tooltip"
 import { PersonLink } from "@/components/person/person-link"
-import { isFinished, isStopped } from "@/components/project/needs"
+import { isFinished, isStopped, sortUrgentFirst } from "@/components/project/needs"
 import { DotWord, EmptyLine } from "@/components/project/standing"
 import { ScrollRegion } from "@/components/scroll-region"
 import { Chips, SearchInput, Tile } from "@/components/ui-kit"
@@ -26,12 +26,14 @@ export function ConversationsTable({ d }: { d: ProjectPage }) {
   const [filter, setFilter] = useState<Filter>("all")
   const rows = useMemo(
     () =>
-      d.requests.filter((r) => {
-        const done = isFinished(r)
-        const matchFilter = filter === "all" || (filter === "active" ? !done : filter === "needs" ? Boolean(r.needsYou) : done)
-        const rowSources = resolveSources(r.sources, r.source)
-        return matchFilter && matches(q, r.title, r.id, r.now ?? "", r.state, ...rowSources.map((s) => s.ref))
-      }),
+      sortUrgentFirst(
+        d.requests.filter((r) => {
+          const done = isFinished(r)
+          const matchFilter = filter === "all" || (filter === "active" ? !done : filter === "needs" ? Boolean(r.needsYou) : done)
+          const rowSources = resolveSources(r.sources, r.source)
+          return matchFilter && matches(q, r.title, r.id, r.now ?? "", r.state, ...rowSources.map((s) => s.ref))
+        }),
+      ),
     [d.requests, q, filter],
   )
   const activeTotal = d.requests.filter((r) => !isFinished(r)).length

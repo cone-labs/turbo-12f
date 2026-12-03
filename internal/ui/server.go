@@ -216,6 +216,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/p/{project}/usage", s.signedIn(s.teamOnly(s.projectUsagePage)))
 	mux.HandleFunc("GET /api/p/{project}/rules", s.signedIn(s.teamOnly(s.projectRulesPage)))
 	mux.HandleFunc("POST /api/p/{project}/rules", s.signedIn(s.teamOnly(s.createProjectRule)))
+	mux.HandleFunc("POST /api/p/{project}/rule-suggestions/{name}/reject", s.signedIn(s.teamOnly(s.rejectRuleSuggestion)))
 	mux.HandleFunc("PATCH /api/p/{project}/rules/{id}", s.signedIn(s.teamOnly(s.updateProjectRule)))
 	mux.HandleFunc("DELETE /api/p/{project}/rules/{id}", s.signedIn(s.teamOnly(s.deleteProjectRule)))
 	mux.HandleFunc("POST /api/p/{project}/preferences/decide", s.signedIn(s.teamOnly(s.decidePref)))

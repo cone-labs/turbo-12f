@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { ProjectPage, SloppinessMetric } from "@/api/types"
+import { isFinished, sortUrgentFirst } from "@/components/project/needs"
 import { DotWord, EmptyLine } from "@/components/project/standing"
 import { nowTone } from "@/components/status"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
@@ -63,7 +64,7 @@ function RankedList({ rows, label }: { rows: Ranked[]; label: string }) {
 
 type Request = ProjectPage["requests"][number]
 
-const unfinished = (d: ProjectPage): Request[] => d.requests.filter((r) => !r.state.startsWith("done"))
+const unfinished = (d: ProjectPage): Request[] => sortUrgentFirst(d.requests.filter((r) => !isFinished(r)))
 const stuck = (r: Request) => nowTone(r.now ?? "") === "danger"
 
 function SloppinessTile({ id, title, metrics, to }: { id: string; title: string; metrics: SloppinessMetric[]; to: string }) {

@@ -37,7 +37,7 @@ function shortCwd(cwd: string): string {
   return parts.length <= 2 ? cwd : `…/${parts.slice(-2).join("/")}`
 }
 
-function CommandRow({ approval: a, showRequest, edge, compact }: { approval: Approval; showRequest: boolean; edge: boolean; compact: boolean }) {
+function CommandRow({ approval: a, showRequest, edge, flush, compact }: { approval: Approval; showRequest: boolean; edge: boolean; flush: boolean; compact: boolean }) {
   const [denying, setDenying] = useState(false)
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
@@ -64,39 +64,39 @@ function CommandRow({ approval: a, showRequest, edge, compact }: { approval: App
   }
 
   return (
-    <li className={cn("relative grid gap-2.5", edge && "pl-4")}>
-      {edge && <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1 rounded-full" />}
-      <div className={cn("flex items-start justify-between gap-x-4 gap-y-2.5", compact ? "flex-col" : "flex-wrap")}>
-        <div className={cn("grid min-w-0 flex-1 gap-2", compact ? "w-full" : "basis-80")}>
-          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-            <TerminalWindow className="size-3.5 shrink-0" aria-hidden />
-            <span className="text-foreground text-sm font-medium">{a.role || "An agent"}</span>
-            {a.lane && (
-              <>
-                <span aria-hidden>·</span>
-                <span className="font-mono">{a.lane}</span>
-              </>
-            )}
-            {showRequest && (
-              <>
-                <span aria-hidden>·</span>
-                <RequestLink id={a.request} className="max-w-64 truncate" />
-              </>
-            )}
-            <span aria-hidden>·</span>
-            <span className="tabular-nums">{formatAgoAt(a.asked_at)}</span>
-          </p>
-          <pre className="bg-muted/60 max-h-36 overflow-auto rounded-lg border px-3 py-2.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
-            <code>{a.command}</code>
-          </pre>
-          {a.cwd && (
-            <Tip label={a.cwd}>
-              <p className="text-muted-foreground w-fit max-w-full truncate font-mono text-xs">{shortCwd(a.cwd)}</p>
-            </Tip>
+    <li className={cn("relative grid gap-2.5", flush ? "py-3.5 pr-5 pl-7" : edge && "pl-4")}>
+      {edge && !flush && (
+        <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1 rounded-full" />
+      )}
+      <div className={cn("grid min-w-0 gap-2.5", !compact && "w-full")}>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+          <TerminalWindow className="size-3.5 shrink-0" aria-hidden />
+          <span className="text-foreground text-sm font-medium">{a.role || "An agent"}</span>
+          {a.lane && (
+            <>
+              <span aria-hidden>·</span>
+              <span className="font-mono">{a.lane}</span>
+            </>
           )}
-        </div>
+          {showRequest && (
+            <>
+              <span aria-hidden>·</span>
+              <RequestLink id={a.request} className="max-w-64 truncate" />
+            </>
+          )}
+          <span aria-hidden>·</span>
+          <span className="tabular-nums">{formatAgoAt(a.asked_at)}</span>
+        </p>
+        <pre className="bg-background/80 border-border/70 max-h-36 overflow-auto rounded-lg border px-3 py-2.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
+          <code>{a.command}</code>
+        </pre>
+        {a.cwd && (
+          <Tip label={a.cwd}>
+            <p className="text-muted-foreground w-fit max-w-full truncate font-mono text-xs">{shortCwd(a.cwd)}</p>
+          </Tip>
+        )}
         {a.canDecide && !denying && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <Button size="sm" disabled={busy} onClick={() => void decide("allow")}>
               <Check aria-hidden /> Approve
             </Button>
@@ -134,19 +134,21 @@ export function CommandApprovals({
   items,
   showRequest = false,
   edge = false,
+  flush = false,
   compact = false,
   className,
 }: {
   items: Approval[]
   showRequest?: boolean
   edge?: boolean
+  flush?: boolean
   compact?: boolean
   className?: string
 }) {
   return (
-    <ul className={cn("grid gap-5 divide-y [&>li]:pt-5 [&>li:first-child]:pt-0", className)}>
+    <ul className={cn(flush ? "divide-y" : "grid gap-5 divide-y [&>li]:pt-5 [&>li:first-child]:pt-0", className)}>
       {items.map((a) => (
-        <CommandRow key={a.id} approval={a} showRequest={showRequest} edge={edge} compact={compact} />
+        <CommandRow key={a.id} approval={a} showRequest={showRequest} edge={edge} flush={flush} compact={compact} />
       ))}
     </ul>
   )
