@@ -386,7 +386,10 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 	}
 	rule.UpdatedBy = v.User.Email
 	rule.UpdatedAt = s.ruleNow().UTC().Format(time.RFC3339)
-	if _, err := s.Home.DB.PutDoc(r.Context(), scopedRuleDocKind, key, rule, db.Any); err != nil {
+	if _, err := s.Home.DB.PutDoc(r.Context(), scopedRuleDocKind, key, rule, doc.Rev); errors.Is(err, db.ErrRevMismatch) {
+		deny(w, http.StatusConflict, "This rule changed. Reload the page and try again.")
+		return
+	} else if err != nil {
 		s.fail(w, err)
 		return
 	}

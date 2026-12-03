@@ -1,10 +1,11 @@
 import { ListChecks, PencilSimple, Plus, Trash } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 
-import { ApiError, api } from "@/api/client"
-import type { RuleSeverity, ScopedRule } from "@/api/types"
+import { api } from "@/api/client"
+import type { ScopedRule } from "@/api/types"
 import { Alert, AlertDescription } from "@/components/optics/alert"
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/optics/alert-dialog"
 import { Badge } from "@/components/optics/badge"
 import { Button } from "@/components/optics/button"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
@@ -15,202 +16,221 @@ import { Textarea } from "@/components/optics/textarea"
 import { Tile } from "@/components/ui-kit"
 import { cn } from "@/lib/utils"
 
-function severityBadge(severity: RuleSeverity) {
+function RuleSummary({ rule }: { rule: ScopedRule }) {
   return (
-    <Badge variant={severity === "blocking" ? "destructive" : "secondary"} className="font-mono text-[0.6875rem] uppercase">
-      {severity}
-    </Badge>
+    <div className={cn("min-w-0 space-y-1", !rule.enabled && "opacity-60")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 font-medium text-sm wrap-anywhere">{rule.title}</span>
+        <Badge variant={rule.severity === "blocking" ? "destructive" : "secondary"} className="font-mono text-[0.6875rem] uppercase">
+          {rule.severity}
+        </Badge>
+        {!rule.enabled && <Badge variant="outline" className="text-[0.6875rem]">Disabled</Badge>}
+      </div>
+      <p className="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere">{rule.description}</p>
+    </div>
   )
 }
 
-function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message
-  if (err instanceof Error && err.message) return err.message
-  return "Could not save rule. Try again."
+function RulesEmpty({ children }: { children: ReactNode }) {
+  return (
+    <Empty className="py-6">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><ListChecks aria-hidden /></EmptyMedia>
+        <EmptyTitle>{children}</EmptyTitle>
+      </EmptyHeader>
+    </Empty>
+  )
 }
 
-type RuleFormProps = {
-  idPrefix: string
-  initialTitle?: string
-  initialDescription?: string
-  initialSeverity?: RuleSeverity
-  submitLabel: string
+type RuleValues = Pick<ScopedRule, "title" | "description" | "severity">
+type Editor = { kind: "new" } | { kind: "edit"; rule: ScopedRule }
+
+function RuleForm({ id, rule, busy, onSubmit, onCancel }: {
+  id: string
+  rule?: ScopedRule
   busy: boolean
-  onSubmit: (values: { title: string; description: string; severity: RuleSeverity }) => Promise<void>
+  onSubmit: (values: RuleValues) => void
   onCancel: () => void
-}
+}) {
+  const [values, setValues] = useState<RuleValues>(() => ({
+    title: rule?.title ?? "",
+    description: rule?.description ?? "",
+    severity: rule?.severity ?? "advisory",
+  }))
+  const [attempted, setAttempted] = useState(false)
+  const titleField = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => { titleField.current?.focus() }, [])
 
-function RuleForm({
-  idPrefix,
-  initialTitle = "",
-  initialDescription = "",
-  initialSeverity = "advisory",
-  submitLabel,
-  busy,
-  onSubmit,
-  onCancel,
-}: RuleFormProps) {
-  const [title, setTitle] = useState(initialTitle)
-  const [description, setDescription] = useState(initialDescription)
-  const [severity, setSeverity] = useState<RuleSeverity>(initialSeverity)
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    await onSubmit({ title: title.trim(), description: description.trim(), severity })
+  function field(name: "title" | "description", label: string, hint: string) {
+    const value = values[name]
+    const fieldId = `${id}-${name}`
+    const invalid = attempted && !value.trim()
+    const props = {
+      id: fieldId,
+      value,
+      disabled: busy,
+      required: true,
+      "aria-invalid": invalid,
+      "aria-describedby": invalid ? `${fieldId}-error` : undefined,
+      onChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+        const next = event.currentTarget.value
+        event.currentTarget.setCustomValidity(next !== "" && !next.trim() ? hint : "")
+        setValues((prev) => ({ ...prev, [name]: next }))
+      },
+    }
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={fieldId}>{label} <span aria-hidden className="text-muted-foreground">(required)</span></Label>
+        {name === "title" ? <Input ref={titleField} {...props} /> : <Textarea rows={3} {...props} />}
+        {invalid && <p id={`${fieldId}-error`} className="text-danger text-sm">{hint}</p>}
+      </div>
+    )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-muted/30 space-y-3 rounded-lg border p-3.5">
+    <form
+      id={id}
+      onInvalid={() => setAttempted(true)}
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSubmit({ title: values.title.trim(), description: values.description.trim(), severity: values.severity })
+      }}
+      className="bg-muted/30 space-y-3 rounded-lg border p-3.5"
+    >
       <div className="grid gap-3 @2xl/main:grid-cols-[minmax(0,1fr)_11rem]">
+        {field("title", "Title", "Enter a title.")}
         <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-title`}>Title</Label>
-          <Input
-            id={`${idPrefix}-title`}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. No raw SQL queries"
-            disabled={busy}
-            required
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-severity`}>Severity</Label>
+          <Label htmlFor={`${id}-severity`}>Severity</Label>
           <select
-            id={`${idPrefix}-severity`}
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value as RuleSeverity)}
+            id={`${id}-severity`}
+            value={values.severity}
+            onChange={(event) => {
+              const severity = event.currentTarget.value
+              if (severity === "advisory" || severity === "blocking") setValues((prev) => ({ ...prev, severity }))
+            }}
             disabled={busy}
-            className="border-input bg-background ring-offset-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-2.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            className="border-input bg-background min-h-9 w-full rounded-md border px-2.5 text-sm"
           >
             <option value="advisory">Advisory</option>
             <option value="blocking">Blocking</option>
           </select>
         </div>
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-description`}>Description</Label>
-        <Textarea
-          id={`${idPrefix}-description`}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Describe what the factory and team should follow."
-          rows={3}
-          disabled={busy}
-          required
-        />
-      </div>
+      {field("description", "Description", "Enter a description.")}
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={busy || !title.trim() || !description.trim()}>
-          {busy ? "Saving…" : submitLabel}
+        <Button type="submit" size="sm" disabled={busy} aria-busy={busy}>
+          {busy ? "Saving…" : rule ? "Save" : "Create rule"}
         </Button>
       </div>
     </form>
   )
 }
 
-export type RulesManagerProps = {
-  id: string
-  title: string
+type RulesManagerProps = {
+  scope: ScopedRule["scope"]
   basePath: string
   rules: ScopedRule[]
   canManage: boolean
-  readOnlyNote: string
-  emptyLabel?: string
-  onChanged?: () => void
 }
 
 export function RulesManager({
-  id,
-  title,
+  scope,
   basePath,
   rules: initialRules,
   canManage,
-  readOnlyNote,
-  emptyLabel = "No rules yet",
-  onChanged,
 }: RulesManagerProps) {
+  const id = `${scope}-rules`
   const [override, setOverride] = useState<{ base: ScopedRule[]; rules: ScopedRule[] } | null>(null)
   const rules = override && override.base === initialRules ? override.rules : initialRules
   const updateRules = (fn: (prev: ScopedRule[]) => ScopedRule[]) => {
     setOverride((prev) => ({ base: initialRules, rules: fn(prev && prev.base === initialRules ? prev.rules : initialRules) }))
   }
-  const [adding, setAdding] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [deleting, setDeleting] = useState<{ rule: ScopedRule; confirmOnLeft: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const editorTrigger = useRef<HTMLButtonElement | null>(null)
+  const addButton = useRef<HTMLButtonElement>(null)
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null)
+  const cancelDelete = useRef<HTMLButtonElement>(null)
+  const controlsDisabled = busy || editor !== null
 
-  const handleCreate = async (values: { title: string; description: string; severity: RuleSeverity }) => {
+  useLayoutEffect(() => {
+    if (editor === null) {
+      editorTrigger.current?.focus()
+      editorTrigger.current = null
+    }
+  }, [editor])
+
+  function openEditor(next: Editor, trigger: HTMLButtonElement) {
+    editorTrigger.current = trigger
     setError(null)
-    setBusyId("create")
+    setEditor(next)
+  }
+
+  function cancelEditor() {
+    setError(null)
+    setEditor(null)
+  }
+
+  async function change(action: () => Promise<void>) {
+    setError(null)
+    setBusy(true)
     try {
-      const created = await api.postJson<ScopedRule>(basePath, values)
-      updateRules((prev) => [...prev, created])
-      setAdding(false)
-      onChanged?.()
+      await action()
     } catch (err) {
-      setError(errorMessage(err))
+      setError(err instanceof Error && err.message ? err.message : "Could not save rule. Try again.")
     } finally {
-      setBusyId(null)
+      setBusy(false)
     }
   }
 
-  const handleEdit = async (ruleId: string, values: { title: string; description: string; severity: RuleSeverity }) => {
-    setError(null)
-    setBusyId(ruleId)
-    try {
-      const updated = await api.patch<ScopedRule>(`${basePath}/${encodeURIComponent(ruleId)}`, values)
-      updateRules((prev) => prev.map((r) => (r.id === ruleId ? updated : r)))
-      setEditingId(null)
-      onChanged?.()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusyId(null)
-    }
+  const rulePath = (rule: ScopedRule) => `${basePath}/${encodeURIComponent(rule.id)}`
+  async function patchRule(rule: ScopedRule, values: Partial<RuleValues & Pick<ScopedRule, "enabled">>) {
+    const updated = await api.patch<ScopedRule>(rulePath(rule), values)
+    updateRules((prev) => prev.map((item) => item.id === rule.id ? updated : item))
   }
 
-  const handleToggle = async (rule: ScopedRule, next: boolean) => {
-    setError(null)
-    setBusyId(rule.id)
-    try {
-      const updated = await api.patch<ScopedRule>(`${basePath}/${encodeURIComponent(rule.id)}`, { enabled: next })
-      updateRules((prev) => prev.map((r) => (r.id === rule.id ? updated : r)))
-      onChanged?.()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusyId(null)
-    }
+  function save(values: RuleValues) {
+    if (!editor) return
+    void change(async () => {
+      if (editor.kind === "edit") {
+        const { rule } = editor
+        const patch: Partial<RuleValues> = {}
+        if (values.title !== rule.title) patch.title = values.title
+        if (values.description !== rule.description) patch.description = values.description
+        if (values.severity !== rule.severity) patch.severity = values.severity
+        if (Object.keys(patch).length) await patchRule(rule, patch)
+      } else {
+        const created = await api.postJson<ScopedRule>(basePath, values)
+        updateRules((prev) => [...prev, created])
+      }
+      setEditor(null)
+    })
   }
 
-  const handleDelete = async (ruleId: string) => {
-    setError(null)
-    setBusyId(ruleId)
-    try {
-      await api.del(`${basePath}/${encodeURIComponent(ruleId)}`)
-      updateRules((prev) => prev.filter((r) => r.id !== ruleId))
-      setConfirmDeleteId(null)
-      if (editingId === ruleId) setEditingId(null)
-      onChanged?.()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusyId(null)
-    }
-  }
+  const alert = error && <Alert variant="destructive" role="alert"><AlertDescription>{error}</AlertDescription></Alert>
+  const newFormId = `${id}-new`
 
   return (
     <Tile
       id={id}
-      title={title}
+      title={scope === "team" ? "Team rules" : "Project rules"}
       meta={rules.length > 0 ? `${rules.length}` : undefined}
       action={
-        canManage && !adding ? (
-          <Button type="button" size="sm" onClick={() => { setError(null); setAdding(true) }}>
+        canManage ? (
+          <Button
+            ref={addButton}
+            type="button"
+            size="sm"
+            aria-expanded={editor?.kind === "new"}
+            aria-controls={editor?.kind === "new" ? newFormId : undefined}
+            disabled={controlsDisabled}
+            onClick={(event) => openEditor({ kind: "new" }, event.currentTarget)}
+          >
             <Plus aria-hidden className="size-4" />
             Add rule
           </Button>
@@ -218,127 +238,63 @@ export function RulesManager({
       }
     >
       <div className="space-y-4">
-        {!canManage && <p className="text-muted-foreground text-sm">{readOnlyNote}</p>}
+        {!canManage && <p className="text-muted-foreground text-sm">Team admins manage {scope} rules.</p>}
 
-        {error && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+        {!deleting && alert}
+        {canManage && editor?.kind === "new" && (
+          <RuleForm id={newFormId} busy={busy} onSubmit={save} onCancel={cancelEditor} />
         )}
-
-        {canManage && adding && (
-          <RuleForm
-            idPrefix={`${id}-new`}
-            submitLabel="Create rule"
-            busy={busyId === "create"}
-            onSubmit={handleCreate}
-            onCancel={() => { setAdding(false); setError(null) }}
-          />
-        )}
-
         {rules.length === 0 ? (
-          <div className="space-y-3">
-            <Empty className="py-6">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ListChecks aria-hidden />
-                </EmptyMedia>
-                <EmptyTitle>{emptyLabel}</EmptyTitle>
-              </EmptyHeader>
-            </Empty>
-            {canManage && !adding && (
-              <div className="flex justify-center">
-                <Button type="button" size="sm" variant="outline" onClick={() => { setError(null); setAdding(true) }}>
-                  <Plus aria-hidden className="size-4" />
-                  Add rule
-                </Button>
-              </div>
-            )}
-          </div>
+          <RulesEmpty>No {scope} rules yet</RulesEmpty>
         ) : (
           <ul className="divide-y">
             {rules.map((rule) => {
-              const isEditing = editingId === rule.id
-              const isConfirmingDelete = confirmDeleteId === rule.id
-              const rowBusy = busyId === rule.id
+              const editing = editor?.kind === "edit" && editor.rule.id === rule.id
+              const editFormId = `${id}-edit-${rule.id}`
               return (
                 <li key={rule.id} className="space-y-2 py-3.5 first:pt-0 last:pb-0">
-                  {isEditing ? (
-                    <RuleForm
-                      idPrefix={`${id}-edit-${rule.id}`}
-                      initialTitle={rule.title}
-                      initialDescription={rule.description}
-                      initialSeverity={rule.severity}
-                      submitLabel="Save"
-                      busy={rowBusy}
-                      onSubmit={(values) => handleEdit(rule.id, values)}
-                      onCancel={() => { setEditingId(null); setError(null) }}
-                    />
-                  ) : (
-                    <div className="flex flex-col gap-2 @2xl/main:flex-row @2xl/main:items-start @2xl/main:justify-between">
-                      <div className={cn("min-w-0 space-y-1", !rule.enabled && "opacity-60")}>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-sm">{rule.title}</span>
-                          {severityBadge(rule.severity)}
-                          {!rule.enabled && <Badge variant="outline" className="text-[0.6875rem]">Disabled</Badge>}
-                        </div>
-                        <p className="text-muted-foreground text-sm whitespace-pre-wrap break-words">{rule.description}</p>
+                  <div className="flex flex-col gap-2 @2xl/main:flex-row @2xl/main:items-start @2xl/main:justify-between">
+                    <RuleSummary rule={rule} />
+                    {canManage && (
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
+                        <Switch
+                          aria-label={`Toggle ${rule.title}`}
+                          checked={rule.enabled}
+                          disabled={controlsDisabled}
+                          onCheckedChange={(enabled) => void change(() => patchRule(rule, { enabled }))}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-expanded={editing}
+                          aria-controls={editing ? editFormId : undefined}
+                          disabled={controlsDisabled}
+                          onClick={(event) => openEditor({ kind: "edit", rule }, event.currentTarget)}
+                        >
+                          <PencilSimple aria-hidden className="size-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          aria-haspopup="dialog"
+                          disabled={controlsDisabled}
+                          onClick={(event) => {
+                            deleteTrigger.current = event.currentTarget
+                            setError(null)
+                            setDeleting({ rule, confirmOnLeft: event.clientX >= window.innerWidth / 2 })
+                          }}
+                        >
+                          <Trash aria-hidden className="size-3.5" />
+                          Delete
+                        </Button>
                       </div>
-
-                      {canManage && (
-                        <div className="flex shrink-0 flex-wrap items-center gap-2">
-                          <Switch
-                            aria-label={`Toggle ${rule.title}`}
-                            checked={rule.enabled}
-                            disabled={rowBusy}
-                            onCheckedChange={(checked) => handleToggle(rule, checked)}
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={rowBusy}
-                            onClick={() => { setError(null); setConfirmDeleteId(null); setEditingId(rule.id) }}
-                          >
-                            <PencilSimple aria-hidden className="size-3.5" />
-                            Edit
-                          </Button>
-                          {isConfirmingDelete ? (
-                            <>
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                disabled={rowBusy}
-                                onClick={() => handleDelete(rule.id)}
-                              >
-                                {rowBusy ? "Deleting…" : "Confirm delete"}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={rowBusy}
-                                onClick={() => setConfirmDeleteId(null)}
-                              >
-                                Cancel
-                              </Button>
-                            </>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={rowBusy}
-                              onClick={() => { setError(null); setConfirmDeleteId(rule.id) }}
-                            >
-                              <Trash aria-hidden className="size-3.5" />
-                              Delete
-                            </Button>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    )}
+                  </div>
+                  {canManage && editing && (
+                    <RuleForm id={editFormId} rule={rule} busy={busy} onSubmit={save} onCancel={cancelEditor} />
                   )}
                 </li>
               )
@@ -346,6 +302,43 @@ export function RulesManager({
           </ul>
         )}
       </div>
+      <AlertDialog open={deleting !== null} disablePointerDismissal onOpenChange={(open) => {
+        if (!open && !busy) {
+          setDeleting(null)
+          setError(null)
+        }
+      }}>
+        <AlertDialogContent
+          role="alertdialog"
+          initialFocus={cancelDelete}
+          finalFocus={() => deleteTrigger.current?.isConnected ? deleteTrigger.current : addButton.current}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle className="wrap-anywhere">Delete {deleting?.rule.title}?</AlertDialogTitle>
+            <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleting && alert}
+          <AlertDialogFooter className={cn("flex-row justify-between sm:justify-between", deleting?.confirmOnLeft && "flex-row-reverse sm:flex-row-reverse")}>
+            <AlertDialogCancel ref={cancelDelete} disabled={busy}>Cancel</AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => {
+                if (!deleting) return
+                const { rule } = deleting
+                void change(async () => {
+                  await api.del(rulePath(rule))
+                  updateRules((prev) => prev.filter((item) => item.id !== rule.id))
+                  setDeleting(null)
+                })
+              }}
+            >
+              {busy ? "Deleting…" : "Delete rule"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tile>
   )
 }
@@ -375,24 +368,12 @@ export function InheritedTeamRules({
       }
     >
       {rules.length === 0 ? (
-        <Empty className="py-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <ListChecks aria-hidden />
-            </EmptyMedia>
-            <EmptyTitle>No team rules inherited from {label}</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+        <RulesEmpty>No team rules inherited from {label}</RulesEmpty>
       ) : (
         <ul className="divide-y">
           {rules.map((rule) => (
-            <li key={rule.id} className={cn("space-y-1 py-3 first:pt-0 last:pb-0", !rule.enabled && "opacity-60")}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium text-sm">{rule.title}</span>
-                {severityBadge(rule.severity)}
-                {!rule.enabled && <Badge variant="outline" className="text-[0.6875rem]">Disabled</Badge>}
-              </div>
-              <p className="text-muted-foreground text-sm whitespace-pre-wrap break-words">{rule.description}</p>
+            <li key={rule.id} className="py-3 first:pt-0 last:pb-0">
+              <RuleSummary rule={rule} />
             </li>
           ))}
         </ul>

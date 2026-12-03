@@ -311,3 +311,60 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatalf("bakery rule mutated unexpectedly: %+v", teamResp.Rules)
 	}
 }
+
+func TestScopedRulesPatchRejectsOverlappingWrites(t *testing.T) {
+	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+		t.Run(method, func(t *testing.T) {
+			h := newRulesTestHarness(t)
+			const base = "/api/t/bakery/rules"
+			created := h.do(http.MethodPost, base, h.opCookie, map[string]string{
+				"title": "Original title", "description": "Keep it short.",
+			})
+			if created.Code != http.StatusCreated {
+				t.Fatalf("create rule: %d %s", created.Code, created.Body)
+			}
+			var rule scopedRule
+			if err := json.Unmarshal(created.Body.Bytes(), &rule); err != nil {
+				t.Fatal(err)
+			}
+			path := base + "/" + rule.ID
+			now := h.srv.Access.Now()
+			clockCalls := 0
+			var winner *httptest.ResponseRecorder
+			h.srv.Access.Now = func() time.Time {
+				clockCalls++
+				// Session and team scope use the clock before PATCH reads and stamps the rule.
+				if clockCalls == 3 {
+					if method == http.MethodPatch {
+						winner = h.do(method, path, h.opCookie, map[string]bool{"enabled": false})
+					} else {
+						winner = h.do(method, path, h.opCookie, nil)
+					}
+				}
+				return now
+			}
+			stale := h.do(http.MethodPatch, path, h.opCookie, map[string]string{"title": "Stale edit"})
+			if winner == nil || winner.Code != http.StatusOK {
+				t.Fatalf("interleaved %s did not succeed: %+v", method, winner)
+			}
+			if stale.Code != http.StatusConflict {
+				t.Errorf("stale PATCH = %d, want 409: %s", stale.Code, stale.Body)
+			}
+			list := h.do(http.MethodGet, base, h.opCookie, nil)
+			var page teamRulesPage
+			if list.Code != http.StatusOK {
+				t.Fatalf("list rules: %d %s", list.Code, list.Body)
+			}
+			if err := json.Unmarshal(list.Body.Bytes(), &page); err != nil {
+				t.Fatal(err)
+			}
+			if method == http.MethodDelete {
+				if len(page.Rules) != 0 {
+					t.Errorf("a stale PATCH recreated the deleted rule: %+v", page.Rules)
+				}
+			} else if len(page.Rules) != 1 || page.Rules[0].Enabled || page.Rules[0].Title != rule.Title {
+				t.Errorf("a stale PATCH overwrote the winning change: %+v", page.Rules)
+			}
+		})
+	}
+}

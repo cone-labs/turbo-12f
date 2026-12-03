@@ -185,13 +185,10 @@ function TeamRulesSection({ slug }: { slug: string }) {
     <Loaded page={rulesPage} skeleton={<PageSkeleton rows={2} />}>
       {(r) => (
         <RulesManager
-          id="team-rules"
-          title="Team rules"
+          scope="team"
           basePath={path}
           rules={r.rules}
           canManage={r.canManage}
-          readOnlyNote="Team admins manage team rules."
-          emptyLabel="No team rules yet"
         />
       )}
     </Loaded>

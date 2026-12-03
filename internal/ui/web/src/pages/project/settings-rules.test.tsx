@@ -90,7 +90,9 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
     ...created,
     ...(body as Partial<ScopedRule>),
   }))
-  const delSpy = vi.spyOn(api, "del").mockResolvedValue({ ok: true })
+  const delSpy = vi.spyOn(api, "del")
+    .mockRejectedValueOnce(new ApiError(409, "Could not delete this rule."))
+    .mockResolvedValue({ ok: true })
 
   renderProjectRules("shop")
   expect(await screen.findByText("Checkout latency")).toBeTruthy()
@@ -106,8 +108,8 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
 
   // Create, toggle, edit, delete project rule.
   fireEvent.click(screen.getByRole("button", { name: /Add rule/i }))
-  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Log checkout errors" } })
-  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Include order ID on failure." } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Log checkout errors" } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Include order ID on failure." } })
   fireEvent.click(screen.getByRole("button", { name: "Create rule" }))
   expect(await screen.findByText("Log checkout errors")).toBeTruthy()
   expect(postSpy).toHaveBeenCalledWith("/api/p/shop/rules", {
@@ -119,9 +121,22 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
   fireEvent.click(screen.getByRole("switch", { name: "Toggle Log checkout errors" }))
   await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("/api/p/shop/rules/rule-proj-2", { enabled: false }))
 
-  const projSection = screen.getByText("Project rules").closest("section")!
-  fireEvent.click(within(projSection).getAllByRole("button", { name: "Delete" })[1]!)
-  fireEvent.click(within(projSection).getByRole("button", { name: "Confirm delete" }))
+  const projSection = screen.getByRole("region", { name: "Project rules" })
+  const remove = within(projSection).getAllByRole("button", { name: "Delete" })[1]!
+  fireEvent.click(remove)
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete Log checkout errors?" })
+  const cancel = within(dialog).getByRole("button", { name: "Cancel" })
+  await waitFor(() => expect(document.activeElement).toBe(cancel))
+  fireEvent.click(cancel)
+  await waitFor(() => expect(document.activeElement).toBe(remove))
+  expect(delSpy).not.toHaveBeenCalled()
+
+  fireEvent.click(remove)
+  const reopened = await screen.findByRole("alertdialog", { name: "Delete Log checkout errors?" })
+  const confirm = within(reopened).getByRole("button", { name: "Delete rule" })
+  fireEvent.click(confirm)
+  expect((await within(reopened).findByRole("alert")).textContent).toBe("Could not delete this rule.")
+  fireEvent.click(confirm)
   await waitFor(() => expect(delSpy).toHaveBeenCalledWith("/api/p/shop/rules/rule-proj-2"))
   await waitFor(() => expect(screen.queryByText("Log checkout errors")).toBeNull())
 })

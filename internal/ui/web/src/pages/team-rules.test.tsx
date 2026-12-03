@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
@@ -63,13 +63,17 @@ function renderTeamRules() {
   )
 }
 
-test("Team Rules page lets an admin create, edit, toggle, and delete a team rule", async () => {
-  const rulesResp: TeamRulesPage = { team: "bakery", canManage: true, rules: [seedRule] }
+function mockTeamRules(rules: ScopedRule[]) {
+  const result: TeamRulesPage = { team: "bakery", canManage: true, rules }
   vi.spyOn(api, "get").mockImplementation((async (path: string) => {
     if (path === "/api/t/bakery") return bakeryTeam
-    if (path === "/api/t/bakery/rules") return rulesResp
+    if (path === "/api/t/bakery/rules") return result
     throw new Error(`unexpected GET ${path}`)
   }) as typeof api.get)
+}
+
+test("Team Rules page lets an admin create, edit, toggle, and delete a team rule", async () => {
+  mockTeamRules([seedRule])
 
   const createdRule: ScopedRule = {
     ...seedRule,
@@ -90,8 +94,8 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
 
   // Create
   fireEvent.click(screen.getByRole("button", { name: /Add rule/i }))
-  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Small PRs" } })
-  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Keep PRs focused." } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Small PRs" } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Keep PRs focused." } })
   fireEvent.click(screen.getByRole("button", { name: "Create rule" }))
   expect(await screen.findByText("Small PRs")).toBeTruthy()
   expect(postSpy).toHaveBeenCalledWith("/api/t/bakery/rules", {
@@ -106,16 +110,20 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
   await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("/api/t/bakery/rules/rule-2", { enabled: false }))
 
   // Edit
-  const editButtons = screen.getAllByRole("button", { name: "Edit" })
-  fireEvent.click(editButtons[1]!)
-  fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Keep PRs small" } })
+  const edit = screen.getAllByRole("button", { name: "Edit" })[1]!
+  fireEvent.click(edit)
+  const title = screen.getByRole("textbox", { name: "Title" })
+  expect(document.activeElement).toBe(title)
+  fireEvent.change(title, { target: { value: "Keep PRs small" } })
   fireEvent.click(screen.getByRole("button", { name: "Save" }))
   expect(await screen.findByText("Keep PRs small")).toBeTruthy()
+  expect(patchSpy).toHaveBeenLastCalledWith("/api/t/bakery/rules/rule-2", { title: "Keep PRs small" })
+  expect(document.activeElement).toBe(edit)
 
   // Delete
-  const deleteButtons = screen.getAllByRole("button", { name: "Delete" })
-  fireEvent.click(deleteButtons[1]!)
-  fireEvent.click(screen.getByRole("button", { name: "Confirm delete" }))
+  fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]!)
+  const confirm = await screen.findByRole("alertdialog", { name: "Delete Keep PRs small?" })
+  fireEvent.click(within(confirm).getByRole("button", { name: "Delete rule" }))
   await waitFor(() => expect(delSpy).toHaveBeenCalledWith("/api/t/bakery/rules/rule-2"))
   await waitFor(() => expect(screen.queryByText("Keep PRs small")).toBeNull())
 })
@@ -137,22 +145,63 @@ test("Team Rules page renders read-only for non-admin team members", async () =>
 })
 
 test("Team Rules page surfaces API errors without losing form input", async () => {
-  vi.spyOn(api, "get").mockImplementation((async (path: string) => {
-    if (path === "/api/t/bakery") return bakeryTeam
-    if (path === "/api/t/bakery/rules") return { team: "bakery", canManage: true, rules: [] }
-    throw new Error(`unexpected GET ${path}`)
-  }) as typeof api.get)
+  mockTeamRules([])
   vi.spyOn(api, "postJson").mockRejectedValue(new ApiError(400, "title is required"))
 
   renderTeamRules()
   expect(await screen.findByText("No team rules yet")).toBeTruthy()
 
-  fireEvent.click(screen.getAllByRole("button", { name: /Add rule/i })[0]!)
-  const titleInput = screen.getByLabelText("Title") as HTMLInputElement
+  fireEvent.click(screen.getByRole("button", { name: /Add rule/i }))
+  const titleInput = screen.getByRole("textbox", { name: "Title" })
   fireEvent.change(titleInput, { target: { value: "Draft rule" } })
-  fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Draft desc" } })
+  fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Draft desc" } })
   fireEvent.click(screen.getByRole("button", { name: "Create rule" }))
 
   expect((await screen.findByRole("alert")).textContent).toContain("title is required")
-  expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Draft rule")
+  expect(titleInput).toHaveProperty("value", "Draft rule")
+})
+
+test("empty Team Rules has one Add rule action", async () => {
+  mockTeamRules([])
+  renderTeamRules()
+  await screen.findByText("No team rules yet")
+  expect(screen.getAllByRole("button", { name: "Add rule" })).toHaveLength(1)
+})
+
+test("Team Rules focuses Title when adding and restores Add rule on cancel", async () => {
+  mockTeamRules([seedRule])
+  renderTeamRules()
+  await screen.findByText(seedRule.title)
+  const add = screen.getByRole("button", { name: "Add rule" })
+  fireEvent.click(add)
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Title" }))
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
+  expect(document.activeElement).toBe(add)
+})
+
+test("Team Rules shows required errors for blank and whitespace-only fields and submits the corrected values", async () => {
+  mockTeamRules([seedRule])
+  const post = vi.spyOn(api, "postJson").mockResolvedValue({ ...seedRule, id: "rule-2", title: "New rule" })
+  renderTeamRules()
+  await screen.findByText(seedRule.title)
+  fireEvent.click(screen.getByRole("button", { name: "Add rule" }))
+  const title = screen.getByRole("textbox", { name: "Title" })
+  const description = screen.getByRole("textbox", { name: "Description" })
+  const submit = screen.getByRole("button", { name: "Create rule" })
+  expect(screen.queryByText("Enter a title.")).toBeNull()
+  expect(submit).toHaveProperty("disabled", false)
+
+  fireEvent.change(description, { target: { value: "   " } })
+  fireEvent.click(submit)
+  expect(screen.getByRole("textbox", { name: "Title", description: "Enter a title." })).toBe(title)
+  expect(screen.getByRole("textbox", { name: "Description", description: "Enter a description." })).toBe(description)
+  expect(post).not.toHaveBeenCalled()
+
+  fireEvent.change(title, { target: { value: " New rule " } })
+  fireEvent.change(description, { target: { value: " Follow it. " } })
+  fireEvent.click(submit)
+  expect(await screen.findByText("New rule")).toBeTruthy()
+  expect(post).toHaveBeenCalledWith("/api/t/bakery/rules", {
+    title: "New rule", description: "Follow it.", severity: "advisory",
+  })
 })

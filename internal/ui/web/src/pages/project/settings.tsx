@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { AboutProject } from "@/components/project-settings/about"
 import { DangerZone } from "@/components/project-settings/danger-zone"
+import { GarageSection } from "@/components/project-settings/section"
 import { ProjectPreferencesPanel } from "@/components/project-preferences"
 import { ProjectAccessPanel } from "@/components/project-share-dialog"
 import { InheritedTeamRules, RulesManager } from "@/components/rules-manager"
@@ -31,13 +32,10 @@ function ProjectRulesSection({ project }: { project: string }) {
       {(r) => (
         <div className="space-y-4">
           <RulesManager
-            id="project-rules"
-            title="Project rules"
+            scope="project"
             basePath={path}
             rules={r.rules}
             canManage={r.canManage}
-            readOnlyNote="Team admins manage project rules."
-            emptyLabel="No project rules yet"
           />
           {r.teamSlug && <InheritedTeamRules teamSlug={r.teamSlug} teamName={r.teamName} rules={r.inheritedRules} />}
         </div>
@@ -63,15 +61,22 @@ export function ProjectSettingsPage() {
       <ProjectPageFrame project={project} title="Settings">
         <div className="max-w-4xl min-w-0">
           <Loaded page={page} skeleton={<PageSkeleton rows={2} />}>
-            {(d) => (
-              <>
-                {link.section === "general" && <AboutProject d={d} />}
-                {link.section === "preferences" && <ProjectPreferencesPanel key={project} project={project} detailed={detailed} />}
-                {link.section === "rules" && <ProjectRulesSection key={project} project={project} />}
-                {link.section === "access" && <ProjectAccessPanel key={project} project={project} surface="page" />}
-                {link.section === "danger" && <DangerZone project={project} archived={Boolean(d.archived)} archivedAt={d.archivedAt} onChanged={page.refetch} />}
-              </>
-            )}
+            {(d) =>
+              link.section === "rules" ? (
+                <ProjectRulesSection key={project} project={project} />
+              ) : (
+                <GarageSection id={link.section} title={link.label} tone={link.section === "danger" ? "danger" : "default"}>
+                  {link.section === "general" && <AboutProject d={d} />}
+                  {link.section === "preferences" && <ProjectPreferencesPanel key={project} project={project} detailed={detailed} />}
+                  {link.section === "access" && (
+                    <div className="max-w-3xl">
+                      <ProjectAccessPanel key={project} project={project} />
+                    </div>
+                  )}
+                  {link.section === "danger" && <DangerZone project={project} archived={Boolean(d.archived)} archivedAt={d.archivedAt} onChanged={page.refetch} />}
+                </GarageSection>
+              )
+            }
           </Loaded>
         </div>
       </ProjectPageFrame>
