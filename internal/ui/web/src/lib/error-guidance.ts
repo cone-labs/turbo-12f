@@ -44,11 +44,16 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     return {
       category: "network",
       title: "The factory could not be reached",
-      summary: "The browser could not connect to the factory server.",
-      steps: [
-        "Check your network or Tailscale connection.",
-        "Confirm the factory server (`t12 ui`) is running, then reload or try again.",
-      ],
+      summary: "Your browser could not connect to the factory right now.",
+      steps: isOperator
+        ? [
+            "Check your network connection and confirm the factory server is running.",
+            "Reload the page or try again.",
+          ]
+        : [
+            "Check your internet connection, then reload the page or try again.",
+            "If it still does not connect, wait a moment or ask an Operator for help.",
+          ],
       canRetry: true,
       canReload: true,
       raw: message,
@@ -133,11 +138,28 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   }
 
   if (/^exit status \d+$/i.test(message)) {
+    const steps =
+      phase === "ask"
+        ? [
+            "Retry your last message using the button below.",
+            "Or send a shorter or clearer message in the chat box.",
+            "If it keeps happening, share feedback or ask an Operator to take a look.",
+          ]
+        : phase === "confirm"
+          ? [
+              "Retry setup and confirmation using the button below.",
+              "Or send a message if you want to adjust the plan first.",
+              "If it keeps happening, share feedback or ask an Operator to take a look.",
+            ]
+          : [
+              "Try this step again using the button below.",
+              "If it keeps happening, share feedback or ask an Operator to take a look.",
+            ]
     return {
       category: "run-stopped",
       title: defaultTitle(phase),
       summary: "The run stopped before it finished.",
-      steps: ["Open Technical details below to see what it printed.", "Try again once you have read it."],
+      steps,
       canRetry: true,
       raw: message,
     }
@@ -147,12 +169,16 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     return {
       category: "project-gate",
       title: "Project setup or base checks failed",
-      summary: "Before building, the factory runs DevOps setup and verifies that the project repository builds and passes its base checks.",
-      steps: [
-        "Open Technical details below to see which check failed (install, lint, build, or unit tests).",
-        "Fix the failing check or branch on the project repository's staging branch (or ask an Operator to check the repo).",
-        "Once fixed, click Retry below to run setup and start the build.",
-      ],
+      summary: "Before building, the factory checks that the project starts and passes its base checks, and one of those checks did not pass.",
+      steps: isOperator
+        ? [
+            "Fix the failing check on the project's base branch.",
+            "Once it is fixed, click Retry below to run setup and start the build.",
+          ]
+        : [
+            "Ask an Operator to check and fix the failing project check.",
+            "Once it is fixed, click Retry below to continue, or share feedback if you need help.",
+          ],
       canRetry: true,
       raw: message,
     }
@@ -161,12 +187,17 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (/docker|colima|cage|daemon|container/i.test(message)) {
     return {
       category: "container-runtime",
-      title: "Container runtime is unavailable",
-      summary: "The factory needs Docker or Colima running on the host to verify and build safely in a cage.",
-      steps: [
-        "Start Docker Desktop or Colima (`colima start`) on the factory host.",
-        "Wait until containers are responding, then retry this step.",
-      ],
+      title: "The build environment is unavailable",
+      summary: "The factory's isolated build environment is not responding right now.",
+      steps: isOperator
+        ? [
+            "Make sure the container runtime is running on the factory host.",
+            "Wait a moment until it responds, then retry this step.",
+          ]
+        : [
+            "Wait a moment and retry this step.",
+            "If it keeps failing, ask an Operator to check the factory or share feedback.",
+          ],
       canRetry: true,
       raw: message,
     }
@@ -175,14 +206,17 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (/github actions (?:worker )?job|cloud worker job|workflow run/i.test(message)) {
     return {
       category: "cloud-worker",
-      title: "Cloud worker job failed",
-      summary: "The background GitHub Actions worker job stopped before finishing this step.",
-      steps: [
-        "Open Technical details below to see the failing step and GitHub Actions run link.",
-        isOperator
-          ? "Check the GitHub Actions workflow logs and that GitHub and your AI tool are connected under Your connections, then retry."
-          : "Ask an Operator to inspect the cloud worker logs and retry this step.",
-      ],
+      title: "Background job could not finish",
+      summary: "The background worker stopped before it could finish this step.",
+      steps: isOperator
+        ? [
+            "Check that GitHub and your AI tool are connected under Your connections.",
+            "Retry this step once the connection looks healthy.",
+          ]
+        : [
+            "Try this step again in a moment.",
+            "If it keeps failing, ask an Operator to check it or share feedback.",
+          ],
       suggestedLink: isOperator ? { label: "Open Connections", to: "/connections" } : undefined,
       canRetry: true,
       raw: message,
@@ -193,8 +227,11 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     return {
       category: "preview",
       title: defaultTitle(phase),
-      summary: message || "The preview could not be started.",
-      steps: ["Open Technical details below for the exact message.", "Try again once you have read it."],
+      summary: message || "The preview could not be started right now.",
+      steps: [
+        "Try starting the preview again in a moment.",
+        "If it keeps failing, share feedback or ask an Operator to take a look.",
+      ],
       canRetry: true,
       raw: message,
     }
@@ -259,10 +296,10 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     return {
       category: "timeout",
       title: "The operation timed out",
-      summary: phase === "load" ? "The server took too long to load this page." : "The step took longer than the configured time limit.",
+      summary: phase === "load" ? "This page took too long to load." : "This step took longer than expected and stopped.",
       steps: phase === "load"
-        ? ["Try again. If it keeps failing, report the problem with the request reference."]
-        : ["Check Technical details below to see where it stopped.", "Try running the step again. On slower machines, an Operator can increase the timeout in environment settings."],
+        ? ["Try loading the page again.", "If it keeps failing, share feedback so the team can look into it."]
+        : ["Try running the step again.", "Or send a smaller request in the chat, or ask an Operator if it keeps timing out."],
       canRetry: true,
       raw: message,
     }
@@ -275,7 +312,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
       summary: phase === "load" ? "The factory hit an error loading this page." : "The factory hit an error running this step.",
       steps: phase === "load"
         ? ["Try again in a moment.", "If it keeps failing, use Report a problem to include the request details."]
-        : ["Try again in a moment."],
+        : ["Try again in a moment.", "If it keeps failing, share feedback or ask an Operator to take a look."],
       canRetry: true,
       canReload: true,
       raw: message,
@@ -285,10 +322,10 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   return {
     category: "unknown",
     title: defaultTitle(phase),
-    summary: message || "An error interrupted this step.",
+    summary: message || "Something unexpected interrupted this step.",
     steps: [
-      "Review Technical details below for the exact error message.",
-      "Fix any issue mentioned above and try the action again.",
+      "Try the action again using the button below.",
+      "Or send a follow-up message in the chat, or share feedback if it keeps failing.",
     ],
     canRetry: true,
     raw: message,
