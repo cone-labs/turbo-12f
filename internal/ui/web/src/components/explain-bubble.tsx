@@ -30,13 +30,15 @@ function ExplainDrawerHeader({
   scope,
   onClose,
   sheetTitle = false,
+  docked = false,
 }: {
   scope?: string
   onClose?: () => void
   sheetTitle?: boolean
+  docked?: boolean
 }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
+    <div className={cn("flex shrink-0 items-center justify-between gap-2 border-b py-3", docked ? "pr-0 pl-4" : "px-4")}>
       <div className="flex min-w-0 items-baseline gap-2">
         {sheetTitle ? (
           <SheetTitle className="text-base font-semibold text-balance">Ask why</SheetTitle>
@@ -81,6 +83,7 @@ function ExplainDrawerBody({
   failed,
   sessionKey,
   surface,
+  docked = false,
 }: {
   conversationId?: string
   project?: string
@@ -90,11 +93,12 @@ function ExplainDrawerBody({
   failed?: string
   sessionKey: number
   surface: "card" | "background"
+  docked?: boolean
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {failed && (
-        <div className="bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 pr-4 pl-4 text-xs">
+        <div className={cn("bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 pl-4 text-xs", docked ? "pr-1" : "pr-4")}>
           <span aria-hidden className="kerb-danger border-danger/60 absolute inset-y-0 left-0 w-1 border-r" />
           <span aria-hidden className="bg-danger size-1.5 shrink-0 rounded-full" />
           <TitleTip shown={failed} className="text-muted-foreground min-w-0 flex-1 truncate">
@@ -112,6 +116,7 @@ function ExplainDrawerBody({
         errorSummary={failed}
         variant="drawer"
         surface={surface}
+        docked={docked}
       />
     </div>
   )
@@ -141,12 +146,12 @@ function DockedDrawer({
       data-slot="explain-drawer"
       data-phase={phase}
       className={cn(
-        "bg-card text-foreground flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none duration-200 ease-out motion-reduce:animate-none",
+        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-l outline-none duration-200 ease-out motion-reduce:animate-none",
         phase === "in" && "animate-in fade-in slide-in-from-right-8",
         phase === "out" && "animate-out fade-out slide-out-to-right-8 fill-mode-forwards pointer-events-none",
       )}
     >
-      <ExplainDrawerHeader scope={scope} onClose={onClose} />
+      <ExplainDrawerHeader scope={scope} onClose={onClose} docked />
       {children}
     </div>
   )
@@ -285,7 +290,8 @@ export function ExplainBubble() {
                   title={title}
                   failed={failed}
                   sessionKey={sessionKey}
-                  surface="card"
+                  surface="background"
+                  docked
                 />
               </DockedDrawer>,
               dock.drawer,

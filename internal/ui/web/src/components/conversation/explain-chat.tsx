@@ -118,6 +118,7 @@ export function ExplainChat({
   errorSummary,
   variant = "inline",
   surface = "card",
+  docked = false,
 }: {
   id?: string
   lane: string
@@ -127,6 +128,7 @@ export function ExplainChat({
   errorSummary?: string
   variant?: "inline" | "drawer"
   surface?: "card" | "background"
+  docked?: boolean
 }) {
   const can = useCan().startConversation
   const [turns, setTurns] = useState<Turn[]>([])
@@ -199,9 +201,10 @@ export function ExplainChat({
         )
       )}
       <div
+        data-slot="explain-composer"
         className={cn(
           composerSurface,
-          "border-input/80 focus-within:ring-ring rounded-xl border p-2 shadow-xs transition-shadow focus-within:ring-2",
+          "focus-within:ring-ring rounded-xl border p-2.5 shadow-xs transition-shadow focus-within:ring-2",
         )}
       >
         <Label htmlFor={fieldId} className="sr-only">
@@ -221,9 +224,9 @@ export function ExplainChat({
               void ask(text)
             }
           }}
-          className="max-h-36 min-h-11 resize-none border-0 bg-transparent px-1.5 py-1 text-sm shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
+          className="max-h-64 min-h-14 resize-none border-0 bg-transparent px-1 py-1 text-sm shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
         />
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="flex items-center justify-between gap-2 pt-1.5">
           <Tip label={tokenLimitTip}>
             <span
               tabIndex={0}
@@ -236,13 +239,13 @@ export function ExplainChat({
           <Tip label="Send (Ctrl+Enter)">
             <Button
               type="submit"
-              size="icon-sm"
+              size="icon"
               disabled={!canSend}
               aria-busy={pending}
               aria-label="Send question"
-              className="size-8 rounded-full"
+              className="size-9 rounded-full"
             >
-              {pending ? <Spinner size="size-3.5" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
+              {pending ? <Spinner size="size-4" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
             </Button>
           </Tip>
         </div>
@@ -251,10 +254,11 @@ export function ExplainChat({
   )
 
   if (isDrawer) {
+    const padX = docked ? "pr-0 pl-4" : "px-4"
     return (
       <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
         <ChatViewport aria-label="Ask why messages" className="[scrollbar-color:var(--scrollbar-thumb)_transparent] [scrollbar-gutter:stable]">
-          <ChatContent className="flex min-h-full flex-col gap-4 p-4">
+          <ChatContent className={cn("flex min-h-full flex-col gap-4 py-4", padX)}>
             {turns.length === 0 ? (
               <div className="my-auto flex flex-col items-center gap-4 py-6 text-center">
                 <BrandMark className="h-5" />
@@ -276,7 +280,7 @@ export function ExplainChat({
             )}
           </ChatContent>
         </ChatViewport>
-        <ChatFooter className="p-3 pt-2">{composer}</ChatFooter>
+        <ChatFooter className={cn("pt-2 pb-3", padX)}>{composer}</ChatFooter>
       </Chat>
     )
   }
