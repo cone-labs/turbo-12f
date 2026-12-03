@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/optics/alert"
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/optics/alert-dialog"
 import { Badge } from "@/components/optics/badge"
 import { Button } from "@/components/optics/button"
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { Switch } from "@/components/optics/switch"
@@ -31,13 +31,15 @@ function RuleSummary({ rule }: { rule: ScopedRule }) {
   )
 }
 
-function RulesEmpty({ children }: { children: ReactNode }) {
+function RulesEmpty({ title, description, action }: { title: ReactNode; description: ReactNode; action?: ReactNode }) {
   return (
-    <Empty className="py-6">
+    <Empty className="border py-8">
       <EmptyHeader>
         <EmptyMedia variant="icon"><ListChecks aria-hidden /></EmptyMedia>
-        <EmptyTitle>{children}</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
     </Empty>
   )
 }
@@ -215,13 +217,23 @@ export function RulesManager({
   const alert = error && <Alert variant="destructive" role="alert"><AlertDescription>{error}</AlertDescription></Alert>
   const newFormId = `${id}-new`
 
+  const showEmpty = rules.length === 0 && editor?.kind !== "new"
+  const emptyDescription =
+    scope === "team"
+      ? canManage
+        ? "Rules added here apply to every project in this team."
+        : "Rules added by a team admin will apply to every project in this team."
+      : canManage
+        ? "Rules added here apply only to this project."
+        : "Rules added by a team admin will apply to this project."
+
   return (
     <Tile
       id={id}
       title={scope === "team" ? "Team rules" : "Project rules"}
       meta={rules.length > 0 ? `${rules.length}` : undefined}
       action={
-        canManage ? (
+        canManage && !showEmpty ? (
           <Button
             ref={addButton}
             type="button"
@@ -238,15 +250,33 @@ export function RulesManager({
       }
     >
       <div className="space-y-4">
-        {!canManage && <p className="text-muted-foreground text-sm">Team admins manage {scope} rules.</p>}
+        {!canManage && rules.length > 0 && <p className="text-muted-foreground text-sm">Team admins manage {scope} rules.</p>}
 
         {!deleting && alert}
         {canManage && editor?.kind === "new" && (
           <RuleForm id={newFormId} busy={busy} onSubmit={save} onCancel={cancelEditor} />
         )}
-        {rules.length === 0 ? (
-          <RulesEmpty>No {scope} rules yet</RulesEmpty>
-        ) : (
+        {showEmpty ? (
+          <RulesEmpty
+            title={`No ${scope} rules yet`}
+            description={emptyDescription}
+            action={
+              canManage ? (
+                <Button
+                  ref={addButton}
+                  type="button"
+                  size="sm"
+                  aria-expanded={false}
+                  disabled={controlsDisabled}
+                  onClick={(event) => openEditor({ kind: "new" }, event.currentTarget)}
+                >
+                  <Plus aria-hidden className="size-4" />
+                  Add rule
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : rules.length > 0 ? (
           <ul className="divide-y">
             {rules.map((rule) => {
               const editing = editor?.kind === "edit" && editor.rule.id === rule.id
@@ -300,7 +330,7 @@ export function RulesManager({
               )
             })}
           </ul>
-        )}
+        ) : null}
       </div>
       <AlertDialog open={deleting !== null} disablePointerDismissal onOpenChange={(open) => {
         if (!open && !busy) {
@@ -368,7 +398,10 @@ export function InheritedTeamRules({
       }
     >
       {rules.length === 0 ? (
-        <RulesEmpty>No team rules inherited from {label}</RulesEmpty>
+        <RulesEmpty
+          title={`No team rules inherited from ${label}`}
+          description={`Rules added in ${label} apply to this project automatically.`}
+        />
       ) : (
         <ul className="divide-y">
           {rules.map((rule) => (

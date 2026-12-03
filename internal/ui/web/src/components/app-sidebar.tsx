@@ -11,7 +11,7 @@ import { PanelStage } from "@/components/shell/panel-stage"
 import { ConversationsPanel, ProjectRoot, ProjectSettingsPanel } from "@/components/shell/project-panel"
 import { useProjectRole } from "@/components/shell/project-role"
 import { useSidebarModel, type Scope } from "@/components/shell/sidebar-model"
-import { SettingsPanel, TeamRoot, inSettings } from "@/components/shell/team-panel"
+import { TeamPanel, TeamRoot, inTeam } from "@/components/shell/team-panel"
 import { TeamSwitcher } from "@/components/shell/team-switcher"
 import { usePlace } from "@/components/shell/use-place"
 import { UserMenu } from "@/components/shell/user-menu"
@@ -50,17 +50,17 @@ function useHomeSync() {
   }, [inDraft])
 }
 
-type Drill = "conversations" | "conversation" | "evidence" | "convsettings" | "projsettings" | "settings" | null
+type Drill = "conversations" | "conversation" | "evidence" | "convsettings" | "projsettings" | "team" | null
 
-const drillDepth: Record<Exclude<Drill, null> | "root", number> = { root: 0, settings: 1, conversations: 1, projsettings: 1, conversation: 2, evidence: 3, convsettings: 3 }
+const drillDepth: Record<Exclude<Drill, null> | "root", number> = { root: 0, team: 1, conversations: 1, projsettings: 1, conversation: 2, evidence: 3, convsettings: 3 }
 
-const parent: Record<Exclude<Drill, null>, Drill> = { conversations: null, conversation: "conversations", evidence: "conversation", convsettings: "conversation", projsettings: null, settings: null }
+const parent: Record<Exclude<Drill, null>, Drill> = { conversations: null, conversation: "conversations", evidence: "conversation", convsettings: "conversation", projsettings: null, team: null }
 
 function drillFor(pathname: string): Drill {
   const here = parseNavPath(pathname)
   if (here.kind === "conversation") return here.drill === "evidence" ? "evidence" : here.drill === "settings" ? "convsettings" : "conversation"
   if (here.kind === "project" && /^\/p\/[^/]+\/settings(\/|$)/.test(pathname)) return "projsettings"
-  return inSettings(pathname) ? "settings" : null
+  return inTeam(pathname) ? "team" : null
 }
 
 function useDrill(pathname: string, key: string, type: NavigationType) {
@@ -143,8 +143,10 @@ export function AppSidebar({ user }: { user: SignedIn }) {
     if (entry && conv && drill === "convsettings") return { level: "convsettings", panel: <ConversationSettingsPanel conv={conv} pathname={pathname} onBack={back("convsettings")} onNavigate={onNavigate} /> }
     if (entry?.kind === "project" && !client && drill === "projsettings") return { level: "projsettings", panel: <ProjectSettingsPanel entry={entry} pathname={pathname} onBack={back("projsettings")} onNavigate={onNavigate} /> }
     if (entry) return { level: "root", panel: <ProjectRoot entry={entry} pathname={pathname} onNavigate={onNavigate} collapsed={false} client={client} onOpenConversations={() => open("conversations")} onOpenSettings={() => open("projsettings")} /> }
-    if (place.kind === "workspace" && drill === "settings" && !collapsed) return { level: "settings", panel: <SettingsPanel team={scope.current?.slug ?? ""} onBack={() => setDrill(null)} onNavigate={onNavigate} /> }
-    return { level: "root", panel: <TeamRoot user={user} drafts={model.drafts} projects={model.projects} needs={needs} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} onOpenSettings={() => open("settings")} /> }
+    const pathTeam = /^\/t\/([^/]+)/.exec(pathname)?.[1]
+    const teamSlug = scope.current?.slug || (pathTeam ? decodeURIComponent(pathTeam) : "")
+    if (place.kind === "workspace" && drill === "team" && !collapsed && teamSlug) return { level: "team", panel: <TeamPanel team={teamSlug} onBack={() => setDrill(null)} onNavigate={onNavigate} /> }
+    return { level: "root", panel: <TeamRoot user={user} drafts={model.drafts} projects={model.projects} needs={needs} hasTeam={Boolean(scope.current)} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} onOpenTeam={() => open("team")} /> }
   })()
   const { level, panel } = shown
 

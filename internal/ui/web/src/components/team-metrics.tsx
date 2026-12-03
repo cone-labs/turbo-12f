@@ -1,13 +1,51 @@
 import { Trophy, UsersThree } from "@phosphor-icons/react"
+import { useState } from "react"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts"
 
 import type { ContributorStat, MilestoneStat, TeamRoleStat } from "@/api/types"
+import { chartColors, compactNumber } from "@/components/charts"
 import { Badge } from "@/components/optics/badge"
 import { Tip } from "@/components/optics/tooltip"
 import { Card } from "@/components/optics/card"
 import { ScrollRegion } from "@/components/scroll-region"
-import { Meter, Tile } from "@/components/ui-kit"
+import { Meter, MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { formatDuration, formatNumber, formatPercent, formatUsd } from "@/lib/format"
 import { cn } from "@/lib/utils"
+
+const chartAxis = { fill: "var(--muted-foreground)", fontSize: 12 }
+const chartTip = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--popover-foreground)", fontSize: 12 }
+
+type ContributorMetric = "score" | "tokens" | "spend" | "released"
+
+function contributorCost(c: ContributorStat): number {
+  return c.usd > 0 ? c.usd : (c.estimatedUsd ?? 0)
+}
+
+function shortActor(actor: string): string {
+  const at = actor.indexOf("@")
+  const base = at > 0 ? actor.slice(0, at) : actor
+  return base.length > 16 ? `${base.slice(0, 15)}…` : base
+}
+
+function metricValue(c: ContributorStat, metric: ContributorMetric): number {
+  switch (metric) {
+    case "score":
+      return c.score
+    case "tokens":
+      return c.tokens
+    case "spend":
+      return contributorCost(c)
+    case "released":
+      return c.released
+  }
+}
+
+const contributorMeasures: Record<ContributorMetric, { label: string; color: string; fmt: (n: number) => string; tick: (n: number) => string }> = {
+  score: { label: "Score", color: "var(--primary)", fmt: formatNumber, tick: compactNumber },
+  tokens: { label: "Tokens", color: chartColors.violet, fmt: formatNumber, tick: compactNumber },
+  spend: { label: "Spend", color: chartColors.pass, fmt: formatUsd, tick: (n) => formatUsd(n).replace(/\.00$/, "") },
+  released: { label: "Released", color: chartColors.blue, fmt: formatNumber, tick: compactNumber },
+}
 
 const tableClass = "w-full text-sm tabular-nums @max-2xl/main:block"
 const headClass = "@max-2xl/main:hidden"
@@ -113,10 +151,25 @@ export function ContributorsTile({
   className?: string
   id?: string
 }) {
+  const [metric, setMetric] = useState<ContributorMetric>("score")
+  const spec = contributorMeasures[metric]
+  const sorted = [...contributors].sort((a, b) => metricValue(b, metric) - metricValue(a, metric) || b.score - a.score || a.actor.localeCompare(b.actor))
+  const topBy = (m: ContributorMetric) => [...contributors].sort((a, b) => metricValue(b, m) - metricValue(a, m))[0]
+  const topScore = topBy("score")
+  const topTokens = topBy("tokens")
+  const topSpend = topBy("spend")
+  const totalTokens = contributors.reduce((sum, c) => sum + c.tokens, 0)
+  const totalSpend = contributors.reduce((sum, c) => sum + contributorCost(c), 0)
+  const totalReleased = contributors.reduce((sum, c) => sum + c.released, 0)
+  const totalConversations = contributors.reduce((sum, c) => sum + c.requestsOpened, 0)
+  const chartData = sorted.slice(0, 10).map((c) => ({ actor: c.actor, short: shortActor(c.actor), value: metricValue(c, metric) }))
+  const chartHeight = Math.max(120, Math.min(320, chartData.length * 40 + 32))
+
   return (
     <Tile
       id={id}
       title="Contributions by person"
+      meta={contributors.length > 0 ? contributors.length : undefined}
       info="Quantitative evaluation of operators running the factory: score combines delivery output (45%), ship rate (35%), and review/decision activity (20%)."
       icon={<Trophy className="size-4" aria-hidden />}
       className={className}
@@ -124,52 +177,117 @@ export function ContributorsTile({
       {contributors.length === 0 ? (
         <p className="text-muted-foreground text-sm">No operator activity recorded yet.</p>
       ) : (
-        <ScrollRegion label="Contributions by person" className="rounded-lg border">
-          <table className={tableClass}>
-            <thead className={headClass}>
-              <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
-                <th scope="col" className="px-3.5 py-2 font-medium">Person</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Score</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Conversations</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Released</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Ship rate</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Criteria</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Decisions</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Actions</th>
-                <th scope="col" className="px-3.5 py-2 text-right font-medium">Spend</th>
-              </tr>
-            </thead>
-            <tbody className={bodyClass}>
-              {contributors.map((c) => {
-                const cost = c.usd > 0 ? c.usd : (c.estimatedUsd ?? 0)
-                return (
-                  <tr key={c.actor} className={rowClass}>
-                    <td className={cn("px-3.5 py-2.5 text-left", nameCell)}>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span className="font-medium">{c.actor}</span>
-                        {c.tags[0] && (
-                          <Tip label={c.tags.length > 1 ? c.tags.join(" · ") : undefined}>
-                            <span className="text-muted-foreground text-xs">{c.tags[0]}</span>
+        <div className="grid gap-4">
+          <MetricRow tabs label="Compare contributors by" className="[&>*]:border-b-0 @4xl/main:grid-cols-4">
+            <MetricCell
+              label="Top score"
+              value={formatNumber(topScore?.score ?? 0)}
+              hint={topScore ? shortActor(topScore.actor) : "–"}
+              selected={metric === "score"}
+              onSelect={() => setMetric("score")}
+            />
+            <MetricCell
+              label="Tokens"
+              value={totalTokens > 0 ? compactNumber(totalTokens) : "–"}
+              hint={topTokens && totalTokens > 0 ? `${shortActor(topTokens.actor)} · ${formatPercent(topTokens.tokens / totalTokens)}` : "–"}
+              selected={metric === "tokens"}
+              onSelect={() => setMetric("tokens")}
+            />
+            <MetricCell
+              label="Spend"
+              value={totalSpend > 0 ? formatUsd(totalSpend) : "–"}
+              hint={topSpend && totalSpend > 0 ? `${shortActor(topSpend.actor)} · ${formatPercent(contributorCost(topSpend) / totalSpend)}` : "–"}
+              selected={metric === "spend"}
+              onSelect={() => setMetric("spend")}
+            />
+            <MetricCell
+              label="Released"
+              value={formatNumber(totalReleased)}
+              hint={`${formatNumber(totalConversations)} conversations`}
+              selected={metric === "released"}
+              onSelect={() => setMetric("released")}
+            />
+          </MetricRow>
+
+          <div
+            role="img"
+            aria-label={`Contributions by person comparison chart by ${spec.label}`}
+            className="w-full"
+            style={{ height: chartHeight }}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} layout="vertical" margin={{ left: 0, right: 16, top: 4, bottom: 4 }}>
+                <CartesianGrid horizontal={false} stroke="var(--border)" strokeDasharray="2 4" />
+                <XAxis type="number" tick={chartAxis} stroke="var(--border)" tickLine={false} tickFormatter={spec.tick} allowDecimals={metric === "spend"} />
+                <YAxis type="category" dataKey="short" tick={chartAxis} stroke="none" width={116} tickLine={false} />
+                <ChartTooltip
+                  contentStyle={chartTip}
+                  cursor={{ fill: "var(--muted)" }}
+                  labelFormatter={(_, payload) => String(payload?.[0]?.payload?.actor ?? "")}
+                  formatter={(v) => [spec.fmt(Number(v)), spec.label]}
+                />
+                <Bar dataKey="value" fill={spec.color} radius={[0, 4, 4, 0]} maxBarSize={24} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+
+          <ScrollRegion label="Contributions by person table" className="rounded-lg border">
+            <table className={tableClass}>
+              <thead className={headClass}>
+                <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+                  <th scope="col" className="px-3.5 py-2 font-medium">Person</th>
+                  <th scope="col" className={cn("px-3 py-2 text-right font-medium", metric === "score" && "text-foreground")}>Score</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Conversations</th>
+                  <th scope="col" className={cn("px-3 py-2 text-right font-medium", metric === "released" && "text-foreground")}>Released</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Ship rate</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Criteria</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Decisions</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Actions</th>
+                  <th scope="col" className={cn("px-3 py-2 text-right font-medium", metric === "tokens" && "text-foreground")}>Tokens</th>
+                  <th scope="col" className={cn("px-3.5 py-2 text-right font-medium", metric === "spend" && "text-foreground")}>Spend</th>
+                </tr>
+              </thead>
+              <tbody className={bodyClass}>
+                {sorted.map((c) => {
+                  const cost = contributorCost(c)
+                  return (
+                    <tr key={c.actor} className={rowClass}>
+                      <td className={cn("px-3.5 py-2.5 text-left", nameCell)}>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="font-medium [overflow-wrap:anywhere]">{c.actor}</span>
+                          {c.tags[0] && (
+                            <Tip label={c.tags.length > 1 ? c.tags.join(" · ") : undefined}>
+                              <span className="text-muted-foreground text-xs">{c.tags[0]}</span>
+                            </Tip>
+                          )}
+                        </div>
+                      </td>
+                      <td data-label="Score" className={cn("px-3 py-2.5 text-right", scoreCell, "@max-2xl/main:inline-flex @max-2xl/main:justify-end @max-2xl/main:gap-1 @max-2xl/main:font-medium @max-2xl/main:before:text-muted-foreground @max-2xl/main:before:font-normal @max-2xl/main:before:content-[attr(data-label)]")}>
+                        {formatNumber(c.score)}
+                      </td>
+                      <td data-label="Conversations" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.requestsOpened)}</td>
+                      <td data-label="Released" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.released)}</td>
+                      <td data-label="Ship rate" className={cn("px-3 py-2.5 text-right", pairCell)}>{c.requestsOpened > 0 ? formatPercent(c.shipRate) : "–"}</td>
+                      <td data-label="Criteria" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.criteriaShipped)}</td>
+                      <td data-label="Decisions" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.decisionsAnswered)}</td>
+                      <td data-label="Actions" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.actions)}</td>
+                      <td data-label="Tokens" className={cn("px-3 py-2.5 text-right", pairCell)}>
+                        {c.tokens > 0 ? (
+                          <Tip label={`${formatNumber(c.tokens)} tokens`}>
+                            <span>{compactNumber(c.tokens)}</span>
                           </Tip>
+                        ) : (
+                          "–"
                         )}
-                      </div>
-                    </td>
-                    <td data-label="Score" className={cn("px-3 py-2.5 text-right", scoreCell, "@max-2xl/main:inline-flex @max-2xl/main:justify-end @max-2xl/main:gap-1 @max-2xl/main:font-medium @max-2xl/main:before:text-muted-foreground @max-2xl/main:before:font-normal @max-2xl/main:before:content-[attr(data-label)]")}>
-                      {formatNumber(c.score)}
-                    </td>
-                    <td data-label="Conversations" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.requestsOpened)}</td>
-                    <td data-label="Released" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.released)}</td>
-                    <td data-label="Ship rate" className={cn("px-3 py-2.5 text-right", pairCell)}>{c.requestsOpened > 0 ? formatPercent(c.shipRate) : "–"}</td>
-                    <td data-label="Criteria" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.criteriaShipped)}</td>
-                    <td data-label="Decisions" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.decisionsAnswered)}</td>
-                    <td data-label="Actions" className={cn("px-3 py-2.5 text-right", pairCell)}>{formatNumber(c.actions)}</td>
-                    <td data-label="Spend" className={cn("px-3.5 py-2.5 text-right", pairCell)}>{cost > 0 ? formatUsd(cost) : "–"}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </ScrollRegion>
+                      </td>
+                      <td data-label="Spend" className={cn("px-3.5 py-2.5 text-right", pairCell)}>{cost > 0 ? formatUsd(cost) : "–"}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </ScrollRegion>
+        </div>
       )}
     </Tile>
   )
