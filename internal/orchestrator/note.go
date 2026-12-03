@@ -13,24 +13,35 @@ const TryAgainText = "Try again."
 // stopBeforeAnswer returns the lane's stopping event (a block, or a pause as a Problem) when that was the last word
 // before the answer and not a question: the answer is then a note on that stop, not the reply to a question.
 func stopBeforeAnswer(before []record.Event, lane string) (record.Event, bool) {
+	var stop record.Event
+	stopped := false
 	for _, e := range slices.Backward(before) {
 		if e.Lane != lane {
 			continue
 		}
 		switch e.Type {
 		case record.EvRequestBlocked:
-			return e, true
+			if !stopped {
+				stop, stopped = e, true
+			}
 		case record.EvProblem:
 			_, isWait := DependencyWait(e)
 			if isWait {
-				return record.Event{}, false
+				if !stopped {
+					return record.Event{}, false
+				}
+				continue
 			}
-			return e, true
-		case record.EvQuestion, record.EvAnswer, record.EvStepDone, EvSendBack:
+			if !stopped {
+				stop, stopped = e, true
+			}
+		case record.EvQuestion:
 			return record.Event{}, false
+		case record.EvAnswer, record.EvStepDone, EvSendBack:
+			return stop, stopped
 		}
 	}
-	return record.Event{}, false
+	return stop, stopped
 }
 
 func stopContext(e record.Event) string {

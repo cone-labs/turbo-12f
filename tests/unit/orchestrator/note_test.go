@@ -77,3 +77,42 @@ func TestTryAgainWithoutANoteRerunsTheStoppedStepOnly(t *testing.T) {
 		t.Fatalf("QC ran %d times, want the blocked run and the retry: %v", got, s.calls)
 	}
 }
+
+func TestAnAnswerToALaneQuestionIsNotTreatedAsAStopNote(t *testing.T) {
+	cfg, home := setup(t)
+	s := &script{}
+	steps := s.steps()
+	baseEngineer := steps[orchestrator.Engineer]
+	asked := false
+	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		if !asked {
+			asked = true
+			return orchestrator.Outcome{
+				Verdict:  record.Blocked,
+				Question: "Which port should the server listen on?",
+				Asker:    "engineer",
+				Findings: []record.Finding{{ID: "engineer-question", Severity: record.Blocking, Message: "question for a person: Which port should the server listen on?"}},
+			}, nil
+		}
+		return baseEngineer(c)
+	}
+	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+		t.Fatalf("first run = %v, want ErrBlocked", err)
+	}
+	if err := orchestrator.AnswerLane(home, "r-1", "t1", "8080", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := orchestrator.Run(cfg, steps); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.resumes[orchestrator.Engineer]) != 1 {
+		t.Fatalf("engineer resumes = %q, want 1 resume after question answer", s.resumes[orchestrator.Engineer])
+	}
+	r := s.resumes[orchestrator.Engineer][0]
+	if !strings.Contains(r, "A person answered your question: 8080") {
+		t.Fatalf("question answer was not framed as a question reply: %q", r)
+	}
+	if strings.Contains(r, "Why the lane stopped") {
+		t.Fatalf("question answer was misframed as a stop note: %q", r)
+	}
+}
