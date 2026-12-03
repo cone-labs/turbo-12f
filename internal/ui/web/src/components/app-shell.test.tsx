@@ -358,6 +358,7 @@ test("inside a project the list is the project's sections; its conversations are
   expect(pages).toEqual([
     ["General", "/p/shop/settings/general"],
     ["Preferences", "/p/shop/settings/preferences"],
+    ["Rules", "/p/shop/settings/rules"],
     ["Access", "/p/shop/settings/access"],
     ["Danger zone", "/p/shop/settings/danger"],
   ])
