@@ -152,7 +152,3 @@ func MintDevLoginLink(acc access.Store, baseURL string) (string, error) {
 	}
 	return strings.TrimRight(baseURL, "/") + "/link?t=" + url.QueryEscape(token), nil
 }
-
-func seedExtras(ctx context.Context, cfg Config) (boardCount, envCount, feedbackCount int, err error) {
-	return 0, 0, 0, nil
-}

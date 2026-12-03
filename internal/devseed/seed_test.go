@@ -2,6 +2,9 @@ package devseed
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -9,14 +12,17 @@ import (
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/approvals"
+	"github.com/huyle-gradion/turbo-12f/internal/board"
 	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
 	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
 	"github.com/huyle-gradion/turbo-12f/internal/metrics"
+	"github.com/huyle-gradion/turbo-12f/internal/observer"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
+	"github.com/huyle-gradion/turbo-12f/internal/ui"
 )
 
 func openTestEnv(t *testing.T) (context.Context, Config) {
@@ -251,5 +257,166 @@ func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
 	}
 	if hasPending() {
 		t.Fatal("re-seeding must not reopen an already-decided approval")
+	}
+}
+
+func TestSeedExtrasAndUIServerSmoke(t *testing.T) {
+	ctx, cfg := openTestEnv(t)
+
+	res, err := Seed(ctx, cfg)
+	if err != nil {
+		t.Fatalf("Seed: %v", err)
+	}
+	if res.BoardIssues < 6 || res.EnvVars < 3 || res.FeedbackItems < 3 {
+		t.Fatalf("unexpected extras counts: %+v", res)
+	}
+
+	bstore := board.NewStore(cfg.Home.DB)
+	issues, err := bstore.List(ctx, ProjectBakery)
+	if err != nil {
+		t.Fatalf("board.List: %v", err)
+	}
+	if len(issues) < 6 {
+		t.Fatalf("expected >= 6 board issues, got %d", len(issues))
+	}
+	cols := map[board.Column]int{}
+	linkedBuilding := false
+	hasComment := false
+	for _, iss := range issues {
+		cols[iss.Column]++
+		if iss.RequestID == ConvBuilding {
+			linkedBuilding = true
+		}
+		if cs, err := bstore.Comments(ctx, iss.ID); err == nil && len(cs) > 0 {
+			hasComment = true
+		}
+	}
+	for _, col := range []board.Column{board.Backlog, board.Implement, board.Verify, board.Done} {
+		if cols[col] == 0 {
+			t.Fatalf("expected issues in column %s, got %+v", col, cols)
+		}
+	}
+	if !linkedBuilding {
+		t.Fatalf("expected at least one board issue linked to %s", ConvBuilding)
+	}
+	if !hasComment {
+		t.Fatal("expected at least one board issue comment")
+	}
+
+	pe := projectenv.Open(cfg.Home)
+	devVars, err := pe.Resolve(ProjectBakery, projectenv.Development)
+	if err != nil || len(devVars) < 2 {
+		t.Fatalf("expected >= 2 decrypted development env vars, got %d (err=%v)", len(devVars), err)
+	}
+	prevVars, err := pe.Resolve(ProjectBakery, projectenv.Preview)
+	if err != nil || len(prevVars) < 1 {
+		t.Fatalf("expected >= 1 decrypted preview env var, got %d (err=%v)", len(prevVars), err)
+	}
+	prodVars, err := pe.Resolve(ProjectBakery, projectenv.Production)
+	if err != nil || len(prodVars) < 1 {
+		t.Fatalf("expected >= 1 decrypted production env var, got %d (err=%v)", len(prodVars), err)
+	}
+
+	obsSetting, err := observer.ReadSetting(cfg.Home)
+	if err != nil {
+		t.Fatalf("observer.ReadSetting: %v", err)
+	}
+	if obsSetting.On {
+		t.Fatal("expected seeded observer setting On=false")
+	}
+	obsLog, err := observer.ReadLog(cfg.Home)
+	if err != nil || len(obsLog) < 3 {
+		t.Fatalf("expected >= 3 observer log entries, got %d (err=%v)", len(obsLog), err)
+	}
+
+	fbItems, err := cfg.Feedback.List(ctx, "", 20)
+	if err != nil || len(fbItems) < 3 {
+		t.Fatalf("expected >= 3 feedback items, got %d (err=%v)", len(fbItems), err)
+	}
+	statuses := map[string]int{}
+	for _, it := range fbItems {
+		statuses[it.Status]++
+	}
+	if statuses[feedbackdb.StatusNew] == 0 || len(statuses) < 2 {
+		t.Fatalf("expected feedback items across new + triaged/done statuses, got %+v", statuses)
+	}
+
+	// End-to-end ui.Server HTTP smoke test (Operator + Client views).
+	const baseURL = "http://127.0.0.1:8796"
+	srv := &ui.Server{
+		Home:           cfg.Home,
+		Access:         cfg.Access,
+		Feedback:       cfg.Feedback,
+		Metrics:        metrics.NewStore(cfg.Home.DB),
+		BaseURL:        baseURL,
+		NoSummaryStore: true,
+	}
+	handler := srv.Handler()
+	defer srv.Close()
+
+	signIn := func(email string) *http.Cookie {
+		form := url.Values{"email": {email}, "password": {DevPassword}}
+		req := httptest.NewRequest(http.MethodPost, "/api/signin/password", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Origin", baseURL)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("signin %s: status %d body=%s", email, rec.Code, rec.Body.String())
+		}
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == ui.CookieName {
+				return c
+			}
+		}
+		t.Fatalf("signin %s: missing %s cookie", email, ui.CookieName)
+		return nil
+	}
+	checkOK := func(cookie *http.Cookie, path string) {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.AddCookie(cookie)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s: expected 200, got %d body=%s", path, rec.Code, rec.Body.String())
+		}
+	}
+
+	opCookie := signIn(OperatorEmail)
+	for _, path := range []string{
+		"/api/session",
+		"/api/home",
+		"/api/projects",
+		"/api/t/" + TeamConeStudio,
+		"/api/people/dev",
+		"/api/people/dev/activity",
+		"/api/c/" + ConvAsking,
+		"/api/c/" + ConvMockUI,
+		"/api/c/" + ConvBuilding,
+		"/api/c/" + ConvBuilding + "/overview",
+		"/api/c/" + ConvBuilding + "/timeline",
+		"/api/c/" + ConvBuilding + "/decisions",
+		"/api/c/" + ConvSignoff + "/release",
+		"/api/c/" + ConvSignoff + "/bugbash",
+		"/api/p/" + ProjectBakery,
+		"/api/p/" + ProjectBakery + "/board",
+		"/api/p/" + ProjectBakery + "/env",
+		"/api/observer",
+		"/api/feedback",
+		"/api/approvals",
+		"/api/scorecard",
+	} {
+		checkOK(opCookie, path)
+	}
+
+	clientCookie := signIn(ClientEmail)
+	for _, path := range []string{
+		"/api/session",
+		"/api/home",
+		"/api/c/" + ConvBuilding + "/overview",
+		"/api/c/" + ConvSignoff + "/release",
+		"/api/p/" + ProjectBakery + "/board",
+	} {
+		checkOK(clientCookie, path)
 	}
 }
