@@ -35,13 +35,30 @@ func (s Store) Bootstrap() (string, error) {
 }
 
 func (s Store) SignInLink(email string) (link string, ok bool, err error) {
+	return s.signInLink(email, false)
+}
+
+func (s Store) ReplaceSignInLink(email string) (link string, ok bool, err error) {
+	return s.signInLink(email, true)
+}
+
+func (s Store) signInLink(email string, replace bool) (link string, ok bool, err error) {
 	email = Normalize(email)
 	if _, found, err := s.userByEmail(email); err != nil || !found {
 		return "", false, err
 	}
 	err = s.update(func(st *State) ([]map[string]any, error) {
 		link, ok = "", false
-		if _, found := st.user(email); !found || s.linkedWithin(st, email, PurposeSignIn, SignInEvery) {
+		if _, found := st.user(email); !found {
+			return nil, nil
+		}
+		if replace {
+			for k, t := range st.Tokens {
+				if t.Email == email && t.Purpose == PurposeSignIn {
+					delete(st.Tokens, k)
+				}
+			}
+		} else if s.linkedWithin(st, email, PurposeSignIn, SignInEvery) {
 			return nil, nil
 		}
 		ok = true

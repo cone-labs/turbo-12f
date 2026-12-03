@@ -49,11 +49,10 @@ The visual rules live in `DESIGN.md` (tokens, racing cues, §7 Interaction) and 
 Local, against the current server code (the dev server proxies `/api` to `T12_API`):
 
 ```sh
-.claude/skills/factory-ui/scripts/dev.sh   # builds t12-ui + t12, serves the local test DB on :8796, vite on :5198
+scripts/dev.sh   # starts local Postgres + shim, seeds mock data into t12_dev, serves t12-ui on :8796 and Vite HMR on :5198
 ```
 
-Sign in at `http://127.0.0.1:5198/signin` as `shots@example.com` / `shots-pass-8820`; a conversation with lanes is
-`r-20261125-212436-7ecd` (classic flow). Then screenshot each tile with the eval `browser`:
+Sign in at `http://127.0.0.1:5198/signin` as `dev@local.test` / `dev-pass-1234` (or click the one-time login link printed on startup; `alex@local.test` is a developer and `sam@local.test` is a client). A seeded conversation with parallel lanes, blockers, decisions, and timeline spans is `r-20261201-090000-0003` (classic flow; run `scripts/dev.sh --reset` for a fresh database). Then screenshot each tile with the eval `browser`:
 
 ```js
 // every top-level tile of the page, one PNG each
