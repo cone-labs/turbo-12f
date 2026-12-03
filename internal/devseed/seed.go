@@ -36,7 +36,7 @@ const (
 	ConvSignoff   = "r-20261201-090000-0004"
 	ConvDelivered = "r-20261201-090000-0005"
 
-	SeedApprovalID = "devseed-approval-1"
+	SeedApprovalID = "1796120000000000000-000001"
 
 	sentinelKind = "devseed"
 	sentinelKey  = "v1"
@@ -151,14 +151,6 @@ func MintDevLoginLink(acc access.Store, baseURL string) (string, error) {
 		return "", fmt.Errorf("devseed: could not mint sign-in link for %s", OperatorEmail)
 	}
 	return strings.TrimRight(baseURL, "/") + "/link?t=" + url.QueryEscape(token), nil
-}
-
-func seedConversations(ctx context.Context, cfg Config, repos map[string]repoInfo) (int, error) {
-	return 0, nil
-}
-
-func refreshUndecidedApproval(ctx context.Context, cfg Config) error {
-	return nil
 }
 
 func seedExtras(ctx context.Context, cfg Config) (boardCount, envCount, feedbackCount int, err error) {

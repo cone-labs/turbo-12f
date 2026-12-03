@@ -8,11 +8,15 @@ import (
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/huyle-gradion/turbo-12f/internal/approvals"
 	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
 	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
+	"github.com/huyle-gradion/turbo-12f/internal/metrics"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
 )
 
 func openTestEnv(t *testing.T) (context.Context, Config) {
@@ -33,7 +37,7 @@ func openTestEnv(t *testing.T) (context.Context, Config) {
 		Home:     h,
 		Access:   acc,
 		Feedback: fb,
-		Now:      time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC),
+		Now:      time.Now().UTC(),
 	}
 }
 
@@ -140,5 +144,112 @@ func TestSeedAccessReposAndIdempotency(t *testing.T) {
 	}
 	if pub.Bio != "custom dev bio" {
 		t.Fatalf("second Seed clobbered user bio: got %q", pub.Bio)
+	}
+}
+
+func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
+	ctx, cfg := openTestEnv(t)
+
+	res, err := Seed(ctx, cfg)
+	if err != nil {
+		t.Fatalf("Seed: %v", err)
+	}
+	if res.Conversations != 5 {
+		t.Fatalf("expected 5 conversations, got %d", res.Conversations)
+	}
+
+	allConvs := []string{ConvAsking, ConvMockUI, ConvBuilding, ConvSignoff, ConvDelivered}
+	for _, id := range allConvs {
+		if !cfg.Home.RequestExists(id) {
+			t.Fatalf("conversation %s does not exist", id)
+		}
+		if problems := cfg.Home.Verify(id); len(problems) != 0 {
+			t.Fatalf("conversation %s failed Verify: %v", id, problems)
+		}
+	}
+
+	asking, err := rolecontext.View(cfg.Home, ConvAsking)
+	if err != nil {
+		t.Fatalf("View(%s): %v", ConvAsking, err)
+	}
+	if len(asking.Questions) < 2 {
+		t.Fatalf("expected >= 2 open questions on %s, got %d", ConvAsking, len(asking.Questions))
+	}
+
+	mockConv, err := rolecontext.View(cfg.Home, ConvMockUI)
+	if err != nil {
+		t.Fatalf("View(%s): %v", ConvMockUI, err)
+	}
+	if mockConv.MockUI == nil || len(mockConv.MockUI.Screens) < 2 {
+		t.Fatalf("expected >= 2 mock screens on %s, got %+v", ConvMockUI, mockConv.MockUI)
+	}
+	comments, err := rolecontext.MockComments(cfg.Home, ConvMockUI)
+	if err != nil || len(comments) < 1 {
+		t.Fatalf("expected >= 1 mock comment on %s, got %d (err=%v)", ConvMockUI, len(comments), err)
+	}
+
+	hasPending := func() bool {
+		pending, err := approvals.Pending(cfg.Home)
+		if err != nil {
+			t.Fatalf("approvals.Pending: %v", err)
+		}
+		for _, a := range pending {
+			if a.ID == SeedApprovalID {
+				return true
+			}
+		}
+		return false
+	}
+	if !hasPending() {
+		t.Fatalf("expected pending approval %s after initial seed", SeedApprovalID)
+	}
+
+	tl, err := metrics.NewStore(cfg.Home.DB).Timeline(ctx, ConvBuilding, cfg.Now)
+	if err != nil {
+		t.Fatalf("Timeline(%s): %v", ConvBuilding, err)
+	}
+	if len(tl.Spans) < 3 {
+		t.Fatalf("expected >= 3 timeline spans on %s, got %d", ConvBuilding, len(tl.Spans))
+	}
+
+	repos, err := ensureProjectRepos(cfg.Home.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := release.LedgerOf(cfg.Home, ProjectBakery).LoadChecks(repos[ProjectBakery].StagingTree); err != nil || !ok {
+		t.Fatalf("expected release checks for %s tree %s (ok=%v, err=%v)", ProjectBakery, repos[ProjectBakery].StagingTree, ok, err)
+	}
+
+	// Simulate the approval aging past the 30-minute WaitTimeout, then restart (re-seed).
+	if _, err := cfg.Home.DB.ExecIdem(ctx, `UPDATE approvals SET asked_at = $1 WHERE id = $2`, time.Now().Add(-2*time.Hour).UTC(), SeedApprovalID); err != nil {
+		t.Fatalf("backdate approval: %v", err)
+	}
+	if hasPending() {
+		t.Fatal("expected backdated approval to expire before refresh")
+	}
+	cfg.Now = time.Now().UTC()
+	res2, err := Seed(ctx, cfg)
+	if err != nil {
+		t.Fatalf("second Seed: %v", err)
+	}
+	if !res2.AlreadySeeded {
+		t.Fatal("expected AlreadySeeded=true on second run")
+	}
+	if !hasPending() {
+		t.Fatal("expected undecided seeded approval to be refreshed on restart")
+	}
+
+	// Once decided by a user, a restart must NOT reopen it.
+	if err := approvals.Decide(cfg.Home, SeedApprovalID, approvals.Decision{
+		Decision: approvals.Allow,
+		By:       OperatorEmail,
+	}); err != nil {
+		t.Fatalf("approvals.Decide: %v", err)
+	}
+	if _, err := Seed(ctx, cfg); err != nil {
+		t.Fatalf("third Seed: %v", err)
+	}
+	if hasPending() {
+		t.Fatal("re-seeding must not reopen an already-decided approval")
 	}
 }
