@@ -125,3 +125,24 @@ The CSS and HTML rules come from Google's [modern-web-guidance](https://github.c
 - **Motion:** animate `transform` and `opacity` only; enter and exit with `@starting-style` and `transition-behavior: allow-discrete`. Reduced motion is decided per animation, next to it: spatial motion goes inside `@media (prefers-reduced-motion: no-preference)`, a spinner slows down under `reduce`; colour transitions stay. Never a global `animation-duration: 0.01ms`. Only states that are still moving animate, and a running mark ends in a still final state, never at `opacity: 0`. [`motion`]
 - **Forced colours:** the racing cues (`kerb`, `chequered`, `track-dots`, `racing-line`) are gradients and vanish in forced colours, so each sits beside a word or icon that carries the same meaning, and the `kerb` edge keeps a `border` fallback. [`color`]
 - **Noise:** no modal the reader did not ask for; a blocking dialog only for a consequential action (delete, pay, ship); secondary detail behind a popover, `<details>` or a link. [`content-first-noise-reduction`]
+
+---
+
+## 9. Spacing & Layout Composition
+
+The web UI (`internal/ui/web/`) and Go mock templates ([design/mock-templates.md](design/mock-templates.md)) share one spacing scale and layout discipline so every screen feels calm and predictable across phones (390 px), split-screen laptops with an open sidebar, and wide monitors.
+
+- **Spacing scale (`rem`, matching `mock-templates.md`):** `0.25 / 0.5 / 0.75 / 1 / 1.5 / 2 / 3 / 4.5rem` (Tailwind `1 / 2 / 3 / 4 / 6 / 8 / 12 / 18`). Do not invent arbitrary pixel gaps.
+- **Page frame (`PageBody` + `PageHeader` in `src/components/page.tsx`):**
+  - Full-width pages wrap content in `PageBody` (horizontal gutters `1rem` → `1.5rem` at `@3xl/main` → `2rem` at `@5xl/main`, vertical padding `1.25rem`).
+  - Narrow reading/settings pages use `PageBody narrow` (`max-w-4xl` centred) so `PageHeader` and its content share the same column—never float a narrow centred column beneath a full-width header.
+  - `PageHeader` keeps `1.25rem` (`pb-5`) above `.turbo-plum-divider` and `1.5rem` (`mb-6`) below it before content starts.
+- **Vertical & card rhythm:**
+  - Between sibling tiles or cards: `1rem` (`gap-4` / `space-y-4`); between major top-level page bands (such as `Settings` groups or `People` sections): `1.5rem` (`gap-6` / `space-y-6`).
+  - Inside a `Tile`: `1rem` padding (`p-4`), `0.75rem` (`gap-3`) between header and body, `0.5rem` (`gap-2`) inside the header row. Full-bleed edge-to-edge lists or `MetricRow` bands inside a `Tile` bleed with `-mx-4` (and `-mb-4` when flush at the bottom).
+- **Arrangement & density:**
+  - **One tile per row by default.** Only split into a 2-column grid (`@4xl/main:grid-cols-2` / `@5xl/main:grid-cols-2`), `BentoGrid`, or a main-column + side-rail layout (`@4xl/main:grid-cols-[minmax(0,1fr)_16rem|18rem]`, `@5xl/main:grid-cols-[minmax(0,1fr)_22rem]`) when the paired items are peer summaries or a list beside a compact reference rail (`Members` beside `Roles`).
+  - **Conversation Overview keeps one order in both Simple and Detailed views:** `Progress → Map → Needs you → Parts → Release (| Activity) → Tool errors → Blockers → Timeline → Models`. `Blockers` and `Needs you` never share a row.
+  - **Cards vs. hairlines:** Use a `Tile` card for a distinct section/dashboard unit or an actionable board object; use `1px` `--border` hairlines (`divide-y` or `SettingsGroup`) for repeated list rows and key/value settings. **No card in a card** — if something sits inside a bordered card, drop the inner box.
+  - **One primary CTA per screen** (typically in `PageHeader` `actions`); row-level actions use ghost/outline buttons next to the row's information.
+  - **Empty states stay aligned:** With zero items, keep the same header and column frame with one icon, one plain sentence, and at most one action—no empty table or stranded empty column.

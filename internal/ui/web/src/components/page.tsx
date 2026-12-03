@@ -32,7 +32,7 @@ export function PageHeader({
       <div className="flex flex-wrap items-end justify-between gap-4 pb-5">
         <div className="min-w-0">
           {eyebrow && <div className="text-muted-foreground mb-2 text-sm">{eyebrow}</div>}
-          <h1 className="text-3xl leading-[1.1] font-semibold md:text-4xl">{title}</h1>
+          <h1 className="text-3xl leading-[1.1] font-semibold @3xl/main:text-4xl">{title}</h1>
           {description && <p className="text-muted-foreground mt-2 max-w-3xl text-sm text-pretty">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -43,7 +43,7 @@ export function PageHeader({
 }
 
 export function PageBody({ children, narrow = false }: { children: ReactNode; narrow?: boolean }) {
-  return <div className={cn("w-full px-4 py-5 md:px-6 xl:px-8", narrow && "mx-auto max-w-4xl")}>{children}</div>
+  return <div className={cn("w-full px-4 py-5 @3xl/main:px-6 @5xl/main:px-8", narrow && "mx-auto max-w-4xl")}>{children}</div>
 }
 
 export function Section({ title, info, description, children, className, action }: { title: string; info: ReactNode; description?: ReactNode; children: ReactNode; className?: string; action?: ReactNode }) {

@@ -16,7 +16,7 @@ import { conversationPath, type SettingsSection } from "@/lib/request-tabs"
 
 function Fact({ label, children, copy }: { label: string; children: ReactNode; copy?: string }) {
   return (
-    <div className="grid gap-0.5 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
+    <div className="grid gap-0.5 py-3 @2xl/main:grid-cols-[12rem_minmax(0,1fr)] @2xl/main:gap-4">
       <dt className="text-muted-foreground text-sm">{label}</dt>
       <dd className="flex min-w-0 items-center gap-1 text-sm">
         <span className="min-w-0 break-words">{children}</span>
@@ -75,7 +75,7 @@ export function SettingsTab() {
                   {d.project && (
                     <Link
                       to={`/p/${encodeURIComponent(d.project)}`}
-                      className="text-foreground focus-visible:ring-ring/50 mt-4 inline-flex w-fit items-center gap-1.5 rounded text-sm underline underline-offset-4 outline-none focus-visible:ring-2"
+                      className="text-foreground mt-4 inline-flex w-fit items-center gap-1.5 rounded text-sm underline underline-offset-4 outline-none"
                     >
                       <ArrowSquareOut className="size-4" aria-hidden /> Open {d.project} workspace
                     </Link>
@@ -154,7 +154,7 @@ export function SettingsTab() {
                       </h2>
                       <Link
                         to={`/p/${encodeURIComponent(d.project)}/settings${detailed ? "?view=detailed" : ""}`}
-                        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex shrink-0 items-center gap-1 rounded text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2"
+                        className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded text-sm underline-offset-4 outline-none hover:underline"
                       >
                         <ArrowSquareOut className="size-4" aria-hidden /> Open full page
                       </Link>

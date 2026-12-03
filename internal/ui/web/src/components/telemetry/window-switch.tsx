@@ -21,7 +21,7 @@ export function WindowSwitch({ base, days, detailed }: { base: string; days: num
             replace
             aria-current={w === days ? "true" : undefined}
             className={cn(
-              "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-md px-3 py-1 text-xs font-medium outline-none transition-colors focus-visible:ring-2",
+              "text-muted-foreground hover:text-foreground rounded-md px-3 py-1 text-xs font-medium outline-none transition-colors",
               w === days && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
             )}
           >

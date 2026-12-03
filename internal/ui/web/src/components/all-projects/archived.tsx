@@ -38,7 +38,7 @@ export function ArchivedProjects() {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="focus-visible:ring-ring/50 -ml-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none focus-visible:ring-2"
+          className="-ml-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none"
         >
           <Archive className="text-muted-foreground size-4" aria-hidden />
           Archived
@@ -50,7 +50,7 @@ export function ArchivedProjects() {
         <ul className="mt-1 divide-y">
           {list.map((p) => (
             <li key={p.name} className="flex items-center gap-3 py-2">
-              <Link to={`/p/${encodeURIComponent(p.name)}`} className="focus-visible:ring-ring/50 min-w-0 flex-1 truncate rounded-sm font-mono text-[0.8125rem] outline-none hover:underline focus-visible:ring-2">
+              <Link to={`/p/${encodeURIComponent(p.name)}`} className="min-w-0 flex-1 truncate rounded-sm font-mono text-[0.8125rem] outline-none hover:underline">
                 {p.name}
               </Link>
               <Button type="button" variant="outline" size="sm" disabled={restoring === p.name} aria-label={`Restore ${p.name}`} onClick={() => void restore(p.name)}>

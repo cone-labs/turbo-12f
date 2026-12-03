@@ -133,7 +133,7 @@ export function PinPanel({
   }
 
   return (
-    <aside aria-label="Comments" className="flex max-h-[45vh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l">
+    <aside aria-label="Comments" className="flex max-h-[45dvh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           Comments <Badge variant="secondary">{pins.length}</Badge>

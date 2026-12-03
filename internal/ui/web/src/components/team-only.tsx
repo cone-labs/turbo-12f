@@ -14,7 +14,7 @@ export function isTeamOnly(page: Page<object>): boolean {
 export function TeamOnlyPage({ project }: { project: string }) {
   return (
     <PageBody narrow>
-      <div className="mx-auto max-w-xl pt-4 md:pt-[8vh]">
+      <div className="mx-auto max-w-xl pt-4 @3xl/main:pt-[8dvh]">
         <PageHeader title={TEAM_ONLY_MESSAGE} description="Everything you need to follow your requests is on the project overview, the board and the conversations." />
         <Button render={<Link to={`/p/${encodeURIComponent(project)}`} />}>
           Back to the project

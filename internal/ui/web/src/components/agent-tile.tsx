@@ -94,7 +94,7 @@ function ConnectLink({ harness, onNavigate }: { harness: string; onNavigate?: ()
     <Link
       to="/connections"
       onClick={onNavigate}
-      className="text-warning focus-visible:ring-ring/50 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium outline-none hover:underline focus-visible:ring-2"
+      className="text-warning inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium outline-none hover:underline"
     >
       <PlugsConnected className="size-3.5 shrink-0" aria-hidden />
       Connect {harnessLabel(harness)}
@@ -367,7 +367,7 @@ export function AgentPicker({
               disabled={disabled}
               aria-label={`Agent: ${summary}`}
               className={cn(
-                "text-muted-foreground hover:text-foreground hover:bg-muted/70 focus-visible:ring-ring/50 inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 disabled:opacity-50",
+                "text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium outline-none transition-colors disabled:opacity-50",
                 agent.error ? "text-danger" : !currentConnected && "text-warning",
               )}
             />
@@ -417,7 +417,7 @@ export function AgentPicker({
                       })
                     }
                     className={cn(
-                      "focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2",
+                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors outline-none",
                       current.harness === h
                         ? "border-foreground bg-foreground text-background"
                         : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -448,7 +448,7 @@ export function AgentPicker({
                       aria-selected={selected}
                       onClick={() => updateSelection({ ...current, model: m })}
                       className={cn(
-                        "focus-visible:ring-ring/50 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors outline-none focus-visible:ring-2",
+                        "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors outline-none",
                         selected ? "bg-accent text-foreground font-medium" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                       )}
                     >
@@ -502,7 +502,7 @@ export function AgentPicker({
                         })
                       }}
                       className={cn(
-                        "focus-visible:ring-ring/50 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2",
+                        "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors outline-none",
                         !itemAvailable
                           ? "bg-muted/40 text-muted-foreground/60 border-dashed opacity-60"
                           : selected

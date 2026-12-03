@@ -167,7 +167,7 @@ export function FactoryDiagram({
       ref={viewportRef}
       role="region"
       aria-label="Live factory pipeline diagram"
-      onPointerDown={camera.onPointerDown}
+      onPointerDownCapture={camera.onPointerDown}
       onPointerMove={camera.onPointerMove}
       onPointerUp={camera.endDrag}
       onPointerCancel={camera.endDrag}
@@ -335,7 +335,7 @@ function StepBlock({ st, selected, onSelect }: { st: DisplayStep; selected: bool
             aria-label={sentence}
             onClick={onSelect}
             style={{ left: st.x, top: st.y, width: st.width, height: st.height }}
-            className="focus-visible:ring-ring/50 absolute flex flex-col items-center gap-1 rounded-md outline-none focus-visible:ring-2"
+            className="absolute flex flex-col items-center gap-1 rounded-md outline-none"
           />
         }
       >
@@ -367,6 +367,36 @@ function StepBlock({ st, selected, onSelect }: { st: DisplayStep; selected: bool
   )
 }
 
+function LaneTitle({ title }: { title: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [truncated, setTruncated] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setTruncated(el.scrollWidth > el.clientWidth)
+    check()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(check)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [title])
+
+  return (
+    <Tooltip disabled={!truncated}>
+      <TooltipTrigger
+        data-slot={truncated ? "tooltip-trigger" : undefined}
+        render={<span ref={ref} tabIndex={truncated ? 0 : undefined} className="truncate rounded text-sm font-medium outline-none" />}
+      >
+        {title}
+      </TooltipTrigger>
+      <TooltipContent aria-hidden="true" className="text-pretty">
+        {title}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: { layout: LayoutResult; selected: SelectedNode; onSelect: (next: SelectedNode) => void }) {
   return (
     <>
@@ -379,21 +409,19 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
               pl.isSplit && "border-dashed opacity-85",
             )}
           >
-            <div className="flex h-[42px] items-center justify-between gap-2 border-b px-3">
+            <div className="flex min-h-[42px] items-center justify-between gap-2 border-b px-3 py-1.5">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="font-mono text-xs font-medium text-muted-foreground">{pl.lane.id}</span>
-                <span className="truncate text-sm font-medium" title={pl.lane.title}>
-                  {pl.lane.title}
-                </span>
+                <LaneTitle title={pl.lane.title} />
                 {pl.lane.type && (
-                  <Badge variant="outline" className="h-4 px-1.5 text-[0.625rem] capitalize">
+                  <Badge variant="outline" className="min-h-4 px-1.5 text-[0.625rem] capitalize">
                     {pl.lane.type}
                   </Badge>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {pl.isSplit ? (
-                  <Badge variant="secondary" className="h-5 px-2 text-[0.6875rem]">
+                  <Badge variant="secondary" className="min-h-5 px-2 text-[0.6875rem]">
                     Split
                   </Badge>
                 ) : (
@@ -469,7 +497,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
               onClick={() => onSelect({ kind: "stage", id: s.id })}
               style={{ left: ps.x, top: ps.y, width: ps.width, height: ps.height }}
               className={cn(
-                "bg-card hover:bg-accent/60 focus-visible:ring-ring/50 absolute flex flex-col justify-between rounded-xl px-3 py-2 text-left shadow-xs outline-none transition-colors focus-visible:ring-2",
+                "bg-card hover:bg-accent/60 absolute flex flex-col justify-between rounded-xl px-3 py-2 text-left shadow-xs outline-none transition-colors",
                 s.status === "running" && "shadow-sm",
                 isSel && "ring-ring ring-2",
               )}
@@ -504,7 +532,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
                 onClick={select}
                 style={{ left: st.x, top: st.y, width: st.width, height: st.height }}
                 className={cn(
-                  "bg-background hover:bg-accent/60 focus-visible:ring-ring/50 absolute flex flex-col justify-between rounded-lg px-2.5 py-2 text-left outline-none transition-colors focus-visible:ring-2",
+                  "bg-background hover:bg-accent/60 absolute flex flex-col justify-between rounded-lg px-2.5 py-2 text-left outline-none transition-colors",
                   st.status === "running" && "shadow-sm",
                   isSel && "ring-ring ring-2",
                 )}

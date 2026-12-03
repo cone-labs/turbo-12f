@@ -20,7 +20,7 @@ export function EvidenceHeadline({ headline, sub, attention, action }: Headline 
     <header className={cn("relative flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-4", stripe && "pl-5")}>
       {stripe && <span aria-hidden className={cn("absolute inset-y-0.5 left-0 w-1 rounded-full", stripe)} />}
       <div className="min-w-0 max-w-3xl">
-        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance md:text-3xl">{headline}</h2>
+        <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance @3xl/main:text-3xl">{headline}</h2>
         {sub && <p className="text-muted-foreground mt-2 text-sm text-pretty">{sub}</p>}
       </div>
       {action}
@@ -82,7 +82,7 @@ export function MoreButton({ hidden, open, noun, onClick }: { hidden: number; op
 
 export function ProofLink({ to, children = "Details" }: { to: string; children?: ReactNode }) {
   return (
-    <Link to={to} className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-0.5 rounded text-xs font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2">
+    <Link to={to} className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5 rounded text-xs font-medium underline-offset-4 outline-none hover:underline">
       {children}
       <CaretRight className="size-3" aria-hidden />
     </Link>

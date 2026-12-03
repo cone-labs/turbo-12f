@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
 
 const quietLink =
-  "hover:text-foreground focus-visible:ring-ring/50 inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none focus-visible:ring-2"
+  "hover:text-foreground inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none"
 
 export function RequestFrame({
   id,
@@ -69,9 +69,9 @@ export function RequestFrame({
 
   return (
     <div className={cn("flex flex-col", fill ? "h-full min-h-[34rem]" : "min-h-full")}>
-      <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b-2 border-dashed border-plum-rule px-4 py-3 md:px-6 xl:px-8">
+      <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b-2 border-dashed border-plum-rule px-4 py-3 @3xl/main:px-6 @5xl/main:px-8">
         {title ? (
-          <h1 className="min-w-0 max-w-full truncate text-xl leading-tight font-semibold md:text-2xl">
+          <h1 className="min-w-0 max-w-full truncate text-xl leading-tight font-semibold @3xl/main:text-2xl">
             <TitleTip shown={title} full={fullTitle}>
               {title}
             </TitleTip>
@@ -81,7 +81,7 @@ export function RequestFrame({
         )}
         {state && (
           <Tip label={now || undefined}>
-            <Badge variant="outline" className="h-6 shrink-0 gap-1.5 px-2.5 text-xs capitalize">
+            <Badge variant="outline" className="min-h-6 shrink-0 gap-1.5 px-2.5 text-xs capitalize">
               <StatusDot now={now} tone={paused ? "neutral" : undefined} />
               {state}
             </Badge>
@@ -119,7 +119,7 @@ export function RequestFrame({
           )
         })}
       </header>
-      <div className={cn("flex-1 px-4 md:px-6 xl:px-8", fill ? "flex min-h-0 flex-col pt-3" : "py-5")}>{children}</div>
+      <div className={cn("flex-1 px-4 @3xl/main:px-6 @5xl/main:px-8", fill ? "flex min-h-0 flex-col pt-3" : "py-5")}>{children}</div>
     </div>
   )
 }

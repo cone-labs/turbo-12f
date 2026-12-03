@@ -86,7 +86,7 @@ export function Plan({
               type="button"
               aria-expanded={showFull}
               onClick={() => setShowFull((v) => !v)}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 w-fit rounded text-xs font-medium underline underline-offset-4 outline-none focus-visible:ring-2"
+              className="text-muted-foreground hover:text-foreground w-fit rounded text-xs font-medium underline underline-offset-4 outline-none"
             >
               {showFull ? "Hide the full plan text" : "Read the full plan in plain words"}
             </button>

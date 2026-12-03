@@ -25,7 +25,7 @@ export function InfoTip({ label, children, className }: { label: string; childre
             type="button"
             aria-label={`About: ${label}`}
             onClick={() => setOpen((o) => !o)}
-            className={cn("text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 grid size-6 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2", className)}
+            className={cn("text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-full outline-none", className)}
           />
         }
       >
@@ -74,7 +74,7 @@ export function Tile({
           {to && (
             <Tooltip>
               <TooltipTrigger
-                render={<Link to={to} aria-label={`Open ${title}`} className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2" />}
+                render={<Link to={to} aria-label={`Open ${title}`} className="text-muted-foreground hover:text-foreground hover:bg-accent grid size-6 place-items-center rounded-md outline-none" />}
               >
                 <CaretRight className="size-4" aria-hidden />
               </TooltipTrigger>
@@ -123,17 +123,17 @@ export function MetricCell({
       {selected && <span aria-hidden className="bg-foreground absolute inset-x-0 -bottom-px h-0.5" />}
     </>
   )
-  const look = "focus-visible:ring-ring/50 relative block min-w-0 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+  const look = "relative block min-w-0 px-4 py-3 text-left outline-none"
   const cell = onSelect ? (
-    <button type="button" role="tab" aria-selected={selected} onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
+    <button type="button" role="tab" aria-selected={selected} data-focus-inset onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
       {body}
     </button>
   ) : to ? (
-    <Link role="listitem" to={to} className={cn(look, "hover:bg-accent/50")}>
+    <Link role="listitem" to={to} data-focus-inset className={cn(look, "hover:bg-accent/50")}>
       {body}
     </Link>
   ) : (
-    <div role="listitem" tabIndex={tip ? 0 : undefined} className={look}>
+    <div role="listitem" tabIndex={tip ? 0 : undefined} data-focus-inset className={look}>
       {body}
     </div>
   )
@@ -193,7 +193,7 @@ export function SearchInput({ value, onChange, placeholder, label, className }: 
       <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
       <Input type="search" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pr-8 pl-9" />
       {value && (
-        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none">
           <X className="size-3.5" aria-hidden />
         </button>
       )}
@@ -218,7 +218,7 @@ export function Chips<T extends string>({ label, value, onChange, options }: { l
               e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
             }}
             className={cn(
-              "focus-visible:ring-ring/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset",
+              "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap outline-none transition-colors",
               on ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent",
             )}
           >
@@ -253,7 +253,7 @@ export function ClampText({ text, title, lines = 3, className }: { text: string;
         {text}
       </p>
       {clipped && (
-        <button type="button" onClick={() => setOpen(true)} className="text-muted-foreground hover:text-foreground mt-1 rounded text-xs font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <button type="button" onClick={() => setOpen(true)} className="text-muted-foreground hover:text-foreground mt-1 rounded text-xs font-medium underline underline-offset-4 outline-none">
           Show more
         </button>
       )}

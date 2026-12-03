@@ -53,7 +53,7 @@ function splitRows(spans: TimelineSpan[], waits: TimelineWait[], metric: Metric,
 function Split({ rows }: { rows: SplitRow[] }) {
   if (rows.length === 0) return null
   return (
-    <ul aria-label="Breakdown" className="grid gap-1 sm:grid-cols-2">
+    <ul aria-label="Breakdown" className="grid gap-1 @2xl/main:grid-cols-2">
       {rows.map((r) => (
         <li key={r.key} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-md px-2.5 py-1.5 text-sm">
           <span aria-hidden className={cn("absolute inset-y-0 left-0 opacity-15", r.swatch)} style={{ width: `${r.share * 100}%` }} />

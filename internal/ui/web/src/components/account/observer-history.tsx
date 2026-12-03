@@ -53,7 +53,7 @@ export function ObserverHistory({ log }: { log: ObserverEntry[] }) {
     <div className="grid gap-4">
       {log.length > FILTER_FROM && (
       <div className="flex flex-wrap items-center gap-2">
-        <SearchInput value={query} onChange={setQuery} label="Search decisions" placeholder="Search decisions" className="w-full sm:w-64" />
+        <SearchInput value={query} onChange={setQuery} label="Search decisions" placeholder="Search decisions" className="w-full @2xl/main:w-64" />
         <Chips
           label="Decision type"
           value={kind}

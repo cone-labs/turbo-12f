@@ -45,7 +45,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
               aria-label={themeLabels[key]}
               onClick={() => setPref(key)}
               className={cn(
-                "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 grid h-7 w-8 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2",
+                "text-muted-foreground hover:text-foreground grid h-7 w-8 place-items-center rounded-md outline-none transition-colors",
                 pref === key && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
               )}
             >

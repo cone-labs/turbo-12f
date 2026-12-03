@@ -89,7 +89,7 @@ export function ConnectionRow({
         <div className="min-w-0 flex-1 basis-72">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
             <Tip label={usedFor[connection.kind]}>
-              <h3 tabIndex={0} className="focus-visible:ring-ring/50 rounded text-sm font-medium outline-none focus-visible:ring-2">
+              <h3 tabIndex={0} className="rounded text-sm font-medium outline-none">
                 {connection.name}
               </h3>
             </Tip>

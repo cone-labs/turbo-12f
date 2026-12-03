@@ -53,7 +53,7 @@ function ChangeForm({ d, a, onDone }: { d: Decision; a: Actions; onDone: () => v
   const blocked = a.pending || a.busy
   return (
     <form
-      className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+      className="mt-3 flex flex-col gap-2 @2xl/main:flex-row @2xl/main:items-end"
       onSubmit={(e) => {
         e.preventDefault()
         if (blocked) return
@@ -226,7 +226,7 @@ export function DecisionsDetailed({ decisions, a, me }: { decisions: Decision[];
       {decisions.length > 0 && (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <SearchInput value={text} onChange={setText} label="Search decisions" placeholder="Search decisions" className="w-full sm:w-72" />
+            <SearchInput value={text} onChange={setText} label="Search decisions" placeholder="Search decisions" className="w-full @2xl/main:w-72" />
             <span className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
               {rows.length.toLocaleString("en-US")} of {decisions.length.toLocaleString("en-US")}
             </span>

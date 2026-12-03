@@ -164,7 +164,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                       aria-pressed={agyWay === way}
                       onClick={() => setAgyWay(way)}
                       className={cn(
-                        "focus-visible:ring-ring/50 rounded-md px-2 py-1.5 text-xs font-medium outline-none focus-visible:ring-2",
+                        "rounded-md px-2 py-1.5 text-xs font-medium outline-none",
                         agyWay === way ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                       )}
                     >

@@ -250,7 +250,7 @@ export function InteractiveQuestionCard({
                   aria-current={!reviewing && i === at ? "step" : undefined}
                   onClick={() => setStep(i)}
                   className={cn(
-                    "focus-visible:ring-ring/50 block h-1.5 w-full rounded-full outline-none transition-colors focus-visible:ring-2",
+                    "block h-1.5 w-full rounded-full outline-none transition-colors",
                     r.answer ? "bg-foreground" : "bg-muted-foreground/25",
                     !reviewing && i === at && "ring-primary/40 ring-2 ring-offset-1 ring-offset-card",
                   )}
@@ -296,7 +296,7 @@ export function InteractiveQuestionCard({
                     aria-pressed={picked}
                     onClick={() => pick(at, i)}
                     className={cn(
-                      "focus-visible:ring-ring/50 flex items-start gap-2.5 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-2 disabled:opacity-60",
+                      "flex items-start gap-2.5 rounded-xl border p-3 text-left outline-none transition-colors disabled:opacity-60",
                       picked ? "border-foreground/60 bg-secondary" : "bg-muted/25 hover:bg-accent/60 hover:border-foreground/30",
                     )}
                   >

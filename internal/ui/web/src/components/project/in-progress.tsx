@@ -31,9 +31,9 @@ function WorkRow({ r }: { r: Row }) {
   const stage = requestStage(r)
   const label = stages[Math.min(stage, stages.length - 1)]?.label ?? ""
   return (
-    <li className="hover:bg-muted/40 relative grid items-center gap-x-6 gap-y-2 px-4 py-3 transition-colors sm:grid-cols-[minmax(0,1fr)_11rem_3rem]">
+    <li className="hover:bg-muted/40 relative grid items-center gap-x-6 gap-y-2 px-4 py-3 transition-colors @2xl/main:grid-cols-[minmax(0,1fr)_11rem_3rem]">
       <div className="min-w-0">
-        <Link to={landing(r.id)} className="focus-visible:ring-ring/50 line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0 focus-visible:ring-2">
+        <Link to={landing(r.id)} className="line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0">
           {plainTitle(r.title)}
         </Link>
         <p className="text-muted-foreground line-clamp-1 text-sm">{r.now || formatAgo(r.updated)}</p>

@@ -23,7 +23,7 @@ export function SnapshotStrip({ id, project, pairs }: { id: string; project: str
                 <button
                   type="button"
                   onClick={() => setOpen(i)}
-                  className="bg-muted focus-visible:ring-ring/50 block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-lg border outline-none focus-visible:ring-2"
+                  className="bg-muted block aspect-[4/3] w-full cursor-zoom-in overflow-hidden rounded-lg border outline-none"
                   aria-label={`Compare before and after: ${title}`}
                 >
                   <ShotImage src={evidenceUrl(id, p[side])} alt={pairAlt(p, side)} compact />

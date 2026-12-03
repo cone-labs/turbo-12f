@@ -6,9 +6,18 @@ import type { FlowGraphPage, NodeStatus, StepNode } from "@/api/types"
 import { FactoryDiagram } from "@/components/factory-diagram"
 
 class MockResizeObserver {
+  static instances: MockResizeObserver[] = []
+  private cb: ResizeObserverCallback
+  constructor(cb: ResizeObserverCallback) {
+    this.cb = cb
+    MockResizeObserver.instances.push(this)
+  }
   observe() {}
   unobserve() {}
   disconnect() {}
+  trigger() {
+    this.cb([], this as unknown as ResizeObserver)
+  }
 }
 
 class MockEventSource {
@@ -449,4 +458,36 @@ test("when the stream ends the diagram keeps refreshing by polling and shows whe
   })
   expect(fetchMock).toHaveBeenCalledTimes(2)
   vi.useRealTimers()
+})
+
+test("lane title adds tooltip trigger only when truncated and never blocks canvas panning", async () => {
+  MockResizeObserver.instances = []
+  render(
+    <MemoryRouter>
+      <FactoryDiagram id="r-20261124-100000-aaaa" detailed={true} />
+    </MemoryRouter>,
+  )
+  await act(async () => {
+    MockEventSource.latest?.emitGraph(sampleGraph(5))
+  })
+
+  const title = screen.getByText("Home page")
+  expect(title.getAttribute("tabindex")).toBeNull()
+  expect(title.getAttribute("data-slot")).toBeNull()
+
+  Object.defineProperty(title, "scrollWidth", { configurable: true, value: 300 })
+  Object.defineProperty(title, "clientWidth", { configurable: true, value: 120 })
+  await act(async () => {
+    for (const obs of MockResizeObserver.instances) obs.trigger()
+  })
+
+  const truncatedTitle = screen.getByText("Home page")
+  expect(truncatedTitle.getAttribute("tabindex")).toBe("0")
+  expect(truncatedTitle.getAttribute("data-slot")).toBe("tooltip-trigger")
+
+  const canvas = screen.getByRole("region", { name: "Live factory pipeline diagram" })
+  fireEvent.pointerDown(truncatedTitle, { button: 0, pointerId: 1, clientX: 100, clientY: 100 })
+  fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 140, clientY: 120 })
+  expect(canvas.className).toContain("cursor-grabbing")
+  fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 140, clientY: 120 })
 })

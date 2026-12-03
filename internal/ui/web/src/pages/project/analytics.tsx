@@ -170,7 +170,7 @@ export function ProjectAnalyticsPage() {
           {(d) => (
             <div className="space-y-4">
               <Summary d={d} project={project} />
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-4 @3xl/main:grid-cols-2">
                 <QualityTile d={d} />
                 <DeliveryTile d={d} />
                 <TimeTile d={d} />
