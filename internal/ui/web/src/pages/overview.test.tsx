@@ -551,8 +551,13 @@ test("a note is labelled for what it does and Try again carries it to the stuck 
   const field = screen.getByLabelText("How should the factory fix it?")
   expect((field as HTMLTextAreaElement).placeholder).toMatch(/^For example: /)
   fireEvent.change(field, { target: { value: "  Pause the 3D loop while photographing.  " } })
-  fireEvent.click(screen.getByRole("button", { name: "Try again with your note" }))
+  const heading = screen.getByRole("heading", { level: 3, name: "Menu filter" })
+  expect(heading.getAttribute("tabindex")).toBe("0")
+  const retry = screen.getByRole("button", { name: "Try again with your note" })
+  retry.focus()
+  fireEvent.click(retry)
   await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/build", { text: "Pause the 3D loop while photographing.", lane: "L1" }), { timeout: 4000 })
+  await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Tell the factory how to fix it" })))
 })
 
 test("Ask why answers from the part's own findings and sends the earlier messages with each question", async () => {
