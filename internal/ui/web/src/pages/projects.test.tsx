@@ -110,3 +110,23 @@ test("with no project anyone, an Operator or a member, is offered to connect or 
   expect(screen.queryByText("No project access yet")).toBeNull()
   expect(screen.getAllByRole("button", { name: "Connect or create project" }).length).toBeGreaterThan(0)
 })
+
+test("All projects separates the work queue and Projects column with a full-height @5xl/main vertical hairline divider", () => {
+  mount(home)
+  const status = screen.getByRole("region", { name: /^Projects/ })
+  const rightColumn = status.parentElement
+  expect(rightColumn?.className).toContain("@5xl/main:self-stretch")
+  expect(rightColumn?.className).toContain("@5xl/main:border-l")
+  expect(rightColumn?.className).toContain("@5xl/main:pl-10")
+})
+
+test("Finished block displays a subtle racing finish line on top and a high-contrast flag icon beside the heading", () => {
+  mount(home)
+  const finished = screen.getByRole("region", { name: /Finished/ })
+  const crossline = finished.querySelector(".chequered-line")
+  expect(crossline).toBeTruthy()
+  expect(finished.firstElementChild).toBe(crossline)
+  const heading = within(finished).getByRole("heading", { name: /Finished/ })
+  expect(heading.querySelector("svg")).toBeTruthy()
+  expect(heading.querySelector(".chequered-flag")).toBeNull()
+})
