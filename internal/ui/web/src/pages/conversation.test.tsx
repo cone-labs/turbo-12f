@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
 import type { ConversationPage, QuestionEntry } from "@/api/types"
+import { PlanView } from "@/components/evidence/plan"
 import { ConversationTab } from "@/pages/conversation"
 
 afterEach(() => {
@@ -989,6 +990,38 @@ test.each([
   expect(within(frame).getByRole("button", { name: "Ask why" })).toBeTruthy()
   fireEvent.click(within(frame).getByRole("button", { name: /Technical details/ }))
   expect(within(frame).getByText("question for a person: Which port?")).toBeTruthy()
+})
+
+test.each([false, true])("a plan (detailed=%s) links to blocker details without dumping the log", (detailed) => {
+  const reason = "The pickup route accepts requests without a limit"
+  render(
+    <MemoryRouter>
+      <PlanView conversation="r1" detailed={detailed} plan={{ confirmed: true, lanes: [{ ...stuckLane, reason: `- [blocking] ${reason}\n- [blocking] Additional per-viewport output` }], text: "## What you asked for\n\nA pickup form.", understood: [] }} />
+    </MemoryRouter>,
+  )
+  expect(within(screen.getByRole("region", { name: "Summary" })).getByText("Confirmed")).toBeTruthy()
+  const parts = screen.getByRole("region", { name: "Parts" })
+  expect(within(parts).getByText(reason)).toBeTruthy()
+  expect(parts.textContent).not.toMatch(/\[blocking\]|per-viewport output/)
+  expect(within(parts).getByRole("link", { name: "See why" }).getAttribute("href")).toBe("/c/r1/evidence/factory?view=detailed#part-t1")
+  const text = screen.getByRole("region", { name: "The plan in plain words" })
+  const summary = within(text).getByText("Read the whole plan")
+  const disclosure = summary.closest("details")
+  expect(disclosure?.open).toBe(false)
+  fireEvent.click(summary)
+  expect(disclosure?.open).toBe(true)
+  expect(within(text).getByRole("heading", { name: "What you asked for" })).toBeTruthy()
+})
+
+test("a draft with no parts or written plan can still be reviewed", () => {
+  render(
+    <MemoryRouter>
+      <PlanView conversation="r1" detailed={false} plan={{ confirmed: false, lanes: [], text: null, understood: [] }} />
+    </MemoryRouter>,
+  )
+  expect(within(screen.getByRole("region", { name: "Summary" })).getByRole("link", { name: "Review and confirm" }).getAttribute("href")).toBe("/c/r1")
+  expect(screen.getByText("There is no written plan.")).toBeTruthy()
+  expect(screen.queryByRole("region", { name: "Parts" })).toBeNull()
 })
 
 test("a part's open question is the one next step: the question, its options and an answer box, without a stale setup error or red release", async () => {
