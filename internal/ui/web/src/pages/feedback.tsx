@@ -142,7 +142,7 @@ export function FeedbackPageView() {
       <PageHeader title="Feedback" description="What people sent with Report a problem, newest first." />
       <div className="grid gap-4">
         <Tile id="feedback-reports" title="Reports">
-          <MetricRow label="Filter by status" tabs className="scroll-fade-x -mb-4 grid-cols-[repeat(4,minmax(max-content,1fr))] rounded-b-xl border-b-0 [&>*]:border-b-0">
+          <MetricRow label="Filter by status" tabs className="-mb-4 rounded-b-xl border-b-0 [&>*]:border-b-0">
             <MetricCell label="All" value={counts ? counts.new + counts.seen + counts.done : "–"} selected={filter === "all"} onSelect={() => setFilter("all")} />
             {feedbackStatuses.map((s) => (
               <MetricCell key={s.value} label={s.label} value={counts?.[s.value] ?? "–"} selected={filter === s.value} onSelect={() => setFilter(s.value)} />

@@ -94,12 +94,35 @@ export function MetricRow({ label, tabs = false, className, children }: { label:
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]"))
     const index = buttons.findIndex((tab) => tab === event.target)
     if (index < 0) return
-    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length
+    const forward = (event.key === "ArrowRight") !== (getComputedStyle(event.currentTarget).direction === "rtl")
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (forward ? 1 : -1) + buttons.length) % buttons.length
     event.preventDefault()
     buttons[next]?.focus()
   }
   return (
-    <div role={tabs ? "tablist" : "list"} aria-label={label} onKeyDown={tabs ? moveFocus : undefined} className={cn("-mx-4 grid grid-cols-2 border-y has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2 [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0", className)}>
+    <div
+      role={tabs ? "tablist" : "list"}
+      aria-label={label}
+      onKeyDown={tabs ? moveFocus : undefined}
+      onFocus={tabs ? (event) => {
+        for (const tab of event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]")) {
+          tab.tabIndex = tab === document.activeElement ? 0 : -1
+        }
+      } : undefined}
+      onBlur={tabs ? (event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return
+        for (const tab of event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]")) {
+          tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1
+        }
+      } : undefined}
+      className={cn(
+        "-mx-4 grid border-y [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0",
+        tabs
+          ? "scroll-fade-x auto-cols-[minmax(max-content,1fr)] grid-flow-col"
+          : "grid-cols-2 has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2",
+        className,
+      )}
+    >
       {children}
     </div>
   )
