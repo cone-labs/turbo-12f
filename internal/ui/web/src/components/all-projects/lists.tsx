@@ -1,4 +1,4 @@
-import { ChatsCircle, CircleNotch, HandPalm, Key, PauseCircle, Rocket, WarningOctagon, type Icon } from "@phosphor-icons/react"
+import { ChatsCircle, CircleNotch, FlagCheckered, HandPalm, Key, PauseCircle, Rocket, WarningOctagon, type Icon } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
@@ -140,10 +140,10 @@ export function FinishedList({ rows }: { rows: FinishedRow[] }) {
   if (rows.length === 0) return null
   return (
     <section aria-labelledby="home-finished" className="bg-card/60 border-border/80 relative overflow-hidden rounded-xl border">
-      <div aria-hidden className="chequered-line border-foreground/25 box-content h-3 w-full border-b" />
+      <div aria-hidden className="chequered-line border-border/70 box-content h-2 w-full border-b" />
       <div className="space-y-1 px-4 pt-3.5 pb-2.5">
-        <h2 id="home-finished" className="flex items-center gap-2.5 pb-1 text-base font-semibold">
-          <span aria-hidden className="chequered-flag border-foreground/45 box-content h-[0.9375rem] w-[1.875rem] shrink-0 rounded-[3px] border" />
+        <h2 id="home-finished" className="flex items-center gap-2 pb-1 text-base font-semibold">
+          <FlagCheckered aria-hidden className="text-foreground size-4 shrink-0" weight="fill" />
           Finished
           <span className="text-muted-foreground text-sm font-normal tabular-nums">{rows.length}</span>
         </h2>

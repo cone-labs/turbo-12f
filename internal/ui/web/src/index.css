@@ -481,22 +481,12 @@
   background-size: 10px 10px;
 }
 
-@utility chequered-flag {
-  background-color: var(--background);
-  background-image: repeating-conic-gradient(
-    color-mix(in oklab, var(--foreground) 94%, transparent) 0 25%,
-    transparent 0 50%
-  );
-  background-size: 0.625rem 0.625rem;
-}
-
 @utility chequered-line {
-  background-color: var(--background);
   background-image: repeating-conic-gradient(
-    color-mix(in oklab, var(--foreground) 78%, transparent) 0 25%,
+    color-mix(in oklab, var(--foreground) 26%, transparent) 0 25%,
     transparent 0 50%
   );
-  background-size: 0.75rem 0.75rem;
+  background-size: 0.5rem 0.5rem;
 }
 
 @utility track-dots {
