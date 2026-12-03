@@ -13,6 +13,7 @@ export type RunAction = (
   form?: Form | FormData,
   success?: string,
   onSuccess?: (res: ActionResult) => boolean | void,
+  onError?: (error: Error) => void,
 ) => Promise<boolean>
 
 export function useActions(refetch: () => void): { pending: boolean; pendingPath: string | null; run: RunAction } {
@@ -20,7 +21,7 @@ export function useActions(refetch: () => void): { pending: boolean; pendingPath
   const [pendingPath, setPendingPath] = useState<string | null>(null)
 
   const run = useCallback<RunAction>(
-    async (path, form = {}, success, onSuccess) => {
+    async (path, form = {}, success, onSuccess, onError) => {
       if (inFlight.current) return false
       inFlight.current = true
       setPendingPath(path)
@@ -33,8 +34,10 @@ export function useActions(refetch: () => void): { pending: boolean; pendingPath
         return true
       } catch (err) {
         const status = err instanceof ApiError ? err.status : 0
-        if (status !== 401) {
-          const msg = err instanceof Error ? err.message : "The action did not go through."
+        const error = err instanceof Error ? err : new Error("The action did not go through.")
+        if (onError) onError(error)
+        else if (status !== 401) {
+          const msg = error.message
           const session = useApp.getState().session
           const isOperator = session?.signedIn === true && session.operator
           const guidance = classifyError(msg, { status, isOperator })

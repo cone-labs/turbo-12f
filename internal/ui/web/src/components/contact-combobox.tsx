@@ -32,6 +32,7 @@ export function EmailCombobox({
   placeholder = "teammate@example.com",
   disabled,
   required,
+  errorId,
   className,
   allowHandle = false,
 }: {
@@ -43,6 +44,7 @@ export function EmailCombobox({
   placeholder?: string
   disabled?: boolean
   required?: boolean
+  errorId?: string
   className?: string
   allowHandle?: boolean
 }) {
@@ -93,9 +95,11 @@ export function EmailCombobox({
         disabled={disabled}
         required={required}
         autoComplete="off"
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         aria-autocomplete={hasSuggestions ? "list" : undefined}
         aria-expanded={hasSuggestions ? showDropdown : undefined}
-        className="h-9 text-sm"
+        className="min-h-9 py-1.5 text-sm"
       />
       {showDropdown && (
         <div className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full right-0 left-0 z-50 mt-1.5 min-w-64 rounded-lg p-1.5 shadow-md ring-1">
