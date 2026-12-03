@@ -1,6 +1,5 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
-import { Tip } from "@/components/optics/tooltip"
 import { formatDay, formatNumber, formatUsd } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -30,27 +29,6 @@ export function Gauge({ value, label, tone = "text-success" }: { value: number |
         <span className="text-muted-foreground block text-xs">{label}</span>
       </figcaption>
     </figure>
-  )
-}
-
-type BarRow = { label: string; fullLabel?: string; value: number; tone: string }
-
-export function BarList({ rows }: { rows: BarRow[] }) {
-  const max = rows.reduce((largest, row) => Math.max(largest, row.value), 1)
-  return (
-    <ul className="grid gap-3">
-      {rows.map(({ label, fullLabel, value, tone }) => (
-        <li key={fullLabel ?? label} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-sm">
-          <Tip label={fullLabel ?? label}>
-            <span tabIndex={0} className="w-fit max-w-full truncate rounded-sm">{label}</span>
-          </Tip>
-          <span className="text-right tabular-nums">{formatNumber(value)}</span>
-          <span aria-hidden className="bg-muted col-span-2 h-1.5 overflow-hidden rounded-full">
-            <span className={cn("block h-full rounded-full", tone)} style={{ width: `${(value / max) * 100}%` }} />
-          </span>
-        </li>
-      ))}
-    </ul>
   )
 }
 
