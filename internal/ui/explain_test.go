@@ -10,6 +10,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/connections"
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
+	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
@@ -311,5 +312,117 @@ func TestAskWhyHandlesFailedJobWithEmptyLogs(t *testing.T) {
 	}
 	if strings.Contains(seen.Prompt, "output lines (tail):") {
 		t.Fatalf("unexpected empty output lines header:\n%s", seen.Prompt)
+	}
+}
+
+func TestExplainCheapModelForcesFastLowCostModels(t *testing.T) {
+	cases := []struct {
+		name      string
+		in        project.RoleModel
+		wantModel string
+	}{
+		{
+			name:      "downgrades gemini-4-neon to gemini-4-hydrogen",
+			in:        project.RoleModel{Harness: "agy", Model: "gemini-4-neon", Thinking: "high"},
+			wantModel: "gemini-4-hydrogen",
+		},
+		{
+			name:      "downgrades gemini-2.5-pro to gemini-4-hydrogen",
+			in:        project.RoleModel{Harness: "agy", Model: "gemini-2.5-pro", Thinking: "medium"},
+			wantModel: "gemini-4-hydrogen",
+		},
+		{
+			name:      "keeps gemini-4-hydrogen",
+			in:        project.RoleModel{Harness: "agy", Model: "gemini-4-hydrogen", Thinking: "high"},
+			wantModel: "gemini-4-hydrogen",
+		},
+		{
+			name:      "keeps luna on agy",
+			in:        project.RoleModel{Harness: "agy", Model: "luna", Thinking: "high"},
+			wantModel: "luna",
+		},
+		{
+			name:      "downgrades opus to sonnet",
+			in:        project.RoleModel{Harness: "omp", Model: "anthropic/claude-opus-5-5", Thinking: "high"},
+			wantModel: "anthropic/claude-sonnet-5-5",
+		},
+		{
+			name:      "downgrades fable to sonnet",
+			in:        project.RoleModel{Harness: "omp", Model: "anthropic/claude-fable-5-2", Thinking: "high"},
+			wantModel: "anthropic/claude-sonnet-5-5",
+		},
+		{
+			name:      "downgrades openai gpt-5 to sonnet",
+			in:        project.RoleModel{Harness: "omp", Model: "openai/gpt-5", Thinking: "medium"},
+			wantModel: "anthropic/claude-sonnet-5-5",
+		},
+		{
+			name:      "keeps sonnet on omp",
+			in:        project.RoleModel{Harness: "omp", Model: "anthropic/claude-sonnet-5-5", Thinking: "high"},
+			wantModel: "anthropic/claude-sonnet-5-5",
+		},
+		{
+			name:      "keeps luna on omp",
+			in:        project.RoleModel{Harness: "omp", Model: "anthropic/claude-luna-1", Thinking: "high"},
+			wantModel: "anthropic/claude-luna-1",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := explainCheapModel(tc.in)
+			if got.Model != tc.wantModel {
+				t.Fatalf("explainCheapModel(%+v).Model = %q, want %q", tc.in, got.Model, tc.wantModel)
+			}
+			if got.Thinking != "low" && got.Thinking != "" {
+				t.Fatalf("explainCheapModel(%+v).Thinking = %q, want low or empty", tc.in, got.Thinking)
+			}
+		})
+	}
+}
+
+func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "host-gemini-key")
+	t.Setenv("ANTHROPIC_API_KEY", "host-anthropic-key")
+	t.Setenv("T12_CLOUD_LLM_MODEL", "gemini-2.5-pro")
+
+	// Missing user key must fail even when host env keys are set.
+	if _, err := cloudExplainRoute(connections.Credentials{Email: "u@example.com"}, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}); err == nil {
+		t.Fatal("expected error when user has no personal Gemini key")
+	}
+
+	// Agy with user token downgrades gemini-4-neon -> gemini-4-hydrogen.
+	agyCreds := connections.Credentials{
+		Email:  "u@example.com",
+		Fields: map[string]map[string]string{connections.Agy: {connections.FieldGeminiKey: "user-gem-token"}},
+	}
+	rAgy, err := cloudExplainRoute(agyCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"})
+	if err != nil {
+		t.Fatalf("cloudExplainRoute(agy) error = %v", err)
+	}
+	if rAgy.model != "gemini-4-hydrogen" {
+		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-4-hydrogen", rAgy.model)
+	}
+
+	// Omp with user token downgrades opus -> claude-sonnet-4-5.
+	ompCreds := connections.Credentials{
+		Email:  "u@example.com",
+		Fields: map[string]map[string]string{connections.Omp: {connections.FieldAnthropicKey: "user-ant-token"}},
+	}
+	rOmp, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "anthropic/claude-opus-5-5"})
+	if err != nil {
+		t.Fatalf("cloudExplainRoute(omp) error = %v", err)
+	}
+	if rOmp.model != "claude-sonnet-4-5" {
+		t.Fatalf("cloudExplainRoute(omp).model = %q, want claude-sonnet-4-5", rOmp.model)
+	}
+
+	// Luna passes through cleanly on user token.
+	rLuna, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "luna"})
+	if err != nil {
+		t.Fatalf("cloudExplainRoute(luna) error = %v", err)
+	}
+	if rLuna.model != "luna" {
+		t.Fatalf("cloudExplainRoute(luna).model = %q, want luna", rLuna.model)
 	}
 }

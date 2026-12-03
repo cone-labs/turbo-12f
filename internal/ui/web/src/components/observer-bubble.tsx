@@ -12,6 +12,8 @@ import { observerStatusLook } from "@/components/observer-shared"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle, SheetTrigger } from "@/components/optics/sheet"
 import { toneClasses } from "@/components/status"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { useExplainDrawer } from "@/lib/explain-chat-store"
+import { dismissOverlays, useOverlayDismiss } from "@/lib/overlays"
 import { cn } from "@/lib/utils"
 
 function bubbleLabel(status: ObserverStatus, waiting: number): string {
@@ -79,13 +81,17 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const activeConversation = convMatch?.[1] ? decodeSegment(convMatch[1]) : ""
   const [openOn, setOpenOn] = useState<string | null>(null)
   const sheetOpen = openOn === pathname
-  const setSheetOpen = (next: boolean) => setOpenOn(next ? pathname : null)
+  const setSheetOpen = (next: boolean) => {
+    if (next) dismissOverlays("observer")
+    setOpenOn(next ? pathname : null)
+  }
   const status = observer.data?.status ?? "off"
   const on = observer.data?.on ?? false
   const pending = approvals.data?.pending ?? []
   const Glyph = on ? Eye : EyeSlash
   const dock = useObserverDock()
   const drawerOpen = useObserverDrawerOpen()
+  const { open: explainOpen } = useExplainDrawer()
   const label = bubbleLabel(status, pending.length)
   const docked = dock.trigger !== null
   const beside = docked && dock.room && dock.drawer !== null
@@ -99,6 +105,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const panel: PanelProps = { observer: observer.data, error: observer.error, pending, operator, activeProject, activeConversation }
 
   const openDrawer = () => {
+    dismissOverlays("observer")
     setLeaving(false)
     setEntering(true)
     setObserverDrawerOpen(true)
@@ -112,6 +119,15 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
     },
     [reduceMotion],
   )
+  useOverlayDismiss("observer", () => {
+    if (sheetOpen) setOpenOn(null)
+    if (drawerOpen) {
+      returnFocus.current = false
+      setEntering(false)
+      setLeaving(false)
+      setObserverDrawerOpen(false)
+    }
+  })
 
   useEffect(() => {
     if (!entering) return
@@ -182,7 +198,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   if (beside) {
     return (
       <>
-        {!mounted && dock.trigger
+        {!mounted && !explainOpen && dock.trigger
           ? createPortal(
               <button ref={trigger} type="button" aria-label={label} aria-expanded={false} data-on={on ? "true" : "false"} onClick={openDrawer} className={dockedClass}>
                 {eye}
@@ -225,7 +241,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   )
 
   return (
-    <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+    <Sheet overlayId="observer" open={sheetOpen} onOpenChange={setSheetOpen}>
       {dock.trigger ? createPortal(sheetTrigger, dock.trigger) : sheetTrigger}
       <SheetPopup side={isMobile ? "bottom" : "right"} className={isMobile ? "max-h-[85dvh] gap-0 rounded-t-2xl p-0" : "h-dvh w-full gap-0 p-0 sm:max-w-md"}>
         <SheetDescription className="sr-only">What the Observer waits for, is doing now, and decided lately.</SheetDescription>

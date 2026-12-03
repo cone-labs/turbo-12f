@@ -12,6 +12,7 @@ import { Textarea } from "@/components/optics/textarea"
 import { feedbackContext, feedbackFields, FEEDBACK_LIMITS, type FeedbackContext } from "@/lib/feedback"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
 import { parseNavPath, useConversationProject } from "@/lib/nav-context"
+import { useOverlayDismiss } from "@/lib/overlays"
 import { useApp } from "@/lib/store"
 import { useTeamScope } from "@/lib/team-scope"
 
@@ -50,6 +51,9 @@ const rows = (c: FeedbackContext, detail: string): [string, string, boolean][] =
 /** The one Feedback dialog of the app, mounted in the shell and opened from the account menu, the command menu and the "Report a problem" links. */
 export function FeedbackDialog() {
   const { open, detail, hide } = useFeedbackDialog()
+  useOverlayDismiss("feedback-dialog", () => {
+    if (open) hide()
+  })
   const context = useFeedbackContext(open)
   const ids = useId()
   const [wentWrong, setWentWrong] = useState("")

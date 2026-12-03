@@ -224,6 +224,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/p/{project}/board/automations", s.signedIn(s.boardSetAutomation))
 	mux.HandleFunc("POST /api/p/{project}/board/sync", s.signedIn(s.boardSync))
 	mux.HandleFunc("POST /api/teams", s.signedIn(s.createTeam))
+	mux.HandleFunc("POST /api/explain", s.signedIn(s.explainGeneral))
 	mux.HandleFunc("GET /api/t/{team}", s.signedIn(s.teamDetailPage))
 	mux.HandleFunc("POST /api/t/{team}", s.signedIn(s.updateTeam))
 	mux.HandleFunc("POST /api/t/{team}/delete", s.signedIn(s.deleteTeam))

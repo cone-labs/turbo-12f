@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
 import { Button } from "@/components/optics/button"
 import { Spinner } from "@/components/optics/spinner"
 import { classifyError, type ErrorPhase } from "@/lib/error-guidance"
+import { closeExplainDrawer, hasExplainHost, openExplainDrawer, useExplainDrawer } from "@/lib/explain-chat-store"
 import { useApp } from "@/lib/store"
 
 export function BusyBanner({ children }: { children: ReactNode }) {
@@ -38,6 +39,7 @@ export function FailedBanner({
   details?: string[]
 }) {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+  const explainDrawer = useExplainDrawer()
   const [copied, setCopied] = useState(false)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const explainPanelId = useId()
@@ -46,7 +48,22 @@ export function FailedBanner({
   const title = lead ?? guidance.title
   const currentKey = conversationId ? `${conversationId}:${failed}` : null
   const canAskWhy = currentKey !== null
-  const asking = canAskWhy && openKey === currentKey
+  const escalatedOpen =
+    canAskWhy &&
+    explainDrawer.open &&
+    explainDrawer.context?.conversationId === conversationId &&
+    explainDrawer.context?.failed === failed
+  const inlineAsking = canAskWhy && openKey === currentKey
+  const asking = escalatedOpen || inlineAsking
+  const toggleAskWhy = () => {
+    if (!conversationId || !currentKey) return
+    if (hasExplainHost()) {
+      if (escalatedOpen) closeExplainDrawer()
+      else openExplainDrawer({ conversationId, lane: "", title, failed })
+      return
+    }
+    setOpenKey(inlineAsking ? null : currentKey)
+  }
   const rawBlock = details && details.length > 0 ? `${failed}\n\nRecent output:\n${details.slice(-12).join("\n")}` : failed
 
   const copyDetails = () => {
@@ -85,7 +102,7 @@ export function FailedBanner({
               </Button>
             )}
             {canAskWhy && (
-              <Button type="button" size="sm" variant="outline" aria-expanded={asking} aria-controls={explainPanelId} onClick={() => setOpenKey(asking ? null : currentKey)}>
+              <Button type="button" size="sm" variant="outline" aria-expanded={asking} aria-controls={inlineAsking ? explainPanelId : undefined} onClick={toggleAskWhy}>
                 <ChatCircleDots aria-hidden /> Ask why
               </Button>
             )}
@@ -101,7 +118,7 @@ export function FailedBanner({
             )}
           </div>
         )}
-        {asking && conversationId && currentKey && (
+        {inlineAsking && conversationId && currentKey && (
           <div id={explainPanelId} className="text-foreground">
             <ExplainChat key={currentKey} id={conversationId} lane="" laneTitle={title} />
           </div>

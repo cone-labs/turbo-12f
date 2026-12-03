@@ -16,6 +16,7 @@ import { ensureFreshHome } from "@/lib/home"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
 import { useLanding } from "@/lib/landing"
 import { parseNavPath } from "@/lib/nav-context"
+import { useOverlayDismiss } from "@/lib/overlays"
 import { conversationLinks, conversationPath, projectLinks, projectPath } from "@/lib/request-tabs"
 import { plainTitle } from "@/lib/text"
 import { useApp } from "@/lib/store"
@@ -34,6 +35,9 @@ function modalOpen(): boolean {
 export function CommandMenu({ user }: { user: SignedIn }) {
   const open = useApp((s) => s.commandOpen)
   const setOpen = useApp((s) => s.setCommandOpen)
+  useOverlayDismiss("command-menu", () => {
+    if (open) setOpen(false)
+  })
   const home = useApp((s) => s.home)
   const seen = useApp((s) => s.seen)
   const landing = useLanding()

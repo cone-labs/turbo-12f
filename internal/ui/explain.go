@@ -34,23 +34,28 @@ import (
 // answers from what the factory recorded about it. The session is read-only: no file tools, no commands, one tool
 // that hands the answer back.
 const (
-	explainRole             = "explainer"
-	explainTool             = "explain_answer"
-	explainMaxBodyBytes     = 48 << 10
-	explainMaxQuestionRunes = 2000
-	explainMaxHistory       = 6
-	explainMaxTurnRunes     = 1500
-	explainMaxFactsBytes    = 24 << 10
-	explainMaxJobFactsBytes = 8 << 10
-	explainMaxFindings      = 40
-	explainMaxEvents        = 10
-	explainMaxJobLines      = 40
-	explainMaxJobErrorRunes = 1200
-	explainMaxJobLineRunes  = 300
-	explainRateLimit        = 12
-	explainRateWindow       = time.Minute
-	explainMaxConcurrent    = 3
-	explainTimeout          = 90 * time.Second
+	explainRole                       = "explainer"
+	explainTool                       = "explain_answer"
+	explainDefaultAgyModel            = "gemini-4-hydrogen"
+	explainDefaultOmpModel            = "anthropic/claude-sonnet-5-5"
+	explainDefaultCloudAnthropicModel = "claude-sonnet-4-5"
+	explainDefaultThinking            = "low"
+	explainMaxBodyBytes               = 48 << 10
+	explainMaxQuestionRunes           = 2000
+	explainMaxHistory                 = 6
+	explainMaxTurnRunes               = 1500
+	explainMaxContextRunes            = 1500
+	explainMaxFactsBytes              = 24 << 10
+	explainMaxJobFactsBytes           = 8 << 10
+	explainMaxFindings                = 40
+	explainMaxEvents                  = 10
+	explainMaxJobLines                = 40
+	explainMaxJobErrorRunes           = 1200
+	explainMaxJobLineRunes            = 300
+	explainRateLimit                  = 12
+	explainRateWindow                 = time.Minute
+	explainMaxConcurrent              = 3
+	explainTimeout                    = 90 * time.Second
 )
 
 const reasonExplainNeedsKey = "In the cloud, Ask why runs on your own Anthropic or Gemini API key. Add one under Your connections (agy or omp)."
@@ -132,6 +137,9 @@ type explainInput struct {
 	Lane     string
 	Question string
 	History  []explainTurn
+	Project  string
+	Page     string
+	ErrorMsg string
 }
 
 func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, error) {
@@ -143,7 +151,13 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 		}
 		return explainInput{}, badRequest("the question could not be read")
 	}
-	in := explainInput{Lane: strings.TrimSpace(r.PostFormValue("lane")), Question: strings.TrimSpace(r.PostFormValue("question"))}
+	in := explainInput{
+		Lane:     strings.TrimSpace(r.PostFormValue("lane")),
+		Question: strings.TrimSpace(r.PostFormValue("question")),
+		Project:  truncateRunes(strings.TrimSpace(r.PostFormValue("project")), 120),
+		Page:     truncateRunes(strings.TrimSpace(r.PostFormValue("page")), 200),
+		ErrorMsg: truncateRunes(strings.TrimSpace(r.PostFormValue("error")), explainMaxContextRunes),
+	}
 	if in.Question == "" {
 		return in, badRequest("write a question first")
 	}
@@ -400,6 +414,92 @@ func (s *Server) explainBlocker(w http.ResponseWriter, r *http.Request, v viewer
 	writeJSON(w, http.StatusOK, reply)
 }
 
+func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer) {
+	in, err := readExplainInput(w, r)
+	if err != nil {
+		s.writeActionResult(w, err)
+		return
+	}
+	if err := s.requireAI(v.User.Email); err != nil {
+		s.writeActionResult(w, err)
+		return
+	}
+	if !s.explain.allow(strings.ToLower(v.User.Email)) {
+		w.Header().Set("Retry-After", "60")
+		deny(w, http.StatusTooManyRequests, "too many questions in a minute; try again shortly")
+		return
+	}
+	release, ok := s.explain.acquire()
+	if !ok {
+		deny(w, http.StatusServiceUnavailable, "the factory is answering other questions; try again shortly")
+		return
+	}
+	defer release()
+	var facts strings.Builder
+	facts.WriteString("Scope: workspace assistant (no conversation selected)\n")
+	if in.Project != "" {
+		fmt.Fprintf(&facts, "Current project: %s\n", in.Project)
+	}
+	if in.Page != "" {
+		fmt.Fprintf(&facts, "Current page: %s\n", in.Page)
+	}
+	if in.ErrorMsg != "" {
+		fmt.Fprintf(&facts, "Shown error: %s\n", in.ErrorMsg)
+	}
+	prompt := explainPrompt(strings.TrimSpace(facts.String()), in.History, in.Question)
+	reply, err := s.runExplain(v.User.Email, "workspace", prompt)
+	if err != nil {
+		var ae *actionError
+		if errors.As(err, &ae) {
+			s.writeActionResult(w, err)
+			return
+		}
+		fmt.Fprintf(s.Log, "t12 ui: ask why workspace: %v\n", err)
+		deny(w, http.StatusBadGateway, "your agent could not answer; try again in a moment")
+		return
+	}
+	writeJSON(w, http.StatusOK, reply)
+}
+
+// isCheapExplainModel restricts the Ask why chatbot to cheap, fast models only
+// (Claude Sonnet / Haiku, Luna, Gemini 4 Hydrogen, and Gemini Flash tiers).
+func isCheapExplainModel(harness, model string) bool {
+	m := strings.ToLower(strings.TrimSpace(model))
+	if _, after, ok := strings.Cut(m, "/"); ok {
+		m = after
+	}
+	if m == "" {
+		return false
+	}
+	switch harness {
+	case "agy":
+		return m == "gemini-4-hydrogen" || strings.Contains(m, "luna") || strings.Contains(m, "flash")
+	default:
+		return strings.Contains(m, "sonnet") || strings.Contains(m, "luna") || strings.Contains(m, "haiku")
+	}
+}
+
+// explainCheapModel pins the Ask why session to a cheap model and low thinking
+// regardless of any heavier default model configured for build lanes.
+func explainCheapModel(rm project.RoleModel) project.RoleModel {
+	if rm.Harness != "agy" {
+		rm.Harness = "omp"
+	}
+	if !isCheapExplainModel(rm.Harness, rm.Model) {
+		if rm.Harness == "agy" {
+			rm.Model = explainDefaultAgyModel
+		} else {
+			rm.Model = explainDefaultOmpModel
+		}
+	}
+	if project.ValidThinkingFor(rm.Harness, explainDefaultThinking) {
+		rm.Thinking = explainDefaultThinking
+	} else {
+		rm.Thinking = ""
+	}
+	return project.NormalizeRoleModel(rm)
+}
+
 // explainRoute is the agent that answers: the asking person's own connection, never another person's.
 type explainRoute struct {
 	harness, model, thinking string
@@ -490,6 +590,7 @@ func (s *Server) explainRouteOf(email string) (explainRoute, error) {
 	if err := creds.NeedHarness(rm.Harness); err != nil {
 		return explainRoute{}, conflictErr(err)
 	}
+	rm = explainCheapModel(rm)
 	if s.Cloud != nil {
 		return cloudExplainRoute(creds, rm)
 	}
@@ -512,18 +613,36 @@ func harnessKind(harness string) string {
 }
 
 func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel) (explainRoute, error) {
+	rm = explainCheapModel(rm)
 	cfg := llm.Config{}
 	switch rm.Harness {
 	case "agy":
-		cfg.Provider, cfg.APIKey = "gemini", creds.Get(connections.Agy, connections.FieldGeminiKey)
+		cfg.Provider = "gemini"
+		cfg.APIKey = strings.TrimSpace(creds.Get(connections.Agy, connections.FieldGeminiKey))
+		model := strings.TrimSpace(rm.Model)
+		if _, after, ok := strings.Cut(model, "/"); ok {
+			model = after
+		}
+		if !isCheapExplainModel("agy", model) {
+			model = explainDefaultAgyModel
+		}
+		cfg.Model = model
 	default:
-		cfg.Provider, cfg.APIKey = "anthropic", creds.Get(connections.Omp, connections.FieldAnthropicKey)
+		cfg.Provider = "anthropic"
+		cfg.APIKey = strings.TrimSpace(creds.Get(connections.Omp, connections.FieldAnthropicKey))
+		model := strings.TrimSpace(rm.Model)
+		if _, after, ok := strings.Cut(model, "/"); ok {
+			model = after
+		}
+		if !isCheapExplainModel("omp", model) || model == "claude-sonnet-5-5" {
+			model = explainDefaultCloudAnthropicModel
+		}
+		cfg.Model = model
 	}
 	if cfg.APIKey == "" {
 		return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
 	}
-	cfg = llm.ResolveConfig(cfg)
-	return explainRoute{harness: rm.Harness, model: cfg.Model, run: llm.NewSession(cfg), cleanup: func() {}}, nil
+	return explainRoute{harness: rm.Harness, model: cfg.Model, thinking: rm.Thinking, run: llm.NewSession(cfg), cleanup: func() {}}, nil
 }
 
 // explainHarness readies a read-only agy or omp session in scratch: no file tools, no commands, one answer tool.

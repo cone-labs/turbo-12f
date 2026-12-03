@@ -1,13 +1,27 @@
 "use client";
 
+import { useState, type ComponentProps } from "react";
 import type * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
+import { useOverlayDismiss } from "@/lib/overlays";
 import { cn } from "@/lib/utils";
 import { ChevronRightIcon, CheckIcon } from "lucide-react";
 
-function DropdownMenu(props: React.ComponentProps<typeof MenuPrimitive.Root>) {
-	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+function DropdownMenu({ open, defaultOpen, onOpenChange, ...props }: ComponentProps<typeof MenuPrimitive.Root>) {
+	const controlled = open !== undefined;
+	const [innerOpen, setInnerOpen] = useState(Boolean(defaultOpen));
+	const isOpen = controlled ? open : innerOpen;
+	const handleOpenChange: ComponentProps<typeof MenuPrimitive.Root>["onOpenChange"] = (next, details) => {
+		if (!controlled) setInnerOpen(next);
+		onOpenChange?.(next, details);
+	};
+	useOverlayDismiss(undefined, () => {
+		if (!isOpen) return;
+		if (!controlled) setInnerOpen(false);
+		(onOpenChange as ((next: boolean) => void) | undefined)?.(false);
+	});
+	return <MenuPrimitive.Root data-slot="dropdown-menu" open={isOpen} onOpenChange={handleOpenChange} {...props} />;
 }
 
 function DropdownMenuPortal(props: React.ComponentProps<typeof MenuPrimitive.Portal>) {

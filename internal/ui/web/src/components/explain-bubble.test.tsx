@@ -1,0 +1,167 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { MemoryRouter } from "react-router"
+import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
+
+import { api } from "@/api/client"
+import { FailedBanner } from "@/components/banners"
+import { setObserverDrawerOpen, setObserverDrawerSlot, setObserverRoom, setObserverSlot } from "@/components/conversation/observer-slot"
+import { ExplainBubble } from "@/components/explain-bubble"
+import { ObserverBubble } from "@/components/observer-bubble"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
+import { openExplainDrawer, resetExplainDrawer } from "@/lib/explain-chat-store"
+import { operatorUser, setupShellTestEnv, teardownShellTestEnv } from "@/lib/test-utils"
+
+beforeEach(() => {
+  setupShellTestEnv("2026-12-03T10:00:00Z")
+  vi.useRealTimers()
+  resetExplainDrawer()
+  setObserverDrawerOpen(false)
+  setObserverRoom(false)
+  setObserverSlot(null)
+  setObserverDrawerSlot(null)
+})
+
+afterEach(() => {
+  cleanup()
+  resetExplainDrawer()
+  setObserverDrawerOpen(false)
+  setObserverRoom(false)
+  setObserverSlot(null)
+  setObserverDrawerSlot(null)
+  teardownShellTestEnv()
+})
+
+function mockObserverApis() {
+  vi.spyOn(api, "get").mockImplementation(((path: string) => {
+    if (path === "/api/observer") {
+      return Promise.resolve({
+        on: false,
+        by: "",
+        since: "",
+        status: "off",
+        current: null,
+        projects: [],
+        conversations: [],
+        availableProjects: [],
+        availableConversations: [],
+        profileReady: true,
+        log: [],
+      })
+    }
+    if (path === "/api/approvals") {
+      return Promise.resolve({ pending: [], recent: [] })
+    }
+    return Promise.resolve({})
+  }) as typeof api.get)
+}
+
+test("escalating Ask why from FailedBanner opens the side chatbot, closes Observer, popover, and dropdown menu, and displays cheap model reply", async () => {
+  mockObserverApis()
+  const post = vi.spyOn(api, "post").mockResolvedValue({
+    answer: "Tests failed in CheckoutSpec because of a 1-cent rounding diff.",
+    harness: "agy",
+    model: "gemini-4-hydrogen",
+    durationMs: 410,
+  })
+
+  render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <div>
+        <Popover>
+          <PopoverTrigger render={<button type="button">Open popover</button>} />
+          <PopoverContent>
+            <div>Popover body</div>
+          </PopoverContent>
+        </Popover>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<button type="button">Open menu</button>} />
+          <DropdownMenuContent>
+            <DropdownMenuItem>Menu action</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <FailedBanner conversationId="r1" failed="Worker exited with status 1: CheckoutSpec failed" />
+        <div ref={setObserverSlot} />
+        <div ref={setObserverDrawerSlot} />
+        <ExplainBubble />
+        <ObserverBubble operator={operatorUser.operator} />
+      </div>
+    </MemoryRouter>,
+  )
+
+  act(() => {
+    setObserverRoom(true)
+    setObserverDrawerOpen(true)
+  })
+  expect(await screen.findByRole("button", { name: "Close the Observer" })).toBeTruthy()
+
+  // Open a popover while Observer is open.
+  fireEvent.click(screen.getByRole("button", { name: "Open popover" }))
+  expect(await screen.findByText("Popover body")).toBeTruthy()
+
+  // Escalate from FailedBanner: Observer drawer and popover must close, Ask why drawer opens.
+  fireEvent.click(screen.getByRole("button", { name: "Ask why" }))
+  expect(await screen.findByRole("button", { name: "Close Ask why" })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Close the Observer" })).toBeNull()
+  expect(screen.queryByText("Popover body")).toBeNull()
+
+  // Ask a question and verify it hits /api/c/r1/explain and displays the cheap model tag.
+  fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
+  expect(await screen.findByText("Tests failed in CheckoutSpec because of a 1-cent rounding diff.")).toBeTruthy()
+  expect(screen.getByText("gemini-4-hydrogen")).toBeTruthy()
+  expect(post).toHaveBeenCalledWith("/api/c/r1/explain", {
+    lane: "",
+    question: "Why did this fail?",
+    history: "[]",
+  })
+
+  // Opening a dropdown then re-triggering via Close + trigger closes the dropdown too.
+  fireEvent.click(screen.getByRole("button", { name: "Close Ask why" }))
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }))
+  expect(await screen.findByText("Menu action")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Ask why" }))
+  expect(await screen.findByRole("button", { name: "Close Ask why" })).toBeTruthy()
+  expect(screen.queryByText("Menu action")).toBeNull()
+})
+
+test("floating Ask why button beside Observer works on project pages via /api/explain and closes Observer sheet", async () => {
+  mockObserverApis()
+  const post = vi.spyOn(api, "post").mockResolvedValue({
+    answer: "Open the conversation logs tab to inspect the last step.",
+    harness: "omp",
+    model: "claude-sonnet-4-5",
+    durationMs: 320,
+  })
+
+  render(
+    <MemoryRouter initialEntries={["/p/bakery-blog"]}>
+      <ExplainBubble />
+      <ObserverBubble operator={operatorUser.operator} />
+    </MemoryRouter>,
+  )
+
+  // Open Observer sheet first, then trigger Ask why -> Observer sheet closes and Ask why sheet opens.
+  fireEvent.click(screen.getByRole("button", { name: /Observer:/ }))
+  expect(await screen.findByText("Observer")).toBeTruthy()
+  act(() => {
+    openExplainDrawer({ project: "bakery-blog" })
+  })
+  expect(await screen.findByText("Sonnet / Luna / Hydrogen")).toBeTruthy()
+  expect(screen.queryByText("Observer")).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "How do I debug a failed run?" }))
+  expect(await screen.findByText("Open the conversation logs tab to inspect the last step.")).toBeTruthy()
+  expect(screen.getByText("claude-sonnet-4-5")).toBeTruthy()
+  expect(post).toHaveBeenCalledWith("/api/explain", {
+    question: "How do I debug a failed run?",
+    history: "[]",
+    project: "bakery-blog",
+    page: "/p/bakery-blog",
+  })
+
+  // Closing Ask why exposes the floating trigger beside Observer again and re-clicking opens it.
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+  const floatingTrigger = await screen.findByRole("button", { name: "Ask why" })
+  fireEvent.click(floatingTrigger)
+  expect(await screen.findByText("Sonnet / Luna / Hydrogen")).toBeTruthy()
+})
