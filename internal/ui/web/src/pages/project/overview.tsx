@@ -14,8 +14,8 @@ import { ProjectComposer } from "@/components/project/composer"
 import { ConversationsTable } from "@/components/project/conversations-table"
 import { ClientCharts, ProjectFacts, ProjectFigures } from "@/components/project/detail"
 import { GitHubIssues } from "@/components/project/github-issues"
-import { InProgress } from "@/components/project/in-progress"
-import { NeedsYou } from "@/components/project/needs-you"
+import { DoneBand, InProgressBand } from "@/components/project/in-progress"
+import { NeedsYouBand } from "@/components/project/needs-you"
 import { ChecksHealth, LatestRelease } from "@/components/project/pit-rail"
 import { DotWord } from "@/components/project/standing"
 import { RuleSuggestionErrors, RuleSuggestions } from "@/components/rule-suggestions"
@@ -127,14 +127,6 @@ function ProjectBody({ project, d, refetch }: { project: string; d: ProjectPage;
         <ProjectShareDialog key={project} project={project} open={shareOpen} onOpenChange={setShareOpen} onChanged={refetch} />
         {d.archived && <ArchivedNotice project={project} canRestore={d.canManageAccess} refetch={refetch} />}
 
-        {!repo.healthy && (
-          <Alert variant="destructive">
-            <WarningCircle aria-hidden />
-            <AlertTitle>Repository unavailable</AlertTitle>
-            <AlertDescription>{repo.diagnostic || "The local Git repository is missing or its configuration cannot be read."}</AlertDescription>
-          </Alert>
-        )}
-
         {composeOpen && canStart && (
           <ProjectComposer
             key={composeIssues.map((i) => i.ref).join(",")}
@@ -149,13 +141,23 @@ function ProjectBody({ project, d, refetch }: { project: string; d: ProjectPage;
         )}
 
         <div className="space-y-4">
-          <NeedsYou d={d} approvals={approvals} canStart={canStart} onChanged={refetch} />
-          <InProgress d={d} canStart={canStart} onStart={() => setComposeOpen(true)} />
+          <div className="bg-card divide-y overflow-hidden rounded-xl border shadow-xs">
+            <NeedsYouBand d={d} approvals={approvals} canStart={canStart} onChanged={refetch} />
+            <InProgressBand d={d} canStart={canStart} onStart={() => setComposeOpen(true)} />
+            <DoneBand d={d} />
+          </div>
+          {!repo.healthy && (
+            <Alert variant="destructive">
+              <WarningCircle aria-hidden />
+              <AlertTitle>Repository unavailable</AlertTitle>
+              <AlertDescription>{repo.diagnostic || "The local Git repository is missing or its configuration cannot be read."}</AlertDescription>
+            </Alert>
+          )}
+          <RuleSuggestionErrors errors={proposalErrors} />
           <section aria-label="Release and checks" className="grid gap-4 @3xl/main:grid-cols-2">
             <LatestRelease project={project} release={d.release} />
             <ChecksHealth project={project} release={d.release} showChecks={!client} />
           </section>
-          <RuleSuggestionErrors errors={proposalErrors} />
           {showRules && <RuleSuggestions d={{ proposals }} id="project-rules" actions={{ project, canManage: d.canManageAccess, team: d.team, canManageTeam: operator || d.role === "admin", canReject: operator, onRejected: refetch }} />}
         </div>
 

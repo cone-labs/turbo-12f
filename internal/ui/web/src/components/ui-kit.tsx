@@ -7,7 +7,7 @@ import { Button } from "@/components/optics/button"
 import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
 import { Input } from "@/components/optics/input"
 import { toast } from "@/components/optics/sonner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -270,24 +270,28 @@ export function ClampText({ text, title, lines = 3, className }: { text: string;
   )
 }
 
+export function copyText(text: string) {
+  void navigator.clipboard.writeText(text).then(
+    () => toast.success("Copied."),
+    () => toast.error("Could not copy."),
+  )
+}
+
 export function CopyButton({ text, label, children }: { text: string; label: string; children?: ReactNode }) {
-  return (
+  const button = (
     <Button
       type="button"
       variant={children ? "outline" : "ghost"}
       size={children ? "sm" : "icon-sm"}
       aria-label={children ? undefined : label}
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(
-          () => toast.success("Copied."),
-          () => toast.error("Could not copy."),
-        )
-      }}
+      onClick={() => copyText(text)}
     >
       <Copy aria-hidden />
       {children}
     </Button>
   )
+  if (children) return button
+  return <Tip label={label}>{button}</Tip>
 }
 
 export function Meter({
