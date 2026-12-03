@@ -143,15 +143,28 @@ func decodeRuleJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	return true
 }
 
-func (s *Server) teamRulesPage(w http.ResponseWriter, r *http.Request, v viewer) {
+func (s *Server) teamRuleScope(w http.ResponseWriter, r *http.Request, v viewer, requireManage bool) (string, bool, bool) {
 	slug := strings.TrimSpace(r.PathValue("team"))
 	st, err := s.Access.Read()
 	if err != nil {
 		s.fail(w, err)
-		return
+		return "", false, false
 	}
 	if _, ok := st.Workspaces[slug]; !ok || !st.CanSeeTeam(v.User, slug) {
 		notFound(w)
+		return "", false, false
+	}
+	canManage := st.CanManageTeam(v.User, slug)
+	if requireManage && !canManage {
+		deny(w, http.StatusForbidden, "only a team admin can manage team rules")
+		return "", false, false
+	}
+	return slug, canManage, true
+}
+
+func (s *Server) teamRulesPage(w http.ResponseWriter, r *http.Request, v viewer) {
+	slug, canManage, ok := s.teamRuleScope(w, r, v, false)
+	if !ok {
 		return
 	}
 	rules, err := s.listScopedRules(r.Context(), ruleScopeTeam, slug)
@@ -159,65 +172,25 @@ func (s *Server) teamRulesPage(w http.ResponseWriter, r *http.Request, v viewer)
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, teamRulesPage{
-		Team:      slug,
-		CanManage: st.CanManageTeam(v.User, slug),
-		Rules:     rules,
-	})
+	writeJSON(w, http.StatusOK, teamRulesPage{Team: slug, CanManage: canManage, Rules: rules})
 }
 
 func (s *Server) createTeamRule(w http.ResponseWriter, r *http.Request, v viewer) {
-	slug := strings.TrimSpace(r.PathValue("team"))
-	st, err := s.Access.Read()
-	if err != nil {
-		s.fail(w, err)
-		return
+	if slug, _, ok := s.teamRuleScope(w, r, v, true); ok {
+		s.handleCreateRule(w, r, v, ruleScopeTeam, slug)
 	}
-	if _, ok := st.Workspaces[slug]; !ok || !st.CanSeeTeam(v.User, slug) {
-		notFound(w)
-		return
-	}
-	if !st.CanManageTeam(v.User, slug) {
-		deny(w, http.StatusForbidden, "only a team admin can manage team rules")
-		return
-	}
-	s.handleCreateRule(w, r, v, ruleScopeTeam, slug)
 }
 
 func (s *Server) updateTeamRule(w http.ResponseWriter, r *http.Request, v viewer) {
-	slug := strings.TrimSpace(r.PathValue("team"))
-	st, err := s.Access.Read()
-	if err != nil {
-		s.fail(w, err)
-		return
+	if slug, _, ok := s.teamRuleScope(w, r, v, true); ok {
+		s.handleUpdateRule(w, r, v, ruleScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
 	}
-	if _, ok := st.Workspaces[slug]; !ok || !st.CanSeeTeam(v.User, slug) {
-		notFound(w)
-		return
-	}
-	if !st.CanManageTeam(v.User, slug) {
-		deny(w, http.StatusForbidden, "only a team admin can manage team rules")
-		return
-	}
-	s.handleUpdateRule(w, r, v, ruleScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
 }
 
 func (s *Server) deleteTeamRule(w http.ResponseWriter, r *http.Request, v viewer) {
-	slug := strings.TrimSpace(r.PathValue("team"))
-	st, err := s.Access.Read()
-	if err != nil {
-		s.fail(w, err)
-		return
+	if slug, _, ok := s.teamRuleScope(w, r, v, true); ok {
+		s.handleDeleteRule(w, r, ruleScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
 	}
-	if _, ok := st.Workspaces[slug]; !ok || !st.CanSeeTeam(v.User, slug) {
-		notFound(w)
-		return
-	}
-	if !st.CanManageTeam(v.User, slug) {
-		deny(w, http.StatusForbidden, "only a team admin can manage team rules")
-		return
-	}
-	s.handleDeleteRule(w, r, ruleScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
 }
 
 func (s *Server) projectRulesPage(w http.ResponseWriter, r *http.Request, v viewer) {
