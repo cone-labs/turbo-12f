@@ -593,6 +593,7 @@ export type MustHaveStatus = {
   label: string
   given: boolean
   summary?: string
+  inherited?: boolean
 }
 
 export type MockUIScenario = {

@@ -3,11 +3,13 @@ package rolecontext
 import (
 	"cmp"
 	"fmt"
+	"log/slog"
 	"os"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
 	"github.com/huyle-gradion/turbo-12f/internal/imginput"
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
@@ -263,7 +265,19 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 	if choosing {
 		kinds = kindsPrompt(opts)
 	}
-	prompt := buildPrompt(st, cat, thisTurn, handedBack, kinds, pinned, redrawReason != "")
+	var learned []string
+	if actor := strings.TrimSpace(opts.Person); strings.Contains(actor, "@") && !strings.HasPrefix(actor, "factory:") {
+		profile, _, err := access.Open(home.DB).ReadProfile(actor)
+		if err != nil {
+			slog.Warn("context: could not read confirmed preferences", "error", err)
+		}
+		for _, item := range profile.Learned {
+			if text := strings.TrimSpace(item.Text); text != "" {
+				learned = append(learned, text)
+			}
+		}
+	}
+	prompt := buildPrompt(st, cat, thisTurn, handedBack, kinds, pinned, redrawReason != "", learned)
 	var got *merged
 	var lastRefusal string
 	onCall := func(tool string, args map[string]any) (bool, string, bool) {

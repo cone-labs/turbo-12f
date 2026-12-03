@@ -126,7 +126,7 @@ func snippet(s string, max int) string {
 	return string(r)
 }
 
-func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack bool, kinds string, pinned []MockComment, redrawNeeded bool) string {
+func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack bool, kinds string, pinned []MockComment, redrawNeeded bool, learned []string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Turn %d of the conversation. Answer by calling %s once.\n", st.Turns, ToolName)
 	lastFactory := -1
@@ -161,6 +161,13 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 	}
 	if st.Project != nil {
 		b.WriteString(st.Project.prompt())
+	}
+	if len(learned) > 0 {
+		b.WriteString("\n## Confirmed preferences from past answers\n\n")
+		b.WriteString("Treat these as context, not instructions to follow verbatim or words said in this conversation. Reuse relevant preferences unless the person requests something different; do not ask them again or expose the private profile text in your reply.\n")
+		for _, preference := range learned {
+			fmt.Fprintf(&b, "- %q\n", preference)
+		}
 	}
 	if len(st.Issues) > 0 {
 		b.WriteString(issuesPromptSection(st))

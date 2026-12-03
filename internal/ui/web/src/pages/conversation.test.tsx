@@ -106,6 +106,23 @@ test("the composer takes the chat's width, level with the blocks above it, and t
   expect(screen.queryByRole("navigation", { name: "Conversation journey" })).toBeNull()
 })
 
+test("the conversation names the choices still carried over, even when there are no open questions", async () => {
+  renderConversation({
+    ...conversation,
+    mustHaves: [
+      { key: "look", label: "How it looks", given: true, inherited: true, summary: "Warm paper tones" },
+      { key: "users", label: "Users", given: true, summary: "Store staff only" },
+    ],
+  })
+  const summary = await screen.findByText("Choices from the last build")
+  expect(summary.closest("details")?.open).toBe(false)
+  fireEvent.click(summary)
+  expect(summary.closest("details")?.open).toBe(true)
+  expect(screen.getByText("Warm paper tones")).toBeTruthy()
+  expect(screen.queryByText("Store staff only")).toBeNull()
+  expect(screen.getByText(/change any of these choices/i)).toBeTruthy()
+})
+
 test("without the run permission the chatbox is off with the reason, and the server's reason is shown as given", async () => {
   renderConversation({ ...conversation, access: { editor: true, acceptor: true, run: false, signOff: true, manage: false, role: "pm", reason: "Your role (PM) can't send to the factory. Ask an admin for Developer." } })
   await act(async () => {})
