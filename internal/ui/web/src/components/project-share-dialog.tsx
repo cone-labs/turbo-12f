@@ -2,7 +2,7 @@ import { Check, Copy, LinkSimple, SpinnerGap, UserMinus, UserPlus, UsersThree, W
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 
-import { api } from "@/api/client"
+import { api, ApiError } from "@/api/client"
 import type { KnownContact, ProjectAccessPage, ProjectShareInviteResponse, ShareRole } from "@/api/types"
 import { Confirm } from "@/components/confirm"
 import { EmailCombobox, TailscaleCombobox } from "@/components/contact-combobox"
@@ -54,6 +54,7 @@ export function ProjectAccessPanel({
   const [level, setLevel] = useState<ShareRole>("pm")
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState("")
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -116,7 +117,7 @@ export function ProjectAccessPanel({
     return (data.knownUsers ?? []).map((u) => ({ email: u }))
   }, [data])
 
-  const runMutation = async (fn: () => Promise<string>, selfRemoved = false): Promise<boolean> => {
+  const runMutation = async (fn: () => Promise<string>, selfRemoved = false, inviting = false): Promise<boolean> => {
     setBusy(true)
     setActionError(null)
     try {
@@ -132,7 +133,9 @@ export function ProjectAccessPanel({
       onChanged?.()
       return true
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not update project access.")
+      const emailIssue = inviting && err instanceof ApiError ? err.fields?.email : undefined
+      if (emailIssue) setEmailError(emailIssue)
+      else setActionError(err instanceof Error ? err.message : "Could not update project access.")
       return false
     } finally {
       setBusy(false)
@@ -144,10 +147,11 @@ export function ProjectAccessPanel({
     if (busy) return
     const cleanEmail = email.trim()
     if (!cleanEmail) {
-      setActionError("Enter an email address to invite.")
+      setEmailError("Enter an email address to invite.")
       return
     }
     setCopied(false)
+    setEmailError("")
     await runMutation(async () => {
       const body: Record<string, string> = { email: cleanEmail, level }
       if (isOperator && tailscale.trim()) body.tailscale = tailscale.trim()
@@ -156,7 +160,7 @@ export function ProjectAccessPanel({
       setTailscale("")
       setInviteLink(res.inviteLink ?? null)
       return res.notice
-    })
+    }, false, true)
   }
 
   const updateLevel = (memberEmail: string, nextLevel: string, hasInherited = false): Promise<boolean> => {
@@ -211,7 +215,13 @@ export function ProjectAccessPanel({
   const totalTeamMembers = data.team?.memberCount ?? rawInherited.length
 
   const inviteForm = data.canManage && (
-    <form onSubmit={(e) => void invite(e)} className="grid gap-3" aria-label="Invite someone">
+    <form onSubmit={(e) => void invite(e)} className="grid gap-3" aria-label="Invite someone" onInvalid={(e) => {
+      if (e.target instanceof HTMLInputElement && e.target.id === emailId) {
+        e.preventDefault()
+        setEmailError(e.target.validationMessage)
+        e.target.focus()
+      }
+    }}>
       {surface === "dialog" && <h3 className="text-base font-semibold">Invite someone</h3>}
       <div className="grid gap-3 @lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="grid gap-1.5">
@@ -221,6 +231,7 @@ export function ProjectAccessPanel({
             value={email}
             onChange={(next) => {
               setEmail(next)
+              setEmailError("")
               setActionError(null)
             }}
             onSelectContact={(c) => {
@@ -231,7 +242,9 @@ export function ProjectAccessPanel({
             contacts={contacts}
             disabled={busy}
             required
+            errorId={emailError ? `${emailId}-error` : undefined}
           />
+          {emailError && <p id={`${emailId}-error`} role="alert" className="text-danger text-xs">{emailError}</p>}
         </div>
         <div className="grid gap-1.5">
           <Label id={levelLabelId}>Access level</Label>

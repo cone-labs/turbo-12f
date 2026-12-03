@@ -56,12 +56,12 @@ export function RoleModels({
 
   return (
     <div>
-      <div role="region" aria-labelledby="role-models-caption" tabIndex={0} className="overflow-x-auto">
+      <div role="region" aria-labelledby="role-models-caption" tabIndex={0} className="overflow-auto @xl/main:max-h-96">
         <table className="w-full text-sm @max-xl/main:block">
           <caption id="role-models-caption" className="sr-only">
             Model and reasoning settings by step
           </caption>
-          <thead className="bg-card sticky top-0 z-1 @max-xl/main:sr-only">
+          <thead className="bg-card sticky top-0 z-1 @max-xl/main:hidden">
             <tr className="text-muted-foreground border-b text-left text-xs">
               <th scope="col" className="w-40 py-2 font-normal">
                 Step

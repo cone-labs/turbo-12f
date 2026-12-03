@@ -112,7 +112,7 @@ test("renders project preferences on the Preferences settings page and saves edi
 
   expect(await screen.findByText("Preferences for shop")).toBeTruthy()
   expect(screen.queryByRole("heading", { name: "Conversation" })).toBeNull()
-  expect(screen.getByRole("link", { name: /Open full page/ }).getAttribute("href")).toBe("/p/shop/settings")
+  expect(screen.getByRole("link", { name: /Open full page/ }).getAttribute("href")).toBe("/p/shop/settings/preferences")
 
   fireEvent.click(await screen.findByRole("button", { name: "Change Extra tries after a blocking finding" }))
   const retryInput = (await screen.findByLabelText("New value", { selector: "input" })) as HTMLInputElement
@@ -356,4 +356,29 @@ test("shows the role models as one table and opens the form for the cell an Oper
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
   })
   expect(postSpy).toHaveBeenCalledWith("/api/p/shop/preferences", { key: "roles.review.model", value: "claude-opus", why: "stronger review" })
+})
+
+test("a rejected preference edit keeps the draft and describes only the rejected field", async () => {
+  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path === "/api/c/r-20261126-100000-aaaa/settings") return baseSettings as never
+    if (path === "/api/p/shop/preferences") return basePrefs as never
+    throw new Error(`unexpected GET ${path}`)
+  })
+  const message = "This budget is not available."
+  vi.spyOn(api, "post").mockRejectedValue(new ApiError(422, "Could not save the setting.", { value: message }))
+  mountSettings()
+  fireEvent.click(await screen.findByRole("button", { name: "Change Extra tries after a blocking finding" }))
+  const value = screen.getByLabelText<HTMLInputElement>("New value")
+  const why = screen.getByLabelText<HTMLInputElement>("Why")
+  fireEvent.change(value, { target: { value: "5000" } })
+  fireEvent.change(why, { target: { value: "More retries" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save" }))
+  const alert = await screen.findByRole("alert")
+  expect(alert.textContent).toBe(message)
+  expect(value.getAttribute("aria-invalid")).toBe("true")
+  expect(value.getAttribute("aria-describedby")?.split(" ")).toContain(alert.id)
+  expect(why.getAttribute("aria-invalid")).toBeNull()
+  expect([value.value, why.value]).toEqual(["5000", "More retries"])
+  fireEvent.change(value, { target: { value: "6000" } })
+  expect(screen.queryByRole("alert")).toBeNull()
 })

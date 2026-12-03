@@ -54,7 +54,7 @@ test("renders empty member state, invites without SMTP with copyable link, updat
   const postSpy = vi.spyOn(api, "post").mockImplementation((async (path: string, form?: Record<string, string>) => {
     if (path === "/api/p/bakery-blog/access/invite") {
       if (form?.email === "bad") {
-        throw new ApiError(400, `"bad" is not a valid email`)
+        throw new ApiError(400, "Invitation rejected.", { email: `"bad" is not a valid email` })
       }
       state = {
         ...state,
@@ -100,8 +100,12 @@ test("renders empty member state, invites without SMTP with copyable link, updat
     fireEvent.submit(form!)
   })
   expect(await screen.findByText(/"bad" is not a valid email/)).toBeTruthy()
+  expect(emailInput.getAttribute("aria-invalid")).toBe("true")
+  expect(emailInput.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id)
 
   fireEvent.change(emailInput, { target: { value: "alice@example.com" } })
+  expect(emailInput.getAttribute("aria-invalid")).toBeNull()
+  expect(screen.queryByRole("alert")).toBeNull()
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Invite" }))
   })

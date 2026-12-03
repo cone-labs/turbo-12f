@@ -68,11 +68,7 @@ export function ProjectSettingsPage() {
                 <GarageSection id={link.section} title={link.label} tone={link.section === "danger" ? "danger" : "default"}>
                   {link.section === "general" && <AboutProject d={d} />}
                   {link.section === "preferences" && <ProjectPreferencesPanel key={project} project={project} detailed={detailed} />}
-                  {link.section === "access" && (
-                    <div className="max-w-3xl">
-                      <ProjectAccessPanel key={project} project={project} />
-                    </div>
-                  )}
+                  {link.section === "access" && <ProjectAccessPanel key={project} project={project} surface="page" />}
                   {link.section === "danger" && <DangerZone project={project} archived={Boolean(d.archived)} archivedAt={d.archivedAt} onChanged={page.refetch} />}
                 </GarageSection>
               )

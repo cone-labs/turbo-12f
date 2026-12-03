@@ -173,7 +173,7 @@ export function SettingsTab() {
                         Preferences for {d.project}
                       </h2>
                       <Link
-                        to={`/p/${encodeURIComponent(d.project)}/settings${detailed ? "?view=detailed" : ""}`}
+                        to={`/p/${encodeURIComponent(d.project)}/settings/preferences${detailed ? "?view=detailed" : ""}`}
                         className={buttonVariants({ variant: "ghost", size: "sm" })}
                       >
                         <ArrowSquareOut aria-hidden /> Open full page

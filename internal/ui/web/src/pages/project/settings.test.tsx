@@ -135,6 +135,8 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
   )
 
   expect(await screen.findByText("member@example.com")).toBeTruthy()
+  expect(screen.getByRole("region", { name: "Invite" })).toBeTruthy()
+  expect(screen.getByRole("region", { name: "People" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   cleanup()
 
