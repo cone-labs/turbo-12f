@@ -720,13 +720,33 @@ func writeProposal(h record.Home, p Proposal) (Proposal, error) {
 
 func cause(reason string) string {
 	reason = strings.TrimSpace(reason)
+	if len(reason) >= 2 && strings.ContainsRune("-*+", rune(reason[0])) && (reason[1] == ' ' || reason[1] == '\t') {
+		reason = strings.TrimSpace(reason[2:])
+	}
+	for _, tag := range []string{"[blocking]", "[should-fix]", "[note]"} {
+		if rest, ok := strings.CutPrefix(reason, tag); ok {
+			reason = strings.TrimSpace(rest)
+			break
+		}
+	}
 	if head, _, ok := strings.Cut(reason, ":"); ok && len(head) > 3 {
-		return head
+		reason = strings.TrimSpace(head)
 	}
-	if r := []rune(reason); len(r) > 60 {
-		return string(r[:60]) + "…"
+	return cmp.Or(reason, "No reason recorded")
+}
+
+func causeLabel(cause string) string {
+	n, end := 0, 0
+	for i := range cause {
+		if n == 60 {
+			return cause[:end] + "…"
+		}
+		if n == 59 {
+			end = i
+		}
+		n++
 	}
-	return reason
+	return cause
 }
 
 func (sc Scorecard) Render() string {
@@ -764,7 +784,7 @@ func (sc Scorecard) Render() string {
 		return cmp.Or(cmp.Compare(sc.Escalated[b], sc.Escalated[a]), cmp.Compare(a, b))
 	})
 	for _, c := range causes {
-		fmt.Fprintf(&b, "- %d× %s\n", sc.Escalated[c], c)
+		fmt.Fprintf(&b, "- %d× %s\n", sc.Escalated[c], causeLabel(c))
 	}
 	b.WriteString("\n### Overturned decisions\n\n")
 	if len(sc.Outcomes) == 0 {

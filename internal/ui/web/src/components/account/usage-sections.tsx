@@ -260,12 +260,9 @@ export function DetailedTables({ d }: { d: ScorecardPage }) {
       <Quality d={d} />
 
       {d.escalated.length > 0 && (
-        <section aria-labelledby="usage-escalated" className="max-w-3xl space-y-3">
-          <h2 id="usage-escalated" className="text-lg font-semibold">
-            Escalations
-          </h2>
-          <BarList rows={d.escalated.map((e) => ({ label: e.cause, value: e.count, tone: "bg-warning" }))} />
-        </section>
+        <Tile id="usage-escalated" title="Escalations">
+          <BarList rows={d.escalated.map((e) => ({ label: e.cause, fullLabel: e.fullCause, value: e.count, tone: "bg-warning" }))} />
+        </Tile>
       )}
 
       {d.outcomes.length > 0 && (

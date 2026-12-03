@@ -209,8 +209,11 @@ const sloppiness = (scope: string): SloppinessPage => ({
   ],
   offenders: [
     {
-      conversation: "r-20261120-100000-aaaa", title: "Bakery blog: reader comments", project: "bakery-blog", observedMs: Date.parse("2026-11-20T10:00:00Z"), breaches: 2,
+      conversation: "r-20261120-100000-aaaa", title: "# Bakery blog: **reader** _comments_ and `menu_items`", project: "bakery-blog", observedMs: Date.parse("2026-11-20T10:00:00Z"), breaches: 2,
       offences: [{ scope: "code", metric: "code.mutation_score", title: "Mutation score", unit: "ratio", value: 0.4, limit: 0.8 }],
+    },
+    {
+      conversation: "r-untitled", title: "", project: "bakery-blog", observedMs: t0, breaches: 1, offences: [],
     },
   ],
 })
@@ -238,9 +241,10 @@ test("the monitor shows each metric against its limit and links the worst conver
   const escaped = cards.find((c) => within(c).queryByText("Escaped defects")) as HTMLElement
   expect(within(escaped).getByText(/Nothing measured yet in this range\./)).toBeTruthy()
 
-  const link = screen.getByRole("link", { name: "Bakery blog: reader comments" })
+  const link = screen.getByRole("link", { name: "Bakery blog: reader comments and menu_items" })
   expect(link.getAttribute("href")).toBe("/c/r-20261120-100000-aaaa/overview")
   expect(screen.getByText("2 past the limit", { selector: "span" })).toBeTruthy()
+  expect(screen.getAllByText("r-untitled")).toEqual([screen.getByRole("link", { name: "r-untitled" })])
 })
 
 test("changing the scope or the range asks for that slice", async () => {
