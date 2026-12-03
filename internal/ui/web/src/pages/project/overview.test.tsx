@@ -298,13 +298,24 @@ const sampleProposal = {
 }
 
 test("surfaces project-scoped Rule suggestions on Project Overview when a proposal is waiting", async () => {
-  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, proposals: [sampleProposal] }))
+  vi.spyOn(api, "get").mockImplementation(
+    serve({
+      ...healthyProjectPage,
+      proposals: [
+        sampleProposal,
+        { ...sampleProposal, name: "guardrail-shared.json", rule: "slop:dead-code", propose: "Guard against dead code in r-proj-a", count: 1, bad: 0 },
+      ],
+    }),
+  )
   renderProjectPage("simple")
 
   const rules = await screen.findByRole("region", { name: "Rule suggestions" })
-  expect(within(rules).getByText("1 waiting")).toBeTruthy()
+  expect(within(rules).getByText("2 waiting")).toBeTruthy()
   expect(within(rules).getByText(/Promote DS-A3-swallowed-error/)).toBeTruthy()
+  expect(within(rules).getByText(/4 findings in 3 runs · Window 2026-11-26/)).toBeTruthy()
+  expect(within(rules).getByText(/Seen in 1 run · Window 2026-11-26/)).toBeTruthy()
   expect(within(rules).getByText(/t12 rules approve --proposal guardrail-recurring-ds-a3-swallowed-error\.json/)).toBeTruthy()
+  expect(within(rules).getByRole("button", { name: "Copy command for DS-A3-swallowed-error" })).toBeTruthy()
 })
 
 test("surfaces partial proposalErrors as a non-blocking alert without failing Project Overview", async () => {
@@ -317,8 +328,9 @@ test("surfaces partial proposalErrors as a non-blocking alert without failing Pr
   )
   renderProjectPage("simple")
 
-  expect(await screen.findByText("Rule suggestions could not be fully loaded or saved")).toBeTruthy()
-  expect(screen.getByText("parse guardrail-broken.json: unexpected EOF")).toBeTruthy()
+  const notice = await screen.findByRole("status")
+  expect(within(notice).getByText("Rule suggestions could not be fully loaded or saved")).toBeTruthy()
+  expect(within(notice).getByText("parse guardrail-broken.json: unexpected EOF")).toBeTruthy()
   expect(screen.getByRole("region", { name: /Needs you/ })).toBeTruthy()
 })
 

@@ -459,10 +459,14 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 		}
 		propose := gp.Propose
 		count := gp.Runs
+		bad := gp.Hits
 		if in.only != nil {
 			propose = redactForeignRequests(propose, in.only)
-			if len(scopedEvidence) < len(gp.Evidence) && count > len(scopedEvidence) {
-				count = len(scopedEvidence)
+			if len(scopedEvidence) < len(gp.Evidence) {
+				if count > len(scopedEvidence) {
+					count = len(scopedEvidence)
+				}
+				bad = 0
 			}
 		}
 		ratio := 0.0
@@ -473,7 +477,7 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 			Kind:        gp.Kind,
 			Window:      gp.Written.UTC().Format("2006-01-02"),
 			Count:       count,
-			Bad:         gp.Hits,
+			Bad:         bad,
 			Ratio:       ratio,
 			Propose:     propose,
 			Status:      gp.Status,
@@ -542,10 +546,14 @@ func ProjectProposals(h record.Home, window time.Duration, now time.Time, ids []
 	escapedCauses := map[string][]Escaped{}
 	seenEscaped := map[string]bool{}
 	inWindow := 0
+	var readErrs []string
 	for _, id := range ids {
 		events, err := h.Events(id)
 		if err != nil {
-			return []ProposalRow{}, []string{err.Error()}
+			if msg := err.Error(); !slices.Contains(readErrs, msg) {
+				readErrs = append(readErrs, msg)
+			}
+			continue
 		}
 		if len(events) == 0 || time.Unix(int64(events[0].TS), 0).Before(from) {
 			continue
@@ -623,7 +631,12 @@ func ProjectProposals(h record.Home, window time.Duration, now time.Time, ids []
 			Preview:   p.Preview,
 		})
 	}
-	return rows, propErrs
+	for _, pe := range propErrs {
+		if !slices.Contains(readErrs, pe) {
+			readErrs = append(readErrs, pe)
+		}
+	}
+	return rows, readErrs
 }
 
 func filterEvidenceScope(evidence []string, only map[string]bool) []string {

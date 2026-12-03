@@ -127,6 +127,9 @@ func TestBuildProposalsScopedSuppressionAndRedaction(t *testing.T) {
 	if p.Count != 1 {
 		t.Fatalf("expected scoped run count 1, got %d", p.Count)
 	}
+	if p.Bad != 0 {
+		t.Fatalf("expected cross-project global hit count to be cleared when scoped, got %d", p.Bad)
+	}
 }
 
 func TestProjectProposalsEmptyIDsSkipsDB(t *testing.T) {
