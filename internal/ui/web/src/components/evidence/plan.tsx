@@ -53,10 +53,10 @@ function PlanText({ text }: { text: string | null }) {
   return (
     <Tile id="written-plan" title="The plan in plain words" icon={<FileText className="size-4" aria-hidden />}>
       {text?.trim() ? (
-        <details className="min-w-0 rounded-lg border bg-muted/25 px-3">
+        <details className="min-w-0">
           <summary className="min-h-7 w-fit rounded-sm py-2 text-sm font-medium">Read the whole plan</summary>
-          <div className="mx-auto grid w-full max-w-[68ch] border-t pt-2 pb-3">
-            <Markdown className="text-sm [overflow-wrap:anywhere] [&_h1]:text-xl [&_h2]:text-base [&_li]:leading-6 [&_p]:my-1.5 [&_p]:leading-6">{text}</Markdown>
+          <div className="border-t pt-3">
+            <Markdown className="mx-auto max-w-[68ch] text-sm [overflow-wrap:anywhere] [&_h1]:text-xl [&_h2]:text-base [&_li]:leading-6 [&_p]:my-1.5 [&_p]:leading-6">{text}</Markdown>
           </div>
         </details>
       ) : <p className="text-muted-foreground text-sm">There is no written plan.</p>}
@@ -103,7 +103,7 @@ export function PlanView({ conversation, detailed, plan }: { conversation: strin
       </Tile>
       {lanes.length > 0 && (
         <Tile id="plan-parts" title="Parts" meta={lanes.length}>
-          <ul aria-label="Parts" className="divide-y">
+          <ul aria-label="Parts" className={cn("-mx-4 divide-y", (detailed || (!hidden && !open)) && "-mb-4")}>
             {visible.map((l) => (
               <PartLine key={l.lane} lane={l} conversation={conversation} detailed={detailed} />
             ))}
@@ -112,7 +112,7 @@ export function PlanView({ conversation, detailed, plan }: { conversation: strin
         </Tile>
       )}
       {detailed && plan.understood.length > 0 ? (
-        <div className="grid items-start gap-4 @5xl/main:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 @5xl/main:grid-cols-[minmax(0,1fr)_22rem]">
           <PlanText text={plan.text} />
           <Understood items={plan.understood} />
         </div>
