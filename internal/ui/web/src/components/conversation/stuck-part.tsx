@@ -1,4 +1,4 @@
-import { ChatCircleDots, Hammer, PauseCircle, WarningOctagon } from "@phosphor-icons/react"
+import { ChatCircleDots, Hammer } from "@phosphor-icons/react"
 import { useId, useMemo, useState, type ReactNode } from "react"
 
 import type { OpenFinding, ReqAccess, Task } from "@/api/types"
@@ -10,10 +10,8 @@ import { Button } from "@/components/optics/button"
 import { Label } from "@/components/optics/label"
 import { Textarea } from "@/components/optics/textarea"
 import { Tip } from "@/components/optics/tooltip"
-import { toneClasses } from "@/components/status"
 import type { RunAction } from "@/lib/use-actions"
 import { roleLabel } from "@/lib/roles"
-import { cn } from "@/lib/utils"
 
 type Props = {
   id: string
@@ -74,13 +72,12 @@ function whoCanAct(lane: Task, access: ReqAccess): string {
 }
 
 /** A part that stopped: one plain sentence and the button to press first, then the way to ask why, then the details for a developer. */
-export function StuckPart({ id, lane, findings, access, working, pending, run, paused }: Props) {
+export function StuckPart({ id, lane, findings, access, working, pending, run }: Props) {
   const [asking, setAsking] = useState(false)
   const panelId = useId()
   const structured = useMemo(() => findings.filter((f) => f.lane === lane.lane), [findings, lane.lane])
   const groups = useMemo(() => groupFindings(structured.length > 0 ? structured : findingsFromReason(lane.reason, lane.lane, lane.title)), [structured, lane])
   const plain = plainBlocker(lane.title, groups, lane.reason)
-  const quiet = paused !== ""
   const blocked = whoCanAct(lane, access)
   const showEyebrow = !plain.what.includes(lane.title)
   const askWhy = (
@@ -90,23 +87,18 @@ export function StuckPart({ id, lane, findings, access, working, pending, run, p
   )
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-full", toneClasses[quiet ? "neutral" : "danger"].chip)}>
-          {quiet ? <PauseCircle className="size-4.5" weight="bold" aria-hidden /> : <WarningOctagon className="size-4.5" weight="bold" aria-hidden />}
-        </span>
-        <div className="min-w-0">
-          {showEyebrow && (
-            <p className="text-muted-foreground mb-0.5 text-xs font-medium">
-              <Tip label={lane.title}>
-                <span className="line-clamp-1 break-words">{lane.title}</span>
-              </Tip>
-            </p>
-          )}
-          <p className="max-w-[60ch] text-sm leading-snug font-medium text-pretty break-words">{plain.what}</p>
-          <p className="text-muted-foreground mt-1 max-w-[60ch] text-xs leading-relaxed text-pretty">{plain.todo}</p>
-        </div>
+      <div className="min-w-0">
+        {showEyebrow && (
+          <p className="text-muted-foreground mb-0.5 text-xs font-medium">
+            <Tip label={lane.title}>
+              <span className="line-clamp-1 break-words">{lane.title}</span>
+            </Tip>
+          </p>
+        )}
+        <p className="max-w-[60ch] text-sm leading-snug font-medium text-pretty break-words">{plain.what}</p>
+        <p className="text-muted-foreground mt-1 max-w-[60ch] text-xs leading-relaxed text-pretty">{plain.todo}</p>
       </div>
-      <div className="grid gap-3.5 sm:pl-11">
+      <div className="grid gap-3.5">
         {blocked ? (
           <>
             <p className="text-muted-foreground max-w-prose text-xs leading-relaxed text-pretty">{blocked}</p>

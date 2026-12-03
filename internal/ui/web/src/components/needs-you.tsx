@@ -227,7 +227,7 @@ export function NeedsYou(props: Props) {
               <span>Commands waiting for an OK</span>
               {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
             </h3>
-            <CommandApprovals items={commands} />
+            <CommandApprovals items={commands} compact />
           </section>
         )}
         {parts.length > 0 && (
