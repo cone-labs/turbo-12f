@@ -1,15 +1,14 @@
-import { FolderPlus, Hourglass, Trash } from "@phosphor-icons/react"
+import { FolderPlus, Hourglass } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
-import { Link, useNavigate } from "react-router"
+import { Link } from "react-router"
 
 import { api } from "@/api/client"
 import type { TeamPage, TeamProjectRow } from "@/api/types"
 import { PersonRow } from "@/components/account/team/person-row"
 import { PersonAvatar } from "@/components/avatar"
 import { PersonLink } from "@/components/person/person-link"
-import { Confirm } from "@/components/confirm"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
-import { Button } from "@/components/optics/button"
+import { Button, buttonVariants } from "@/components/optics/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { toast } from "@/components/optics/sonner"
 import { NeedsCount } from "@/components/shell/marks"
@@ -17,10 +16,7 @@ import { StatusDot } from "@/components/status"
 import { ContributorsTile, TeamRolesTile } from "@/components/team-metrics"
 import { BentoGrid, MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { useDetailed } from "@/components/view-switch"
-import { formatAgo, formatDuration, formatNumber, formatTime, formatUsd } from "@/lib/format"
-import { fetchHome } from "@/lib/home"
-import { refreshProjects } from "@/lib/projects"
-import { useApp } from "@/lib/store"
+import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
 import { Tip } from "@/components/optics/tooltip"
 
 function projectCost(spend: TeamProjectRow["spend"]): number {
@@ -39,9 +35,9 @@ function WaitingBand({ slug, n }: { slug: string; n: number }) {
           </span>
         }
         trailing={
-          <Button size="sm" render={<Link to={`/t/${encodeURIComponent(slug)}/people`} />}>
+          <Link to={`/t/${encodeURIComponent(slug)}/people`} className={buttonVariants({ size: "sm" })}>
             Review requests
-          </Button>
+          </Link>
         }
       >
         <p className="flex items-center gap-2 text-sm font-medium">
@@ -134,9 +130,7 @@ function Members({ d }: { d: TeamPage }) {
 }
 
 export function TeamOverview({ d, syncAfterMutation }: { d: TeamPage; syncAfterMutation: () => Promise<void> }) {
-  const navigate = useNavigate()
   const detailed = useDetailed()
-  const setActiveTeam = useApp((s) => s.setActiveTeam)
   const canConnect = d.caps?.run ?? false
   const [connectOpen, setConnectOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -151,23 +145,6 @@ export function TeamOverview({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
       await syncAfterMutation()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update team projects.")
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const deleteTeam = async (): Promise<boolean> => {
-    setBusy(true)
-    try {
-      const res = await api.post<{ notice?: string }>(`/api/t/${encodeURIComponent(team)}/delete`, {})
-      toast.success(res.notice ?? "Deleted team.")
-      setActiveTeam(null)
-      await Promise.all([fetchHome().catch(() => undefined), refreshProjects()])
-      navigate("/teams", { replace: true })
-      return true
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete team.")
-      return false
     } finally {
       setBusy(false)
     }
@@ -217,41 +194,12 @@ export function TeamOverview({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
 
       <Members d={d} />
 
+      <ContributorsTile contributors={d.contributors} />
+
       {detailed && (
         <BentoGrid>
-          <ContributorsTile contributors={d.contributors} className="@3xl/main:col-span-6 @5xl/main:col-span-12" />
           <TeamRolesTile roles={d.teamRoles} className="@3xl/main:col-span-6 @5xl/main:col-span-12" />
         </BentoGrid>
-      )}
-
-      {(d.canManage || detailed) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          {detailed ? (
-            <Tip label={formatTime(d.created)}>
-              <span className="text-muted-foreground text-xs">
-                Created {formatAgo(d.created)}
-                {d.createdBy ? ` by ${d.createdBy}` : ""}
-              </span>
-            </Tip>
-          ) : (
-            <span />
-          )}
-          {d.canManage && (
-            <Confirm
-              trigger={
-                <Button type="button" variant="outline" className="text-danger" disabled={busy}>
-                  <Trash aria-hidden /> Delete team
-                </Button>
-              }
-              title={`Delete team ${d.name}?`}
-              description="Projects inside this team become unassigned, but their repositories and conversations are not deleted."
-              confirmLabel="Delete team"
-              disabled={busy}
-              destructive
-              onConfirm={deleteTeam}
-            />
-          )}
-        </div>
       )}
 
       {canConnect && (

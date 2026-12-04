@@ -8,9 +8,10 @@ import { Alert, AlertDescription } from "@/components/optics/alert"
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/optics/alert-dialog"
 import { Badge } from "@/components/optics/badge"
 import { Button } from "@/components/optics/button"
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Switch } from "@/components/optics/switch"
 import { Textarea } from "@/components/optics/textarea"
 import { Tile } from "@/components/ui-kit"
@@ -31,19 +32,26 @@ function RuleSummary({ rule }: { rule: ScopedRule }) {
   )
 }
 
-function RulesEmpty({ children }: { children: ReactNode }) {
+function RulesEmpty({ title, description, action }: { title: ReactNode; description: ReactNode; action?: ReactNode }) {
   return (
-    <Empty className="py-6">
+    <Empty className="py-8">
       <EmptyHeader>
         <EmptyMedia variant="icon"><ListChecks aria-hidden /></EmptyMedia>
-        <EmptyTitle>{children}</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
     </Empty>
   )
 }
 
 type RuleValues = Pick<ScopedRule, "title" | "description" | "severity">
 type Editor = { kind: "new" } | { kind: "edit"; rule: ScopedRule }
+
+const severityOptions: { value: ScopedRule["severity"]; label: string }[] = [
+  { value: "advisory", label: "Advisory" },
+  { value: "blocking", label: "Blocking" },
+]
 
 function RuleForm({ id, rule, busy, onSubmit, onCancel }: {
   id: string
@@ -100,20 +108,26 @@ function RuleForm({ id, rule, busy, onSubmit, onCancel }: {
       <div className="grid gap-3 @2xl/main:grid-cols-[minmax(0,1fr)_11rem]">
         {field("title", "Title", "Enter a title.")}
         <div className="space-y-1.5">
-          <Label htmlFor={`${id}-severity`}>Severity</Label>
-          <select
-            id={`${id}-severity`}
+          <Label htmlFor={`${id}-severity`} id={`${id}-severity-label`}>Severity</Label>
+          <Select<ScopedRule["severity"]>
             value={values.severity}
-            onChange={(event) => {
-              const severity = event.currentTarget.value
+            onValueChange={(severity) => {
               if (severity === "advisory" || severity === "blocking") setValues((prev) => ({ ...prev, severity }))
             }}
+            items={severityOptions}
             disabled={busy}
-            className="border-input bg-background min-h-9 w-full rounded-md border px-2.5 text-sm"
           >
-            <option value="advisory">Advisory</option>
-            <option value="blocking">Blocking</option>
-          </select>
+            <SelectTrigger id={`${id}-severity`} aria-labelledby={`${id}-severity-label`} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {severityOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
       {field("description", "Description", "Enter a description.")}
@@ -215,13 +229,23 @@ export function RulesManager({
   const alert = error && <Alert variant="destructive" role="alert"><AlertDescription>{error}</AlertDescription></Alert>
   const newFormId = `${id}-new`
 
+  const showEmpty = rules.length === 0 && editor?.kind !== "new"
+  const emptyDescription =
+    scope === "team"
+      ? canManage
+        ? "Rules added here apply to every project in this team."
+        : "Rules added by a team admin will apply to every project in this team."
+      : canManage
+        ? "Rules added here apply only to this project."
+        : "Rules added by a team admin will apply to this project."
+
   return (
     <Tile
       id={id}
       title={scope === "team" ? "Team rules" : "Project rules"}
       meta={rules.length > 0 ? `${rules.length}` : undefined}
       action={
-        canManage ? (
+        canManage && !showEmpty ? (
           <Button
             ref={addButton}
             type="button"
@@ -238,15 +262,33 @@ export function RulesManager({
       }
     >
       <div className="space-y-4">
-        {!canManage && <p className="text-muted-foreground text-sm">Team admins manage {scope} rules.</p>}
+        {!canManage && rules.length > 0 && <p className="text-muted-foreground text-sm">Team admins manage {scope} rules.</p>}
 
         {!deleting && alert}
         {canManage && editor?.kind === "new" && (
           <RuleForm id={newFormId} busy={busy} onSubmit={save} onCancel={cancelEditor} />
         )}
-        {rules.length === 0 ? (
-          <RulesEmpty>No {scope} rules yet</RulesEmpty>
-        ) : (
+        {showEmpty ? (
+          <RulesEmpty
+            title={`No ${scope} rules yet`}
+            description={emptyDescription}
+            action={
+              canManage ? (
+                <Button
+                  ref={addButton}
+                  type="button"
+                  size="sm"
+                  aria-expanded={false}
+                  disabled={controlsDisabled}
+                  onClick={(event) => openEditor({ kind: "new" }, event.currentTarget)}
+                >
+                  <Plus aria-hidden className="size-4" />
+                  Add rule
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : rules.length > 0 ? (
           <ul className="divide-y">
             {rules.map((rule) => {
               const editing = editor?.kind === "edit" && editor.rule.id === rule.id
@@ -300,7 +342,7 @@ export function RulesManager({
               )
             })}
           </ul>
-        )}
+        ) : null}
       </div>
       <AlertDialog open={deleting !== null} disablePointerDismissal onOpenChange={(open) => {
         if (!open && !busy) {
@@ -368,7 +410,10 @@ export function InheritedTeamRules({
       }
     >
       {rules.length === 0 ? (
-        <RulesEmpty>No team rules inherited from {label}</RulesEmpty>
+        <RulesEmpty
+          title={`No team rules inherited from ${label}`}
+          description={`Rules added in ${label} apply to this project automatically.`}
+        />
       ) : (
         <ul className="divide-y">
           {rules.map((rule) => (

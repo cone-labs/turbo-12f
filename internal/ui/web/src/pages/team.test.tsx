@@ -122,6 +122,8 @@ function renderTeam(path: string) {
       <Routes>
         <Route path="/t/:team" element={<TeamDetailPageView />} />
         <Route path="/t/:team/people" element={<TeamDetailPageView />} />
+        <Route path="/t/:team/permissions" element={<TeamDetailPageView />} />
+        <Route path="/t/:team/settings" element={<TeamDetailPageView />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -165,16 +167,17 @@ test("/teams and /access redirect to the current team, or to team setup when the
   expect((await screen.findByTestId("where")).textContent).toBe("/welcome/team")
 })
 
-test("Overview shows the team, its projects with their health, and no form until an admin asks to edit", async () => {
+test("Overview shows the team, its projects with their health, Activity Week/Month/Year views, and no edit form", async () => {
   mockTeamApi()
-  const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true, notice: "Saved." } as never)
   renderTeam("/t/core-platform")
 
   expect(await screen.findByText("api-gateway")).toBeTruthy()
   expect(screen.getByRole("heading", { name: "Core Platform" })).toBeTruthy()
-  expect(screen.queryByRole("tablist")).toBeNull()
+  expect(screen.getByRole("heading", { name: "Contributions by person" })).toBeTruthy()
+  expect(screen.getByRole("img", { name: "Contributions by person comparison chart by Score" })).toBeTruthy()
   expect(within(screen.getByRole("list", { name: "Team projects" })).getByText("Ready")).toBeTruthy()
   expect(screen.queryByLabelText("Team name")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Delete team" })).toBeNull()
   expect(screen.queryByText("Software Engineer")).toBeNull()
   expect(screen.queryByText(/All teams/i)).toBeNull()
   expect(await screen.findByRole("heading", { name: "Activity" })).toBeTruthy()
@@ -191,12 +194,27 @@ test("Overview shows the team, its projects with their health, and no form until
   act(() => activeDay.focus())
   expect(screen.getByRole("tooltip").textContent).toContain("5 actions")
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit name and description" }))
-  fireEvent.change(screen.getByLabelText("Team name"), { target: { value: "Platform" } })
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
-  })
-  expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform", { name: "Platform", description: "Internal platform repos" })
+  const periodNav = screen.getByRole("navigation", { name: "Period" })
+  fireEvent.click(within(periodNav).getByRole("button", { name: "Month" }))
+  expect(screen.getByText("November 2026")).toBeTruthy()
+  const monthGrid = screen.getByRole("grid", { name: "Activity of Core Platform" })
+  expect(within(monthGrid).getAllByRole("columnheader")).toHaveLength(7)
+  const monthCells = within(monthGrid).getAllByRole("gridcell")
+  expect(monthCells.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1)
+  const lastMonthCell = monthCells.at(-1)!
+  act(() => lastMonthCell.focus())
+  fireEvent.keyDown(lastMonthCell, { key: "ArrowLeft" })
+  expect(document.activeElement).toBe(monthCells.at(-2))
+
+  fireEvent.click(within(periodNav).getByRole("button", { name: "Week" }))
+  const weekGrid = screen.getByRole("grid", { name: "Activity of Core Platform" })
+  const weekCells = within(weekGrid).getAllByRole("gridcell")
+  expect(weekCells).toHaveLength(7)
+  expect(weekCells.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1)
+  const lastWeekCell = weekCells.at(-1)!
+  act(() => lastWeekCell.focus())
+  fireEvent.keyDown(lastWeekCell, { key: "ArrowLeft" })
+  expect(document.activeElement).toBe(weekCells.at(-2))
 })
 
 test("an issue in a project says so with its reason, and only admins can remove a project", async () => {
@@ -218,6 +236,34 @@ test("the detailed view adds the work behind the numbers", async () => {
 
   expect(await screen.findByText("Software Engineer")).toBeTruthy()
   expect(screen.getByText("Most Effective")).toBeTruthy()
+})
+
+test("Contributions by person compares people across Score, Tokens, Spend, and Released in both chart and table", async () => {
+  mockTeamApi({
+    ...sampleTeamPage,
+    contributors: [
+      { ...sampleTeamPage.contributors[0]!, actor: "lan@example.com", score: 92, tokens: 12000, usd: 1.2, released: 4 },
+      { ...sampleTeamPage.contributors[0]!, actor: "dev@example.com", score: 65, tokens: 85000, usd: 4.5, released: 2, tags: [] },
+    ],
+  })
+  renderTeam("/t/core-platform")
+
+  const table = within(await screen.findByRole("region", { name: "Contributions by person table" })).getByRole("table")
+  const rows = () => Array.from(table.querySelectorAll("tbody tr")).map((tr) => tr.querySelector("td")?.textContent ?? "")
+  expect(rows()[0]).toContain("lan@example.com")
+  expect(within(table).getByText("85k")).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("tab", { name: /Tokens/ }))
+  expect(screen.getByRole("img", { name: "Contributions by person comparison chart by Tokens" })).toBeTruthy()
+  expect(rows()[0]).toContain("dev@example.com")
+
+  fireEvent.click(screen.getByRole("tab", { name: /Spend/ }))
+  expect(screen.getByRole("img", { name: "Contributions by person comparison chart by Spend" })).toBeTruthy()
+  expect(rows()[0]).toContain("dev@example.com")
+
+  fireEvent.click(screen.getByRole("tab", { name: /Released/ }))
+  expect(screen.getByRole("img", { name: "Contributions by person comparison chart by Released" })).toBeTruthy()
+  expect(rows()[0]).toContain("lan@example.com")
 })
 
 async function openMenu(who: string) {
@@ -289,7 +335,7 @@ test("a team admin can turn a request down", async () => {
   expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform/requests/deny", { email: "stranger@example.com" })
 })
 
-test("an admin changes a member's role from the list, with each role named and described", async () => {
+test("an admin changes a member's role from the list", async () => {
   mockTeamApi()
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true, notice: "Done." } as never)
   renderTeam("/t/core-platform/people")
@@ -297,9 +343,7 @@ test("an admin changes a member's role from the list, with each role named and d
   await screen.findByText("Lan Tran")
   const people = screen.getByRole("list", { name: "People" })
   for (const chip of ["Admin", "Developer", "PM"]) expect(within(people).getAllByText(chip).length).toBeGreaterThan(0)
-  const legend = screen.getByLabelText("What each role can do")
-  expect(within(legend).getByText(/Walk-through only/)).toBeTruthy()
-  expect(Array.from(legend.querySelectorAll("dt")).map((t) => t.textContent)).toEqual(["Admin", "PM", "BA", "Developer", "Client"])
+  expect(screen.queryByLabelText("What each role can do")).toBeNull()
 
   const trigger = screen.getByRole("combobox", { name: "Role for ann@example.com" })
   await act(async () => {
@@ -312,6 +356,49 @@ test("an admin changes a member's role from the list, with each role named and d
     fireEvent.click(option)
   })
   expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform/members/role", { email: "ann@example.com", role: "developer" })
+})
+
+test("Permissions page lists roles, capability matrix, and shows read-only notice for non-admins", async () => {
+  mockTeamApi()
+  const adminView = renderTeam("/t/core-platform/permissions")
+
+  const legend = await screen.findByLabelText("What each role can do")
+  expect(within(legend).getByText(/Walk-through only/)).toBeTruthy()
+  expect(Array.from(legend.querySelectorAll("dt")).map((t) => t.textContent)).toEqual(["Admin", "PM", "BA", "Developer", "Client"])
+  const permissionsRegion = screen.getByRole("region", { name: "Role permissions" })
+  expect(permissionsRegion).toBeTruthy()
+  expect(permissionsRegion.querySelector("span[aria-label]")).toBeNull()
+  expect(within(permissionsRegion).getAllByText("Not allowed").length).toBeGreaterThan(0)
+  expect(screen.getByRole("link", { name: "Manage people" }).getAttribute("href")).toBe("/t/core-platform/people")
+  adminView.unmount()
+
+  resetAppStore({ ...viewerUser })
+  mockTeamApi({ ...sampleTeamPage, canManage: false, role: "pm" })
+  renderTeam("/t/core-platform/permissions")
+  expect(await screen.findByText(/Only team admins can change member roles/)).toBeTruthy()
+  expect(screen.queryByRole("link", { name: "Manage people" })).toBeNull()
+})
+
+test("Settings page lets an admin edit and delete the team, and stays read-only for non-admins", async () => {
+  mockTeamApi()
+  const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true, notice: "Saved." } as never)
+  const adminView = renderTeam("/t/core-platform/settings")
+
+  const nameInput = await screen.findByLabelText("Team name")
+  fireEvent.change(nameInput, { target: { value: "Platform" } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
+  })
+  expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform", { name: "Platform", description: "Internal platform repos" })
+  expect(screen.getByRole("button", { name: "Delete team" })).toBeTruthy()
+  adminView.unmount()
+
+  resetAppStore({ ...viewerUser })
+  mockTeamApi({ ...sampleTeamPage, canManage: false, role: "pm" })
+  renderTeam("/t/core-platform/settings")
+  expect(await screen.findByText(/Only team admins can edit team settings or delete this team/)).toBeTruthy()
+  expect(screen.queryByLabelText("Team name")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Delete team" })).toBeNull()
 })
 
 test("opening a team the person is not on shows the request page instead of an error", async () => {

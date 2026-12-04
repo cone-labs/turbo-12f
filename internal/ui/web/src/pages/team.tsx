@@ -8,9 +8,12 @@ import { AskAccess } from "@/components/account/team/ask-access"
 import { TeamHeader } from "@/components/account/team/header"
 import { TeamOverview } from "@/components/account/team/overview"
 import { TeamPeople } from "@/components/account/team/people"
+import { TeamPermissions } from "@/components/account/team/permissions"
+import { TeamSettings } from "@/components/account/team/settings"
 import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Button } from "@/components/optics/button"
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
@@ -175,10 +178,18 @@ function TeamRulesSection({ slug }: { slug: string }) {
   const rulesPage = usePage<TeamRulesPage>(path)
   if (rulesPage.error && !rulesPage.data) {
     return (
-      <Alert variant="destructive" role="alert">
-        <WarningCircle aria-hidden />
-        <AlertDescription>{rulesPage.error.message}</AlertDescription>
-      </Alert>
+      <Empty className="border" role="alert">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><WarningCircle aria-hidden /></EmptyMedia>
+          <EmptyTitle>Could not load team rules</EmptyTitle>
+          <EmptyDescription>{rulesPage.error.message || "The rules could not be reached right now."}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button type="button" variant="outline" size="sm" onClick={rulesPage.refetch}>
+            Try again
+          </Button>
+        </EmptyContent>
+      </Empty>
     )
   }
   return (
@@ -195,13 +206,22 @@ function TeamRulesSection({ slug }: { slug: string }) {
   )
 }
 
+type TeamSection = "overview" | "people" | "rules" | "permissions" | "settings"
+
+function teamSection(pathname: string): TeamSection {
+  const trimmed = pathname.replace(/\/+$/, "")
+  if (trimmed.endsWith("/people")) return "people"
+  if (trimmed.endsWith("/rules")) return "rules"
+  if (trimmed.endsWith("/permissions")) return "permissions"
+  if (trimmed.endsWith("/settings")) return "settings"
+  return "overview"
+}
+
 export function TeamDetailPageView() {
   const { team = "" } = useParams()
   const { pathname } = useLocation()
-  const trimmed = pathname.replace(/\/+$/, "")
-  const people = trimmed.endsWith("/people")
-  const rules = trimmed.endsWith("/rules")
-  useTopBarViewSwitch(!people && !rules)
+  const section = teamSection(pathname)
+  useTopBarViewSwitch(section === "overview")
   const page = usePage<TeamPage>(`/api/t/${encodeURIComponent(team)}`, 8000)
   const refetch = page.refetch
 
@@ -223,15 +243,19 @@ export function TeamDetailPageView() {
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
         {(d) => (
           <>
-            <TeamHeader key={d.slug} d={d} syncAfterMutation={syncAfterMutation} />
-            {people ? (
+            <TeamHeader key={`header-${d.slug}`} d={d} />
+            {section === "people" ? (
               <TeamPeople d={d} syncAfterMutation={syncAfterMutation} />
-            ) : rules ? (
+            ) : section === "rules" ? (
               <TeamRulesSection key={`rules-${d.slug}`} slug={d.slug} />
+            ) : section === "permissions" ? (
+              <TeamPermissions d={d} />
+            ) : section === "settings" ? (
+              <TeamSettings key={`settings-${d.slug}`} d={d} syncAfterMutation={syncAfterMutation} />
             ) : (
               <>
                 <TeamActivity slug={d.slug} name={d.name} />
-                <TeamOverview key={d.slug} d={d} syncAfterMutation={syncAfterMutation} />
+                <TeamOverview key={`overview-${d.slug}`} d={d} syncAfterMutation={syncAfterMutation} />
               </>
             )}
           </>

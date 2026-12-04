@@ -105,17 +105,18 @@ afterEach(() => {
 
 const alpha = { slug: "alpha", name: "Alpha", role: "admin" as const, caps: { run: true, answer: true, notes: true, signOff: true, manage: true }, canManage: true, memberCount: 1, projectCount: 1, projects: ["shop"] }
 
-test("team scope: a flat list of sections, a Settings drill-in, Find, the account at the bottom, and every project of the team", () => {
-  const draftAndTeams: Home = { ...richHome, requests: [...richHome.requests, { ...row, id: "c-9", title: "Bakery orders planner", fullTitle: "Bakery orders planner", project: "", draftProject: "bakery-orders", now: "Asking", state: "draft", updated: 300 }] }
+test("team scope: a flat list of sections, a Team drill-in, Settings link, Find, the account at the bottom, and every project of the team", () => {
+  const draftAndTeams: Home = { ...richHome, teams: [alpha], projectTeams: { shop: "alpha", "bakery-blog": "alpha" }, requests: [...richHome.requests, { ...row, id: "c-9", title: "Bakery orders planner", fullTitle: "Bakery orders planner", project: "", draftProject: "bakery-orders", draftTeam: "alpha", now: "Asking", state: "draft", updated: 300 }] }
   const view = mountShell("/", operatorUser, ["bakery-blog", "shop"], draftAndTeams)
   const nav = mainNav(view.container)
 
   expect(within(nav).getByRole("link", { name: "New conversation" }).getAttribute("href")).toBe("/")
   expect(within(nav).getByRole("link", { name: "All projects" }).getAttribute("href")).toBe("/projects")
+  expect(within(nav).getByRole("button", { name: "Team" })).toBeTruthy()
   expect(within(nav).getByRole("link", { name: "Usage" }).getAttribute("href")).toBe("/usage")
   expect(within(nav).getByRole("link", { name: "Observer" }).getAttribute("href")).toBe("/observer")
   expect(within(nav).getByRole("link", { name: "Connections" }).getAttribute("href")).toBe("/connections")
-  expect(within(nav).getByRole("button", { name: "Settings" })).toBeTruthy()
+  expect(within(nav).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings")
   expect(within(nav).getByRole("button", { name: /Find/ }).getAttribute("aria-keyshortcuts")).toBe("F")
   expect(within(nav).getByRole("button", { name: "Account menu" })).toBeTruthy()
   const labels = within(nav).getAllByRole("link").map((a) => a.textContent)
@@ -161,29 +162,57 @@ test("a member who is not an Operator sees no Usage, and still sets up their own
   expect(within(nav).getByRole("link", { name: "Connections" })).toBeTruthy()
 })
 
-test("Settings opens a panel in place of the list, with a way back", () => {
+test("Team opens a panel in place of the list with Overview, People, Rules, Permissions, and Settings, with a way back", () => {
   localStorage.removeItem("t12:active-team")
   const teamHome: Home = { ...richHome, teams: [alpha], projectTeams: { shop: "alpha", "bakery-blog": "alpha" } }
   const view = mountShell("/", operatorUser, ["bakery-blog", "shop"], teamHome)
   const nav = mainNav(view.container)
 
-  fireEvent.click(within(nav).getByRole("button", { name: "Settings" }))
-  const panel = within(nav).getByRole("group", { name: "Settings" })
-  expect(within(panel).getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/settings")
-  expect(within(panel).getByRole("link", { name: "Team" }).getAttribute("href")).toBe("/t/alpha")
+  fireEvent.click(within(nav).getByRole("button", { name: "Team" }))
+  const panel = within(nav).getByRole("group", { name: "Team" })
+  expect(within(panel).getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/t/alpha")
   expect(within(panel).getByRole("link", { name: "People" }).getAttribute("href")).toBe("/t/alpha/people")
+  expect(within(panel).getByRole("link", { name: "Rules" }).getAttribute("href")).toBe("/t/alpha/rules")
+  expect(within(panel).getByRole("link", { name: "Permissions" }).getAttribute("href")).toBe("/t/alpha/permissions")
+  expect(within(panel).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/t/alpha/settings")
   expect(within(panel).queryByRole("link", { name: /Observer/ })).toBeNull()
   expect(within(nav).queryByRole("link", { name: "All projects" })).toBeNull()
 
   fireEvent.click(within(nav).getByRole("button", { name: /^Back from/ }))
   expect(within(nav).getByRole("link", { name: "All projects" })).toBeTruthy()
-  expect(within(nav).queryByRole("group", { name: "Settings" })).toBeNull()
+  expect(within(nav).queryByRole("group", { name: "Team" })).toBeNull()
 })
 
-test("on the settings pages the Settings panel is already open", () => {
-  const view = mountShell("/settings", operatorUser, ["shop"])
-  const nav = mainNav(view.container)
-  expect(within(within(nav).getByRole("group", { name: "Settings" })).getByRole("link", { name: "Account" }).getAttribute("aria-current")).toBe("page")
+test("on team pages the Team panel is already open and marks the active tab; Settings stays at root", () => {
+  localStorage.removeItem("t12:active-team")
+  const teamHome: Home = { ...richHome, teams: [alpha], projectTeams: { shop: "alpha", "bakery-blog": "alpha" } }
+
+  for (const [path, activeLabel] of [
+    ["/t/alpha/rules", "Rules"],
+    ["/t/alpha/permissions", "Permissions"],
+    ["/t/alpha/settings", "Settings"],
+  ] as const) {
+    const view = mountShell(path, operatorUser, ["shop"], teamHome)
+    const nav = mainNav(view.container)
+    const panel = within(nav).getByRole("group", { name: "Team" })
+    expect(within(panel).getByRole("link", { name: activeLabel }).getAttribute("aria-current")).toBe("page")
+    expect(within(panel).getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull()
+    view.unmount()
+  }
+
+  const settingsView = mountShell("/settings", operatorUser, ["shop"], teamHome)
+  const settingsNav = mainNav(settingsView.container)
+  expect(within(settingsNav).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page")
+  expect(within(settingsNav).queryByRole("group", { name: "Team" })).toBeNull()
+  settingsView.unmount()
+
+  const beta = { ...alpha, slug: "beta", name: "Beta" }
+  const multiTeamHome: Home = { ...richHome, teams: [alpha, beta], projectTeams: { shop: "alpha" } }
+  const betaView = mountShell("/t/beta/settings", operatorUser, ["shop"], multiTeamHome)
+  const betaPanel = within(mainNav(betaView.container)).getByRole("group", { name: "Team" })
+  expect(within(betaPanel).getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/t/beta")
+  expect(within(betaPanel).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/t/beta/settings")
+  expect(within(betaPanel).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBe("page")
 })
 
 test("top bar names the project; the account menu is at the bottom of the sidebar", async () => {

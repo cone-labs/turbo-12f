@@ -208,6 +208,8 @@ export function App() {
           <Route path="u/:handle" element={<PersonPageView />} />
           <Route path="t/:team/people" element={<TeamDetailPageView />} />
           <Route path="t/:team/rules" element={<TeamDetailPageView />} />
+          <Route path="t/:team/permissions" element={<TeamDetailPageView />} />
+          <Route path="t/:team/settings" element={<TeamDetailPageView />} />
           <Route path="p/:project/settings" element={<ProjectSettingsRedirect />} />
           <Route path="p/:project/settings/:section" element={<ProjectSettingsPage />} />
           <Route path="*" element={<NotFound />} />
