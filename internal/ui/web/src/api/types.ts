@@ -182,6 +182,7 @@ export type ProjectTeamRef = {
   slug: string
   name: string
   memberCount?: number
+  canManage?: boolean
 }
 
 export type TeamRole = "admin" | "pm" | "ba" | "developer" | "client"

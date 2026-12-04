@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react"
 
 import type { ActivityKind, ActivityPage } from "@/api/types"
+import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
 import { actionsLabel, buildMonthGrid, buildRecentDays, buildWeeks, formatDayShort, formatLong, formatShort, formatWeekdayShort, kindCount, kindOrder, monthLabels, neighbour, type HeatCell } from "@/lib/heat-map"
 import { cn } from "@/lib/utils"
 
@@ -39,7 +40,56 @@ export function HeatLegend({ range, className }: { range?: string; className?: s
 
 const fullWeekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const
 
-function CellTooltip({ tip, tipId }: { tip: { cell: HeatCell; left: number; top: number } | null; tipId: string }) {
+type TipState = { cell: HeatCell; left: number; top: number }
+
+function useCellTip(root: RefObject<HTMLDivElement | null>) {
+  const [tip, setTip] = useState<TipState | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clear = useCallback(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current)
+      timer.current = null
+    }
+  }, [])
+  useEffect(() => clear, [clear])
+
+  const measure = useCallback(
+    (cell: HeatCell, el: HTMLElement): TipState | null => {
+      const box = root.current?.getBoundingClientRect()
+      if (!box) return null
+      const at = el.getBoundingClientRect()
+      const middle = at.left - box.left + at.width / 2
+      return { cell, left: Math.min(Math.max(middle, 80), Math.max(box.width - 80, 80)), top: at.top - box.top - 4 }
+    },
+    [root],
+  )
+  const showNow = useCallback(
+    (cell: HeatCell, el: HTMLElement) => {
+      clear()
+      const next = measure(cell, el)
+      if (next) setTip(next)
+    },
+    [clear, measure],
+  )
+  const showDelayed = useCallback(
+    (cell: HeatCell, el: HTMLElement) => {
+      clear()
+      timer.current = setTimeout(() => {
+        timer.current = null
+        const next = measure(cell, el)
+        if (next) setTip(next)
+      }, TOOLTIP_DELAY)
+    },
+    [clear, measure],
+  )
+  const hide = useCallback(() => {
+    clear()
+    setTip(null)
+  }, [clear])
+  return { tip, showNow, showDelayed, hide }
+}
+
+function CellTooltip({ tip, tipId }: { tip: TipState | null; tipId: string }) {
   if (!tip) return null
   const kinds = kindOrder.filter((k: ActivityKind) => tip.cell.kinds[k])
   return (
@@ -77,22 +127,14 @@ function moveInDays(days: HeatCell[], date: string, key: string, stepRow: number
 export function WeekGrid({ page, label }: { page: ActivityPage; label: string }) {
   const days = useMemo(() => buildRecentDays(page, 7), [page])
   const [stop, setStop] = useState(days.at(-1)?.date ?? "")
-  const [tip, setTip] = useState<{ cell: HeatCell; left: number; top: number } | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  const { tip, showNow, showDelayed, hide } = useCellTip(root)
   const tipId = useId()
   const activeStop = days.some((d) => d.date === stop) ? stop : (days.at(-1)?.date ?? "")
 
-  const show = (cell: HeatCell, el: HTMLElement) => {
-    const box = root.current?.getBoundingClientRect()
-    const at = el.getBoundingClientRect()
-    if (!box) return
-    const middle = at.left - box.left + at.width / 2
-    setTip({ cell, left: Math.min(Math.max(middle, 80), Math.max(box.width - 80, 80)), top: at.top - box.top - 4 })
-  }
-
   const move = (e: KeyboardEvent<HTMLElement>, date: string) => {
     if (e.key === "Escape") {
-      setTip(null)
+      hide()
       return
     }
     const next = moveInDays(days, date, e.key, 0)
@@ -118,11 +160,11 @@ export function WeekGrid({ page, label }: { page: ActivityPage; label: string })
               onKeyDown={(e) => move(e, cell.date)}
               onFocus={(e) => {
                 setStop(cell.date)
-                show(cell, e.currentTarget)
+                showNow(cell, e.currentTarget)
               }}
-              onBlur={() => setTip(null)}
-              onMouseEnter={(e) => show(cell, e.currentTarget)}
-              onMouseLeave={() => setTip(null)}
+              onBlur={hide}
+              onMouseEnter={(e) => showDelayed(cell, e.currentTarget)}
+              onMouseLeave={hide}
               className={cn(
                 "flex min-w-0 flex-col gap-1.5 rounded-lg border p-2.5 outline-none",
                 "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
@@ -150,22 +192,14 @@ export function WeekGrid({ page, label }: { page: ActivityPage; label: string })
 export function MonthGrid({ page, label }: { page: ActivityPage; label: string }) {
   const { days, weeks } = useMemo(() => buildMonthGrid(page), [page])
   const [stop, setStop] = useState(days.at(-1)?.date ?? "")
-  const [tip, setTip] = useState<{ cell: HeatCell; left: number; top: number } | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  const { tip, showNow, showDelayed, hide } = useCellTip(root)
   const tipId = useId()
   const activeStop = days.some((d) => d.date === stop) ? stop : (days.at(-1)?.date ?? "")
 
-  const show = (cell: HeatCell, el: HTMLElement) => {
-    const box = root.current?.getBoundingClientRect()
-    const at = el.getBoundingClientRect()
-    if (!box) return
-    const middle = at.left - box.left + at.width / 2
-    setTip({ cell, left: Math.min(Math.max(middle, 80), Math.max(box.width - 80, 80)), top: at.top - box.top - 4 })
-  }
-
   const move = (e: KeyboardEvent<HTMLElement>, date: string) => {
     if (e.key === "Escape") {
-      setTip(null)
+      hide()
       return
     }
     const next = moveInDays(days, date, e.key, 7)
@@ -188,7 +222,7 @@ export function MonthGrid({ page, label }: { page: ActivityPage; label: string }
         {weeks.map((week, row) => (
           <div key={row} role="row" className="grid grid-cols-7 gap-1.5">
             {week.map((cell, col) => {
-              if (!cell) return <span key={col} role="presentation" className="min-h-11 rounded-md" />
+              if (!cell) return <div key={col} role="gridcell" aria-disabled="true" className="min-h-11 rounded-md" />
               const dayNum = Number(cell.date.slice(8, 10))
               return (
                 <div
@@ -202,11 +236,11 @@ export function MonthGrid({ page, label }: { page: ActivityPage; label: string }
                   onKeyDown={(e) => move(e, cell.date)}
                   onFocus={(e) => {
                     setStop(cell.date)
-                    show(cell, e.currentTarget)
+                    showNow(cell, e.currentTarget)
                   }}
-                  onBlur={() => setTip(null)}
-                  onMouseEnter={(e) => show(cell, e.currentTarget)}
-                  onMouseLeave={() => setTip(null)}
+                  onBlur={hide}
+                  onMouseEnter={(e) => showDelayed(cell, e.currentTarget)}
+                  onMouseLeave={hide}
                   className={cn(
                     "flex min-h-11 flex-col justify-between rounded-md p-1.5 text-xs outline-none",
                     "focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
@@ -232,21 +266,21 @@ export function HeatMap({ page, selected, onSelect, label }: { page: ActivityPag
   const months = useMemo(() => monthLabels(weeks), [weeks])
   const home = page.year === 0 ? page.end : (page.days.at(-1)?.date ?? page.start)
   const [stop, setStop] = useState(home)
-  const [tip, setTip] = useState<{ cell: HeatCell; left: number; top: number } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const { tip, showNow, showDelayed, hide } = useCellTip(root)
   const tipId = useId()
 
   useEffect(() => {
     setStop(home)
-    setTip(null)
+    hide()
     if (scroller.current) scroller.current.scrollLeft = page.year === 0 ? scroller.current.scrollWidth : 0
-  }, [home, page.year, page.start])
+  }, [home, page.year, page.start, hide])
 
   const move = (e: KeyboardEvent<HTMLElement>, date: string) => {
     const next = neighbour(date, e.key, page)
     if (e.key === "Escape") {
-      setTip(null)
+      hide()
       return
     }
     if (!next) return
@@ -255,14 +289,6 @@ export function HeatMap({ page, selected, onSelect, label }: { page: ActivityPag
     root.current?.querySelector<HTMLElement>(`[data-date="${next}"]`)?.focus()
   }
 
-  const show = (cell: HeatCell, el: HTMLElement) => {
-    const box = root.current?.getBoundingClientRect()
-    const at = el.getBoundingClientRect()
-    if (!box) return
-    const middle = at.left - box.left + at.width / 2
-    setTip({ cell, left: Math.min(Math.max(middle, 80), Math.max(box.width - 80, 80)), top: at.top - box.top - 4 })
-  }
-  const kinds = tip ? kindOrder.filter((k: ActivityKind) => tip.cell.kinds[k]) : []
   const columns = `${LABEL}px repeat(${weeks.length}, minmax(${MIN_CELL}px, 1fr))`
 
   return (
@@ -301,11 +327,11 @@ export function HeatMap({ page, selected, onSelect, label }: { page: ActivityPag
                     onKeyDown: (e: KeyboardEvent<HTMLElement>) => move(e, cell.date),
                     onFocus: (e: FocusEvent<HTMLElement>) => {
                       setStop(cell.date)
-                      show(cell, e.currentTarget)
+                      showNow(cell, e.currentTarget)
                     },
-                    onBlur: () => setTip(null),
-                    onMouseEnter: (e: MouseEvent<HTMLElement>) => show(cell, e.currentTarget),
-                    onMouseLeave: () => setTip(null),
+                    onBlur: hide,
+                    onMouseEnter: (e: MouseEvent<HTMLElement>) => showDelayed(cell, e.currentTarget),
+                    onMouseLeave: hide,
                     className: cellClassName,
                   }
                   if (!onSelect) {
@@ -326,24 +352,7 @@ export function HeatMap({ page, selected, onSelect, label }: { page: ActivityPag
           </div>
         </div>
       </div>
-      {tip && (
-        <div
-          id={tipId}
-          role="tooltip"
-          className="bg-popover text-popover-foreground pointer-events-none absolute z-10 w-max max-w-64 -translate-x-1/2 -translate-y-full rounded-md border px-2.5 py-1.5 text-xs shadow-md"
-          style={{ left: tip.left, top: tip.top }}
-        >
-          <div className="font-medium">{actionsLabel(tip.cell.count)}</div>
-          <div className="text-muted-foreground">{formatShort(tip.cell.date)}</div>
-          {kinds.length > 0 && (
-            <ul className="text-muted-foreground mt-1 grid gap-0.5">
-              {kinds.map((k) => (
-                <li key={k}>{kindCount(k, tip.cell.kinds[k] ?? 0)}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      <CellTooltip tip={tip} tipId={tipId} />
     </div>
   )
 }

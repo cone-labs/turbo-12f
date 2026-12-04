@@ -14,6 +14,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
+	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
 type rulesTestHarness struct {
@@ -409,5 +410,25 @@ func TestRejectRuleSuggestion(t *testing.T) {
 	got := all[name]
 	if got.Status != deslop.StatusRejected || got.Why != "false positive" || got.RejectedBy != h.opEmail {
 		t.Fatalf("unexpected rejected proposal: %+v", got)
+	}
+}
+
+func TestMarkAppliedProposals(t *testing.T) {
+	proposals := []rollup.ProposalRow{
+		{Name: "guardrail-a.json", Rule: "rule-a", Status: "proposed"},
+		{Name: "guardrail-b.json", Rule: "rule-b", Status: "pending"},
+		{Name: "guardrail-c.json", Rule: "rule-c", Status: "proposed"},
+		{Name: "guardrail-d.json", Rule: "rule-d", Status: "rejected"},
+	}
+	markAppliedProposals(
+		proposals,
+		[]scopedRule{{SourceProposal: "guardrail-a.json"}},
+		[]scopedRule{{SourceProposal: "guardrail-b.json"}, {SourceProposal: "guardrail-d.json"}},
+	)
+	want := []string{"applied", "applied", "proposed", "rejected"}
+	for i, w := range want {
+		if proposals[i].Status != w {
+			t.Fatalf("proposal %d status = %q, want %q", i, proposals[i].Status, w)
+		}
 	}
 }

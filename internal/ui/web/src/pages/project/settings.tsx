@@ -1,7 +1,6 @@
 import { Navigate, useParams } from "react-router"
 
 import type { ProjectPage, ProjectRulesPage } from "@/api/types"
-import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { AboutProject } from "@/components/project-settings/about"
 import { DangerZone } from "@/components/project-settings/danger-zone"
@@ -19,15 +18,8 @@ function ProjectRulesSection({ project }: { project: string }) {
   const path = `/api/p/${encodeURIComponent(project)}/rules`
   const rulesPage = usePage<ProjectRulesPage>(path)
   if (isTeamOnly(rulesPage)) return <TeamOnlyPage project={project} />
-  if (rulesPage.error && !rulesPage.data) {
-    return (
-      <Alert variant="destructive" role="alert">
-        <AlertDescription>{rulesPage.error.message}</AlertDescription>
-      </Alert>
-    )
-  }
   return (
-    <Loaded page={rulesPage} skeleton={<PageSkeleton rows={2} />}>
+    <Loaded page={rulesPage} skeleton={<PageSkeleton rows={2} />} errorTitle="Could not load project rules">
       {(r) => (
         <div className="space-y-4">
           <RulesManager

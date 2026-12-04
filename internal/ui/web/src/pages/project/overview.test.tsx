@@ -365,7 +365,7 @@ test("hides Rule suggestions in Simple view when none are waiting, shows it in D
   expect(screen.queryByText("Rule suggestions could not be fully loaded or saved")).toBeNull()
 })
 
-const withTeam = { team: { slug: "cone-studio", name: "Cone Studio" } }
+const withTeam = { team: { slug: "cone-studio", name: "Cone Studio", canManage: true } }
 
 async function click(scope: ReturnType<typeof within>, name: string) {
   await act(async () => {
@@ -418,12 +418,24 @@ test("adds a suggestion as an advisory project rule and moves focus to Manage ru
     title: "DS-A3-swallowed-error",
     description: "Promote DS-A3-swallowed-error across 3 runs",
     severity: "advisory",
+    sourceProposal: "guardrail-recurring-ds-a3-swallowed-error.json",
   })
   expect(rules.getByText("Added as project rule")).toBeTruthy()
   const manage = rules.getByRole("link", { name: "Manage rules" })
   expect(manage.getAttribute("href")).toBe("/p/bakery-blog/settings/rules")
   expect(document.activeElement).toBe(manage)
   expect(rules.queryByRole("button", { name: "More actions for DS-A3-swallowed-error" })).toBeNull()
+})
+
+test("hides Add as team rule when team.canManage is false even for an operator or project admin", async () => {
+  vi.spyOn(api, "get").mockImplementation(
+    serve({ ...healthyProjectPage, role: "admin", team: { slug: "cone-studio", name: "Cone Studio", canManage: false }, proposals: [sampleProposal] }),
+  )
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "More actions for DS-A3-swallowed-error")
+  expect(await screen.findByRole("menuitem", { name: "Copy command" })).toBeTruthy()
+  expect(screen.queryByRole("menuitem", { name: "Add as team rule" })).toBeNull()
 })
 
 test("adds a suggestion as a team rule through the team API", async () => {
@@ -461,7 +473,7 @@ test("shows the API error and keeps every action available", async () => {
 })
 
 test("shows only the read-only CLI command when the viewer cannot take inline actions", async () => {
-  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, canManageAccess: false, role: "developer", proposals: [sampleProposal] }))
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, team: { ...withTeam.team, canManage: false }, canManageAccess: false, role: "developer", proposals: [sampleProposal] }))
   resetAppStore(viewerUser)
   renderProjectPage("simple")
   const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
