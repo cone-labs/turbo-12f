@@ -284,6 +284,7 @@ func (s *Server) registerConversationRoutes(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc("GET "+prefix+"/evidence/{name}", s.signedIn(s.evidence))
 	mux.HandleFunc("GET "+prefix+"/images/{name}", s.signedIn(s.requestImage))
 	mux.HandleFunc("POST "+prefix+"/build", s.signedIn(s.build))
+	mux.HandleFunc("POST "+prefix+"/replan", s.signedIn(s.replan))
 	mux.HandleFunc("POST "+prefix+"/explain", s.signedIn(s.explainBlocker))
 	mux.HandleFunc("POST "+prefix+"/pause", s.signedIn(s.haltJob(true)))
 	mux.HandleFunc("POST "+prefix+"/stop", s.signedIn(s.haltJob(false)))
