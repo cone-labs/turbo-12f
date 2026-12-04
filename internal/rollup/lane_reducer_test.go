@@ -86,3 +86,19 @@ func TestApprovingParkedStepReturnsItToRunning(t *testing.T) {
 		}
 	}
 }
+
+func TestSupersededLaneIsExcludedFromActiveTasksAndClearsRunning(t *testing.T) {
+	events := []record.Event{
+		{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t1", "title": "Merged"}},
+		{Lane: "t1", Step: orchestrator.Merge, Type: record.EvLaneDone, TS: 1000},
+		{Lane: "t2", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t2", "title": "Stuck"}},
+		{Lane: "t2", Step: orchestrator.Engineer, Type: record.EvProblem, Detail: map[string]any{"reason": "blocked"}, TS: 1010},
+		{Lane: "t2", Type: orchestrator.EvLaneSuperseded, Detail: map[string]any{"reason": "re-plan", "by": "ada@example.com"}, TS: 1020},
+		{Lane: "t3", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t3", "title": "Replacement"}},
+	}
+	lr := reduceLanes(events)
+	tasks := lr.tasks()
+	if len(tasks) != 2 || tasks[0].Lane != "t1" || tasks[1].Lane != "t3" {
+		t.Fatalf("tasks = %+v, want [t1, t3]", tasks)
+	}
+}

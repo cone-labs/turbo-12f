@@ -30,9 +30,10 @@ type reducedLane struct {
 	reason    string
 	resumable bool
 	merged    bool
-	prepared  int64
-	split     bool
-	dependsOn []string
+	prepared   int64
+	split      bool
+	superseded bool
+	dependsOn  []string
 	parent    string
 	splitInto []string
 	steps     []reducedStep
@@ -110,6 +111,20 @@ func (r *laneReducer) step(e record.Event) {
 		for i := range l.steps {
 			if l.steps[i].status == NodeRunning {
 				l.steps[i].status = NodeDone
+				if l.steps[i].ended == 0 {
+					l.steps[i].ended = int64(e.TS)
+				}
+			}
+		}
+	case e.Type == orchestrator.EvLaneSuperseded:
+		l := r.byID[e.Lane]
+		if l == nil {
+			return
+		}
+		l.superseded = true
+		for i := range l.steps {
+			if l.steps[i].status == NodeRunning {
+				l.steps[i].status = NodeStopped
 				if l.steps[i].ended == 0 {
 					l.steps[i].ended = int64(e.TS)
 				}
@@ -235,7 +250,7 @@ func (r *laneReducer) tasks() []Task {
 	var out []Task
 	for _, id := range r.order {
 		l := r.byID[id]
-		if l.split {
+		if l.split || l.superseded {
 			continue
 		}
 		title := l.title

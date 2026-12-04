@@ -306,7 +306,7 @@ func formatCheckCoverageLine(c *CheckCoverageSummary) string {
 func (d data) splitLanes() map[string]bool {
 	split := map[string]bool{}
 	for _, e := range d.events {
-		if e.Type == orchestrator.EvLaneSplit {
+		if e.Type == orchestrator.EvLaneSplit || e.Type == orchestrator.EvLaneSuperseded {
 			split[e.Lane] = true
 		}
 	}

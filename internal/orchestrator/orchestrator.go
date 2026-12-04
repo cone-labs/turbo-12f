@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -36,9 +37,10 @@ const (
 const ReleaseLane = "release"
 
 const (
-	EvTaskAdded = "task-added"
-	EvLaneSplit = "lane-split"
-	EvSendBack  = "send-back"
+	EvTaskAdded      = "task-added"
+	EvLaneSplit      = "lane-split"
+	EvLaneSuperseded = "lane-superseded"
+	EvSendBack       = "send-back"
 	EvLaneOpen  = "lane-opened"
 	EvParked    = "lane-parked"
 	EvRetried   = "step-retried"
@@ -577,6 +579,10 @@ func Paused(h record.Home, req string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	return pausedFrom(events), nil
+}
+
+func pausedFrom(events []record.Event) map[string]string {
 	stuck, waiting := map[string]string{}, map[string]record.Event{}
 	for _, e := range events {
 		if e.Lane == "" {
@@ -593,6 +599,9 @@ func Paused(h record.Home, req string) (map[string]string, error) {
 			if e.Detail["by"] != answeredByFactory {
 				delete(stuck, e.Lane)
 			}
+		case EvLaneSuperseded:
+			delete(stuck, e.Lane)
+			delete(waiting, e.Lane)
 		}
 	}
 	out := maps.Clone(stuck)
@@ -605,7 +614,7 @@ func Paused(h record.Home, req string) (map[string]string, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 func rootHash(step string, fs []record.Finding) string {
@@ -855,9 +864,19 @@ func Tasks(h record.Home, req string) ([]strategist.Task, error) {
 	if err != nil {
 		return nil, err
 	}
+	return tasksFrom(events)
+}
+
+func tasksFrom(events []record.Event) ([]strategist.Task, error) {
+	superseded := map[string]bool{}
+	for _, e := range events {
+		if e.Type == EvLaneSuperseded && e.Lane != "" {
+			superseded[e.Lane] = true
+		}
+	}
 	var tasks []strategist.Task
 	for _, e := range events {
-		if e.Type != EvTaskAdded {
+		if e.Type != EvTaskAdded || superseded[e.Lane] {
 			continue
 		}
 		t, err := taskFrom(e.Detail)
@@ -877,14 +896,48 @@ func Tasks(h record.Home, req string) ([]strategist.Task, error) {
 	return tasks, nil
 }
 
-func QueueTasks(h record.Home, req string, tasks []strategist.Task) error {
-	existing, err := Tasks(h, req)
+func NextTaskNumber(h record.Home, req string) (int, error) {
+	events, err := h.Events(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if len(existing) > 0 {
-		return nil
+	return nextTaskNumberFrom(events), nil
+}
+
+func nextTaskNumberFrom(events []record.Event) int {
+	maxN := 0
+	for _, e := range events {
+		if e.Type != EvTaskAdded {
+			continue
+		}
+		id := strings.TrimSpace(e.Lane)
+		if strings.HasPrefix(id, "t") {
+			rest := id[1:]
+			if cut, _, ok := strings.Cut(rest, "-"); ok {
+				rest = cut
+			}
+			if n, err := strconv.Atoi(rest); err == nil && n > maxN {
+				maxN = n
+			}
+		}
 	}
+	return maxN + 1
+}
+
+func SupersedeLanes(h record.Home, req string, lanes []string, reason, by string) error {
+	for _, lane := range lanes {
+		detail := map[string]any{"reason": reason}
+		if by != "" {
+			detail["by"] = by
+		}
+		if _, err := h.Append(req, record.Event{Lane: lane, Type: EvLaneSuperseded, Detail: detail}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func AppendTasks(h record.Home, req string, tasks []strategist.Task) error {
 	if len(tasks) == 0 {
 		return errors.New("the request has no tasks: the Strategist routed nothing")
 	}
@@ -894,6 +947,17 @@ func QueueTasks(h record.Home, req string, tasks []strategist.Task) error {
 		}
 	}
 	return nil
+}
+
+func QueueTasks(h record.Home, req string, tasks []strategist.Task) error {
+	existing, err := Tasks(h, req)
+	if err != nil {
+		return err
+	}
+	if len(existing) > 0 {
+		return nil
+	}
+	return AppendTasks(h, req, tasks)
 }
 
 func taskList(cfg Config) ([]strategist.Task, error) {
@@ -1093,9 +1157,12 @@ func AnswerLane(h record.Home, req, targetLane, text, by string) error {
 				}
 			case EvSendBack:
 				sentBack = e.Lane
-			case record.EvLaneDone, EvLaneSplit:
+			case record.EvLaneDone, EvLaneSplit, EvLaneSuperseded:
 				if e.Lane == sentBack {
 					sentBack = ""
+				}
+				if e.Lane == lane && e.Type == EvLaneSuperseded {
+					lane = ""
 				}
 			}
 		}
