@@ -42,7 +42,14 @@ export function usePage<T extends object>(path: string, pollMs = 5000, options?:
       .then(
         (data) => {
           if (useSwr) writeCache(path, data)
-          setLoaded({ path, data, error: null })
+          setLoaded((prev) => {
+            if (prev && prev.path === path && prev.error === null) {
+              try {
+                if (JSON.stringify(prev.data) === JSON.stringify(data)) return prev
+              } catch {}
+            }
+            return { path, data, error: null }
+          })
         },
         (err: unknown) => {
           if (ctl.signal.aborted) return
