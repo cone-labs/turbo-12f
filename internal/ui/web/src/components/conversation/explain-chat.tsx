@@ -29,7 +29,6 @@ const workspaceStarters = ["What can you help me with?", "How do I debug a faile
 const maxQuestion = 2000
 
 const noAgent = "Connect agy or omp under Your connections to ask the factory why."
-const tokenLimitTip = "Read-only assistant restricted to fast, low-cost models. Scoped to this factory error."
 
 type ExplainModelOption = {
   value: string
@@ -323,31 +322,27 @@ export function ExplainChat({
                 <ImageIcon className="size-4" aria-hidden />
               </Button>
             </Tip>
-            <Tip label={tokenLimitTip}>
-              <span className="inline-flex min-w-0">
-                <Select
-                  value={selectedModel}
-                  onValueChange={(v) => setSelectedModel(String(v || "auto"))}
-                  items={EXPLAIN_MODEL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-                  disabled={pending}
-                >
-                  <SelectTrigger
-                    aria-label="Model"
-                    size="sm"
-                    className="min-h-7 max-w-44 gap-1 border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    {EXPLAIN_MODEL_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value} className="text-xs">
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </span>
-            </Tip>
+            <Select
+              value={selectedModel}
+              onValueChange={(v) => setSelectedModel(String(v || "auto"))}
+              items={EXPLAIN_MODEL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+              disabled={pending}
+            >
+              <SelectTrigger
+                aria-label="Model"
+                size="sm"
+                className="min-h-7 max-w-48 gap-1 border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="min-w-56">
+                {EXPLAIN_MODEL_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value} className="text-xs">
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Tip label="Send (Ctrl+Enter)">
             <Button
