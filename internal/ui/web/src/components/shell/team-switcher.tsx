@@ -42,7 +42,8 @@ export function TeamSwitcher({ onNavigate }: { onNavigate: () => void }) {
                   onNavigate()
                   if (t.slug === current.slug) return
                   setActiveTeam(t.slug)
-                  if (parseNavPath(pathname).kind === "conversation") {
+                  const navKind = parseNavPath(pathname).kind
+                  if (navKind === "conversation" || navKind === "project") {
                     navigate("/")
                   } else if (/^\/t\/[^/]+/.test(pathname)) {
                     navigate({ pathname: pathname.replace(/^\/t\/[^/]+/, `/t/${encodeURIComponent(t.slug)}`), search, hash })

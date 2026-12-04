@@ -267,16 +267,18 @@ export function ExplainBubble() {
     </span>
   )
 
+  const triggerSlot = dock.explainTrigger ?? dock.trigger
+
   if (beside) {
     return (
       <>
-        {!mounted && !observerOpen && dock.trigger
+        {!mounted && !observerOpen && triggerSlot
           ? createPortal(
               <button ref={trigger} type="button" aria-label="Ask why" aria-expanded={false} onClick={openFromTrigger} className={dockedClass}>
                 {icon}
                 {dockedLabel}
               </button>,
-              dock.trigger,
+              triggerSlot,
             )
           : null}
         {mounted && dock.drawer
@@ -326,7 +328,7 @@ export function ExplainBubble() {
 
   return (
     <>
-      {dock.trigger ? createPortal(triggerButton, dock.trigger) : triggerButton}
+      {triggerSlot ? createPortal(triggerButton, triggerSlot) : triggerButton}
       <Sheet
         overlayId="explain-chat"
         open={open}

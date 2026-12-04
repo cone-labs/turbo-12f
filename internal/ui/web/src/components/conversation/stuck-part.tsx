@@ -64,7 +64,7 @@ function Retry({ id, lane, disabled, run, aside, suggestedNote, describedBy }: {
       </div>
       <div ref={notePanel} id={noteId} hidden={!note}>
         {note && (
-          <div className="grid max-w-prose gap-2 border-t pt-3">
+          <div className="grid gap-2 border-t pt-3">
             <Label htmlFor={fieldId} className="text-muted-foreground text-xs font-medium">
               How should the factory fix it?
             </Label>
