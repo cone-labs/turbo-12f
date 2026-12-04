@@ -97,6 +97,8 @@ test("only the union of pure waits is removed; other idle time and overlapping a
   expect(axis.toAxis(sec(90))).toBe(axis.toAxis(sec(100)))
   expect(axis.toWall(sec(20))).toBe(sec(60))
   expect(axis.toWall(axis.toAxis(sec(85)))).toBe(sec(85))
+  expect(axis.toWall(axis.toAxis(sec(90)))).toBe(sec(90))
+  expect(axis.toWall(axis.domain.end)).toBeLessThan(sec(95))
   expect(axis.domain.end - axis.domain.start).toBeCloseTo(52_000)
 })
 

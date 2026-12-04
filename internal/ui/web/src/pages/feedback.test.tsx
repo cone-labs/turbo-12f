@@ -138,7 +138,7 @@ test("a failed filter can be retried or switched back without losing the tabs", 
   await screen.findByText("Back to new")
   const seen = screen.getByRole("tab", { name: /^Seen/ })
   fireEvent.click(seen)
-  await screen.findByText("Factory server error")
+  await screen.findByText("Factory server error.")
   expect(screen.getByRole("tab", { name: /^Seen/ })).toBe(seen)
   fireEvent.click(screen.getByRole("button", { name: "Try again" }))
   await screen.findByText("Seen after retry")
@@ -159,7 +159,7 @@ test("page errors show a safe cause and a reference, without the request query",
     ref: "sample-request-ref",
   }, 500)))
   show()
-  expect(await screen.findByText("Factory server error")).toBeTruthy()
+  expect(await screen.findByText("Factory server error.")).toBeTruthy()
   const summary = screen.getByText("Technical details")
   fireEvent.click(summary)
   const details = summary.parentElement?.querySelector("pre")?.textContent
@@ -174,7 +174,7 @@ test("Copy as issue puts the report on the clipboard as Markdown", async () => {
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
   vi.spyOn(api, "get").mockResolvedValue(page("new", [item({ wentWrong: "The Send button did nothing" })]))
   show()
-  fireEvent.click(await screen.findByRole("button", { name: "Copy as issue" }))
+  fireEvent.click(await screen.findByRole("button", { name: /^Copy as issue/ }))
   await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
   const md = writeText.mock.calls[0]![0] as string
   expect(md.startsWith("# The Send button did nothing\n")).toBe(true)

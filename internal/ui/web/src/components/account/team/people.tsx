@@ -149,7 +149,7 @@ function InvitedRow({ m, slug, busy, run }: { m: TeamInvite; slug: string; busy:
           {m.canCancel && (
             <Confirm
               trigger={
-                <Button type="button" variant="ghost" size="sm" disabled={busy}>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Cancel invite for ${m.email}`} disabled={busy}>
                   Cancel invite
                 </Button>
               }

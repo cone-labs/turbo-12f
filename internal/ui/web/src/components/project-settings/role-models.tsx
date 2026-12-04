@@ -163,7 +163,7 @@ export function RoleModels({
                           </Tip>
                         ) : (
                           <Tip label={tip}>
-                            <span className={cn("inline-flex", right && "@xl/main:justify-end")}>{value}</span>
+                            <span tabIndex={0} className={cn("inline-flex rounded outline-none", right && "@xl/main:justify-end")}>{value}</span>
                           </Tip>
                         )}
                       </td>

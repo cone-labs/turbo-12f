@@ -76,10 +76,12 @@ export function FailedBanner({
       : failed
 
   return (
-    <div role="alert" className="bg-card relative mb-4 overflow-hidden rounded-xl border shadow-xs">
+    <div className="bg-card relative mb-4 overflow-hidden rounded-xl border shadow-xs">
       <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />
       <div className="grid gap-3.5 py-4 pr-5 pl-6">
-        <ProblemSummaryList what={what} why={guidance.why} nextAction={guidance.nextAction} />
+        <div role="alert">
+          <ProblemSummaryList what={what} why={guidance.why} nextAction={guidance.nextAction} />
+        </div>
         {(onRetry || canAskWhy || guidance.suggestedLink || guidance.canReload) && (
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             {onRetry && (
@@ -93,7 +95,7 @@ export function FailedBanner({
               </Button>
             )}
             {guidance.suggestedLink && (
-              <Button render={<Link to={guidance.suggestedLink.to} />} size="sm" variant="outline">
+              <Button render={<Link to={guidance.suggestedLink.to} />} nativeButton={false} size="sm" variant="outline">
                 {guidance.suggestedLink.label}
               </Button>
             )}

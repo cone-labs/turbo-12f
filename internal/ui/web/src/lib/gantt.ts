@@ -173,21 +173,22 @@ export function compressWaits(page: TimelineInput, now: number) {
     }
     last = time
   }
-  const precedingGap = (value: number, coordinate: "start" | "at") => {
+  const precedingGap = (list: typeof gaps, value: number, coordinate: "start" | "at") => {
     let lo = 0
-    let hi = gaps.length
+    let hi = list.length
     while (lo < hi) {
       const mid = (lo + hi) >>> 1
-      if (gaps[mid]![coordinate] <= value) lo = mid + 1
+      if (list[mid]![coordinate] <= value) lo = mid + 1
       else hi = mid
     }
-    return gaps[lo - 1]
+    return list[lo - 1]
   }
+  const wallGaps = page.spans.length > 0 ? gaps.filter((g) => g.end <= lastSpan) : gaps
   const toAxis = (wall: number) => {
-    const gap = precedingGap(wall, "start")
+    const gap = precedingGap(gaps, wall, "start")
     return gap === undefined ? wall : Math.max(wall - gap.removed, gap.at)
   }
-  const toWall = (axis: number) => axis + (precedingGap(axis, "at")?.removed ?? 0)
+  const toWall = (axis: number) => axis + (precedingGap(wallGaps, axis, "at")?.removed ?? 0)
   const bounds = timelineBounds(page, now)
   return {
     domain: padDomain({ start: toAxis(bounds.start), end: toAxis(bounds.end) }),

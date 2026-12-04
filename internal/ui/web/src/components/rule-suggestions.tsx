@@ -23,9 +23,13 @@ const proposalLook: Record<string, { label: string; tone: Tone }> = {
   rejected: { label: "Rejected", tone: "neutral" },
 }
 
+export function isWaitingProposal(status: string) {
+  return status === "proposed" || status === "pending"
+}
+
 function ProposalStatus({ status }: { status: string }) {
   const look = proposalLook[status] ?? { label: status, tone: "neutral" as Tone }
-  if (status === "proposed" || status === "pending") {
+  if (isWaitingProposal(status)) {
     return <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", toneClasses[look.tone].chip)}>{look.label}</span>
   }
   return (
@@ -241,7 +245,7 @@ const proposalRank: Record<string, number> = {
 
 export function RuleSuggestions({ d, id = "rule-suggestions", scope, actions }: { d: Pick<ScorecardPage, "proposals">; id?: string; scope?: string; actions?: SuggestionActions }) {
   const proposals = d.proposals.toSorted((a, b) => (proposalRank[a.status] ?? 2) - (proposalRank[b.status] ?? 2))
-  const waiting = proposals.filter((p) => p.status === "proposed").length
+  const waiting = proposals.filter((p) => isWaitingProposal(p.status)).length
   const meta = [scope, waiting > 0 ? `${waiting} waiting` : undefined].filter(Boolean).join(" · ") || undefined
   return (
     <Tile id={id} title="Rule suggestions" meta={meta}>
@@ -275,12 +279,12 @@ export function RuleSuggestions({ d, id = "rule-suggestions", scope, actions }: 
                   {counts}
                   {p.window ? ` · Window ${p.window}` : ""}
                 </p>
-                {p.name && p.status === "proposed" && p.preview && (
+                {p.name && isWaitingProposal(p.status) && p.preview && (
                   <p className="text-muted-foreground text-sm [overflow-wrap:anywhere]">
                     Preview only: run <code className="font-mono text-xs">t12 scorecard</code> to write <code className="font-mono text-xs">{p.name}</code> before approving.
                   </p>
                 )}
-                {p.status === "proposed" &&
+                {isWaitingProposal(p.status) &&
                   !p.preview &&
                   (actions ? (
                     <SuggestionActionRow actions={actions} proposal={p} label={label} approveCmd={approveCmd} />

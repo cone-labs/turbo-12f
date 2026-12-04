@@ -119,7 +119,7 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
               <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-mono">/t/{d.slug}</span>
                 <Tip label={formatTime(d.created)}>
-                  <span>
+                  <span tabIndex={0} className="rounded outline-none">
                     Created {formatAgo(d.created)}
                     {d.createdBy ? ` by ${d.createdBy}` : ""}
                   </span>
@@ -150,7 +150,7 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
                 <dt className="text-muted-foreground text-xs">Created</dt>
                 <dd className="text-muted-foreground mt-0.5 text-xs">
                   <Tip label={formatTime(d.created)}>
-                    <span>
+                    <span tabIndex={0} className="rounded outline-none">
                       {formatAgo(d.created)}
                       {d.createdBy ? ` by ${d.createdBy}` : ""}
                     </span>

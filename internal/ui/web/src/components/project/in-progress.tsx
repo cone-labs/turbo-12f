@@ -31,7 +31,7 @@ function WorkRow({ r }: { r: Row }) {
   const stage = requestStage(r)
   const label = stages[Math.min(stage, stages.length - 1)]?.label ?? ""
   return (
-    <li className="hover:bg-muted/40 relative flex flex-col gap-2.5 py-3.5 pr-5 pl-7 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+    <li className="hover:bg-muted/40 relative flex flex-col gap-2.5 py-3.5 pr-5 pl-7 transition-colors @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between @2xl/main:gap-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {r.building ? (
           <CircleNotch className="text-info size-4 shrink-0 animate-spin motion-reduce:animate-none" weight="bold" aria-hidden />
@@ -39,13 +39,13 @@ function WorkRow({ r }: { r: Row }) {
           <Clock className="text-muted-foreground size-4 shrink-0" aria-hidden />
         )}
         <div className="min-w-0 flex-1">
-          <Link to={landing(r.id)} className="focus-visible:ring-ring/50 line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0 focus-visible:ring-2">
+          <Link to={landing(r.id)} className="line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0">
             {plainTitle(r.title)}
           </Link>
           <p className="text-muted-foreground line-clamp-1 text-sm">{r.now || formatAgo(r.updated)}</p>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col justify-center gap-1.5 pl-7 sm:w-44 sm:pl-0">
+      <div className="flex shrink-0 flex-col justify-center gap-1.5 pl-7 @2xl/main:w-44 @2xl/main:pl-0">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-muted-foreground font-medium">{label}</span>
           {r.lanes > 0 && (
@@ -119,7 +119,7 @@ export function DoneBand({ d }: { d: Pick<ProjectPage, "requests"> }) {
           <li key={r.id} className="chequered relative flex items-center gap-3 py-3.5 pr-5 pl-7">
             <CheckCircle className="text-success size-4 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1">
-              <Link to={landing(r.id)} className="focus-visible:ring-ring/50 line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-2">
+              <Link to={landing(r.id)} className="line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0 hover:underline">
                 {plainTitle(r.title)}
               </Link>
               <p className="text-muted-foreground text-sm">Done{r.updated > 0 ? ` · ${formatAgo(r.updated)}` : ""}</p>

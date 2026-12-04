@@ -337,7 +337,7 @@ test("renders kerb-danger refresh error banner with concise wording and Technica
 
   const alert = screen.getByRole("alert")
   expect(alert.querySelector(".kerb-danger")).toBeTruthy()
-  expect(within(alert).getByText("The factory could not be reached")).toBeTruthy()
+  expect(within(alert).getByText("The factory could not be reached.")).toBeTruthy()
   expect(within(alert).getByText("Check the connection and try again.")).toBeTruthy()
   expect(within(alert).getByRole("button", { name: "Try again" })).toBeTruthy()
   const detailsBtn = within(alert).getByRole("button", { name: "Technical details" })

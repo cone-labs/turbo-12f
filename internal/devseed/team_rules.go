@@ -2,8 +2,11 @@ package devseed
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
+
+	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
 type seededRuleDoc struct {
@@ -92,7 +95,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 			UpdatedAt:   ts,
 		}
 		key := s.scope + "/" + s.scopeID + "/" + s.id
-		if _, err := cfg.Home.DB.PutDoc(ctx, "rule", key, doc, 0); err != nil {
+		if _, err := cfg.Home.DB.PutDoc(ctx, "rule", key, doc, 0); err != nil && !errors.Is(err, db.ErrRevMismatch) {
 			return 0, fmt.Errorf("devseed: seed rule %s: %w", key, err)
 		}
 	}

@@ -13,6 +13,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
 )
 
 type rulesTestHarness struct {
@@ -89,8 +90,15 @@ func newRulesTestHarness(t *testing.T) *rulesTestHarness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cliSess, _, err := acc.Redeem(cliInv, "client@example.com", "")
+	cliSess, cli, err := acc.Redeem(cliInv, "client@example.com", "")
 	if err != nil {
+		t.Fatal(err)
+	}
+	_, cliTeamInv, err := acc.InviteTeamMember(op, "bakery", cli.Email, access.TeamClient, access.InviteOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := acc.RespondToTeamInvite(cli, "bakery", cliTeamInv.ID, true); err != nil {
 		t.Fatal(err)
 	}
 
@@ -270,9 +278,12 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatalf("dev POST project rule = %d, want 403", rec.Code)
 	}
 
-	// Client cannot read GET /api/p/shop/rules.
+	// Client cannot read GET /api/p/shop/rules or GET /api/t/bakery/rules.
 	if rec := h.do(http.MethodGet, "/api/p/shop/rules", h.cliCookie, nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("client GET project rules = %d, want 403", rec.Code)
+	}
+	if rec := h.do(http.MethodGet, "/api/t/bakery/rules", h.cliCookie, nil); rec.Code != http.StatusForbidden {
+		t.Fatalf("client GET team rules = %d, want 403", rec.Code)
 	}
 
 	// Validation: empty title, empty description, invalid severity -> 400.
@@ -366,5 +377,37 @@ func TestScopedRulesPatchRejectsOverlappingWrites(t *testing.T) {
 				t.Errorf("a stale PATCH overwrote the winning change: %+v", page.Rules)
 			}
 		})
+	}
+}
+
+func TestRejectRuleSuggestion(t *testing.T) {
+	h := newRulesTestHarness(t)
+	const name = "guardrail-promote-blocking-no-console"
+	if err := deslop.SaveGuardrailProposal(h.srv.Home, name, deslop.GuardrailProposal{
+		Name:   name,
+		Rule:   "no-console",
+		Action: deslop.ActionPromote,
+		Status: deslop.StatusProposed,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	path := "/api/p/shop/rule-suggestions/" + name + "/reject"
+
+	if rec := h.do(http.MethodPost, path, h.devCookie, map[string]string{"why": "not needed"}); rec.Code != http.StatusForbidden {
+		t.Fatalf("dev reject = %d, want 403", rec.Code)
+	}
+	if rec := h.do(http.MethodPost, "/api/p/shop/rule-suggestions/missing/reject", h.opCookie, map[string]string{}); rec.Code != http.StatusConflict {
+		t.Fatalf("missing suggestion reject = %d, want 409", rec.Code)
+	}
+	if rec := h.do(http.MethodPost, path, h.opCookie, map[string]string{"why": "false positive"}); rec.Code != http.StatusOK {
+		t.Fatalf("operator reject = %d, want 200: %s", rec.Code, rec.Body)
+	}
+	all, _, err := deslop.GuardrailProposals(h.srv.Home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := all[name]
+	if got.Status != deslop.StatusRejected || got.Why != "false positive" || got.RejectedBy != h.opEmail {
+		t.Fatalf("unexpected rejected proposal: %+v", got)
 	}
 }
