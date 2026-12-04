@@ -59,8 +59,8 @@ export function WhatsNewDialog({ user }: { user: SignedIn }) {
         if (!next) acknowledge()
       }}
     >
-      <DialogPopup containerClassName="sm:max-w-lg">
-        <DialogHeader>
+      <DialogPopup className="sm:max-w-2xl" containerClassName="sm:max-w-none gap-5">
+        <DialogHeader className="gap-1.5 pr-8">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="border-primary/40 bg-primary/10 text-foreground gap-1 font-mono tabular-nums">
               <Sparkle className="text-primary size-3" aria-hidden />
@@ -70,15 +70,16 @@ export function WhatsNewDialog({ user }: { user: SignedIn }) {
               {formatReleaseDate(latest.date)}
             </time>
           </div>
-          <DialogTitle className="mt-1">{latest.title}</DialogTitle>
-          {latest.summary && <DialogDescription>{latest.summary}</DialogDescription>}
+          <DialogTitle className="mt-1 text-xl">{latest.title}</DialogTitle>
+          {latest.summary && <DialogDescription className="text-pretty">{latest.summary}</DialogDescription>}
         </DialogHeader>
 
-        <div className="bg-primary/[0.04] border-primary/25 max-h-[50dvh] overflow-y-auto rounded-lg border px-4 py-3">
-          <ul className="text-foreground/90 list-disc space-y-1.5 pl-4 text-sm leading-relaxed">
+        <div className="max-h-[55dvh] overflow-y-auto border-t pt-4">
+          <ul className="text-foreground/90 divide-y text-sm leading-relaxed">
             {latest.changes.map((item) => (
-              <li key={item} className="text-pretty">
-                {item}
+              <li key={item} className="flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0 text-pretty">
+                <span aria-hidden className="bg-primary mt-2 size-1.5 shrink-0 rounded-full" />
+                <span>{item}</span>
               </li>
             ))}
           </ul>
