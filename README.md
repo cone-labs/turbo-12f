@@ -1,219 +1,103 @@
-# turbo-12f
+# ![](assets/brand/final/favicon.svg) turbo-12f
 
-> A software factory that turns a plain-language request into a confirmed
-> spec, builds and checks it in isolated lanes, and keeps verifiable evidence
-> for every step.
+**A software factory for turning a plain-language request into a tested change you can review and release.**
 
-turbo-12f is built on [12-Factor Agents](https://github.com/humanlayer/12-factor-agents).
-A person describes a project or change in `t12 ui` or with `t12 ask`. The
-Context creator clarifies the request and writes a confirmed spec on `staging`.
-`t12 run` then drives Strategist planning, parallel Orchestrator lanes
-(Analyzer, Engineer, QC, UI check, Red team, Deslop, Code review), merges
-passing work into `staging`, and prepares a release PR for human sign-off and
-merge to `main`. Every pass rule is a deterministic script, and every step
-writes to a hash-chained event log.
+Describe what you want in the web app or with `t12 ask`. Confirm the spec before agents write code, watch independent parts build in parallel, and inspect the checks and evidence before signing off.
 
-All durable state (accounts, conversations, event logs, evidence, metrics)
-lives in one Neon Postgres database ([ADR 0005](docs/adr/0005-neon-source-of-truth.md)).
-The state home (`~/t12/home`) is scratch: worktrees, caches and cages that can
-be rebuilt from GitHub and the database.
+[Try it locally](#try-it-locally) · [Run a real project](#run-a-real-project) · [Hosted app](https://app.turbo-12f.ggff.net/) · [Documentation](https://docs.turbo-12f.ggff.net/)
 
-For the full architecture, role catalogue, and CLI reference, read
-[`llms.txt`](llms.txt) or the documentation site in [`docs-site/`](docs-site/).
+![Factory overview for a seeded project. The map shows three parallel build lanes, including a stopped safety check with a next step.](assets/readme/factory-overview.webp)
 
-> [!NOTE]
-> The Go module has zero external dependencies (`go.mod` uses the Go standard
-> library only). `cmd/t12`, `cmd/t12-cage`, and `cmd/t12-container` reach the
-> network only through the database client `internal/db`
-> (`TestTheCoreAndTheCageProgramsLinkNoNetworkCodeButTheDatabaseClient` in
-> `tests/e2e/system`). Model harnesses (`agy`,
-> `omp`) run as subprocesses, and direct HTTP servers and API clients live in
-> `t12-ui`, `t12-adapter`, and the other helper binaries.
+## Try it locally
 
-## Run the factory
-
-From a clean Linux machine (amd64 or arm64) or Mac (macOS 26 or later) with a
-Docker daemon to a running factory in five steps:
-
-1. **Clone.** `gh repo clone cone-labs/turbo-12f`.
-2. **Install.** `turbo-12f/scripts/setup.sh` installs the pinned toolchain
-   (`go`, `node`, `bun`, `gh`, `agy`, `omp`) without Homebrew. It signs you in to
-   GitHub and `agy`, checks the Docker cage (on a Mac it starts Colima), pulls
-   the cage and scanner images, builds `bin/`, and runs the unit tests.
-   It stops with instructions when a step needs you; rerun it afterwards.
-3. **Database and credentials.** Keys and host settings live in
-   `~/.config/t12/env` (mode 600), created by `setup.sh`. Factory programs load
-   it; agent sessions never see it. Set `DATABASE_URL` (the pooled Neon
-   connection string; every `t12` command stops without it) and
-   `T12_PROJECT_ENV_KEY` (`openssl rand -base64 32`), then run
-   `bin/t12 db migrate`. Optional: `CONTEXT7_API_KEY` for library docs,
-   `T12_SMTP_*` for email sign-in links, `T12_GITHUB_CLIENT_ID` and
-   `T12_GITHUB_CLIENT_SECRET` for Sign in with GitHub, and `T12_UNIT_LIMIT_S=30`
-   on an Intel Mac.
-4. **Open the app.** `bin/t12 ui` (scratch home `~/t12/home`; `T12_HOME` or
-   `--home` overrides it). Sign-up is open: with GitHub, or with an email proved
-   by a one-time link. The first account on the machine becomes the Operator.
-   Each person connects their own GitHub and an AI (`agy` or `omp`) under
-   **Connections**; runs use the requester's own credentials.
-5. **Share it (optional).** For a team, run `t12 ui` on an always-on host behind
-   a tunnel, or on Vercel with a GitHub Actions worker
-   ([`docs/hosting.md`](docs/hosting.md), [`docs/cloud-hosting.md`](docs/cloud-hosting.md)),
-   and configure email ([`docs/smtp.md`](docs/smtp.md)).
-
-### Local UI & feature dev (with mock data)
-
-To test features and the web UI locally without a Neon database, GitHub App, or
-`~/.config/t12/env` setup, run one command:
+Use the seeded demo to explore the web app without a Neon account, GitHub App, or model credentials. You need Git, the Go and Bun versions in [`mise.toml`](mise.toml), and either local PostgreSQL server tools or a running Docker daemon.
 
 ```sh
-scripts/dev.sh               # local Postgres (or Docker fallback) + mock data + t12-ui (:8796) + Vite HMR (:5198)
-scripts/dev.sh --reset       # wipe and re-seed the isolated t12_dev database fresh
-scripts/dev.sh --no-vite     # serve the embedded built SPA directly on :8796 (add --rebuild-ui to rebuild first)
-scripts/dev.sh --stop        # stop any Docker Postgres container/shim started by dev.sh
+git clone https://github.com/cone-labs/turbo-12f.git
+cd turbo-12f
+scripts/dev.sh
 ```
 
-`scripts/dev.sh` keeps all state isolated under `~/.local/share/t12/dev` (database `t12_dev`,
-never touching Neon, `t12_test`, or `~/.config/t12/env`) and prints a one-click sign-in link plus
-three ready-to-use accounts (`dev@local.test` Operator, `alex@local.test` developer, `sam@local.test`
-client; password `dev-pass-1234`).
+Open [localhost:5198](http://127.0.0.1:5198/) and use the sign-in link printed by the script, or sign in as `dev@local.test` with password `dev-pass-1234`. Start with the [build overview](http://127.0.0.1:5198/c/r-20261201-090000-0003/overview), then open the [release checklist](http://127.0.0.1:5198/c/r-20261201-090000-0004/signoff). Both use seeded data.
 
-### CLI workflow (`t12`)
+The launcher starts Postgres, seeds `t12_dev`, and runs the Go API on port `8796` and the Vite UI on `5198`. It leaves `t12_test`, Neon, and `~/.config/t12/env` alone. `scripts/dev.sh --reset` deletes and recreates the demo database and scratch repositories.
+
+## How it works
+
+| Step | What happens |
+| --- | --- |
+| Ask | The Context creator asks what is still undecided and drafts the requirements, test scenarios, and manual acceptance checklist. |
+| Confirm | You review the plan. The factory records the confirmed spec under `openspec/changes/` on the project's `staging` branch. |
+| Run | Independent parts build in parallel. The factory records tests, reviews, and failures per lane, and pauses when it needs a decision. Passing work lands on the project's `staging` branch. |
+| Release | Try the build, complete the bug bash, and inspect the release checks. A person signs off before the release merge to `main`. |
+
+![Release checklist showing the test site, bug bash, review, and parts before sign-off.](assets/readme/release-signoff.webp)
+
+The workflow follows [12-Factor Agents](https://github.com/humanlayer/12-factor-agents). Models plan and implement; scripts decide whether configured checks passed. A hash-chained event log and stored artifacts let you verify what ran. A passing check covers what it tested; it does not replace acceptance or sign-off. See the [verification boundaries](CONTEXT.md).
+
+## Run a real project
+
+The factory runs on Linux (amd64 or arm64) and macOS 26 or later. Building in parallel lanes requires a running Docker daemon. The [installation guide](https://docs.turbo-12f.ggff.net/docs/getting-started/installation) covers the pinned tools, Docker setup, and signing in to `agy` or `omp`.
+
+From the repository root, run:
 
 ```sh
-go build -o bin/ ./cmd/...
+scripts/setup.sh
+```
+
+Add a pooled Neon connection string as `DATABASE_URL` in `~/.config/t12/env` (mode `0600`). Generate a key with `openssl rand -base64 32` and save it as `T12_PROJECT_ENV_KEY` in the same file. Keep that key backed up: losing it makes stored connections and project variables unreadable.
+
+```sh
 bin/t12 db migrate
-bin/t12 ask --draft "I want a blog for my bakery"    # or --project-dir DIR / --repo OWNER/REPO
-bin/t12 ask --conversation C --answer "..."
-bin/t12 confirm --conversation C --acceptor Lan \
-  --name bakery-blog --github OWNER/bakery-blog
-bin/t12 run --conversation C
-bin/t12 run --conversation C --answer "..."
-bin/t12 conversation status|reports|decisions|report|verify --conversation C
-bin/t12 preview --conversation C
-bin/t12 config check|explain --repo ~/t12/bakery-blog
+bin/t12 ui
 ```
 
-`t12 ask` prints the conversation id (`conversation: C`). `t12 run` resumes
-after the last finished step. `t12 preview` serves a built project locally on
-port `8800` (`t12 ui` uses `8790`). Releases deploy as dry runs without a
-Cloudflare account. `scripts/demo-bakery.sh WORKDIR` runs the bakery proof end
-to end from the shell.
+Open [localhost:8790](http://127.0.0.1:8790/) and connect your GitHub account and `agy` or `omp` under **Connections**. Hosted conversations use the requester's own connections. For team hosting, email and GitHub sign-in, or a Vercel deployment with a GitHub Actions worker, see [hosting](docs/hosting.md) and [cloud hosting](docs/cloud-hosting.md).
 
-## Binaries (`cmd/*`)
+Postgres holds the factory's durable records. The state home (`~/t12/home` by default) contains rebuildable worktrees, caches, and cages. [ADR 0005](docs/adr/0005-neon-source-of-truth.md) explains that split.
 
-Build all 13 binaries into `bin/` (not committed):
+### Use the CLI
+
+Start with a bakery blog, then use the conversation ID printed by `t12 ask` in the remaining commands:
 
 ```sh
+bin/t12 repo init --name bakery-blog --type web-blog
+bin/t12 ask --project-dir ~/t12/bakery-blog "I want a blog for my bakery"
+
+id='<conversation ID>'
+bin/t12 ask --conversation "$id" --answer "..."
+bin/t12 confirm --conversation "$id" --acceptor Lan --name bakery-blog
+bin/t12 run --conversation "$id"
+bin/t12 conversation verify --conversation "$id"
+```
+
+Answer questions until the plan is ready to confirm. If a build pauses for more input, resume with `bin/t12 run --conversation "$id" --answer "..."`. Follow the [first-project walkthrough](https://docs.turbo-12f.ggff.net/docs/getting-started/first-request) for preview, bug bash, and release.
+
+## Build and test
+
+The Go module uses only the standard library. The web app lives in [`internal/ui/web/`](internal/ui/web/); `scripts/build-ui.sh` builds the bundle the Go server embeds.
+
+```sh
+scripts/build-ui.sh
 go build -o bin/ ./cmd/...
+go test ./tests/unit/... ./internal/...
+
+cd internal/ui/web
+bun run typecheck
 ```
 
-| Binary | Role | Network |
-|---|---|---|
-| `t12` | Main CLI for v2 conversations (`ask`, `confirm`, `run`, `ui`, `preview`, `release`, `config`, `access`, `db`, `sre`) and v1 state verbs (`prepare`, `act`, `tdd-step`, `qc`, `review`, `check`, `verify`, `deliver`) | Database client; spawns harnesses and subprocess adapters |
-| `t12-ui` | Web UI server (`internal/ui`, embedded React SPA in `internal/ui/web/`) | Yes |
-| `t12-cloud-worker` | Cloud worker run by the GitHub Actions workflow `.github/workflows/t12-worker.yml` | Yes |
-| `t12-adapter` | Direct HTTP adapters for GitHub, GitLab, Bitbucket, Asana, Context7, SRE probes, and skill sync | Yes |
-| `t12-neon-local` | Test shim answering Neon's `POST /sql` from a local PostgreSQL (`scripts/test-db.sh`) | Yes |
-| `t12-runner` | v1 autonomous loop driving `omp` workers across queued runs and parallel lanes | Yes |
-| `t12-queue` | v1 queue admission controller (`t12 prepare` over a task directory) | Yes |
-| `t12-job` | Standalone job runner helper | Yes |
-| `t12-cc` | Standalone Context creator CLI (`start`, `reply`, `chat`, `confirm`, `archive`) | Yes |
-| `t12-cage` | Linux Landlock plus PID and user namespace sandbox helper | Database client only |
-| `t12-container` | Docker container sandbox helper; reaches the database through a host unix-socket broker | Database client only |
-| `t12-mutate` | Local and CI Go mutation testing and test-pruning tool | No |
-| `t12-wizard` | Interactive workspace setup helper | Database client only |
+Go tests that need a database use `T12_TEST_DATABASE_URL`, not `DATABASE_URL`. Run `scripts/test-db.sh start` from the repository root for a disposable local database and the variables to export. See [contributing](CONTRIBUTING.md) for test tiers and verification rules.
 
-## Prerequisites and supported platforms
-
-- Go (the version in [`go.mod`](go.mod)) and `git`
-- A Neon Postgres database (`DATABASE_URL`)
-- One signed-in model harness: `agy` (default) or `omp`
-- `node`, `npm`, and `bun` (for web projects, the guard tests, and `docs-site/`)
-- A verification sandbox (see table below)
-
-### Supported platforms
-
-| Platform | Sandbox | Requirements |
-|---|---|---|
-| Linux (`amd64`, `arm64`) | Landlock (kernel ABI 5+; ABI 9 confines unix sockets) and Docker (required for v2 lane cages) | A kernel with Landlock and a running Docker daemon |
-| macOS 26 or later (Apple Silicon and Intel) | Docker only (macOS has no Landlock) | Docker Desktop, Colima, or OrbStack with the daemon running (`docker info` answers) and the local cage image |
-
-On macOS, `prepare` refuses a task when the macOS version is older than 26,
-when the Docker daemon does not answer, or when the image is missing.
-
-## v1 TDD lane and standalone helpers
-
-The v1 task-file flow (`t12 prepare`, `t12 act`, `t12 tdd-step`, `t12 qc`,
-`t12 review`, `t12 check`, `t12 deliver`), `t12-runner`, `t12-queue`, and
-`t12-cc` still live alongside v2 until cutover:
-
-- **TDD lane:** Analyzer produces a test list; Red writes one failing test at a
-  time; Green and Refactor work in a blind worktree with test files removed;
-  Final runs the unit tier, lint, and a mutation check.
-- **QC:** `t12 qc` runs static checks and the e2e tier in a fresh checkout; the
-  verifier runs the project's verify skill; `reviewer-bugs` and
-  `reviewer-quality` must both approve before `t12 check` marks the run
-  `local-verified`.
-- **Standalone Context creator (`t12-cc`):** Runs a multi-turn spec conversation
-  in the terminal or on a GitHub issue, checks the change folder across four
-  gates, and writes task files for `t12-queue`.
-
-> [!IMPORTANT]
-> `local-verified` means the configured evidence chain was observed and is
-> internally consistent. It is not acceptance and not permission to merge. A
-> human merges.
-
-<details>
-<summary>v1 quick start commands</summary>
-
-```sh
-bin/t12 init --repo /path/to/project --home /path/to/state-home
-bin/t12 prepare --home /path/to/state-home --task examples/task.json
-bin/t12-runner --home /path/to/state-home --queue /path/to/queue
-bin/t12 board --home /path/to/state-home
-bin/t12-adapter github create-pr --home /path/to/state-home \
-  --task-id demo-1 --out delivery.json
-bin/t12 deliver --home /path/to/state-home --task-id demo-1 \
-  --adapter github --report delivery.json
-```
-
-</details>
+Pull requests for this repository land on `staging`, the default branch, and close their issues there. Only release PRs from `staging` target `main`.
 
 ## Documentation
 
-| Document | What it covers |
-|---|---|
-| [`llms.txt`](llms.txt) | Generated concise architecture and CLI guide for agents and contributors |
-| [`docs-site/`](docs-site/) | Full v2 documentation site with interactive architecture diagrams and reference pages |
-| [`docs/handover.md`](docs/handover.md) | Operating and maintaining the v2 factory: commands, packages, troubleshooting |
-| [`docs/hosting.md`](docs/hosting.md) | Solo and team hosting, sign-up, connections, tunnels, idle-safe updates, Docker Compose stack |
-| [`docs/cloud-hosting.md`](docs/cloud-hosting.md) | Vercel function, GitHub Actions worker, and Neon; staging and production databases |
-| [`docs/connections-security.md`](docs/connections-security.md) | How each person's GitHub, agy and omp connections are stored and used |
-| [`docs/metrics.md`](docs/metrics.md) | Agent spans, human waits, and sloppiness metrics |
-| [`docs/smtp.md`](docs/smtp.md) | SMTP setup for email sign-in links |
-| [`docs/spec-standard.md`](docs/spec-standard.md) | Issue and task specification contract enforced by `t12-adapter spec-check` |
-| [`docs/adr/`](docs/adr/) | Architecture Decision Records (0001 through 0005) |
-| [`assets/adapters/README.md`](assets/adapters/README.md) | HTTP adapters, intake, delivery report schema, `t12-runner`, and pinned skills |
-| [`GLOSSARY.md`](GLOSSARY.md) | Canonical vocabulary for factory concepts |
-| [`CONTEXT.md`](CONTEXT.md) | Truth boundaries: what each guarantee covers and what the factory does not claim |
-| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Coding rules, test tiers, mutation testing, and PR workflow |
-| [`SECURITY.md`](SECURITY.md) | Security policy and scope of claims |
+| If you want to… | Read |
+| --- | --- |
+| Learn the commands and configuration | [CLI reference](docs-site/content/docs/reference/cli.mdx) · [Configuration](docs-site/content/docs/reference/configuration.mdx) |
+| Understand roles, state, and evidence | [Architecture](docs-site/content/docs/architecture/overview.mdx) · [Glossary](GLOSSARY.md) · [Architecture decisions](docs/adr/) |
+| Operate the factory | [Handover](docs/handover.md) · [Metrics](docs/metrics.md) · [Connections and credentials](docs/connections-security.md) |
+| Use the task-file workflow or standalone helpers | [CLI reference](docs-site/content/docs/reference/cli.mdx) · [`t12-adapter` and `t12-runner`](assets/adapters/README.md) |
+| Give an agent repository context | [`llms.txt`](llms.txt) |
 
-## Tests
-
-From the repository root:
-
-```sh
-go vet ./...
-go test ./tests/unit/... ./internal/... ./cmd/...   # under 10 s
-go test -p 2 ./tests/e2e/...                        # no limit; run on a quiet machine
-bun test assets/adapters
-```
-
-Tests run offline against synthetic repos, fake HTTP servers, a fake `docker`,
-and fake harnesses. Tests that need the database skip unless
-`T12_TEST_DATABASE_URL` is set; `scripts/test-db.sh start` runs a local
-PostgreSQL behind `t12-neon-local` and prints the variables to export. Docker
-adapter tests also run against a real daemon when Docker answers and
-`debian:stable-slim` (or `T12_REAL_DOCKER_IMAGE`) is present locally. See
-[`CONTRIBUTING.md`](CONTRIBUTING.md) for tier rules.
+[Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) · [License](LICENSE)
