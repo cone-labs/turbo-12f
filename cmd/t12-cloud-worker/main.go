@@ -987,7 +987,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		}
 		return nil
 
-	case "run":
+	case "run", "replan":
 		if prodDir == "" && cfg.RequestID != "" {
 			prodDir, cfg.Project, cfg.Repository = resolveFromBound(home, cfg.RequestID, cfg.Project, cfg.Repository)
 		}
@@ -1007,23 +1007,33 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			return err
 		}
 		args := []string{"run", "--home", cfg.HomeDir, "--conversation", cfg.RequestID}
-		if lane := cfg.Args["lane"]; lane != "" {
-			args = append(args, "--lane", lane)
-		}
-		ans := cfg.Args["answer"]
-		if ans == "" && cfg.Args["by"] != "observer" {
-			if paused, perr := orchestrator.Paused(home, cfg.RequestID); perr == nil && len(paused) > 0 {
-				ans = orchestrator.TryAgainText
+		if cfg.Action == "replan" {
+			args = append(args, "--replan")
+			if note := strings.TrimSpace(cfg.Args["note"]); note != "" {
+				args = append(args, "--note", note)
 			}
-		}
-		if ans != "" {
-			args = append(args, "--answer", ans)
-		}
-		if by := cfg.Args["by"]; by != "" {
-			args = append(args, "--by", by)
-		}
-		if sprint := strings.TrimSpace(cfg.Args["sprint"]); sprint != "" {
-			args = append(args, "--sprint", sprint)
+			if by := cfg.Args["by"]; by != "" {
+				args = append(args, "--by", by)
+			}
+		} else {
+			if lane := cfg.Args["lane"]; lane != "" {
+				args = append(args, "--lane", lane)
+			}
+			ans := cfg.Args["answer"]
+			if ans == "" && cfg.Args["by"] != "observer" {
+				if paused, perr := orchestrator.Paused(home, cfg.RequestID); perr == nil && len(paused) > 0 {
+					ans = orchestrator.TryAgainText
+				}
+			}
+			if ans != "" {
+				args = append(args, "--answer", ans)
+			}
+			if by := cfg.Args["by"]; by != "" {
+				args = append(args, "--by", by)
+			}
+			if sprint := strings.TrimSpace(cfg.Args["sprint"]); sprint != "" {
+				args = append(args, "--sprint", sprint)
+			}
 		}
 		err := cfg.runT12Live(tail, &ghapi.Client{Token: cfg.Token}, home, cfg.RequestID, cfg.Repository, prodDir, args...)
 		stagingBranch := project.StagingBranchOf(prodDir)

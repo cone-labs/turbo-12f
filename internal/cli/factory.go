@@ -241,8 +241,13 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 	by := set.String("by", "", "who answers: observer when the Observer answers (t12 ui passes it); empty is a person")
 	sprint := set.Int("sprint", 0, "run only tasks up to this sprint checkpoint (0 runs all sprints)")
 	releaseOnly := set.Bool("release", false, "run only the release: its checks on the staging tip, the gate and the pull request body")
+	replan := set.Bool("replan", false, "send unfinished lanes back to the Strategist with --note and stop after updating the Map")
+	note := set.String("note", "", "guidance for the Strategist when --replan is set")
 	if err := parse(set, args, "conversation"); err != nil {
 		return err
+	}
+	if *replan && strings.TrimSpace(*note) == "" {
+		return errors.New("--replan requires --note explaining what the Strategist should change")
 	}
 	h, unlock, err := e.openActiveHome(*home)
 	if err != nil {
@@ -282,6 +287,63 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		}
 		if s.change, err = spec.LoadAt(b.repo, s.p.Branches.Staging, b.change); err != nil {
 			return err
+		}
+		if *replan {
+			events, err := s.h.Events(*req)
+			if err != nil {
+				return err
+			}
+			active, err := orchestrator.Tasks(s.h, *req)
+			if err != nil {
+				return err
+			}
+			merged, unfinished := partitionReplanTasks(events, active)
+			startID, err := orchestrator.NextTaskNumber(s.h, *req)
+			if err != nil {
+				return err
+			}
+			planned, err := replanWith(merged, unfinished, startID, func(completed []strategist.Task, nextID int) ([]strategist.Task, error) {
+				stagingCommit, err := gitio.Exec.RevParse(b.repo, s.p.Branches.Staging)
+				if err != nil {
+					return nil, err
+				}
+				planWT := filepath.Join(s.h.Dir, "worktrees", *req+"@strategist")
+				remove, err := gitio.Exec.DetachedCheckout(b.repo, planWT, stagingCommit)
+				if err != nil {
+					return nil, err
+				}
+				defer remove()
+				return strategist.Plan(strategist.PlanInput{
+					Home:           s.h,
+					Request:        *req,
+					Worktree:       planWT,
+					Change:         s.change,
+					DiffCapLines:   s.prefs.Budgets.DiffCapLines,
+					AgentSlots:     s.prefs.Capacity.AgentSlots,
+					Agent:          readonlysession.Options{Harness: s.prefs.Roles.Default.Harness, Model: s.prefs.Roles.Default.Model, Thinking: s.prefs.Roles.Default.Thinking},
+					Feedback:       strings.TrimSpace(*note),
+					CompletedTasks: completed,
+					StartID:        nextID,
+				})
+			}, func(supersededIDs []string, nextTasks []strategist.Task) error {
+				if err := orchestrator.SupersedeLanes(s.h, *req, supersededIDs, strings.TrimSpace(*note), *by); err != nil {
+					return err
+				}
+				if err := orchestrator.AppendTasks(s.h, *req, nextTasks); err != nil {
+					return err
+				}
+				_ = sandbox.RemoveLanes(*req)
+				for _, lid := range supersededIDs {
+					wt := filepath.Join(s.h.Dir, "worktrees", *req+"@"+lid)
+					_ = gitio.Exec.RemoveWorktreeForce(b.repo, wt)
+				}
+				return nil
+			})
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(e.stdout, "strategist: re-planned %d lane(s) (kept %d merged)\n", len(planned), len(merged))
+			return nil
 		}
 		var tasks []strategist.Task
 		if existing, err := orchestrator.Tasks(s.h, *req); err != nil {
@@ -436,4 +498,44 @@ func recordOutcomesBestEffort(e env, h record.Home, reqs ...string) {
 	if _, err := rollup.RecordOutcomesFor(h, reqs...); err != nil {
 		fmt.Fprintf(e.stderr, "warning: could not record decision outcomes: %v\n", err)
 	}
+}
+
+func partitionReplanTasks(events []record.Event, active []strategist.Task) (merged []strategist.Task, unfinished []strategist.Task) {
+	done := map[string]bool{}
+	for _, e := range events {
+		if e.Type == record.EvLaneDone && e.Lane != "" {
+			done[e.Lane] = true
+		}
+	}
+	for _, t := range active {
+		if done[t.ID] {
+			merged = append(merged, t)
+		} else {
+			unfinished = append(unfinished, t)
+		}
+	}
+	return merged, unfinished
+}
+
+func replanWith(
+	merged, unfinished []strategist.Task,
+	startID int,
+	planFn func(completed []strategist.Task, startID int) ([]strategist.Task, error),
+	commitFn func(supersededIDs []string, planned []strategist.Task) error,
+) ([]strategist.Task, error) {
+	if len(unfinished) == 0 {
+		return nil, errors.New("all lanes are already merged")
+	}
+	planned, err := planFn(merged, startID)
+	if err != nil {
+		return nil, err
+	}
+	superseded := make([]string, 0, len(unfinished))
+	for _, t := range unfinished {
+		superseded = append(superseded, t.ID)
+	}
+	if err := commitFn(superseded, planned); err != nil {
+		return nil, err
+	}
+	return planned, nil
 }
