@@ -732,10 +732,19 @@ func (s *Server) projectReleaseAction(w http.ResponseWriter, r *http.Request, v 
 	entryMap := map[string]*homeReqEntry{}
 	if entries, herr := s.homeEntries(); herr == nil {
 		inv := s.buildProjectInventory(entries, nil)
+		vis, verr := s.Access.ProjectVisibility(name)
+		if verr != nil {
+			s.fail(w, verr)
+			return
+		}
 		for _, e := range entries {
-			if !idsSet[e.id] && inv.entryProject[e.id] == name && st.CanSee(v.User, name, e.opener) {
+			if !idsSet[e.id] && inv.entryProject[e.id] == name && st.CanSeeConversation(v.User, name, e.meta.Team, e.opener, e.state, vis) {
 				ids = append(ids, e.id)
 				idsSet[e.id] = true
+			} else if idsSet[e.id] && !st.CanSeeConversation(v.User, name, e.meta.Team, e.opener, e.state, vis) {
+				delete(idsSet, e.id)
+				ids = slices.DeleteFunc(ids, func(id string) bool { return id == e.id })
+				continue
 			}
 			if idsSet[e.id] {
 				entryMap[e.id] = e

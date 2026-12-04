@@ -391,22 +391,35 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "host-anthropic-key")
 	t.Setenv("T12_CLOUD_LLM_MODEL", "gemini-2.5-pro")
 
-	// Missing user key must fail even when host env keys are set.
-	if _, err := cloudExplainRoute(connections.Credentials{Email: "u@example.com"}, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}); err == nil {
-		t.Fatal("expected error when user has no personal Gemini key")
+	// Unconnected user must fail even when host env keys are set.
+	if _, err := cloudExplainRoute(connections.Credentials{Email: "u@example.com"}, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false); err == nil {
+		t.Fatal("expected error when user has no AI connection")
 	}
 
-	// Agy with user token downgrades gemini-4-neon -> gemini-4-hydrogen.
+	// Agy connected via Google sign-in (OAuth, no personal API key) falls back to factory cheap-model key on Vercel.
+	agyOAuthCreds := connections.Credentials{
+		Email:  "u@example.com",
+		Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}},
+	}
+	rOAuth, err := cloudExplainRoute(agyOAuthCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-hydrogen"}, false)
+	if err != nil {
+		t.Fatalf("cloudExplainRoute(agy oauth fallback) error = %v", err)
+	}
+	if rOAuth.harness != "agy" || rOAuth.model != "gemini-2.5-flash" {
+		t.Fatalf("cloudExplainRoute(agy oauth fallback) = (%q, %q), want (agy, gemini-2.5-flash)", rOAuth.harness, rOAuth.model)
+	}
+
+	// Agy with user token downgrades gemini-4-neon -> gemini-2.5-flash on cloud Gemini API.
 	agyCreds := connections.Credentials{
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Agy: {connections.FieldGeminiKey: "user-gem-token"}},
 	}
-	rAgy, err := cloudExplainRoute(agyCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"})
+	rAgy, err := cloudExplainRoute(agyCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(agy) error = %v", err)
 	}
-	if rAgy.model != "gemini-4-hydrogen" {
-		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-4-hydrogen", rAgy.model)
+	if rAgy.model != "gemini-2.5-flash" {
+		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-2.5-flash", rAgy.model)
 	}
 
 	// Omp with user token downgrades opus -> claude-sonnet-4-5.
@@ -414,7 +427,7 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Omp: {connections.FieldAnthropicKey: "user-ant-token"}},
 	}
-	rOmp, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "anthropic/claude-opus-5-5"})
+	rOmp, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "anthropic/claude-opus-5-5"}, false)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(omp) error = %v", err)
 	}
@@ -423,7 +436,7 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 	}
 
 	// Luna passes through cleanly on user token.
-	rLuna, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "luna"})
+	rLuna, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "luna"}, true)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(luna) error = %v", err)
 	}
@@ -684,5 +697,74 @@ func TestAskWhyAcceptsMultipartImagesAndRejectsInvalid(t *testing.T) {
 	)
 	if rec3.Code != http.StatusBadRequest {
 		t.Fatalf("svg upload = %d %s, want 400", rec3.Code, rec3.Body.String())
+	}
+}
+
+func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
+	projectenvtest.UseKey(t)
+	t.Setenv(connections.SharedEnv, "")
+	f := newAccountFixture(t)
+	connectAI(t, f, "op@example.com")
+	f.srv.explain.session = answeringWith("Short answer.", nil)
+
+	// Valid cheap model selection succeeds and reports the chosen harness/model.
+	rec := postMultipartExplain(
+		f.srv.explainGeneral,
+		"/api/explain",
+		viewer{User: f.op},
+		map[string]string{"question": "Why?", "harness": "agy", "model": "gemini-2.5-flash"},
+		nil,
+		nil,
+	)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("cheap model explain = %d %s", rec.Code, rec.Body.String())
+	}
+	var got explainReply
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode reply: %v", err)
+	}
+	if got.Harness != "agy" || got.Model != "gemini-2.5-flash" {
+		t.Fatalf("reply = %+v, want harness=agy model=gemini-2.5-flash", got)
+	}
+
+	// Expensive models are rejected with 400.
+	recExp := postMultipartExplain(
+		f.srv.explainGeneral,
+		"/api/explain",
+		viewer{User: f.op},
+		map[string]string{"question": "Why?", "harness": "omp", "model": "anthropic/claude-opus-5-5"},
+		nil,
+		nil,
+	)
+	if recExp.Code != http.StatusBadRequest {
+		t.Fatalf("expensive model explain = %d %s, want 400", recExp.Code, recExp.Body.String())
+	}
+
+	// Invalid harness is rejected with 400.
+	recBadH := postMultipartExplain(
+		f.srv.explainGeneral,
+		"/api/explain",
+		viewer{User: f.op},
+		map[string]string{"question": "Why?", "harness": "unknown"},
+		nil,
+		nil,
+	)
+	if recBadH.Code != http.StatusBadRequest {
+		t.Fatalf("invalid harness explain = %d %s, want 400", recBadH.Code, recBadH.Body.String())
+	}
+
+	// Cloud fallback crosses over to Anthropic factory key when Gemini factory key is unset.
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("ANTHROPIC_API_KEY", "factory-ant-key")
+	agyOAuth := connections.Credentials{
+		Email:  "u@example.com",
+		Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}},
+	}
+	altRoute, err := cloudExplainRoute(agyOAuth, project.RoleModel{Harness: "agy", Model: "gemini-4-hydrogen"}, false)
+	if err != nil {
+		t.Fatalf("cloudExplainRoute cross-harness fallback: %v", err)
+	}
+	if altRoute.harness != "omp" || altRoute.model != "claude-sonnet-4-5" {
+		t.Fatalf("altRoute = (%q, %q), want (omp, claude-sonnet-4-5)", altRoute.harness, altRoute.model)
 	}
 }

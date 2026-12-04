@@ -145,11 +145,9 @@ export function CommandMenu({ user }: { user: SignedIn }) {
           <Item icon={<GearSix />} onSelect={() => go("/settings")} value="Settings account security password tailscale">
             Settings
           </Item>
-          {user.operator && (
-            <Item icon={<Gauge />} onSelect={() => go("/usage")} value="Usage Scorecard tokens cost runs">
-              Usage
-            </Item>
-          )}
+          <Item icon={<Gauge />} onSelect={() => go("/usage")} value="Usage Scorecard tokens cost runs">
+            Usage
+          </Item>
           {user.operator && (
             <Item icon={<ChatCircleDots />} onSelect={() => go("/feedback")} value="Feedback reports problems triage">
               Feedback

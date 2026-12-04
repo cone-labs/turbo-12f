@@ -211,12 +211,12 @@ func (s *Server) setPref(w http.ResponseWriter, r *http.Request, v viewer) {
 }
 
 func (s *Server) decidePref(w http.ResponseWriter, r *http.Request, v viewer) {
-	name, repo, ok := s.projectOf(w, r, v)
+	name, repo, st, ok := s.projectWithState(w, r, v)
 	if !ok {
 		return
 	}
-	if !v.User.Operator {
-		deny(w, http.StatusForbidden, "only an Operator decides a safety-group change")
+	if !st.CanManageProject(v.User, name) {
+		deny(w, http.StatusForbidden, lacks(st.RoleIn(v.User, name), "decide a safety-group change", "Admin"))
 		return
 	}
 	verb, proposal, why := r.PostFormValue("decision"), r.PostFormValue("proposal"), strings.TrimSpace(r.PostFormValue("why"))

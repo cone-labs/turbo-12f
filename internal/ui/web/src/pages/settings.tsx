@@ -1,5 +1,5 @@
-import { ArrowSquareOut, Bug, Eye, Hammer, SlidersHorizontal } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
+import { ArrowSquareOut, Bug, Eye, Hammer, SlidersHorizontal, Trash } from "@phosphor-icons/react"
+import { useState, type ReactNode } from "react"
 import { Link, useParams } from "react-router"
 
 import type { SettingsPage } from "@/api/types"
@@ -10,7 +10,9 @@ import { Tip } from "@/components/optics/tooltip"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { ProjectPreferencesPanel } from "@/components/project-preferences"
 import { RequestFrame } from "@/components/request-frame"
+import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { CopyButton, Tile } from "@/components/ui-kit"
+import { useConversationActions } from "@/lib/conversation-actions"
 import { formatTime } from "@/lib/format"
 import { conversationPath, type SettingsSection } from "@/lib/request-tabs"
 import { useActions } from "@/lib/use-actions"
@@ -47,6 +49,8 @@ export function SettingsTab() {
   const { section } = useParams()
   const active: SettingsSection = section === "actions" || section === "preferences" ? section : "general"
   const { pending, run } = useActions(page.refetch)
+  const convActions = useConversationActions()
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   return (
     <RequestFrame id={id} page={page}>
@@ -94,29 +98,74 @@ export function SettingsTab() {
               <FailedBanner failed={d.failed} details={d.failedLines} />
 
               {active === "general" && (
-                <Tile
-                  id="facts"
-                  title="Conversation"
-                  action={
-                    d.project ? (
-                      <Link to={`/p/${encodeURIComponent(d.project)}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                        <ArrowSquareOut aria-hidden /> Open {d.project} workspace
-                      </Link>
-                    ) : undefined
-                  }
-                >
-                  <dl className="divide-y border-t">
-                    <Fact label="Conversation id" copy={d.id}>
-                      {mono(d.id)}
-                    </Fact>
-                    <Fact label="Project">{d.project ? mono(d.project) : mono("")}</Fact>
-                    <Fact label="Opened by">{d.opener || <span className="text-muted-foreground">Unknown</span>}</Fact>
-                    <Fact label="Created">{d.created > 0 ? formatTime(d.created) : <span className="text-muted-foreground">Unknown</span>}</Fact>
-                    <Fact label="Repository" copy={d.repo || undefined}>
-                      {mono(d.repo)}
-                    </Fact>
-                  </dl>
-                </Tile>
+                <>
+                  <Tile
+                    id="facts"
+                    title="Conversation"
+                    action={
+                      d.project ? (
+                        <Link to={`/p/${encodeURIComponent(d.project)}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                          <ArrowSquareOut aria-hidden /> Open {d.project} workspace
+                        </Link>
+                      ) : undefined
+                    }
+                  >
+                    <dl className="divide-y border-t">
+                      <Fact label="Conversation id" copy={d.id}>
+                        {mono(d.id)}
+                      </Fact>
+                      <Fact label="Project">{d.project ? mono(d.project) : mono("")}</Fact>
+                      <Fact label="Opened by">{d.opener || <span className="text-muted-foreground">Unknown</span>}</Fact>
+                      <Fact label="Created">{d.created > 0 ? formatTime(d.created) : <span className="text-muted-foreground">Unknown</span>}</Fact>
+                      <Fact label="Repository" copy={d.repo || undefined}>
+                        {mono(d.repo)}
+                      </Fact>
+                    </dl>
+                  </Tile>
+
+                  <Tile id="danger" title="Danger zone">
+                    <ul className="divide-y border-t">
+                      <ActionRow
+                        title={d.project ? "Delete conversation" : "Delete draft project"}
+                        action={(() => {
+                          const canDelete = d.canDelete ?? d.canBuild
+                          const deleteReason = working
+                            ? "Stop the factory before deleting this conversation."
+                            : d.delivered
+                              ? "Released conversations cannot be deleted; archive them instead."
+                              : !canDelete
+                                ? "Only the opener, a Developer, or an Admin can delete this conversation."
+                                : undefined
+                          const btn = (
+                            <Button
+                              variant="destructive"
+                              focusableWhenDisabled
+                              disabled={Boolean(deleteReason)}
+                              onClick={() => setConfirmDelete(true)}
+                            >
+                              <Trash aria-hidden /> {d.project ? "Delete conversation" : "Delete draft project"}
+                            </Button>
+                          )
+                          return deleteReason ? <Tip label={deleteReason}>{btn}</Tip> : btn
+                        })()}
+                      >
+                        {d.project
+                          ? "Removes this conversation and everything the factory recorded for it. Released conversations cannot be deleted; archive them instead."
+                          : "Removes this draft project and its conversation for good."}
+                      </ActionRow>
+                    </ul>
+                  </Tile>
+
+                  {confirmDelete && (
+                    <DeleteDialog
+                      id={d.id}
+                      title={d.title || d.draftProject || d.id}
+                      project={d.project || ""}
+                      onClose={() => setConfirmDelete(false)}
+                      actions={convActions}
+                    />
+                  )}
+                </>
               )}
 
               {active === "actions" && (

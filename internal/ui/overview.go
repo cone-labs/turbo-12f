@@ -250,10 +250,12 @@ type settingsPage struct {
 	Created          int64       `json:"created"`
 	Repo             string      `json:"repo"`
 	Bound            bool        `json:"bound"`
+	Delivered        bool        `json:"delivered"`
 	Building         bool        `json:"building"`
 	Preview          previewView `json:"preview"`
 	Testers          []string    `json:"testers"`
 	CanBuild         bool        `json:"canBuild"`
+	CanDelete        bool        `json:"canDelete"`
 	CanPreview       bool        `json:"canPreview"`
 	CanInviteTesters bool        `json:"canInviteTesters"`
 }
@@ -289,7 +291,10 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, v viewer) 
 			page.Bound = true
 			page.Repo, _ = e.Detail["repo"].(string)
 		}
+		if e.Type == record.EvDelivered {
+			page.Delivered = true
+		}
 	}
-	page.CanBuild, page.CanPreview, page.CanInviteTesters = a.Caps.Run && page.Bound, page.Bound, a.Caps.Answer
+	page.CanBuild, page.CanDelete, page.CanPreview, page.CanInviteTesters = a.Caps.Run && page.Bound, a.Caps.Run && !page.Delivered, page.Bound, a.Caps.Answer
 	writeJSON(w, http.StatusOK, page)
 }

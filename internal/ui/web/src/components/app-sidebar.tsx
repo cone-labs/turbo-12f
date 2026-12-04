@@ -136,13 +136,13 @@ export function AppSidebar({ user }: { user: SignedIn }) {
   }
 
   const shown = ((): { level: Exclude<Drill, null> | "root"; panel: ReactNode } => {
-    if (entry && collapsed) return { level: "root", panel: <ProjectRoot entry={entry} pathname={pathname} onNavigate={onNavigate} collapsed client={client} onOpenConversations={() => open("conversations")} onOpenSettings={() => open("projsettings")} /> }
+    if (entry && collapsed) return { level: "root", panel: <ProjectRoot entry={entry} pathname={pathname} onNavigate={onNavigate} collapsed client={client} actions={actions} onOpenConversations={() => open("conversations")} onOpenSettings={() => open("projsettings")} /> }
     if (entry && drill === "conversations") return { level: "conversations", panel: <ConversationsPanel entry={entry} pathname={pathname} onNavigate={openConversation} actions={actions} onBack={back("conversations")} /> }
     if (entry && conv && drill === "conversation") return { level: "conversation", panel: <ConversationPanel conv={conv} project={projectName} pathname={pathname} actions={actions} onBack={back("conversation")} onOpen={(next) => open(next === "evidence" ? "evidence" : "convsettings")} onNavigate={onNavigate} /> }
     if (entry && conv && drill === "evidence") return { level: "evidence", panel: <EvidencePanel conv={conv} pathname={pathname} onBack={back("evidence")} onNavigate={onNavigate} /> }
-    if (entry && conv && drill === "convsettings") return { level: "convsettings", panel: <ConversationSettingsPanel conv={conv} pathname={pathname} onBack={back("convsettings")} onNavigate={onNavigate} /> }
-    if (entry?.kind === "project" && !client && drill === "projsettings") return { level: "projsettings", panel: <ProjectSettingsPanel entry={entry} pathname={pathname} onBack={back("projsettings")} onNavigate={onNavigate} /> }
-    if (entry) return { level: "root", panel: <ProjectRoot entry={entry} pathname={pathname} onNavigate={onNavigate} collapsed={false} client={client} onOpenConversations={() => open("conversations")} onOpenSettings={() => open("projsettings")} /> }
+    if (entry && conv && drill === "convsettings") return { level: "convsettings", panel: <ConversationSettingsPanel conv={conv} project={projectName} actions={actions} pathname={pathname} onBack={back("convsettings")} onNavigate={onNavigate} /> }
+    if (entry?.kind === "project" && !client && drill === "projsettings") return { level: "projsettings", panel: <ProjectSettingsPanel entry={entry} isAdmin={role === "admin"} pathname={pathname} onBack={back("projsettings")} onNavigate={onNavigate} /> }
+    if (entry) return { level: "root", panel: <ProjectRoot entry={entry} pathname={pathname} onNavigate={onNavigate} collapsed={false} client={client} actions={actions} onOpenConversations={() => open("conversations")} onOpenSettings={() => open("projsettings")} /> }
     const rawPathTeam = /^\/t\/([^/]+)/.exec(pathname)?.[1]
     let pathTeam = ""
     if (rawPathTeam) {
@@ -154,7 +154,7 @@ export function AppSidebar({ user }: { user: SignedIn }) {
     }
     const teamSlug = pathTeam || scope.current?.slug || ""
     if (place.kind === "workspace" && drill === "team" && !collapsed && teamSlug) return { level: "team", panel: <TeamPanel team={teamSlug} onBack={() => setDrill(null)} onNavigate={onNavigate} /> }
-    return { level: "root", panel: <TeamRoot user={user} drafts={model.drafts} projects={model.projects} needs={needs} hasTeam={Boolean(scope.current)} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} onOpenTeam={() => open("team")} /> }
+    return { level: "root", panel: <TeamRoot user={user} drafts={model.drafts} projects={model.projects} needs={needs} hasTeam={Boolean(scope.current)} pathname={pathname} collapsed={collapsed} actions={actions} onNavigate={onNavigate} onOpenTeam={() => open("team")} /> }
   })()
   const { level, panel } = shown
 

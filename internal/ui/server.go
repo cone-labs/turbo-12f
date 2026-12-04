@@ -193,7 +193,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/requests", s.signedIn(s.startRequest))
 	s.registerConversationRoutes(mux, "/api/c/{id}")
 	s.registerConversationRoutes(mux, "/api/r/{id}")
-	mux.HandleFunc("GET /api/scorecard", s.signedIn(s.operator(s.scorecardPage)))
+	mux.HandleFunc("GET /api/scorecard", s.signedIn(s.scorecardPage))
 	mux.HandleFunc("GET /api/metrics/sloppiness", s.signedIn(s.sloppinessPage))
 	mux.HandleFunc("GET /api/p/{project}/metrics", s.signedIn(s.teamOnly(s.projectMetricsPage)))
 	mux.HandleFunc("GET /api/p/{project}", s.signedIn(s.projectRollupPage))
@@ -203,6 +203,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/p/{project}/access", s.signedIn(s.teamOnly(s.projectAccessPage)))
 	mux.HandleFunc("POST /api/p/{project}/access/invite", s.signedIn(s.teamOnly(s.projectShareInvite)))
 	mux.HandleFunc("POST /api/p/{project}/access/level", s.signedIn(s.teamOnly(s.projectSetLevel)))
+	mux.HandleFunc("POST /api/p/{project}/access/visibility", s.signedIn(s.teamOnly(s.projectSetVisibility)))
 	mux.HandleFunc("GET /api/p/{project}/preferences", s.signedIn(s.teamOnly(s.prefsPage)))
 	mux.HandleFunc("POST /api/p/{project}/preferences", s.signedIn(s.teamOnly(s.setPref)))
 	mux.HandleFunc("GET /api/p/{project}/deployments", s.signedIn(s.projectDeploymentsPage))
@@ -990,6 +991,7 @@ type requestRow struct {
 	Project      string          `json:"project"`
 	DraftProject string          `json:"draftProject,omitempty"`
 	DraftTeam    string          `json:"draftTeam,omitempty"`
+	CanDelete    bool            `json:"canDelete"`
 	Repository   *repositoryView `json:"repository,omitempty"`
 	Now          string          `json:"now"`
 	Source       *sourceView     `json:"source,omitempty"`
@@ -1115,24 +1117,29 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 	if teams := st.TeamsToBuildIn(v.User); len(teams) > 0 {
 		legacyTeam = teams[0].Slug
 	}
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	for _, e := range entries {
 		byID[e.id] = e
 		project := inv.entryProject[e.id]
-		if !st.CanSee(v.User, project, e.opener) {
-			continue
-		}
-		if project == "" && e.meta.Team != "" && !st.CanSeeTeam(v.User, e.meta.Team) {
+		if !st.CanSeeConversation(v.User, project, e.meta.Team, e.opener, e.state, visMap[project]) {
 			continue
 		}
 		repoView := e.repository
 		if repoView == nil && project != "" && projectRepos[project] != "" {
 			repoView = repositoryFromSlug(projectRepos[project], "")
 		}
+		canDelete := !e.delivered && ((project != "" && st.CapsIn(v.User, project).Run) ||
+			(project == "" && (access.IsAcceptor(v.User, e.opener) || (e.meta.Team != "" && access.CapsOf(st.TeamRole(v.User, e.meta.Team)).Run))))
 		row := requestRow{
 			ID:         e.id,
 			Title:      e.title,
 			FullTitle:  e.fullTitle,
 			Project:    project,
+			CanDelete:  canDelete,
 			Repository: repoView,
 			Now:        e.now,
 			Source:     e.source,

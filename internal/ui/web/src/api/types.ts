@@ -299,6 +299,7 @@ export type HomeRequest = {
   project: string
   draftProject?: string
   draftTeam?: string
+  canDelete?: boolean
   repository?: RequestRepository
   now: string
   state: string
@@ -779,6 +780,7 @@ export type QuestionEntry = {
   turn?: number
   text: string
   why?: string
+  technical?: string
   options: QuestionChoice[]
   recommended?: string
   status: string
@@ -830,10 +832,12 @@ export type SettingsPage = PageBase &
     created: number
     repo: string
     bound: boolean
+    delivered?: boolean
     building: boolean
     preview: Preview
     testers: string[]
     canBuild: boolean
+    canDelete?: boolean
     canPreview: boolean
     canInviteTesters: boolean
   }
@@ -1118,11 +1122,20 @@ export type ProjectPage = {
   proposalErrors?: string[]
 }
 
+export type ProjectVisibilityStage = "draft" | "building" | "done"
+
+export type ProjectVisibility = {
+  draft: TeamRole[]
+  building: TeamRole[]
+  done: TeamRole[]
+}
+
 export type ProjectAccessPage = {
   project: string
   team?: ProjectTeamRef
   canManage: boolean
   mail: boolean
+  visibility?: ProjectVisibility
   members: { email: string; level: ShareRole; inheritedRole?: TeamRole }[]
   teamMembers?: ProjectInheritedMember[]
   knownUsers?: string[]

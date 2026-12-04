@@ -16,11 +16,12 @@ type rejectSuggestionInput struct {
 }
 
 func (s *Server) rejectRuleSuggestion(w http.ResponseWriter, r *http.Request, v viewer) {
-	if _, _, ok := s.projectOf(w, r, v); !ok {
+	projectName, _, st, ok := s.projectWithState(w, r, v)
+	if !ok {
 		return
 	}
-	if !v.User.Operator {
-		deny(w, http.StatusForbidden, "only an Operator rejects a rule suggestion")
+	if !st.CanManageProject(v.User, projectName) {
+		deny(w, http.StatusForbidden, lacks(st.RoleIn(v.User, projectName), "reject a rule suggestion", "Admin"))
 		return
 	}
 	name := strings.TrimSpace(r.PathValue("name"))

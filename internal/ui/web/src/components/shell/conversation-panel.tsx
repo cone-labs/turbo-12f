@@ -1,10 +1,15 @@
+import { Trash } from "@phosphor-icons/react"
+import { useState } from "react"
+
 import { SidebarMenu } from "@/components/optics/sidebar"
+import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationMenu } from "@/components/shell/conversation-node"
-import { BackHeader, DrillRow, NavLink, Panel } from "@/components/shell/nav-rows"
+import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
 import type { SidebarConv } from "@/components/shell/sidebar-model"
 import type { ConversationActions } from "@/lib/conversation-actions"
 import { chatLink, conversationPath, evidenceLink, evidenceLinks, overviewLink, settingsLink, settingsLinks, signoffLink, type ConversationLink } from "@/lib/request-tabs"
 import { plainTitle } from "@/lib/text"
+import { cn } from "@/lib/utils"
 
 type Common = { conv: SidebarConv; pathname: string; onNavigate: () => void }
 
@@ -30,8 +35,43 @@ export function EvidencePanel(props: Common & { onBack: () => void }) {
   return <PagesPanel {...props} title="Evidence" links={evidenceLinks} />
 }
 
-export function ConversationSettingsPanel(props: Common & { onBack: () => void }) {
-  return <PagesPanel {...props} title="Settings" links={settingsLinks} />
+export function ConversationSettingsPanel({
+  conv,
+  project,
+  actions,
+  pathname,
+  onBack,
+  onNavigate,
+}: Common & { project: string; actions: ConversationActions; onBack: () => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  return (
+    <>
+      <Panel label="Settings">
+        <BackHeader title="Settings" name="Settings" onBack={onBack} />
+        <SidebarMenu className="gap-0.5">
+          {settingsLinks.map((l) => (
+            <NavLink key={l.path} collapsed={false} to={conversationPath(conv.id, l.path)} label={l.label} icon={l.icon} active={onPage(pathname, conv.id, l)} onNavigate={onNavigate} />
+          ))}
+          {conv.canDelete && (
+            <li className="mt-2 border-t pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className={cn(
+                  "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium transition-colors",
+                  focusRing,
+                )}
+              >
+                <Trash className="size-4 shrink-0" aria-hidden />
+                <span>Delete conversation</span>
+              </button>
+            </li>
+          )}
+        </SidebarMenu>
+      </Panel>
+      {confirmDelete && <DeleteDialog id={conv.id} title={conv.title} project={project} onClose={() => setConfirmDelete(false)} actions={actions} />}
+    </>
+  )
 }
 
 export function ConversationPanel({

@@ -1,12 +1,11 @@
 package ui
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
@@ -97,12 +96,12 @@ type qualityPage struct {
 }
 
 func (s *Server) qualityPage(w http.ResponseWriter, r *http.Request, v viewer) {
-	if !v.User.Operator {
-		notFound(w)
-		return
-	}
 	a, ok := s.requestOf(w, r, v)
 	if !ok {
+		return
+	}
+	if a.Role == access.TeamClient {
+		deny(w, http.StatusForbidden, teamOnlyMessage)
 		return
 	}
 	q, err := rollup.QualityDetailOf(s.Home, a.ID)
@@ -113,19 +112,9 @@ func (s *Server) qualityPage(w http.ResponseWriter, r *http.Request, v viewer) {
 	writeJSON(w, http.StatusOK, qualityPage{pageBase: s.baseOf(a, r), QualityDetail: q})
 }
 
-type databaseUsage struct {
-	TodayBytes      int64  `json:"todayBytes"`
-	MonthBytes      int64  `json:"monthBytes"`
-	MonthLimitBytes int64  `json:"monthLimitBytes"`
-	TodayCalls      int64  `json:"todayCalls"`
-	Source          string `json:"source"`
-	Level           string `json:"level"`
-}
-
 type scorecardPage struct {
-	Days     int            `json:"days"`
-	Detailed bool           `json:"detailed"`
-	Database *databaseUsage `json:"database,omitempty"`
+	Days     int  `json:"days"`
+	Detailed bool `json:"detailed"`
 	rollup.ScoreData
 }
 
@@ -136,33 +125,40 @@ func (s *Server) scorecardPage(w http.ResponseWriter, r *http.Request, v viewer)
 			days = 30
 		}
 	}
-	sc, err := rollup.ScoreDataOf(s.Home, time.Duration(days)*24*time.Hour, time.Now())
+	st, err := s.Access.Read()
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, scorecardPage{Days: days, Detailed: detailed(r), Database: s.readDatabaseUsage(), ScoreData: sc})
-}
-
-func (s *Server) readDatabaseUsage() *databaseUsage {
-	now := time.Now()
-	var api *db.NeonAPI
-	if a, ok := db.NeonAPIFromEnv(); ok {
-		api = &a
-	}
-	t, ok, err := db.MonthlyTransfer(context.Background(), s.Home.DB, now, api)
+	entries, err := s.homeEntries()
 	if err != nil {
-		if s.Log != nil {
-			fmt.Fprintf(s.Log, "t12 ui: database usage: %v\n", err)
+		s.fail(w, err)
+		return
+	}
+	connected, err := s.Home.ConnectedProjects()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	inv := s.buildProjectInventory(entries, connected)
+	idsSet := make(map[string]bool, len(entries))
+	for _, e := range entries {
+		project := inv.entryProject[e.id]
+		if st.CanSeeConversation(v.User, project, e.meta.Team, e.opener, e.state, visMap[project]) {
+			idsSet[e.id] = true
 		}
-		return nil
 	}
-	if !ok {
-		return nil
+	sc, err := rollup.ScoreDataFor(s.Home, time.Duration(days)*24*time.Hour, time.Now(), idsSet)
+	if err != nil {
+		s.fail(w, err)
+		return
 	}
-	out := &databaseUsage{MonthBytes: t.MonthBytes, MonthLimitBytes: t.LimitBytes, Source: t.Source, Level: t.Level()}
-	if u, known, err := db.ReadUsage(context.Background(), s.Home.DB, now); err == nil && known {
-		out.TodayBytes, out.TodayCalls = u.TodayBytes, u.TodayCalls
-	}
-	return out
+	sc.Proposals = []rollup.ProposalRow{}
+	sc.ProposalErrors = []string{}
+	writeJSON(w, http.StatusOK, scorecardPage{Days: days, Detailed: detailed(r), ScoreData: sc})
 }

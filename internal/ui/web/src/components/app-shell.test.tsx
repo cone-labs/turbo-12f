@@ -155,10 +155,10 @@ test("the sidebar lists the same projects, in the same order, as the project swi
   expect(inSidebar).toEqual(["/c/c-9", "/p/shop", "/p/bakery-blog", "/p/loose-one"])
   expect(within(nav).getByText("Not in a team")).toBeTruthy()
 })
-test("a member who is not an Operator sees no Usage, and still sets up their own connections", () => {
+test("a member who is not an Operator sees Usage and still sets up their own connections", () => {
   const view = mountShell("/", viewerUser, [])
   const nav = mainNav(view.container)
-  expect(within(nav).queryByRole("link", { name: "Usage" })).toBeNull()
+  expect(within(nav).getByRole("link", { name: "Usage" }).getAttribute("href")).toBe("/usage")
   expect(within(nav).getByRole("link", { name: "Connections" })).toBeTruthy()
 })
 
@@ -322,7 +322,11 @@ test("Simple/Detailed is in the top bar, only on pages that honour it, and the c
 })
 
 test("inside a project the list is the project's sections; its conversations are one drill-in away, with row actions in a menu", async () => {
-  const view = mountShell("/p/shop", operatorUser, ["bakery-blog", "shop"], richHome)
+  const adminHome: Home = {
+    ...richHome,
+    projectStats: [{ name: "shop", role: "admin", requests: 2, active: 2, healthy: true }],
+  }
+  const view = mountShell("/p/shop", operatorUser, ["bakery-blog", "shop"], adminHome)
   const nav = mainNav(view.container)
 
   const sections: [string, string][] = [
@@ -889,9 +893,9 @@ test("a paused conversation is not counted as waiting on you anywhere, and says 
   expect(within(nav).getByRole("link", { name: /Add sourdough menu/ }).textContent).toContain("Paused")
 })
 
-test("top-bar Usage icon renders for Operators only, loads lazily, and opens an in-page popover over the project page", async () => {
+test("top-bar Usage icon renders for everyone, loads lazily, and opens an in-page popover over the project page", async () => {
   const viewer = mountShell("/p/shop", viewerUser, ["bakery-blog", "shop"], richHome)
-  expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Usage" })).toBeNull()
+  expect(within(screen.getByRole("banner")).getByRole("button", { name: "Usage" })).toBeTruthy()
   viewer.unmount()
 
   useApp.setState({ session: operatorUser, home: richHome, homeAt: Date.now(), seen: ["bakery-blog", "shop"], seenSeq: 1 })

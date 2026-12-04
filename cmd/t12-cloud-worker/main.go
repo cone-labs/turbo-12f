@@ -694,7 +694,7 @@ func runMain() error {
 	rec.Lines = tail.snapshot()
 	rec.EndedAt = time.Now().Unix()
 	rec.Status = "completed"
-	if execErr != nil {
+	if execErr != nil && !isFactoryOutcome(execErr) {
 		rec.Conclusion = "failure"
 		rec.Error = workerFailureMessage(rec.Lines, execErr)
 	} else {

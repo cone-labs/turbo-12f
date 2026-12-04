@@ -3,7 +3,15 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { Link, useNavigate } from "react-router"
 
 import { api, ApiError } from "@/api/client"
-import type { KnownContact, ProjectAccessPage, ProjectShareInviteResponse, ShareRole } from "@/api/types"
+import type {
+  KnownContact,
+  ProjectAccessPage,
+  ProjectShareInviteResponse,
+  ProjectVisibility,
+  ProjectVisibilityStage,
+  ShareRole,
+  TeamRole,
+} from "@/api/types"
 import { PersonAvatar } from "@/components/avatar"
 import { Confirm } from "@/components/confirm"
 import { EmailCombobox, TailscaleCombobox } from "@/components/contact-combobox"
@@ -17,6 +25,7 @@ import { Label } from "@/components/optics/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Sheet, SheetDescription, SheetHeader, SheetPopup, SheetTitle } from "@/components/optics/sheet"
 import { toast } from "@/components/optics/sonner"
+import { Tip } from "@/components/optics/tooltip"
 import { PersonLink } from "@/components/person/person-link"
 import { Tile } from "@/components/ui-kit"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -32,6 +41,26 @@ const levels: { value: ShareRole; label: string; hint: string }[] = [
   { value: "ba", label: "BA", hint: "Sees everything, answers, adds notes and signs off" },
   { value: "client", label: "Client", hint: "Walk-through only" },
 ]
+
+const visibilityStages: { key: ProjectVisibilityStage; label: string; hint: string }[] = [
+  { key: "draft", label: "Draft", hint: "Asking and unconfirmed drafts" },
+  { key: "building", label: "Building", hint: "Confirmed, building, and blocked" },
+  { key: "done", label: "Review & Done", hint: "On staging, release PR, and released" },
+]
+
+const visibilityRoles: { value: TeamRole; label: string }[] = [
+  { value: "admin", label: "Admin" },
+  { value: "pm", label: "PM" },
+  { value: "ba", label: "BA" },
+  { value: "developer", label: "Developer" },
+  { value: "client", label: "Client" },
+]
+
+const defaultVisibility: ProjectVisibility = {
+  draft: ["admin", "pm", "ba"],
+  building: ["admin", "pm", "ba", "developer", "client"],
+  done: ["admin", "pm", "ba", "developer", "client"],
+}
 
 function MemberIdentity({ email, self }: { email: string; self: boolean }) {
   const person = usePerson(email)
@@ -442,6 +471,76 @@ export function ProjectAccessPanel({
       </ul>
     )
 
+  const toggleVisibility = async (stage: ProjectVisibilityStage, role: TeamRole) => {
+    if (!data?.canManage || role === "admin" || busy) return
+    const cur = data.visibility ?? defaultVisibility
+    const existing = cur[stage] ?? defaultVisibility[stage]
+    const nextStage = existing.includes(role) ? existing.filter((r) => r !== role) : [...existing, role]
+    const next: ProjectVisibility = { ...cur, [stage]: nextStage }
+    await runMutation(async () => {
+      const res = await api.post<{ notice?: string; visibility?: ProjectVisibility }>(`${endpoint}/visibility`, {
+        draft: next.draft.join(","),
+        building: next.building.join(","),
+        done: next.done.join(","),
+      })
+      if (res.visibility) {
+        setData((prev) => (prev ? { ...prev, visibility: res.visibility } : prev))
+      }
+      return res.notice ?? "Visibility updated."
+    })
+  }
+
+  const vis = data?.visibility ?? defaultVisibility
+  const visibilityContent = (
+    <div className="-mx-4 -mb-4 divide-y border-t">
+      {visibilityStages.map((st) => {
+        const active = new Set<TeamRole>(vis[st.key] ?? defaultVisibility[st.key])
+        active.add("admin")
+        return (
+          <div key={st.key} className="grid gap-2 px-4 py-3 @xl/main:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] @xl/main:items-center">
+            <div className="min-w-0">
+              <div className="text-sm font-medium">{st.label}</div>
+              <p className="text-muted-foreground text-xs text-pretty">{st.hint}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${st.label} visible roles`}>
+              {visibilityRoles.map((r) => {
+                const checked = active.has(r.value)
+                const lockReason = r.value === "admin" ? "Admin always has access." : !data?.canManage ? "Only a project Admin can change visibility." : undefined
+                const toggle = (
+                  <Button
+                    key={r.value}
+                    type="button"
+                    size="sm"
+                    variant={checked ? "secondary" : "outline"}
+                    aria-pressed={checked}
+                    aria-label={`${st.label}: ${r.label}`}
+                    focusableWhenDisabled
+                    disabled={Boolean(lockReason) || busy}
+                    onClick={() => void toggleVisibility(st.key, r.value)}
+                    className={cn(
+                      "min-h-7 gap-1 px-2.5 py-1 text-xs font-medium",
+                      checked ? "border-primary/40 bg-primary/10 text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {checked && <Check className="size-3 shrink-0" aria-hidden />}
+                    {r.label}
+                  </Button>
+                )
+                return lockReason ? (
+                  <Tip key={r.value} label={lockReason}>
+                    {toggle}
+                  </Tip>
+                ) : (
+                  toggle
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+
   const mainContent = (
     <div className={isPage ? "grid min-w-0 gap-4" : "@container grid gap-6"}>
       {inviteForm && (isPage ? <div className="bg-card rounded-xl border p-4 shadow-xs">{inviteForm}</div> : inviteForm)}
@@ -483,6 +582,10 @@ export function ProjectAccessPanel({
 
       {isPage ? (
         <>
+          <Tile id="access-visibility" title="Visibility by state" meta="Opener always sees own">
+            {visibilityContent}
+          </Tile>
+
           <Tile id="access-members" title="People" meta={`${data.members.length} ${data.members.length === 1 ? "member" : "members"}`}>
             {membersContent}
           </Tile>

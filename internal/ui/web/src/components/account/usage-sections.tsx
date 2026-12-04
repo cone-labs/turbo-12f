@@ -66,17 +66,18 @@ const unknown = "—"
 
 export function DatabaseUsage({ d }: { d: ScorecardPage }) {
   const u = d.database
+  if (!u) return null
   return (
     <Tile id="usage-database" title="Database">
       <MetricRow label="Database" className="-mb-4 grid-cols-3 overflow-hidden rounded-b-xl border-b-0 [&>*]:border-b-0">
-        <MetricCell label="Transfer today" value={u ? formatTransfer(u.todayBytes) : unknown} />
+        <MetricCell label="Transfer today" value={formatTransfer(u.todayBytes)} />
         <MetricCell
           label="Transfer this month"
-          value={u ? formatTransfer(u.monthBytes) : unknown}
-          hint={u ? `${formatPercent(u.monthBytes / u.monthLimitBytes)} of ${formatTransfer(u.monthLimitBytes)}, ${transferSource[u.source]}` : undefined}
-          tone={u ? transferTone(u.level) : undefined}
+          value={formatTransfer(u.monthBytes)}
+          hint={u.monthLimitBytes > 0 ? `${formatPercent(u.monthBytes / u.monthLimitBytes)} of ${formatTransfer(u.monthLimitBytes)}, ${transferSource[u.source]}` : undefined}
+          tone={transferTone(u.level)}
         />
-        <MetricCell label="Calls today" value={u ? formatNumber(u.todayCalls) : unknown} />
+        <MetricCell label="Calls today" value={formatNumber(u.todayCalls)} />
       </MetricRow>
     </Tile>
   )

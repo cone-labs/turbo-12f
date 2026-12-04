@@ -14,6 +14,7 @@ export type SidebarConv = {
   pinned: boolean
   needs: string
   paused: boolean
+  canDelete: boolean
 }
 
 export type ProjectEntry = {
@@ -75,6 +76,7 @@ export function buildSidebarModel(input: Inputs): SidebarModel {
       pinned: Boolean(r.pinned),
       needs: needOf(r, wants.get(r.id))?.why ?? "",
       paused: Boolean(r.waitPaused),
+      canDelete: r.canDelete !== false,
     }
     if (project) {
       const list = byProject.get(project) ?? []
