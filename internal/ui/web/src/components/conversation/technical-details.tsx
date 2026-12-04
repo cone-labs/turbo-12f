@@ -93,8 +93,8 @@ export function TechnicalDetails({
   }
   const copyPayload = raw ?? technicalText(title, lane, groups, reason)
 
-  return (
-    <details className="group/details min-w-0 border-t pt-2">
+  const disclosure = (
+    <details className="group/details min-w-0">
       <summary className="text-muted-foreground hover:text-foreground inline-flex min-h-7 items-center gap-1 rounded-md px-1 text-xs font-medium [&::-webkit-details-marker]:hidden">
         <CaretRight className="size-3.5 group-open/details:rotate-90" aria-hidden />
         Technical details
@@ -103,7 +103,6 @@ export function TechnicalDetails({
       <div className="mt-2 grid min-w-0 gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <CopyButton text={copyPayload} label="Copy technical details">Copy</CopyButton>
-          {aside}
         </div>
         {raw !== undefined ? (
           <pre
@@ -149,4 +148,5 @@ export function TechnicalDetails({
       </div>
     </details>
   )
+  return <div className="min-w-0 border-t pt-2">{aside}{disclosure}</div>
 }

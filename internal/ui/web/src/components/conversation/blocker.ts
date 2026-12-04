@@ -138,10 +138,18 @@ function screenLabel(screen: string) {
 
 export function plainBlocker(title: string, groups: FindingGroup[], reason: string): PlainBlocker {
   const unstable = groups.find(isUnstableShot)
-  const shotScreen = shot.exec(reason)?.[1]
-  if (unstable || (shotScreen && unstableShot.test(reason))) {
-    const screen = unstable?.screen || shotScreen
-    const place = screen ? `The ${screenLabel(screen)} screen` : "The screen"
+  const otherGroups = unstable ? groups.filter((g) => !isUnstableShot(g)) : groups
+  const lines = reason.split("\n")
+  const isRawShot = (line: string) => shot.test(line) && unstableShot.test(line)
+  const shotLine = lines.find(isRawShot)
+  const screen = unstable?.screen || (shotLine && shot.exec(shotLine)?.[1])
+  const changing = unstable !== undefined || shotLine !== undefined
+  const place = screen ? `The ${screenLabel(screen)} screen` : "The screen"
+  const otherReason = shotLine ? lines.filter((line) => !isRawShot(line)).join("\n") : reason
+  const category = otherGroups.map((g) => checkCategory(`${g.rule} ${g.message}`)).find(Boolean)
+    ?? checkCategory(otherReason)
+    ?? otherGroups.map((g) => checkCategory(g.step)).find(Boolean)
+  if (changing && otherGroups.length === 0 && !category) {
     return {
       what: `“${title}” could not finish its visual check.`,
       why: `${place} kept changing while the factory was checking how it looks.`,
@@ -149,16 +157,14 @@ export function plainBlocker(title: string, groups: FindingGroup[], reason: stri
       suggestedNote: `Keep ${screen ? `the ${screenLabel(screen)} screen` : "the affected screen"} still during visual checks: pause animations and freeze live updates until the check finishes, without changing what people see when they use the app.`,
     }
   }
-  const category = groups.map((g) => checkCategory(`${g.rule} ${g.message}`)).find(Boolean)
-    ?? checkCategory(reason)
-    ?? groups.map((g) => checkCategory(g.step)).find(Boolean)
+  const visualWhy = `${place} also kept changing during a visual check.`
   if (category) {
     const copy = checkCopy[category]
-    return { what: `“${title}” ${copy.what}.`, why: copy.why, nextAction: copy.nextAction }
+    return { what: `“${title}” ${copy.what}.`, why: changing ? `${copy.why} ${visualWhy}` : copy.why, nextAction: copy.nextAction }
   }
   return {
     what: `“${title}” stopped before finishing.`,
-    why: "The factory couldn’t tell why this part stopped.",
+    why: changing ? `The factory couldn’t explain one of the issues. ${visualWhy}` : "The factory couldn’t tell why this part stopped.",
     nextAction: "Try again, or use Ask why to get help deciding what to do.",
   }
 }

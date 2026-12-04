@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router"
 import { afterEach, expect, test } from "vite-plus/test"
 
 import { FailedBanner } from "@/components/banners"
+import { FeedbackDialog } from "@/components/feedback/feedback-dialog"
 
 afterEach(() => {
   cleanup()
@@ -16,6 +17,7 @@ test("FailedBanner renders What happened, Why it happened, What you can do right
         phase="confirm"
         details={["Worker started: confirm (run 12)", "project-gate: FAIL TestCheckout"]}
       />
+      <FeedbackDialog />
     </MemoryRouter>,
   )
 
@@ -27,12 +29,15 @@ test("FailedBanner renders What happened, Why it happened, What you can do right
   expect(screen.getByText(/Retry setup and confirmation/i)).toBeTruthy()
   const summary = screen.getByText("Technical details")
   expect(summary.closest("details")?.open).toBe(false)
+  const report = screen.getByRole("button", { name: "Report a problem" })
+  expect(report.closest("details:not([open])")).toBeNull()
   fireEvent.click(summary)
   expect(summary.closest("details")?.open).toBe(true)
   const region = screen.getByRole("region", { name: "Technical error details" })
   expect(region.getAttribute("tabindex")).toBe("0")
   expect(region.querySelector("code")?.textContent).toContain("project-gate: FAIL TestCheckout")
   expect(screen.getByRole("button", { name: /^Copy$/i })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Report a problem" })).toBe(report)
 })
 
 test("FailedBanner keeps zero-output diagnostic note inside Technical details and plain copy in the user tier", () => {

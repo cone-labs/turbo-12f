@@ -51,6 +51,20 @@ test("unstable shots are explained in plain what, why, and nextAction without in
   expect(plain.suggestedNote).toMatch(/pause animations and freeze live updates/)
 })
 
+test("an unstable capture does not hide another blocking check or offer a visual-only retry", () => {
+  const capture = shot("pickup", "390x844")
+  const safety = { ...capture, screen: undefined, rule: "red-team", step: "security", message: "An unsafe dependency was found" }
+  const reason = `- [blocking] ${capture.message}\n- [blocking] ${safety.message}`
+  for (const findings of [[capture, safety], [safety, capture], []]) {
+    const { groups } = blockerDiagnostics(findings, reason, "t4", "Pickup")
+    const plain = plainBlocker("Pickup", groups, reason)
+    expect(plain.what).toContain("safety check")
+    expect(plain.why).toContain("kept changing")
+    expect(plain.nextAction).toContain("fix the safety issue")
+    expect(plain.suggestedNote).toBeUndefined()
+  }
+})
+
 test("a part with only a raw reason returns plain what, why, and nextAction without quoting raw logs", () => {
   const raw = "- [blocking] something very long and technical".repeat(5)
   const plain = plainBlocker("Drawer", groupFindings(findingsFromReason(raw, "t1", "Drawer")), raw)
