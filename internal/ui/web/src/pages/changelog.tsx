@@ -1,17 +1,24 @@
+import { Sparkle } from "@phosphor-icons/react"
+import { useEffect } from "react"
+
 import type { ChangelogPage } from "@/api/types"
 import { Badge } from "@/components/optics/badge"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { Tile } from "@/components/ui-kit"
+import { formatReleaseDate, markVersionSeen } from "@/lib/changelog"
+import { useApp } from "@/lib/store"
 import { usePage } from "@/lib/use-page"
-
-function formatReleaseDate(iso: string): string {
-  const parsed = new Date(`${iso}T00:00:00Z`)
-  if (Number.isNaN(parsed.getTime())) return iso
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(parsed)
-}
+import { cn } from "@/lib/utils"
 
 export function ChangelogPageView() {
+  const email = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
   const page = usePage<ChangelogPage>("/api/changelog")
+
+  useEffect(() => {
+    if (email && page.data?.version) {
+      markVersionSeen(email, page.data.version)
+    }
+  }, [email, page.data?.version])
 
   return (
     <PageBody narrow>
@@ -29,29 +36,40 @@ export function ChangelogPageView() {
       <Loaded page={page} skeleton={<PageSkeleton rows={2} />}>
         {(d) => (
           <div className="space-y-4">
-            {d.releases.map((release, index) => (
-              <Tile
-                key={release.version}
-                id={`release-${release.version}`}
-                title={`v${release.version}`}
-                meta={<time dateTime={release.date}>{formatReleaseDate(release.date)}</time>}
-                action={index === 0 ? <Badge variant="secondary">Latest</Badge> : undefined}
-              >
-                <div className="space-y-2 border-t pt-3">
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold">{release.title}</h3>
-                    {release.summary && <p className="text-muted-foreground text-sm text-pretty">{release.summary}</p>}
+            {d.releases.map((release, index) => {
+              const isLatest = index === 0
+              return (
+                <Tile
+                  key={release.version}
+                  id={`release-${release.version}`}
+                  title={`v${release.version}`}
+                  meta={<time dateTime={release.date}>{formatReleaseDate(release.date)}</time>}
+                  className={cn(isLatest && "border-primary/40 bg-primary/[0.03]")}
+                  action={
+                    isLatest ? (
+                      <Badge variant="secondary" className="border-primary/40 bg-primary/10 text-foreground gap-1">
+                        <Sparkle className="text-primary size-3" aria-hidden />
+                        Latest
+                      </Badge>
+                    ) : undefined
+                  }
+                >
+                  <div className="space-y-2 border-t pt-3">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-semibold">{release.title}</h3>
+                      {release.summary && <p className="text-muted-foreground text-sm text-pretty">{release.summary}</p>}
+                    </div>
+                    <ul className="text-foreground/90 list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
+                      {release.changes.map((item) => (
+                        <li key={item} className="text-pretty">
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <ul className="text-foreground/90 list-disc space-y-1.5 pl-5 text-sm leading-relaxed">
-                    {release.changes.map((item) => (
-                      <li key={item} className="text-pretty">
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </Tile>
-            ))}
+                </Tile>
+              )
+            })}
           </div>
         )}
       </Loaded>

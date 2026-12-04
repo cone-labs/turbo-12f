@@ -18,6 +18,7 @@ import { ProjectSwitcher } from "@/components/project-switcher"
 import { themeIcons, themeLabels, themeOrder } from "@/components/shell/theme-options"
 import { TopBarContext } from "@/components/shell/top-bar"
 import { UsagePopover } from "@/components/usage-popover"
+import { WhatsNewDialog } from "@/components/whats-new-dialog"
 import { ViewSwitchControl } from "@/components/view-switch"
 import { ProjectSync } from "@/lib/projects"
 import { useApp } from "@/lib/store"
@@ -133,6 +134,7 @@ export function AppShell({ user }: { user: SignedIn }) {
         </TopBarContext.Provider>
       </SidebarInset>
       <CommandMenu user={user} />
+      <WhatsNewDialog user={user} />
       <FeedbackDialog />
       <ExplainBubble />
       <ObserverBubble operator={user.operator} />
