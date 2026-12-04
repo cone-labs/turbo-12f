@@ -425,10 +425,10 @@ test("Project Settings Access toggles visibility by state and posts updated role
     </MemoryRouter>,
   )
 
-  const devDraft = await screen.findByRole("checkbox", { name: "Draft: Developer" })
-  expect(devDraft.getAttribute("aria-checked")).toBe("false")
-  const adminDraft = screen.getByRole("checkbox", { name: "Draft: Admin" })
-  expect(adminDraft.getAttribute("aria-checked")).toBe("true")
+  const devDraft = await screen.findByRole("button", { name: "Draft: Developer" })
+  expect(devDraft.getAttribute("aria-pressed")).toBe("false")
+  const adminDraft = screen.getByRole("button", { name: "Draft: Admin" })
+  expect(adminDraft.getAttribute("aria-pressed")).toBe("true")
   expect(adminDraft.getAttribute("aria-disabled")).toBe("true")
 
   await act(async () => {

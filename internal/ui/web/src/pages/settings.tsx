@@ -128,11 +128,14 @@ export function SettingsTab() {
                       <ActionRow
                         title={d.project ? "Delete conversation" : "Delete draft project"}
                         action={(() => {
+                          const canDelete = d.canDelete ?? d.canBuild
                           const deleteReason = working
                             ? "Stop the factory before deleting this conversation."
-                            : !d.canBuild
-                              ? "Only the opener, a Developer, or an Admin can delete this conversation."
-                              : undefined
+                            : d.delivered
+                              ? "Released conversations cannot be deleted; archive them instead."
+                              : !canDelete
+                                ? "Only the opener, a Developer, or an Admin can delete this conversation."
+                                : undefined
                           const btn = (
                             <Button
                               variant="destructive"

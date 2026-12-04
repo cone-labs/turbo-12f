@@ -56,7 +56,7 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
         <p className="max-w-[65ch] text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
         {question.technical && (
           <details className="text-muted-foreground rounded-lg border bg-background/40 px-3 py-2 text-xs">
-            <summary className="cursor-pointer font-medium select-none hover:text-foreground">Technical details</summary>
+            <summary className="font-medium select-none hover:text-foreground">Technical details</summary>
             <p className="mt-2 font-mono leading-relaxed whitespace-pre-wrap break-words">{question.technical}</p>
           </details>
         )}

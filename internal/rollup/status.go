@@ -133,6 +133,9 @@ func SummarizeEvents(req string, events []record.Event) EventSummary {
 			confirmed = true
 		case record.EvProjectBound:
 			sum.BoundRepo, _ = e.Detail["repo"].(string)
+			if repo, ok := e.Detail["repository"].(map[string]any); ok {
+				sum.Repository = repo
+			}
 		case record.EvInput:
 			if text, _ := e.Detail["text"].(string); text != "" {
 				sum.Inputs = append(sum.Inputs, text)

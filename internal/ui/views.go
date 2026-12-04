@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
@@ -95,12 +96,12 @@ type qualityPage struct {
 }
 
 func (s *Server) qualityPage(w http.ResponseWriter, r *http.Request, v viewer) {
-	if !v.User.Operator {
-		notFound(w)
-		return
-	}
 	a, ok := s.requestOf(w, r, v)
 	if !ok {
+		return
+	}
+	if a.Role == access.TeamClient {
+		deny(w, http.StatusForbidden, teamOnlyMessage)
 		return
 	}
 	q, err := rollup.QualityDetailOf(s.Home, a.ID)
@@ -111,19 +112,9 @@ func (s *Server) qualityPage(w http.ResponseWriter, r *http.Request, v viewer) {
 	writeJSON(w, http.StatusOK, qualityPage{pageBase: s.baseOf(a, r), QualityDetail: q})
 }
 
-type databaseUsage struct {
-	TodayBytes      int64  `json:"todayBytes"`
-	MonthBytes      int64  `json:"monthBytes"`
-	MonthLimitBytes int64  `json:"monthLimitBytes"`
-	TodayCalls      int64  `json:"todayCalls"`
-	Source          string `json:"source"`
-	Level           string `json:"level"`
-}
-
 type scorecardPage struct {
-	Days     int            `json:"days"`
-	Detailed bool           `json:"detailed"`
-	Database *databaseUsage `json:"database,omitempty"`
+	Days     int  `json:"days"`
+	Detailed bool `json:"detailed"`
 	rollup.ScoreData
 }
 

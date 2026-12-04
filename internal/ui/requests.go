@@ -72,6 +72,13 @@ func (s *Server) resolveProjectForConversation(id, boundRepo string, repoMap map
 				return cp.Name
 			}
 		}
+		if base := filepath.Base(cleanBound); base != "" && base != "." && base != string(filepath.Separator) && !record.ReservedProjectNames[base] {
+			for _, cp := range connected {
+				if cp.Name == base {
+					return cp.Name
+				}
+			}
+		}
 	}
 	if slug != "" {
 		for _, cp := range connected {

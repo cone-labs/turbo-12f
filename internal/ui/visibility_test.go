@@ -20,12 +20,7 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 	}
 	mkMember := func(email, role string) access.User {
 		t.Helper()
-		if _, _, err := f.srv.Access.InviteTeamMember(f.op, wt.Slug, email, role, access.InviteOptions{}); err != nil {
-			t.Fatalf("InviteTeamMember %s: %v", email, err)
-		}
-		if err := f.srv.Access.SetTeamMemberRole(f.op, wt.Slug, email, role); err != nil {
-			t.Fatalf("SetTeamMemberRole %s: %v", email, err)
-		}
+		joinTeamForTest(t, f.srv.Access, f.op, wt.Slug, email, role, access.InviteOptions{Password: "member-pass-123"})
 		return access.User{Email: email}
 	}
 	teamAdmin := mkMember("admin@example.com", access.TeamAdmin)

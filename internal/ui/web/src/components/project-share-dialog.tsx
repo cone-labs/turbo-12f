@@ -512,17 +512,17 @@ export function ProjectAccessPanel({
                     type="button"
                     size="sm"
                     variant={checked ? "secondary" : "outline"}
-                    role="checkbox"
-                    aria-checked={checked}
+                    aria-pressed={checked}
                     aria-label={`${st.label}: ${r.label}`}
                     focusableWhenDisabled
                     disabled={Boolean(lockReason) || busy}
                     onClick={() => void toggleVisibility(st.key, r.value)}
                     className={cn(
-                      "min-h-7 px-2.5 py-1 text-xs font-medium",
+                      "min-h-7 gap-1 px-2.5 py-1 text-xs font-medium",
                       checked ? "border-primary/40 bg-primary/10 text-foreground" : "text-muted-foreground",
                     )}
                   >
+                    {checked && <Check className="size-3 shrink-0" aria-hidden />}
                     {r.label}
                   </Button>
                 )

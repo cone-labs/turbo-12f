@@ -108,8 +108,8 @@ const activitySQL = `WITH acts AS (
 const (
 	activityDaysSQL = activitySQL + `SELECT to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD'), kind, src, ref, project, title, opener, count(*)::int, max(at)
 FROM rows GROUP BY 1, 2, 3, 4, 5, 6, 7`
-	activityYearsSQL = activitySQL + `SELECT extract(year FROM at AT TIME ZONE 'UTC')::int, project, opener, count(*)::int
-FROM rows GROUP BY 1, 2, 3`
+	activityYearsSQL = activitySQL + `SELECT extract(year FROM at AT TIME ZONE 'UTC')::int, src, ref, project, opener, count(*)::int
+FROM rows GROUP BY 1, 2, 3, 4, 5`
 )
 
 var genericActors = map[string]bool{"person": true, "github": true, "factory": true, "observer": true, "orchestrator": true, "system": true}
@@ -144,10 +144,34 @@ func activityIdents(st access.State, u access.User) []string {
 	return out
 }
 
-type activitySeen func(project, opener string) bool
+type activitySeen func(src, ref, project, opener string) bool
 
-func seenBy(st access.State, viewer access.User, own bool) activitySeen {
-	return func(project, opener string) bool { return own || st.CanSee(viewer, project, opener) }
+func (s *Server) seenBy(st access.State, viewer access.User, own bool) (activitySeen, error) {
+	if own {
+		return func(string, string, string, string) bool { return true }, nil
+	}
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		return nil, err
+	}
+	byRef := map[string]*homeReqEntry{}
+	var inv projectInventory
+	if entries, herr := s.homeEntries(); herr == nil {
+		connected, _ := s.Home.ConnectedProjects()
+		inv = s.buildProjectInventory(entries, connected)
+		for _, e := range entries {
+			byRef[e.id] = e
+		}
+	}
+	return func(src, ref, project, opener string) bool {
+		if src == "request" {
+			if e, ok := byRef[ref]; ok {
+				proj := cmp.Or(inv.entryProject[e.id], project)
+				return st.CanSeeConversation(viewer, proj, e.meta.Team, e.opener, e.state, visMap[proj])
+			}
+		}
+		return st.CanSee(viewer, project, opener)
+	}, nil
 }
 
 func (s *Server) activityRows(ctx context.Context, idents []string, from, to time.Time) ([]activityRow, error) {
@@ -173,19 +197,19 @@ func (s *Server) activityYears(ctx context.Context, seen activitySeen, idents []
 		return nil, err
 	}
 	type yearRow struct {
-		year            int
-		project, opener string
+		year                      int
+		src, ref, project, opener string
 	}
 	rows, err := db.Collect(res, func(r db.Row) (yearRow, error) {
 		var y yearRow
-		return y, r.Scan(&y.year, &y.project, &y.opener, new(int))
+		return y, r.Scan(&y.year, &y.src, &y.ref, &y.project, &y.opener, new(int))
 	})
 	if err != nil {
 		return nil, err
 	}
 	var years []int
 	for _, r := range rows {
-		if seen(r.project, r.opener) && !slices.Contains(years, r.year) {
+		if seen(r.src, r.ref, r.project, r.opener) && !slices.Contains(years, r.year) {
 			years = append(years, r.year)
 		}
 	}
@@ -306,7 +330,7 @@ func (s *Server) activityOf(ctx context.Context, seen activitySeen, idents []str
 	if err != nil {
 		return activityPage{}, err
 	}
-	rows = slices.DeleteFunc(rows, func(r activityRow) bool { return !seen(r.Project, r.Opener) })
+	rows = slices.DeleteFunc(rows, func(r activityRow) bool { return !seen(r.Source, r.Ref, r.Project, r.Opener) })
 	page := buildActivity(rows, start, end)
 	page.Year = year
 	if page.Years, err = s.activityYears(ctx, seen, idents); err != nil {

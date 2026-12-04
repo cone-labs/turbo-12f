@@ -619,6 +619,7 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 		return explainReply{}, err
 	}
 	spec.Dir = ws
+	spec.Transcript = filepath.Join(scratch, "transcript.jsonl")
 	run := route.run
 	if run == nil {
 		run, err = explainHarness(&spec, args, route, scratch, id)

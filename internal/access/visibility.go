@@ -97,10 +97,6 @@ func (v ProjectVisibility) Allows(stage, role string) bool {
 	}
 }
 
-func (v ProjectVisibility) IsZero() bool {
-	return v.Draft == nil && v.Building == nil && v.Done == nil
-}
-
 // CanSeeDraftInTeam reports whether u can see an unbound draft conversation or draft project
 // belonging to teamSlug. The opener can always see their own draft; Admin, PM, and BA can see
 // any draft in their team.

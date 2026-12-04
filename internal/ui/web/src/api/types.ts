@@ -832,10 +832,12 @@ export type SettingsPage = PageBase &
     created: number
     repo: string
     bound: boolean
+    delivered?: boolean
     building: boolean
     preview: Preview
     testers: string[]
     canBuild: boolean
+    canDelete?: boolean
     canPreview: boolean
     canInviteTesters: boolean
   }
