@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { ScorecardPage } from "@/api/types"
-import { BarList, DaysChart, compactNumber, type DayKey } from "@/components/charts"
+import { DaysChart, compactNumber, type DayKey } from "@/components/charts"
 import { Tip } from "@/components/optics/tooltip"
 import { barTone, RankRow } from "@/components/rank-row"
 import { toneClasses } from "@/components/status"
@@ -11,6 +11,7 @@ import { plural } from "@/components/telemetry/section"
 import { modelLabel } from "@/components/telemetry/model-label"
 import { DataTable } from "@/components/telemetry/tables"
 import { windowLabel } from "@/components/telemetry/window-switch"
+import { TitleTip } from "@/components/title-tip"
 import { Chips, ClampText, MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { formatDay, formatDuration, formatNumber, formatPercent, formatUsd } from "@/lib/format"
 import { ownerOf } from "@/lib/owners"
@@ -255,17 +256,25 @@ function Quality({ d }: { d: ScorecardPage }) {
 }
 
 export function DetailedTables({ d }: { d: ScorecardPage }) {
+  const maxEscalations = d.escalated.reduce((max, { count }) => Math.max(max, count), 1)
   return (
     <div className="space-y-10 border-t pt-7">
       <Quality d={d} />
 
       {d.escalated.length > 0 && (
-        <section aria-labelledby="usage-escalated" className="max-w-3xl space-y-3">
-          <h2 id="usage-escalated" className="text-lg font-semibold">
-            Escalations
-          </h2>
-          <BarList rows={d.escalated.map((e) => ({ label: e.cause, value: e.count, tone: "bg-warning" }))} />
-        </section>
+        <Tile id="usage-escalated" title="Escalations">
+          <ul className="grid gap-1">
+            {d.escalated.map(({ cause, fullCause, count }) => (
+              <RankRow
+                key={fullCause ?? cause}
+                label={<TitleTip shown={cause} full={fullCause} clamped className="truncate rounded-sm">{cause}</TitleTip>}
+                value={formatNumber(count)}
+                width={(count / maxEscalations) * 100}
+                segments={[{ weight: count, className: barTone.failed }]}
+              />
+            ))}
+          </ul>
+        </Tile>
       )}
 
       {d.outcomes.length > 0 && (

@@ -1,4 +1,4 @@
-import { CheckCircle, MagicWand } from "@phosphor-icons/react"
+import { CaretRight, CheckCircle, MagicWand } from "@phosphor-icons/react"
 import { useReducedMotion } from "motion/react"
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 
@@ -389,6 +389,31 @@ function IssueEditor({
   )
 }
 
+function InheritedChoices({ choices, editable }: { choices: ConversationPage["mustHaves"]; editable?: boolean }) {
+  const carried = choices?.filter((choice) => choice.inherited)
+  if (!carried?.length) return null
+  return (
+    <details className="group/choices min-w-0 border-y py-2">
+      <summary className="text-muted-foreground hover:text-foreground flex min-h-7 list-none items-center gap-2 rounded-sm text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <CaretRight className="size-3.5 shrink-0 group-open/choices:rotate-90" aria-hidden />
+        Choices from the last build
+        <span className="tabular-nums">{carried.length}</span>
+      </summary>
+      <div role="region" aria-label="Choices carried over" tabIndex={0} className="my-2 max-h-48 overflow-auto">
+        <dl className="divide-y text-sm">
+          {carried.map((choice) => (
+            <div key={choice.key} className="grid gap-1 py-2 [overflow-wrap:anywhere]">
+              <dt className="font-medium">{choice.label}</dt>
+              <dd className="text-muted-foreground">{choice.summary}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {editable && <p className="text-muted-foreground pb-2 text-sm">Tell the factory in chat if you want to change any of these choices.</p>}
+    </details>
+  )
+}
+
 function Conversation({
   d,
   id,
@@ -465,6 +490,7 @@ function Conversation({
         <ConversationColumns>
           <div className="w-full min-w-0 space-y-4">
             {offline && <OfflineBanner />}
+            <InheritedChoices choices={d.mustHaves} />
             {d.messages.length > 0 && (
               <Tile id="transcript" title="Transcript" meta={d.messages.length}>
                 <div className="space-y-4">
@@ -639,6 +665,7 @@ function Conversation({
           <ChatFooter className={cn("pr-[calc(var(--chat-scrollbar,0px)+1rem)] pb-3 pl-0", navShown && "pl-7")}>
             {offline && <OfflineBanner />}
             {!d.job && !offline && workControls}
+            <InheritedChoices choices={d.mustHaves} editable={d.access.run} />
             <>
               {editingIssues && !offline && (
                 <IssueEditor

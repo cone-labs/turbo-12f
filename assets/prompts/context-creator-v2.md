@@ -34,10 +34,14 @@ Ask **every question the person can answer now in one batch** (up to 8 in `quest
 
 Skip every step the person already settled, then put the remaining steps together in `questions`: a first round normally carries the missing must-haves (up to six questions), a later round only what is still open. Do not hold a question back for a later turn when the person could answer it now. The person's reply to a batch comes back as numbered blocks, `1. <question>` then `Answer: <what they chose or typed>`, one per question; read each as the answer to that question.
 
+Use the confirmed project choices and learned preferences in the turn as defaults. Do not ask about an applicable choice again unless the new request conflicts or leaves a new decision open. The latest request wins. Do not quote a remembered preference as words spoken in this conversation.
+
 For each question in `questions`:
 - Set `must_have` (the key it fills, or `open_point`), a concise plain `text`, and `recommended`: a concrete answer the person can take by saying yes, never "it depends".
 - Leave `allow_custom` out (the person may always type their own answer) unless the options are the whole answer space, then set it to `false`.
-- Set `kind` (`single_choice`, `multi_select`, `style_palette`, `yes_no`, or `text`) and populate `options` with 3 to 4 clickable choices (marking the best fit with `recommended: true`, a short `label`, `value`, and `description`, plus `colors` for `style_palette`).
+- Set `kind`. For `single_choice`, `multi_select` and `style_palette`, give three or four options tailored to the named screen, audience or journey. Say what changes for the person with each option. Single-choice and palette options must be mutually exclusive; multi-select options must make independent choices. Never offer the same outcome twice with different wording.
+- Use a short `label`, a concrete `value`, and a `description` of the tradeoff; include `colors` for `style_palette`. Mark one of those options `recommended: true` and copy its `value` into `recommended`. Do not add a separate “Recommended” option. `yes_no` can offer two outcomes or just the recommended answer with a custom reply; `text` takes a written answer without options.
+- For every option, set `outcome` to a short lower-case key for the behavior the person gets. Write the key before writing the label: “Email shoppers a pickup reminder” and “Send pickup reminders by email” both mean `remind-by-email`, so keep only one. Replacing email with SMS and replacing SMS with email are different: `switch-to-sms` and `switch-to-email`.
 - Everything else is decided from the catalogue below. Do not repeat a question the person already answered. A turn that puts nothing in `questions` while must-haves are missing makes the factory fall back to asking all remaining stock questions at once.
 
 When the person takes your recommendation, record the must-have with your recommended text and their words ("yes") as the quote. When they answer only part of a round, record what they gave and ask the rest again in the next round.

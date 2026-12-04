@@ -226,6 +226,7 @@ type Conversation struct {
 	ProjectType         string
 	ChangeID            string
 	MustHaves           spec.MustHaves
+	InheritedMustHaves  spec.MustHaves
 	Questions           []Question
 	Draft               *spec.Change
 	MockUI              *MockUISpec
@@ -290,6 +291,7 @@ func View(home record.Home, req string) (Conversation, error) {
 		c.Repository = st.Project.Repository
 		c.DefaultBranch = st.Project.DefaultBranch
 		c.StagingBranch = st.Project.StagingBranch
+		c.InheritedMustHaves = st.Project.MustHaves
 		if liveCap := resolveMaxIssues(0, st.Project.Dir); liveCap > 0 {
 			c.MaxIssues = liveCap
 		}

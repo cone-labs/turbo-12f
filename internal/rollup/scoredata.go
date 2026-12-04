@@ -20,8 +20,9 @@ type RoleStats struct {
 }
 
 type Escalation struct {
-	Cause string `json:"cause"`
-	Count int    `json:"count"`
+	Cause     string `json:"cause"`
+	FullCause string `json:"fullCause,omitempty"`
+	Count     int    `json:"count"`
 }
 
 type OutcomeRow struct {
@@ -119,9 +120,15 @@ func ScoreDataFor(h record.Home, window time.Duration, now time.Time, only map[s
 	}
 	slices.SortFunc(out.Roles, func(a, b RoleStats) int { return cmp.Compare(a.Role, b.Role) })
 	for c, n := range sc.Escalated {
-		out.Escalated = append(out.Escalated, Escalation{Cause: c, Count: n})
+		row := Escalation{Cause: causeLabel(c), Count: n}
+		if row.Cause != c {
+			row.FullCause = c
+		}
+		out.Escalated = append(out.Escalated, row)
 	}
-	slices.SortFunc(out.Escalated, func(a, b Escalation) int { return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Cause, b.Cause)) })
+	slices.SortFunc(out.Escalated, func(a, b Escalation) int {
+		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Cause, b.Cause), cmp.Compare(a.FullCause, b.FullCause))
+	})
 	for _, o := range sc.Outcomes {
 		out.Outcomes = append(out.Outcomes, OutcomeRow(o))
 	}

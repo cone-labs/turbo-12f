@@ -149,8 +149,8 @@ function Actions({ id, lane, question, access, working, pending, run }: Omit<Pro
 
 function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { lane: Task }) {
   const questions = useLaneQuestions(props.id, props.paused !== "")
-  const question = lane.state === STUCK && props.access.run && lane.resumable ? laneQuestion(questions, lane.lane) : undefined
   const paused = props.paused !== ""
+  const question = lane.state === STUCK && props.access.run && lane.resumable ? laneQuestion(questions, lane.lane) : undefined
   const info = paused ? { tone: "neutral" as const, icon: PauseCircle } : stateInfo(question ? YOUR_OK : lane.state)
   const asking = question !== undefined
   if (lane.state === STUCK && !asking)
@@ -177,7 +177,7 @@ function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { la
           )}
         </div>
       </div>
-      <div className={cn(asking && "min-w-0 sm:pl-11")}>
+      <div className={cn(asking && "bg-muted/25 min-w-0 rounded-lg border p-3")}>
         <Actions {...props} lane={lane} question={question} />
       </div>
     </li>
@@ -198,7 +198,7 @@ export function NeedsFrame({ label, danger = false, quiet = false, children }: {
   return (
     <section aria-label={label} className="bg-card relative overflow-hidden rounded-xl border shadow-xs">
       {!quiet && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", danger ? "kerb-danger" : "kerb")} />}
-      <div className="grid gap-6 py-5 pr-5 pl-7">{children}</div>
+      <div className="grid min-w-0 gap-4 py-4 pr-4 pl-5 @3xl/main:p-5 @3xl/main:pl-7">{children}</div>
     </section>
   )
 }
@@ -221,19 +221,19 @@ export function NeedsYou(props: Props) {
           </h2>
           {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
         </div>
+        {parts.length > 0 && (
+          <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+            <PartNeeds {...props} parts={parts} />
+          </ul>
+        )}
         {commands.length > 0 && (
-          <section aria-labelledby="needs-you-commands" className="grid gap-3.5">
+          <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
             <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
               <span>Commands waiting for an OK</span>
               {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
             </h3>
             <CommandApprovals items={commands} compact />
           </section>
-        )}
-        {parts.length > 0 && (
-          <ul className={cn("grid gap-6", commands.length > 0 && "border-t pt-6")}>
-            <PartNeeds {...props} parts={parts} />
-          </ul>
         )}
       </NeedsFrame>
     </div>

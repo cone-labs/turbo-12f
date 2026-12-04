@@ -1,8 +1,5 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
-import type { ReactNode } from "react"
-
-import { Tooltip as HintTooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { formatDay, formatNumber, formatUsd } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -32,39 +29,6 @@ export function Gauge({ value, label, tone = "text-success" }: { value: number |
         <span className="text-muted-foreground block text-xs">{label}</span>
       </figcaption>
     </figure>
-  )
-}
-
-export type BarRow = { label: string; value: number; tone?: string; hint?: string; tip?: ReactNode }
-
-export function BarList({ rows, format = formatNumber, empty = "Nothing to show." }: { rows: BarRow[]; format?: (n: number) => string; empty?: string }) {
-  const max = Math.max(1, ...rows.map((r) => r.value))
-  if (rows.length === 0) return <p className="text-muted-foreground text-sm">{empty}</p>
-  return (
-    <ul className="space-y-3">
-      {rows.map((r) => {
-        const row = (
-          <>
-            <span className="min-w-0 break-words">
-              {r.label}
-              {r.hint && <span className="text-muted-foreground block text-xs">{r.hint}</span>}
-            </span>
-            <span className="font-mono text-sm tabular-nums @2xl/main:order-3 @2xl/main:text-right">{format(r.value)}</span>
-            <span className="bg-muted col-span-2 h-2 overflow-hidden rounded-full @2xl/main:order-2 @2xl/main:col-span-1" role="presentation">
-              <span className={cn("block h-full rounded-full", r.tone ?? "bg-info")} style={{ width: `${Math.max(r.value > 0 ? 2 : 0, (r.value / max) * 100)}%` }} />
-            </span>
-          </>
-        )
-        const layout = "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-sm @2xl/main:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem] @2xl/main:items-center"
-        if (!r.tip) return <li key={r.label} className={layout}>{row}</li>
-        return (
-          <HintTooltip key={r.label}>
-            <TooltipTrigger render={<li tabIndex={0} className={cn(layout, "rounded outline-none")} />}>{row}</TooltipTrigger>
-            <TooltipContent className="w-80">{r.tip}</TooltipContent>
-          </HintTooltip>
-        )
-      })}
-    </ul>
   )
 }
 

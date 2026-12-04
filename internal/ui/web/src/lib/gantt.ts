@@ -105,7 +105,9 @@ export function ganttLinks(page: Pick<TimelinePage, "spans" | "waits">): GanttLi
   return links
 }
 
-export function fitDomain(page: Pick<TimelinePage, "spans" | "waits" | "startMs" | "endMs">, now: number): Domain {
+type TimelineInput = Pick<TimelinePage, "spans" | "waits" | "startMs" | "endMs">
+
+function timelineBounds(page: TimelineInput, now: number): Domain {
   let start = page.startMs ?? now
   let end = page.endMs ?? start
   for (const s of page.spans) {
@@ -118,9 +120,81 @@ export function fitDomain(page: Pick<TimelinePage, "spans" | "waits" | "startMs"
   }
   const running = page.spans.some((s) => s.endMs === null) || page.waits.some((w) => w.endMs === null)
   if (running) end = Math.max(end, now)
+  return { start, end }
+}
+
+function padDomain({ start, end }: Domain): Domain {
   const span = Math.max(end - start, 1000)
   const pad = span * 0.02
   return { start: start - pad, end: start + span + pad }
+}
+
+export function fitDomain(page: TimelineInput, now: number): Domain {
+  return padDomain(timelineBounds(page, now))
+}
+
+/** Project wall time onto an axis that skips waits only when no agent is working. */
+export function compressWaits(page: TimelineInput, now: number) {
+  const events: { time: number; waits: number; spans: number }[] = []
+  let firstSpan = Infinity
+  let lastSpan = -Infinity
+  for (const w of page.waits) {
+    const end = endOf(w, now)
+    if (end <= w.startMs) continue
+    events.push({ time: w.startMs, waits: 1, spans: 0 }, { time: end, waits: -1, spans: 0 })
+  }
+  for (const s of page.spans) {
+    const end = Math.max(s.startMs, endOf(s, now))
+    firstSpan = Math.min(firstSpan, s.startMs)
+    lastSpan = Math.max(lastSpan, end)
+    if (end === s.startMs) continue
+    events.push({ time: s.startMs, waits: 0, spans: 1 }, { time: end, waits: 0, spans: -1 })
+  }
+  events.sort((a, b) => a.time - b.time)
+  const gaps: { start: number; end: number; at: number; removed: number }[] = []
+  let waits = 0
+  let spans = 0
+  let last = events[0]?.time ?? now
+  let removed = 0
+  let gapStart: number | null = null
+  for (let i = 0; i < events.length;) {
+    const time = events[i]!.time
+    if (waits > 0 && spans === 0) gapStart ??= last
+    do {
+      const event = events[i++]!
+      waits += event.waits
+      spans += event.spans
+    } while (events[i]?.time === time)
+    if (gapStart !== null && (waits === 0 || spans > 0)) {
+      const at = gapStart - removed
+      removed += time - gapStart
+      gaps.push({ start: gapStart, end: time, at, removed })
+      gapStart = null
+    }
+    last = time
+  }
+  const precedingGap = (value: number, coordinate: "start" | "at") => {
+    let lo = 0
+    let hi = gaps.length
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (gaps[mid]![coordinate] <= value) lo = mid + 1
+      else hi = mid
+    }
+    return gaps[lo - 1]
+  }
+  const toAxis = (wall: number) => {
+    const gap = precedingGap(wall, "start")
+    return gap === undefined ? wall : Math.max(wall - gap.removed, gap.at)
+  }
+  const toWall = (axis: number) => axis + (precedingGap(axis, "at")?.removed ?? 0)
+  const bounds = timelineBounds(page, now)
+  return {
+    domain: padDomain({ start: toAxis(bounds.start), end: toAxis(bounds.end) }),
+    breaks: gaps.filter((g) => g.start >= firstSpan && g.end <= lastSpan).map((g) => g.at),
+    toAxis,
+    toWall,
+  }
 }
 
 export const MIN_WINDOW_MS = 1000
@@ -154,14 +228,6 @@ export function ticks(win: Domain, pxWidth: number, minPx = 90): number[] {
   const offset = new Date(win.start).getTimezoneOffset() * 60_000
   for (let t = Math.ceil((win.start - offset) / step) * step + offset; t <= win.end; t += step) out.push(t)
   return out
-}
-
-export function tickLabel(t: number, win: Domain): string {
-  const d = new Date(t)
-  const long = win.end - win.start > 36 * 3600_000
-  const fine = win.end - win.start < 600_000
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: fine ? "2-digit" : undefined })
-  return long ? `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}` : time
 }
 
 export const laneLabel = (lane: string): string => (lane === "" ? "Whole conversation" : `Lane ${lane}`)

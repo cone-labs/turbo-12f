@@ -593,6 +593,7 @@ export type MustHaveStatus = {
   label: string
   given: boolean
   summary?: string
+  inherited?: boolean
 }
 
 export type MockUIScenario = {
@@ -1005,7 +1006,7 @@ export type ScorecardPage = {
   roles: { role: string; runs: number; passed: number; failed: number; blocked: number; findings: number; tokens: number; seconds: number }[]
   teamRoles: TeamRoleStat[]
   contributors: ContributorStat[]
-  escalated: { cause: string; count: number }[]
+  escalated: { cause: string; fullCause?: string; count: number }[]
   outcomes: { request: string; lane: string; decision: string; kind: string; value: string; why: string }[]
   proposals: ProposalRow[]
   proposalErrors: string[]

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/huyle-gradion/turbo-12f/internal/integrations"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
@@ -104,18 +105,83 @@ var questionOptionSchema = schema.Object(map[string]any{
 	"label":       schema.Text(),
 	"value":       schema.String(),
 	"description": schema.String(),
+	"outcome": schema.Described(schema.Pattern(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`),
+		"short key for the actual behavior, not the wording; equivalent choices must use the same key; preserve direction, e.g. switch-to-sms vs switch-to-email"),
 	"recommended": schema.Bool(),
 	"colors":      schema.Array(schema.String(), 6),
-}, "label")
+}, "label", "outcome")
 
 var questionSchema = schema.Object(map[string]any{
 	"must_have":    schema.Described(schema.Enum(append(slices.Clone(spec.MustHaveKeys), OpenPoint)...), "the must-have the question fills, or open_point"),
 	"text":         schema.Text(),
 	"recommended":  schema.Described(schema.String(), "the answer itself, as the plan would say it (never starting with Yes or No); the person takes it by saying yes; required for an open_point"),
 	"kind":         schema.Described(schema.Enum("single_choice", "multi_select", "style_palette", "yes_no", "text"), "how the UI should render this question for easy interaction"),
-	"options":      schema.Described(schema.Array(questionOptionSchema, 6), "3 to 4 clickable answer suggestions for the user"),
+	"options":      schema.Described(schema.Array(questionOptionSchema, 4), "3 or 4 distinct project-specific choices for single_choice, multi_select and style_palette; one or two for yes_no, none for text"),
 	"allow_custom": schema.Described(schema.Bool(), "true (the default) lets the person type their own answer next to the options; false only when the options are the whole answer space"),
 }, "must_have", "text")
+
+func choiceKey(value string) string {
+	words := strings.FieldsFunc(strings.ToLower(value), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) })
+	return strings.Join(words, " ")
+}
+
+func checkQuestionOptions(kind, recommendation string, options []askedOption) ([]QuestionOption, error) {
+	switch kind {
+	case "single_choice", "multi_select", "style_palette":
+		if len(options) < 3 || len(options) > 4 {
+			return nil, fmt.Errorf("%s needs three or four distinct choices", kind)
+		}
+	case "yes_no":
+		if len(options) > 2 {
+			return nil, fmt.Errorf("yes_no can offer at most two choices")
+		}
+	case "text":
+		if len(options) > 0 {
+			return nil, fmt.Errorf("text takes a written answer without choices")
+		}
+	}
+	if len(options) == 0 {
+		return nil, nil
+	}
+	choices := make([]QuestionOption, len(options))
+	outcomes := make(map[string]string, len(options))
+	seen := make(map[string]int, len(options)*2)
+	var recommended string
+	for i, option := range options {
+		label := strings.TrimSpace(option.Label)
+		value := strings.TrimSpace(option.Value)
+		if value == "" {
+			value = label
+		}
+		for _, text := range []string{label, value} {
+			key := choiceKey(text)
+			if key == "" {
+				return nil, fmt.Errorf("choice %d needs a name and an answer that describe its outcome", i+1)
+			}
+			if prev, ok := seen[key]; ok && prev != i {
+				return nil, fmt.Errorf("choices %q and %q are too similar; replace one with a different outcome", options[prev].Label, label)
+			}
+			seen[key] = i
+		}
+		if prev, ok := outcomes[option.Outcome]; ok {
+			return nil, fmt.Errorf("choices %q and %q have the same outcome %q; replace one with a different outcome", prev, label, option.Outcome)
+		}
+		outcomes[option.Outcome] = label
+		choices[i] = option.QuestionOption
+		if option.Recommended {
+			if recommended != "" {
+				return nil, fmt.Errorf("mark only one option recommended")
+			}
+			recommended = value
+		}
+	}
+	if len(options) >= 3 || recommended != "" {
+		if recommended == "" || !strings.EqualFold(strings.TrimSpace(recommendation), recommended) {
+			return nil, fmt.Errorf("mark one distinct choice recommended and copy its answer value into recommended")
+		}
+	}
+	return choices, nil
+}
 
 const ToolDescription = "Hand back this turn's answer: what the person sees (message), the must-haves they have given (each with their own words as the quote), " +
 	"the ones they refused, this round's questions about the must-haves still missing and the open points their words leave open (each with a recommended answer), the catalogue entries you used, and the draft change. Call it exactly once. " +
@@ -142,13 +208,18 @@ func (k sessionKind) agySchema() schema.S {
 	}, "tool", "args")
 }
 
+type askedOption struct {
+	QuestionOption
+	Outcome string `json:"outcome"`
+}
+
 type askedQuestion struct {
-	MustHave    string           `json:"must_have"`
-	Text        string           `json:"text"`
-	Recommended string           `json:"recommended"`
-	Kind        string           `json:"kind"`
-	Options     []QuestionOption `json:"options"`
-	AllowCustom *bool            `json:"allow_custom"`
+	MustHave    string        `json:"must_have"`
+	Text        string        `json:"text"`
+	Recommended string        `json:"recommended"`
+	Kind        string        `json:"kind"`
+	Options     []askedOption `json:"options"`
+	AllowCustom *bool         `json:"allow_custom"`
 }
 
 type draftChange struct {
@@ -344,6 +415,10 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 
 	whyGiven := map[string]bool{}
 	for _, aq := range a.Questions {
+		options, err := checkQuestionOptions(aq.Kind, aq.Recommended, aq.Options)
+		if err != nil {
+			return merged{}, fmt.Errorf("question %q: %w", aq.Text, err)
+		}
 		if term := questionTechTerm(aq); term != "" && !saidWord(words, term) {
 			return merged{}, fmt.Errorf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term)
 		}
@@ -356,7 +431,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			if r == "" {
 				return merged{}, fmt.Errorf("the open point %q has no recommended answer; give one the person can accept by saying yes", aq.Text)
 			}
-			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: aq.Options, AllowCustom: aq.AllowCustom})
+			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: options, AllowCustom: aq.AllowCustom})
 			continue
 		}
 		if mh.Get(k).Given() {
@@ -365,7 +440,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		q := cat.stockQuestion(k)
 		q.Text = strings.TrimSpace(aq.Text)
 		q.Kind = aq.Kind
-		q.Options = aq.Options
+		q.Options = options
 		q.AllowCustom = aq.AllowCustom
 		if r := strings.TrimSpace(aq.Recommended); r != "" {
 			q.Recommended = r

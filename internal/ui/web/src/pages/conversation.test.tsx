@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
 import type { ConversationPage, QuestionEntry } from "@/api/types"
+import { PlanView } from "@/components/evidence/plan"
 import { ConversationTab } from "@/pages/conversation"
 
 afterEach(() => {
@@ -103,6 +104,47 @@ test("the composer takes the chat's width, level with the blocks above it, and t
   expect(classes).toContain("pl-0")
   expect(classes.filter((c) => /(^|:)pr-/.test(c))).toEqual(["pr-[calc(var(--chat-scrollbar,0px)+1rem)]"])
   expect(screen.queryByRole("navigation", { name: "Conversation journey" })).toBeNull()
+})
+
+test("the conversation names the choices still carried over, even when there are no open questions", async () => {
+  renderConversation({
+    ...conversation,
+    mustHaves: [
+      { key: "look", label: "How it looks", given: true, inherited: true, summary: "Warm paper tones" },
+      { key: "users", label: "Users", given: true, summary: "Store staff only" },
+    ],
+  })
+  const summary = await screen.findByText("Choices from the last build")
+  expect(summary.closest("details")?.open).toBe(false)
+  fireEvent.click(summary)
+  expect(summary.closest("details")?.open).toBe(true)
+  expect(screen.getByText("Warm paper tones")).toBeTruthy()
+  expect(screen.queryByText("Store staff only")).toBeNull()
+  expect(screen.getByText(/change any of these choices/i)).toBeTruthy()
+})
+
+test("an explicit text question accepts a written answer without stock choices", async () => {
+  const question = "What note should be printed on the pickup receipt?"
+  const followUp = "How should we show the collection time?"
+  const post = vi.spyOn(api, "post").mockResolvedValue({} as never)
+  renderConversation({
+    ...conversation,
+    questions: [
+      { must_have: "open_point", kind: "text", text: question, recommended: "Bring your receipt" },
+      { must_have: "open_point", kind: "single_choice", text: followUp, options: [{ label: "Print it", value: "On the receipt" }] },
+    ],
+  })
+  await screen.findByRole("heading", { name: question })
+  expect(screen.queryByRole("group", { name: "Choose one" })).toBeNull()
+  expect(screen.queryByText(/pick ·/)).toBeNull()
+  const answer = screen.getByLabelText("Your answer", { selector: "textarea[id=question-custom]" })
+  fireEvent.change(answer, { target: { value: "Please use the side entrance." } })
+  fireEvent.click(screen.getByRole("button", { name: "Next" }))
+  fireEvent.click(screen.getByRole("button", { name: /Print it/ }))
+  fireEvent.click(screen.getByRole("button", { name: "Send all 2 answers" }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/answer", {
+    text: `1. ${question}\nAnswer: Please use the side entrance.\n\n2. ${followUp}\nAnswer: On the receipt`,
+  }))
 })
 
 test("without the run permission the chatbox is off with the reason, and the server's reason is shown as given", async () => {
@@ -502,9 +544,11 @@ test("renders live step activity lines while setup or devops is running and acti
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Project setup or base checks failed")).toBeTruthy()
+  expect(await screen.findByText("Project setup or base checks failed.")).toBeTruthy()
   expect(screen.getByRole("alert").querySelector(".kerb-danger")).toBeTruthy()
-  expect(screen.getByText("What to do next")).toBeTruthy()
+  expect(screen.getByText("What happened")).toBeTruthy()
+  expect(screen.getByText("Why it happened")).toBeTruthy()
+  expect(screen.getByText("What you can do right now")).toBeTruthy()
   expect(screen.getByText("Technical details")).toBeTruthy()
 
   await act(async () => {
@@ -978,6 +1022,51 @@ test("after the plan is confirmed the messages come first and the status and nex
   expect(transcript.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
+test.each([
+  { name: "viewer", access: { ...conversation.access, run: false }, waitPaused: false, guidance: /can't try again/ },
+  { name: "paused", access: conversation.access, waitPaused: true, guidance: /resume the conversation before trying again/i },
+])("a $name can inspect a stopped part without retry access", async ({ access, waitPaused, guidance }) => {
+  renderConversation({ ...conversation, confirmed: "alice@example.com", bound: true, lanes: [stuckLane], access, waitPaused })
+  const frame = await screen.findByRole("region", { name: waitPaused ? "Paused" : "We need you" })
+  expect(within(frame).getByText(guidance)).toBeTruthy()
+  expect(within(frame).queryByRole("button", { name: "Try again" })).toBeNull()
+  expect(within(frame).getByRole("button", { name: "Ask why" })).toBeTruthy()
+  fireEvent.click(within(frame).getByText("Technical details"))
+  expect(within(frame).getByText("question for a person: Which port?")).toBeTruthy()
+})
+
+test.each([false, true])("a plan (detailed=%s) links to blocker details without dumping the log", (detailed) => {
+  const reason = "The pickup route accepts requests without a limit"
+  render(
+    <MemoryRouter>
+      <PlanView conversation="r1" detailed={detailed} plan={{ confirmed: true, lanes: [{ ...stuckLane, reason: `- [blocking] ${reason}\n- [blocking] Additional per-viewport output` }], text: "## What you asked for\n\nA pickup form.", understood: [] }} />
+    </MemoryRouter>,
+  )
+  expect(within(screen.getByRole("region", { name: "Summary" })).getByText("Confirmed")).toBeTruthy()
+  const parts = screen.getByRole("region", { name: "Parts" })
+  expect(within(parts).getByText(reason)).toBeTruthy()
+  expect(parts.textContent).not.toMatch(/\[blocking\]|per-viewport output/)
+  expect(within(parts).getByRole("link", { name: "See why" }).getAttribute("href")).toBe("/c/r1/evidence/factory?view=detailed#part-t1")
+  const text = screen.getByRole("region", { name: "The plan in plain words" })
+  const summary = within(text).getByText("Read the whole plan")
+  const disclosure = summary.closest("details")
+  expect(disclosure?.open).toBe(false)
+  fireEvent.click(summary)
+  expect(disclosure?.open).toBe(true)
+  expect(within(text).getByRole("heading", { name: "What you asked for" })).toBeTruthy()
+})
+
+test("a draft with no parts or written plan can still be reviewed", () => {
+  render(
+    <MemoryRouter>
+      <PlanView conversation="r1" detailed={false} plan={{ confirmed: false, lanes: [], text: null, understood: [] }} />
+    </MemoryRouter>,
+  )
+  expect(within(screen.getByRole("region", { name: "Summary" })).getByRole("link", { name: "Review and confirm" }).getAttribute("href")).toBe("/c/r1")
+  expect(screen.getByText("There is no written plan.")).toBeTruthy()
+  expect(screen.queryByRole("region", { name: "Parts" })).toBeNull()
+})
+
 test("a part's open question is the one next step: the question, its options and an answer box, without a stale setup error or red release", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
   renderConversation(
@@ -1064,9 +1153,9 @@ test("once parts exist, a failed run is the build that stopped, never a setup er
   })
   await act(async () => {})
 
-  expect(await screen.findByText("The build stopped with an error")).toBeTruthy()
-  expect(screen.queryByText("Setup and confirmation could not finish")).toBeNull()
-  expect(screen.getByText("The run stopped before it finished.")).toBeTruthy()
+  expect(await screen.findByText("The build stopped with an error.")).toBeTruthy()
+  expect(screen.queryByText("Setup and confirmation could not finish.")).toBeNull()
+  expect(screen.getByText("The factory stopped unexpectedly before finishing this step.")).toBeTruthy()
 })
 
 test("FailedBanner surfaces collapsed Ask why chat that posts to /api/c/{id}/explain and renders the explanation", async () => {
@@ -1105,8 +1194,8 @@ test("retry after a failed edit on a drafted plan retries the answer via /resume
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
-  expect(screen.queryByText("Setup and confirmation could not finish")).toBeNull()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
+  expect(screen.queryByText("Setup and confirmation could not finish.")).toBeNull()
 
   const retryBtn = screen.getByRole("button", { name: "Retry answer" })
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
@@ -1128,7 +1217,7 @@ test("retry when confirm itself fails (no pending edit) shows confirm context an
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Setup and confirmation could not finish")).toBeTruthy()
+  expect(await screen.findByText("Setup and confirmation could not finish.")).toBeTruthy()
   const retryBtn = screen.getByRole("button", { name: "Retry confirm & setup" })
   await act(async () => {
     fireEvent.click(retryBtn)
@@ -1147,7 +1236,7 @@ test("non-acceptor editor whose edit fails after a plan exists still gets Retry 
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
   const retryBtn = screen.getByRole("button", { name: "Retry answer" })
   await act(async () => {
     fireEvent.click(retryBtn)
@@ -1165,7 +1254,7 @@ test("non-editor acceptor with a failed pending edit is never offered Retry conf
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Retry answer" })).toBeNull()
 })
@@ -1180,7 +1269,7 @@ test("editor without run access is never offered Retry answer or Retry confirm &
   })
   await act(async () => {})
 
-  expect(await screen.findByText("Your message could not be processed")).toBeTruthy()
+  expect(await screen.findByText("Your message could not be processed.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Retry answer" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Retry confirm & setup" })).toBeNull()
 })

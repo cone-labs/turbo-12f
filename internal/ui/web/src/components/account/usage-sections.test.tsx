@@ -1,8 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import { afterEach, expect, test } from "vite-plus/test"
 
 import type { ScorecardPage } from "@/api/types"
-import { DatabaseUsage, formatTransfer, transferTone } from "@/components/account/usage-sections"
+import { DatabaseUsage, DetailedTables, formatTransfer, transferTone } from "@/components/account/usage-sections"
 import { toneClasses } from "@/components/status"
 
 afterEach(cleanup)
@@ -45,4 +45,13 @@ test("transfer is counted in thousands, like the plan", () => {
   expect(formatTransfer(256_000)).toBe("256 KB")
   expect(formatTransfer(13_700_000)).toBe("13.7 MB")
   expect(formatTransfer(5_000_000_000)).toBe("5.0 GB")
+})
+
+test("an escalation count belongs to its cause in the Escalations tile", () => {
+  const cause = "A verification check could not finish"
+  render(<DetailedTables d={{ ...page(undefined), escalated: [{ cause, count: 12 }], outcomes: [] }} />)
+  const escalations = screen.getByRole("region", { name: "Escalations" })
+  const row = within(escalations).getByRole("listitem")
+  expect(within(row).getByText(cause)).toBeTruthy()
+  expect(within(row).getByText("12")).toBeTruthy()
 })
