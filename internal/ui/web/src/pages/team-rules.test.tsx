@@ -73,7 +73,12 @@ function mockTeamRules(rules: ScopedRule[]) {
 }
 
 test("Team Rules page lets an admin create, edit, toggle, and delete a team rule", async () => {
-  mockTeamRules([seedRule])
+  let serverRules: ScopedRule[] = [seedRule]
+  vi.spyOn(api, "get").mockImplementation((async (path: string) => {
+    if (path === "/api/t/bakery") return bakeryTeam
+    if (path === "/api/t/bakery/rules") return { team: "bakery", canManage: true, rules: [...serverRules] }
+    throw new Error(`unexpected GET ${path}`)
+  }) as typeof api.get)
 
   const createdRule: ScopedRule = {
     ...seedRule,
@@ -82,12 +87,19 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
     description: "Keep PRs focused.",
     severity: "advisory",
   }
-  const postSpy = vi.spyOn(api, "postJson").mockResolvedValue(createdRule)
-  const patchSpy = vi.spyOn(api, "patch").mockImplementation(async (_path, body) => ({
-    ...createdRule,
-    ...(body as Partial<ScopedRule>),
-  }))
-  const delSpy = vi.spyOn(api, "del").mockResolvedValue({ ok: true })
+  const postSpy = vi.spyOn(api, "postJson").mockImplementation(async () => {
+    serverRules = [...serverRules, createdRule]
+    return createdRule
+  })
+  const patchSpy = vi.spyOn(api, "patch").mockImplementation(async (_path, body) => {
+    const next = { ...serverRules.find((r) => r.id === "rule-2")!, ...(body as Partial<ScopedRule>) }
+    serverRules = serverRules.map((r) => (r.id === next.id ? next : r))
+    return next
+  })
+  const delSpy = vi.spyOn(api, "del").mockImplementation(async () => {
+    serverRules = serverRules.filter((r) => r.id !== "rule-2")
+    return { ok: true }
+  })
 
   renderTeamRules()
   expect(await screen.findByText("No raw SQL")).toBeTruthy()
@@ -110,7 +122,7 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
   await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("/api/t/bakery/rules/rule-2", { enabled: false }))
 
   // Edit
-  const edit = screen.getAllByRole("button", { name: "Edit" })[1]!
+  const edit = screen.getByRole("button", { name: "Edit Small PRs" })
   fireEvent.click(edit)
   const title = screen.getByRole("textbox", { name: "Title" })
   expect(document.activeElement).toBe(title)
@@ -121,7 +133,7 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
   expect(document.activeElement).toBe(edit)
 
   // Delete
-  fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[1]!)
+  fireEvent.click(screen.getByRole("button", { name: "Delete Keep PRs small" }))
   const confirm = await screen.findByRole("alertdialog", { name: "Delete Keep PRs small?" })
   fireEvent.click(within(confirm).getByRole("button", { name: "Delete rule" }))
   await waitFor(() => expect(delSpy).toHaveBeenCalledWith("/api/t/bakery/rules/rule-2"))
@@ -139,8 +151,8 @@ test("Team Rules page renders read-only for non-admin team members", async () =>
   expect(await screen.findByText("No raw SQL")).toBeTruthy()
   expect(screen.getByText(/Team admins manage team rules/i)).toBeTruthy()
   expect(screen.queryByRole("button", { name: /Add rule/i })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Delete" })).toBeNull()
+  expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull()
   expect(screen.queryByRole("switch")).toBeNull()
 })
 

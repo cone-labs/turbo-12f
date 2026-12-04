@@ -200,6 +200,7 @@ function TeamRulesSection({ slug }: { slug: string }) {
           basePath={path}
           rules={r.rules}
           canManage={r.canManage}
+          onChanged={rulesPage.refetch}
         />
       )}
     </Loaded>

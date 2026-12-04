@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
@@ -152,6 +153,10 @@ func (s *Server) teamRuleScope(w http.ResponseWriter, r *http.Request, v viewer,
 	}
 	if _, ok := st.Workspaces[slug]; !ok || !st.CanSeeTeam(v.User, slug) {
 		notFound(w)
+		return "", false, false
+	}
+	if st.TeamRole(v.User, slug) == access.TeamClient {
+		deny(w, http.StatusForbidden, teamOnlyMessage)
 		return "", false, false
 	}
 	canManage := st.CanManageTeam(v.User, slug)

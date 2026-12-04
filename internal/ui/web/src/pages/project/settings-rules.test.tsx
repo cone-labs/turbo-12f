@@ -65,17 +65,19 @@ function renderProjectRules(project = "shop") {
 }
 
 test("Project Rules page lets an admin manage project rules and shows read-only inherited team rules", async () => {
-  const rulesResp: ProjectRulesPage = {
-    project: "shop",
-    teamSlug: "bakery",
-    teamName: "Bakery",
-    canManage: true,
-    inheritedRules: [teamRule],
-    rules: [projectRule],
-  }
+  let serverRules: ScopedRule[] = [projectRule]
   vi.spyOn(api, "get").mockImplementation((async (path: string) => {
     if (path === "/api/p/shop") return shopPage
-    if (path === "/api/p/shop/rules") return rulesResp
+    if (path === "/api/p/shop/rules") {
+      return {
+        project: "shop",
+        teamSlug: "bakery",
+        teamName: "Bakery",
+        canManage: true,
+        inheritedRules: [teamRule],
+        rules: [...serverRules],
+      } satisfies ProjectRulesPage
+    }
     throw new Error(`unexpected GET ${path}`)
   }) as typeof api.get)
 
@@ -85,14 +87,21 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
     title: "Log checkout errors",
     description: "Include order ID on failure.",
   }
-  const postSpy = vi.spyOn(api, "postJson").mockResolvedValue(created)
-  const patchSpy = vi.spyOn(api, "patch").mockImplementation(async (_p, body) => ({
-    ...created,
-    ...(body as Partial<ScopedRule>),
-  }))
+  const postSpy = vi.spyOn(api, "postJson").mockImplementation(async () => {
+    serverRules = [...serverRules, created]
+    return created
+  })
+  const patchSpy = vi.spyOn(api, "patch").mockImplementation(async (_p, body) => {
+    const next = { ...serverRules.find((r) => r.id === "rule-proj-2")!, ...(body as Partial<ScopedRule>) }
+    serverRules = serverRules.map((r) => (r.id === next.id ? next : r))
+    return next
+  })
   const delSpy = vi.spyOn(api, "del")
     .mockRejectedValueOnce(new ApiError(409, "Could not delete this rule."))
-    .mockResolvedValue({ ok: true })
+    .mockImplementation(async () => {
+      serverRules = serverRules.filter((r) => r.id !== "rule-proj-2")
+      return { ok: true }
+    })
 
   renderProjectRules("shop")
   expect(await screen.findByText("Checkout latency")).toBeTruthy()
@@ -102,8 +111,8 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
   expect(inherited).toBeTruthy()
   expect(within(inherited).getByText("No raw SQL")).toBeTruthy()
   expect(within(inherited).getByRole("link", { name: /Manage in Bakery/i }).getAttribute("href")).toBe("/t/bakery/rules")
-  expect(within(inherited).queryByRole("button", { name: "Edit" })).toBeNull()
-  expect(within(inherited).queryByRole("button", { name: "Delete" })).toBeNull()
+  expect(within(inherited).queryByRole("button", { name: /^Edit/ })).toBeNull()
+  expect(within(inherited).queryByRole("button", { name: /^Delete/ })).toBeNull()
   expect(within(inherited).queryByRole("switch")).toBeNull()
 
   // Create, toggle, edit, delete project rule.
@@ -122,7 +131,7 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
   await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("/api/p/shop/rules/rule-proj-2", { enabled: false }))
 
   const projSection = screen.getByRole("region", { name: "Project rules" })
-  const remove = within(projSection).getAllByRole("button", { name: "Delete" })[1]!
+  const remove = within(projSection).getByRole("button", { name: "Delete Log checkout errors" })
   fireEvent.click(remove)
   const dialog = await screen.findByRole("alertdialog", { name: "Delete Log checkout errors?" })
   const cancel = within(dialog).getByRole("button", { name: "Cancel" })

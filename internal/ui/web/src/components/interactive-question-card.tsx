@@ -378,7 +378,7 @@ export function InteractiveQuestionCard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {total > 1 && !reviewing && (
-            <span className="text-muted-foreground hidden text-[0.6875rem] sm:inline">
+            <span className="text-muted-foreground hidden text-[0.6875rem] @xl/main:inline">
               {optionCount > 0 && `${optionCount === 1 ? "1" : `1–${optionCount}`} pick · `}← → move
             </span>
           )}

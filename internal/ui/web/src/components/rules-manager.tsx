@@ -148,6 +148,7 @@ type RulesManagerProps = {
   basePath: string
   rules: ScopedRule[]
   canManage: boolean
+  onChanged?: () => void
 }
 
 export function RulesManager({
@@ -155,6 +156,7 @@ export function RulesManager({
   basePath,
   rules: initialRules,
   canManage,
+  onChanged,
 }: RulesManagerProps) {
   const id = `${scope}-rules`
   const [override, setOverride] = useState<{ base: ScopedRule[]; rules: ScopedRule[] } | null>(null)
@@ -206,6 +208,7 @@ export function RulesManager({
   async function patchRule(rule: ScopedRule, values: Partial<RuleValues & Pick<ScopedRule, "enabled">>) {
     const updated = await api.patch<ScopedRule>(rulePath(rule), values)
     updateRules((prev) => prev.map((item) => item.id === rule.id ? updated : item))
+    onChanged?.()
   }
 
   function save(values: RuleValues) {
@@ -221,6 +224,7 @@ export function RulesManager({
       } else {
         const created = await api.postJson<ScopedRule>(basePath, values)
         updateRules((prev) => [...prev, created])
+        onChanged?.()
       }
       setEditor(null)
     })
@@ -309,6 +313,7 @@ export function RulesManager({
                           type="button"
                           variant="outline"
                           size="sm"
+                          aria-label={`Edit ${rule.title}`}
                           aria-expanded={editing}
                           aria-controls={editing ? editFormId : undefined}
                           disabled={controlsDisabled}
@@ -321,6 +326,7 @@ export function RulesManager({
                           type="button"
                           variant="outline"
                           size="sm"
+                          aria-label={`Delete ${rule.title}`}
                           aria-haspopup="dialog"
                           disabled={controlsDisabled}
                           onClick={(event) => {
@@ -372,6 +378,7 @@ export function RulesManager({
                 void change(async () => {
                   await api.del(rulePath(rule))
                   updateRules((prev) => prev.filter((item) => item.id !== rule.id))
+                  onChanged?.()
                   setDeleting(null)
                 })
               }}

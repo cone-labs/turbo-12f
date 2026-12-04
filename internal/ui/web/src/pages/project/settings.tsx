@@ -35,6 +35,7 @@ function ProjectRulesSection({ project }: { project: string }) {
             basePath={path}
             rules={r.rules}
             canManage={r.canManage}
+            onChanged={rulesPage.refetch}
           />
           {r.teamSlug && <InheritedTeamRules teamSlug={r.teamSlug} teamName={r.teamName} rules={r.inheritedRules} />}
         </div>

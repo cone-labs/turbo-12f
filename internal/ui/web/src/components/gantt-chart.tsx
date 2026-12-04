@@ -6,6 +6,7 @@ import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { formatModelName, harnessLabel } from "@/components/agent-tile"
 import { Button } from "@/components/optics/button"
 import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
+import { ScrollRegion } from "@/components/scroll-region"
 import { pollUnlessAway } from "@/lib/away"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
 import {
@@ -175,7 +176,7 @@ const itemLabel = (i: LaneItem) => (i.kind === "span" ? stepLabel(i.span.role) :
 
 const HATCH = "bg-[repeating-linear-gradient(45deg,var(--muted-foreground)_0_2px,var(--muted)_2px_6px)]"
 
-function LaneStrip({ lane }: { lane: LaneSummary }) {
+function LaneStrip({ lane, hideWaits }: { lane: LaneSummary; hideWaits: boolean }) {
   return (
     <details className="group rounded-lg border">
       <summary className="hover:bg-muted/40 block list-none space-y-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
@@ -185,7 +186,7 @@ function LaneStrip({ lane }: { lane: LaneSummary }) {
             {laneLabel(lane.lane)}
           </span>
           <span className="text-muted-foreground text-xs tabular-nums">
-            {formatDuration((lane.endMs - lane.startMs) / 1000)}
+            {formatDuration(hideWaits ? lane.seconds : (lane.endMs - lane.startMs) / 1000)}
             {lane.running ? " so far" : ""} · from {clock(lane.startMs)}
           </span>
         </span>
@@ -321,8 +322,11 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
     setWin(panWindow(d.win, full, shift / (d.win.end - d.win.start)))
   }
   const onUp = (e: ReactPointerEvent<SVGRectElement>) => {
+    if (!drag.current) return
     drag.current = null
-    e.currentTarget.releasePointerCapture(e.pointerId)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
   }
 
   const show = (active: Active, el: Element, pointer?: { clientX: number; clientY: number }) => {
@@ -580,13 +584,13 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
 
       <div className="space-y-2 @2xl/main:hidden">
         {lanes.map((l) => (
-          <LaneStrip key={l.lane} lane={l} />
+          <LaneStrip key={l.lane} lane={l} hideWaits={hideWaits} />
         ))}
       </div>
 
       <details className="text-sm">
         <summary className="text-muted-foreground hover:text-foreground select-none">Show the same numbers as a table</summary>
-        <div className="mt-2 overflow-x-auto rounded-lg border">
+        <ScrollRegion label="Agent timeline table" className="mt-2 rounded-lg border">
           <table className="w-full text-left text-xs tabular-nums">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
@@ -618,7 +622,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </details>
       </>
       )}

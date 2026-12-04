@@ -18,7 +18,7 @@ import { DoneBand, InProgressBand } from "@/components/project/in-progress"
 import { NeedsYouBand } from "@/components/project/needs-you"
 import { ChecksHealth, LatestRelease } from "@/components/project/pit-rail"
 import { DotWord } from "@/components/project/standing"
-import { RuleSuggestionErrors, RuleSuggestions } from "@/components/rule-suggestions"
+import { isWaitingProposal, RuleSuggestionErrors, RuleSuggestions } from "@/components/rule-suggestions"
 import { MilestonesTile } from "@/components/team-metrics"
 import { FactoryProjectPanels } from "@/components/views/factory-project"
 import { useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
@@ -88,7 +88,7 @@ function ProjectBody({ project, d, refetch }: { project: string; d: ProjectPage;
   const approvals = factory ? (d.approvals ?? []) : []
   const proposals = factory ? (d.proposals ?? []) : []
   const proposalErrors = factory ? (d.proposalErrors ?? []) : []
-  const waitingProposals = proposals.some((p) => p.status === "proposed")
+  const waitingProposals = proposals.some((p) => isWaitingProposal(p.status))
   const showRules = factory && (waitingProposals || detailed)
 
   return (

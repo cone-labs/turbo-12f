@@ -302,7 +302,7 @@ test("People separates pending invitations from members and the sender can cance
   })
   expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform/members/remove", { email: "dev@example.com" })
 
-  fireEvent.click(screen.getByRole("button", { name: "Cancel invite" }))
+  fireEvent.click(screen.getByRole("button", { name: /^Cancel invite/ }))
   await act(async () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cancel invitation" }))
   })
@@ -445,7 +445,7 @@ test("non-admins see the roster with role chips, no role controls and no invite 
   expect(screen.queryByRole("combobox", { name: /Role for/ })).toBeNull()
   expect(within(screen.getByRole("list", { name: "People" })).getByText("Developer")).toBeTruthy()
   expect(screen.queryByRole("button", { name: /Actions for/ })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Cancel invite" })).toBeNull()
+  expect(screen.queryByRole("button", { name: /^Cancel invite/ })).toBeNull()
   expect(screen.queryByRole("button", { name: "Edit name and description" })).toBeNull()
   expect(screen.queryByText("stranger@example.com")).toBeNull()
 })

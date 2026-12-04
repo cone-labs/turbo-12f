@@ -25,7 +25,7 @@ type Props = {
   paused: string
 }
 
-function Retry({ id, lane, disabled, run, aside, suggestedNote }: { id: string; lane: string; disabled: boolean; run: RunAction; aside: ReactNode; suggestedNote?: string }) {
+function Retry({ id, lane, disabled, run, aside, suggestedNote, describedBy }: { id: string; lane: string; disabled: boolean; run: RunAction; aside: ReactNode; suggestedNote?: string; describedBy: string }) {
   const [note, setNote] = useState(false)
   const [draft, setDraft] = useState<string | null>(null)
   const text = draft ?? suggestedNote ?? ""
@@ -37,6 +37,7 @@ function Retry({ id, lane, disabled, run, aside, suggestedNote }: { id: string; 
   const retry = (
     <Button
       size="sm"
+      aria-describedby={describedBy}
       disabled={disabled || (note && !hasNote)}
       focusableWhenDisabled={note}
       onClick={() =>
@@ -56,7 +57,7 @@ function Retry({ id, lane, disabled, run, aside, suggestedNote }: { id: string; 
     <div className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {!note && retry}
-        <Button ref={noteToggle} size="sm" variant="ghost" aria-expanded={note} aria-controls={noteId} onClick={() => setNote(!note)}>
+        <Button ref={noteToggle} size="sm" variant="ghost" aria-describedby={describedBy} aria-expanded={note} aria-controls={noteId} onClick={() => setNote(!note)}>
           {suggestedNote ? "Use suggested note" : "Tell the factory how to fix it"}
         </Button>
         {aside}
@@ -86,6 +87,7 @@ function whoCanAct(lane: Task, access: ReqAccess): string {
 export function StuckPart({ id, lane, findings, access, working, pending, run, paused }: Props) {
   const [asking, setAsking] = useState(false)
   const panelId = useId()
+  const titleId = useId()
   const { groups, otherNotes } = useMemo(
     () => blockerDiagnostics(findings.filter((f) => f.lane === lane.lane), lane.reason, lane.lane, lane.title),
     [findings, lane],
@@ -94,7 +96,7 @@ export function StuckPart({ id, lane, findings, access, working, pending, run, p
   const blocked = paused ? "Resume the conversation before trying again." : whoCanAct(lane, access)
   const nextAction = blocked || (working ? "Wait for the parts currently being built to finish, then try again." : plain.nextAction)
   const askWhy = (
-    <Button size="sm" variant="ghost" aria-expanded={asking} aria-controls={panelId} onClick={() => setAsking((v) => !v)}>
+    <Button size="sm" variant="ghost" aria-describedby={titleId} aria-expanded={asking} aria-controls={panelId} onClick={() => setAsking((v) => !v)}>
       <ChatCircleDots aria-hidden /> Ask why
     </Button>
   )
@@ -102,7 +104,7 @@ export function StuckPart({ id, lane, findings, access, working, pending, run, p
     <div className="grid min-w-0 gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <Tip label={lane.title}>
-          <h3 tabIndex={0} className="line-clamp-2 min-w-0 max-w-prose rounded-sm text-sm font-medium [overflow-wrap:anywhere]">{lane.title}</h3>
+          <h3 id={titleId} tabIndex={0} className="line-clamp-2 min-w-0 max-w-prose rounded-sm text-sm font-medium [overflow-wrap:anywhere]">{lane.title}</h3>
         </Tip>
         {paused ? (
           <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium">
@@ -114,7 +116,7 @@ export function StuckPart({ id, lane, findings, access, working, pending, run, p
       {blocked ? (
         <div className="flex flex-wrap items-center gap-2">{askWhy}</div>
       ) : (
-        <Retry id={id} lane={lane.lane} disabled={working || pending} run={run} aside={askWhy} suggestedNote={plain.suggestedNote} />
+        <Retry id={id} lane={lane.lane} disabled={working || pending} run={run} aside={askWhy} suggestedNote={plain.suggestedNote} describedBy={titleId} />
       )}
       <div id={panelId} hidden={!asking}>
         {asking && <ExplainChat id={id} lane={lane.lane} laneTitle={lane.title} />}

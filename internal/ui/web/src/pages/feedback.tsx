@@ -97,7 +97,7 @@ function Report({ item, onChanged, onPreview }: { item: FeedbackItem; onChanged:
               ))}
             </SelectContent>
           </Select>
-          <Button type="button" variant="outline" size="sm" onClick={copy}>
+          <Button type="button" variant="outline" size="sm" aria-label={`Copy as issue for report from ${who}`} onClick={copy}>
             <Copy aria-hidden /> Copy as issue
           </Button>
         </div>

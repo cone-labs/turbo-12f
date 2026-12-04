@@ -100,7 +100,7 @@ export function ProjectStoragePage() {
                                 <span className="inline-flex">
                                   <Confirm
                                     trigger={
-                                      <Button type="button" variant="ghost" size="sm" disabled={!it.cleanable}>
+                                      <Button type="button" variant="ghost" size="sm" disabled={!it.cleanable} focusableWhenDisabled>
                                         <Broom aria-hidden /> Clear cache
                                       </Button>
                                     }

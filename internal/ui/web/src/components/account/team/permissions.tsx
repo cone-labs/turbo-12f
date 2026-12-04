@@ -65,7 +65,7 @@ export function TeamPermissions({ d }: { d: TeamPage }) {
       </Tile>
 
       <Tile id="team-capabilities" title="Permissions">
-        <ScrollRegion label="Role permissions" className="rounded-lg border">
+        <ScrollRegion label="Role permissions" className="-mx-4 -mb-4 border-t">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
