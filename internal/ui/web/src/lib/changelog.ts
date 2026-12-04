@@ -54,8 +54,10 @@ export function useUnseenRelease(email: string, releaseVersion?: string): boolea
   return current !== "" && seen !== current
 }
 
+const releaseDateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+
 export function formatReleaseDate(iso: string): string {
   const parsed = new Date(`${iso}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return iso
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(parsed)
+  return releaseDateFmt.format(parsed)
 }

@@ -54,7 +54,7 @@ function ChangelogFooterLink({
           aria-current={active ? "page" : undefined}
           onClick={onNavigate}
           className={cn(
-            "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground relative grid size-8 place-items-center rounded-lg transition-colors outline-none",
+            "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground relative grid size-8 place-items-center rounded-lg transition-colors",
             active && "bg-sidebar-accent text-foreground",
             highlight && "bg-primary/10 text-primary",
           )}
@@ -72,7 +72,7 @@ function ChangelogFooterLink({
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
-        "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-7 items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition-colors outline-none",
+        "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-7 items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition-colors",
         active && "bg-sidebar-accent text-foreground",
         highlight && "bg-primary/10 text-foreground font-medium",
       )}

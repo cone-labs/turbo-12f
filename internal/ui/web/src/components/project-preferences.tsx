@@ -63,7 +63,7 @@ function Waiting({
             <div className="flex items-center gap-2 text-sm">
               <input id={confirmId} type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="size-4 accent-current" />
               <Label htmlFor={confirmId} className="font-normal">
-                I am the only Operator and confirm my own change
+                I am the only Admin and confirm my own change
               </Label>
             </div>
           )}
@@ -145,8 +145,8 @@ function FieldRow({
               <span>{prefLabel(f.key)}</span>
             </Tip>
             {f.safety && (
-              <Tip label="An Operator approves a change first">
-                <span role="img" aria-label="An Operator approves a change first" className="text-warning grid size-5 place-items-center">
+              <Tip label="An Admin approves a change first">
+                <span role="img" aria-label="An Admin approves a change first" className="text-warning grid size-5 place-items-center">
                   <ShieldWarning className="size-4" aria-hidden />
                 </span>
               </Tip>

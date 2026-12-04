@@ -149,3 +149,54 @@ func TestRunPicksUpLaneAnsweredDuringRelease(t *testing.T) {
 		t.Fatalf("t1 engineer calls = %d, want 2 (resumed after Release)", got)
 	}
 }
+
+func TestRunResumesAnsweredLaneWhenSiblingIsParked(t *testing.T) {
+	prev := laneAnswerPoll
+	laneAnswerPoll = 10 * time.Millisecond
+	t.Cleanup(func() { laneAnswerPoll = prev })
+
+	home := recordtest.New(t)
+	if _, err := home.Create("r-park", map[string]any{"title": "answer with parked sibling"}); err != nil {
+		t.Fatal(err)
+	}
+	rules, err := strategist.BaseRules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tasks := []strategist.Task{
+		{ID: "t1", Type: "feature", Title: "paused lane", Criteria: []string{"R1"}},
+		{ID: "t2", Type: "feature", Title: "parked lane", Criteria: []string{"R2"}},
+	}
+
+	var t1Calls atomic.Int32
+	steps := map[string]StepFunc{}
+	for _, name := range append(slices.Clone(Classic.Steps), Release) {
+		stepName := name
+		steps[stepName] = func(c Ctx) (Outcome, error) {
+			if stepName == Engineer && c.Lane == "t1" {
+				if t1Calls.Add(1) == 1 {
+					return Outcome{Question: "Need input?"}, nil
+				}
+			}
+			if stepName == Policy && c.Lane == "t2" {
+				// Answer t1 right as t2 parks so t1 is ready when r.lanes() returns.
+				if err := AnswerLane(home, "r-park", "t1", "Go ahead", "ada@example.com"); err != nil {
+					return Outcome{}, err
+				}
+				return Outcome{Verdict: record.Blocked, Parked: true}, nil
+			}
+			return Outcome{Verdict: record.Pass}, nil
+		}
+	}
+
+	err = Run(Config{
+		Home: home, Request: "r-park", Repo: testGitRepo(t), Staging: "staging",
+		FixAttempts: 1, Tokens: 2, Tasks: tasks, Rules: rules,
+	}, steps)
+	if err == nil {
+		t.Fatal("expected ErrWaiting for parked t2")
+	}
+	if got := t1Calls.Load(); got != 2 {
+		t.Fatalf("t1 engineer calls = %d, want 2 (resumed despite parked t2)", got)
+	}
+}

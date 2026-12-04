@@ -168,6 +168,13 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 			return err
 		}
 		if len(r.parked) > 0 {
+			ready, err := r.hasReadyLane()
+			if err != nil {
+				return err
+			}
+			if ready {
+				continue
+			}
 			return fmt.Errorf("%w: %d lane(s) wait for a person's OK", ErrWaiting, len(r.parked))
 		}
 		if r.last.Request == "" {
@@ -240,6 +247,11 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 
 func (r *run) hasReadyLane() (bool, error) {
 	cfg := r.cfg
+	events, err := cfg.Home.Events(cfg.Request)
+	if err != nil {
+		return false, err
+	}
+	flow := FlowOf(events)
 	for _, task := range slices.Clone(r.tasks) {
 		if r.parked[task.ID] {
 			continue
@@ -247,25 +259,14 @@ func (r *run) hasReadyLane() (bool, error) {
 		if cfg.MaxSprint > 0 && task.Sprint > cfg.MaxSprint {
 			continue
 		}
-		state, err := laneState(cfg.Home, cfg.Request, task.ID)
-		if err != nil {
-			return false, err
-		}
+		state := laneStateFrom(events, flow, task.ID)
 		if state.finished || state.paused {
 			continue
 		}
-		waits, err := pausedDeps(cfg, r.tasks, task)
-		if err != nil {
-			return false, err
-		}
-		if waits != "" {
+		if pausedDeps(events, flow, r.tasks, task) != "" {
 			continue
 		}
-		ready, err := r.depsDone(task)
-		if err != nil {
-			return false, err
-		}
-		if ready {
+		if r.depsDone(events, flow, task) {
 			return true, nil
 		}
 	}
@@ -355,6 +356,11 @@ func (r *run) lanes() error {
 
 func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bool, error) {
 	cfg := r.cfg
+	events, err := cfg.Home.Events(cfg.Request)
+	if err != nil {
+		return false, err
+	}
+	flow := FlowOf(events)
 	anyPaused := false
 	for _, task := range slices.Clone(r.tasks) {
 		if running[task.ID] || r.parked[task.ID] {
@@ -363,10 +369,7 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 		if cfg.MaxSprint > 0 && task.Sprint > cfg.MaxSprint {
 			continue
 		}
-		state, err := laneState(cfg.Home, cfg.Request, task.ID)
-		if err != nil {
-			return anyPaused, err
-		}
+		state := laneStateFrom(events, flow, task.ID)
 		if state.finished {
 			continue
 		}
@@ -374,10 +377,7 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 			anyPaused = true
 			continue
 		}
-		waits, err := pausedDeps(cfg, r.tasks, task)
-		if err != nil {
-			return anyPaused, err
-		}
+		waits := pausedDeps(events, flow, r.tasks, task)
 		if waits != "" {
 			if waits != state.waitsOn {
 				if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: task.ID, Type: record.EvProblem, Detail: map[string]any{
@@ -388,11 +388,7 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 			}
 			continue
 		}
-		ready, err := r.depsDone(task)
-		if err != nil {
-			return anyPaused, err
-		}
-		if !ready {
+		if !r.depsDone(events, flow, task) {
 			continue
 		}
 		running[task.ID] = true
@@ -438,42 +434,31 @@ func (r *run) tasksSnapshot() []strategist.Task {
 	return slices.Clone(r.tasks)
 }
 
-func (r *run) depsDone(task strategist.Task) (bool, error) {
+func (r *run) depsDone(events []record.Event, flow Flow, task strategist.Task) bool {
 	for _, d := range task.DependsOn {
-		done, err := r.finished(d)
-		if err != nil {
-			return false, err
-		}
-		if !done {
-			return false, nil
+		if !r.finished(events, flow, d) {
+			return false
 		}
 	}
-	return true, nil
+	return true
 }
 
-func (r *run) finished(id string) (bool, error) {
+func (r *run) finished(events []record.Event, flow Flow, id string) bool {
 	if !slices.ContainsFunc(r.tasks, func(t strategist.Task) bool { return t.ID == id }) {
-		return true, nil
+		return true
 	}
-	st, err := laneState(r.cfg.Home, r.cfg.Request, id)
-	if err != nil {
-		return false, err
-	}
+	st := laneStateFrom(events, flow, id)
 	if !st.finished {
-		return false, nil
+		return false
 	}
 	for _, t := range r.tasks {
 		if t.Parent == id {
-			done, err := r.finished(t.ID)
-			if err != nil {
-				return false, err
-			}
-			if !done {
-				return false, nil
+			if !r.finished(events, flow, t.ID) {
+				return false
 			}
 		}
 	}
-	return true, nil
+	return true
 }
 
 func (r *run) chain(id string, memo map[string]int) int {
@@ -544,23 +529,19 @@ func problem(cfg Config, lane, step, reason, findings string) error {
 	return nil
 }
 
-func pausedDeps(cfg Config, tasks []strategist.Task, task strategist.Task) (string, error) {
+func pausedDeps(events []record.Event, flow Flow, tasks []strategist.Task, task strategist.Task) string {
 	var paused []string
 	for _, d := range task.DependsOn {
 		for _, t := range tasks {
 			if t.ID != d && t.Parent != d {
 				continue
 			}
-			st, err := laneState(cfg.Home, cfg.Request, t.ID)
-			if err != nil {
-				return "", err
-			}
-			if st.paused {
+			if laneStateFrom(events, flow, t.ID).paused {
 				paused = append(paused, t.ID)
 			}
 		}
 	}
-	return strings.Join(paused, ", "), nil
+	return strings.Join(paused, ", ")
 }
 
 func anyDone(cfg Config) (bool, error) {
@@ -1012,7 +993,10 @@ func laneState(h record.Home, req, id string) (lane, error) {
 	if err != nil {
 		return lane{}, err
 	}
-	flow := FlowOf(events)
+	return laneStateFrom(events, FlowOf(events), id), nil
+}
+
+func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 	st := lane{done: map[string]bool{}, hashes: map[string]int{}}
 	for i, e := range events {
 		if e.Lane != id {
@@ -1070,7 +1054,7 @@ func laneState(h record.Home, req, id string) (lane, error) {
 			st.paused = true
 		}
 	}
-	return st, nil
+	return st
 }
 
 func DependencyWait(e record.Event) (string, bool) {

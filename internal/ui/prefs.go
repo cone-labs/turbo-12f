@@ -111,6 +111,16 @@ type prefsPage struct {
 	EditableFile string      `json:"editableFile"`
 }
 
+func projectAdmins(st access.State, project string) int {
+	n := 0
+	for _, u := range st.Users {
+		if st.CanManageProject(u, project) {
+			n++
+		}
+	}
+	return n
+}
+
 func (s *Server) prefsPage(w http.ResponseWriter, r *http.Request, v viewer) {
 	name, repo, ok := s.projectOf(w, r, v)
 	if !ok {
@@ -156,16 +166,10 @@ func (s *Server) prefsPage(w http.ResponseWriter, r *http.Request, v viewer) {
 		s.fail(w, err)
 		return
 	}
-	operators := 0
-	for _, u := range st.Users {
-		if u.Operator {
-			operators++
-		}
-	}
 	jb := s.cloudJob("p:" + name)
 	page := prefsPage{jobView: jobView{Busy: jb.running, Failed: jb.failed, FailedLines: jb.failureLines()}, Project: name, Detailed: detailed(r),
 		Fields: make([]fieldView, 0, len(fields)), Fixed: project.FixedRules, Waiting: []waiting{},
-		SoleOperator: operators == 1, CanManage: st.CanManageProject(v.User, name), EditableFile: project.PreferencesPath}
+		SoleOperator: projectAdmins(st, name) == 1, CanManage: st.CanManageProject(v.User, name), EditableFile: project.PreferencesPath}
 	if cp, found, _ := s.Home.FindProjectByName(name); found && cp.Archived {
 		page.Archived = true
 		page.ArchivedAt = cp.ArchivedAt
@@ -240,18 +244,12 @@ func (s *Server) decidePref(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	if changes[i].By == v.User.Email && verb == "approve" {
-		st, err := s.Access.Read()
-		if err != nil {
-			s.fail(w, err)
-			return
-		}
-		operators := slices.DeleteFunc(slices.Clone(st.Users), func(u access.User) bool { return !u.Operator })
-		if len(operators) > 1 {
-			done(w, errors.New("another Operator approves a safety-group change you made"))
+		if projectAdmins(st, name) > 1 {
+			done(w, errors.New("another Admin approves a safety-group change you made"))
 			return
 		}
 		if r.PostFormValue("confirm") != "1" {
-			done(w, errors.New("you are the only Operator: tick the box to confirm your own safety-group change"))
+			done(w, errors.New("you are the only Admin: tick the box to confirm your own safety-group change"))
 			return
 		}
 	}
