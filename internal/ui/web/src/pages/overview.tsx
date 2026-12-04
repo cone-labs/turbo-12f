@@ -9,6 +9,7 @@ import { TryOnlineButton, TrySiteLine } from "@/components/project/try-online"
 import { PlanSyncButton } from "@/components/plan-sync-button"
 import { useLaneQuestions } from "@/components/needs-you"
 import { RequestFrame } from "@/components/request-frame"
+import { isMerged } from "@/components/lane-grid"
 import { ActivityTile, BlockersTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
 import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { useConversation } from "@/components/overview/actions/use-conversation"
@@ -192,7 +193,19 @@ function OverviewBody({
   )
   const blockers = factory && layout !== "lead" && blocking && <BlockersTile id={id} d={d} detailed={detailed} />
   const parts = d.lanes.length > 0 && (factory || detailed) && <PartsTile d={d} />
-  const map = factory && layout !== "checks" && <MapTile id={id} detailed={detailed} refreshKey={`${d.building}:${d.state}`} onSeqAdvance={refetch} />
+  const mergedCount = d.lanes.filter(isMerged).length
+  const unfinishedCount = d.lanes.length - mergedCount
+  const replan =
+    d.access.run && unfinishedCount > 0 && d.release.state !== "delivered"
+      ? {
+          busy: d.building || d.busy || Boolean(conv?.busy),
+          pending,
+          merged: mergedCount,
+          unfinished: unfinishedCount,
+          onReplan: (note: string) => run(`/api/c/${id}/replan`, { note }, "Sending back to the Strategist to update the Map."),
+        }
+      : undefined
+  const map = factory && layout !== "checks" && <MapTile id={id} detailed={detailed} refreshKey={`${d.building}:${d.state}`} onSeqAdvance={refetch} replan={replan} />
 
   if (!detailed)
     return (

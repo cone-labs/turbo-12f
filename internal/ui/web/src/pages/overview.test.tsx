@@ -631,3 +631,42 @@ test("the detailed overview runs Progress, Map, Needs you, Parts, Release beside
   })
   expect(heading("Blockers").closest("div.grid")).toBeNull()
 })
+
+test("Map tile offers Re-plan lanes with upfront confirmation showing unfinished and merged counts and posts to /replan", async () => {
+  resetAppStore(operatorUser)
+  const post = vi.spyOn(api, "post").mockResolvedValue({})
+  renderOverview({
+    ...overview,
+    busy: false,
+    building: false,
+    lanes: [
+      { ...lane("Ready to try on the test site"), lane: "t1", title: "Auth" },
+      { ...lane("Waiting"), lane: "t2", title: "API" },
+      { ...lane("Stuck: needs you"), lane: "t3", title: "UI" },
+    ],
+  })
+
+  const trigger = await screen.findByRole("button", { name: "Re-plan lanes" })
+  fireEvent.click(trigger)
+  expect(await screen.findByText("Send back to Strategist?")).toBeTruthy()
+  expect(screen.getByText(/2 unfinished lanes/)).toBeTruthy()
+  expect(screen.getByText(/1 merged lane/)).toBeTruthy()
+
+  fireEvent.change(screen.getByLabelText("What should the Strategist change?"), { target: { value: "Split API and UI lanes" } })
+  const buttons = screen.getAllByRole("button", { name: "Re-plan lanes" })
+  fireEvent.click(buttons[buttons.length - 1]!)
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/replan", { note: "Split API and UI lanes" }))
+})
+
+test("Map tile disables Re-plan lanes with focusableWhenDisabled while a build is running", async () => {
+  resetAppStore(operatorUser)
+  renderOverview({
+    ...overview,
+    busy: true,
+    building: true,
+    lanes: [{ ...lane("Being built"), lane: "t1", title: "Auth" }],
+  })
+
+  const trigger = await screen.findByRole("button", { name: "Re-plan lanes" })
+  expect(trigger.getAttribute("aria-disabled")).toBe("true")
+})
