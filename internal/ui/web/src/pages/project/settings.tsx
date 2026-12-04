@@ -8,8 +8,8 @@ import { ProjectPreferencesPanel } from "@/components/project-preferences"
 import { ProjectAccessPanel } from "@/components/project-share-dialog"
 import { InheritedTeamRules, RulesManager } from "@/components/rules-manager"
 import { useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
+import { useProjectRole } from "@/components/shell/project-role"
 import { projectPath, projectSettingsLinks } from "@/lib/request-tabs"
-import { useApp } from "@/lib/store"
 import { usePage } from "@/lib/use-page"
 import { ProjectPageFrame, projectApi, useProjectName } from "@/pages/project/shared"
 import { isTeamOnly, TeamOnlyPage } from "@/components/team-only"
@@ -41,9 +41,11 @@ export function ProjectSettingsPage() {
   const project = useProjectName()
   const detailed = useDetailed()
   const { section = "" } = useParams()
-  const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+  const storeRole = useProjectRole(project)
   const page = usePage<ProjectPage>(projectApi(project))
-  const link = projectSettingsLinks.find((l) => l.section === section && (operator || !l.operatorOnly))
+  const isAdmin = (page.data?.role || storeRole) === "admin"
+  const rawLink = projectSettingsLinks.find((l) => l.section === section)
+  const link = rawLink && (!rawLink.adminOnly || isAdmin || page.loading) ? rawLink : undefined
 
   if (!link) return <Navigate replace to={projectPath(project, "settings/general")} />
   if (isTeamOnly(page)) return <TeamOnlyPage project={project} />

@@ -119,7 +119,7 @@ export function AppShell({ user }: { user: SignedIn }) {
           <ProjectSwitcher />
           <div ref={setSlot} className="flex min-w-0 flex-1 items-center justify-end gap-2" />
           {viewSwitchPages > 0 && <ViewSwitchControl />}
-          {user.operator && <UsagePopover />}
+          <UsagePopover />
           <NotificationMenu />
         </header>
         <TopBarContext.Provider value={topBar}>

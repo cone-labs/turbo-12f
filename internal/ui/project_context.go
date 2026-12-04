@@ -59,6 +59,11 @@ func (s *Server) projectContext(w http.ResponseWriter, r *http.Request, v viewer
 		repoView = inspectProjectRepo(cpPtr, repoDir)
 	}
 
+	vis, err := s.Access.ProjectVisibility(name)
+	if err != nil {
+		s.fail(w, err)
+		return projectContext{}, false
+	}
 	entryMap := map[string]*homeReqEntry{}
 	if entries, herr := s.homeEntries(); herr == nil {
 		for _, e := range entries {
@@ -72,10 +77,14 @@ func (s *Server) projectContext(w http.ResponseWriter, r *http.Request, v viewer
 				sameState := e.stateProject == name && (e.boundRepo != "" || s.Cloud != nil)
 				sameBase := s.Cloud != nil && e.boundRepo != "" && filepath.Base(filepath.Clean(e.boundRepo)) == name
 				sameTail := s.Cloud != nil && e.repository != nil && repoSlugTail(e.repository.Slug) == name
-				if (sameDir || sameSlug || sameState || sameBase || sameTail) && st.CanSee(v.User, name, e.opener) {
+				if (sameDir || sameSlug || sameState || sameBase || sameTail) && st.CanSeeConversation(v.User, name, e.meta.Team, e.opener, e.state, vis) {
 					ids = append(ids, e.id)
 					idsSet[e.id] = true
 				}
+			} else if !st.CanSeeConversation(v.User, name, e.meta.Team, e.opener, e.state, vis) {
+				delete(idsSet, e.id)
+				ids = slices.DeleteFunc(ids, func(id string) bool { return id == e.id })
+				continue
 			}
 			if idsSet[e.id] {
 				entryMap[e.id] = e

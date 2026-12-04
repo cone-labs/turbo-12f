@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { askApproval, type AskClock, cageCommand, decide, DOCS_CONTRACT, loadCage, loadPolicyFile, resolveWorktree, uncage, type GuardPolicy } from "../omp/guard";
 
 export interface AgyToolCall {
@@ -51,6 +52,19 @@ export const DOCS_TOOLS: Record<string, true> = Object.fromEntries(
 	DOCS_CONTRACT.tools.map(tool => [`mcp_${DOCS_CONTRACT.server}_${tool}`, true as const]),
 );
 
+function isInsideDir(dir: string, target: string): boolean {
+	if (dir === "" || target === "") return false;
+	const resolvedDir = resolveWorktree(dir);
+	if (resolvedDir === "") return false;
+	let resolvedTarget: string;
+	try {
+		resolvedTarget = realpathSync(target);
+	} catch {
+		resolvedTarget = resolve(target);
+	}
+	return resolvedTarget.startsWith(resolvedDir + sep);
+}
+
 export function decideAgyHook(
 	payload: AgyHookInput,
 	policy: GuardPolicy | null | undefined,
@@ -58,6 +72,7 @@ export function decideAgyHook(
 	roleKind: string,
 	cage: string[] | null = null,
 	docs = "",
+	attachedImagesDir = "",
 ): AgyHookOutput {
 	const toolName = payload.toolCall?.name ?? "";
 	const args = isRecord(payload.toolCall?.args) ? payload.toolCall.args : {};
@@ -71,6 +86,12 @@ export function decideAgyHook(
 	}
 	if (docs === DOCS_CONTRACT.server && DOCS_TOOLS[toolName] === true) {
 		return ALLOW;
+	}
+	if (attachedImagesDir !== "" && (toolName === "read_file" || toolName === "view_file")) {
+		const target = getString(args, "AbsolutePath") ?? getString(args, "Path") ?? "";
+		if (isInsideDir(attachedImagesDir, target)) {
+			return ALLOW;
+		}
 	}
 	if (roleKind === "analyzer") {
 		return deny(`tool ${toolName} is disabled for the analyzer role; finish directly with test_list_ready or escalate`);
@@ -148,8 +169,9 @@ export async function answerAgyHook(
 	cage: string[] | null = null,
 	docs = "",
 	clock?: AskClock,
+	attachedImagesDir = "",
 ): Promise<AgyHookOutput> {
-	const out = decideAgyHook(payload, policy, worktree, roleKind, cage, docs);
+	const out = decideAgyHook(payload, policy, worktree, roleKind, cage, docs, attachedImagesDir);
 	if (out.decision !== "allow" || payload.toolCall?.name !== "run_command") return out;
 	const args = isRecord(payload.toolCall.args) ? payload.toolCall.args : {};
 	const raw = getString(args, "CommandLine") ?? "";
@@ -206,7 +228,16 @@ async function runCli(): Promise<void> {
 		process.stdout.write(`${JSON.stringify(deny(`T12_CAGE_EXEC is unusable (${cage.error}); all tools refused`))}\n`);
 		return;
 	}
-	const out = await answerAgyHook(input, policy, worktree, roleKind, cage, process.env.T12_DOCS ?? "");
+	const out = await answerAgyHook(
+		input,
+		policy,
+		worktree,
+		roleKind,
+		cage,
+		process.env.T12_DOCS ?? "",
+		undefined,
+		process.env.T12_ATTACHED_IMAGES_DIR ?? "",
+	);
 	process.stdout.write(`${JSON.stringify(out)}\n`);
 }
 

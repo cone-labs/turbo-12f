@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api, ApiError } from "@/api/client"
 import type { ProjectAccessPage, ProjectShareInviteResponse } from "@/api/types"
-import { ProjectShareDialog } from "@/components/project-share-dialog"
+import { ProjectAccessPanel, ProjectShareDialog } from "@/components/project-share-dialog"
 import { resetAppStore } from "@/lib/store"
 import { operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser } from "@/lib/test-utils"
 
@@ -391,4 +391,53 @@ test("removing a direct member with an inherited team role explains fallback acc
   expect(onChanged).toHaveBeenCalledTimes(1)
   expect(onOpenChange).not.toHaveBeenCalled()
   expect(screen.queryByTestId("home-route")).toBeNull()
+})
+
+test("Project Settings Access toggles visibility by state and posts updated roles", async () => {
+  const accessData: ProjectAccessPage = {
+    project: "bakery-blog",
+    canManage: true,
+    mail: true,
+    visibility: {
+      draft: ["admin", "pm", "ba"],
+      building: ["admin", "pm", "ba", "developer", "client"],
+      done: ["admin", "pm", "ba", "developer", "client"],
+    },
+    members: [],
+  }
+  vi.spyOn(api, "get").mockImplementation((async (path: string) => {
+    if (path === "/api/p/bakery-blog/access") return accessData
+    if (path === "/api/projects") return { seen: ["bakery-blog"] }
+    return {}
+  }) as typeof api.get)
+  const postSpy = vi.spyOn(api, "post").mockResolvedValue({
+    notice: "Updated visibility settings for bakery-blog.",
+    visibility: {
+      draft: ["admin", "pm", "ba", "developer"],
+      building: ["admin", "pm", "ba", "developer", "client"],
+      done: ["admin", "pm", "ba", "developer", "client"],
+    },
+  })
+
+  render(
+    <MemoryRouter>
+      <ProjectAccessPanel project="bakery-blog" surface="page" />
+    </MemoryRouter>,
+  )
+
+  const devDraft = await screen.findByRole("checkbox", { name: "Draft: Developer" })
+  expect(devDraft.getAttribute("aria-checked")).toBe("false")
+  const adminDraft = screen.getByRole("checkbox", { name: "Draft: Admin" })
+  expect(adminDraft.getAttribute("aria-checked")).toBe("true")
+  expect(adminDraft.getAttribute("aria-disabled")).toBe("true")
+
+  await act(async () => {
+    fireEvent.click(devDraft)
+  })
+
+  expect(postSpy).toHaveBeenCalledWith("/api/p/bakery-blog/access/visibility", {
+    draft: "admin,pm,ba,developer",
+    building: "admin,pm,ba,developer,client",
+    done: "admin,pm,ba,developer,client",
+  })
 })

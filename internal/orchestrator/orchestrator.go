@@ -68,6 +68,7 @@ type Outcome struct {
 	Question    string
 	Options     []string
 	Recommended string
+	Technical   string
 	Asker       string
 	// FixByEngineer sends the findings to the Engineer as a fix attempt whatever the routing rules say.
 	FixByEngineer bool
@@ -639,6 +640,9 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			}
 			if out.Recommended != "" {
 				qDetail["recommended"] = out.Recommended
+			}
+			if out.Technical != "" {
+				qDetail["technical"] = out.Technical
 			}
 			if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: id, Role: out.Asker, Step: step, Type: record.EvQuestion,
 				Detail: qDetail}); err != nil {

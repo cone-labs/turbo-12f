@@ -52,7 +52,15 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
   const hasOptions = question.options.length > 0
   return (
     <div className="grid w-full min-w-0 gap-4">
-      <p className="max-w-[65ch] text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
+      <div className="grid gap-2">
+        <p className="max-w-[65ch] text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
+        {question.technical && (
+          <details className="text-muted-foreground rounded-lg border bg-background/40 px-3 py-2 text-xs">
+            <summary className="cursor-pointer font-medium select-none hover:text-foreground">Technical details</summary>
+            <p className="mt-2 font-mono leading-relaxed whitespace-pre-wrap break-words">{question.technical}</p>
+          </details>
+        )}
+      </div>
       {hasOptions && (
         <div role="group" aria-label="Options" className="grid gap-2.5 sm:grid-cols-2">
           {question.options.map((option, i) => {

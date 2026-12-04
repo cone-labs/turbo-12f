@@ -208,3 +208,45 @@ test("Ask why supports attaching an image, sends multipart FormData, and preview
   expect(screen.queryByRole("list", { name: "Attached images" })).toBeNull()
   expect(screen.getByRole("button", { name: "View error-shot.png full size" })).toBeTruthy()
 })
+
+test("Ask why model selector sends selected cheap harness and model", async () => {
+  const post = vi.spyOn(api, "post").mockResolvedValue({
+    answer: "Answered with Gemini 2.5 Flash.",
+    harness: "agy",
+    model: "gemini-2.5-flash",
+    durationMs: 120,
+  })
+
+  render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <ExplainBubble />
+    </MemoryRouter>,
+  )
+
+  act(() => {
+    openExplainDrawer({ conversationId: "r1", lane: "", title: "Failed action" })
+  })
+
+  const trigger = await screen.findByRole("combobox", { name: "Model" })
+  await act(async () => {
+    fireEvent.mouseDown(trigger)
+    fireEvent.click(trigger)
+  })
+  const flashOption = await screen.findByRole("option", { name: /Gemini 2\.5 Flash/ })
+  await act(async () => {
+    fireEvent.pointerDown(flashOption, { pointerType: "mouse" })
+    fireEvent.click(flashOption)
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
+  })
+
+  expect(await screen.findByText("Answered with Gemini 2.5 Flash.")).toBeTruthy()
+  expect(post).toHaveBeenCalledWith("/api/c/r1/explain", {
+    lane: "",
+    question: "Why did this fail?",
+    history: "[]",
+    harness: "agy",
+    model: "gemini-2.5-flash",
+  })
+})

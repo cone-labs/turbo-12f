@@ -301,10 +301,15 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 	projectsMap := inv.active
 	visible := make(map[string]string, len(convs))
 	listed := make(map[string]bool, len(homeEnts))
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	for _, e := range homeEnts {
 		listed[e.id] = true
 		project := inv.entryProject[e.id]
-		if st.CanSee(v.User, project, e.opener) && (project != "" || e.meta.Team == "" || st.CanSeeTeam(v.User, e.meta.Team)) {
+		if st.CanSeeConversation(v.User, project, e.meta.Team, e.opener, e.state, visMap[project]) {
 			visible[e.id] = project
 		}
 	}

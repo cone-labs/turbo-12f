@@ -15,6 +15,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 	"github.com/huyle-gradion/turbo-12f/internal/uistate"
 )
 
@@ -53,21 +54,73 @@ func (s *Server) recheckViewer(session, id string) (reqAccess, bool) {
 	return a, err == nil
 }
 
+func (s *Server) resolveProjectForConversation(id, boundRepo string, repoMap map[string]any) string {
+	var slug string
+	if repoMap != nil {
+		slug, _ = repoMap["slug"].(string)
+		slug = strings.TrimSpace(slug)
+	}
+	connected, _ := s.Home.ConnectedProjects()
+	snaps := s.cloudSnapshotProjects()
+	cleanBound := ""
+	if boundRepo != "" {
+		cleanBound = filepath.Clean(boundRepo)
+	}
+	if cleanBound != "" {
+		for _, cp := range connected {
+			if cp.Name != "" && cp.RepoDir != "" && filepath.Clean(cp.RepoDir) == cleanBound {
+				return cp.Name
+			}
+		}
+	}
+	if slug != "" {
+		for _, cp := range connected {
+			if cp.Name != "" && cp.Repository != "" && strings.EqualFold(cp.Repository, slug) {
+				return cp.Name
+			}
+		}
+		for name, snap := range snaps {
+			if snap.Repository != "" && strings.EqualFold(snap.Repository, slug) {
+				return name
+			}
+		}
+	}
+	if name := s.Home.ConversationProject(id); name != "" {
+		return name
+	}
+	if s.Cloud != nil {
+		if slug != "" {
+			if tail := repoSlugTail(slug); tail != "" {
+				return tail
+			}
+		}
+		if cleanBound != "" {
+			if base := filepath.Base(cleanBound); base != "" && base != "." && base != string(filepath.Separator) && !record.ReservedProjectNames[base] {
+				return base
+			}
+		}
+	}
+	return ""
+}
+
 func (s *Server) accessTo(id string, v viewer) (reqAccess, error) {
 	if !reqIDRe.MatchString(id) {
 		return reqAccess{}, errNoRequest
 	}
 	var (
-		exists     bool
-		st         access.State
-		stErr      error
-		project    string
-		projectErr error
-		wg         sync.WaitGroup
+		exists    bool
+		st        access.State
+		stErr     error
+		events    []record.Event
+		eventsErr error
+		meta      uistate.ConvMeta
+		metaErr   error
+		wg        sync.WaitGroup
 	)
 	wg.Go(func() { exists = s.Home.RequestExists(id) })
 	wg.Go(func() { st, stErr = s.Access.Read() })
-	wg.Go(func() { project, projectErr = access.ProjectOf(s.Home, id) })
+	wg.Go(func() { events, eventsErr = s.Home.Events(id) })
+	wg.Go(func() { meta, metaErr = s.state().Meta(s.ctx(), id) })
 	wg.Wait()
 	if !exists {
 		return reqAccess{}, errNoRequest
@@ -75,31 +128,44 @@ func (s *Server) accessTo(id string, v viewer) (reqAccess, error) {
 	if stErr != nil {
 		return reqAccess{}, stErr
 	}
+	if eventsErr != nil {
+		return reqAccess{}, eventsErr
+	}
+	if metaErr != nil {
+		return reqAccess{}, metaErr
+	}
+	sum := rollup.SummarizeEvents(id, events)
+	project, projectErr := access.ProjectFromEvents(s.Home, id, events)
 	if projectErr != nil {
-		return reqAccess{}, projectErr
+		if errors.Is(projectErr, os.ErrNotExist) {
+			project = ""
+		} else {
+			return reqAccess{}, projectErr
+		}
+	}
+	if project == "" {
+		project = s.resolveProjectForConversation(id, sum.BoundRepo, sum.Repository)
+	}
+	var vis access.ProjectVisibility
+	if project != "" {
+		var visErr error
+		vis, visErr = s.Access.ProjectVisibility(project)
+		if visErr != nil {
+			return reqAccess{}, visErr
+		}
+	}
+	if !st.CanSeeConversation(v.User, project, meta.Team, sum.Opener, sum.State, vis) {
+		return reqAccess{}, errNoRequest
 	}
 	if project != "" {
 		role := st.RoleIn(v.User, project)
-		if role == "" {
-			return reqAccess{}, errNoRequest
-		}
 		return reqAccess{ID: id, Project: project, Role: role, Caps: access.CapsOf(role)}, nil
 	}
-	opener, err := access.Opener(s.Home, id)
-	if err != nil {
-		return reqAccess{}, err
+	if access.IsAcceptor(v.User, sum.Opener) {
+		return reqAccess{ID: id, DraftTeam: meta.Team, Caps: ownConversation}, nil
 	}
-	if !access.IsAcceptor(v.User, opener) {
-		return reqAccess{}, errNoRequest
-	}
-	meta, err := s.state().Meta(s.ctx(), id)
-	if err != nil {
-		return reqAccess{}, err
-	}
-	if meta.Team != "" && !st.CanSeeTeam(v.User, meta.Team) {
-		return reqAccess{}, errNoRequest
-	}
-	return reqAccess{ID: id, DraftTeam: meta.Team, Caps: ownConversation}, nil
+	teamRole := st.TeamRole(v.User, meta.Team)
+	return reqAccess{ID: id, DraftTeam: meta.Team, Role: teamRole, Caps: access.CapsOf(teamRole)}, nil
 }
 
 type projectInventory struct {

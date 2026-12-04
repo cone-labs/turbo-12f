@@ -28,6 +28,7 @@ type sessionResult struct {
 	escalation  string
 	options     []string
 	recommended string
+	technical   string
 	checked     bool
 	candidate   string
 	failures    []Failure
@@ -97,6 +98,9 @@ func (r *run) onCall(sess *sessionResult) omprpc.OnCall {
 			sess.options = stringSliceArg(args["options"])
 			if rec, _ := args["recommended"].(string); strings.TrimSpace(rec) != "" {
 				sess.recommended = strings.TrimSpace(rec)
+			}
+			if tech, _ := args["technical"].(string); strings.TrimSpace(tech) != "" {
+				sess.technical = strings.TrimSpace(tech)
 			}
 			return true, "accepted", true
 		}

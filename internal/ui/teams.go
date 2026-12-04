@@ -203,6 +203,11 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		slices.Sort(available)
 	}
 
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	prodIDs := map[string][]string{}
 	var allTeamReqIDs []string
 	for _, e := range entries {
@@ -210,7 +215,7 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		if !teamProdSet[pName] {
 			continue
 		}
-		if !st.CanSee(v.User, pName, e.opener) {
+		if !st.CanSeeConversation(v.User, pName, e.meta.Team, e.opener, e.state, visMap[pName]) {
 			continue
 		}
 		prodIDs[pName] = append(prodIDs[pName], e.id)

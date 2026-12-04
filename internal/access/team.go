@@ -387,6 +387,11 @@ func ProjectOf(h record.Home, req string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return ProjectFromEvents(h, req, events)
+}
+
+// ProjectFromEvents resolves the project name from already-loaded conversation events.
+func ProjectFromEvents(h record.Home, req string, events []record.Event) (string, error) {
 	return projectFromEvents(h, req, events)
 }
 
