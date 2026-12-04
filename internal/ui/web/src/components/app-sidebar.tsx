@@ -45,11 +45,12 @@ function ChangelogFooterLink({
   const highlight = unseen && !active
 
   if (collapsed) {
+    const label = highlight ? `New release ${verLabel} · Changelog` : user.releaseVersion ? `${verLabel} · Changelog` : "Changelog"
     return (
-      <Tip label={highlight ? `New release ${verLabel} · Changelog` : user.releaseVersion ? `${verLabel} · Changelog` : "Changelog"}>
+      <Tip label={label}>
         <Link
           to="/changelog"
-          aria-label={highlight ? `New release ${verLabel} changelog` : user.releaseVersion ? `Changelog (${verLabel})` : "Changelog"}
+          aria-label={label}
           aria-current={active ? "page" : undefined}
           onClick={onNavigate}
           className={cn(

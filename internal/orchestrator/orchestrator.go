@@ -159,70 +159,117 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 			}
 		})
 	}
-	err = r.lanes()
-	close(stop)
-	liveWG.Wait()
-	if err != nil {
-		return err
-	}
-	if len(r.parked) > 0 {
-		return fmt.Errorf("%w: %d lane(s) wait for a person's OK", ErrWaiting, len(r.parked))
-	}
-	if r.last.Request == "" {
-		done, err := anyDone(cfg)
-		if err != nil {
+	defer func() {
+		close(stop)
+		liveWG.Wait()
+	}()
+	for {
+		if err := r.lanes(); err != nil {
 			return err
 		}
-		if !done {
-			return fmt.Errorf("%w: every task is paused as a Problem", ErrBlocked)
+		if len(r.parked) > 0 {
+			return fmt.Errorf("%w: %d lane(s) wait for a person's OK", ErrWaiting, len(r.parked))
 		}
-	}
-	if cfg.MaxSprint > 0 {
-		deferred, err := hasDeferredSprintTasks(cfg, r.tasks)
-		if err != nil {
-			return err
-		}
-		if deferred {
-			return nil
-		}
-	}
-	state, err := laneState(cfg.Home, cfg.Request, ReleaseLane)
-	if err != nil {
-		return err
-	}
-	if state.done[Release] {
-		merged, err := mergedAfterRelease(cfg)
-		if err != nil {
-			return err
-		}
-		if !merged {
-			stale := false
-			if cfg.ReleaseStale != nil {
-				if stale, err = cfg.ReleaseStale(); err != nil {
-					return err
-				}
+		if r.last.Request == "" {
+			done, err := anyDone(cfg)
+			if err != nil {
+				return err
 			}
-			if !stale {
+			if !done {
+				return fmt.Errorf("%w: every task is paused as a Problem", ErrBlocked)
+			}
+		}
+		if cfg.MaxSprint > 0 {
+			deferred, err := hasDeferredSprintTasks(cfg, r.tasks)
+			if err != nil {
+				return err
+			}
+			if deferred {
 				return nil
 			}
 		}
+		state, err := laneState(cfg.Home, cfg.Request, ReleaseLane)
+		if err != nil {
+			return err
+		}
+		if state.done[Release] {
+			merged, err := mergedAfterRelease(cfg)
+			if err != nil {
+				return err
+			}
+			if !merged {
+				stale := false
+				if cfg.ReleaseStale != nil {
+					if stale, err = cfg.ReleaseStale(); err != nil {
+						return err
+					}
+				}
+				if !stale {
+					ready, err := r.hasReadyLane()
+					if err != nil || !ready {
+						return err
+					}
+					continue
+				}
+			}
+		}
+		ctx := r.last
+		if ctx.Request == "" {
+			ctx = Ctx{Home: cfg.Home, Request: cfg.Request, Repo: cfg.Repo, Staging: cfg.Staging}
+		}
+		ctx.Lane, ctx.Task = ReleaseLane, strategist.Task{ID: ReleaseLane}
+		if err := cfg.Home.StepStarted(cfg.Request, ReleaseLane, Release); err != nil {
+			return err
+		}
+		out, err := steps[Release](ctx)
+		if err != nil {
+			return blocked(cfg, ReleaseLane, Release, err.Error())
+		}
+		if out.Verdict != record.Pass {
+			return blocked(cfg, ReleaseLane, Release, summary(out.Findings, "the release step did not pass"))
+		}
+		if err := cfg.Home.StepDone(cfg.Request, ReleaseLane, Release, withBy(out.Detail)); err != nil {
+			return err
+		}
+		ready, err := r.hasReadyLane()
+		if err != nil || !ready {
+			return err
+		}
 	}
-	ctx := r.last
-	if ctx.Request == "" {
-		ctx = Ctx{Home: cfg.Home, Request: cfg.Request, Repo: cfg.Repo, Staging: cfg.Staging}
+}
+
+func (r *run) hasReadyLane() (bool, error) {
+	cfg := r.cfg
+	for _, task := range slices.Clone(r.tasks) {
+		if r.parked[task.ID] {
+			continue
+		}
+		if cfg.MaxSprint > 0 && task.Sprint > cfg.MaxSprint {
+			continue
+		}
+		state, err := laneState(cfg.Home, cfg.Request, task.ID)
+		if err != nil {
+			return false, err
+		}
+		if state.finished || state.paused {
+			continue
+		}
+		waits, err := pausedDeps(cfg, r.tasks, task)
+		if err != nil {
+			return false, err
+		}
+		if waits != "" {
+			continue
+		}
+		ready, err := r.depsDone(task)
+		if err != nil {
+			return false, err
+		}
+		if ready {
+			return true, nil
+		}
 	}
-	ctx.Lane, ctx.Task = ReleaseLane, strategist.Task{ID: ReleaseLane}
-	if err := cfg.Home.StepStarted(cfg.Request, ReleaseLane, Release); err != nil {
-		return err
-	}
-	out, err := steps[Release](ctx)
-	if err != nil {
-		return blocked(cfg, ReleaseLane, Release, err.Error())
-	}
-	if out.Verdict != record.Pass {
-		return blocked(cfg, ReleaseLane, Release, summary(out.Findings, "the release step did not pass"))
-	}
-	return cfg.Home.StepDone(cfg.Request, ReleaseLane, Release, withBy(out.Detail))
+	return false, nil
 }
 
 type run struct {

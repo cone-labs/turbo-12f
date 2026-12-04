@@ -24,7 +24,7 @@ export function SignoffTab() {
     page.refetch()
     settings.refetch()
   })
-  const canSeeQuality = page.data ? page.data.access.role !== "client" : true
+  const canSeeQuality = Boolean(page.data && page.data.access.role !== "client")
   const [requested, setSection] = useSection<SignoffSection>("gate", sections)
   const section = requested === "quality" && !canSeeQuality ? "gate" : requested
   const bb = bugbash.data

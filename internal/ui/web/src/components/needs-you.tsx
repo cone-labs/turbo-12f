@@ -46,7 +46,7 @@ function Hint({ children }: { children: string }) {
   return <p className="text-muted-foreground max-w-xs text-xs text-pretty">{children}</p>
 }
 
-function LaneQuestion({ id, lane, question, working, pending, run }: { id: string; lane: Task; question: QuestionEntry; working: boolean; pending: boolean; run: RunAction }) {
+function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: Task; question: QuestionEntry; pending: boolean; run: RunAction }) {
   const [picked, setPicked] = useState("")
   const [text, setText] = useState("")
   const [asking, setAsking] = useState(false)
@@ -54,7 +54,6 @@ function LaneQuestion({ id, lane, question, working, pending, run }: { id: strin
   const askPanelId = useId()
   const answer = text.trim() || picked
   const hasOptions = question.options.length > 0
-  const blockedByWork = working && !question.lane
   return (
     <div className="grid w-full min-w-0 gap-4">
       <div className="grid gap-2">
@@ -113,11 +112,11 @@ function LaneQuestion({ id, lane, question, working, pending, run }: { id: strin
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
-          disabled={blockedByWork || pending || !answer}
+          disabled={pending || !answer}
           onClick={() =>
             void run(
               `/api/c/${id}/build`,
-              question.lane ? { text: answer, lane: question.lane } : { text: answer },
+              { text: answer, lane: question.lane ?? lane.lane },
               "Answer sent. The factory is going on.",
             ).then((ok) => {
               if (ok) {
@@ -133,7 +132,6 @@ function LaneQuestion({ id, lane, question, working, pending, run }: { id: strin
         <Button size="sm" variant="ghost" aria-expanded={asking} aria-controls={askPanelId} onClick={() => setAsking((v) => !v)}>
           <ChatCircleDots aria-hidden /> Ask AI
         </Button>
-        {blockedByWork && <Hint>You can send it once the parts being built stop.</Hint>}
         <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ml-auto" />
       </div>
       <div id={askPanelId} hidden={!asking}>
@@ -143,8 +141,8 @@ function LaneQuestion({ id, lane, question, working, pending, run }: { id: strin
   )
 }
 
-function Actions({ id, lane, question, access, working, pending, run }: Omit<Props, "lanes" | "findings"> & { lane: Task; question?: QuestionEntry }) {
-  if (question) return <LaneQuestion id={id} lane={lane} question={question} working={working} pending={pending} run={run} />
+function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lanes" | "findings"> & { lane: Task; question?: QuestionEntry }) {
+  if (question) return <LaneQuestion id={id} lane={lane} question={question} pending={pending} run={run} />
   if (!access.acceptor) return <Hint>{`Your role (${roleLabel(access.role)}) can't give this OK. Ask an admin for Developer.`}</Hint>
   return (
     <div className="flex flex-wrap items-center gap-2">
