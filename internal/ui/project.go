@@ -639,10 +639,11 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 	}
 
 	role := st.RoleIn(v.User, name)
+	canManage := st.CanManageProject(v.User, name)
 	proposals := []rollup.ProposalRow{}
 	var proposalErrors []string
-	if v.User.Operator || (role != "" && role != access.TeamClient) {
-		proposals, proposalErrors = rollup.ProjectProposals(s.Home, 30*24*time.Hour, time.Now(), ids, v.User.Operator)
+	if role != "" && role != access.TeamClient {
+		proposals, proposalErrors = rollup.ProjectProposals(s.Home, 30*24*time.Hour, time.Now(), ids, canManage)
 		if len(proposals) > 0 {
 			projRules, _ := s.listScopedRules(r.Context(), ruleScopeProject, name)
 			var teamRules []scopedRule

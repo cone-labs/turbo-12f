@@ -41,7 +41,7 @@ export function WhatsNewDialog({ user }: { user: SignedIn }) {
 
   const acknowledge = () => {
     setDismissed(true)
-    const v = latest?.version || user.releaseVersion
+    const v = user.releaseVersion || latest?.version
     if (v) markVersionSeen(user.email, v)
   }
 
@@ -59,7 +59,7 @@ export function WhatsNewDialog({ user }: { user: SignedIn }) {
         if (!next) acknowledge()
       }}
     >
-      <DialogPopup className="sm:max-w-2xl" containerClassName="sm:max-w-none gap-5">
+      <DialogPopup className="sm:max-w-2xl" containerClassName="sm:max-w-none gap-5 max-sm:pb-5">
         <DialogHeader className="gap-1.5 pr-8">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="border-primary/40 bg-primary/10 text-foreground gap-1 font-mono tabular-nums">

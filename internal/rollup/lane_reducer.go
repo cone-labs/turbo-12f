@@ -200,9 +200,14 @@ func (r *laneReducer) step(e record.Event) {
 				l.steps[idx].status = NodeDone
 			} else if idx, ok := l.stepIndex[orchestrator.Engineer]; ok && l.steps[idx].status == NodeParked {
 				r.move(l, StateBuilding)
-				l.steps[idx].status = NodePending
+				l.steps[idx].status = NodeRunning
 			} else {
 				r.move(l, StateChecking)
+				for i := range l.steps {
+					if l.steps[i].status == NodeParked {
+						l.steps[i].status = NodeRunning
+					}
+				}
 			}
 		case e.Type == record.EvProblem && isDependencyWait(e):
 			r.move(l, StateWaiting)

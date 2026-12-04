@@ -1189,6 +1189,7 @@ export type PrefsPage = Job & {
   fixed: string[]
   waiting: { name: string; key: string; value: string; by: string; why: string }[]
   soleOperator: boolean
+  canManage?: boolean
   editableFile: string
 }
 

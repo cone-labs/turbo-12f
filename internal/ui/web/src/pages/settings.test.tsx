@@ -39,6 +39,7 @@ const basePrefs: PrefsPage = {
   fixed: ["All changes merge through staging first."],
   waiting: [],
   soleOperator: true,
+  canManage: true,
   editableFile: ".t12/preferences.json",
   fields: [
     {
@@ -159,7 +160,7 @@ test("renders waiting safety-group proposals on the Preferences settings page an
 
   mountSettings()
 
-  expect(await screen.findByText("Waiting for an Operator")).toBeTruthy()
+  expect(await screen.findByText("Waiting for an Admin")).toBeTruthy()
   const approveTrigger = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement
   expect(approveTrigger.disabled).toBe(true)
 
@@ -222,13 +223,13 @@ test("renders read-only preferences for non-operators without mutation controls"
     if (path === "/api/c/r-20261126-100000-aaaa/settings") {
       return { ...baseSettings, access: { editor: false, acceptor: false, run: false, signOff: false, manage: false }, canBuild: false, canInviteTesters: false } as never
     }
-    if (path === "/api/p/shop/preferences") return basePrefs as never
+    if (path === "/api/p/shop/preferences") return { ...basePrefs, canManage: false } as never
     return Promise.reject(new Error(`unexpected GET ${path}`))
   })
 
   mountSettings("/c/r-20261126-100000-aaaa/settings/preferences", viewerUser)
 
-  expect(await screen.findByText("Only an Operator changes these settings; you see them as they are on staging.")).toBeTruthy()
+  expect(await screen.findByText("Only a project Admin changes these settings; you see them as they are on staging.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull()
 })

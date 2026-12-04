@@ -168,7 +168,8 @@ export function ExplainBubble() {
   const dock = useObserverDock()
   const observerOpen = useObserverDrawerOpen()
   const { open, context, sessionKey } = useExplainDrawer()
-  const docked = dock.trigger !== null
+  const triggerSlot = dock.explainTrigger ?? dock.trigger
+  const docked = triggerSlot !== null
   const beside = docked && dock.room && dock.drawer !== null
   const reduceMotion = useReducedMotion() ?? false
   const [entering, setEntering] = useState(false)
@@ -266,8 +267,6 @@ export function ExplainBubble() {
       <span className="truncate text-xs">Read-only</span>
     </span>
   )
-
-  const triggerSlot = dock.explainTrigger ?? dock.trigger
 
   if (beside) {
     return (

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
 	"github.com/huyle-gradion/turbo-12f/internal/metrics"
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
@@ -68,5 +69,20 @@ func TestRunningSpanOfAStepWithoutInstallStartsAtTheStep(t *testing.T) {
 	got := runningSpans(events, 1210)
 	if len(got) != 1 || got[0].Role != "code-review" || got[0].StartMs != 1200_000 {
 		t.Fatalf("running spans %+v", got)
+	}
+}
+
+func TestApprovingParkedStepReturnsItToRunning(t *testing.T) {
+	for _, step := range []string{orchestrator.Engineer, orchestrator.DeployDryRun} {
+		events := laneLog(
+			laneRow{record.EvStepStarted, step, 1000, ""},
+			laneRow{orchestrator.EvParked, step, 1010, ""},
+			laneRow{mergepolicy.EvApproval, step, 1020, ""},
+		)
+		lr := reduceLanes(events)
+		got := lr.grid("t1", []string{step})
+		if len(got) != 1 || got[0] != ".." {
+			t.Fatalf("step %q after approval: grid = %v, want [..]", step, got)
+		}
 	}
 }

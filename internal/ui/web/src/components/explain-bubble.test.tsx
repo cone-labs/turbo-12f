@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
 import { FailedBanner } from "@/components/banners"
-import { setObserverDrawerOpen, setObserverDrawerSlot, setObserverRoom, setObserverSlot } from "@/components/conversation/observer-slot"
+import { setExplainSlot, setObserverDrawerOpen, setObserverDrawerSlot, setObserverRoom, setObserverSlot } from "@/components/conversation/observer-slot"
 import { ExplainBubble } from "@/components/explain-bubble"
 import { ObserverBubble } from "@/components/observer-bubble"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
@@ -19,6 +19,7 @@ beforeEach(() => {
   setObserverDrawerOpen(false)
   setObserverRoom(false)
   setObserverSlot(null)
+  setExplainSlot(null)
   setObserverDrawerSlot(null)
 })
 
@@ -28,6 +29,7 @@ afterEach(() => {
   setObserverDrawerOpen(false)
   setObserverRoom(false)
   setObserverSlot(null)
+  setExplainSlot(null)
   setObserverDrawerSlot(null)
   teardownShellTestEnv()
 })
@@ -249,4 +251,26 @@ test("Ask why model selector sends selected cheap harness and model", async () =
     harness: "agy",
     model: "gemini-2.5-flash",
   })
+})
+
+test("Observer stays ahead of Ask why in the docked rail regardless of component mount order", async () => {
+  mockObserverApis()
+  const { container } = render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <div>
+        <div data-testid="rail">
+          <div ref={setObserverSlot} className="contents" />
+          <div ref={setExplainSlot} className="contents" />
+        </div>
+        <ExplainBubble />
+        <ObserverBubble operator={operatorUser.operator} />
+      </div>
+    </MemoryRouter>,
+  )
+
+  const rail = container.querySelector('[data-testid="rail"]')!
+  const buttons = Array.from(rail.querySelectorAll("button"))
+  expect(buttons.length).toBe(2)
+  expect(buttons[0]?.textContent).toContain("Observer")
+  expect(buttons[1]?.textContent).toContain("Ask why")
 })

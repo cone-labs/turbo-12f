@@ -107,6 +107,7 @@ type prefsPage struct {
 	Fixed        []string    `json:"fixed"`
 	Waiting      []waiting   `json:"waiting"`
 	SoleOperator bool        `json:"soleOperator"`
+	CanManage    bool        `json:"canManage,omitempty"`
 	EditableFile string      `json:"editableFile"`
 }
 
@@ -164,7 +165,7 @@ func (s *Server) prefsPage(w http.ResponseWriter, r *http.Request, v viewer) {
 	jb := s.cloudJob("p:" + name)
 	page := prefsPage{jobView: jobView{Busy: jb.running, Failed: jb.failed, FailedLines: jb.failureLines()}, Project: name, Detailed: detailed(r),
 		Fields: make([]fieldView, 0, len(fields)), Fixed: project.FixedRules, Waiting: []waiting{},
-		SoleOperator: operators == 1, EditableFile: project.PreferencesPath}
+		SoleOperator: operators == 1, CanManage: st.CanManageProject(v.User, name), EditableFile: project.PreferencesPath}
 	if cp, found, _ := s.Home.FindProjectByName(name); found && cp.Archived {
 		page.Archived = true
 		page.ArchivedAt = cp.ArchivedAt

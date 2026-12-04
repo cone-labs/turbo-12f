@@ -487,7 +487,7 @@ func (s *Server) approveRequestLane(v viewer, id, lane, sendBack string, isObser
 		return badRequest("no such lane")
 	}
 	if s.Cloud != nil {
-		if strings.TrimSpace(sendBack) == "" && !v.User.Operator {
+		if strings.TrimSpace(sendBack) == "" && !a.Caps.Manage {
 			if err := s.refuseOperatorOnlyOK(a, lane, v.User.Email); err != nil {
 				return err
 			}
@@ -517,7 +517,7 @@ func (s *Server) refuseOperatorOnlyOK(a reqAccess, lane, email string) error {
 	}
 	for _, m := range mergepolicy.WaitingOn(events, lane) {
 		if m.Approver == mergepolicy.ByOperator && !slices.Contains(approvers, email) {
-			return forbid(fmt.Sprintf("%s needs the OK of an Operator or a listed approver", m.Rule))
+			return forbid(fmt.Sprintf("%s needs the OK of a project Admin or a listed approver", m.Rule))
 		}
 	}
 	return nil

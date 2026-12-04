@@ -6,6 +6,8 @@ breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
 security reports as [`SECURITY.md`](SECURITY.md) describes.
 
+## Unreleased
+
 ## v0.3.1 (2026-12-04)
 
 ### Fixed & Changed
@@ -16,7 +18,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - **`agy` image attachments:** Staged attached images as read-only temp files via `--add-dir` and `T12_ATTACHED_IMAGES_DIR`.
 - **Cloud worker & escalations:** Treated `ExitOutcome` (`exit status 4`) as a clean completion and split escalations into plain-language summaries with collapsible `Technical details`.
 
-## Unreleased
+## v0.3.0 (2026-12-03)
 
 ### Breaking
 

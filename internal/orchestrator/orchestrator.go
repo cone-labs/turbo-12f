@@ -247,41 +247,68 @@ type laneResult struct {
 	err   error
 }
 
+var laneAnswerPoll = 3 * time.Second
+
 func (r *run) lanes() error {
 	results := make(chan laneResult)
 	running := map[string]bool{}
 	var firstErr error
+	var poll *time.Ticker
+	var pollC <-chan time.Time
+	stopPoll := func() {
+		if poll != nil {
+			poll.Stop()
+			poll = nil
+			pollC = nil
+		}
+	}
+	defer stopPoll()
 	for {
+		hasPaused := false
 		if firstErr == nil {
-			if err := r.startReady(running, results); err != nil {
+			var err error
+			hasPaused, err = r.startReady(running, results)
+			if err != nil {
 				firstErr = err
 			}
 		}
 		if len(running) == 0 {
 			return firstErr
 		}
-		res := <-results
-		delete(running, res.id)
-		switch {
-		case errors.Is(res.err, errPaused):
-		case errors.Is(res.err, errParked):
-			r.parked[res.id] = true
-		case res.err != nil:
-			if firstErr == nil {
-				firstErr = res.err
+		if hasPaused && firstErr == nil {
+			if poll == nil && laneAnswerPoll > 0 {
+				poll = time.NewTicker(laneAnswerPoll)
+				pollC = poll.C
 			}
-		case len(res.split) > 0:
-			if err := r.addSplit(res.id, res.split); err != nil && firstErr == nil {
-				firstErr = err
+		} else {
+			stopPoll()
+		}
+		select {
+		case res := <-results:
+			delete(running, res.id)
+			switch {
+			case errors.Is(res.err, errPaused):
+			case errors.Is(res.err, errParked):
+				r.parked[res.id] = true
+			case res.err != nil:
+				if firstErr == nil {
+					firstErr = res.err
+				}
+			case len(res.split) > 0:
+				if err := r.addSplit(res.id, res.split); err != nil && firstErr == nil {
+					firstErr = err
+				}
+			default:
+				r.last = res.ctx
 			}
-		default:
-			r.last = res.ctx
+		case <-pollC:
 		}
 	}
 }
 
-func (r *run) startReady(running map[string]bool, results chan<- laneResult) error {
+func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bool, error) {
 	cfg := r.cfg
+	anyPaused := false
 	for _, task := range slices.Clone(r.tasks) {
 		if running[task.ID] || r.parked[task.ID] {
 			continue
@@ -291,28 +318,32 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) err
 		}
 		state, err := laneState(cfg.Home, cfg.Request, task.ID)
 		if err != nil {
-			return err
+			return anyPaused, err
 		}
-		if state.finished || state.paused {
+		if state.finished {
+			continue
+		}
+		if state.paused {
+			anyPaused = true
 			continue
 		}
 		waits, err := pausedDeps(cfg, r.tasks, task)
 		if err != nil {
-			return err
+			return anyPaused, err
 		}
 		if waits != "" {
 			if waits != state.waitsOn {
 				if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: task.ID, Type: record.EvProblem, Detail: map[string]any{
 					"reason": "it depends on " + waits + ", which is paused", "waits_on": waits,
 				}}); err != nil {
-					return err
+					return anyPaused, err
 				}
 			}
 			continue
 		}
 		ready, err := r.depsDone(task)
 		if err != nil {
-			return err
+			return anyPaused, err
 		}
 		if !ready {
 			continue
@@ -324,7 +355,7 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) err
 			results <- laneResult{id: task.ID, ctx: ctx, split: split, err: err}
 		}()
 	}
-	return nil
+	return anyPaused, nil
 }
 
 func (r *run) lane(task strategist.Task, state lane, chain int) (Ctx, []strategist.Task, error) {
@@ -592,16 +623,16 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 				return nil, err
 			}
 		}
-		switch {
-		case step == Engineer && cfg.Overlap == OverlapWait && len(files) > 0 && !holding:
+		if step == Engineer && cfg.Overlap == OverlapWait && len(files) > 0 && !holding {
 			r.locks.acquire(id, files)
 			holding = true
-		case step == DeployDryRun:
-			r.queue.waitQuiet(cfg.QuietWindow)
 		}
 		ctx.Tasks = r.tasksSnapshot()
 		if err := cfg.Home.StepStarted(cfg.Request, id, step); err != nil {
 			return nil, err
+		}
+		if step == DeployDryRun {
+			r.queue.waitQuiet(cfg.QuietWindow)
 		}
 		call := func() (Outcome, error) {
 			if step == Policy {

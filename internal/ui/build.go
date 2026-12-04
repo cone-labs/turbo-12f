@@ -46,6 +46,23 @@ func (s *Server) startBuildLane(by, id, lane, text string, observer bool) error 
 			text = orchestrator.TryAgainText
 		}
 	}
+	if lane != "" && text != "" && s.buildBusy(id) {
+		if paused, err := orchestrator.Paused(s.Home, id); err == nil {
+			if _, isPaused := paused[lane]; isPaused {
+				who := by
+				if observer {
+					who = "observer"
+				}
+				if err := orchestrator.AnswerLane(s.Home, id, lane, text, who); err != nil {
+					return err
+				}
+				if s.buildBusy(id) {
+					return nil
+				}
+				text = ""
+			}
+		}
+	}
 	if s.Cloud != nil {
 		if s.actionBusy(id) {
 			return errors.New("the factory is still working on the last action for this conversation; build when it has ended")

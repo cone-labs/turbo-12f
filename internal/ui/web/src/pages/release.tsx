@@ -9,7 +9,6 @@ import { QualitySection } from "@/pages/quality"
 import { ReportSection } from "@/pages/report"
 import { formatNumber } from "@/lib/format"
 import { apiPath, type SignoffSection } from "@/lib/request-tabs"
-import { useApp } from "@/lib/store"
 import { useActions } from "@/lib/use-actions"
 import { usePage } from "@/lib/use-page"
 import { useRequestPage, useSection } from "@/lib/use-request"
@@ -25,9 +24,9 @@ export function SignoffTab() {
     page.refetch()
     settings.refetch()
   })
-  const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+  const canSeeQuality = page.data ? page.data.access.role !== "client" : true
   const [requested, setSection] = useSection<SignoffSection>("gate", sections)
-  const section = requested === "quality" && !operator ? "gate" : requested
+  const section = requested === "quality" && !canSeeQuality ? "gate" : requested
   const bb = bugbash.data
   const tried = bb ? bb.steps.filter((s) => s.result !== "").length : 0
   const bugbashLabel = bb && !bb.notYet && bb.steps.length > 0 ? `Bug bash ${formatNumber(tried)}/${formatNumber(bb.steps.length)}` : "Bug bash"
@@ -36,7 +35,7 @@ export function SignoffTab() {
     { value: "bugbash", label: bugbashLabel },
     { value: "checks", label: "Checks" },
     { value: "report", label: "Report" },
-    ...(operator ? [{ value: "quality" as const, label: "Quality" }] : []),
+    ...(canSeeQuality ? [{ value: "quality" as const, label: "Quality" }] : []),
   ]
 
   return (

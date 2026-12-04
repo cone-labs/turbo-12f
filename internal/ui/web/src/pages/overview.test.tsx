@@ -6,6 +6,7 @@ import { api, ApiError } from "@/api/client"
 import type { ConversationPage, MockUI, OverviewPage, QuestionEntry, TimelinePage } from "@/api/types"
 import { resetAppStore } from "@/lib/store"
 import { operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser } from "@/lib/test-utils"
+import { useFeedbackDialog } from "@/lib/feedback-dialog"
 import { OverviewTab } from "@/pages/overview"
 
 const lane = (state: string) => ({ lane: "L1", title: "Menu filter", state, reason: "", resumable: true, cells: [] })
@@ -431,18 +432,29 @@ test("a part that stopped to ask a question is the one thing to do, with no buil
   expect(screen.getByText(/1 question for you/)).toBeTruthy()
 })
 
-test("a question asked while other parts build can be written now and sent once they stop", async () => {
+test("a question asked while other parts build can be answered immediately, and offers Ask AI and Report a problem", async () => {
   resetAppStore(viewerUser)
-  const asked = { ...lane("Stuck: needs you"), reason: "- [blocking] question for a person: How should the lockfile be updated?" }
-  laneQuestions = [{ id: "q1", asker: "engineer", lane: "L1", text: "How should the lockfile be updated?", options: [{ label: "Regenerate it outside", recommended: true }], status: "open", answer: "" }]
-  renderOverview({ ...overview, lanes: [asked, lane("Being built")], busy: true })
+  useFeedbackDialog.setState({ mounted: true })
+  try {
+    const post = vi.spyOn(api, "post").mockResolvedValue({})
+    const asked = { ...lane("Stuck: needs you"), reason: "- [blocking] question for a person: How should the lockfile be updated?" }
+    laneQuestions = [{ id: "q1", asker: "engineer", lane: "L1", text: "How should the lockfile be updated?", options: [{ label: "Regenerate it outside", recommended: true }], status: "open", answer: "" }]
+    renderOverview({ ...overview, lanes: [asked, lane("Being built")], busy: true })
 
-  expect(await screen.findByText("How should the lockfile be updated?")).toBeTruthy()
-  fireEvent.click(screen.getByRole("button", { name: /Regenerate it outside/ }))
-  fireEvent.change(screen.getByLabelText("Or answer in your own words"), { target: { value: "Done on staging" } })
-  expect((screen.getByLabelText("Or answer in your own words") as HTMLTextAreaElement).value).toBe("Done on staging")
-  expect((screen.getByRole("button", { name: /Send answer and go on/ }) as HTMLButtonElement).disabled).toBe(true)
-  expect(screen.getByText("You can send it once the parts being built stop.")).toBeTruthy()
+    expect(await screen.findByText("How should the lockfile be updated?")).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Ask AI/ })).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Report a problem/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /Regenerate it outside/ }))
+    fireEvent.change(screen.getByLabelText("Or answer in your own words"), { target: { value: "Done on staging" } })
+    expect((screen.getByLabelText("Or answer in your own words") as HTMLTextAreaElement).value).toBe("Done on staging")
+    const send = screen.getByRole("button", { name: /Send answer and go on/ }) as HTMLButtonElement
+    expect(send.disabled).toBe(false)
+    expect(screen.queryByText("You can send it once the parts being built stop.")).toBeNull()
+    fireEvent.click(send)
+    await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/build", { text: "Done on staging", lane: "L1" }))
+  } finally {
+    useFeedbackDialog.setState({ mounted: false })
+  }
 })
 
 test("a bare exit status does not stand alone when a stuck part says why", async () => {
