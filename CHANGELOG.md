@@ -6,6 +6,16 @@ breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
 security reports as [`SECURITY.md`](SECURITY.md) describes.
 
+## v0.3.1 (2026-12-04)
+
+### Fixed & Changed
+
+- **Ask why:** Added a cheap-model selector, cloud fallback to factory cheap-model API keys for OAuth-connected `agy`/`omp` users, and fixed local `agy` runs missing `spec.Transcript`.
+- **Visibility & team permissions:** Added per-project visibility by lifecycle stage (`Draft`, `Building`, `Review & Done`), unified visibility across home, detail, and profile activity views, opened Usage to all signed-in members scoped to visible projects, and moved project controls (Danger zone, archived project restore, safety preferences, rule suggestions, quality view) to team-based roles.
+- **Draft & conversation deletion:** Added Delete actions for draft projects and Conversation Settings → General while blocking deletion of released conversations.
+- **`agy` image attachments:** Staged attached images as read-only temp files via `--add-dir` and `T12_ATTACHED_IMAGES_DIR`.
+- **Cloud worker & escalations:** Treated `ExitOutcome` (`exit status 4`) as a clean completion and split escalations into plain-language summaries with collapsible `Technical details`.
+
 ## Unreleased
 
 ### Breaking

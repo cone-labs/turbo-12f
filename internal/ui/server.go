@@ -194,6 +194,7 @@ func (s *Server) Handler() http.Handler {
 	s.registerConversationRoutes(mux, "/api/c/{id}")
 	s.registerConversationRoutes(mux, "/api/r/{id}")
 	mux.HandleFunc("GET /api/scorecard", s.signedIn(s.scorecardPage))
+	mux.HandleFunc("GET /api/changelog", s.signedIn(s.changelogPage))
 	mux.HandleFunc("GET /api/metrics/sloppiness", s.signedIn(s.sloppinessPage))
 	mux.HandleFunc("GET /api/p/{project}/metrics", s.signedIn(s.teamOnly(s.projectMetricsPage)))
 	mux.HandleFunc("GET /api/p/{project}", s.signedIn(s.projectRollupPage))
@@ -693,6 +694,7 @@ type signedInSession struct {
 	CSRF             string        `json:"csrf"`
 	Can              *capabilities `json:"can,omitempty"`
 	Version          string        `json:"version,omitempty"`
+	ReleaseVersion   string        `json:"releaseVersion,omitempty"`
 }
 
 type signedOutSession struct {
@@ -747,6 +749,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 				CSRF:            csrf(c.Value),
 				Can:             s.withTeamRoles(s.capabilitiesPtr(u.Email), u),
 				Version:         s.appVersion(),
+				ReleaseVersion:  CurrentVersion,
 			}
 			if prof, ready, perr := s.readProfile("profile", u.Email); perr == nil {
 				res.ProfileReady = ready

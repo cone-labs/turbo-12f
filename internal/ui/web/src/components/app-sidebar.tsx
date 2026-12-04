@@ -1,6 +1,6 @@
-import { MagnifyingGlass, SidebarSimple } from "@phosphor-icons/react"
+import { MagnifyingGlass, SidebarSimple, Sparkle } from "@phosphor-icons/react"
 import { useEffect, useState, type ReactNode } from "react"
-import { NavigationType, useLocation, useNavigationType } from "react-router"
+import { Link, NavigationType, useLocation, useNavigationType } from "react-router"
 
 import type { Session } from "@/api/types"
 import { Brand } from "@/components/brand"
@@ -205,8 +205,47 @@ export function AppSidebar({ user }: { user: SignedIn }) {
           {panel}
         </PanelStage>
       </SidebarContent>
-      <SidebarFooter className="border-sidebar-border border-t p-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
+      <SidebarFooter className="border-sidebar-border gap-1.5 border-t p-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
         <UserMenu user={user} collapsed={collapsed} />
+        {(() => {
+          const verLabel = user.releaseVersion ? `v${user.releaseVersion}` : "Changelog"
+          const active = pathname === "/changelog"
+          if (collapsed) {
+            return (
+              <Tip label={user.releaseVersion ? `${verLabel} · Changelog` : "Changelog"}>
+                <Link
+                  to="/changelog"
+                  aria-label={user.releaseVersion ? `Changelog (${verLabel})` : "Changelog"}
+                  aria-current={active ? "page" : undefined}
+                  onClick={onNavigate}
+                  className={cn(
+                    "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground grid size-8 place-items-center rounded-lg transition-colors outline-none",
+                    active && "bg-sidebar-accent text-foreground",
+                  )}
+                >
+                  <Sparkle className="size-4" aria-hidden />
+                </Link>
+              </Tip>
+            )
+          }
+          return (
+            <Link
+              to="/changelog"
+              aria-current={active ? "page" : undefined}
+              onClick={onNavigate}
+              className={cn(
+                "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-7 items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition-colors outline-none",
+                active && "bg-sidebar-accent text-foreground",
+              )}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkle className="size-3.5 shrink-0" aria-hidden />
+                <span>Changelog</span>
+              </span>
+              {user.releaseVersion && <span className="font-mono tabular-nums">{verLabel}</span>}
+            </Link>
+          )
+        })()}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
