@@ -3,10 +3,10 @@
 /t12
 /t12-*
 mutation-report.json
-/internal/ui/web/node_modules/
+/internal/ui/web/node_modules
 /internal/ui/web/dist/*
 !/internal/ui/web/dist/.gitkeep
-/docs-site/node_modules/
+/docs-site/node_modules
 /docs-site/.next/
 /docs-site/.source/
 /docs-site/out/
