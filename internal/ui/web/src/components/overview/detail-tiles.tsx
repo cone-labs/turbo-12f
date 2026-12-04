@@ -6,7 +6,6 @@ import { ActivityLog } from "@/components/activity-log"
 import { Confirm } from "@/components/confirm"
 import { FactoryDiagram } from "@/components/factory-diagram"
 import { Button } from "@/components/optics/button"
-import { Tip } from "@/components/optics/tooltip"
 import { groupFindings } from "@/components/conversation/blocker"
 import { FindingGroupList } from "@/components/conversation/technical-details"
 import { isMerged, LaneGrid, ModelUseTable } from "@/components/lane-grid"
@@ -266,32 +265,25 @@ export type MapReplan = {
 
 export function MapTile({ id, detailed, refreshKey, onSeqAdvance, replan }: { id: string; detailed: boolean; refreshKey: string; onSeqAdvance: () => void; replan?: MapReplan }) {
   const action = replan ? (
-    replan.busy ? (
-      <Tip label="Stop or wait for the current build to finish before re-planning.">
-        <Button type="button" variant="outline" size="xs" disabled focusableWhenDisabled>
-          <ArrowsClockwise className="size-3.5" aria-hidden />
+    <Confirm
+      trigger={
+        <Button type="button" variant="outline" size="xs" disabled={replan.busy || replan.pending} focusableWhenDisabled={replan.busy}>
+          <ArrowsClockwise aria-hidden />
           Re-plan lanes
         </Button>
-      </Tip>
-    ) : (
-      <Confirm
-        trigger={
-          <Button type="button" variant="outline" size="xs" disabled={replan.pending}>
-            <ArrowsClockwise className="size-3.5" aria-hidden />
-            Re-plan lanes
-          </Button>
-        }
-        title="Send back to Strategist?"
-        description={
-          replan.merged > 0
-            ? `This replaces ${plural(replan.unfinished, "unfinished lane")} and keeps ${plural(replan.merged, "merged lane")} on staging. The factory will update the Map and wait for you to click Build it.`
-            : `This replaces ${plural(replan.unfinished, "unfinished lane")}. The factory will update the Map and wait for you to click Build it.`
-        }
-        confirmLabel="Re-plan lanes"
-        field={{ label: "What should the Strategist change?", placeholder: "Split API and UI into separate parallel lanes" }}
-        onConfirm={replan.onReplan}
-      />
-    )
+      }
+      triggerTip={replan.busy ? "Stop or wait for the current build to finish before re-planning." : undefined}
+      disabled={replan.busy || replan.pending}
+      title="Send back to Strategist?"
+      description={
+        replan.merged > 0
+          ? `This replaces ${plural(replan.unfinished, "unfinished lane")} and keeps ${plural(replan.merged, "merged lane")} on staging. The factory will update the Map and wait for you to click Build it.`
+          : `This replaces ${plural(replan.unfinished, "unfinished lane")}. The factory will update the Map and wait for you to click Build it.`
+      }
+      confirmLabel="Re-plan lanes"
+      field={{ label: "What should the Strategist change?", placeholder: "Split API and UI into separate parallel lanes" }}
+      onConfirm={replan.onReplan}
+    />
   ) : undefined
 
   return (

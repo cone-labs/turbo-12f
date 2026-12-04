@@ -36,11 +36,8 @@ type RouteInput struct {
 	AgentSlots     int
 	Harness        string
 	Model          string
-	Thinking       string
-	SkipAgent      bool
-	Feedback       string
-	CompletedTasks []Task
-	StartID        int
+	Thinking     string
+	SkipAgent    bool
 }
 
 func Route(in RouteInput) (tasks []Task, planned bool, warn string, err error) {
@@ -79,10 +76,7 @@ func tryPlan(in RouteInput) ([]Task, string) {
 		Change:         in.Change,
 		DiffCapLines:   in.DiffCapLines,
 		AgentSlots:     in.AgentSlots,
-		Agent:          readonlysession.Options{Harness: in.Harness, Model: in.Model, Thinking: in.Thinking},
-		Feedback:       in.Feedback,
-		CompletedTasks: in.CompletedTasks,
-		StartID:        in.StartID,
+		Agent:        readonlysession.Options{Harness: in.Harness, Model: in.Model, Thinking: in.Thinking},
 	})
 	if err != nil {
 		return nil, fmt.Sprintf("strategist planner fell back to capability routing: %v", err)
@@ -384,6 +378,7 @@ func validatePlannedTasksWith(c spec.Change, ans planAnswer, completed []Task, s
 	}
 
 	deps := make([][]int, len(ans.Tasks))
+	completedDeps := make([][]string, len(ans.Tasks))
 	for i, pt := range ans.Tasks {
 		lid := strings.TrimSpace(pt.ID)
 		for _, rawDep := range pt.DependsOn {
@@ -393,7 +388,16 @@ func validatePlannedTasksWith(c spec.Change, ans planAnswer, completed []Task, s
 			}
 			j, ok := localIdx[d]
 			if !ok {
-				if slices.ContainsFunc(completed, func(ct Task) bool { return ct.ID == d || ct.Parent == d }) {
+				matched := false
+				for _, ct := range completed {
+					if ct.ID == d || ct.Parent == d {
+						matched = true
+						if !slices.Contains(completedDeps[i], ct.ID) {
+							completedDeps[i] = append(completedDeps[i], ct.ID)
+						}
+					}
+				}
+				if matched {
 					continue
 				}
 				return nil, fmt.Sprintf("task %q depends_on unknown task %q", lid, d)
@@ -442,7 +446,7 @@ func validatePlannedTasksWith(c spec.Change, ans planAnswer, completed []Task, s
 	out := make([]Task, len(ans.Tasks))
 	for n, i := range order {
 		pt := ans.Tasks[i]
-		var mappedDeps []string
+		mappedDeps := slices.Clone(completedDeps[i])
 		for _, j := range deps[i] {
 			if !slices.Contains(mappedDeps, idOf[j]) {
 				mappedDeps = append(mappedDeps, idOf[j])

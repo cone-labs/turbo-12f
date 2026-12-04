@@ -101,4 +101,8 @@ func TestSupersededLaneIsExcludedFromActiveTasksAndClearsRunning(t *testing.T) {
 	if len(tasks) != 2 || tasks[0].Lane != "t1" || tasks[1].Lane != "t3" {
 		t.Fatalf("tasks = %+v, want [t1, t3]", tasks)
 	}
+	flow := (data{events: events}).flowLanes(false)
+	if len(flow) != 2 || flow[0].ID != "t1" || flow[1].ID != "t3" {
+		t.Fatalf("flowLanes = %+v, want [t1, t3]", flow)
+	}
 }

@@ -1,6 +1,7 @@
 package strategist
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,8 +41,8 @@ func TestValidatePlannedTasksWithReplanScope(t *testing.T) {
 	if problem != "" {
 		t.Fatalf("unexpected problem: %s", problem)
 	}
-	if len(got) != 1 || got[0].ID != "t5" {
-		t.Fatalf("got = %+v, want single task t5", got)
+	if len(got) != 1 || got[0].ID != "t5" || !slices.Equal(got[0].DependsOn, []string{"t1"}) {
+		t.Fatalf("got = %+v, want single task t5 depending on [t1]", got)
 	}
 
 	// Rejects duplicating already-completed criterion R1.
