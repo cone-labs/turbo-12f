@@ -123,6 +123,30 @@ test("the conversation names the choices still carried over, even when there are
   expect(screen.getByText(/change any of these choices/i)).toBeTruthy()
 })
 
+test("an explicit text question accepts a written answer without stock choices", async () => {
+  const question = "What note should be printed on the pickup receipt?"
+  const followUp = "How should we show the collection time?"
+  const post = vi.spyOn(api, "post").mockResolvedValue({} as never)
+  renderConversation({
+    ...conversation,
+    questions: [
+      { must_have: "open_point", kind: "text", text: question, recommended: "Bring your receipt" },
+      { must_have: "open_point", kind: "single_choice", text: followUp, options: [{ label: "Print it", value: "On the receipt" }] },
+    ],
+  })
+  await screen.findByRole("heading", { name: question })
+  expect(screen.queryByRole("group", { name: "Choose one" })).toBeNull()
+  expect(screen.queryByText(/pick ·/)).toBeNull()
+  const answer = screen.getByLabelText("Your answer", { selector: "textarea[id=question-custom]" })
+  fireEvent.change(answer, { target: { value: "Please use the side entrance." } })
+  fireEvent.click(screen.getByRole("button", { name: "Next" }))
+  fireEvent.click(screen.getByRole("button", { name: /Print it/ }))
+  fireEvent.click(screen.getByRole("button", { name: "Send all 2 answers" }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/answer", {
+    text: `1. ${question}\nAnswer: Please use the side entrance.\n\n2. ${followUp}\nAnswer: On the receipt`,
+  }))
+})
+
 test("without the run permission the chatbox is off with the reason, and the server's reason is shown as given", async () => {
   renderConversation({ ...conversation, access: { editor: true, acceptor: true, run: false, signOff: true, manage: false, role: "pm", reason: "Your role (PM) can't send to the factory. Ask an admin for Developer." } })
   await act(async () => {})

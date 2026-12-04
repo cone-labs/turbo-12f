@@ -14,23 +14,24 @@ import (
 )
 
 func TestContextTurnRequiresDistinctChoicesAndAnAlignedRecommendation(t *testing.T) {
-	const recommendation = "Send an email reminder"
+	const recommendation = "Send pickup reminders by email"
 	for _, tc := range []struct {
-		name, label, value, recommended, want string
+		name, first, label, value, outcome, recommended, want string
 	}{
-		{name: "distinct", label: "Text message", value: "Send a text the day before", recommended: recommendation},
-		{name: "duplicate label", label: " Email reminder! ", value: "Send a text the day before", recommended: recommendation, want: "too similar"},
-		{name: "paraphrased value", label: "Text message", value: "Reminders by email", recommended: recommendation, want: "too similar"},
-		{name: "different recommendation", label: "Text message", value: "Send a text the day before", recommended: "No reminders", want: "copy its answer value"},
+		{name: "distinct", first: recommendation, label: "Text message", value: "Send a text the day before", outcome: "remind-by-sms", recommended: recommendation},
+		{name: "opposite replacements", first: "Replace SMS with email", label: "Switch to SMS", value: "Replace email with SMS", outcome: "remind-by-sms", recommended: "Replace SMS with email"},
+		{name: "duplicate label", first: recommendation, label: " Email reminder! ", value: "Send a text the day before", outcome: "remind-by-sms", recommended: recommendation, want: "too similar"},
+		{name: "same outcome rephrased", first: recommendation, label: "Notify by email", value: "Email shoppers a pickup reminder", outcome: "remind-by-email", recommended: recommendation, want: "same outcome"},
+		{name: "different recommendation", first: recommendation, label: "Text message", value: "Send a text the day before", outcome: "remind-by-sms", recommended: "No reminders", want: "copy its answer value"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			args := validTurnArgs(false)
 			args["questions"] = []any{map[string]any{
 				"must_have": OpenPoint, "text": "How should shoppers get pickup reminders?", "kind": "single_choice", "recommended": tc.recommended,
 				"options": []any{
-					map[string]any{"label": "Email reminder", "value": recommendation, "recommended": true},
-					map[string]any{"label": tc.label, "value": tc.value},
-					map[string]any{"label": "No reminders", "value": "Show the pickup time only on the receipt"},
+					map[string]any{"label": "Email reminder", "value": tc.first, "outcome": "remind-by-email", "recommended": true},
+					map[string]any{"label": tc.label, "value": tc.value, "outcome": tc.outcome},
+					map[string]any{"label": "No reminders", "value": "Show the pickup time only on the receipt", "outcome": "receipt-only"},
 				},
 			}}
 			st := &state{Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "Add pickup reminders"}}}
@@ -45,8 +46,11 @@ func TestContextTurnRequiresDistinctChoicesAndAnAlignedRecommendation(t *testing
 				t.Fatal(err)
 			}
 			question := result.Questions[0]
-			if len(question.Options) != 3 || !question.Options[0].Recommended || question.Recommended != recommendation {
+			if len(question.Options) != 3 || !question.Options[0].Recommended || question.Recommended != tc.recommended {
 				t.Fatalf("unexpected accepted question: %+v", question)
+			}
+			if question.Options[0].Value != tc.first || question.Options[1].Value != tc.value {
+				t.Fatalf("answers changed while checking outcomes: %+v", question.Options)
 			}
 		})
 	}
