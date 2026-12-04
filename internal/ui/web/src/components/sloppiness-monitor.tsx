@@ -5,9 +5,11 @@ import { Link } from "react-router"
 import type { SloppinessMetric, SloppinessOffender, SloppinessPage } from "@/api/types"
 import { Badge } from "@/components/optics/badge"
 import { Skeleton } from "@/components/optics/skeleton"
+import { TitleTip } from "@/components/title-tip"
 import { Chips, InfoTip, Tile } from "@/components/ui-kit"
 import { conversationPath } from "@/lib/request-tabs"
 import { breachedNow, compare, formatValue, ranges, scopes, trendGeometry, type Range, type Scope } from "@/lib/sloppiness"
+import { plainTitle } from "@/lib/text"
 import { usePage } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
 
@@ -90,28 +92,35 @@ function Offenders({ offenders }: { offenders: SloppinessOffender[] }) {
   if (offenders.length === 0) return <p className="text-muted-foreground text-sm">Nothing is past its limit in this range.</p>
   return (
     <ol className="divide-y border-y">
-      {offenders.map((o) => (
-        <li key={o.conversation} className="grid gap-1.5 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
-          <div className="min-w-0">
-            <Link to={conversationPath(o.conversation, "overview")} className="hover:underline focus-visible:ring-ring/50 rounded text-sm font-medium outline-none focus-visible:ring-2">
-              {o.title || o.conversation}
-            </Link>
-            <p className="text-muted-foreground truncate text-xs">{o.project ? `${o.project}, ${o.conversation}` : o.conversation}</p>
-            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+      {offenders.map((o) => {
+        const title = plainTitle(o.title)
+        return (
+          <li key={o.conversation} className="grid min-w-0 gap-1.5 py-3">
+            <TitleTip
+              shown={title || o.conversation}
+              clamped
+              render={<Link to={conversationPath(o.conversation, "overview")} />}
+              className={cn("block w-fit max-w-full truncate rounded-sm text-sm font-medium hover:underline", !title && "font-mono")}
+            >
+              {title || o.conversation}
+            </TitleTip>
+            <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs [overflow-wrap:anywhere]">
+              {o.project && <span>{o.project}</span>}
+              {title && <span className="font-mono">{o.conversation}</span>}
+              <Badge variant="outline" className="text-warning tabular-nums">{o.breaches} past the limit</Badge>
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
               {o.offences.map((f) => (
-                <li key={f.metric}>
-                  <Badge variant="outline" className="h-auto py-0.5 text-[0.6875rem]">
-                    {f.title} {formatValue(f.unit, f.value)} <span className="text-muted-foreground font-normal">(limit {formatValue(f.unit, f.limit)})</span>
+                <li key={f.metric} className="min-w-0 max-w-full">
+                  <Badge variant="outline" className="h-auto max-w-full whitespace-normal [overflow-wrap:anywhere]">
+                    <span>{f.title} {formatValue(f.unit, f.value)} <span className="text-muted-foreground font-normal">(limit {formatValue(f.unit, f.limit)})</span></span>
                   </Badge>
                 </li>
               ))}
             </ul>
-          </div>
-          <Badge variant="destructive" className="w-fit">
-            {o.breaches} past the limit
-          </Badge>
-        </li>
-      ))}
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -149,7 +158,7 @@ export function SloppinessMonitor({ project, id = "sloppiness", className }: { p
         )
       ) : (
         <div className="space-y-5">
-          <ul className="grid gap-x-8 gap-y-5 md:grid-cols-2 @5xl/main:grid-cols-3" aria-label={`${scopes.find((s) => s.value === scope)?.label} metrics`}>
+          <ul className="grid gap-x-8 gap-y-5 @3xl/main:grid-cols-2 @5xl/main:grid-cols-3" aria-label={`${scopes.find((s) => s.value === scope)?.label} metrics`}>
             {d.metrics.map((m) => (
               <MetricCard key={m.metric} metric={m} fromMs={d.fromMs} toMs={d.toMs} range={d.range} />
             ))}

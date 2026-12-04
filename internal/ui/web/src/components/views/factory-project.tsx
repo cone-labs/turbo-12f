@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { ProjectPage, SloppinessMetric } from "@/api/types"
+import { isFinished, sortUrgentFirst } from "@/components/project/needs"
 import { DotWord, EmptyLine } from "@/components/project/standing"
 import { nowTone } from "@/components/status"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
@@ -34,7 +35,7 @@ function RangeTabs({ value, onChange }: { value: MetricsRange; onChange: (r: Met
           aria-label={r.name}
           onClick={() => onChange(r.value)}
           className={cn(
-            "focus-visible:ring-ring/50 rounded px-2 py-0.5 text-xs tabular-nums outline-none focus-visible:ring-2",
+            "rounded px-2 py-0.5 text-xs tabular-nums outline-none",
             r.value === value ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -63,7 +64,7 @@ function RankedList({ rows, label }: { rows: Ranked[]; label: string }) {
 
 type Request = ProjectPage["requests"][number]
 
-const unfinished = (d: ProjectPage): Request[] => d.requests.filter((r) => !r.state.startsWith("done"))
+const unfinished = (d: ProjectPage): Request[] => sortUrgentFirst(d.requests.filter((r) => !isFinished(r)))
 const stuck = (r: Request) => nowTone(r.now ?? "") === "danger"
 
 function SloppinessTile({ id, title, metrics, to }: { id: string; title: string; metrics: SloppinessMetric[]; to: string }) {
@@ -114,7 +115,7 @@ function OperatorPanels({ project, d }: { project: string; d: ProjectPage }) {
                   <MetricCell label="Waiting on people" value={formatDuration(m.totals.waitSeconds)} hint={`${formatDuration(m.totals.seconds)} working`} tip="How long conversations waited for a person." />
                 </MetricRow>
                 {m.byHarness.length + m.byModel.length > 0 && (
-                  <div className="grid gap-x-6 gap-y-4 pt-1 md:grid-cols-2">
+                  <div className="grid gap-x-6 gap-y-4 pt-1 @3xl/main:grid-cols-2">
                     {m.byHarness.length > 0 && (
                       <div className="space-y-1">
                         <p className="text-muted-foreground px-2 text-xs">Harness</p>

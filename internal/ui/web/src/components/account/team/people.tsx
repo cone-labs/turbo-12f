@@ -149,7 +149,7 @@ function InvitedRow({ m, slug, busy, run }: { m: TeamInvite; slug: string; busy:
           {m.canCancel && (
             <Confirm
               trigger={
-                <Button type="button" variant="ghost" size="sm" disabled={busy}>
+                <Button type="button" variant="ghost" size="sm" aria-label={`Cancel invite for ${m.email}`} disabled={busy}>
                   Cancel invite
                 </Button>
               }
@@ -175,21 +175,6 @@ function InvitedRow({ m, slug, busy, run }: { m: TeamInvite; slug: string; busy:
   )
 }
 
-export function RoleLegend() {
-  return (
-    <Tile id="team-roles" title="Roles">
-      <dl aria-label="What each role can do" className="-mx-4 -mb-4 divide-y border-t">
-        {teamRoleOptions.map((r) => (
-          <div key={r.value} className="grid gap-0.5 px-4 py-2.5">
-            <dt className="text-sm font-medium">{r.label}</dt>
-            <dd className="text-muted-foreground text-xs text-pretty">{r.hint}</dd>
-          </div>
-        ))}
-      </dl>
-    </Tile>
-  )
-}
-
 export function TeamPeople({ d, syncAfterMutation }: { d: TeamPage; syncAfterMutation: () => Promise<void> }) {
   const self = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
   const isOperator = useApp((s) => (s.session?.signedIn ? s.session.operator : false))
@@ -202,42 +187,36 @@ export function TeamPeople({ d, syncAfterMutation }: { d: TeamPage; syncAfterMut
   const invited = d.invites ?? []
 
   return (
-    <div className="space-y-6">
+    <div className="grid min-w-0 gap-6">
       <TeamRequests d={d} busy={busy} run={run} />
 
-      <div className="grid items-start gap-6 @4xl/main:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="grid min-w-0 gap-6">
-          {d.canManage && (
-            <InviteForm
-              d={d}
-              busy={busy}
-              setBusy={setInviting}
-              onInvited={refetchAll}
-              email={inviteEmail}
-              setEmail={setInviteEmail}
-              mailHint={<p className="text-muted-foreground text-xs text-pretty">{!d.mail && !isOperator ? "Invite someone who already has an account. They can respond in Notifications." : "People can accept or decline in Notifications."}</p>}
-            />
-          )}
+      {d.canManage && (
+        <InviteForm
+          d={d}
+          busy={busy}
+          setBusy={setInviting}
+          onInvited={refetchAll}
+          email={inviteEmail}
+          setEmail={setInviteEmail}
+          mailHint={<p className="text-muted-foreground text-xs text-pretty">{!d.mail && !isOperator ? "Invite someone who already has an account. They can respond in Notifications." : "People can accept or decline in Notifications."}</p>}
+        />
+      )}
 
-          {invited.length > 0 && (
-            <Tile id="team-invitations" title="Invitations" meta={invited.length}>
-              <ul aria-label="Pending invitations" className="-mx-4 -mb-4 divide-y border-t">
-                {invited.map((m) => <InvitedRow key={m.invite} m={m} slug={d.slug} busy={busy} run={run} />)}
-              </ul>
-            </Tile>
-          )}
+      {invited.length > 0 && (
+        <Tile id="team-invitations" title="Invitations" meta={invited.length}>
+          <ul aria-label="Pending invitations" className="-mx-4 -mb-4 divide-y border-t">
+            {invited.map((m) => <InvitedRow key={m.invite} m={m} slug={d.slug} busy={busy} run={run} />)}
+          </ul>
+        </Tile>
+      )}
 
-          <Tile id="team-members" title="Members" meta={d.members.length}>
-            <ul aria-label="People" className="-mx-4 -mb-4 divide-y border-t">
-              {d.members.map((m) => (
-                <MemberRow key={m.email} m={m} d={d} self={m.email === self} busy={busy} run={run} />
-              ))}
-            </ul>
-          </Tile>
-        </div>
-
-        <RoleLegend />
-      </div>
+      <Tile id="team-members" title="Members" meta={d.members.length}>
+        <ul aria-label="People" className="-mx-4 -mb-4 divide-y border-t">
+          {d.members.map((m) => (
+            <MemberRow key={m.email} m={m} d={d} self={m.email === self} busy={busy} run={run} />
+          ))}
+        </ul>
+      </Tile>
     </div>
   )
 }

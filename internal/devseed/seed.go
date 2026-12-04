@@ -87,6 +87,9 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 		if err := refreshUndecidedApproval(cfg); err != nil {
 			return Result{}, err
 		}
+		if _, err := seedScopedRules(ctx, cfg); err != nil {
+			return Result{}, err
+		}
 		return Result{AlreadySeeded: true}, nil
 	}
 
@@ -104,6 +107,12 @@ func Seed(ctx context.Context, cfg Config) (Result, error) {
 	}
 	boardCount, envCount, feedbackCount, err := seedExtras(ctx, cfg)
 	if err != nil {
+		return Result{}, err
+	}
+	if _, err := seedRuleSuggestions(cfg); err != nil {
+		return Result{}, err
+	}
+	if _, err := seedScopedRules(ctx, cfg); err != nil {
 		return Result{}, err
 	}
 	if _, err := cfg.Home.DB.PutDoc(ctx, sentinelKind, sentinelKey, sentinelDoc{

@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 
 import type { TimelineSpan, TimelineWait } from "@/api/types"
-import { RUNNING_BAR_GROWTH_CAP_MS, clampWindow, endOf, failedExit, fitDomain, ganttLinks, ganttRows, laneSummaries, panWindow, snapshotNow, ticks, zoomWindow } from "@/lib/gantt"
+import { RUNNING_BAR_GROWTH_CAP_MS, clampWindow, compressWaits, endOf, failedExit, fitDomain, ganttLinks, ganttRows, laneSummaries, panWindow, snapshotNow, ticks, zoomWindow } from "@/lib/gantt"
 
 const t0 = Date.parse("2026-11-20T10:00:00Z")
 
@@ -72,6 +72,34 @@ test("the fitted domain covers every bar, reaches now while something runs, and 
 
   const empty = fitDomain({ spans: [], waits: [], startMs: null, endMs: null }, t0)
   expect(empty.end - empty.start).toBeGreaterThan(0)
+})
+
+test("only the union of pure waits is removed; other idle time and overlapping agent sessions keep their duration", () => {
+  const sec = (n: number) => t0 + n * 1000
+  const axis = compressWaits(
+    {
+      startMs: sec(0),
+      endMs: sec(100),
+      spans: [span({ startMs: sec(10), endMs: sec(20) }), span({ startMs: sec(30), endMs: sec(40) }), span({ startMs: sec(80), endMs: sec(90) })],
+      waits: [
+        wait({ startMs: sec(0), endMs: sec(10) }),
+        wait({ startMs: sec(20), endMs: sec(45) }),
+        wait({ startMs: sec(22), endMs: sec(60) }),
+        wait({ startMs: sec(90), endMs: null }),
+      ],
+    },
+    sec(100),
+  )
+  expect(axis.breaks).toEqual([sec(10), sec(20)])
+  expect(axis.toAxis(sec(0))).toBe(axis.toAxis(sec(10)))
+  expect(axis.toAxis(sec(40)) - axis.toAxis(sec(30))).toBe(10_000)
+  expect(axis.toAxis(sec(80)) - axis.toAxis(sec(60))).toBe(20_000)
+  expect(axis.toAxis(sec(90))).toBe(axis.toAxis(sec(100)))
+  expect(axis.toWall(sec(20))).toBe(sec(60))
+  expect(axis.toWall(axis.toAxis(sec(85)))).toBe(sec(85))
+  expect(axis.toWall(axis.toAxis(sec(90)))).toBe(sec(90))
+  expect(axis.toWall(axis.domain.end)).toBeLessThan(sec(95))
+  expect(axis.domain.end - axis.domain.start).toBeCloseTo(52_000)
 })
 
 test("a running bar ends where the timeline ends", () => {

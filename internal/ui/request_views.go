@@ -404,10 +404,11 @@ type releaseActionsView struct {
 }
 
 type mustHaveStatusView struct {
-	Key     string `json:"key"`
-	Label   string `json:"label"`
-	Given   bool   `json:"given"`
-	Summary string `json:"summary,omitempty"`
+	Key       string `json:"key"`
+	Label     string `json:"label"`
+	Given     bool   `json:"given"`
+	Summary   string `json:"summary,omitempty"`
+	Inherited bool   `json:"inherited,omitempty"`
 }
 
 type mockUIScenarioView struct {
@@ -562,7 +563,7 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		CanDecide:         c.CanDecide,
 		HasSuggestions:    c.HasSuggestions,
 		Questions:         openQuestionsOf(c),
-		MustHaves:         mustHaveViewsOf(c.MustHaves),
+		MustHaves:         mustHaveViewsOf(c.MustHaves, c.InheritedMustHaves),
 		MockUI:            buildMockUIView(c, events),
 		Plan:              planOf(c),
 		SuggestedRepoName: suggestedName,
@@ -792,15 +793,16 @@ func planOf(c rolecontext.Conversation) *planView {
 	return planViewOf(*c.Draft)
 }
 
-func mustHaveViewsOf(mh spec.MustHaves) []mustHaveStatusView {
+func mustHaveViewsOf(mh, inherited spec.MustHaves) []mustHaveStatusView {
 	out := make([]mustHaveStatusView, 0, len(spec.MustHaveKeys))
 	for _, key := range spec.MustHaveKeys {
 		item := mh.Get(key)
 		out = append(out, mustHaveStatusView{
-			Key:     key,
-			Label:   spec.MustHaveLabels[key],
-			Given:   item.Given(),
-			Summary: strings.TrimSpace(item.Text),
+			Key:       key,
+			Label:     spec.MustHaveLabels[key],
+			Given:     item.Given(),
+			Summary:   strings.TrimSpace(item.Text),
+			Inherited: item.Given() && item == inherited.Get(key),
 		})
 	}
 	return out

@@ -159,6 +159,14 @@ func loadProject(repoDir string) (*projectContext, error) {
 				for _, s := range r.Scenarios {
 					pc.IDs = append(pc.IDs, s.ID)
 				}
+				if r.Source == spec.Accepted {
+					fmt.Fprintf(&b, "    Settled by the person: %q\n", oneLineText(r.Text))
+				}
+			}
+		}
+		for _, decision := range c.Decisions {
+			if (decision.Source == spec.Said || decision.Source == spec.Accepted) && strings.TrimSpace(decision.Choice) != "" {
+				fmt.Fprintf(&b, "- Settled decision: %q → %q\n", oneLineText(decision.Question), oneLineText(decision.Choice))
 			}
 		}
 	}
@@ -322,6 +330,7 @@ func (pc *projectContext) prompt() string {
 	} else {
 		b.WriteString("This request changes a project the factory built before. What it already has:\n\n")
 		b.WriteString(pc.Summary)
+		b.WriteString("\nTreat relevant earlier settled behavior as decided. Use the newest applicable choice when earlier changes disagree; ask again only if the new request conflicts with a settled choice or leaves a new decision open.\n")
 		if pc.RepoOverview != "" {
 			b.WriteString("\n" + pc.RepoOverview + "\n")
 		}

@@ -264,7 +264,7 @@ export function RepoPicker({
               aria-expanded={open}
               aria-label="Project"
               disabled={disabled}
-              className="text-foreground hover:bg-muted/80 h-7 max-w-44 justify-start gap-1.5 rounded-md px-2 font-mono text-xs font-medium sm:max-w-60"
+              className="text-foreground hover:bg-muted/80 min-h-7 max-w-44 justify-start gap-1.5 rounded-md px-2 py-1 font-mono text-xs font-medium @xl/main:max-w-60"
             />
           ) : (
             <Button

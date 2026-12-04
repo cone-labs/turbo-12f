@@ -177,7 +177,7 @@ export function LaneGrid({ steps, lanes }: { steps: string[]; lanes: Lane[] }) {
   const count = steps.length + 1
   return (
     <div className="space-y-3">
-      <div role="region" aria-label="Parts by step" tabIndex={0} className="focus-visible:ring-ring/50 overflow-x-auto rounded-lg border outline-none focus-visible:ring-2 @max-2xl/main:hidden">
+      <div role="region" aria-label="Parts by step" tabIndex={0} className="overflow-x-auto rounded-lg border outline-none @max-2xl/main:hidden">
         <table className="w-full border-collapse text-sm">
           <thead className="bg-muted/50 text-muted-foreground text-xs">
             <tr>
@@ -283,7 +283,7 @@ function SortHead({ col, sort, onSort }: { col: Column; sort: Sort; onSort: (key
         type="button"
         onClick={() => onSort(col.key)}
         className={cn(
-          "hover:text-foreground focus-visible:ring-ring/50 inline-flex w-full items-center gap-1 rounded px-2 py-1 outline-none focus-visible:ring-2",
+          "hover:text-foreground inline-flex w-full items-center gap-1 rounded px-2 py-1 outline-none",
           col.align === "right" && "justify-end",
           on && "text-foreground",
         )}
@@ -362,7 +362,7 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
         )}
       </div>
       {all.length > 0 && (
-        <div role="region" aria-label={label} tabIndex={0} className="focus-visible:ring-ring/50 overflow-x-auto rounded-lg border outline-none focus-visible:ring-2">
+        <div role="region" aria-label={label} tabIndex={0} className="overflow-x-auto rounded-lg border outline-none">
           <table className={useTable}>
             <UseCols />
             <thead className="@max-2xl/main:hidden">
@@ -437,7 +437,7 @@ function ScriptedChecks({ rows }: { rows: UseRow[] }) {
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-medium">Scripted checks</h3>
-      <div role="region" aria-label="Scripted checks" tabIndex={0} className="focus-visible:ring-ring/50 overflow-x-auto rounded-lg border outline-none focus-visible:ring-2">
+      <div role="region" aria-label="Scripted checks" tabIndex={0} className="overflow-x-auto rounded-lg border outline-none">
         <table className={useTable}>
           <UseCols />
           <thead className="@max-2xl/main:hidden">

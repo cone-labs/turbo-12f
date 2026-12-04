@@ -8,6 +8,7 @@ import { Tile } from "@/components/ui-kit"
 import { formatAgo } from "@/lib/format"
 import { plainTitle } from "@/lib/text"
 import { projectPath } from "@/pages/project/shared"
+import { cn } from "@/lib/utils"
 
 export function LatestRelease({ project, release }: { project: string; release: ProjectPage["release"] }) {
   const latest = release.delivered[0]
@@ -41,7 +42,7 @@ export function ChecksHealth({ project, release, showChecks = true }: { project:
   const checks = checksStanding(release.checks)
   const failing = checks.failing.length > 0
   return (
-    <Tile id="checks-health" title="Checks" to={showChecks ? projectPath(project, "ci") : undefined} className="relative overflow-hidden">
+    <Tile id="checks-health" title="Checks" to={showChecks ? projectPath(project, "ci") : undefined} className={cn("relative overflow-hidden", failing && "border-l-destructive/60 pl-5")}>
       {failing && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
       {release.checks.length === 0 ? (
         <EmptyLine icon={CircleDashed}>No checks yet</EmptyLine>

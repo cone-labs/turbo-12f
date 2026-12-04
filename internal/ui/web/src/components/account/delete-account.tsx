@@ -7,7 +7,7 @@ import { FactoryAccounts } from "@/components/account/factory-accounts"
 import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/settings-group"
 import { Confirm } from "@/components/confirm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
+import { Button, buttonVariants } from "@/components/optics/button"
 import { toast } from "@/components/optics/sonner"
 import { useApp } from "@/lib/store"
 
@@ -20,9 +20,9 @@ export function OperatorTools() {
         <SettingsRow
           title="Connections"
           action={
-            <Button render={<Link to="/connections" />} variant="outline" size="sm" aria-label="Open connections">
+            <Link to="/connections" className={buttonVariants({ variant: "outline", size: "sm" })} aria-label="Open connections">
               Open
-            </Button>
+            </Link>
           }
         />
       </SettingsRows>
@@ -68,9 +68,9 @@ export function DeleteAccount({ d, refetch }: { d: AccountSettingsPage; refetch:
                 {d.teams
                   .filter((t) => t.role === "admin")
                   .map((t) => (
-                    <Button key={t.slug} render={<Link to={`/t/${encodeURIComponent(t.slug)}/people`} />} variant="outline" size="sm">
+                    <Link key={t.slug} to={`/t/${encodeURIComponent(t.slug)}/people`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                       Open {t.name} people
-                    </Button>
+                    </Link>
                   ))}
               </div>
             )}
@@ -80,7 +80,7 @@ export function DeleteAccount({ d, refetch }: { d: AccountSettingsPage; refetch:
       <SettingsRows label="Delete account">
         <SettingsRow
           title="Delete"
-          hint="Removes your account, your team and project memberships, your Observer profile and every session. Conversations you opened stay with their projects. This cannot be undone."
+          detail="Removes your account, your team and project memberships, your Observer profile and every session. Conversations you opened stay with their projects. This cannot be undone."
           action={
             <Confirm
               trigger={

@@ -17,6 +17,7 @@ import { PageSkeleton } from "@/components/page"
 import { ProjectSwitcher } from "@/components/project-switcher"
 import { themeIcons, themeLabels, themeOrder } from "@/components/shell/theme-options"
 import { TopBarContext } from "@/components/shell/top-bar"
+import { UsagePopover } from "@/components/usage-popover"
 import { ViewSwitchControl } from "@/components/view-switch"
 import { ProjectSync } from "@/lib/projects"
 import { useApp } from "@/lib/store"
@@ -45,7 +46,7 @@ export function ThemeSwitch({ className }: { className?: string }) {
               aria-label={themeLabels[key]}
               onClick={() => setPref(key)}
               className={cn(
-                "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 grid h-7 w-8 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2",
+                "text-muted-foreground hover:text-foreground grid h-7 w-8 place-items-center rounded-md outline-none transition-colors",
                 pref === key && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
               )}
             >
@@ -118,6 +119,7 @@ export function AppShell({ user }: { user: SignedIn }) {
           <ProjectSwitcher />
           <div ref={setSlot} className="flex min-w-0 flex-1 items-center justify-end gap-2" />
           {viewSwitchPages > 0 && <ViewSwitchControl />}
+          {user.operator && <UsagePopover />}
           <NotificationMenu />
         </header>
         <TopBarContext.Provider value={topBar}>

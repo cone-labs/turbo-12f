@@ -16,6 +16,7 @@ import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { feedbackIssueMarkdown, feedbackStatusInfo, feedbackStatuses } from "@/lib/feedback"
 import { formatAgoAt } from "@/lib/format"
 import { usePage } from "@/lib/use-page"
+import { cn } from "@/lib/utils"
 
 type Filter = FeedbackStatus | "all"
 
@@ -96,7 +97,7 @@ function Report({ item, onChanged, onPreview }: { item: FeedbackItem; onChanged:
               ))}
             </SelectContent>
           </Select>
-          <Button type="button" variant="outline" size="sm" onClick={copy}>
+          <Button type="button" variant="outline" size="sm" aria-label={`Copy as issue for report from ${who}`} onClick={copy}>
             <Copy aria-hidden /> Copy as issue
           </Button>
         </div>
@@ -132,40 +133,51 @@ export function FeedbackPageView() {
   const [filter, setFilter] = useState<Filter>("new")
   const [preview, setPreview] = useState<PreviewImage | null>(null)
   const page = usePage<FeedbackPage>(`/api/feedback?status=${filter}`)
+  const [latest, setLatest] = useState<FeedbackPage | null>(null)
+  if (page.data && page.data !== latest) setLatest(page.data)
+  const counts = (page.data ?? latest)?.counts
+  const displayed = page.loading && latest ? { ...page, data: latest } : page
   return (
     <PageBody>
       <PageHeader title="Feedback" description="What people sent with Report a problem, newest first." />
-      <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
-        {(d) => (
-          <div className="grid gap-4">
-            <Tile id="feedback-reports" title="Reports">
-              <MetricRow label="Filter by status" tabs className="-mb-4 grid-cols-2 overflow-hidden rounded-b-xl border-b-0 @3xl/main:grid-cols-4 [&>*:nth-last-child(-n+2)]:border-b-0 @3xl/main:[&>*]:border-b-0">
-                <MetricCell label="All" value={d.counts.new + d.counts.seen + d.counts.done} selected={filter === "all"} onSelect={() => setFilter("all")} />
-                {feedbackStatuses.map((s) => (
-                  <MetricCell key={s.value} label={s.label} value={d.counts[s.value]} selected={filter === s.value} onSelect={() => setFilter(s.value)} />
-                ))}
-              </MetricRow>
-            </Tile>
-            {d.items.length === 0 ? (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <ChatCircleDots />
-                  </EmptyMedia>
-                  <EmptyTitle>{nothing[filter]}</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ul className="grid gap-3" aria-label="Reports, newest first">
-                {d.items.map((item) => (
-                  <Report key={item.id} item={item} onChanged={page.refetch} onPreview={setPreview} />
-                ))}
-              </ul>
-            )}
-            {d.more && <p className="text-muted-foreground text-center text-xs">Showing the newest {d.items.length}.</p>}
+      <div className="grid gap-4">
+        <Tile id="feedback-reports" title="Reports">
+          <MetricRow label="Filter by status" tabs className="-mb-4 rounded-b-xl border-b-0 [&>*]:border-b-0">
+            <MetricCell label="All" value={counts ? counts.new + counts.seen + counts.done : "–"} selected={filter === "all"} onSelect={() => setFilter("all")} />
+            {feedbackStatuses.map((s) => (
+              <MetricCell key={s.value} label={s.label} value={counts?.[s.value] ?? "–"} selected={filter === s.value} onSelect={() => setFilter(s.value)} />
+            ))}
+          </MetricRow>
+        </Tile>
+        <span role="status" className="sr-only">{page.loading ? "Loading reports…" : ""}</span>
+        <div role="tabpanel" aria-label={`${filter === "all" ? "All" : feedbackStatusInfo(filter).label} reports`} tabIndex={0} aria-busy={page.loading}>
+          <div inert={page.loading} className={cn("grid gap-4", page.loading && latest && "opacity-60")}>
+            <Loaded page={displayed} skeleton={<PageSkeleton rows={1} />}>
+              {(d) => (
+                <>
+                  {d.items.length === 0 ? (
+                    <Empty className="border">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <ChatCircleDots />
+                        </EmptyMedia>
+                        <EmptyTitle>{nothing[d.status]}</EmptyTitle>
+                      </EmptyHeader>
+                    </Empty>
+                  ) : (
+                    <ul className="grid gap-3" aria-label="Reports, newest first">
+                      {d.items.map((item) => (
+                        <Report key={item.id} item={item} onChanged={page.refetch} onPreview={setPreview} />
+                      ))}
+                    </ul>
+                  )}
+                  {d.more && <p className="text-muted-foreground text-center text-xs">Showing the newest {d.items.length}.</p>}
+                </>
+              )}
+            </Loaded>
           </div>
-        )}
-      </Loaded>
+        </div>
+      </div>
       <ImagePreviewDialog image={preview} onClose={() => setPreview(null)} />
     </PageBody>
   )

@@ -146,7 +146,7 @@ function PartRun({
         </div>
       }
     >
-      <div className="grid gap-x-6 gap-y-2 md:grid-cols-[minmax(0,1fr)_16rem] md:items-center">
+      <div className="grid gap-x-6 gap-y-2 @3xl/main:grid-cols-[minmax(0,1fr)_16rem] @3xl/main:items-center">
         <div className="min-w-0">
           <p className="text-sm leading-snug font-medium break-words">{lane.title}</p>
           {(why || detailed) && (

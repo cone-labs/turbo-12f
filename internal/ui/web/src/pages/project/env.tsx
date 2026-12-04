@@ -186,7 +186,7 @@ export function ProjectEnvPage() {
                   <span className="inline-flex items-center gap-3">
                     Environment variables
                     <Tip label={howValuesAreKept}>
-                      <span tabIndex={0} role="img" aria-label="Values are write-only" className="text-muted-foreground focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2">
+                      <span tabIndex={0} role="img" aria-label="Values are write-only" className="text-muted-foreground rounded outline-none">
                         <LockKey className="size-5" aria-hidden />
                       </span>
                     </Tip>
@@ -228,7 +228,7 @@ export function ProjectEnvPage() {
                   <section aria-label="Variables" className="w-full">
                     <ScrollRegion label="Environment variables">
                       <table className="w-full text-sm">
-                        <thead className="max-md:hidden">
+                        <thead className="@max-2xl/main:hidden">
                           <tr className="text-muted-foreground border-b text-left text-xs">
                             <th scope="col" className="py-2 pr-3 font-medium">
                               Name
@@ -248,24 +248,24 @@ export function ProjectEnvPage() {
                         </thead>
                         <tbody className="divide-y">
                           {d.vars.map((v) => (
-                            <tr key={v.name} className="group align-middle max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:py-3">
-                              <th scope="row" className="py-2.5 pr-3 text-left max-md:order-1 max-md:p-0">
+                            <tr key={v.name} className="group align-middle @max-2xl/main:grid @max-2xl/main:grid-cols-[minmax(0,1fr)_auto] @max-2xl/main:items-center @max-2xl/main:gap-x-3 @max-2xl/main:gap-y-1 @max-2xl/main:py-3">
+                              <th scope="row" className="py-2.5 pr-3 text-left @max-2xl/main:order-1 @max-2xl/main:p-0">
                                 <span className="inline-flex items-center gap-0.5">
-                                  <span className="font-mono text-[0.8125rem] font-medium break-all md:break-normal md:whitespace-nowrap">{v.name}</span>
+                                  <span className="font-mono text-[0.8125rem] font-medium break-all @2xl/main:break-normal @2xl/main:whitespace-nowrap">{v.name}</span>
                                   <span className="pointer-coarse:opacity-100 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                                     <CopyButton text={v.name} label={`Copy the name ${v.name}`} />
                                   </span>
                                 </span>
                                 {v.requiredBy && <span className="text-muted-foreground block text-xs font-normal">Key for {v.requiredBy}</span>}
                               </th>
-                              <td className="text-muted-foreground px-3 py-2.5 max-md:order-3 max-md:col-span-2 max-md:p-0 max-md:text-xs">{v.environments.map((e) => environmentInfo[e]?.label ?? e).join(", ")}</td>
-                              <td className="text-muted-foreground px-3 py-2.5 text-right text-xs tabular-nums max-md:order-4 max-md:col-span-2 max-md:p-0 max-md:text-left">
+                              <td className="text-muted-foreground px-3 py-2.5 @max-2xl/main:order-3 @max-2xl/main:col-span-2 @max-2xl/main:p-0 @max-2xl/main:text-xs">{v.environments.map((e) => environmentInfo[e]?.label ?? e).join(", ")}</td>
+                              <td className="text-muted-foreground px-3 py-2.5 text-right text-xs tabular-nums @max-2xl/main:order-4 @max-2xl/main:col-span-2 @max-2xl/main:p-0 @max-2xl/main:text-left">
                                 <Tip label={v.updatedBy ? `By ${v.updatedBy}` : undefined}>
                                   <span tabIndex={v.updatedBy ? 0 : undefined}>{formatAgoAt(v.updatedAt)}</span>
                                 </Tip>
                               </td>
                               {d.canEdit && (
-                                <td className="py-2.5 pl-3 max-md:order-2 max-md:p-0">
+                                <td className="py-2.5 pl-3 @max-2xl/main:order-2 @max-2xl/main:p-0">
                                   <div className="flex items-center justify-end gap-1">
                                     <Button type="button" variant="ghost" size="sm" onClick={() => setDialog({ existing: v })} aria-label={`Replace ${v.name}`}>
                                       <PencilSimple aria-hidden /> Replace

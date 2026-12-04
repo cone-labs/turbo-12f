@@ -1,13 +1,13 @@
 import NumberFlow from "@number-flow/react"
 import { CaretRight, Copy, Info, MagnifyingGlass, X } from "@phosphor-icons/react"
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { Button } from "@/components/optics/button"
 import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
 import { Input } from "@/components/optics/input"
 import { toast } from "@/components/optics/sonner"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -25,7 +25,7 @@ export function InfoTip({ label, children, className }: { label: string; childre
             type="button"
             aria-label={`About: ${label}`}
             onClick={() => setOpen((o) => !o)}
-            className={cn("text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 grid size-6 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2", className)}
+            className={cn("text-muted-foreground hover:text-foreground grid size-6 shrink-0 place-items-center rounded-full outline-none", className)}
           />
         }
       >
@@ -74,7 +74,7 @@ export function Tile({
           {to && (
             <Tooltip>
               <TooltipTrigger
-                render={<Link to={to} aria-label={`Open ${title}`} className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 grid size-6 place-items-center rounded-md outline-none focus-visible:ring-2" />}
+                render={<Link to={to} aria-label={`Open ${title}`} className="text-muted-foreground hover:text-foreground hover:bg-accent grid size-6 place-items-center rounded-md outline-none" />}
               >
                 <CaretRight className="size-4" aria-hidden />
               </TooltipTrigger>
@@ -89,8 +89,40 @@ export function Tile({
 }
 
 export function MetricRow({ label, tabs = false, className, children }: { label: string; tabs?: boolean; className?: string; children: ReactNode }) {
+  const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]"))
+    const index = buttons.findIndex((tab) => tab === event.target)
+    if (index < 0) return
+    const forward = (event.key === "ArrowRight") !== (getComputedStyle(event.currentTarget).direction === "rtl")
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1 : (index + (forward ? 1 : -1) + buttons.length) % buttons.length
+    event.preventDefault()
+    buttons[next]?.focus()
+  }
   return (
-    <div role={tabs ? "tablist" : "list"} aria-label={label} className={cn("-mx-4 grid grid-cols-2 border-y has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2 [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0", className)}>
+    <div
+      role={tabs ? "tablist" : "list"}
+      aria-label={label}
+      onKeyDown={tabs ? moveFocus : undefined}
+      onFocus={tabs ? (event) => {
+        for (const tab of event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]")) {
+          tab.tabIndex = tab === document.activeElement ? 0 : -1
+        }
+      } : undefined}
+      onBlur={tabs ? (event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return
+        for (const tab of event.currentTarget.querySelectorAll<HTMLButtonElement>("button[role=tab]")) {
+          tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1
+        }
+      } : undefined}
+      className={cn(
+        "-mx-4 grid border-y [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0",
+        tabs
+          ? "scroll-fade-x auto-cols-[minmax(max-content,1fr)] grid-flow-col"
+          : "grid-cols-2 has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2",
+        className,
+      )}
+    >
       {children}
     </div>
   )
@@ -120,20 +152,20 @@ export function MetricCell({
       <span className="text-muted-foreground block text-xs">{label}</span>
       <span className={cn("mt-1 block text-2xl leading-tight font-semibold tabular-nums", tone)}>{value}</span>
       <span className="text-muted-foreground mt-0.5 block min-h-4 text-xs tabular-nums">{hint}</span>
-      {selected && <span aria-hidden className="bg-foreground absolute inset-x-0 -bottom-px h-0.5" />}
+      {selected && <span aria-hidden className="absolute inset-x-0 bottom-0 border-b-2 border-current" />}
     </>
   )
-  const look = "focus-visible:ring-ring/50 relative block min-w-0 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+  const look = "relative block min-w-0 px-4 py-3 text-left outline-none"
   const cell = onSelect ? (
-    <button type="button" role="tab" aria-selected={selected} onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
+    <button type="button" role="tab" tabIndex={selected ? 0 : -1} aria-selected={selected} data-focus-inset onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
       {body}
     </button>
   ) : to ? (
-    <Link role="listitem" to={to} className={cn(look, "hover:bg-accent/50")}>
+    <Link role="listitem" to={to} data-focus-inset className={cn(look, "hover:bg-accent/50")}>
       {body}
     </Link>
   ) : (
-    <div role="listitem" tabIndex={tip ? 0 : undefined} className={look}>
+    <div role="listitem" tabIndex={tip ? 0 : undefined} data-focus-inset className={look}>
       {body}
     </div>
   )
@@ -193,7 +225,7 @@ export function SearchInput({ value, onChange, placeholder, label, className }: 
       <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
       <Input type="search" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pr-8 pl-9" />
       {value && (
-        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none">
           <X className="size-3.5" aria-hidden />
         </button>
       )}
@@ -218,7 +250,7 @@ export function Chips<T extends string>({ label, value, onChange, options }: { l
               e.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })
             }}
             className={cn(
-              "focus-visible:ring-ring/50 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset",
+              "inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap outline-none transition-colors",
               on ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent",
             )}
           >
@@ -253,7 +285,7 @@ export function ClampText({ text, title, lines = 3, className }: { text: string;
         {text}
       </p>
       {clipped && (
-        <button type="button" onClick={() => setOpen(true)} className="text-muted-foreground hover:text-foreground mt-1 rounded text-xs font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+        <button type="button" onClick={() => setOpen(true)} className="text-muted-foreground hover:text-foreground mt-1 rounded text-xs font-medium underline underline-offset-4 outline-none">
           Show more
         </button>
       )}
@@ -270,29 +302,56 @@ export function ClampText({ text, title, lines = 3, className }: { text: string;
   )
 }
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(
-          () => toast.success("Copied."),
-          () => toast.error("Could not copy."),
-        )
-      }}
-    >
-      <Copy aria-hidden />
-    </Button>
-  )
+export async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success("Copied.")
+  } catch {
+    toast.error("Could not copy.")
+  }
 }
 
-export function Meter({ value, max, tone = "bg-foreground", className }: { value: number; max: number; tone?: string; className?: string }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
+export function CopyButton({ text, label, children }: { text: string; label: string; children?: ReactNode }) {
+  const button = (
+    <Button
+      type="button"
+      variant={children ? "outline" : "ghost"}
+      size={children ? "sm" : "icon-sm"}
+      aria-label={children ? undefined : label}
+      onClick={() => void copyText(text)}
+    >
+      <Copy aria-hidden />
+      {children}
+    </Button>
+  )
+  if (children) return button
+  return <Tip label={label}>{button}</Tip>
+}
+
+export function Meter({
+  value,
+  max,
+  tone = "bg-foreground",
+  label,
+  className,
+}: {
+  value: number
+  max: number
+  tone?: string
+  label?: string
+  className?: string
+}) {
+  const safeMax = max > 0 ? max : 1
+  const clamped = Math.min(safeMax, Math.max(0, value))
+  const fill = tone.startsWith("bg-") ? `var(--${tone.slice(3)})` : tone
   return (
-    <div className={cn("bg-muted h-2 w-full overflow-hidden rounded-full", className)}>
-      <div className={cn("h-full rounded-full", tone)} style={{ width: `${pct}%` }} />
-    </div>
+    <progress
+      value={clamped}
+      max={safeMax}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      style={{ "--meter-fill": fill } as CSSProperties}
+      className={cn("meter block h-2 w-full", className)}
+    />
   )
 }

@@ -265,7 +265,9 @@
   :disabled,
   [aria-disabled="true"],
   [role="switch"][data-disabled],
-  [role="combobox"][data-disabled] {
+  [role="combobox"][data-disabled],
+  label:has(:disabled),
+  .peer:disabled ~ [data-slot="label"] {
     cursor: not-allowed;
   }
   [aria-busy="true"] {
@@ -322,7 +324,9 @@
     [role="tab"],
     [role="treeitem"],
     [data-slot^="sidebar-menu"],
-    [data-slot="command-item"]
+    [data-slot="command-item"],
+    .scroll-fade-x > *,
+    [data-focus-inset]
   ):focus-visible {
   outline-offset: -2px;
 }
@@ -484,8 +488,8 @@
 
 @utility chequered {
   background-image: repeating-conic-gradient(
-    color-mix(in oklab, var(--foreground) 18%, transparent) 0 25%,
-    transparent 0 50%
+    transparent 0 25%,
+    color-mix(in oklab, var(--foreground) 7%, transparent) 0 50%
   );
   background-size: 10px 10px;
 }
@@ -507,4 +511,25 @@
 
 @utility racing-line {
   background-image: linear-gradient(90deg, color-mix(in oklab, var(--primary) 25%, transparent), var(--primary));
+}
+
+progress.meter {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 9999px;
+  background: var(--muted);
+}
+progress.meter::-webkit-progress-bar {
+  background: transparent;
+}
+progress.meter::-webkit-progress-value {
+  background: var(--meter-fill, var(--foreground));
+  border-radius: 9999px;
+  transition: inline-size 0.3s;
+}
+progress.meter::-moz-progress-bar {
+  background: var(--meter-fill, var(--foreground));
+  border-radius: 9999px;
+  transition: inline-size 0.3s;
 }

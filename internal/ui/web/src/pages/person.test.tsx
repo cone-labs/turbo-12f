@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api, ApiError } from "@/api/client"
 import type { ActivityPage, PersonProfile } from "@/api/types"
-import { HeatLegend, HeatMap } from "@/components/person/heat-map"
+import { HeatLegend, HeatMap, MonthGrid } from "@/components/person/heat-map"
 import { PersonLink } from "@/components/person/person-link"
 import { resetAppStore } from "@/lib/store"
 import { operatorUser } from "@/lib/test-utils"
@@ -150,6 +150,28 @@ test("choosing a day narrows the feed to it, and Show all brings the rest back",
   expect(within(feed).getAllByRole("listitem")).toHaveLength(1)
   fireEvent.click(within(feed).getByRole("button", { name: "Show all" }))
   expect(within(screen.getByRole("region", { name: "Recent activity" })).getAllByRole("listitem")).toHaveLength(3)
+})
+
+test("month grid keeps 7 gridcells per row for weekday alignment and waits before showing hover tooltip", () => {
+  vi.useFakeTimers()
+  try {
+    render(<MonthGrid page={activity()} label="November activity" />)
+    const grid = screen.getByRole("grid", { name: "November activity" })
+    const rows = within(grid).getAllByRole("row")
+    expect(within(rows[0]!).getAllByRole("columnheader")).toHaveLength(7)
+    for (const row of rows.slice(1)) {
+      expect(within(row).getAllByRole("gridcell")).toHaveLength(7)
+    }
+    const day = within(grid).getByRole("gridcell", { name: /November 30, 2026/ })
+    fireEvent.mouseEnter(day)
+    expect(screen.queryByRole("tooltip")).toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(150)
+    })
+    expect(screen.getByRole("tooltip").textContent).toContain("Nov 30, 2026")
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test("the legend has five shades between Less and More", () => {

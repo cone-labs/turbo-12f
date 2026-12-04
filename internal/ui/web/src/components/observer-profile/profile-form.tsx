@@ -94,7 +94,7 @@ function Choice({
       <div className="grid gap-2 sm:grid-cols-3">
         {options.map((o) => (
           <Tip key={o.value} label={o.hint}>
-            <label className="has-[:focus-visible]:ring-ring/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5 hover:bg-accent/40 flex items-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors has-[:focus-visible]:ring-2">
+            <label className="has-[:checked]:border-primary has-[:checked]:bg-primary/5 hover:bg-accent/40 flex items-center gap-1.5 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
               <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
               {value === o.value && <Check className="text-primary size-3.5" weight="bold" aria-hidden />}
               {o.label}
@@ -284,7 +284,7 @@ export function ProfileForm({
       </section>
 
       <details className="group" open={holds || Object.keys(fieldErrors).some((k) => standards.some((s) => s.key === k))}>
-        <summary className="focus-visible:ring-ring/50 -mx-1 flex list-none items-center justify-between rounded-md px-1 py-1 text-lg font-semibold outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
+        <summary className="-mx-1 flex list-none items-center justify-between rounded-md px-1 py-1 text-lg font-semibold outline-none [&::-webkit-details-marker]:hidden">
           <span>Your rules</span>
           <span className="text-muted-foreground text-sm font-normal group-open:hidden">Add</span>
           <span className="text-muted-foreground hidden text-sm font-normal group-open:inline">Hide</span>

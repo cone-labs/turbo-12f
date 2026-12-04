@@ -1,8 +1,5 @@
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
-import type { ReactNode } from "react"
-
-import { Tooltip as HintTooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { formatDay, formatNumber, formatUsd } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -35,39 +32,6 @@ export function Gauge({ value, label, tone = "text-success" }: { value: number |
   )
 }
 
-export type BarRow = { label: string; value: number; tone?: string; hint?: string; tip?: ReactNode }
-
-export function BarList({ rows, format = formatNumber, empty = "Nothing to show." }: { rows: BarRow[]; format?: (n: number) => string; empty?: string }) {
-  const max = Math.max(1, ...rows.map((r) => r.value))
-  if (rows.length === 0) return <p className="text-muted-foreground text-sm">{empty}</p>
-  return (
-    <ul className="space-y-3">
-      {rows.map((r) => {
-        const row = (
-          <>
-            <span className="min-w-0 break-words">
-              {r.label}
-              {r.hint && <span className="text-muted-foreground block text-xs">{r.hint}</span>}
-            </span>
-            <span className="font-mono text-sm tabular-nums sm:order-3 sm:text-right">{format(r.value)}</span>
-            <span className="bg-muted col-span-2 h-2 overflow-hidden rounded-full sm:order-2 sm:col-span-1" role="presentation">
-              <span className={cn("block h-full rounded-full", r.tone ?? "bg-info")} style={{ width: `${Math.max(r.value > 0 ? 2 : 0, (r.value / max) * 100)}%` }} />
-            </span>
-          </>
-        )
-        const layout = "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_5rem] sm:items-center"
-        if (!r.tip) return <li key={r.label} className={layout}>{row}</li>
-        return (
-          <HintTooltip key={r.label}>
-            <TooltipTrigger render={<li tabIndex={0} className={cn(layout, "focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2")} />}>{row}</TooltipTrigger>
-            <TooltipContent className="w-80">{r.tip}</TooltipContent>
-          </HintTooltip>
-        )
-      })}
-    </ul>
-  )
-}
-
 export type DayKey = "requests" | "tokens" | "usd"
 export type DayChartType = "area" | "bar"
 
@@ -91,19 +55,22 @@ export function DaysChart({
   metric,
   chartType = "area",
   label,
+  compact = false,
 }: {
   data: { date: string; requests: number; tokens: number; usd: number }[]
   metric: DayKey
   chartType?: DayChartType
   label?: string
+  compact?: boolean
 }) {
   const { color, fmt, name, tick } = dayMeasure[metric]
-  const common = { data, margin: { left: 0, right: 8, top: 8 } }
-  const xAxis = <XAxis dataKey="date" tickFormatter={formatDay} tick={axis} stroke="var(--border)" minTickGap={28} tickLine={false} />
-  const yAxis = <YAxis tick={axis} stroke="none" width={52} tickLine={false} tickFormatter={tick} allowDecimals={metric === "usd"} />
+  const tickStyle = compact ? { ...axis, fontSize: "0.6875rem" } : axis
+  const common = { data, margin: compact ? { left: 0, right: 4, top: 4, bottom: 0 } : { left: 0, right: 8, top: 8 } }
+  const xAxis = <XAxis dataKey="date" tickFormatter={formatDay} tick={tickStyle} stroke="var(--border)" minTickGap={compact ? 36 : 28} tickLine={false} />
+  const yAxis = <YAxis tick={tickStyle} stroke="none" width={compact ? 42 : 52} tickLine={false} tickFormatter={tick} tickCount={compact ? 3 : undefined} allowDecimals={metric === "usd"} />
   const tooltip = <Tooltip contentStyle={tip} cursor={{ stroke: "var(--border)" }} labelFormatter={(l) => formatDay(String(l))} formatter={(v) => [fmt(Number(v)), name]} />
   return (
-    <div role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} className="h-56 w-full">
+    <div role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={cn("w-full", compact ? "h-28" : "h-56")}>
       <ResponsiveContainer width="100%" height="100%">
         {chartType === "bar" ? (
           <BarChart {...common}>

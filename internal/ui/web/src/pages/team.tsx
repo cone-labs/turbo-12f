@@ -3,11 +3,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { Navigate, useLocation, useNavigate, useParams } from "react-router"
 
 import { api } from "@/api/client"
-import type { TeamPage } from "@/api/types"
+import type { TeamPage, TeamRulesPage } from "@/api/types"
 import { AskAccess } from "@/components/account/team/ask-access"
 import { TeamHeader } from "@/components/account/team/header"
 import { TeamOverview } from "@/components/account/team/overview"
 import { TeamPeople } from "@/components/account/team/people"
+import { TeamPermissions } from "@/components/account/team/permissions"
+import { TeamSettings } from "@/components/account/team/settings"
 import { Alert, AlertDescription } from "@/components/optics/alert"
 import { Button } from "@/components/optics/button"
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
@@ -16,6 +18,7 @@ import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { TeamActivity } from "@/components/person/team-activity"
+import { RulesManager } from "@/components/rules-manager"
 import { TeamSetupPanel } from "@/components/team-setup-panel"
 import { useTopBarViewSwitch } from "@/components/view-switch"
 import { fetchHome } from "@/lib/home"
@@ -156,7 +159,7 @@ export function TeamSetupPageView() {
 
   return (
     <PageBody>
-      <div className="mx-auto max-w-xl pt-4 md:pt-[8vh]">
+      <div className="mx-auto max-w-xl pt-4 @3xl/main:pt-[8dvh]">
         <TeamSetupPanel
           onCreated={() => setStarted(true)}
           onDone={(slug) => {
@@ -169,11 +172,40 @@ export function TeamSetupPageView() {
   )
 }
 
+function TeamRulesSection({ slug }: { slug: string }) {
+  const path = `/api/t/${encodeURIComponent(slug)}/rules`
+  const rulesPage = usePage<TeamRulesPage>(path)
+  return (
+    <Loaded page={rulesPage} skeleton={<PageSkeleton rows={2} />} errorTitle="Could not load team rules">
+      {(r) => (
+        <RulesManager
+          scope="team"
+          basePath={path}
+          rules={r.rules}
+          canManage={r.canManage}
+          onChanged={rulesPage.refetch}
+        />
+      )}
+    </Loaded>
+  )
+}
+
+type TeamSection = "overview" | "people" | "rules" | "permissions" | "settings"
+
+function teamSection(pathname: string): TeamSection {
+  const trimmed = pathname.replace(/\/+$/, "")
+  if (trimmed.endsWith("/people")) return "people"
+  if (trimmed.endsWith("/rules")) return "rules"
+  if (trimmed.endsWith("/permissions")) return "permissions"
+  if (trimmed.endsWith("/settings")) return "settings"
+  return "overview"
+}
+
 export function TeamDetailPageView() {
   const { team = "" } = useParams()
   const { pathname } = useLocation()
-  const people = pathname.replace(/\/+$/, "").endsWith("/people")
-  useTopBarViewSwitch(!people)
+  const section = teamSection(pathname)
+  useTopBarViewSwitch(section === "overview")
   const page = usePage<TeamPage>(`/api/t/${encodeURIComponent(team)}`, 8000)
   const refetch = page.refetch
 
@@ -195,13 +227,19 @@ export function TeamDetailPageView() {
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
         {(d) => (
           <>
-            <TeamHeader key={d.slug} d={d} syncAfterMutation={syncAfterMutation} />
-            {people ? (
+            <TeamHeader key={`header-${d.slug}`} d={d} />
+            {section === "people" ? (
               <TeamPeople d={d} syncAfterMutation={syncAfterMutation} />
+            ) : section === "rules" ? (
+              <TeamRulesSection key={`rules-${d.slug}`} slug={d.slug} />
+            ) : section === "permissions" ? (
+              <TeamPermissions d={d} />
+            ) : section === "settings" ? (
+              <TeamSettings key={`settings-${d.slug}`} d={d} syncAfterMutation={syncAfterMutation} />
             ) : (
               <>
                 <TeamActivity slug={d.slug} name={d.name} />
-                <TeamOverview key={d.slug} d={d} syncAfterMutation={syncAfterMutation} />
+                <TeamOverview key={`overview-${d.slug}`} d={d} syncAfterMutation={syncAfterMutation} />
               </>
             )}
           </>

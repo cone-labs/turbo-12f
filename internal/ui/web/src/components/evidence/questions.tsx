@@ -107,7 +107,7 @@ function QuestionProof({ q, n, active }: { q: QuestionEntry; n: number; active: 
       <ClampText text={q.text} title="Question" lines={4} className="text-sm leading-relaxed font-medium" />
       {q.why && <ClampText text={q.why} title="Why it was asked" lines={3} className="text-muted-foreground text-sm" />}
       {q.options.length > 0 && (
-        <ul className="grid gap-1.5 sm:grid-cols-2" aria-label="Options">
+        <ul className="grid gap-1.5 @2xl/main:grid-cols-2" aria-label="Options">
           {q.options.map((o) => (
             <li
               key={o.label}
@@ -166,7 +166,7 @@ export function QuestionsDetailed({ questions }: { questions: QuestionEntry[] })
       {questions.length > 0 && (
         <Section title="Every question" count={counts.all}>
           <div className="mb-3 flex flex-wrap items-center gap-3">
-            <SearchInput value={text} onChange={setText} label="Search questions" placeholder="Search questions" className="w-full sm:w-72" />
+            <SearchInput value={text} onChange={setText} label="Search questions" placeholder="Search questions" className="w-full @2xl/main:w-72" />
             {chips.length > 2 && <Chips label="Question status" value={status} onChange={setStatus} options={chips} />}
           </div>
           {rows.length === 0 ? (

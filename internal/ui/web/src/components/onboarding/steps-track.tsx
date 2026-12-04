@@ -17,7 +17,7 @@ export function StepsTrack({ label, steps, current, onSelect }: { label: string;
                 type="button"
                 aria-current={here ? "step" : undefined}
                 onClick={() => onSelect(i)}
-                className="focus-visible:ring-ring/50 group block w-full rounded-md pb-1 text-left outline-none focus-visible:ring-2"
+                className="group block w-full rounded-md pb-1 text-left outline-none"
               >
                 <span aria-hidden className={cn("block h-1 rounded-full", i < current ? "racing-line" : here ? "bg-primary" : "track-dots")} />
                 <span

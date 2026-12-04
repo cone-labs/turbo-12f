@@ -3,9 +3,8 @@ import type { ReactNode } from "react"
 
 import type { ConnectionKind, ConnectionTestResult, ConnectionView } from "@/api/types"
 import { ago, usedFor, when } from "@/components/account/connections/model"
-import { Row } from "@/components/evidence/frame"
-import { Tip } from "@/components/optics/tooltip"
 import { StatusDot, type Tone } from "@/components/status"
+import { InfoTip } from "@/components/ui-kit"
 import { cn } from "@/lib/utils"
 
 const glyph: Record<ConnectionKind, Icon> = { github: GithubLogo, agy: Sparkle, omp: TerminalWindow, cloudflare: CloudArrowUp, vercel: Triangle }
@@ -24,6 +23,9 @@ const status: Record<State, { tone: Tone; word: string }> = {
   idle: { tone: "neutral", word: "Not connected" },
   unavailable: { tone: "warn", word: "Not set up" },
 }
+
+export const connectionListClass = "divide-y border-t"
+export const connectionItemClass = "relative flex items-start gap-3 py-4"
 
 export function TestOutcome({ results, testing }: { results?: ConnectionTestResult[]; testing: boolean }) {
   if (testing) {
@@ -77,25 +79,24 @@ export function ConnectionRow({
       ]
     : []
   const { tone, word } = status[state]
-  const label = (
-    <span tabIndex={state === "unavailable" ? 0 : undefined} className={cn("inline-flex items-center gap-1.5 text-xs", state === "expired" ? "text-danger font-medium" : "text-muted-foreground")}>
-      <StatusDot tone={tone} />
-      {word}
-    </span>
-  )
   return (
-    <Row edge={state === "expired" ? "failed" : undefined} icon={<Glyph className="size-5" aria-hidden />}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <li className={cn(connectionItemClass, state === "expired" && "pl-4")}>
+      {state === "expired" && <span className="kerb-danger absolute inset-y-3 left-0 w-1 rounded-full" aria-hidden />}
+      <span className="text-muted-foreground mt-0.5 shrink-0" aria-hidden>
+        <Glyph className="size-5" aria-hidden />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-72">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <Tip label={usedFor[connection.kind]}>
-              <h3 tabIndex={0} className="focus-visible:ring-ring/50 rounded text-sm font-medium outline-none focus-visible:ring-2">
-                {connection.name}
-              </h3>
-            </Tip>
-            {state === "unavailable" ? <Tip label="Ask the Operator to set up GitHub sign-in.">{label}</Tip> : label}
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <h3 className="text-sm font-medium">{connection.name}</h3>
+            <span className={cn("inline-flex items-center gap-1.5 text-xs", state === "expired" ? "text-danger font-medium" : "text-muted-foreground")}>
+              <StatusDot tone={tone} />
+              {word}
+            </span>
+            {state === "unavailable" && <InfoTip label={`${connection.name} status`}>Ask the Operator to set up GitHub sign-in.</InfoTip>}
           </div>
-          {facts.length > 0 && <p className="text-muted-foreground mt-0.5 flex flex-wrap gap-x-3 text-xs">{facts}</p>}
+          <p className="text-muted-foreground mt-0.5 text-xs text-pretty">{usedFor[connection.kind]}</p>
+          {facts.length > 0 && <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs">{facts}</p>}
           {outcome}
           {detailed && dates.length > 0 && (
             <dl className="mt-3 grid gap-x-10 text-xs @4xl/main:grid-cols-2">
@@ -110,6 +111,6 @@ export function ConnectionRow({
         </div>
         {action && <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>}
       </div>
-    </Row>
+    </li>
   )
 }

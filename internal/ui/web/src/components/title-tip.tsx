@@ -9,6 +9,7 @@ export function TitleTip({
   full,
   render,
   focusable = true,
+  clamped = false,
   className,
   children,
 }: {
@@ -16,20 +17,21 @@ export function TitleTip({
   full?: string
   render?: ReactElement<{ className?: string; children?: ReactNode }>
   focusable?: boolean
+  clamped?: boolean
   className?: string
   children: ReactNode
 }) {
   const same = !full || plainTitle(full) === plainTitle(shown)
-  if (same) return render ? cloneElement(render, { className: cn(render.props.className, className) }, children) : <span className={className}>{children}</span>
+  if (same && !clamped) return render ? cloneElement(render, { className: cn(render.props.className, className) }, children) : <span className={className}>{children}</span>
   const trigger = render ? (
     cloneElement(render, { className: cn(render.props.className, className) })
   ) : (
-    <span tabIndex={focusable ? 0 : undefined} className={cn("focus-visible:ring-ring/50 rounded outline-none focus-visible:ring-2", className)} />
+    <span tabIndex={focusable ? 0 : undefined} className={cn("rounded outline-none", className)} />
   )
   return (
     <Tooltip>
       <TooltipTrigger render={trigger}>{children}</TooltipTrigger>
-      <TooltipContent className="text-pretty">{full}</TooltipContent>
+      <TooltipContent aria-hidden={same || undefined} className="text-pretty">{same ? shown : full}</TooltipContent>
     </Tooltip>
   )
 }

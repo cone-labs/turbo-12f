@@ -90,7 +90,7 @@ export function QABlock({
   return (
     <section aria-label={answers ? "Questions and answers" : "Questions asked"} className="w-full">
       <Collapsible open={open} onOpenChange={setOpen} className="bg-card/60 rounded-lg border">
-        <CollapsibleTrigger className="hover:bg-accent/50 focus-visible:ring-ring/50 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2">
+        <CollapsibleTrigger className="hover:bg-accent/50 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left outline-none">
           <Icon className={cn("size-4 shrink-0", answers ? "text-success" : "text-muted-foreground")} weight={answers ? "fill" : "regular"} aria-hidden />
           <span className="text-sm font-medium">
             {rows.length} {rows.length === 1 ? "question" : "questions"} {answers ? "answered" : "asked"}

@@ -233,7 +233,7 @@ export function ToolErrorsTile({ id, detailed, timeline }: { id: string; detaile
                 })}
               </ul>
               {runs.length > worstRunsShown && (
-                <Link to={to} className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 mt-1 inline-block rounded text-xs outline-none hover:underline focus-visible:ring-2">
+                <Link to={to} className="text-muted-foreground hover:text-foreground mt-1 inline-block rounded text-xs outline-none hover:underline">
                   {formatNumber(runs.length - worstRunsShown)} more in Evidence
                 </Link>
               )}

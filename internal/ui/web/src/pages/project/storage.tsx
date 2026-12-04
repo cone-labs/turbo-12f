@@ -91,7 +91,7 @@ export function ProjectStoragePage() {
                                 </>
                               }
                             >
-                              <span tabIndex={0} className="focus-visible:ring-ring/50 min-w-0 truncate rounded font-medium outline-none focus-visible:ring-2">
+                              <span tabIndex={0} className="min-w-0 truncate rounded font-medium outline-none">
                                 {it.label}
                               </span>
                             </Tip>
@@ -100,7 +100,7 @@ export function ProjectStoragePage() {
                                 <span className="inline-flex">
                                   <Confirm
                                     trigger={
-                                      <Button type="button" variant="ghost" size="sm" disabled={!it.cleanable}>
+                                      <Button type="button" variant="ghost" size="sm" disabled={!it.cleanable} focusableWhenDisabled>
                                         <Broom aria-hidden /> Clear cache
                                       </Button>
                                     }
@@ -113,7 +113,7 @@ export function ProjectStoragePage() {
                               </Tip>
                             )}
                           </span>
-                          <span className="text-muted-foreground relative w-24 shrink-0 text-right text-xs tabular-nums max-sm:hidden">{plural(it.files, "file")}</span>
+                          <span className="text-muted-foreground relative w-24 shrink-0 text-right text-xs tabular-nums @max-xl/main:hidden">{plural(it.files, "file")}</span>
                           <span className="relative w-20 shrink-0 text-right tabular-nums">{formatBytes(it.bytes)}</span>
                         </li>
                       )

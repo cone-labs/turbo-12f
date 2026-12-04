@@ -28,7 +28,7 @@ export function Fold({
 }) {
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} id={id} className="bg-card scroll-mt-20 rounded-xl border">
-      <CollapsibleTrigger className="focus-visible:ring-ring/50 group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left outline-none focus-visible:ring-2">
+      <CollapsibleTrigger className="group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left outline-none">
         <CaretRight aria-hidden className={cn("text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-90")} />
         <span className="text-sm font-medium">{title}</span>
         {summary && <span className="text-muted-foreground min-w-0 flex-1 truncate text-right text-xs">{summary}</span>}

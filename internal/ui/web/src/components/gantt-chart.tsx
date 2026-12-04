@@ -6,9 +6,11 @@ import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { formatModelName, harnessLabel } from "@/components/agent-tile"
 import { Button } from "@/components/optics/button"
 import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
+import { ScrollRegion } from "@/components/scroll-region"
 import { pollUnlessAway } from "@/lib/away"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
 import {
+  compressWaits,
   endOf,
   failedExit,
   fitDomain,
@@ -19,7 +21,6 @@ import {
   snapshotNow,
   spanKey,
   spanTokens,
-  tickLabel,
   ticks,
   waitKey,
   waitLabel,
@@ -60,7 +61,18 @@ function useWidth(): [(el: HTMLDivElement | null) => void, number] {
   return [ref, width]
 }
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+function clock(ms: number, { date = false, seconds = true } = {}) {
+  const local = new Date(ms)
+  const time = local.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined })
+  return date ? `${local.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}` : time
+}
+
+const crossesLocalDay = (start: number, end: number) =>
+  new Date(start).toDateString() !== new Date(end).toDateString()
+
+function wallTimeRange(start: number, end: number | null) {
+  return `${clock(start, { date: true })} to ${end === null ? "now" : clock(end, { date: crossesLocalDay(start, end) })}`
+}
 
 function spanSentence(s: TimelineSpan, end: number): string {
   const parts = [`${ownerOf(s.role).name}, ${stepLabel(s.role)}${s.mode ? `, ${s.mode}` : ""}`, `${harnessLabel(s.harness) || "unknown harness"}${s.model ? ` ${formatModelName(s.model)}` : ""}`]
@@ -108,7 +120,7 @@ function WaitTip({ wait, domainEnd }: { wait: TimelineWait; domainEnd: number })
     <div className="space-y-1">
       <p className="text-sm font-medium">{waitLabel(wait.kind)}</p>
       <p className="text-muted-foreground tabular-nums">
-        {clock(wait.startMs)} to {wait.endMs === null ? "now" : clock(wait.endMs)}
+        {wallTimeRange(wait.startMs, wait.endMs)}
       </p>
       <p className="tabular-nums">{formatDuration((endOf(wait, domainEnd) - wait.startMs) / 1000)} spent waiting</p>
     </div>
@@ -138,6 +150,7 @@ function SpanTip({ span: s, domainEnd }: { span: TimelineSpan; domainEnd: number
           {harnessLabel(s.harness) || "Unknown harness"}
           {s.model ? ` · ${formatModelName(s.model)}` : ""}
         </p>
+        <p className="text-muted-foreground tabular-nums">{wallTimeRange(s.startMs, s.endMs)}</p>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         <Stat label={s.endMs === null ? "Running for" : "Took"} value={formatDuration(seconds)} />
@@ -163,7 +176,7 @@ const itemLabel = (i: LaneItem) => (i.kind === "span" ? stepLabel(i.span.role) :
 
 const HATCH = "bg-[repeating-linear-gradient(45deg,var(--muted-foreground)_0_2px,var(--muted)_2px_6px)]"
 
-function LaneStrip({ lane }: { lane: LaneSummary }) {
+function LaneStrip({ lane, hideWaits }: { lane: LaneSummary; hideWaits: boolean }) {
   return (
     <details className="group rounded-lg border">
       <summary className="hover:bg-muted/40 block list-none space-y-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
@@ -173,7 +186,7 @@ function LaneStrip({ lane }: { lane: LaneSummary }) {
             {laneLabel(lane.lane)}
           </span>
           <span className="text-muted-foreground text-xs tabular-nums">
-            {formatDuration((lane.endMs - lane.startMs) / 1000)}
+            {formatDuration(hideWaits ? lane.seconds : (lane.endMs - lane.startMs) / 1000)}
             {lane.running ? " so far" : ""} · from {clock(lane.startMs)}
           </span>
         </span>
@@ -216,7 +229,10 @@ function LaneStrip({ lane }: { lane: LaneSummary }) {
 }
 
 export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: number }) {
-  const running = page.spans.some((s) => s.endMs === null) || page.waits.some((w) => w.endMs === null)
+  const [showWaits, setShowWaits] = useState(true)
+  const hideWaits = !showWaits && page.waits.length > 0
+  const empty = hideWaits && page.spans.length === 0
+  const running = page.spans.some((s) => s.endMs === null) || (!hideWaits && page.waits.some((w) => w.endMs === null))
   const [tick, setTick] = useState(() => Date.now())
   useEffect(() => {
     if (!running || nowProp !== undefined) return
@@ -227,8 +243,9 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
   const [measure, measured] = useWidth()
   const width = measured > 0 ? measured : 720
   const plotW = Math.max(width - LABEL_W, 120)
-  const rows = useMemo(() => ganttRows(page), [page])
-  const links = useMemo(() => ganttLinks(page), [page])
+  const visible = useMemo(() => ({ spans: page.spans, waits: hideWaits ? [] : page.waits }), [hideWaits, page.spans, page.waits])
+  const rows = useMemo(() => ganttRows(visible), [visible])
+  const links = useMemo(() => ganttLinks(visible), [visible])
   const { tops, centres } = useMemo(() => {
     const tops: number[] = []
     const centres = new Map<string, { y: number; startMs: number; endMs: number | null }>()
@@ -242,15 +259,17 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
     }
     return { tops, centres }
   }, [rows])
-  const full = useMemo(() => fitDomain(page, now), [page, now])
+  const compressed = useMemo(() => hideWaits ? compressWaits(page, now) : null, [hideWaits, page, now])
+  const full = compressed?.domain ?? fitDomain(page, now)
   const [win, setWin] = useState<Domain | null>(null)
   const view = win ?? full
   const [tip, setTip] = useState<Tip | null>(null)
   const drag = useRef<{ x: number; win: Domain } | null>(null)
   const box = useRef<HTMLDivElement | null>(null)
 
-  const lanes = useMemo(() => laneSummaries(page, now), [page, now])
-  const x = (t: number) => LABEL_W + ((t - view.start) / (view.end - view.start)) * plotW
+  const lanes = useMemo(() => laneSummaries(visible, now), [visible, now])
+  const axisX = (t: number) => LABEL_W + ((t - view.start) / (view.end - view.start)) * plotW
+  const x = (t: number) => axisX(compressed?.toAxis(t) ?? t)
   const height = AXIS_H + rows.reduce((h, r) => h + rowHeight(r), 0) + 8
   const zoomed = win !== null && (win.end - win.start < full.end - full.start - 1 || win.start !== full.start)
 
@@ -288,7 +307,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
     }
     el.addEventListener("wheel", onWheel, { passive: false })
     return () => el.removeEventListener("wheel", onWheel)
-  }, [])
+  }, [empty])
 
   const onDown = (e: ReactPointerEvent<SVGRectElement>) => {
     drag.current = { x: e.clientX, win: view }
@@ -303,8 +322,11 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
     setWin(panWindow(d.win, full, shift / (d.win.end - d.win.start)))
   }
   const onUp = (e: ReactPointerEvent<SVGRectElement>) => {
+    if (!drag.current) return
     drag.current = null
-    e.currentTarget.releasePointerCapture(e.pointerId)
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
   }
 
   const show = (active: Active, el: Element, pointer?: { clientX: number; clientY: number }) => {
@@ -327,6 +349,11 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
 
   const present = useMemo(() => new Set(page.spans.map((s) => ownerOf(s.role).id)), [page.spans])
   const axis = ticks(view, plotW)
+  const toWall = compressed?.toWall
+  const tickFormat = {
+    date: crossesLocalDay(toWall?.(view.start) ?? view.start, toWall?.(view.end) ?? view.end),
+    seconds: view.end - view.start < 600_000,
+  }
   const connectors = links.flatMap((l) => {
     const a = centres.get(l.from)
     const b = centres.get(l.to)
@@ -351,16 +378,22 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
               </li>
             ))}
           {page.waits.length > 0 && (
-            <li className="inline-flex items-center gap-1.5">
-              <svg width="12" height="12" aria-hidden className="rounded-sm border">
-                <defs>
-                  <pattern id={`${patternId}-legend`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                    <rect width="1.6" height="4" className="fill-muted-foreground" />
-                  </pattern>
-                </defs>
-                <rect width="12" height="12" fill={`url(#${patternId}-legend)`} />
-              </svg>
-              Waiting on a person
+            <li>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-pressed={!hideWaits}
+                className={cn("h-auto min-h-7 py-1 text-xs", hideWaits && "text-muted-foreground line-through")}
+                onClick={() => {
+                  setShowWaits(hideWaits)
+                  setWin(null)
+                  hide()
+                }}
+              >
+                <span className={cn("size-2.5 rounded-sm border", HATCH)} aria-hidden />
+                Waiting on a person
+              </Button>
             </li>
           )}
           {page.spans.some(failedExit) && (
@@ -370,30 +403,36 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
             </li>
           )}
         </ul>
-        <div className="flex items-center gap-1 @max-2xl/main:hidden" role="group" aria-label="Zoom the timeline">
-          <Button type="button" variant="outline" size="icon" aria-label="Zoom in" onClick={() => zoom(1.5)}>
-            <MagnifyingGlassPlus aria-hidden />
-          </Button>
-          <Button type="button" variant="outline" size="icon" aria-label="Zoom out" disabled={!zoomed} onClick={() => zoom(1 / 1.5)}>
-            <MagnifyingGlassMinus aria-hidden />
-          </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={!zoomed} onClick={reset}>
-            <ArrowsHorizontal aria-hidden /> Fit all
-          </Button>
-        </div>
+        {!empty && (
+          <div className="flex items-center gap-1 @max-2xl/main:hidden" role="group" aria-label="Zoom the timeline">
+            <Button type="button" variant="outline" size="icon" aria-label="Zoom in" onClick={() => zoom(1.5)}>
+              <MagnifyingGlassPlus aria-hidden />
+            </Button>
+            <Button type="button" variant="outline" size="icon" aria-label="Zoom out" disabled={!zoomed} onClick={() => zoom(1 / 1.5)}>
+              <MagnifyingGlassMinus aria-hidden />
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={!zoomed} onClick={reset}>
+              <ArrowsHorizontal aria-hidden /> Fit all
+            </Button>
+          </div>
+        )}
       </div>
 
+      {empty ? (
+        <p className="text-muted-foreground text-sm" role="status">No agent sessions to show while waiting on a person is hidden.</p>
+      ) : (
+      <>
       <div
         ref={(el) => {
           box.current = el
           measure(el)
         }}
         role="group"
-        aria-label="Agent timeline. Arrow keys pan, plus and minus zoom, zero fits everything."
+        aria-label={`Agent timeline. Arrow keys pan, plus and minus zoom, zero fits everything.${compressed?.breaks.length ? " Dashed lines mark omitted waits." : ""}`}
         tabIndex={0}
         onKeyDown={onKey}
         onMouseLeave={() => setTip(null)}
-        className="focus-visible:ring-ring/50 relative overflow-hidden rounded-lg border outline-none focus-visible:ring-2 @max-2xl/main:hidden"
+        className="relative overflow-hidden rounded-lg border outline-none @max-2xl/main:hidden"
       >
         <svg width={width} height={height} role="presentation" className="block select-none">
           <defs>
@@ -421,9 +460,9 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
           <g aria-hidden>
             {axis.map((t) => (
               <g key={t}>
-                <line x1={x(t)} x2={x(t)} y1={AXIS_H - 4} y2={height} className="stroke-border" strokeDasharray="2 3" />
-                <text x={x(t)} y={AXIS_H - 10} textAnchor="middle" className="fill-muted-foreground text-[10px] tabular-nums">
-                  {tickLabel(t, view)}
+                <line x1={axisX(t)} x2={axisX(t)} y1={AXIS_H - 4} y2={height} className="stroke-border" strokeDasharray="2 3" />
+                <text x={axisX(t)} y={AXIS_H - 10} textAnchor="middle" className="fill-muted-foreground text-[10px] tabular-nums">
+                  {clock(toWall?.(t) ?? t, tickFormat)}
                 </text>
               </g>
             ))}
@@ -431,6 +470,12 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
           </g>
 
           {rows.map((r, i) => r.kind === "lane" && <rect key={r.key} x={0} y={tops[i]} width={width} height={LANE_H} className="fill-muted/50" aria-hidden />)}
+
+          <g aria-hidden className="pointer-events-none" clipPath={`url(#${patternId}-plot)`}>
+            {compressed?.breaks.map((at) => (
+              <line key={at} data-timeline-break="" x1={axisX(at)} x2={axisX(at)} y1={AXIS_H} y2={height} className="stroke-muted-foreground/60" strokeDasharray="4 4" />
+            ))}
+          </g>
 
           <g aria-hidden className="pointer-events-none" clipPath={`url(#${patternId}-plot)`}>
             {connectors.map((c) => (
@@ -468,7 +513,8 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
                   {r.kind === "spans"
                     ? r.spans.map((s) => {
                         const x0 = x(s.startMs)
-                        const w = Math.max(x(endOf(s, full.end)) - x0, 3)
+                        const end = endOf(s, now)
+                        const w = Math.max(x(end) - x0, 3)
                         if (x0 + w < LABEL_W || x0 > LABEL_W + plotW) return null
                         const failed = failedExit(s)
                         const badge = s.model && w > 96 ? formatModelName(s.model) : ""
@@ -478,7 +524,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
                             tabIndex={0}
                             role="img"
                             data-slot="tooltip-trigger"
-                            aria-label={spanSentence(s, endOf(s, full.end))}
+                            aria-label={spanSentence(s, end)}
                             className="outline-none [&:focus-visible>rect]:stroke-foreground [&:focus-visible>rect]:stroke-2"
                             onPointerEnter={(e) => hover({ kind: "span", item: s }, e.currentTarget, e)}
                             onPointerMove={(e) => hover({ kind: "span", item: s }, e.currentTarget, e)}
@@ -507,7 +553,8 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
                       })
                     : r.waits.map((w) => {
                         const x0 = x(w.startMs)
-                        const wd = Math.max(x(endOf(w, full.end)) - x0, 3)
+                        const end = endOf(w, now)
+                        const wd = Math.max(x(end) - x0, 3)
                         if (x0 + wd < LABEL_W || x0 > LABEL_W + plotW) return null
                         return (
                           <g
@@ -515,7 +562,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
                             tabIndex={0}
                             role="img"
                             data-slot="tooltip-trigger"
-                            aria-label={`${waitLabel(w.kind)}, ${formatDuration((endOf(w, full.end) - w.startMs) / 1000)}${w.endMs === null ? ", still waiting" : ""}`}
+                            aria-label={`${waitLabel(w.kind)}, ${formatDuration((end - w.startMs) / 1000)}${w.endMs === null ? ", still waiting" : ""}`}
                             className="outline-none [&:focus-visible>rect]:stroke-foreground [&:focus-visible>rect]:stroke-2"
                             onPointerEnter={(e) => hover({ kind: "wait", item: w }, e.currentTarget, e)}
                             onPointerMove={(e) => hover({ kind: "wait", item: w }, e.currentTarget, e)}
@@ -532,18 +579,18 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
             )
           })}
         </svg>
-        {tip && <Tooltip tip={tip} domainEnd={full.end} />}
+        {tip && <Tooltip tip={tip} domainEnd={now} />}
       </div>
 
       <div className="space-y-2 @2xl/main:hidden">
         {lanes.map((l) => (
-          <LaneStrip key={l.lane} lane={l} />
+          <LaneStrip key={l.lane} lane={l} hideWaits={hideWaits} />
         ))}
       </div>
 
       <details className="text-sm">
         <summary className="text-muted-foreground hover:text-foreground select-none">Show the same numbers as a table</summary>
-        <div className="mt-2 overflow-x-auto rounded-lg border">
+        <ScrollRegion label="Agent timeline table" className="mt-2 rounded-lg border">
           <table className="w-full text-left text-xs tabular-nums">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
@@ -575,8 +622,10 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </details>
+      </>
+      )}
     </div>
   )
 }

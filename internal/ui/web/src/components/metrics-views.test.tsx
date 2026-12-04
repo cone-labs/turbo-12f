@@ -79,6 +79,79 @@ test("thin decorative lines join each bar to the one that came next, and stay wh
   expect(lines().length).toBeGreaterThan(0)
 })
 
+test("hiding waits resets zoom and tooltips, expands sessions and joins them directly", () => {
+  const waits = [...timeline.waits, { ...timeline.waits[0]!, id: "trailing", startMs: t0 + 14 * 60_000, endMs: t0 + 20 * 60_000 }]
+  render(<GanttChart page={{ ...timeline, waits }} now={t0 + 30 * 60_000} />)
+  const toggle = screen.getByRole("button", { name: "Waiting on a person", pressed: true })
+  const chart = screen.getByRole("group", { name: /Agent timeline/ })
+  const developer = within(chart).getByRole("img", { name: /^Developer, Build/ })
+  const width = () => Number(developer.querySelector("rect")?.getAttribute("width"))
+  const fullWidth = width()
+  expect(screen.getAllByText("Waiting for an answer")).toHaveLength(2)
+  fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
+  const fit = screen.getByRole<HTMLButtonElement>("button", { name: "Fit all" })
+  expect(fit.disabled).toBe(false)
+  fireEvent.focus(developer)
+  expect(screen.getByRole("tooltip")).toBeTruthy()
+
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute("aria-pressed")).toBe("false")
+  expect(fit.disabled).toBe(true)
+  expect(width()).toBeGreaterThan(fullWidth)
+  expect(within(chart).queryByRole("img", { name: /^Waiting/ })).toBeNull()
+  expect(screen.queryByText("Waiting for an answer")).toBeNull()
+  expect(chart.querySelectorAll("[data-timeline-break]")).toHaveLength(1)
+  expect(chart.querySelectorAll("g[aria-hidden=true].pointer-events-none path")).toHaveLength(2)
+  expect(screen.queryByRole("tooltip")).toBeNull()
+  fireEvent.focus(developer)
+  const tip = screen.getByRole("tooltip")
+  expect(tip.textContent).toContain("8 min")
+  const time = (min: number) => new Date(t0 + min * 60_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  expect(tip.textContent).toContain(`${time(6)} to ${time(14)}`)
+
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute("aria-pressed")).toBe("true")
+  expect(width()).toBe(fullWidth)
+  expect(screen.getAllByText("Waiting for an answer")).toHaveLength(2)
+  expect(screen.queryByRole("tooltip")).toBeNull()
+})
+
+test("hiding a multi-day wait keeps calendar dates on the chart and on session timestamps", () => {
+  const first = new Date(2026, 11, 1, 8).getTime()
+  const last = new Date(2026, 11, 4, 2).getTime()
+  const tenMinutes = 10 * 60_000
+  render(<GanttChart page={{
+    ...timeline,
+    startMs: first,
+    endMs: last,
+    spans: [
+      span({ id: "early", startMs: first, endMs: first + tenMinutes }),
+      span({ id: "late", startMs: last - tenMinutes, endMs: last }),
+    ],
+    waits: [{ ...timeline.waits[0]!, startMs: first + tenMinutes, endMs: last - tenMinutes }],
+  }} now={last} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "Waiting on a person", pressed: true }))
+  const chart = within(screen.getByRole("group", { name: /Agent timeline/ }))
+  expect(chart.getAllByText(/^1 Dec 08:/).length).toBeGreaterThan(0)
+  expect(chart.getAllByText(/^4 Dec (01:|02:)/).length).toBeGreaterThan(0)
+  fireEvent.focus(chart.getAllByRole("img", { name: /^Developer, Build/ })[1]!)
+  expect(screen.getByRole("tooltip").textContent).toContain("4 Dec 01:50:00 to 02:00:00")
+})
+
+test("the wait toggle is absent with no waits and can restore a waits-only timeline", () => {
+  const rendered = render(<GanttChart page={{ ...timeline, waits: [] }} now={t0} />)
+  expect(screen.queryByRole("button", { name: "Waiting on a person" })).toBeNull()
+  rendered.rerender(<GanttChart page={{ ...timeline, spans: [] }} now={t0} />)
+  const toggle = screen.getByRole("button", { name: "Waiting on a person", pressed: true })
+  fireEvent.click(toggle)
+  expect(screen.getByRole("status").textContent).toBe("No agent sessions to show while waiting on a person is hidden.")
+  expect(screen.queryByRole("group", { name: /Agent timeline/ })).toBeNull()
+  fireEvent.click(toggle)
+  expect(screen.getByRole("group", { name: /Agent timeline/ })).toBeTruthy()
+  expect(screen.queryByRole("status")).toBeNull()
+})
+
 test("focusing a bar shows its tokens, cost and tool calls", () => {
   render(<GanttChart page={timeline} now={t0 + 30 * 60_000} />)
   const engineer = screen.getAllByRole("img").find((b) => b.getAttribute("aria-label")?.startsWith("Developer, Build"))
@@ -169,6 +242,9 @@ test("the overview tile loads the timeline of its conversation and shows totals 
   expect(screen.getByText("27")).toBeTruthy()
   expect(screen.getByText("4 failed")).toBeTruthy()
   expect(screen.getByRole("group", { name: /Agent timeline/ })).toBeTruthy()
+  const waitTotal = screen.getByText("Waiting on people").parentElement?.textContent
+  fireEvent.click(screen.getByRole("button", { name: "Waiting on a person", pressed: true }))
+  expect(screen.getByText("Waiting on people").parentElement?.textContent).toBe(waitTotal)
 })
 
 test("a conversation with no finished session says so instead of drawing an empty chart", async () => {
@@ -209,8 +285,11 @@ const sloppiness = (scope: string): SloppinessPage => ({
   ],
   offenders: [
     {
-      conversation: "r-20261120-100000-aaaa", title: "Bakery blog: reader comments", project: "bakery-blog", observedMs: Date.parse("2026-11-20T10:00:00Z"), breaches: 2,
+      conversation: "r-20261120-100000-aaaa", title: "# Bakery blog: **reader** _comments_ and `menu_items`", project: "bakery-blog", observedMs: Date.parse("2026-11-20T10:00:00Z"), breaches: 2,
       offences: [{ scope: "code", metric: "code.mutation_score", title: "Mutation score", unit: "ratio", value: 0.4, limit: 0.8 }],
+    },
+    {
+      conversation: "r-untitled", title: "", project: "bakery-blog", observedMs: t0, breaches: 1, offences: [],
     },
   ],
 })
@@ -238,9 +317,10 @@ test("the monitor shows each metric against its limit and links the worst conver
   const escaped = cards.find((c) => within(c).queryByText("Escaped defects")) as HTMLElement
   expect(within(escaped).getByText(/Nothing measured yet in this range\./)).toBeTruthy()
 
-  const link = screen.getByRole("link", { name: "Bakery blog: reader comments" })
+  const link = screen.getByRole("link", { name: "Bakery blog: reader comments and menu_items" })
   expect(link.getAttribute("href")).toBe("/c/r-20261120-100000-aaaa/overview")
   expect(screen.getByText("2 past the limit", { selector: "span" })).toBeTruthy()
+  expect(screen.getAllByText("r-untitled")).toEqual([screen.getByRole("link", { name: "r-untitled" })])
 })
 
 test("changing the scope or the range asks for that slice", async () => {

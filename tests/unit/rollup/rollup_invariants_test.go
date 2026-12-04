@@ -97,6 +97,26 @@ func TestTheSameStopCountsOnceWhateverFollowsItsFirstClause(t *testing.T) {
 	}
 }
 
+func TestEscalationLabelsAreBoundedWithoutLosingDistinctCauses(t *testing.T) {
+	t.Parallel()
+	h := openHome(t)
+	shared := strings.Repeat("界", 105)
+	request(t, h, "r-1", "/p/bakery",
+		record.Event{Type: record.EvProblem, Detail: map[string]any{"reason": "- [blocking] " + shared + " A: trace"}},
+		record.Event{Type: record.EvProblem, Detail: map[string]any{"reason": "  * [note] " + shared + " A: different trace"}},
+		record.Event{Type: record.EvRequestBlocked, Detail: map[string]any{"reason": "[should-fix] " + shared + " B"}})
+	card, err := rollup.ScoreDataOf(h, 30*24*time.Hour, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	label := strings.Repeat("界", 59) + "…"
+	if got := card.Escalated; len(got) != 2 ||
+		got[0] != (rollup.Escalation{Cause: label, FullCause: shared + " A", Count: 2}) ||
+		got[1] != (rollup.Escalation{Cause: label, FullCause: shared + " B", Count: 1}) {
+		t.Fatalf("escalations = %+v; want two readable, distinct causes", got)
+	}
+}
+
 func TestAReportWithNoEndedAddsNoWorkTime(t *testing.T) {
 	t.Parallel()
 	h := openHome(t)

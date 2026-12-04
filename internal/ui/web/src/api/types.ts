@@ -182,6 +182,7 @@ export type ProjectTeamRef = {
   slug: string
   name: string
   memberCount?: number
+  canManage?: boolean
 }
 
 export type TeamRole = "admin" | "pm" | "ba" | "developer" | "client"
@@ -593,6 +594,7 @@ export type MustHaveStatus = {
   label: string
   given: boolean
   summary?: string
+  inherited?: boolean
 }
 
 export type MockUIScenario = {
@@ -963,6 +965,20 @@ export type ProjectUsageRow = {
   seconds: number
 }
 
+export type ProposalRow = {
+  kind: string
+  window: string
+  count: number
+  bad: number
+  ratio: number
+  propose: string
+  status: string
+  name?: string
+  rule?: string
+  manifesto?: string[]
+  preview?: boolean
+}
+
 export type ScorecardPage = {
   days: number
   detailed: boolean
@@ -991,9 +1007,9 @@ export type ScorecardPage = {
   roles: { role: string; runs: number; passed: number; failed: number; blocked: number; findings: number; tokens: number; seconds: number }[]
   teamRoles: TeamRoleStat[]
   contributors: ContributorStat[]
-  escalated: { cause: string; count: number }[]
+  escalated: { cause: string; fullCause?: string; count: number }[]
   outcomes: { request: string; lane: string; decision: string; kind: string; value: string; why: string }[]
-  proposals: { kind: string; window: string; count: number; bad: number; ratio: number; propose: string; status: string; name?: string; rule?: string; manifesto?: string[]; preview?: boolean }[]
+  proposals: ProposalRow[]
   proposalErrors: string[]
   checkCoverage?: CheckCoverageSummary
   coverageWarnings?: string[]
@@ -1098,6 +1114,8 @@ export type ProjectPage = {
   questions: number
   advisorySlop: number
   costNotReported: number
+  proposals?: ProposalRow[]
+  proposalErrors?: string[]
 }
 
 export type ProjectAccessPage = {
@@ -1905,4 +1923,35 @@ export type FeedbackPage = {
   counts: { new: number; seen: number; done: number }
   items: FeedbackItem[]
   more: boolean
+}
+
+export type RuleSeverity = "advisory" | "blocking"
+
+export type ScopedRule = {
+  id: string
+  scope: "team" | "project"
+  scopeId: string
+  title: string
+  description: string
+  severity: RuleSeverity
+  enabled: boolean
+  createdBy: string
+  updatedBy: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type TeamRulesPage = {
+  team: string
+  canManage: boolean
+  rules: ScopedRule[]
+}
+
+export type ProjectRulesPage = {
+  project: string
+  teamSlug?: string
+  teamName?: string
+  canManage: boolean
+  inheritedRules: ScopedRule[]
+  rules: ScopedRule[]
 }

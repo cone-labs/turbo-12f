@@ -58,7 +58,7 @@ export function AskAccess({ slug, onJoined }: { slug: string; onJoined: () => vo
 
   if (missing) {
     return (
-      <div className="mx-auto max-w-xl pt-4 md:pt-[8vh]">
+      <div className="mx-auto max-w-xl pt-4 @3xl/main:pt-[8dvh]">
         <PageHeader title="No team here" />
         <Button render={<Link to="/" />}>
           <ArrowLeft aria-hidden /> Back to your workspace
@@ -69,7 +69,7 @@ export function AskAccess({ slug, onJoined }: { slug: string; onJoined: () => vo
   if (!page) return <PageSkeleton rows={2} />
 
   return (
-    <div className="mx-auto max-w-xl pt-4 md:pt-[8vh]">
+    <div className="mx-auto max-w-xl pt-4 @3xl/main:pt-[8dvh]">
       <PageHeader title={page.name} description={page.description} />
       {page.state === "none" ? (
         <Button disabled={busy} onClick={() => void act("ask")}>

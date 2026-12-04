@@ -60,7 +60,7 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
             type="button"
             onClick={onClose}
             aria-label="Close the Observer"
-            className="text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 grid size-7 place-items-center rounded-md outline-none focus-visible:ring-2"
+            className="text-muted-foreground hover:text-foreground hover:bg-accent grid size-7 place-items-center rounded-md outline-none"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -187,7 +187,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-xl border p-1.5 text-left @4xl:pr-3 outline-none transition-colors focus-visible:ring-2 @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2.5 rounded-xl border p-1.5 text-left @4xl:pr-3 outline-none transition-colors @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Observer</span>
@@ -230,7 +230,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
           aria-label={label}
           data-on={on ? "true" : "false"}
           className={cn(
-            "focus-visible:ring-ring/50 fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] focus-visible:ring-4 active:scale-95 motion-reduce:transition-none",
+            "fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] active:scale-95 motion-reduce:transition-none",
             on ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
           )}
         />

@@ -283,3 +283,264 @@ test("a client sees no Access button and no link to the factory-only checks page
   expect(screen.getByRole("link", { name: "Open Release" }).getAttribute("href")).toBe("/p/bakery-blog/deployments")
   expect(screen.queryByText("Health")).toBeNull()
 })
+
+const sampleProposal = {
+  kind: "guardrail-slop",
+  window: "2026-11-26",
+  count: 3,
+  bad: 4,
+  ratio: 1,
+  propose: "Promote DS-A3-swallowed-error across 3 runs",
+  status: "proposed",
+  name: "guardrail-recurring-ds-a3-swallowed-error.json",
+  rule: "DS-A3-swallowed-error",
+  manifesto: ["#21", "#6"],
+}
+
+test("surfaces project-scoped Rule suggestions on Project Overview when a proposal is waiting", async () => {
+  vi.spyOn(api, "get").mockImplementation(
+    serve({
+      ...healthyProjectPage,
+      proposals: [
+        sampleProposal,
+        { ...sampleProposal, name: "guardrail-shared.json", rule: "slop:dead-code", propose: "Guard against dead code in r-proj-a", count: 1, bad: 0 },
+      ],
+    }),
+  )
+  renderProjectPage("simple")
+
+  const rules = await screen.findByRole("region", { name: "Rule suggestions" })
+  expect(within(rules).getByText("2 waiting")).toBeTruthy()
+  expect(within(rules).getByText(/Promote DS-A3-swallowed-error/)).toBeTruthy()
+  expect(within(rules).getByText(/4 findings in 3 runs · Window 2026-11-26/)).toBeTruthy()
+  expect(within(rules).getByText(/Seen in 1 run · Window 2026-11-26/)).toBeTruthy()
+  expect(within(rules).getByRole("button", { name: "Add as project rule for DS-A3-swallowed-error" })).toBeTruthy()
+  expect(within(rules).getByRole("button", { name: "More actions for DS-A3-swallowed-error" })).toBeTruthy()
+  expect(within(rules).getByRole("button", { name: "Add as project rule for slop:dead-code" })).toBeTruthy()
+  expect(within(rules).getByRole("button", { name: "More actions for slop:dead-code" })).toBeTruthy()
+})
+
+test("surfaces partial proposalErrors as a non-blocking alert without failing Project Overview", async () => {
+  vi.spyOn(api, "get").mockImplementation(
+    serve({
+      ...healthyProjectPage,
+      proposals: [],
+      proposalErrors: ["parse guardrail-broken.json: unexpected EOF"],
+    }),
+  )
+  renderProjectPage("simple")
+
+  const notice = await screen.findByRole("status")
+  expect(within(notice).getByText("Rule suggestions could not be fully loaded or saved")).toBeTruthy()
+  expect(within(notice).getByText("parse guardrail-broken.json: unexpected EOF")).toBeTruthy()
+  expect(screen.getByRole("region", { name: /Needs you/ })).toBeTruthy()
+})
+
+test("hides Rule suggestions in Simple view when none are waiting, shows it in Detailed, and always hides it for client role", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, proposals: [] }))
+  const first = renderProjectPage("simple")
+  await screen.findByRole("region", { name: /Needs you/ })
+  expect(screen.queryByRole("region", { name: "Rule suggestions" })).toBeNull()
+  first.unmount()
+
+  const second = renderProjectPage("detailed")
+  const emptyRules = await screen.findByRole("region", { name: "Rule suggestions" })
+  expect(within(emptyRules).getByText("Nothing to change")).toBeTruthy()
+  second.unmount()
+
+  resetAppStore(viewerUser)
+  vi.spyOn(api, "get").mockImplementation(
+    serve({
+      ...healthyProjectPage,
+      role: "client",
+      canStart: false,
+      canManageAccess: false,
+      proposals: [sampleProposal],
+      proposalErrors: ["parse guardrail-broken.json: unexpected EOF"],
+    }),
+  )
+  renderProjectPage("detailed")
+  await screen.findByRole("region", { name: /Needs you/ })
+  expect(screen.queryByRole("region", { name: "Rule suggestions" })).toBeNull()
+  expect(screen.queryByText("Rule suggestions could not be fully loaded or saved")).toBeNull()
+})
+
+const withTeam = { team: { slug: "cone-studio", name: "Cone Studio", canManage: true } }
+
+async function click(scope: ReturnType<typeof within>, name: string) {
+  await act(async () => {
+    fireEvent.click(scope.getByRole("button", { name }))
+  })
+}
+
+async function clickMenuItem(scope: ReturnType<typeof within>, triggerName: string, itemName: string) {
+  await click(scope, triggerName)
+  const item = await screen.findByRole("menuitem", { name: itemName })
+  await act(async () => {
+    fireEvent.click(item)
+  })
+}
+
+test("a Rule suggestion keeps two row controls and puts secondary actions in the menu for an operator", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  expect(rules.getAllByRole("button")).toHaveLength(2)
+  expect(rules.getByRole("button", { name: "Add as project rule for DS-A3-swallowed-error" })).toBeTruthy()
+  await click(rules, "More actions for DS-A3-swallowed-error")
+  for (const name of ["Add as team rule", "Copy command", "Reject"]) {
+    expect(await screen.findByRole("menuitem", { name })).toBeTruthy()
+  }
+})
+
+test("adds a suggestion as an advisory project rule and moves focus to Manage rules", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  let resolvePost!: (v: unknown) => void
+  const postJson = vi.spyOn(api, "postJson").mockImplementation(() => new Promise((r) => { resolvePost = r }))
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  const addButton = rules.getByRole("button", { name: "Add as project rule for DS-A3-swallowed-error" })
+  addButton.focus()
+  await act(async () => {
+    fireEvent.click(addButton)
+  })
+
+  expect(addButton.hasAttribute("disabled")).toBe(false)
+  expect(addButton.getAttribute("aria-disabled")).toBe("true")
+  expect(addButton.getAttribute("aria-busy")).toBe("true")
+  expect(document.activeElement).toBe(addButton)
+
+  await act(async () => {
+    resolvePost({ id: "rule-1" })
+  })
+
+  expect(postJson).toHaveBeenCalledWith("/api/p/bakery-blog/rules", {
+    title: "DS-A3-swallowed-error",
+    description: "Promote DS-A3-swallowed-error across 3 runs",
+    severity: "advisory",
+    sourceProposal: "guardrail-recurring-ds-a3-swallowed-error.json",
+  })
+  expect(rules.getByText("Added as project rule")).toBeTruthy()
+  const manage = rules.getByRole("link", { name: "Manage rules" })
+  expect(manage.getAttribute("href")).toBe("/p/bakery-blog/settings/rules")
+  expect(document.activeElement).toBe(manage)
+  expect(rules.queryByRole("button", { name: "More actions for DS-A3-swallowed-error" })).toBeNull()
+})
+
+test("hides Add as team rule when team.canManage is false even for an operator or project admin", async () => {
+  vi.spyOn(api, "get").mockImplementation(
+    serve({ ...healthyProjectPage, role: "admin", team: { slug: "cone-studio", name: "Cone Studio", canManage: false }, proposals: [sampleProposal] }),
+  )
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "More actions for DS-A3-swallowed-error")
+  expect(await screen.findByRole("menuitem", { name: "Copy command" })).toBeTruthy()
+  expect(screen.queryByRole("menuitem", { name: "Add as team rule" })).toBeNull()
+})
+
+test("adds a suggestion as a team rule through the team API", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  const postJson = vi.spyOn(api, "postJson").mockResolvedValue({ id: "rule-2" })
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await clickMenuItem(rules, "More actions for DS-A3-swallowed-error", "Add as team rule")
+
+  expect(postJson).toHaveBeenCalledWith("/api/t/cone-studio/rules", expect.objectContaining({ title: "DS-A3-swallowed-error", severity: "advisory" }))
+  expect(rules.getByText("Added as team rule")).toBeTruthy()
+  expect(rules.getByRole("link", { name: "Manage rules" }).getAttribute("href")).toBe("/t/cone-studio/rules")
+})
+
+test("rejects a suggestion", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  const postJson = vi.spyOn(api, "postJson").mockResolvedValue({ ok: true })
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await clickMenuItem(rules, "More actions for DS-A3-swallowed-error", "Reject")
+
+  expect(postJson).toHaveBeenCalledWith("/api/p/bakery-blog/rule-suggestions/guardrail-recurring-ds-a3-swallowed-error.json/reject", {})
+  expect(rules.getByText("Rejected")).toBeTruthy()
+  expect(rules.queryByRole("button", { name: "Add as project rule for DS-A3-swallowed-error" })).toBeNull()
+})
+
+test("shows the API error and keeps every action available", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, ...withTeam, proposals: [sampleProposal] }))
+  vi.spyOn(api, "postJson").mockRejectedValue(new Error("Rule title already exists."))
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  await click(rules, "Add as project rule for DS-A3-swallowed-error")
+  expect(rules.getByRole("alert").textContent).toBe("Rule title already exists.")
+  expect(rules.getByRole("button", { name: "More actions for DS-A3-swallowed-error" })).toBeTruthy()
+})
+
+test("shows only the read-only CLI command when the viewer cannot take inline actions", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, team: { ...withTeam.team, canManage: false }, canManageAccess: false, role: "developer", proposals: [sampleProposal] }))
+  resetAppStore(viewerUser)
+  renderProjectPage("simple")
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  expect(rules.queryByRole("button", { name: /Add as/ })).toBeNull()
+  expect(rules.queryByRole("button", { name: /More actions/ })).toBeNull()
+  expect(rules.getByText(/t12 rules approve --proposal guardrail-recurring-ds-a3-swallowed-error\.json/)).toBeTruthy()
+  expect(rules.getByRole("button", { name: "Copy command for DS-A3-swallowed-error" })).toBeTruthy()
+})
+
+test("unifies Needs you, In progress, and Done in one three-band card with flush row kerbs", async () => {
+  vi.spyOn(api, "get").mockImplementation(serve({ ...healthyProjectPage, requests: [openWork, ...healthyProjectPage.requests] }))
+  renderProjectPage("simple")
+
+  const needs = await screen.findByRole("region", { name: /Needs you/ })
+  const progress = screen.getByRole("region", { name: /In progress/ })
+  const done = screen.getByRole("region", { name: /Done/ })
+  expect(needs.parentElement).toBe(progress.parentElement)
+  expect(progress.parentElement).toBe(done.parentElement)
+
+  const kerbs = needs.querySelectorAll(".kerb, .kerb-danger")
+  expect(kerbs.length).toBe(2)
+  for (const kerb of kerbs) {
+    expect(kerb.className).toContain("left-0")
+    expect(kerb.className).not.toContain("rounded-full")
+  }
+  expect(progress.querySelectorAll(".kerb, .kerb-danger")).toHaveLength(0)
+  expect(done.querySelectorAll(".kerb, .kerb-danger")).toHaveLength(0)
+  expect(done.querySelector(".chequered")).toBeTruthy()
+})
+
+test("orders Rule suggestions with waiting items first and Conversations table urgent-first", async () => {
+  const stoppedWork: ProjectPage["requests"][number] = {
+    ...openWork,
+    id: "r-20261125-120000-cc03",
+    title: "Broken checkout",
+    now: "Build is stuck and needs you.",
+    state: "blocked",
+    building: false,
+    needsYou: false,
+    updated: 1700000200,
+  }
+  const newerOpen: ProjectPage["requests"][number] = {
+    ...openWork,
+    id: "r-20261125-130000-dd04",
+    title: "Fresh feature",
+    updated: 1700002000,
+  }
+  vi.spyOn(api, "get").mockImplementation(
+    serve({
+      ...healthyProjectPage,
+      requests: [healthyProjectPage.requests[1]!, newerOpen, stoppedWork, healthyProjectPage.requests[0]!],
+      proposals: [
+        { ...sampleProposal, name: "guardrail-rejected.json", rule: "slop:noise", status: "rejected", propose: "Rejected first in payload" },
+        { ...sampleProposal, name: "guardrail-approved.json", rule: "slop:approved", status: "approved", propose: "Approved second in payload" },
+        sampleProposal,
+      ],
+    }),
+  )
+  renderProjectPage("detailed")
+
+  const rules = within(await screen.findByRole("region", { name: "Rule suggestions" }))
+  const ruleItems = rules.getAllByRole("listitem").map((li) => li.textContent ?? "")
+  expect(ruleItems[0]).toContain("DS-A3-swallowed-error")
+  expect(ruleItems[1]).toContain("slop:approved")
+  expect(ruleItems[2]).toContain("slop:noise")
+
+  const table = within(screen.getByRole("table"))
+  const titles = table.getAllByRole("link").filter((a) => !a.getAttribute("href")?.startsWith("/u/")).map((a) => a.textContent)
+  expect(titles).toEqual(["Broken checkout", "Menu filter", "Fresh feature", "Initial setup"])
+})

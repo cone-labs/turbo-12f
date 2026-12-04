@@ -7,18 +7,19 @@ import type { ConnectionKind, ConnectionTestResult, ConnectionView, ConnectionsP
 import { ConnectDialog, type PastedKind } from "@/components/account/connections/connect-dialog"
 import { DeployDialog, type DeployProvider } from "@/components/account/connections/deploy-dialog"
 import { isDeployKind } from "@/components/account/connections/model"
-import { ConnectionRow, TestOutcome } from "@/components/account/connections/row"
+import { connectionItemClass, connectionListClass, ConnectionRow, TestOutcome } from "@/components/account/connections/row"
 import { SecurityNote } from "@/components/account/connections/trust"
-import { Row, Rows } from "@/components/evidence/frame"
-import { ErrorState, PageBody, PageHeader, PageSkeleton } from "@/components/page"
+import { GitHubAppCheck } from "@/components/github-owners"
 import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
 import { Button } from "@/components/optics/button"
 import { toast } from "@/components/optics/sonner"
+import { Tip } from "@/components/optics/tooltip"
+import { ErrorState, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { StatusDot } from "@/components/status"
+import { Tile } from "@/components/ui-kit"
 import { useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
-import { GitHubAppCheck } from "@/components/github-owners"
-import { githubLinkUrl, githubOutcome } from "@/lib/github-signin"
 import { readCache, writeCache } from "@/lib/cache"
+import { githubLinkUrl, githubOutcome } from "@/lib/github-signin"
 import { useApp } from "@/lib/store"
 
 const path = "/api/connections"
@@ -77,9 +78,19 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
     setParams(next, { replace: true })
   }
 
+  const sealTip = "Set T12_PROJECT_ENV_KEY on the server before saving connections."
   const actionOf = (c: ConnectionView) => {
+    const testing = tests[c.kind] === "testing"
     const check = c.connected && !c.reconnect && (
-      <Button type="button" variant="ghost" size="sm" disabled={tests[c.kind] === "testing"} onClick={() => void test(c.kind)} aria-label={`Test ${c.name} connection`}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-busy={testing || undefined}
+        disabled={testing}
+        onClick={() => void test(c.kind)}
+        aria-label={`Test ${c.name} connection`}
+      >
         Test
       </Button>
     )
@@ -94,28 +105,56 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
         </>
       )
     }
-    if (isDeployKind(c.kind)) {
-      return (
-        <>
-          {check}
-          <Button type="button" variant={c.connected ? "outline" : "default"} size="sm" disabled={!page.sealing} onClick={() => setDeploying(c.kind as DeployProvider)} aria-label={`${c.connected ? "Manage" : "Connect"} ${c.name}`}>
-            {c.connected ? "Manage" : "Connect"}
-          </Button>
-        </>
-      )
-    }
+    const manageButton = isDeployKind(c.kind) ? (
+      <Button
+        type="button"
+        variant={c.connected ? "outline" : "default"}
+        size="sm"
+        focusableWhenDisabled
+        disabled={!page.sealing}
+        onClick={() => setDeploying(c.kind as DeployProvider)}
+        aria-label={`${c.connected ? "Manage" : "Connect"} ${c.name}`}
+      >
+        {c.connected ? "Manage" : "Connect"}
+      </Button>
+    ) : (
+      <Button
+        type="button"
+        variant={c.connected ? "outline" : "default"}
+        size="sm"
+        focusableWhenDisabled
+        disabled={!page.sealing}
+        onClick={() => setEditing(c.kind as PastedKind)}
+        aria-label={`${c.connected ? "Manage" : "Connect"} ${c.name}`}
+      >
+        {c.connected ? "Manage" : "Connect"}
+      </Button>
+    )
     return (
       <>
         {check}
-        <Button type="button" variant={c.connected ? "outline" : "default"} size="sm" disabled={!page.sealing} onClick={() => setEditing(c.kind as PastedKind)} aria-label={`${c.connected ? "Manage" : "Connect"} ${c.name}`}>
-          {c.connected ? "Manage" : "Connect"}
-        </Button>
+        {!page.sealing ? <Tip label={sealTip}>{manageButton}</Tip> : manageButton}
       </>
     )
   }
 
+  const ownList = (
+    <ul aria-label="Your connections" className={connectionListClass}>
+      {own.map((c) => (
+        <ConnectionRow
+          key={c.kind}
+          connection={c}
+          unavailable={c.kind === "github" && !page.githubSignIn}
+          detailed={detailed}
+          action={actionOf(c)}
+          outcome={<TestOutcome results={Array.isArray(tests[c.kind]) ? (tests[c.kind] as ConnectionTestResult[]) : undefined} testing={tests[c.kind] === "testing"} />}
+        />
+      ))}
+    </ul>
+  )
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {returned && (
         <Alert variant={returned.ok ? "default" : "destructive"} role={returned.ok ? "status" : "alert"}>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
@@ -133,23 +172,17 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
           <AlertDescription>The Operator sets T12_PROJECT_ENV_KEY, then you can connect.</AlertDescription>
         </Alert>
       )}
-      <Rows label="Your connections">
-        {own.map((c) => (
-          <ConnectionRow
-            key={c.kind}
-            connection={c}
-            unavailable={c.kind === "github" && !page.githubSignIn}
-            detailed={detailed}
-            action={actionOf(c)}
-            outcome={<TestOutcome results={Array.isArray(tests[c.kind]) ? (tests[c.kind] as ConnectionTestResult[]) : undefined} testing={tests[c.kind] === "testing"} />}
-          />
-        ))}
-      </Rows>
+      {compact ? (
+        ownList
+      ) : (
+        <Tile id="connections-own" title="Your connections" meta={`${own.filter((c) => c.connected && !c.reconnect).length}/${own.length}`}>
+          {ownList}
+        </Tile>
+      )}
       {!compact && page.canDeploy && deploy.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium">Deploy</h2>
+        <Tile id="connections-deploy" title="Deploy" meta={`${deploy.filter((c) => c.connected).length}/${deploy.length}`}>
           <p className="text-muted-foreground text-xs text-pretty">Put a released project on your own account and your own domain, with no limits from the factory. With none connected, a release stays a dry run.</p>
-          <Rows label="Deploy">
+          <ul aria-label="Deploy" className={connectionListClass}>
             {deploy.map((c) => (
               <ConnectionRow
                 key={c.kind}
@@ -159,8 +192,8 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
                 outcome={<TestOutcome results={Array.isArray(tests[c.kind]) ? (tests[c.kind] as ConnectionTestResult[]) : undefined} testing={tests[c.kind] === "testing"} />}
               />
             ))}
-          </Rows>
-        </div>
+          </ul>
+        </Tile>
       )}
       <GitHubAppCheck active={list.some((c) => c.kind === "github" && c.connected && !c.reconnect)} />
       {!compact && (
@@ -206,21 +239,27 @@ function TeamPrompt() {
   if (!home || (home.teams?.length ?? 0) > 0) return null
   return (
     <div className="mt-6">
-      <Rows label="Next step">
-        <Row icon={<Buildings className="size-5" aria-hidden />} trailing={
-          <Button render={<Link to="/welcome/team" />} nativeButton={false} variant="outline" size="sm">
-            Set up a team
-          </Button>
-        }>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-            <h3 className="text-sm font-medium">Team</h3>
-            <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-              <StatusDot tone="neutral" />
-              None yet
+      <Tile id="connections-team" title="Next step">
+        <ul aria-label="Next step" className={connectionListClass}>
+          <li className={connectionItemClass}>
+            <span className="text-muted-foreground mt-0.5 shrink-0" aria-hidden>
+              <Buildings className="size-5" aria-hidden />
             </span>
-          </div>
-        </Row>
-      </Rows>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <h3 className="text-sm font-medium">Team</h3>
+                <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+                  <StatusDot tone="neutral" />
+                  None yet
+                </span>
+              </div>
+              <Button render={<Link to="/welcome/team" />} nativeButton={false} variant="outline" size="sm">
+                Set up a team
+              </Button>
+            </div>
+          </li>
+        </ul>
+      </Tile>
     </div>
   )
 }
@@ -228,7 +267,7 @@ function TeamPrompt() {
 export function ConnectionsPageView() {
   useTopBarViewSwitch()
   return (
-    <PageBody narrow>
+    <PageBody>
       <PageHeader title="Connections" />
       <ConnectionsPanel />
       <TeamPrompt />

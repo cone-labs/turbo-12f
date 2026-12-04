@@ -22,6 +22,7 @@ const mustHaveLabels: Record<string, string> = {
 }
 
 function fallbackOptionsFor(q: ContextQuestion): { kind: NonNullable<ContextQuestion["kind"]>; options: QuestionOption[] } {
+  if (q.kind === "text") return { kind: "text", options: [] }
   if (q.options && q.options.length > 0) {
     return { kind: q.kind ?? "single_choice", options: q.options }
   }
@@ -189,9 +190,10 @@ export function InteractiveQuestionCard({
     if (canForward) setStep((s) => Math.min(total, s + 1))
   }
 
-  const keys = useRef({ pick, goBack, goForward, reviewing, disabled, at })
+  const optionCount = current?.options.length ?? 0
+  const keys = useRef({ pick, goBack, goForward, reviewing, disabled, at, optionCount })
   useEffect(() => {
-    keys.current = { pick, goBack, goForward, reviewing, disabled, at }
+    keys.current = { pick, goBack, goForward, reviewing, disabled, at, optionCount }
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -203,7 +205,7 @@ export function InteractiveQuestionCard({
       } else if (e.key === "ArrowRight") {
         e.preventDefault()
         k.goForward()
-      } else if (!k.reviewing && /^[1-9]$/.test(e.key)) {
+      } else if (!k.reviewing && /^[1-9]$/.test(e.key) && Number(e.key) <= k.optionCount) {
         e.preventDefault()
         k.pick(k.at, Number(e.key) - 1)
       }
@@ -214,7 +216,7 @@ export function InteractiveQuestionCard({
 
   if (total === 0 || !current) return null
   const category = mustHaveLabels[current.q.must_have] ?? current.q.must_have
-  const allowCustom = current.q.allow_custom !== false
+  const allowCustom = current.kind === "text" || current.q.allow_custom !== false
   const multi = current.kind === "multi_select"
 
   return (
@@ -250,7 +252,7 @@ export function InteractiveQuestionCard({
                   aria-current={!reviewing && i === at ? "step" : undefined}
                   onClick={() => setStep(i)}
                   className={cn(
-                    "focus-visible:ring-ring/50 block h-1.5 w-full rounded-full outline-none transition-colors focus-visible:ring-2",
+                    "block h-1.5 w-full rounded-full outline-none transition-colors",
                     r.answer ? "bg-foreground" : "bg-muted-foreground/25",
                     !reviewing && i === at && "ring-primary/40 ring-2 ring-offset-1 ring-offset-card",
                   )}
@@ -296,7 +298,7 @@ export function InteractiveQuestionCard({
                     aria-pressed={picked}
                     onClick={() => pick(at, i)}
                     className={cn(
-                      "focus-visible:ring-ring/50 flex items-start gap-2.5 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-2 disabled:opacity-60",
+                      "flex items-start gap-2.5 rounded-xl border p-3 text-left outline-none transition-colors disabled:opacity-60",
                       picked ? "border-foreground/60 bg-secondary" : "bg-muted/25 hover:bg-accent/60 hover:border-foreground/30",
                     )}
                   >
@@ -376,7 +378,9 @@ export function InteractiveQuestionCard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {total > 1 && !reviewing && (
-            <span className="text-muted-foreground hidden text-[0.6875rem] sm:inline">1–9 pick · ← → move</span>
+            <span className="text-muted-foreground hidden text-[0.6875rem] @xl/main:inline">
+              {optionCount > 0 && `${optionCount === 1 ? "1" : `1–${optionCount}`} pick · `}← → move
+            </span>
           )}
           {reviewing ? (
             <Button type="button" size="sm" disabled={disabled || sending || answered < total} aria-busy={sending} onClick={() => submit()}>

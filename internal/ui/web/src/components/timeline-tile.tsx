@@ -53,7 +53,7 @@ function splitRows(spans: TimelineSpan[], waits: TimelineWait[], metric: Metric,
 function Split({ rows }: { rows: SplitRow[] }) {
   if (rows.length === 0) return null
   return (
-    <ul aria-label="Breakdown" className="grid gap-1 sm:grid-cols-2">
+    <ul aria-label="Breakdown" className="grid gap-1 @2xl/main:grid-cols-2">
       {rows.map((r) => (
         <li key={r.key} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-md px-2.5 py-1.5 text-sm">
           <span aria-hidden className={cn("absolute inset-y-0 left-0 opacity-15", r.swatch)} style={{ width: `${r.share * 100}%` }} />
@@ -82,7 +82,7 @@ export function TimelineSummary({ page, cost }: { page: TimelinePage; cost?: Con
   const pick = (m: Metric) => ({ selected: metric === m, onSelect: () => setMetric(m) })
   return (
     <div className="space-y-3">
-      <MetricRow label="Measure" tabs className="@4xl/main:grid-cols-5">
+      <MetricRow label="Measure" tabs>
         <MetricCell label="Agent time" value={formatDuration(t.seconds)} hint={`${formatNumber(t.spans)} session${t.spans === 1 ? "" : "s"}`} {...pick("time")} />
         <MetricCell label="Waiting on people" value={formatDuration(t.waitSeconds)} hint={page.waits.length === 0 ? "No waits" : `${formatNumber(page.waits.length)} wait${page.waits.length === 1 ? "" : "s"}`} {...pick("wait")} />
         <MetricCell
@@ -94,7 +94,9 @@ export function TimelineSummary({ page, cost }: { page: TimelinePage; cost?: Con
         <MetricCell label="Tokens" value={<NumberFlow value={tokens} locales="en-US" />} hint={`${formatNumber(t.cacheRead)} from cache`} {...pick("tokens")} />
         <MetricCell label="Tool calls" value={<NumberFlow value={t.toolCalls} locales="en-US" />} hint={t.toolFailures > 0 ? `${formatNumber(t.toolFailures)} failed` : "None failed"} {...pick("tools")} />
       </MetricRow>
-      <Split rows={rows} />
+      <div role="tabpanel" aria-label="Measure by team member" tabIndex={0}>
+        <Split rows={rows} />
+      </div>
     </div>
   )
 }
