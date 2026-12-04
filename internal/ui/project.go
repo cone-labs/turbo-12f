@@ -635,7 +635,7 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 
 	var teamRef *projectTeamRef
 	if wt, ok := st.TeamOfProject(name); ok && st.CanSeeTeam(v.User, wt.Slug) {
-		teamRef = &projectTeamRef{Slug: wt.Slug, Name: wt.Name}
+		teamRef = &projectTeamRef{Slug: wt.Slug, Name: wt.Name, CanManage: st.CanManageTeam(v.User, wt.Slug)}
 	}
 
 	role := st.RoleIn(v.User, name)
@@ -643,6 +643,14 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 	var proposalErrors []string
 	if v.User.Operator || (role != "" && role != access.TeamClient) {
 		proposals, proposalErrors = rollup.ProjectProposals(s.Home, 30*24*time.Hour, time.Now(), ids, v.User.Operator)
+		if len(proposals) > 0 {
+			projRules, _ := s.listScopedRules(r.Context(), ruleScopeProject, name)
+			var teamRules []scopedRule
+			if wt, ok := st.TeamOfProject(name); ok {
+				teamRules, _ = s.listScopedRules(r.Context(), ruleScopeTeam, wt.Slug)
+			}
+			markAppliedProposals(proposals, projRules, teamRules)
+		}
 	}
 
 	page := projectPage{

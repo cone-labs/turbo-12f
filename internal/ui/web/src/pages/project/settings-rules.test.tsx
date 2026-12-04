@@ -158,7 +158,7 @@ test("Project Rules page blocks client-role viewers and shows team-only boundary
   }) as typeof api.get)
 
   renderProjectRules("shop-client")
-  expect(await screen.findByText(/team/i)).toBeTruthy()
+  expect(await screen.findByText(/team members only/i)).toBeTruthy()
   expect(screen.queryByText("No raw SQL")).toBeNull()
   expect(screen.queryByText("Checkout latency")).toBeNull()
 })

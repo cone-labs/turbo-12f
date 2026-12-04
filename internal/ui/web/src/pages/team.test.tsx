@@ -200,11 +200,12 @@ test("Overview shows the team, its projects with their health, Activity Week/Mon
   const monthGrid = screen.getByRole("grid", { name: "Activity of Core Platform" })
   expect(within(monthGrid).getAllByRole("columnheader")).toHaveLength(7)
   const monthCells = within(monthGrid).getAllByRole("gridcell")
-  expect(monthCells.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1)
-  const lastMonthCell = monthCells.at(-1)!
+  const monthDays = monthCells.filter((c) => c.hasAttribute("data-date"))
+  expect(monthDays.filter((c) => c.getAttribute("tabindex") === "0")).toHaveLength(1)
+  const lastMonthCell = monthDays.at(-1)!
   act(() => lastMonthCell.focus())
   fireEvent.keyDown(lastMonthCell, { key: "ArrowLeft" })
-  expect(document.activeElement).toBe(monthCells.at(-2))
+  expect(document.activeElement).toBe(monthDays.at(-2))
 
   fireEvent.click(within(periodNav).getByRole("button", { name: "Week" }))
   const weekGrid = screen.getByRole("grid", { name: "Activity of Core Platform" })

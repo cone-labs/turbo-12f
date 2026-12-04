@@ -145,7 +145,12 @@ function SuggestionActionRow({ actions, proposal, label, approveCmd }: { actions
         await api.postJson(`${projectPath}/rule-suggestions/${encodeURIComponent(proposal.name ?? "")}/reject`, {})
       } else {
         const base = kind === "team" && team ? `/api/t/${encodeURIComponent(team.slug)}` : projectPath
-        await api.postJson<ScopedRule>(`${base}/rules`, { title: label, description: proposal.propose, severity: "advisory" })
+        await api.postJson<ScopedRule>(`${base}/rules`, {
+          title: label,
+          description: proposal.propose,
+          severity: "advisory",
+          sourceProposal: proposal.name || proposal.rule || proposal.kind,
+        })
       }
       setDecided(kind)
       if (kind === "rejected") actions.onRejected?.()

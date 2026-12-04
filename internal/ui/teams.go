@@ -17,6 +17,7 @@ type projectTeamRef struct {
 	Slug        string `json:"slug"`
 	Name        string `json:"name"`
 	MemberCount int    `json:"memberCount,omitempty"`
+	CanManage   bool   `json:"canManage,omitempty"`
 }
 
 type teamSummaryView struct {

@@ -14,6 +14,7 @@ import (
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
 const (
@@ -28,17 +29,18 @@ const (
 )
 
 type scopedRule struct {
-	ID          string `json:"id"`
-	Scope       string `json:"scope"`
-	ScopeID     string `json:"scopeId"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Severity    string `json:"severity"`
-	Enabled     bool   `json:"enabled"`
-	CreatedBy   string `json:"createdBy"`
-	UpdatedBy   string `json:"updatedBy"`
-	CreatedAt   string `json:"createdAt"`
-	UpdatedAt   string `json:"updatedAt"`
+	ID             string `json:"id"`
+	Scope          string `json:"scope"`
+	ScopeID        string `json:"scopeId"`
+	Title          string `json:"title"`
+	Description    string `json:"description"`
+	Severity       string `json:"severity"`
+	Enabled        bool   `json:"enabled"`
+	SourceProposal string `json:"sourceProposal,omitempty"`
+	CreatedBy      string `json:"createdBy"`
+	UpdatedBy      string `json:"updatedBy"`
+	CreatedAt      string `json:"createdAt"`
+	UpdatedAt      string `json:"updatedAt"`
 }
 
 type teamRulesPage struct {
@@ -57,10 +59,11 @@ type projectRulesPage struct {
 }
 
 type createRuleInput struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Severity    string `json:"severity"`
-	Enabled     *bool  `json:"enabled"`
+	Title          string `json:"title"`
+	Description    string `json:"description"`
+	Severity       string `json:"severity"`
+	Enabled        *bool  `json:"enabled"`
+	SourceProposal string `json:"sourceProposal"`
 }
 
 type updateRuleInput struct {
@@ -296,6 +299,11 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 		deny(w, http.StatusBadRequest, "severity must be advisory or blocking")
 		return
 	}
+	sourceProposal := strings.TrimSpace(in.SourceProposal)
+	if len(sourceProposal) > maxSuggestionNameLen {
+		deny(w, http.StatusBadRequest, "sourceProposal is too long")
+		return
+	}
 	enabled := true
 	if in.Enabled != nil {
 		enabled = *in.Enabled
@@ -307,17 +315,18 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 	}
 	now := s.ruleNow().UTC().Format(time.RFC3339)
 	rule := scopedRule{
-		ID:          id,
-		Scope:       scope,
-		ScopeID:     scopeID,
-		Title:       title,
-		Description: desc,
-		Severity:    severity,
-		Enabled:     enabled,
-		CreatedBy:   v.User.Email,
-		UpdatedBy:   v.User.Email,
-		CreatedAt:   now,
-		UpdatedAt:   now,
+		ID:             id,
+		Scope:          scope,
+		ScopeID:        scopeID,
+		Title:          title,
+		Description:    desc,
+		Severity:       severity,
+		Enabled:        enabled,
+		SourceProposal: sourceProposal,
+		CreatedBy:      v.User.Email,
+		UpdatedBy:      v.User.Email,
+		CreatedAt:      now,
+		UpdatedAt:      now,
 	}
 	if _, err := s.Home.DB.PutDoc(r.Context(), scopedRuleDocKind, ruleDocKey(scope, scopeID, id), rule, db.Any); err != nil {
 		s.fail(w, err)
@@ -430,4 +439,27 @@ func (s *Server) handleDeleteRule(w http.ResponseWriter, r *http.Request, scope,
 		return
 	}
 	okJSON(w)
+}
+
+func markAppliedProposals(proposals []rollup.ProposalRow, sets ...[]scopedRule) {
+	applied := map[string]bool{}
+	for _, list := range sets {
+		for _, r := range list {
+			if r.SourceProposal != "" {
+				applied[r.SourceProposal] = true
+			}
+		}
+	}
+	if len(applied) == 0 {
+		return
+	}
+	for i, p := range proposals {
+		if p.Status != "proposed" && p.Status != "pending" {
+			continue
+		}
+		key := cmp.Or(p.Name, p.Rule, p.Kind)
+		if applied[key] {
+			proposals[i].Status = "applied"
+		}
+	}
 }
