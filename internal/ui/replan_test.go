@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
 )
@@ -36,10 +37,14 @@ func TestValidateReplanEvents(t *testing.T) {
 		t.Fatalf("delivered: got status %d (%v), want 409", actionStatusOf(err), err)
 	}
 
-	// All lanes merged -> 409
+	// All lanes merged or split -> 409
 	allMerged := append(append([]record.Event{}, bound...), record.Event{Lane: "t2", Type: record.EvLaneDone})
 	if err := validateReplanEvents(allMerged, tasks, "Split t2", false); actionStatusOf(err) != http.StatusConflict {
 		t.Fatalf("all merged: got status %d (%v), want 409", actionStatusOf(err), err)
+	}
+	allSplitOrMerged := append(append([]record.Event{}, bound...), record.Event{Lane: "t2", Type: orchestrator.EvLaneSplit})
+	if err := validateReplanEvents(allSplitOrMerged, tasks, "Split t2", false); actionStatusOf(err) != http.StatusConflict {
+		t.Fatalf("all split/merged: got status %d (%v), want 409", actionStatusOf(err), err)
 	}
 
 	// Valid -> nil

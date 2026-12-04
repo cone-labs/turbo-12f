@@ -501,13 +501,22 @@ func recordOutcomesBestEffort(e env, h record.Home, reqs ...string) {
 }
 
 func partitionReplanTasks(events []record.Event, active []strategist.Task) (merged []strategist.Task, unfinished []strategist.Task) {
-	done := map[string]bool{}
+	done, split := map[string]bool{}, map[string]bool{}
 	for _, e := range events {
-		if e.Type == record.EvLaneDone && e.Lane != "" {
+		if e.Lane == "" {
+			continue
+		}
+		switch e.Type {
+		case record.EvLaneDone:
 			done[e.Lane] = true
+		case orchestrator.EvLaneSplit:
+			split[e.Lane] = true
 		}
 	}
 	for _, t := range active {
+		if split[t.ID] {
+			continue
+		}
 		if done[t.ID] {
 			merged = append(merged, t)
 		} else {

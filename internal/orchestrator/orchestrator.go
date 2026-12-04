@@ -1108,7 +1108,7 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 				}
 			}
 			st.resume = strings.TrimSpace(st.resume + "\n\n" + text)
-		case record.EvLaneDone, EvLaneSplit:
+		case record.EvLaneDone, EvLaneSplit, EvLaneSuperseded:
 			st.finished = true
 		case record.EvProblem:
 			if waits, isWait := DependencyWait(e); isWait {

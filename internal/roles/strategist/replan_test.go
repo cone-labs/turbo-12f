@@ -29,11 +29,11 @@ func TestValidatePlannedTasksWithReplanScope(t *testing.T) {
 	}
 	completed := []Task{{ID: "t1", Title: "Auth", Type: "feature", Criteria: []string{"R1", "S1"}}}
 
-	// Valid partial plan covering only remaining criteria with StartID=5.
+	// Valid partial plan covering only remaining criteria with StartID=5 and depending on already-completed t1.
 	ans := planAnswer{
 		Reason: "Plan remaining cart work after auth merged",
 		Tasks: []plannedTask{
-			{ID: "cart", Title: "Cart flow", Type: "feature", Criteria: []string{"R2", "S2"}},
+			{ID: "cart", Title: "Cart flow", Type: "feature", Criteria: []string{"R2", "S2"}, DependsOn: []string{"t1"}},
 		},
 	}
 	got, problem := validatePlannedTasksWith(change, ans, completed, 5)

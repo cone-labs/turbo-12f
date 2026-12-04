@@ -569,7 +569,7 @@ func validateReplanEvents(events []record.Event, tasks []strategist.Task, note s
 			bound = true
 		case record.EvDelivered:
 			return conflictErr(errors.New("this conversation has already been released"))
-		case record.EvLaneDone:
+		case record.EvLaneDone, orchestrator.EvLaneSplit:
 			if e.Lane != "" {
 				done[e.Lane] = true
 			}

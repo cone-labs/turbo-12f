@@ -393,6 +393,9 @@ func validatePlannedTasksWith(c spec.Change, ans planAnswer, completed []Task, s
 			}
 			j, ok := localIdx[d]
 			if !ok {
+				if slices.ContainsFunc(completed, func(ct Task) bool { return ct.ID == d || ct.Parent == d }) {
+					continue
+				}
 				return nil, fmt.Sprintf("task %q depends_on unknown task %q", lid, d)
 			}
 			if j == i {

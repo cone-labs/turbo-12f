@@ -13,21 +13,23 @@ import (
 func TestReplanPartitionAndAtomicity(t *testing.T) {
 	t.Parallel()
 	active := []strategist.Task{
+		{ID: "t0", Title: "Split parent", Criteria: []string{"R0"}},
 		{ID: "t1", Title: "Auth", Criteria: []string{"R1"}},
 		{ID: "t2", Title: "API", Criteria: []string{"R2"}},
 		{ID: "t3", Title: "UI", Criteria: []string{"R3"}},
 	}
 	events := []record.Event{
+		{Lane: "t0", Type: orchestrator.EvLaneSplit},
 		{Lane: "t1", Type: record.EvLaneDone},
 		{Lane: "t2", Step: orchestrator.Engineer, Type: record.EvProblem},
 	}
 
 	merged, unfinished := partitionReplanTasks(events, active)
 	if len(merged) != 1 || merged[0].ID != "t1" {
-		t.Fatalf("merged = %+v, want [t1]", merged)
+		t.Fatalf("merged = %+v, want [t1] (excluding split parent t0)", merged)
 	}
 	if len(unfinished) != 2 || unfinished[0].ID != "t2" || unfinished[1].ID != "t3" {
-		t.Fatalf("unfinished = %+v, want [t2, t3]", unfinished)
+		t.Fatalf("unfinished = %+v, want [t2, t3] (excluding split parent t0)", unfinished)
 	}
 
 	// 1. All lanes already merged returns conflict error without calling planner.

@@ -228,7 +228,7 @@ func DeriveLaneStatus(lane string, events []record.Event) string {
 			status = StatusBlocked
 		case record.EvAnswer:
 			status = StatusInProgress
-		case record.EvMerged, record.EvLaneDone:
+		case record.EvMerged, record.EvLaneDone, orchestrator.EvLaneSplit, orchestrator.EvLaneSuperseded:
 			status = StatusDone
 		}
 	}
