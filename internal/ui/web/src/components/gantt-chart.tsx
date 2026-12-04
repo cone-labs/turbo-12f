@@ -20,7 +20,6 @@ import {
   snapshotNow,
   spanKey,
   spanTokens,
-  tickLabel,
   ticks,
   waitKey,
   waitLabel,
@@ -61,7 +60,18 @@ function useWidth(): [(el: HTMLDivElement | null) => void, number] {
   return [ref, width]
 }
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+function clock(ms: number, { date = false, seconds = true } = {}) {
+  const local = new Date(ms)
+  const time = local.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined })
+  return date ? `${local.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}` : time
+}
+
+const crossesLocalDay = (start: number, end: number) =>
+  new Date(start).toDateString() !== new Date(end).toDateString()
+
+function wallTimeRange(start: number, end: number | null) {
+  return `${clock(start, { date: true })} to ${end === null ? "now" : clock(end, { date: crossesLocalDay(start, end) })}`
+}
 
 function spanSentence(s: TimelineSpan, end: number): string {
   const parts = [`${ownerOf(s.role).name}, ${stepLabel(s.role)}${s.mode ? `, ${s.mode}` : ""}`, `${harnessLabel(s.harness) || "unknown harness"}${s.model ? ` ${formatModelName(s.model)}` : ""}`]
@@ -109,7 +119,7 @@ function WaitTip({ wait, domainEnd }: { wait: TimelineWait; domainEnd: number })
     <div className="space-y-1">
       <p className="text-sm font-medium">{waitLabel(wait.kind)}</p>
       <p className="text-muted-foreground tabular-nums">
-        {clock(wait.startMs)} to {wait.endMs === null ? "now" : clock(wait.endMs)}
+        {wallTimeRange(wait.startMs, wait.endMs)}
       </p>
       <p className="tabular-nums">{formatDuration((endOf(wait, domainEnd) - wait.startMs) / 1000)} spent waiting</p>
     </div>
@@ -139,7 +149,7 @@ function SpanTip({ span: s, domainEnd }: { span: TimelineSpan; domainEnd: number
           {harnessLabel(s.harness) || "Unknown harness"}
           {s.model ? ` · ${formatModelName(s.model)}` : ""}
         </p>
-        <p className="text-muted-foreground tabular-nums">{clock(s.startMs)} to {s.endMs === null ? "now" : clock(s.endMs)}</p>
+        <p className="text-muted-foreground tabular-nums">{wallTimeRange(s.startMs, s.endMs)}</p>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         <Stat label={s.endMs === null ? "Running for" : "Took"} value={formatDuration(seconds)} />
@@ -335,6 +345,11 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
 
   const present = useMemo(() => new Set(page.spans.map((s) => ownerOf(s.role).id)), [page.spans])
   const axis = ticks(view, plotW)
+  const toWall = compressed?.toWall
+  const tickFormat = {
+    date: crossesLocalDay(toWall?.(view.start) ?? view.start, toWall?.(view.end) ?? view.end),
+    seconds: view.end - view.start < 600_000,
+  }
   const connectors = links.flatMap((l) => {
     const a = centres.get(l.from)
     const b = centres.get(l.to)
@@ -443,7 +458,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
               <g key={t}>
                 <line x1={axisX(t)} x2={axisX(t)} y1={AXIS_H - 4} y2={height} className="stroke-border" strokeDasharray="2 3" />
                 <text x={axisX(t)} y={AXIS_H - 10} textAnchor="middle" className="fill-muted-foreground text-[10px] tabular-nums">
-                  {tickLabel(compressed?.toWall(t) ?? t, view)}
+                  {clock(toWall?.(t) ?? t, tickFormat)}
                 </text>
               </g>
             ))}

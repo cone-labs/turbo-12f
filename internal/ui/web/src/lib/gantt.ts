@@ -230,14 +230,6 @@ export function ticks(win: Domain, pxWidth: number, minPx = 90): number[] {
   return out
 }
 
-export function tickLabel(t: number, win: Domain): string {
-  const d = new Date(t)
-  const long = win.end - win.start > 36 * 3600_000
-  const fine = win.end - win.start < 600_000
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: fine ? "2-digit" : undefined })
-  return long ? `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}` : time
-}
-
 export const laneLabel = (lane: string): string => (lane === "" ? "Whole conversation" : `Lane ${lane}`)
 
 export const failedExit = (s: TimelineSpan): boolean => s.endMs !== null && s.exit !== "" && s.exit !== "accepted"

@@ -116,6 +116,29 @@ test("hiding waits resets zoom and tooltips, expands sessions and joins them dir
   expect(screen.queryByRole("tooltip")).toBeNull()
 })
 
+test("hiding a multi-day wait keeps calendar dates on the chart and on session timestamps", () => {
+  const first = new Date(2026, 11, 1, 8).getTime()
+  const last = new Date(2026, 11, 4, 2).getTime()
+  const tenMinutes = 10 * 60_000
+  render(<GanttChart page={{
+    ...timeline,
+    startMs: first,
+    endMs: last,
+    spans: [
+      span({ id: "early", startMs: first, endMs: first + tenMinutes }),
+      span({ id: "late", startMs: last - tenMinutes, endMs: last }),
+    ],
+    waits: [{ ...timeline.waits[0]!, startMs: first + tenMinutes, endMs: last - tenMinutes }],
+  }} now={last} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "Waiting on a person", pressed: true }))
+  const chart = within(screen.getByRole("group", { name: /Agent timeline/ }))
+  expect(chart.getAllByText(/^1 Dec 08:/).length).toBeGreaterThan(0)
+  expect(chart.getAllByText(/^4 Dec (01:|02:)/).length).toBeGreaterThan(0)
+  fireEvent.focus(chart.getAllByRole("img", { name: /^Developer, Build/ })[1]!)
+  expect(screen.getByRole("tooltip").textContent).toContain("4 Dec 01:50:00 to 02:00:00")
+})
+
 test("the wait toggle is absent with no waits and can restore a waits-only timeline", () => {
   const rendered = render(<GanttChart page={{ ...timeline, waits: [] }} now={t0} />)
   expect(screen.queryByRole("button", { name: "Waiting on a person" })).toBeNull()
