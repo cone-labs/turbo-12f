@@ -98,6 +98,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `merge_policy.rules` | `list` | `["data-loss", "auth", "licence", "delivery"]` | Yes | Active merge policy rule names. |
 | `merge_policy.approvers` | `list` | `[]` | Yes | Emails/usernames allowed to approve Operator-scoped matches. |
 | `autonomy.level` | `choice` | `"default"` (`review`, `default`, `auto`, `turbo`) | Yes | Sets budget floors, automatic retries, auto-answers, and waits. |
+| `autonomy.auto_resolve_technical` | `choice` | `"inherit"` (`inherit`, `on`, `off`) | No | Controls whether non-trivial `technical` escalations auto-resolve (up to `3` per lane) without pausing; `inherit` follows the team toggle (on by default). `unrecoverable` errors and `review` mode always pause. |
 | `strategist.rules` | `list` | `[]` (`STEP/SEVERITY=ROUTE`) | Yes | Project routing overrides (`t12 rules approve`, Operator-only). Both flows apply them; the `team` flow routes failures by rules alone. |
 | `tools.docs` | `choice` | Unset (`"context7"` or `"off"`) | No | Enables Context7 docs proxy for Analyzer, Engineer, Code review. |
 | `qc.explorer` | `choice` | `false` (`false`, `true`) | No | Enables release-level Explorer agent against the running app. |
@@ -241,6 +242,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `T12_DOCS_DIR` | Empty | `t12-ui` | Documentation directory for `/api/docs-chat` (also `--docs-dir`). |
 | `T12_DOCS_ADDR` | `127.0.0.1:8791` | `autoupdate.sh`, `install-launchagents.sh` | Bind address for the standalone local docs server. |
 | `T12_UPDATE_DOCS` | `1` | `autoupdate.sh`, `autoupdate-docker.sh` | Set `0` to skip building and serving docs during auto-updates. |
+| `T12_DOCS_DATABASE_URL` | Empty | `docs-site` chat worker | Dedicated Neon Postgres URL for the standalone docs-chat worker, isolated from the factory database. |
 | `T12_DOCS_CHAT_PROVIDER` | Empty (`off` disables) | `internal/docschat` | Overrides the `/api/docs-chat` runner: `agy`, `gemini`, or `off`. Unset uses `GEMINI_API_KEY` when set, else `agy`. |
 | `T12_DOCS_CHAT_MODEL` | `"gemini-4-hydrogen"` | `internal/docschat` | Overrides the model used by `/api/docs-chat`. |
 | `T12_DOCS_CHAT_THINKING` | `"medium"` | `internal/docschat` | Overrides the reasoning effort for `/api/docs-chat`. |
@@ -293,7 +295,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 
 </Tabs>
 
-Internal runtime variables (`T12_TASK_ID`, `T12_ROLE`, `T12_ROLE_KIND`, `T12_SESSION`, `T12_WORKTREE`, `T12_GUARD_POLICY`, `T12_CAGE_EXEC`, `T12_DOCS`, `T12_PROBE_SECRET`, `T12_UI_PROGRESS`, `T12_GH_TOKEN`) and the worker workflow's `T12_INPUT_*` inputs are managed by the factory and should not be set manually.
+Internal runtime variables (`T12_TASK_ID`, `T12_ROLE`, `T12_ROLE_KIND`, `T12_SESSION`, `T12_WORKTREE`, `T12_GUARD_POLICY`, `T12_CAGE_EXEC`, `T12_DOCS`, `T12_PROBE_SECRET`, `T12_UI_PROGRESS`, `T12_GH_TOKEN`, `T12_ATTACHED_IMAGES_DIR`) and the worker workflow's `T12_INPUT_*` inputs are managed by the factory and should not be set manually.
 
 ### Stripped variables (`sandbox.IsForbiddenEnvKey`)
 

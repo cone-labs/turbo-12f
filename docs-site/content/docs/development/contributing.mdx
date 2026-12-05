@@ -102,6 +102,18 @@ Tests never read `DATABASE_URL`, and `dbtest` refuses a test URL that equals it.
 
 The shim is a test double. It cannot reproduce Neon's autosuspend, pooler limits, retryable errors under load or its error texts, so a change to `internal/db` still needs one run against a real Neon test branch before release.
 
+### Launch a seeded local factory UI
+
+For UI and feature testing without touching `~/.config/t12/env`, Neon, or `t12_test`, run the one-command local launcher backed by the standalone `devseed` CLI:
+
+```sh
+scripts/dev.sh            # start local Postgres + shim, seed t12_dev if empty, launch t12-ui + Vite HMR
+scripts/dev.sh --reset    # drop and re-seed fresh mock repos, teams, projects, conversations, and board
+scripts/dev.sh --stop     # stop dev-managed Postgres and shim
+```
+
+Pass `--seed-only` to seed and print test logins without starting the servers, or `--no-vite --rebuild-ui` to serve the embedded SPA directly.
+
 </Step>
 
 <Step>
@@ -161,7 +173,7 @@ go run ./cmd/t12-mutate new-tests -base origin/main
 - **Clean API replacements:** Keep control flow in `internal/model` and `internal/orchestrator`; migrate callers and delete old internal APIs in the same PR.
 - **State lives in the database:** A new store takes a `*db.Client` and ships a numbered migration; see [Extend the factory](/docs/development/extending#add-a-store). Never add a file store under the state home.
 - **Neutral wording:** Keep `assets/prompts/`, `assets/skills/` and `catalogue/*.json` passing `tests/unit/skillmap/wording_test.go` (use harmless inputs like `<b>t12-check</b>` and `O'Brien`).
-- **Changelog & commits:** Add one entry under `## Unreleased` in `CHANGELOG.md`, in a `### Breaking`, `Added`, `Changed`, `Fixed`, `Removed` or `Security` group: at most 2 lines of 120 characters, no nested bullets (`tests/unit/changelog`). Use Conventional Commits and merge commits.
+- **Changelog, issues & branches:** Target feature and fix pull requests to `staging` (PRs into `main` are restricted to `staging` promotions). Use the typed GitHub issue forms (bug, feature, task) and add one entry under `## Unreleased` in `CHANGELOG.md`, in a `### Breaking`, `Added`, `Changed`, `Fixed`, `Removed` or `Security` group: at most 2 lines of 120 characters, no nested bullets (`tests/unit/changelog`). Use Conventional Commits and merge commits.
 - **Docs travel with behaviour:** Update `README.md`, `docs-site/` and `llms.txt` (`bun run sync:llms` in `docs-site/`) in the same PR when behaviour changes.
 
 <Callout type="info" title="Known test quirks (not regressions)">
