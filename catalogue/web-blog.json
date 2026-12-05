@@ -16,7 +16,7 @@
       "typecheck": ["npm", "run", "typecheck"],
       "unit": ["npm", "test"],
       "unit_files": ["npx", "vitest", "run", "{files}"],
-      "mutate": ["npx", "stryker", "run", "--testRunner", "vitest", "--reporters", "json", "--disableBail", "--force", "--concurrency", "3", "--mutate", "{mutate}"],
+      "mutate": ["npx", "stryker", "run", "--testRunner", "vitest", "--reporters", "json", "--force", "--concurrency", "3", "--mutate", "{mutate}"],
       "e2e": ["npm", "run", "e2e"],
       "serve": ["npm", "run", "e2e:serve"],
       "deploy_dry_run": ["npm", "run", "deploy:dry-run"]
