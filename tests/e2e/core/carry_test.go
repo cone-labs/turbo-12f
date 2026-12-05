@@ -9,7 +9,6 @@ import (
 
 var roles = []string{"analyzer", "red", "green", "refactor", "reviewer-bugs", "reviewer-quality"}
 
-// carryRepo is a run that reached red, was asked a question, and has uncommitted work in its worktree.
 func carryRepo(t *testing.T) *toyrepo.Repo {
 	t.Helper()
 	r := flowRepo(t, toyrepo.Options{})
@@ -18,8 +17,6 @@ func carryRepo(t *testing.T) *toyrepo.Repo {
 	return r
 }
 
-// Python test_supersede_carry_gives_the_analyzer_the_old_patch_and_everyone_the_answers, through
-// the real `escalate`, `resume`, `stop` and `prepare --supersede --carry` over real git.
 func TestACarriedRunGivesTheAnalyzerTheOldPatchAndEveryoneTheAnswers(t *testing.T) {
 	t.Parallel()
 	r := carryRepo(t)
@@ -59,7 +56,6 @@ func TestACarriedRunGivesTheAnalyzerTheOldPatchAndEveryoneTheAnswers(t *testing.
 	r.Must(append([]string{"verify"}, r.Flags()...)...)
 }
 
-// Python test_supersede_carry_passes_the_unanswered_question_to_the_roles_that_read_the_task.
 func TestACarriedRunPassesTheUnansweredQuestionToTheRolesThatReadTheTask(t *testing.T) {
 	t.Parallel()
 	r := carryRepo(t)

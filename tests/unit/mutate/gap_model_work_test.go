@@ -23,7 +23,6 @@ func gapModelBReview(role, commit, verdict string) map[string]any {
 
 func TestBumpAttemptLeavesThePeakAloneWhenTheCountOnlyEqualsIt(t *testing.T) {
 	t.Parallel()
-	// A record loaded from disk holds numbers as json.Number; a peak that is not beaten is not rewritten.
 	tdd := map[string]any{"attempts": map[string]any{"green": json.Number("0")}, "attempts_peak": json.Number("1")}
 	if got := model.BumpAttempt(tdd, "green"); got != 1 {
 		t.Fatalf("got %d, want 1", got)

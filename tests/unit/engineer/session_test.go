@@ -17,7 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/fakeclaude"
 )
 
-// The first session and each fix attempt log one session event; agy reports no cost and its client no tools.
 func TestEachEngineerSessionLogsASessionEvent(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
@@ -46,8 +45,6 @@ func TestEachEngineerSessionLogsASessionEvent(t *testing.T) {
 	}
 }
 
-// A claude Engineer session is Claude Code with the role's tools (edits included) under the guard hook, the
-// guard policy and the lane cage in its environment, and its session event names the claude harness.
 func TestAClaudeEngineerSessionRunsClaudeCodeUnderTheGuardHookAndTheCage(t *testing.T) {
 	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun not installed")

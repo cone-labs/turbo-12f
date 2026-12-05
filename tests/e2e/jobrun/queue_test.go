@@ -54,7 +54,6 @@ func (q *queueEnv) exec(bin string, args ...string) result {
 	return result{code, out.String(), errb.String()}
 }
 
-// pass runs t12-queue and returns {task id: [verdict, reason]}.
 func (q *queueEnv) pass(max string) map[string][2]string {
 	q.t.Helper()
 	r := q.exec(queueBin, "--home", q.f.Home, "--queue", q.queue, "--max", max)
@@ -120,7 +119,6 @@ func TestQueueStartsOnlyTasksThatCannotCollide(t *testing.T) {
 		"q-e": {"waiting", "touches overlap q-a"},
 	})
 
-	// q-a gets a candidate and is local-verified: still unmerged, so it still claims its touches.
 	q.f.Git("checkout", "-q", "-b", "cand-a")
 	q.f.WriteRepo("a.txt", "a")
 	q.f.Git("add", "a.txt")

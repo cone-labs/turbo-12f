@@ -29,7 +29,6 @@ export class ApiError extends Error {
   }
 }
 
-/** Diagnostic context safe to show on the page and attach to a problem report. */
 export function errorReport(error: ApiError): string {
   const t = error.trace
   if (!t) return ""

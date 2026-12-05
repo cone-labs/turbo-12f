@@ -79,7 +79,6 @@ func TestAgyHarnessWorkerStepUsesSchemaModeIsolatesHomeRetriesRejectionAndLogsRu
 		if !ok || schemaPath == "" {
 			t.Errorf("missing --json-schema in argv: %v", spec.Argv)
 		}
-		// Simulate first rejected call, then accepted retry.
 		ok1, msg1, final1 := spec.OnCall("engineer_done", map[string]any{"question": "wrong"})
 		if ok1 || final1 || !strings.Contains(msg1, "missing required field: summary") {
 			t.Errorf("first OnCall = (%v, %q, %v)", ok1, msg1, final1)

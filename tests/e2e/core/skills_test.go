@@ -16,8 +16,6 @@ func skillPin(roles []any, when map[string]any) map[string]any {
 	return pin
 }
 
-// Python test_context_lists_the_pinned_skills_the_role_gets_at_the_base_commit over real git: the
-// `when` of a pin is judged on the base commit's package.json and tracked files.
 func TestContextListsThePinsWhoseWhenHoldsAtTheBaseCommitInRealGit(t *testing.T) {
 	t.Parallel()
 	skills := map[string]any{

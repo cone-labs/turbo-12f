@@ -39,8 +39,6 @@ func (s *Server) done() <-chan struct{} {
 	return s.closed
 }
 
-// Close ends every running job and returns once they are gone: they run in process groups of their own, so a
-// Ctrl+C on the server does not reach them. A job still running haltGrace after SIGTERM gets SIGKILL.
 func (s *Server) Close() {
 	s.closeMu.Lock()
 	if s.closed == nil {

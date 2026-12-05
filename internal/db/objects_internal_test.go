@@ -42,7 +42,6 @@ func (o *memObjects) Put(_ context.Context, key string, data []byte) error {
 	return nil
 }
 
-// The "GET Object" example of AWS's Signature Version 4 documentation, signed header for header.
 func TestSignV4MatchesTheAWSExample(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodGet, "https://examplebucket.s3.amazonaws.com/test.txt", nil)
 	req.Header.Set("Range", "bytes=0-9")

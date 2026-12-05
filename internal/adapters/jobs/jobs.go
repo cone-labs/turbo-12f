@@ -78,8 +78,6 @@ type finding struct {
 	URL         any    `json:"url"`
 }
 
-// writeFindings stores the findings file through a temp file made fresh next to it, so a
-// file planted at a guessable name cannot redirect the write.
 func writeFindings(path string, findings []finding) error {
 	if findings == nil {
 		findings = []finding{}

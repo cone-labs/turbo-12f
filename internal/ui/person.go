@@ -188,7 +188,12 @@ func (s *Server) personActivityPage(w http.ResponseWriter, r *http.Request, v vi
 		notFound(w)
 		return
 	}
-	page, err := s.activityOf(s.ctx(), seenBy(st, v.User, subject.Email == v.User.Email), activityIdents(st, subject), year, now)
+	seen, err := s.seenBy(st, v.User, subject.Email == v.User.Email)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	page, err := s.activityOf(s.ctx(), seen, activityIdents(st, subject), year, now)
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -226,9 +231,13 @@ func (s *Server) teamActivityPage(w http.ResponseWriter, r *http.Request, v view
 		}
 	}
 	slices.Sort(idents)
-	inTeam := seenBy(st, v.User, false)
-	seen := func(project, opener string) bool {
-		return slices.Contains(wt.Projects, project) && inTeam(project, opener)
+	inTeam, err := s.seenBy(st, v.User, false)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	seen := func(src, ref, project, opener string) bool {
+		return slices.Contains(wt.Projects, project) && inTeam(src, ref, project, opener)
 	}
 	page, err := s.activityOf(s.ctx(), seen, idents, year, now)
 	if err != nil {

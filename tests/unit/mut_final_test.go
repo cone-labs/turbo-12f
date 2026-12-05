@@ -8,16 +8,11 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The mutation check of final, over the engine's fake host. mutHost is a host that can mutate: its
-// Mutate answers what the test sets, and RunTierMutated runs the unit tests of the commit with the
-// mutant's span really replaced in the file it names.
-
 type mutHost struct {
 	*fakeEngineHost
-	c      *engCase
-	result tdd.MutationResult
-	asked  [][]string
-	// skipped is what each Mutate call was told to leave out (the mutants claimed equivalent).
+	c       *engCase
+	result  tdd.MutationResult
+	asked   [][]string
 	skipped [][]string
 }
 
@@ -48,7 +43,7 @@ const mutKillTest = "import unittest\n\nfrom app import add\n\n\nclass KillTest(
 	"    def test_kill(self):\n        self.assertEqual(add(2, 3), 5)\n"
 
 func mutSurvivor() tdd.MutationResult {
-	const span = "a + b" // the mutant makes add a constant: only a test that adds other numbers than 1 + 2 sees it
+	const span = "a + b"
 	return tdd.MutationResult{
 		Record: map[string]any{"outcome": tdd.MutationSurvived, "summary": "1 of 1 mutants survived"},
 		Survivor: map[string]any{"description": "app.py:2 add: a + b -> 3", "file": "app.py", "function": "add", "operator": "arithmetic",
@@ -117,7 +112,6 @@ func TestMutRedInMutantModeRefusesATestThatPassesWithTheMutant(t *testing.T) {
 	if _, err := c.eng.Final(); err == nil {
 		t.Fatal("the survivor was not refused")
 	}
-	// add(1, 2) is 3 with the mutant too: this test does not kill it
 	weak := strings.Replace(mutKillTest, "add(2, 3), 5", "add(1, 2), 3", 1)
 	c.w.write("tests/test_kill.py", weak)
 	args := c.redArgs("new", map[string]any{"test_file": "tests/test_kill.py", "test_name": "test_kill",

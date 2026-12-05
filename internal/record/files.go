@@ -104,8 +104,6 @@ func (h Home) DeleteFiles(scope, prefix string) error {
 
 const objectReadWorkers = 8
 
-// readStoredElsewhere fills out with the files of paths that have no chunks in blob_chunks: empty files, and files
-// whose bytes live in the R2 bucket (blobs.store = 'r2'), which GetBlob reads and checks against its hash.
 func (h Home) readStoredElsewhere(scope string, paths []string, out map[string][]byte) error {
 	res, err := h.DB.Query(h.ctx(), `SELECT path, sha256, bytes FROM files WHERE scope = $1 AND path = ANY($2::text[])`, scope, db.TextArray(paths))
 	if err != nil {

@@ -134,7 +134,6 @@ func TestTheAnalyzerListIsRefusedWhenItsUnitItemsWouldPassTheSuiteBudget(t *test
 	a.ts.seconds["unit"] = 9.95
 	a.analyze().ok(t)
 	a.redOK().ok(t)
-	// the unit tier now measures 9.95 s: one more unit item would pass the 10 s limit
 	run := a.record()
 	record := model.Obj(run["tdd"])
 	record["step"], record["mode"] = "analyzer", "review-fix"

@@ -62,9 +62,7 @@ type workerConfig struct {
 	HTMLURL     string
 	AskPass     string
 	Progress    func(string)
-	// Creds are the credentials of the person the run is for; the agent setting is read through them, so a person
-	// with only one of agy and omp connected runs on that one.
-	Creds connections.Credentials
+	Creds       connections.Credentials
 }
 
 type rollingTail struct {
@@ -694,7 +692,7 @@ func runMain() error {
 	rec.Lines = tail.snapshot()
 	rec.EndedAt = time.Now().Unix()
 	rec.Status = "completed"
-	if execErr != nil {
+	if execErr != nil && !isFactoryOutcome(execErr) {
 		rec.Conclusion = "failure"
 		rec.Error = workerFailureMessage(rec.Lines, execErr)
 	} else {
@@ -711,9 +709,6 @@ func runMain() error {
 	return execErr
 }
 
-// isFactoryOutcome is true when `t12 run` ended because a lane blocked, paused or waits for a person. That is the
-// factory's answer about the work, recorded on the request and shown in the app; only a crash, a database or
-// authentication error is a failed job (and so a failed GitHub Actions run with its e-mail).
 func isFactoryOutcome(err error) bool {
 	var exit *exec.ExitError
 	return errors.As(err, &exit) && exit.ExitCode() == orchestrator.ExitOutcome
@@ -987,7 +982,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		}
 		return nil
 
-	case "run":
+	case "run", "replan":
 		if prodDir == "" && cfg.RequestID != "" {
 			prodDir, cfg.Project, cfg.Repository = resolveFromBound(home, cfg.RequestID, cfg.Project, cfg.Repository)
 		}
@@ -1007,23 +1002,33 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			return err
 		}
 		args := []string{"run", "--home", cfg.HomeDir, "--conversation", cfg.RequestID}
-		if lane := cfg.Args["lane"]; lane != "" {
-			args = append(args, "--lane", lane)
-		}
-		ans := cfg.Args["answer"]
-		if ans == "" && cfg.Args["by"] != "observer" {
-			if paused, perr := orchestrator.Paused(home, cfg.RequestID); perr == nil && len(paused) > 0 {
-				ans = orchestrator.TryAgainText
+		if cfg.Action == "replan" {
+			args = append(args, "--replan")
+			if note := strings.TrimSpace(cfg.Args["note"]); note != "" {
+				args = append(args, "--note", note)
 			}
-		}
-		if ans != "" {
-			args = append(args, "--answer", ans)
-		}
-		if by := cfg.Args["by"]; by != "" {
-			args = append(args, "--by", by)
-		}
-		if sprint := strings.TrimSpace(cfg.Args["sprint"]); sprint != "" {
-			args = append(args, "--sprint", sprint)
+			if by := cfg.Args["by"]; by != "" {
+				args = append(args, "--by", by)
+			}
+		} else {
+			if lane := cfg.Args["lane"]; lane != "" {
+				args = append(args, "--lane", lane)
+			}
+			ans := cfg.Args["answer"]
+			if ans == "" && cfg.Args["by"] != "observer" {
+				if paused, perr := orchestrator.Paused(home, cfg.RequestID); perr == nil && len(paused) > 0 {
+					ans = orchestrator.TryAgainText
+				}
+			}
+			if ans != "" {
+				args = append(args, "--answer", ans)
+			}
+			if by := cfg.Args["by"]; by != "" {
+				args = append(args, "--by", by)
+			}
+			if sprint := strings.TrimSpace(cfg.Args["sprint"]); sprint != "" {
+				args = append(args, "--sprint", sprint)
+			}
 		}
 		err := cfg.runT12Live(tail, &ghapi.Client{Token: cfg.Token}, home, cfg.RequestID, cfg.Repository, prodDir, args...)
 		stagingBranch := project.StagingBranchOf(prodDir)
@@ -1283,9 +1288,6 @@ func openDecisionIssue(open []ghapi.BoardIssue, reqID, lane string) (ghapi.Board
 	return best, best.Number > 0
 }
 
-// closeDeliveredIssues closes the open issues of conversations a release delivered (plan, feature, lane and
-// need-decision issues, found by the records and by the markers in the issue bodies) with a note naming where the
-// work went. GitHub closes them itself when it sees the release pull request merge; this covers what that misses.
 func closeDeliveredIssues(ctx context.Context, client *ghapi.Client, home record.Home, repoSlug string, reqs []string, mainBranch, commit string, tail io.Writer) error {
 	if client == nil || repoSlug == "" {
 		return nil
@@ -1511,6 +1513,8 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 	laneReason := map[string]string{}
 	lanePR := map[string]int{}
 	lanePRMerged := map[string]bool{}
+	supersededSet := map[string]bool{}
+	var supersededLanes []string
 	var mergedEvents []record.Event
 	mergedSet := map[string]bool{}
 
@@ -1540,6 +1544,11 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 			}
 		case kanban.EvLanePRMerged:
 			lanePRMerged[ev.Lane] = true
+		case orchestrator.EvLaneSuperseded:
+			if ev.Lane != "" && !supersededSet[ev.Lane] {
+				supersededSet[ev.Lane] = true
+				supersededLanes = append(supersededLanes, ev.Lane)
+			}
 		case record.EvMerged:
 			if ev.Lane != "" {
 				mergedSet[ev.Lane] = true
@@ -1677,6 +1686,34 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 		}
 		laneIssueStatus[t.ID] = status
 		laneReason[t.ID] = recorded
+	}
+
+	for _, lane := range supersededLanes {
+		num := laneIssue[lane]
+		if num == 0 || laneIssueStatus[lane] == kanban.StatusDone {
+			continue
+		}
+		var existing []string
+		if all, lerr := listIssues(); lerr == nil {
+			for _, iss := range all {
+				if iss.Number == num {
+					existing = iss.Labels
+					break
+				}
+			}
+		}
+		upd := ghapi.IssueUpdateOptions{State: "closed", Labels: kanban.MergeLabels(existing, "", kanban.StatusDone)}
+		if uerr := client.UpdateIssue(ctx, repoSlug, num, upd); uerr != nil {
+			if tail != nil {
+				_, _ = fmt.Fprintf(tail, "kanban issue #%d not closed for superseded lane %s: %v\n", num, lane, uerr)
+			}
+			continue
+		}
+		detail := map[string]any{"repo": repoSlug, "number": num, "status": kanban.StatusDone}
+		if _, aerr := home.Append(reqID, record.Event{Lane: lane, Type: kanban.EvLaneIssueSynced, Detail: detail}); aerr != nil {
+			return aerr
+		}
+		laneIssueStatus[lane] = kanban.StatusDone
 	}
 
 	if !withPRs {

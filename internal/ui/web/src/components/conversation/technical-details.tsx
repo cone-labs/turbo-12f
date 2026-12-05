@@ -6,7 +6,6 @@ import { CopyButton } from "@/components/ui-kit"
 import { findingHeadline, stepName, technicalText, type FindingGroup } from "@/components/conversation/blocker"
 import { cn } from "@/lib/utils"
 
-/** User-facing tier shared by FailedBanner and StuckPart: What happened, Why it happened, What you can do right now. */
 export function ProblemSummaryList({
   what,
   why,
@@ -51,7 +50,6 @@ function Viewports({ list }: { list: string[] }) {
   )
 }
 
-/** The short rows of the Blockers tile: what is wrong in a few words, where, and on which viewports. */
 export function FindingGroupList({ groups }: { groups: FindingGroup[] }) {
   return (
     <ul className="divide-y">

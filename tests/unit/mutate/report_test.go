@@ -17,7 +17,7 @@ func TestMergeUpdatesAnEntryInsteadOfDuplicatingIt(t *testing.T) {
 	r := &mutate.Report{Version: 1, Entries: map[string]*mutate.Entry{}}
 	m := mutant("internal/x/x.go", "F", mutate.KindEqToNe, "a == b", 10)
 	r.Merge([]mutate.Result{{Mutant: m, Status: mutate.StatusSurvived}}, "2026-11-01")
-	m.Line = 12 // the code moved
+	m.Line = 12
 	r.Merge([]mutate.Result{{Mutant: m, Status: mutate.StatusSurvived}}, "2026-11-02")
 	if len(r.Entries) != 1 {
 		t.Fatalf("%d entries after a rerun, want 1", len(r.Entries))

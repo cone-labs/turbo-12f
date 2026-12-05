@@ -32,7 +32,6 @@ func (OSCommander) Run(argv []string, dir string, timeout time.Duration) (Result
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir = dir
 	if argv[0] == "git" {
-		// Git here runs in a run's worktree, which the worker wrote: no hook of its may run on the host.
 		cmd.Env = os.Environ()
 		for k, v := range gitio.HardenedEnv {
 			cmd.Env = append(cmd.Env, k+"="+v)

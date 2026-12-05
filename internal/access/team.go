@@ -198,7 +198,7 @@ func (s Store) RemoveProjectTeam(by User, project string) error {
 		return nil
 	}
 	return s.update(func(st *State) ([]map[string]any, error) {
-		if !s.stillOperator(st, by) {
+		if !s.canManageProject(st, by, project) {
 			return nil, ErrDenied
 		}
 		removed := false
@@ -387,6 +387,10 @@ func ProjectOf(h record.Home, req string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return ProjectFromEvents(h, req, events)
+}
+
+func ProjectFromEvents(h record.Home, req string, events []record.Event) (string, error) {
 	return projectFromEvents(h, req, events)
 }
 

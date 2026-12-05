@@ -85,9 +85,6 @@ func jobStmt(rec JobRecord) db.Stmt {
 		rec.StartedAt, rec.UpdatedAt, rec.EndedAt, rec)
 }
 
-// JobReadTTL and SnapshotReadTTL are how long this process reuses what it read of a job or a project snapshot. One page
-// render asks for the same few jobs and snapshots dozens of times and each answer is KBs of JSON; Neon's free plan meters
-// those bytes. Writes through this process drop the entry at once; another process's write shows within the TTL.
 const (
 	JobReadTTL      = 5 * time.Second
 	SnapshotReadTTL = 15 * time.Second
@@ -101,12 +98,10 @@ func (s Store) snapshots() *db.ReadCache[Snapshot] {
 	return db.CacheOf[Snapshot](s.Home.DB, "cloudstate.snapshots")
 }
 
-// LoadJob is the job as this process read it up to JobReadTTL ago.
 func (s Store) LoadJob(key string) (JobRecord, bool, error) {
 	return s.jobs().Load(key, JobReadTTL, func() (JobRecord, bool, error) { return s.readJob(key) })
 }
 
-// LoadJobFresh reads the job from the database, for a caller about to change it.
 func (s Store) LoadJobFresh(key string) (JobRecord, bool, error) {
 	rec, ok, err := s.readJob(key)
 	if err == nil {
@@ -255,7 +250,6 @@ func nullJSON(data []byte) any {
 	return string(data)
 }
 
-// ReadSnapshot is the project's snapshot as this process read it up to SnapshotReadTTL ago.
 func (s Store) ReadSnapshot(name string) (Snapshot, bool, error) {
 	return s.snapshots().Load(name, SnapshotReadTTL, func() (Snapshot, bool, error) { return s.readSnapshot(name) })
 }

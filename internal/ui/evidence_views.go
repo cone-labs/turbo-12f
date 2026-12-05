@@ -24,6 +24,7 @@ type questionEntry struct {
 	Turn        int                  `json:"turn,omitempty"`
 	Text        string               `json:"text"`
 	Why         string               `json:"why,omitempty"`
+	Technical   string               `json:"technical,omitempty"`
 	Options     []questionOptionView `json:"options"`
 	Recommended string               `json:"recommended,omitempty"`
 	Status      string               `json:"status"`
@@ -128,6 +129,7 @@ func laneQuestionEntries(events []record.Event) []questionEntry {
 			Asker:       ev.Role,
 			Lane:        ev.Lane,
 			Text:        detailText(ev.Detail, "question"),
+			Technical:   detailText(ev.Detail, "technical"),
 			Recommended: detailText(ev.Detail, "recommended"),
 			Status:      "open",
 		}

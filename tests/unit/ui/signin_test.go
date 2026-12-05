@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/ui"
 )
 
-// A known address costs a database write that an unknown one does not, so the answer must come before that work
-// and look the same either way; the mail follows for the known address only.
 func TestSignInAnswersTheSameWhateverTheLinkCostsAndTheMailStillComes(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)

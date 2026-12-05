@@ -12,8 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// A command may read the changed paths on stdin.
-
 func TestRunnerHandsSpecStdinToTheCommand(t *testing.T) {
 	t.Parallel()
 	obs, err := runner.Run(runner.Spec{Argv: []string{"cat"}, Stdin: "a.go\nb.go\n", Timeout: 10 * time.Second})
@@ -26,7 +24,6 @@ func TestRunnerHandsSpecStdinToTheCommand(t *testing.T) {
 	}
 }
 
-// A fake docker that records its argv and what it read on stdin.
 func s56FakeDocker(t *testing.T) (argvFile, stdinFile string) {
 	t.Helper()
 	bin := t.TempDir()
@@ -40,7 +37,6 @@ func s56FakeDocker(t *testing.T) (argvFile, stdinFile string) {
 }
 
 func TestRunnerKeepsDockerStdinOpenOnlyWhenTheCommandReadsStdin(t *testing.T) {
-	// Not parallel: the fake docker is found through the process PATH.
 	argvFile, stdinFile := s56FakeDocker(t)
 	root := t.TempDir()
 	sandbox := &runner.Sandbox{Worktree: root, VerifyHome: root, Adapter: "docker", Image: "img"}

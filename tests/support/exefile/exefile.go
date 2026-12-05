@@ -12,7 +12,6 @@ import (
 	"syscall"
 )
 
-// Write is os.WriteFile for a file that will be executed.
 func Write(path string, data []byte, perm os.FileMode) error {
 	syscall.ForkLock.RLock()
 	defer syscall.ForkLock.RUnlock()

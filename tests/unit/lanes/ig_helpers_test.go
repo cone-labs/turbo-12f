@@ -14,13 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// Helpers of the tests of the back of a lane's life: integrate, merge routing, budgets on merge,
-// tier overflow and tier-fix. Every name starts with ig.
-
-// The module b of the Python SemanticConflictTest. Its own test passes in the lane, where a
-// returns 0 (igOwnB), and fails once a lane that makes a return 1 is merged; igFixedB is the
-// repair. igMergedB passes its own test and breaks the test of module a (which calls a.fa()
-// through the module, igTestAByModule) after the merge.
 const (
 	igOwnB          = "from a import fa\n\n\ndef fb():\n    return fa() + 1\n"
 	igFixedB        = "from a import fa\n\n\ndef fb():\n    return fa()\n"
@@ -28,7 +21,6 @@ const (
 	igTestAByModule = "import unittest\nimport a\n\nclass TestA(unittest.TestCase):\n    def test_a(self):\n        self.assertEqual(a.fa(), 1)\n"
 )
 
-// igPasses says whether the test of module name passes over the files of a commit.
 func igPasses(name string, files map[string]string) bool {
 	source := files[name+".py"]
 	switch name {
@@ -53,9 +45,6 @@ func igFailureText(name string) string {
 		"AssertionError: 2 != 1\n", name, strings.ToUpper(name), moduleTestLine)
 }
 
-// igTests is pyTests with the semantic rules of igPasses. A test file of the tests/ folder that
-// holds the word BROKEN fails whatever it tests, and one holding INT_BROKEN fails the e2e
-// tier only: that is how a tier-fix edit breaks a snapshot.
 func igTests(files map[string]string, tier string, argv []string) tdd.Outcome {
 	var paths []string
 	for p := range files {
@@ -85,8 +74,6 @@ func igTests(files map[string]string, tier string, argv []string) tdd.Outcome {
 
 var igFailedName = regexp.MustCompile(`(?m)^FAIL: (test_\w+) `)
 
-// igGoJSON turns the plain output of a failing run into the events `go test -json` would print:
-// the lines as output events and one fail event for each failing test.
 func igGoJSON(inner lanesim.TestsFn) lanesim.TestsFn {
 	return func(files map[string]string, tier string, argv []string) tdd.Outcome {
 		out := inner(files, tier, argv)
@@ -109,8 +96,6 @@ func igGoJSON(inner lanesim.TestsFn) lanesim.TestsFn {
 	}
 }
 
-// igTimed gives every run the time of the unit tier on the base commit plus per seconds for each
-// new test file (tests/test_a.py, b, c) the commit holds.
 func igTimed(inner lanesim.TestsFn, base, per float64) lanesim.TestsFn {
 	return func(files map[string]string, tier string, argv []string) tdd.Outcome {
 		out := inner(files, tier, argv)
@@ -125,9 +110,6 @@ func igTimed(inner lanesim.TestsFn, base, per float64) lanesim.TestsFn {
 	}
 }
 
-// igSwitch makes every unit-tier run slow while it is on: the run takes 12 s (or is killed at
-// the 10 s limit), and a run that passed or was killed prints Output. A run that failed keeps its own output.
-// The test turns it on between the lane's own checks and the merge, so that only the merge is slow.
 type igSwitch struct {
 	on, killed bool
 	output     string
@@ -150,18 +132,15 @@ func (s *igSwitch) wrap(inner lanesim.TestsFn) lanesim.TestsFn {
 	}
 }
 
-// igSlowOutput are test timings in the plain text of a test runner, slowest not first.
 const igSlowOutput = "--- PASS: TestQuick (0.01s)\n--- PASS: TestSlowB (3.40s)\n--- PASS: TestSlowA (7.80s)\n" +
 	"--- PASS: TestMid (1.20s)\n--- PASS: TestSmall (0.20s)\n--- PASS: TestTiny (0.02s)\n--- PASS: TestSecond (3.10s)\n"
 
-// igPair is the list of the first two units alone (items of the Python PAIR_ITEMS).
 func igPair() (units, items []any) {
 	first := item("U1", 0)
 	first["criteria"] = []any{0, 2}
 	return []any{unitSpec("U1", "a"), unitSpec("U2", "b")}, []any{first, item("U2", 1)}
 }
 
-// igStart fans a list out; nil units and items are the pair.
 func igStart(t *testing.T, sim *lanesim.Sim, units, items []any) {
 	t.Helper()
 	if units == nil {
@@ -172,12 +151,10 @@ func igStart(t *testing.T, sim *lanesim.Sim, units, items []any) {
 	}
 }
 
-// igTestsOf is a Mutate that sets the tests the host runs.
 func igTestsOf(fn lanesim.TestsFn) func(*lanesim.Options) {
 	return func(o *lanesim.Options) { o.Tests = fn }
 }
 
-// igBudgets is a Mutate that sets budgets of the run.
 func igBudgets(budgets map[string]any) func(*lanesim.Options) {
 	return func(o *lanesim.Options) {
 		o.Budgets = map[string]any{}
@@ -185,7 +162,6 @@ func igBudgets(budgets map[string]any) func(*lanesim.Options) {
 	}
 }
 
-// igTask is a Mutate that sets keys of the task.
 func igTask(task map[string]any) func(*lanesim.Options) {
 	return func(o *lanesim.Options) {
 		o.Task = map[string]any{"refactor_skip_max_lines": 100}
@@ -193,7 +169,6 @@ func igTask(task map[string]any) func(*lanesim.Options) {
 	}
 }
 
-// igRed is red for a lane with the test text given (the module's own when it is empty).
 func igRed(sim *lanesim.Sim, unit, name, text string) (string, error) {
 	if text == "" {
 		text = moduleTest(name)
@@ -204,8 +179,6 @@ func igRed(sim *lanesim.Sim, unit, name, text string) (string, error) {
 		"last_assertion_line": moduleTestLine, "defeats": "a constant zero", "add_items": []any{}})
 }
 
-// igFinish takes a lane through red, green and no_cheat_left with the given test text and green
-// patch (the module's own when they are empty).
 func igFinish(t *testing.T, sim *lanesim.Sim, unit, name, text, patch string) {
 	t.Helper()
 	if patch == "" {
@@ -222,7 +195,6 @@ func igFinish(t *testing.T, sim *lanesim.Sim, unit, name, text, patch string) {
 	}
 }
 
-// igMerge is integrate with something done between the lane's own checks and the merge.
 func igMerge(sim *lanesim.Sim, unit string, between func()) (string, error) {
 	if paused, err := sim.Engine(unit).LaneFinal(); err != nil || paused != "" {
 		return paused, err
@@ -233,7 +205,6 @@ func igMerge(sim *lanesim.Sim, unit string, between func()) (string, error) {
 	return sim.Engine("").Integrate(sim.Lanes[unit])
 }
 
-// igIntegrate is integrate that must be accepted; it returns the message.
 func igIntegrate(t *testing.T, sim *lanesim.Sim, unit string) string {
 	t.Helper()
 	msg, err := integrate(sim, unit)
@@ -243,7 +214,6 @@ func igIntegrate(t *testing.T, sim *lanesim.Sim, unit string) string {
 	return msg
 }
 
-// igMust fails the test when a step returned an error.
 func igMust(t *testing.T, msg string, err error) string {
 	t.Helper()
 	if err != nil {
@@ -252,7 +222,6 @@ func igMust(t *testing.T, msg string, err error) string {
 	return msg
 }
 
-// igRefused fails the test unless the step was refused (an error) and the error holds all of want.
 func igRefused(t *testing.T, err error, want ...string) {
 	t.Helper()
 	if err == nil {
@@ -265,7 +234,6 @@ func igRefused(t *testing.T, err error, want ...string) {
 	}
 }
 
-// igEq fails the test when got differs from want (compared as printed values).
 func igEq(t *testing.T, what string, got, want any) {
 	t.Helper()
 	if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -273,13 +241,10 @@ func igEq(t *testing.T, what string, got, want any) {
 	}
 }
 
-// igStrings are the strings of a stored list.
 func igStrings(v any) []string { return model.StringList(v) }
 
-// igCheck is the check name of a record's last error ("" when none).
 func igCheck(rec map[string]any) string { return str(model.Obj(rec["last_error"])["check"]) }
 
-// igRows are the (unit, status) pairs of the run's lane table.
 func igRows(sim *lanesim.Sim) string {
 	var out []string
 	for _, row := range model.List(sim.Run["lanes"]) {
@@ -288,13 +253,11 @@ func igRows(sim *lanesim.Sim) string {
 	return strings.Join(out, " ")
 }
 
-// igHead is the commit the run worktree is at.
 func igHead(sim *lanesim.Sim) string {
 	head, _ := sim.Main.Head()
 	return head
 }
 
-// igLaneList is every lane record as the model's functions take them.
 func igLaneList(sim *lanesim.Sim) []model.Run {
 	var out []model.Run
 	for _, unit := range sim.Units() {
@@ -303,10 +266,8 @@ func igLaneList(sim *lanesim.Sim) []model.Run {
 	return out
 }
 
-// igNext is what the board says acts next on a lane ("" for the run: the lane `unit`).
 func igNext(sim *lanesim.Sim, unit string) string {
 	return model.LaneNext(sim.Run, sim.Lanes[unit], igLaneList(sim))
 }
 
-// igFinal is the final step of the merged run.
 func igFinal(sim *lanesim.Sim) (string, error) { return sim.Engine("").Final() }

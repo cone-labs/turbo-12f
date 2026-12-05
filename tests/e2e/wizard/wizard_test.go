@@ -1,6 +1,3 @@
-// Package wizard holds the end-to-end tests of t12-wizard: the built binary installed
-// beside fake t12, t12-runner and t12-adapter programs, with fake git and gh on PATH. One
-// test per user path. The fakes are tests/support/bin/wizardfake, built once.
 package wizard_test
 
 import (
@@ -63,12 +60,9 @@ type machine struct {
 	root, install, path, state string
 	cwd, work                  string
 	env                        map[string]string
-	// h is the state home's database, made by home when a test needs a run record in it.
-	h record.Home
+	h                          record.Home
 }
 
-// home is the wizard's state home (<work>/state) on a test schema of its own; the wizard's commands reach the
-// same schema once it exists.
 func (m *machine) home() record.Home {
 	m.t.Helper()
 	if m.h.DB == nil {
@@ -81,8 +75,6 @@ func (m *machine) home() record.Home {
 	return m.h
 }
 
-// newMachine installs the wizard with its sibling programs in one folder, puts fake git and
-// gh on PATH, and puts a decoy t12 on PATH: a wizard that looked tools up there would fail.
 func newMachine(t *testing.T) *machine {
 	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir()) // the programs report real paths; macOS's /var is a link to /private/var
@@ -209,8 +201,6 @@ func lines(text string) []string {
 	return out
 }
 
-// TestSetupThenStatusTakeAndSyncOnARealBinary is the setup path (unit: TestSetupWith...,
-// TestARerun...) and the take, status and sync paths through a built wizard.
 func TestSetupThenStatusTakeAndSyncOnABuiltWizard(t *testing.T) {
 	m := newMachine(t)
 	r := m.setup()
@@ -232,7 +222,6 @@ func TestSetupThenStatusTakeAndSyncOnABuiltWizard(t *testing.T) {
 		t.Fatal("a token reached the workspace file")
 	}
 
-	// A rerun with the same answers changes nothing.
 	before := len(m.log())
 	if r = m.setup(); r.code != 0 || !strings.Contains(r.out, "workspace already set up; nothing to change") || len(m.log()) != before {
 		t.Fatalf("rerun: code %d: %s", r.code, r.all())
@@ -279,7 +268,6 @@ func TestSetupThenStatusTakeAndSyncOnABuiltWizard(t *testing.T) {
 	}
 }
 
-// TestSetupFailureNamesTheRetryAndARerunConverges is the failed-setup path on real processes.
 func TestSetupFailureNamesTheRetryAndARerunConverges(t *testing.T) {
 	m := newMachine(t)
 	m.env["FAKE_FAIL"] = "t12 init"
@@ -309,8 +297,6 @@ func TestSetupFailureNamesTheRetryAndARerunConverges(t *testing.T) {
 	}
 }
 
-// TestRunPrintsProgressWhileTheRunnerIsStillRunning uses a fake runner that sleeps and a
-// short progress interval: the first progress line must arrive before the runner exits.
 func TestRunPrintsProgressWhileTheRunnerIsStillRunning(t *testing.T) {
 	m := newMachine(t)
 	if r := m.setup("--test-command", "go test ./..."); r.code != 0 {
@@ -367,8 +353,6 @@ func TestRunPrintsProgressWhileTheRunnerIsStillRunning(t *testing.T) {
 	}
 }
 
-// TestAnswerThenDeliverOnABuiltWizard is the answer and deliver paths: the wizard asks the
-// person, pushes, opens the pull request, records it, and never merges.
 func TestAnswerThenDeliverOnABuiltWizard(t *testing.T) {
 	m := newMachine(t)
 	if r := m.setup(); r.code != 0 {
@@ -423,7 +407,6 @@ func TestAnswerThenDeliverOnABuiltWizard(t *testing.T) {
 	}
 }
 
-// TestACommandWithoutAWorkspaceSaysSetupFirst runs the built wizard where nothing is set up.
 func TestACommandWithoutAWorkspaceSaysSetupFirst(t *testing.T) {
 	m := newMachine(t)
 	for _, args := range [][]string{{"status"}, {"take", "5"}, {"run"}, {"sync"}, {"answer", "5"}, {"deliver", "5"}} {

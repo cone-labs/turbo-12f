@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
 
-// workerHome is another process on the same database: its own client (so its own caches), opened the way the cloud
-// worker and every t12 command open a home.
 func workerHome(t *testing.T, h record.Home) record.Home {
 	t.Helper()
 	c, err := h.DB.WithSchema(h.DB.Schema())
@@ -26,7 +24,6 @@ func workerHome(t *testing.T, h record.Home) record.Home {
 	return w.WithLogCache().WithSnapshotEvery(snapshotEvery)
 }
 
-// read says how many bytes the database sent while fn ran.
 func read(h record.Home, fn func()) int64 {
 	before := h.DB.Bytes()
 	fn()
@@ -45,7 +42,6 @@ func TestALogCacheHomeAlwaysSeesTheLogAsItIsNowAndReadsOnlyWhatIsNew(t *testing.
 		}
 	})
 
-	// A read of a log that did not move is one small request (the events after the ones held: none), not the log.
 	const emptyTail = 600
 	if unchanged := read(worker, func() {
 		for range 30 {
@@ -57,7 +53,6 @@ func TestALogCacheHomeAlwaysSeesTheLogAsItIsNowAndReadsOnlyWhatIsNew(t *testing.
 		t.Fatalf("30 reads of a log that did not move read %d bytes; the log is %d", unchanged, whole)
 	}
 
-	// An event another process appends is in the very next read: there is no TTL to wait out.
 	appendInputs(t, home, 40, 41)
 	got, err := worker.Events(req)
 	if err != nil {
@@ -71,7 +66,6 @@ func TestALogCacheHomeAlwaysSeesTheLogAsItIsNowAndReadsOnlyWhatIsNew(t *testing.
 	if len(got) != 42 {
 		t.Fatalf("the worker read %d events right after another process appended the 42nd", len(got))
 	}
-	// The same through the process's own append.
 	if _, err := worker.Append(req, record.Event{Type: record.EvInput, Detail: map[string]any{"own": true}}); err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +144,6 @@ func TestALogCacheHomeReadsEachReportOnceAndTheyEqualTheFiles(t *testing.T) {
 		t.Fatalf("ten more reads of the same reports read %d bytes; the first read %d", again, first)
 	}
 
-	// A report written after the cache holds the others is read, and only it.
 	write(8)
 	var grown []record.RoleReport
 	cost := read(worker, func() {
@@ -175,8 +168,6 @@ func TestALogCacheHomeKeepsTheWholeLogVerifyAndTheLiveLeaseView(t *testing.T) {
 		t.Fatalf("verify: %v", p)
 	}
 
-	// An old event edited behind the trigger's back is found though the process holds the log and verified it before:
-	// the merge and release gates check every event, every time.
 	rows, err := home.DB.ReadEvents(t.Context(), record.RequestStream(req), 0, 0)
 	if err != nil {
 		t.Fatal(err)
@@ -191,7 +182,6 @@ func TestALogCacheHomeKeepsTheWholeLogVerifyAndTheLiveLeaseView(t *testing.T) {
 		t.Fatalf("verify after an old event was edited: %v", p)
 	}
 
-	// A lock another process takes or lets go of is seen at once, not after a view's lifetime.
 	const name = "home:logcache-test"
 	if worker.LeaseHeld(name) {
 		t.Fatal("a lease nobody holds reads as held")

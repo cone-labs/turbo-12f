@@ -12,8 +12,6 @@ const gradeStub = "package toy\n\n// Grade says whether a score passes.\nfunc Gr
 
 const gradeImpl = "package toy\n\n// Grade says whether a score passes.\nfunc Grade(score int) string {\n\tif score >= 50 {\n\t\treturn \"pass\"\n\t}\n\treturn \"fail\"\n}\n"
 
-// gradeWeakTest fails against the stub at its one assertion, and so passes the red check; it never
-// tries the boundary, so a Grade that fails 50 still passes it.
 const gradeWeakTest = `package toy
 
 import "testing"
@@ -25,7 +23,6 @@ func TestGradePassesAGoodScore(t *testing.T) {
 }
 `
 
-// gradeBoundaryTest is the test that kills the survivor: the boundary.
 const gradeBoundaryTest = `package toy
 
 import "testing"
@@ -37,10 +34,6 @@ func TestGradePassesTheBoundaryScore(t *testing.T) {
 }
 `
 
-// A red test that passes against a weak check lets a mutant of the candidate survive: the mutation
-// check inside final finds it and sends the run back to red with the mutant in red's context. Red
-// writes the test that kills it (it must fail with the mutant in and pass without it), the final
-// step runs again and pins a new candidate, and the check passes on it with every mutant killed.
 func TestAMutantTheRedTestMissesSendsTheRunBackToRedAndTheKillingTestClearsTheCheck(t *testing.T) {
 	r := flowRepo(t, toyrepo.Options{Extra: map[string]string{"grade.go": gradeStub, "warm_test.go": warmTest}})
 	if res := r.Prepare(); res.Code != 0 {
@@ -55,7 +48,6 @@ func TestAMutantTheRedTestMissesSendsTheRunBackToRedAndTheKillingTestClearsTheCh
 	mustAct(t, r.CallPatch("refactor", "refactor_done", map[string]any{"summary": "nothing to tidy", "changed": false}, ""))
 	mustAct(t, r.Call("red", "no_cheat_left", map[string]any{"reason": "the one item is covered"}))
 
-	// final: the unit tier passes, then the mutation check finds a survivor
 	res := r.T12(append([]string{"tdd-step"}, r.Flags()...)...)
 	t.Logf("final, first tip (a mutant survived): %s", res.Took)
 	if res.Code != 1 || !strings.Contains(res.Stderr, "a mutant survived (grade.go:5 in Grade: operator ge-to-gt") ||
@@ -71,7 +63,6 @@ func TestAMutantTheRedTestMissesSendsTheRunBackToRedAndTheKillingTestClearsTheCh
 		t.Errorf("the survivor's evidence:\n%s", text)
 	}
 
-	// red's context names the mutant
 	context := r.Must(append([]string{"context", "--role", "red", "--phase", "tdd"}, r.Flags()...)...)
 	for _, want := range []string{`"mode": "mutant"`, "grade.go:5 in Grade: operator ge-to-gt", "if score >= 50 {", "if score > 50 {"} {
 		if !strings.Contains(context.Stdout, want) {
@@ -79,7 +70,6 @@ func TestAMutantTheRedTestMissesSendsTheRunBackToRedAndTheKillingTestClearsTheCh
 		}
 	}
 
-	// a test that does not tell the mutant from the code is refused; the one that does is taken
 	r.Write("grade_again_test.go", strings.ReplaceAll(gradeWeakTest, "TestGradePassesAGoodScore", "TestGradePassesAnotherGoodScore"))
 	args := toyrepo.RedArgs("new", "grade_again_test.go", "TestGradePassesAnotherGoodScore", lineOf(t, gradeWeakTest, "t.Errorf"))
 	args["add_items"] = []any{toyrepo.Item("Grade passes another good score", "unit", 0)}
@@ -97,7 +87,6 @@ func TestAMutantTheRedTestMissesSendsTheRunBackToRedAndTheKillingTestClearsTheCh
 		t.Fatalf("step %v mode %v, want final, initial", r.TDD()["step"], r.TDD()["mode"])
 	}
 
-	// final again: every mutant is killed and the candidate is pinned
 	res = r.T12(append([]string{"tdd-step"}, r.Flags()...)...)
 	t.Logf("final, second tip (2 mutants killed): %s", res.Took)
 	if res.Code != 0 || !strings.Contains(res.Stdout, "killed 2 of 2 mutants (100%)") {
@@ -119,13 +108,9 @@ func TestAMutantTheRedTestMissesSendsTheRunBackToRedAndTheKillingTestClearsTheCh
 	}
 }
 
-// gradeClamped caps a score at 100. The mutant `score >= 100` sets score to 100 only when it is
-// 100 already, so no input tells it from the original: an equivalent mutant.
 const gradeClamped = "package toy\n\n// Grade says whether a score passes.\nfunc Grade(score int) string {\n\tif score > 100 {\n\t\tscore = 100\n\t}\n" +
 	"\tif score >= 50 {\n\t\treturn \"pass\"\n\t}\n\treturn \"fail\"\n}\n"
 
-// gradeFullTest kills every mutant of gradeClamped but the equivalent one. It fails against the stub at
-// two assertions and the last of them is Grade(80).
 const gradeFullTest = `package toy
 
 import "testing"
@@ -143,9 +128,6 @@ func TestGrade(t *testing.T) {
 }
 `
 
-// A mutant no test can kill because no input tells it from the code: red answers it with
-// mutant_equivalent instead of a test. The claim is recorded with its reason, the next mutation check
-// skips the mutant and counts it apart from the killed, and the candidate is pinned.
 func TestAnEquivalentMutantRedClaimsIsSkippedByTheNextMutationCheckAndTheCandidateIsPinned(t *testing.T) {
 	r := flowRepo(t, toyrepo.Options{Extra: map[string]string{"grade.go": gradeStub, "warm_test.go": warmTest}})
 	if res := r.Prepare(); res.Code != 0 {
@@ -168,7 +150,6 @@ func TestAnEquivalentMutantRedClaimsIsSkippedByTheNextMutationCheckAndTheCandida
 		t.Fatalf("step %v mode %v, want red, mutant", r.TDD()["step"], r.TDD()["mode"])
 	}
 
-	// a claim with no reason is rejected; one that says why is taken
 	if res := r.Call("red", "mutant_equivalent", map[string]any{"reason": " "}); res.Code != 1 || !strings.Contains(res.Stderr, "reason must be a non-empty string") {
 		t.Fatalf("a claim with no reason: exit %d\n%s", res.Code, res.Out())
 	}

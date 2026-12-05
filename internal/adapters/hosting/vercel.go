@@ -18,8 +18,6 @@ import (
 
 const VercelBase = "https://api.vercel.com"
 
-// Vercel deploys static files to a Vercel account or team. Vercel serves static output only: an app that needs its
-// Worker cannot use it (see core.Project.NeedsServer).
 type Vercel struct {
 	Token              string
 	Team               string
@@ -135,7 +133,6 @@ func (v Vercel) Deploy(ctx context.Context, d core.VercelDeploy) (core.VercelRes
 	}
 	query := v.scope(url.Values{"skipAutoDetectionConfirmation": {"1"}})
 	api := v.api()
-	// Files the project has never seen are refused with the list that is missing: upload those, ask again.
 	for attempt := 0; ; attempt++ {
 		err = api.do(ctx, http.MethodPost, "/v13/deployments"+query, nil, body, nil, &created)
 		var ae *core.APIError

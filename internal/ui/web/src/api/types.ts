@@ -31,7 +31,22 @@ export type Session =
       csrf: string
       can?: Capabilities
       version?: string
+      releaseVersion?: string
     }
+
+export type ChangelogRelease = {
+  version: string
+  date: string
+  title: string
+  summary?: string
+  changes: string[]
+}
+
+export type ChangelogPage = {
+  version: string
+  build?: string
+  releases: ChangelogRelease[]
+}
 
 export type Capability = { allowed: boolean; reason?: string }
 
@@ -268,6 +283,7 @@ export type TeamPage = {
   icon?: string
   created: number
   createdBy?: string
+  autoResolveTechnical?: boolean
   role: TeamRole
   caps: RoleCaps
   canManage: boolean
@@ -299,6 +315,7 @@ export type HomeRequest = {
   project: string
   draftProject?: string
   draftTeam?: string
+  canDelete?: boolean
   repository?: RequestRepository
   now: string
   state: string
@@ -715,10 +732,8 @@ export type ConversationPage = PageBase &
       images?: ImageAttachment[]
       questions?: ContextQuestion[]
       answers?: GivenAnswer[]
-      /** Only a message the factory has not taken yet: queued waits for it, failed was refused and is not retried. */
       delivery?: "queued" | "failed"
     }[]
-    /** The factory database is unreachable: this page came from the chat database alone, so only writing in the chat works. */
     offline?: boolean
     pending: boolean
     gate: { open: boolean; reason: string }
@@ -779,6 +794,7 @@ export type QuestionEntry = {
   turn?: number
   text: string
   why?: string
+  technical?: string
   options: QuestionChoice[]
   recommended?: string
   status: string
@@ -830,10 +846,12 @@ export type SettingsPage = PageBase &
     created: number
     repo: string
     bound: boolean
+    delivered?: boolean
     building: boolean
     preview: Preview
     testers: string[]
     canBuild: boolean
+    canDelete?: boolean
     canPreview: boolean
     canInviteTesters: boolean
   }
@@ -1118,11 +1136,20 @@ export type ProjectPage = {
   proposalErrors?: string[]
 }
 
+export type ProjectVisibilityStage = "draft" | "building" | "done"
+
+export type ProjectVisibility = {
+  draft: TeamRole[]
+  building: TeamRole[]
+  done: TeamRole[]
+}
+
 export type ProjectAccessPage = {
   project: string
   team?: ProjectTeamRef
   canManage: boolean
   mail: boolean
+  visibility?: ProjectVisibility
   members: { email: string; level: ShareRole; inheritedRole?: TeamRole }[]
   teamMembers?: ProjectInheritedMember[]
   knownUsers?: string[]
@@ -1161,6 +1188,7 @@ export type PrefsPage = Job & {
   fixed: string[]
   waiting: { name: string; key: string; value: string; by: string; why: string }[]
   soleOperator: boolean
+  canManage?: boolean
   editableFile: string
 }
 

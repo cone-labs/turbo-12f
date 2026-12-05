@@ -39,6 +39,7 @@ const FactoryTab = lazyPage(() => import("@/pages/evidence"), "FactoryTab")
 const LogsTab = lazyPage(() => import("@/pages/evidence"), "LogsTab")
 const SignoffTab = lazyPage(() => import("@/pages/release"), "SignoffTab")
 const ScorecardPageView = lazyPage(() => import("@/pages/scorecard"), "ScorecardPageView")
+const ChangelogPageView = lazyPage(() => import("@/pages/changelog"), "ChangelogPageView")
 const FeedbackPageView = lazyPage(() => import("@/pages/feedback"), "FeedbackPageView")
 const SettingsTab = lazyPage(() => import("@/pages/settings"), "SettingsTab")
 const TeamDetailPageView = lazyPage(() => import("@/pages/team"), "TeamDetailPageView")
@@ -169,6 +170,7 @@ export function App() {
           <Route path="settings" element={<UserSettingsPageView />} />
           <Route path="usage" element={<ScorecardPageView />} />
           <Route path="scorecard" element={<ScorecardPageView />} />
+          <Route path="changelog" element={<ChangelogPageView />} />
           <Route path="feedback" element={<FeedbackPageView />} />
           <Route path="c/:id" element={<ConversationTab />} />
           <Route path="c/:id/overview" element={<OverviewTab />} />

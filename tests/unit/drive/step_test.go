@@ -440,7 +440,6 @@ func TestTheWorktreeIsRemovedEvenWhenTheSessionPanics(t *testing.T) {
 	}
 }
 
-// call plays one host tool call into the session's OnCall.
 func call(t *testing.T, spec omprpc.Spec, tool string, args map[string]any) (bool, string, bool) {
 	t.Helper()
 	return spec.OnCall(tool, args)
@@ -502,9 +501,6 @@ func TestACallActRefusesGoesBackToTheModelUnlessTheRunWasSuperseded(t *testing.T
 	}
 }
 
-// Two reviewers run at once. When one asks for changes the run leaves QC, and the other one's
-// call, approve or escalate alike, is about a step that is gone: it is not recorded and the
-// session ends, so a late reviewer can never pause the run.
 func TestAReviewerWhoseRunLeftTheReviewStepEndsWithoutActing(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)

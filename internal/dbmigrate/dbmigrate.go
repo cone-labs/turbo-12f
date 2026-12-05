@@ -1,8 +1,3 @@
-// Package dbmigrate applies the numbered SQL migrations of a small side database (chat, feedback) through internal/db.
-//
-// Each side database keeps its own migrations directory (NNNN_name.sql, numbered from 0001 without gaps), embedded in
-// its package, and its own bookkeeping table, so its schema never shares a version number with the factory's. A
-// migration runs once, inside one transaction guarded by an advisory lock, so several processes can migrate at once.
 package dbmigrate
 
 import (
@@ -19,14 +14,10 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
-// Set describes one side database's migrations. FS holds them under "migrations/".
 type Set struct {
-	FS fs.FS
-	// Package prefixes error messages ("chatdb"); Database names the database in them ("chat database").
+	FS                fs.FS
 	Package, Database string
-	// Table is the bookkeeping table ("chat_migrations"); Lock names the advisory lock ("t12-chat-migrate") and Tag the
-	// dollar-quote tag of each migration block ("t12chat").
-	Table, Lock, Tag string
+	Table, Lock, Tag  string
 }
 
 type migration struct {
@@ -66,7 +57,6 @@ func (s Set) migrations() ([]migration, error) {
 	return out, nil
 }
 
-// Latest is the newest migration number this binary knows.
 func (s Set) Latest() int {
 	all, err := s.migrations()
 	if err != nil || len(all) == 0 {
@@ -75,7 +65,6 @@ func (s Set) Latest() int {
 	return all[len(all)-1].version
 }
 
-// Version is the migration number the database is at (0 when it has none).
 func (s Set) Version(ctx context.Context, c *db.Client) (int, error) {
 	cur, err := s.applied(ctx, c)
 	if err != nil {
@@ -109,7 +98,6 @@ func (s Set) applied(ctx context.Context, c *db.Client) (map[int]string, error) 
 	return out, nil
 }
 
-// Migrate creates or upgrades the schema and returns the migrations it applied.
 func (s Set) Migrate(ctx context.Context, c *db.Client) ([]int, error) {
 	all, err := s.migrations()
 	if err != nil {

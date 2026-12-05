@@ -153,9 +153,6 @@ func ChangedSince(ctx context.Context, module, base string) (Change, error) {
 	return ch, nil
 }
 
-// inNestedModule reports whether the module-relative directory dir sits under
-// a go.mod below the module root: such a directory belongs to another module,
-// so it is not a package of this one and `go list` rejects it.
 func inNestedModule(module, dir string) bool {
 	for d := dir; d != "." && d != "/"; d = path.Dir(d) {
 		if _, err := os.Stat(filepath.Join(module, filepath.FromSlash(d), "go.mod")); err == nil {

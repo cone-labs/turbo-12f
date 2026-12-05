@@ -10,8 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// The project's Go build cache is written by the core's untimed build step and by nothing else:
-// not the timed test process, not a gate, not another project's build.
 func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testing.T) {
 	t.Parallel()
 	c := newSbxCage(t)
@@ -29,8 +27,6 @@ func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testin
 	}
 	built, planted, read := filepath.Join(cache, "from-build"), filepath.Join(cache, "from-test"), filepath.Join(cache, "entry")
 
-	// A stand-in `go` the cage can run: it reports its GOCACHE, then writes the cache, reads it and
-	// writes another project's, as the build step and the timed run of a tier may or may not.
 	bin := filepath.Join(c.root, "bin")
 	if err := os.Mkdir(bin, 0o755); err != nil {
 		t.Fatal(err)
@@ -56,8 +52,6 @@ func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testin
 		return res
 	}
 
-	// The build step (a compile-only command) ran in the cage with the cache as GOCACHE and wrote it; it
-	// could not write another project's, so this build fails and the tests do not run.
 	res := tier(goBin, "build", "./...")
 	if res.Build == nil || res.Build.Sandbox != "landlock" || !strings.HasPrefix(res.Build.Stdout, cache+"\n") {
 		t.Fatalf("build: %+v", res.Build)
@@ -75,7 +69,6 @@ func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testin
 		t.Fatalf("the failed build still ran the tests: %+v", res.Test)
 	}
 
-	// A build command that runs project code (`go test -run '^$'` runs TestMain) is not given the cache.
 	if err := os.Remove(built); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +80,6 @@ func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testin
 		t.Error("a build command that runs tests wrote the cache")
 	}
 
-	// The timed run goes ahead after a build that is fine, and is denied the cache altogether.
 	script = "#!/bin/sh\necho \"$GOCACHE\"\necho built-again > \"$GOCACHE/from-build\"\n"
 	if err := os.WriteFile(goBin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
@@ -106,7 +98,6 @@ func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testin
 		t.Error("the timed run wrote into the cache")
 	}
 
-	// A gate or any other command in the cage has the sandbox of the tier, without the cache: no write, no read.
 	for name, script := range map[string]string{"write": `echo x > "$1"`, "read": `cat "$1"`, "list": `ls "$1"`} {
 		target := planted
 		if name != "write" {
@@ -119,7 +110,6 @@ func TestSbxCageGoCacheIsWritableInTheBuildStepAndDeniedEverywhereElse(t *testin
 			t.Errorf("a command outside the build step could %s the cache: %+v", name, obs)
 		}
 	}
-	// Negative control: with no cage the same write goes through.
 	if obs := c.loose(t, "sh", "-c", `echo x > "$1"`, "sh", planted); obs.ExitCode != 0 {
 		t.Fatalf("control run: %+v", obs)
 	}

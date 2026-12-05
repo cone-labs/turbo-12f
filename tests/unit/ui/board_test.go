@@ -129,8 +129,6 @@ func (a *app) withBoard(t *testing.T, gh board.GitHub, read func(string) (ghissu
 	a.boardServer(t, gh, read, 0)
 }
 
-// boardServer registers bakery-blog on acme/bakery and serves it with the board over gh. every is the server's
-// background board sync period (0 keeps the default of two minutes).
 func (a *app) boardServer(t *testing.T, gh board.GitHub, read func(string) (ghissue.Issue, error), every time.Duration) *ui.Server {
 	t.Helper()
 	events, _ := a.home.Events(bakeryReq)
@@ -315,8 +313,6 @@ func TestBoardSyncsInTheBackgroundOnASelfHostedServer(t *testing.T) {
 	}
 }
 
-// A client asks for work: they file tickets and comment, and see the board, but they neither run the factory nor
-// change how the board automates it. The server says no, whatever the page offers.
 func TestBoardAClientOnlyLooksAndAPMFilesTicketsButNeverRunsTheFactory(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -341,7 +337,6 @@ func TestBoardAClientOnlyLooksAndAPMFilesTicketsButNeverRunsTheFactory(t *testin
 	})
 	path := "/api/p/bakery-blog/board"
 
-	// The plan automation would start a conversation for a card an Editor files; for a client it must not.
 	if rec := a.post(path+"/automations", url.Values{"key": {"plan"}, "enabled": {"1"}}, ada); rec.Code != http.StatusOK {
 		t.Fatalf("plan automation on: %d %s", rec.Code, rec.Body.String())
 	}
@@ -427,7 +422,6 @@ func TestBoardAClientOnlyLooksAndAPMFilesTicketsButNeverRunsTheFactory(t *testin
 		t.Fatalf("a screenshot that is not there: %d", rec.Code)
 	}
 
-	// The team starts it: the card moves, the factory gets the screenshot, and the board then shows the run.
 	moved := a.post(path+"/issues/"+id, url.Values{"action": {"move"}, "column": {"implement"}}, ada)
 	if moved.Code != http.StatusOK {
 		t.Fatalf("the team starts the ticket: %d %s", moved.Code, moved.Body.String())
@@ -439,7 +433,6 @@ func TestBoardAClientOnlyLooksAndAPMFilesTicketsButNeverRunsTheFactory(t *testin
 	if calls := a.callsAfter(0, op, "/api/home"); len(calls) != 1 || !strings.Contains(calls[0], "--image") {
 		t.Fatalf("the ticket's screenshot must go to the factory with the start: %v", calls)
 	}
-	// The fake t12 writes no record, so the conversation the start path named is opened here as the real one would be.
 	a.openedOnBakery(t, started.Issue.RequestID, "lan@example.com")
 	team := decode[boardPayload](t, a.get(path, ada))
 	card := team.Columns[1].Cards[0]
@@ -449,7 +442,6 @@ func TestBoardAClientOnlyLooksAndAPMFilesTicketsButNeverRunsTheFactory(t *testin
 	if card.Run.Stage != 0 || card.Run.Needs != "reply" || card.Run.Running {
 		t.Fatalf("a conversation still being agreed asks the team for a reply: %+v", card.Run)
 	}
-	// The client follows a ticket's run in their own words, but nothing is asked of them in a conversation the team opened.
 	if mine := decode[boardPayload](t, a.get(path, kim)).Columns[1].Cards[0]; mine.Mine || mine.Run == nil || mine.Run.Needs != "" || mine.Run.Words != "The team is working out the details" {
 		t.Fatalf("the client's view of a started ticket: %+v", mine)
 	}

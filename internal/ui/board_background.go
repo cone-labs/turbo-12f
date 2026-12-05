@@ -34,10 +34,6 @@ func (s *Server) boardBase() *board.Service {
 	return nil
 }
 
-// boardWithGitHub is svc reading and writing GitHub for one project: with the GitHub connection of the person who
-// connected the project (as the cloud reads a project's repository), else that of who is acting, else the factory's
-// own login. The factory's login cannot see a repository on a person's own account, which left such boards empty: the
-// sync read nothing and said GitHub answered 404.
 func (s *Server) boardWithGitHub(svc *board.Service, project, who string) *board.Service {
 	hg, ok := svc.GitHub.(*board.HTTPGitHub)
 	if !ok || s.Home.DB == nil {

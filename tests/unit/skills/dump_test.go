@@ -68,7 +68,6 @@ func TestAnArrayThatDoesNotFitIsSplitToo(t *testing.T) {
 
 func TestTheWidthRuleCountsCharactersAndIndent(t *testing.T) {
 	t.Parallel()
-	// 88 columns exactly stays flat, 89 is split; two spaces per level count against the 88.
 	fits := `{"k": "` + strings.Repeat("x", 88-len(`{"k": ""}`)) + `"}`
 	if got := dumped(t, fits); got != fits {
 		t.Errorf("a value of 88 columns was split: %s", got)
@@ -77,7 +76,6 @@ func TestTheWidthRuleCountsCharactersAndIndent(t *testing.T) {
 	if got := dumped(t, over); !strings.HasPrefix(got, "{\n  \"k\": ") {
 		t.Errorf("a value of 89 columns stayed flat: %s", got)
 	}
-	// non-ASCII characters count once, not by byte
 	wide := `{"k": "` + strings.Repeat("\u00e9", 88-len(`{"k": ""}`)) + `"}`
 	if got := dumped(t, wide); got != wide {
 		t.Errorf("a value of 88 characters was split: %s", got)

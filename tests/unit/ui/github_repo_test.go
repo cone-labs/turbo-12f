@@ -186,7 +186,6 @@ func TestStartingRequestWithRepoEnforcesPermissionsAndPassesRepoFlag(t *testing.
 	}
 	getCalls = 0
 
-	// A repository nobody connected is the person's to start on only if their own GitHub reaches it.
 	getErr = &ghrepo.Error{Kind: ghrepo.KindNotFound, Msg: "not found"}
 	if rec := a.post("/api/requests", url.Values{"repo": {"acme/brand-new"}, "text": {"Add page"}}, editor); rec.Code != http.StatusNotFound {
 		t.Errorf("editor, a repo their GitHub cannot reach: got %d %s, want 404", rec.Code, rec.Body.String())
@@ -353,8 +352,6 @@ func TestGitHubRoutesRequireOperatorHideProjectDirAndPreventRedirectTOCTOU(t *te
 		},
 	)
 
-	// A person with no GitHub of their own is refused everywhere GitHub is read: the host's login, which on this
-	// factory is the Operator's, is never lent to them.
 	plain := a.member(op, "plain@example.com", "shop-web", "developer")
 	for name, rec := range map[string]*httptest.ResponseRecorder{
 		"repository list": a.get("/api/github/repos", plain),
@@ -366,7 +363,6 @@ func TestGitHubRoutesRequireOperatorHideProjectDirAndPreventRedirectTOCTOU(t *te
 		}
 	}
 
-	// Anyone lists the repositories their own GitHub sees; the project folder never leaks.
 	if rec := a.get("/api/github/repos", editor); rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "projectDir") || strings.Contains(rec.Body.String(), a.home.Dir) {
 		t.Errorf("/api/github/repos for a member: got %d %s", rec.Code, rec.Body.String())
 	}
@@ -532,7 +528,6 @@ func TestSlowRepoStartReturnsImmediatelyAndSurfacesBlockedErrors(t *testing.T) {
 	op := a.operator()
 	sentinel := filepath.Join(t.TempDir(), "release-helper")
 	slowT12 := filepath.Join(t.TempDir(), "t12")
-	// The helper child talks to this test's schema: its environment carries the database settings, so the script is private.
 	var exports strings.Builder
 	for _, kv := range recordtest.Env(a.home) {
 		k, v, _ := strings.Cut(kv, "=")

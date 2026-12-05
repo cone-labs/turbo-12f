@@ -2,7 +2,7 @@ import { ArrowUp, Image as ImageIcon } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
-import { formatModelName } from "@/components/agent-tile"
+import { formatModelName, harnessLabel } from "@/components/agent-tile"
 import { BrandMark } from "@/components/brand"
 import { ConnectGate, useCan } from "@/components/connect-gate"
 import { DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
@@ -13,6 +13,7 @@ import { Bubble, BubbleContent } from "@/components/optics/bubble"
 import { Button } from "@/components/optics/button"
 import { Label } from "@/components/optics/label"
 import { MessageAvatar } from "@/components/optics/message"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Spinner } from "@/components/optics/spinner"
 import { Textarea } from "@/components/optics/textarea"
 import { Tip } from "@/components/optics/tooltip"
@@ -28,7 +29,21 @@ const workspaceStarters = ["What can you help me with?", "How do I debug a faile
 const maxQuestion = 2000
 
 const noAgent = "Connect agy or omp under Your connections to ask the factory why."
-const tokenLimitTip = "Runs read-only on your connected AI token using a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Scoped to this factory error."
+
+type ExplainModelOption = {
+  value: string
+  label: string
+  harness: string
+  model: string
+}
+
+const EXPLAIN_MODEL_OPTIONS: readonly ExplainModelOption[] = [
+  { value: "auto", label: "Auto (cheap)", harness: "", model: "" },
+  { value: "agy:gemini-2.5-flash", label: `${harnessLabel("agy")} · ${formatModelName("gemini-2.5-flash")}`, harness: "agy", model: "gemini-2.5-flash" },
+  { value: "agy:gemini-4-hydrogen", label: `${harnessLabel("agy")} · ${formatModelName("gemini-4-hydrogen")}`, harness: "agy", model: "gemini-4-hydrogen" },
+  { value: "omp:anthropic/claude-haiku-4-5", label: `${harnessLabel("omp")} · ${formatModelName("anthropic/claude-haiku-4-5")}`, harness: "omp", model: "anthropic/claude-haiku-4-5" },
+  { value: "omp:anthropic/claude-sonnet-4-5", label: `${harnessLabel("omp")} · ${formatModelName("anthropic/claude-sonnet-4-5")}`, harness: "omp", model: "anthropic/claude-sonnet-4-5" },
+]
 
 function ExplainAssistantAvatar() {
   return (
@@ -127,7 +142,6 @@ function ExplainTurns({
   )
 }
 
-/** "Ask why": questions about a failed job, stopped part, or workspace error, answered by the person's own agent on a cheap model. Read-only. */
 export function ExplainChat({
   id,
   lane,
@@ -152,6 +166,7 @@ export function ExplainChat({
   const can = useCan().startConversation
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState("")
+  const [selectedModel, setSelectedModel] = useState("auto")
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [preview, setPreview] = useState<PreviewImage | null>(null)
@@ -200,11 +215,14 @@ export function ExplainChat({
     setPending(true)
     try {
       const endpoint = id ? `/api/c/${id}/explain` : "/api/explain"
+      const picked = EXPLAIN_MODEL_OPTIONS.find((o) => o.value === selectedModel)
+      const modelFields: Record<string, string> = picked && picked.harness ? { harness: picked.harness, model: picked.model } : {}
       const fields: Record<string, string> = id
-        ? { lane, question: q, history: JSON.stringify(history) }
+        ? { lane, question: q, history: JSON.stringify(history), ...modelFields }
         : {
             question: q,
             history: JSON.stringify(history),
+            ...modelFields,
             ...(project ? { project } : {}),
             ...(pagePath ? { page: pagePath } : {}),
             ...(errorSummary ? { error: errorSummary } : {}),
@@ -303,15 +321,27 @@ export function ExplainChat({
                 <ImageIcon className="size-4" aria-hidden />
               </Button>
             </Tip>
-            <Tip label={tokenLimitTip}>
-              <span
-                tabIndex={0}
-                className="text-muted-foreground focus-visible:outline-ring inline-flex min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-xs outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+            <Select
+              value={selectedModel}
+              onValueChange={(v) => setSelectedModel(String(v || "auto"))}
+              items={EXPLAIN_MODEL_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+              disabled={pending}
+            >
+              <SelectTrigger
+                aria-label="Model"
+                size="sm"
+                className="min-h-7 max-w-48 gap-1 border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground dark:bg-transparent dark:hover:bg-muted/60"
               >
-                <span aria-hidden className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" />
-                <span className="truncate">Your token · Read-only</span>
-              </span>
-            </Tip>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="min-w-56">
+                {EXPLAIN_MODEL_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value} className="text-xs">
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <Tip label="Send (Ctrl+Enter)">
             <Button

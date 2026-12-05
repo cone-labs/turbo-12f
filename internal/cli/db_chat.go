@@ -14,7 +14,6 @@ import (
 
 var errNoChatDatabase = errors.New(chatdb.EnvURL + " is not set: there is no chat database to copy into; set it to the pooled Neon connection string of the chat project")
 
-// dbMigrateChat brings the chat database's schema current when one is configured; without one it does nothing.
 func dbMigrateChat(ctx context.Context, e env) error {
 	chat, err := chatdb.Open(os.Getenv)
 	if err != nil || chat == nil {
@@ -32,7 +31,6 @@ func dbMigrateChat(ctx context.Context, e env) error {
 	return nil
 }
 
-// dbStatusChat prints the chat database's schema version when one is configured.
 func dbStatusChat(ctx context.Context, e env) error {
 	chat, err := chatdb.Open(os.Getenv)
 	if err != nil || chat == nil {
@@ -46,8 +44,6 @@ func dbStatusChat(ctx context.Context, e env) error {
 	return nil
 }
 
-// dbCopyChat copies every existing conversation transcript from the factory database into the chat database. It can
-// be run again at any time: it writes only what is missing or changed.
 func dbCopyChat(ctx context.Context, e env, homeFlag string) error {
 	chat, err := chatdb.Open(os.Getenv)
 	if err != nil {

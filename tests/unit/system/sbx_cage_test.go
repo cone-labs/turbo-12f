@@ -16,9 +16,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
 )
 
-// A cage fixture: a worktree and a verify-home next to each other under a
-// temp dir. The cage grants /usr, /etc and the like read-only, never /tmp, so
-// everything else the test makes under root is outside the cage until declared.
 type sbxCage struct {
 	root, worktree, verifyHome string
 	sb                         *runner.Sandbox
@@ -40,7 +37,6 @@ func newSbxCage(t *testing.T) sbxCage {
 	return c
 }
 
-// run is the command inside the cage, in the worktree.
 func (c sbxCage) run(t *testing.T, argv ...string) runner.Observation {
 	t.Helper()
 	obs, err := runner.Run(runner.Spec{Argv: argv, Dir: c.worktree, Timeout: 10 * time.Second, Sandbox: c.sb})
@@ -53,7 +49,6 @@ func (c sbxCage) run(t *testing.T, argv ...string) runner.Observation {
 	return obs
 }
 
-// loose is the same command with no sandbox: the negative control.
 func (c sbxCage) loose(t *testing.T, argv ...string) runner.Observation {
 	t.Helper()
 	obs, err := runner.Run(runner.Spec{Argv: argv, Dir: c.worktree, Timeout: 10 * time.Second})
@@ -101,7 +96,6 @@ func TestSbxCageDeniesWritesOutsideTheWorktree(t *testing.T) {
 	if _, err := os.Stat(outside); err == nil {
 		t.Error("the file outside the cage was created")
 	}
-	// A sibling of the worktree sharing its prefix is outside too.
 	sibling := c.worktree + "-sibling"
 	if err := os.Mkdir(sibling, 0o755); err != nil {
 		t.Fatal(err)
@@ -109,7 +103,6 @@ func TestSbxCageDeniesWritesOutsideTheWorktree(t *testing.T) {
 	if obs := c.run(t, "touch", filepath.Join(sibling, "f")); obs.ExitCode == 0 {
 		t.Errorf("a write in a sibling dir sharing the worktree's prefix: %+v", obs)
 	}
-	// Negative control: the same write with no sandbox goes through.
 	if obs := c.loose(t, "sh", "-c", "echo x > \"$1\"", "sh", outside); obs.ExitCode != 0 || obs.Sandbox != "none" {
 		t.Fatalf("control run without a sandbox: %+v", obs)
 	}
@@ -118,8 +111,6 @@ func TestSbxCageDeniesWritesOutsideTheWorktree(t *testing.T) {
 	}
 }
 
-// The cage's TMPDIR is the task's private temp dir on the host's temp file system: the command
-// sees it as TMPDIR, may write there, and still may write nothing else beside it.
 func TestSbxCageTempDirIsWritableAndNothingBesideItIs(t *testing.T) {
 	t.Parallel()
 	c := newSbxCage(t)
@@ -184,7 +175,6 @@ func TestSbxCageDeniesReadingOutsideTheCageAndKeepsSystemAndDeclaredDirsReadable
 	if obs := c.run(t, "cat", "/etc/passwd"); obs.ExitCode != 0 || obs.Stdout == "" {
 		t.Errorf("the system dirs must stay readable: %+v", obs)
 	}
-	// An extra read-only dir the caller declares is readable and not writable.
 	extra := filepath.Join(c.root, "extra")
 	if err := os.Mkdir(extra, 0o755); err != nil {
 		t.Fatal(err)
@@ -202,7 +192,6 @@ func TestSbxCageDeniesReadingOutsideTheCageAndKeepsSystemAndDeclaredDirsReadable
 }
 
 func TestSbxCageToolchainDirsAreReadableOnlyWhenDeclared(t *testing.T) {
-	// Not parallel: T12_TOOLCHAIN_DIRS is read from the process environment.
 	c := newSbxCage(t)
 	toolchain := filepath.Join(c.root, "toolchain")
 	if err := os.Mkdir(toolchain, 0o755); err != nil {
@@ -238,7 +227,6 @@ func TestSbxCageToolchainDirsAreReadableOnlyWhenDeclared(t *testing.T) {
 }
 
 func TestSbxCageRefusesToolchainDirsThatExposeTheHostBeforeLaunching(t *testing.T) {
-	// Not parallel: T12_TOOLCHAIN_DIRS is read from the process environment.
 	c := newSbxCage(t)
 	home, _ := os.UserHomeDir()
 	marker := filepath.Join(c.worktree, "ran")
@@ -318,8 +306,6 @@ func TestSbxCageThatCannotFindTheCommandIsALaunchError(t *testing.T) {
 	}
 }
 
-// self runs one test of this very binary, the child, as a command: inside the cage when caged,
-// and outside any cage of its own when not. The cage may read the binary's folder.
 func (c sbxCage) self(t *testing.T, child string, env map[string]string, caged bool) runner.Observation {
 	t.Helper()
 	self, err := os.Executable()
@@ -343,16 +329,12 @@ func (c sbxCage) self(t *testing.T, child string, env map[string]string, caged b
 	return obs
 }
 
-// TestCagehostChild is the child half of TestCagehostSeesTheCageAndNothingElse.
 func TestCagehostChild(t *testing.T) {
 	if os.Getenv("T12_CAGEHOST_CHILD") != "" {
 		fmt.Printf("inside=%t\n", cagehost.Inside())
 	}
 }
 
-// The tests that skip inside a cage rely on cagehost.Inside: it must say yes in the cage the runner
-// builds, and no outside any cage. This process may itself be caged (the factory runs the tier in
-// its own cage), so the "no" is checked only when a loopback connection of its own works.
 func TestCagehostSeesTheCageAndNothingElse(t *testing.T) {
 	t.Parallel()
 	c := newSbxCage(t)

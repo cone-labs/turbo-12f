@@ -8,9 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanestate"
 )
 
-// A lock another holder keeps makes the command wait two seconds before it says the lane, or the
-// integration, is busy. These two tests take the whole wait.
-
 func TestMdAHeldLaneLockFailsAsBusyAndNamesTheLane(t *testing.T) {
 	t.Parallel()
 	home, run := lanestate.Home(t), lanestate.Run(t)

@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 )
 
-// A run that ends blocked is the factory's answer about the work, so its job exits 0; a crash still fails the job.
 func TestOnlyARunThatEndedAsAFactoryOutcomeIsNotAFailedJob(t *testing.T) {
 	exit := func(code int) error { return exec.Command("sh", "-c", "exit "+strconv.Itoa(code)).Run() }
 

@@ -10,11 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// `verify` re-checks a run from its record alone: event-chain, evidence-refs, exit-codes,
-// worktree and manifest. These tests drive a real run through the commands and then forge or
-// disturb one thing; the check that must notice it is named in the output.
-
-// rvVerifyFails runs verify and wants exit 1 with each line's text in the output.
 func (a *actEnv) rvVerifyFails(want ...string) res {
 	a.t.Helper()
 	r := a.t12(a.base("verify")...)

@@ -13,7 +13,6 @@ func tddRun(phase string, step string) model.Run {
 		"candidate": nil, "reviews": []any{}, "escalations": []any{}}
 }
 
-// qcRun is a run in phase qc whose candidate c1 is at the given QC step.
 func qcRun(step string) model.Run {
 	run := tddRun("qc", "done")
 	run["candidate"] = map[string]any{"commit": "c1"}

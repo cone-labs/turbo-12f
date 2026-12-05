@@ -16,9 +16,6 @@ const EvidenceDir = ".t12-evidence"
 
 var evidenceRef = regexp.MustCompile(`evidence/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp)`)
 
-// engineerResume makes a send-back workable for an Engineer whose sandbox refuses commands (agy under an
-// enterprise policy denies git and test runs): the screen shots it names are copied into the worktree, where the
-// Engineer can open them, and the lane's changes against its base are listed, so it need not run git to find them.
 func engineerResume(h record.Home, req, worktree, base, resume string) (string, error) {
 	if strings.TrimSpace(resume) == "" {
 		return resume, nil

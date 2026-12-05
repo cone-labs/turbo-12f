@@ -61,7 +61,7 @@ export type SignoffSection = "gate" | "report" | "checks" | "bugbash" | "quality
 export type SettingsSection = "general" | "actions" | "preferences"
 export type EvidenceSection = "questions" | "decisions" | "plan" | "factory" | "logs"
 
-export type ConversationLink = { label: string; icon: Icon; path: string; operatorOnly?: boolean }
+export type ConversationLink = { label: string; icon: Icon; path: string; adminOnly?: boolean }
 
 export const overviewLink: ConversationLink = { label: "Overview", icon: SquaresFour, path: "overview" }
 export const chatLink: ConversationLink = { label: "Conversation", icon: ChatCircleText, path: "" }
@@ -102,7 +102,7 @@ export const projectSettingsLinks: (ConversationLink & { section: ProjectSetting
   { label: "Preferences", icon: SlidersHorizontal, path: "settings/preferences", section: "preferences" },
   { label: "Rules", icon: ListChecks, path: "settings/rules", section: "rules" },
   { label: "Access", icon: UsersThree, path: "settings/access", section: "access" },
-  { label: "Danger zone", icon: Warning, path: "settings/danger", section: "danger", operatorOnly: true },
+  { label: "Danger zone", icon: Warning, path: "settings/danger", section: "danger", adminOnly: true },
 ]
 
 export const projectLinks: ConversationLink[] = [

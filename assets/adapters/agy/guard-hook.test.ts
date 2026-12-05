@@ -26,6 +26,36 @@ describe("decideAgyHook", () => {
 		).toEqual({ decision: "allow" });
 	});
 
+	test("allows read_file and view_file strictly inside attachedImagesDir even for context-creator and analyzer", () => {
+		const imgDir = realpathSync(mkdtempSync(join(tmpdir(), "t12-agy-imgs-")));
+		const imgFile = join(imgDir, "01-shot.png");
+		writeFileSync(imgFile, "png");
+		const strict: GuardPolicy = { writable: [], bash: "deny", confine: true };
+
+		for (const roleKind of ["context-creator", "analyzer", "explainer"]) {
+			expect(
+				decideAgyHook({ toolCall: { name: "read_file", args: { Path: imgFile } } }, strict, worktree, roleKind, null, "", imgDir),
+			).toEqual({ decision: "allow" });
+			expect(
+				decideAgyHook({ toolCall: { name: "view_file", args: { AbsolutePath: imgFile } } }, strict, worktree, roleKind, null, "", imgDir),
+			).toEqual({ decision: "allow" });
+			expect(
+				decideAgyHook(
+					{ toolCall: { name: "read_file", args: { Path: join(imgDir, "..", "secret.txt") } } },
+					strict,
+					worktree,
+					roleKind,
+					null,
+					"",
+					imgDir,
+				).decision,
+			).toBe("deny");
+			expect(
+				decideAgyHook({ toolCall: { name: "write_file", args: { Path: imgFile } } }, strict, worktree, roleKind, null, "", imgDir).decision,
+			).toBe("deny");
+		}
+	});
+
 	test("analyzer and context-creator deny all non-finish tools", () => {
 		const policy: GuardPolicy = { writable: [], bash: "deny" };
 		for (const roleKind of ["analyzer", "context-creator"]) {

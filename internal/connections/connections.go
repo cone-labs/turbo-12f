@@ -32,29 +32,21 @@ var Kinds = []string{GitHub, Agy, Omp, Cloudflare, Vercel}
 
 var DeployKinds = []string{Cloudflare, Vercel}
 
-// SharedEnv lets an Operator's run fall back to the factory's own GitHub and deploy credentials when they have no
-// connection of their own. It never covers agy or omp: those are always the starting person's own.
 const SharedEnv = "T12_SHARED_CREDENTIALS"
 
 const (
-	FieldAccessToken   = "access_token"
-	FieldRefreshToken  = "refresh_token"
-	FieldExpiresAt     = "expires_at"
-	FieldRefreshExpiry = "refresh_expires_at"
-	FieldOAuthToken    = "oauth_token"
-	FieldScope         = "credential_scope"
-	FieldGeminiKey     = "gemini_api_key"
-	// FieldGCPProject is the Google Cloud project whose Gemini Enterprise licence a Google sign-in runs
-	// under (agy's settings.json gcp.project); FieldGCPLocation is its region (gcp.location, "global" unless set).
-	// Neither is secret, but they are sealed with the rest of the connection. Without a project a Google sign-in uses
-	// the person's personal entitlement. See gcp.go.
-	FieldGCPProject   = "gcp_project"
-	FieldGCPLocation  = "gcp_location"
-	FieldAuthJSON     = "auth_json"
-	FieldAnthropicKey = "anthropic_api_key"
-	FieldOpenAIKey    = "openai_api_key"
-	// A Cloudflare connection is an API token with Workers Scripts Edit, D1 Edit and Account read, and the id of
-	// the account it belongs to. A Vercel connection is a token and, for a team, the team's slug or id.
+	FieldAccessToken       = "access_token"
+	FieldRefreshToken      = "refresh_token"
+	FieldExpiresAt         = "expires_at"
+	FieldRefreshExpiry     = "refresh_expires_at"
+	FieldOAuthToken        = "oauth_token"
+	FieldScope             = "credential_scope"
+	FieldGeminiKey         = "gemini_api_key"
+	FieldGCPProject        = "gcp_project"
+	FieldGCPLocation       = "gcp_location"
+	FieldAuthJSON          = "auth_json"
+	FieldAnthropicKey      = "anthropic_api_key"
+	FieldOpenAIKey         = "openai_api_key"
 	FieldCloudflareToken   = "cloudflare_api_token"
 	FieldCloudflareAccount = "cloudflare_account_id"
 	FieldVercelToken       = "vercel_token"
@@ -503,9 +495,6 @@ func refHash(ref string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// RunPerson is whom a run's credential reference names: Email is the person who dispatched it (their GitHub and
-// deploy connections), Starter the person who started its conversation, whose agy and omp connections every
-// retry and resume of that conversation keeps using. Starter equals Email when the dispatcher started it.
 type RunPerson struct{ Email, Starter string }
 
 func (s Store) Redeem(ref string) (RunPerson, bool, error) {
@@ -526,7 +515,6 @@ WHERE rc.ref_hash = $1 AND rc.expires_at >= $2::timestamptz`, refHash(ref), s.no
 	return p, true, nil
 }
 
-// Starter is the person who started a conversation, or fallback when it has none (a person-less or CLI start).
 func (s Store) Starter(requestID, fallback string) string {
 	if requestID == "" {
 		return normalize(fallback)

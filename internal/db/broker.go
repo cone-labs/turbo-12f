@@ -50,8 +50,6 @@ func BrokerFromEnv() (*Broker, error) {
 	return NewBroker(Config{URL: os.Getenv(EnvURL), Endpoint: endpoint, Objects: objects})
 }
 
-// brokerBlobsMarker is a file the broker puts beside its socket when it has a bucket: a client behind it then sends
-// new blobs there too (FromEnv), and one behind a broker without keeps them in blob_chunks.
 const brokerBlobsMarker = "blobs"
 
 func (b *Broker) ServeHTTP(w http.ResponseWriter, r *http.Request) {

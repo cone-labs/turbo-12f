@@ -12,10 +12,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// A docker client killed at the timeout leaves its container running; the run removes it by the
-// name it gave it.
 func TestRunRemovesTheNamedContainerWhenADockerRunTimesOut(t *testing.T) {
-	// Not parallel: the fake docker is found through the process PATH.
 	bin := t.TempDir()
 	runArgv, rmArgv := filepath.Join(bin, "run.txt"), filepath.Join(bin, "rm.txt")
 	script := "#!/bin/sh\nif [ \"$1\" = run ]; then for a in \"$@\"; do printf '%s\\n' \"$a\"; done > '" + runArgv + "'; exec sleep 30; fi\n" +

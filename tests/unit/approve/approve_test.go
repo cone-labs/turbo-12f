@@ -30,9 +30,6 @@ func git(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// An approval records the patch id the Policy step itself computed, on the lane's advanced base, not one worked
-// out again from the base the lane opened on: after the Engineer merged staging into the lane the two differ, and
-// an approval of the second never matched.
 func TestApprovalCarriesThePatchIdPolicyRecordedAfterTheBaseMovedForward(t *testing.T) {
 	t.Parallel()
 	repo, err := filepath.EvalSymlinks(t.TempDir())
@@ -85,7 +82,6 @@ func TestApprovalCarriesThePatchIdPolicyRecordedAfterTheBaseMovedForward(t *test
 	t.Fatal("no approval was recorded")
 }
 
-// A send-back the Observer makes records by observer; a person's records no by.
 func TestASendBackByTheObserverSaysSo(t *testing.T) {
 	t.Parallel()
 	for flags, want := range map[string]any{"": nil, "--observer": "observer"} {
@@ -114,7 +110,6 @@ func TestASendBackByTheObserverSaysSo(t *testing.T) {
 	}
 }
 
-// realDeps is the real machine on the test home's database.
 func realDeps(h record.Home) cli.Deps {
 	d := cli.Real()
 	d.DB = h.DB

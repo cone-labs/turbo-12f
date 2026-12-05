@@ -40,8 +40,6 @@ func TestTheCageLetsACommandListTheDeviceDirectory(t *testing.T) {
 	}
 }
 
-// helper runs the cage helper the way the runner does: this test binary under
-// the helper's name, the spec and the command as arguments, errors on fd 3.
 func gapHelper(t *testing.T, edit func(argv []string)) (exit int, report string) {
 	t.Helper()
 	if !sandbox.LandlockAvailable() {

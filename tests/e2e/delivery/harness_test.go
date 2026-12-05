@@ -14,10 +14,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
 )
 
-// adapterBin is the built multiplexer: `adapterBin <adapter> <command> flags...`.
 var adapterBin, t12Bin string
 
-// TestMain builds the t12-adapter and t12 binaries.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "t12-delivery-e2e-")
 	if err != nil {
@@ -35,7 +33,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// harness runs the built binary against the fake forge behind a real listener.
 type harness struct{}
 
 func newHarness(t *testing.T) forgecontract.Harness { return harness{} }
@@ -58,7 +55,6 @@ func (harness) SetOrigin(t *testing.T, repo, url string) {
 	}
 }
 
-// credentials are variables the adapters read; none leaks in from the machine running the test.
 var credentials = []string{"GITHUB_TOKEN", "GITLAB_TOKEN", "GITLAB_URL", "BITBUCKET_TOKEN", "BITBUCKET_URL", "ASANA_TOKEN"}
 
 func (harness) Run(t *testing.T, adapter string, args []string, env map[string]string, _ record.Home) forgecontract.Result {

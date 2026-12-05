@@ -45,7 +45,6 @@ type CloudflareDeploy struct {
 	Project Project
 	D1Names map[string]string
 	Domain  string
-	// Secrets are set on the Worker as secret text after the deploy: the integration keys of the environment it serves.
 	Secrets map[string]string
 }
 
@@ -76,8 +75,7 @@ type APIError struct {
 	Status   int
 	Code     string
 	Message  string
-	// Missing lists what the provider says it lacks (Vercel: the digests of files not uploaded yet).
-	Missing []string
+	Missing  []string
 }
 
 func (e *APIError) Error() string {

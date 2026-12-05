@@ -18,7 +18,6 @@ import (
 
 const helperEnv = "PROCGROUP_TEST_HELPER"
 
-// TestMain lets the test binary stand in for t12: it starts a session the way t12 does and then waits for a signal.
 func TestMain(m *testing.M) {
 	if how := os.Getenv(helperEnv); how != "" {
 		var hooks []func()
@@ -30,7 +29,7 @@ func TestMain(m *testing.M) {
 		argv := []string{"sh", "-c", "echo $$ > '" + pidFile + "'; exec sleep 60"}
 		switch how {
 		case "hook":
-			_ = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0o600) // listening now
+			_ = os.WriteFile(pidFile, []byte(strconv.Itoa(os.Getpid())), 0o600)
 			time.Sleep(time.Minute)
 		case "omprpc":
 			p, err := omprpc.OSStarter{}.Start(argv, "", nil)
@@ -75,7 +74,6 @@ func gone(pid int, within time.Duration) bool {
 	}
 }
 
-// A session started in a group of its own, and what it started, end when KillAll runs.
 func TestKillAllEndsEveryTrackedGroup(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "pid")
 	p, err := omprpc.OSStarter{}.Start([]string{"sh", "-c", "sleep 60 & echo $! > '" + pidFile + "'; wait"}, "", nil)
@@ -99,7 +97,6 @@ func TestKillAllEndsEveryTrackedGroup(t *testing.T) {
 	}
 }
 
-// SIGTERM to a t12 that started a session ends the session too, and t12 exits 143.
 func TestSignalEndsTheSessionsATwelveStarted(t *testing.T) {
 	for _, how := range []string{"omprpc", "runner"} {
 		t.Run(how, func(t *testing.T) {
@@ -126,7 +123,6 @@ func TestSignalEndsTheSessionsATwelveStarted(t *testing.T) {
 	}
 }
 
-// What the process has to save before it is gone is saved after the sessions end and before it exits.
 func TestSignalRunsTheExitHooks(t *testing.T) {
 	dir := t.TempDir()
 	pidFile, marker := filepath.Join(dir, "pid"), filepath.Join(dir, "marker")

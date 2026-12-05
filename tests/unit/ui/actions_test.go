@@ -21,8 +21,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// slowT12 swaps the app's t12 for one that keeps running until the returned release is called, then fails with a
-// message: an action that is still going on, and then one that did not go through.
 func (a *app) slowT12(t *testing.T) (release func()) {
 	t.Helper()
 	fake, release := slowFake(t)
@@ -30,8 +28,6 @@ func (a *app) slowT12(t *testing.T) (release func()) {
 	return release
 }
 
-// slowFake is the t12 of slowT12. It also ends when its folder is gone, so one that no test released does not
-// outlive the test.
 func slowFake(t *testing.T) (fake string, release func()) {
 	t.Helper()
 	dir := t.TempDir()
@@ -46,7 +42,6 @@ func slowFake(t *testing.T) (fake string, release func()) {
 	return fake, release
 }
 
-// openedOnBakery is a confirmed request on bakery-blog opened by the person.
 func (a *app) openedOnBakery(t *testing.T, req, by string) {
 	t.Helper()
 	events, _ := a.home.Events(bakeryReq)
@@ -116,8 +111,6 @@ func TestAViewerInvitedToTestMarksAndReports(t *testing.T) {
 	}
 }
 
-// A build goes on for hours; the acceptor's OK for a part that waits goes through meanwhile. The preview takes
-// one port: another project's page says so instead of starting a second one, and a preview that fails says why.
 func TestABuildDoesNotBlockTheOKAndOnePreviewRunsAtATime(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -165,7 +158,6 @@ func TestABuildDoesNotBlockTheOKAndOnePreviewRunsAtATime(t *testing.T) {
 	}
 }
 
-// One request whose record cannot be read is left off the home page; the page and the other requests stay.
 func TestOneBrokenRequestDoesNotTakeDownTheHomePage(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -184,8 +176,6 @@ func TestOneBrokenRequestDoesNotTakeDownTheHomePage(t *testing.T) {
 	}
 }
 
-// Confirm and Release share the request's job with the project's repository; a build, which has its own job,
-// must wait for that action to end instead of starting beside it, and the Request tab must say it is busy meanwhile.
 func TestABuildWaitsForTheRequestsOwnActionToEnd(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -208,8 +198,6 @@ func TestABuildWaitsForTheRequestsOwnActionToEnd(t *testing.T) {
 	}
 }
 
-// Release reads the gate before it starts, so a build posted with it starts first and the merge must be refused;
-// the other order is TestABuildWaitsForTheRequestsOwnActionToEnd.
 func TestABuildAndAReleaseStartedTogetherDoNotBothRun(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -771,7 +759,6 @@ func TestDemotedOperatorAndBadEmailOnBugbashInvite(t *testing.T) {
 	if err := a.acc.SetOperator(st.Users[1], "lan@example.com", false); err != nil {
 		t.Fatal(err)
 	}
-	// The Operator flag never gave this: lan invites as the admin of the project's team, demoted or not.
 	if rec := a.post("/api/r/"+req+"/bugbash/invite", url.Values{"email": {"tess@example.com"}}, op); rec.Code != http.StatusOK {
 		t.Fatalf("demoted Operator who is the team's admin: invite status = %d %s, want 200", rec.Code, rec.Body.String())
 	}
@@ -817,7 +804,6 @@ func TestConfirmAutostartChainsBuildAndConversationIncludesLiveActivity(t *testi
 		p := decode[convPayload](t, a.get("/api/c/"+req+"/conversation", op))
 		if p.Activity != nil && p.Activity.Action == "confirm" && len(p.Activity.Lines) > 0 {
 			sawConfirmActivity = true
-			// The confirm command waits for this, so a slow page cannot miss its output.
 			if err := os.WriteFile(seen, nil, 0o600); err != nil {
 				t.Fatal(err)
 			}

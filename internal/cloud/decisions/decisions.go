@@ -282,7 +282,7 @@ func PendingQuestions(reqID string, events []record.Event) []PendingQuestion {
 				Recommended: strings.TrimSpace(rec),
 				QuestionSeq: ev.Seq,
 			}
-		case record.EvAnswer, record.EvLaneDone:
+		case record.EvAnswer, record.EvLaneDone, orchestrator.EvLaneSplit, orchestrator.EvLaneSuperseded:
 			delete(pending, ev.Lane)
 		case EvDecisionIssueOpened:
 			seq := toInt(ev.Detail["question_seq"])

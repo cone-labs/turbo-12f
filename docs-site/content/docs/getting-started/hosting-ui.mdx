@@ -279,7 +279,7 @@ Three optional settings keep a free Neon plan from running out. Each is explaine
 - **Stored files in R2:** Set `T12_R2_ACCOUNT_ID`, `T12_R2_BUCKET`, `T12_R2_ACCESS_KEY_ID` and `T12_R2_SECRET_ACCESS_KEY` on Vercel and on `T12_WORKFLOW_REPO`. New files go to the bucket and only a row stays in Neon. Run `t12 db move-blobs` once for older files.
 - **Neon transfer warning:** The Usage page and each worker run show the month's Neon transfer, amber from 60% and red from 85%. Set `NEON_API_KEY` and `NEON_PROJECT_ID` (on Vercel, and as a secret and a variable on `T12_WORKFLOW_REPO`) to show Neon's own figure. When it nears the limit, `scripts/db-cutover.sh --from REF --to REF --yes` copies the database into a fresh one and checks the copy.
 
-Reports from **Report a problem** can use their own database with `T12_FEEDBACK_DATABASE_URL`. Without it they go in `DATABASE_URL`.
+Reports from **Report a problem** can use their own database with `T12_FEEDBACK_DATABASE_URL`. Without it they go in `DATABASE_URL`. The standalone docs-chat worker can also use a dedicated Neon database via `T12_DOCS_DATABASE_URL`.
 
 Runs on the cloud use each person's own connections: the workflow carries only a random per-run reference, never a secret. Without SMTP, only GitHub sign-up and invites work on a non-local address. The full guide is in [`docs/cloud-hosting.md`](https://github.com/cone-labs/turbo-12f/blob/main/docs/cloud-hosting.md).
 

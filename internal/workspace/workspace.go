@@ -20,14 +20,12 @@ func (e *Error) Error() string { return e.Msg }
 
 func fail(format string, args ...any) error { return &Error{Msg: fmt.Sprintf(format, args...)} }
 
-// gitEnvDrop are the variables that would point git at another repository than cwd.
 var gitEnvDrop = map[string]bool{
 	"GIT_DIR": true, "GIT_WORK_TREE": true, "GIT_INDEX_FILE": true, "GIT_COMMON_DIR": true,
 	"GIT_PREFIX": true, "GIT_OBJECT_DIRECTORY": true, "GIT_NAMESPACE": true,
 }
 
 func git(cwd string, input []byte, args ...string) ([]byte, error) {
-	// The worktree is worker-written: see gitio.Hardened.
 	cmd := exec.Command("git", append(append([]string{}, gitio.Hardened...), args...)...)
 	cmd.Dir = cwd
 	for _, kv := range os.Environ() {

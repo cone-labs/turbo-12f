@@ -112,8 +112,6 @@ func TestGitHubIssuesEndpointFiltersAuthErrorsAndProjectCap(t *testing.T) {
 		nil,
 	)
 
-	// A repository nobody connected is read with the person's own GitHub: what their account reaches, they see;
-	// what it cannot reach is the error GitHub gives, not the factory's login.
 	if rec := a.get("/api/github/issues?repo=acme/other", outsider); rec.Code != http.StatusOK {
 		t.Fatalf("unconnected repo their GitHub reaches: got %d, want 200", rec.Code)
 	}

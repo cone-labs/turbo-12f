@@ -75,8 +75,6 @@ func (c apiClient) do(ctx context.Context, method, path string, header map[strin
 	return nil
 }
 
-// failure reads the error both providers answer with: Vercel {"error":{"code","message"}}, Cloudflare
-// {"errors":[{"code","message"}]}.
 func (c apiClient) failure(status int, data []byte) error {
 	var v struct {
 		Error struct {
@@ -104,7 +102,6 @@ func (c apiClient) failure(status int, data []byte) error {
 	return ae
 }
 
-// scrubURLError keeps the URL (which may carry a team id) out of a transport error: net/http errors quote it.
 func scrubURLError(err error) error {
 	var ue interface{ Unwrap() error }
 	if errors.As(err, &ue) && ue.Unwrap() != nil {

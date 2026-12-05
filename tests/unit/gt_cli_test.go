@@ -9,12 +9,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The qc command's static step on the greet() task (the Python CliCase): refusals before a check
-// runs, a failure that goes back to green, and a failure past the repair cap.
-
 const gtAppTodo = actApp2 + "# TODO: tidy\n"
 
-// gtNoTodo is a check that fails when app.py of the commit under test has a TODO.
 func gtNoTodo(r gtRun) runnerObs {
 	if strings.Contains(r.Files["app.py"], "TODO") {
 		return gtFail(1, "app.py still has a TODO\n")
@@ -22,7 +18,6 @@ func gtNoTodo(r gtRun) runnerObs {
 	return gtPass()
 }
 
-// toTodoQC runs the loop with a green that leaves a TODO, so the no-todo check fails.
 func (a *actEnv) toTodoQC() {
 	a.t.Helper()
 	a.analyze().ok(a.t)
@@ -58,7 +53,6 @@ func TestGtAStaticFailureGoesBackToGreenAndCountsARepair(t *testing.T) {
 	if data, _ := json.Marshal(context); strings.Contains(string(data), "test_greet") || strings.Contains(prompt, "test_greet") {
 		t.Error("the blind green's context names a test")
 	}
-	// the repair: a green without the TODO, then through QC, review and certification
 	a.green(map[string]string{"app.py": actApp2}).ok(t)
 	a.refactor(nil).ok(t)
 	a.tddStep().ok(t)
@@ -66,13 +60,11 @@ func TestGtAStaticFailureGoesBackToGreenAndCountsARepair(t *testing.T) {
 		t.Errorf("a new candidate must reset the static checks, statuses %v", got)
 	}
 	a.toVerifiedFromQC()
-	// the failed check's evidence, the repair and the second run all verify
 	if out := a.t12(a.base("verify")...).ok(t).out; !strings.Contains(out, "PASS evidence-refs") || strings.Contains(out, "FAIL") {
 		t.Errorf("verify:\n%s", out)
 	}
 }
 
-// toVerifiedFromQC runs QC, the reviews and check from a run already in phase qc.
 func (a *actEnv) toVerifiedFromQC() {
 	a.t.Helper()
 	a.qcUntilReview()
@@ -165,7 +157,6 @@ func TestGtAStaticCheckThatPassedIsNotRunAgainOnTheSameCandidate(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, staticTask(gtStatic("first"), gtStatic("second")))
 	a.toQC()
-	// the first check passed on an earlier qc call that was cut short
 	run := a.record()
 	first := model.Obj(model.List(model.Obj(run["qc"])["static"])[0])
 	first["status"], first["commit"] = "passed", a.candidate()

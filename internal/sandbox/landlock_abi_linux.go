@@ -10,7 +10,7 @@ const (
 	sysLandlockAddRule       = 445
 	sysLandlockRestrictSelf  = 446
 
-	landlockCreateRulesetVersion = 1 << 0 // landlock_create_ruleset flag: return the ABI version
+	landlockCreateRulesetVersion = 1 << 0
 	landlockRulePathBeneath      = 1
 
 	landlockAccessFSExecute     = 1 << 0

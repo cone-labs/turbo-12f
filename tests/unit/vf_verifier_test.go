@@ -10,10 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The verifier is the QC step after the e2e tier: it drives the running project by the project's verify
-// skill and ends with `verification_done`. These tests play it by hand through `act`, the way the runner does.
-
-// toVerifier runs the QC steps that come before the verifier.
 func (a *actEnv) toVerifier() {
 	a.t.Helper()
 	a.toQC()
@@ -29,7 +25,6 @@ func (a *actEnv) qcVerifier() map[string]any {
 	return model.Obj(model.Obj(a.record()["qc"])["verifier"])
 }
 
-// skillPatch is a diff that adds one file at path.
 func skillPatch(path string) string {
 	return "diff --git a/" + path + " b/" + path + "\nnew file mode 100644\n--- /dev/null\n+++ b/" + path + "\n@@ -0,0 +1 @@\n+a selector that moved\n"
 }

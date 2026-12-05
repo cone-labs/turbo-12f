@@ -46,7 +46,6 @@ func TestActEscalateByABlindRolePausesTheRunWithAnOpenQuestion(t *testing.T) {
 	if model.Obj(model.Obj(run["roles"])["green"])["session"] != "sess-green" {
 		t.Errorf("the escalating session was not bound: %v", run["roles"])
 	}
-	// the human answers (the resume command is step 5): the next context carries the answer
 	answered := a.record()
 	model.Obj(model.List(answered["escalations"])[0])["answer"] = "plain"
 	answered["phase"] = "tdd"
@@ -89,8 +88,6 @@ func containsString(list []string, want string) bool {
 	return slices.Contains(list, want)
 }
 
-// The reviewer's `review` tool call is a review: the tool's verdict maps to the verdict the core
-// records, the act input file (the call itself) is the report, and the run moves as the verdict says.
 func TestActAReviewCallInTheQCStepReviewRecordsAReviewWithTheMappedVerdict(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ tool, verdict, phase string }{
@@ -163,7 +160,6 @@ func TestActStoresTheWholeReplyAndHowTheOutputWasTaken(t *testing.T) {
 	if detail["parsed_by"] != "extracted" {
 		t.Errorf("parsed_by %v", detail["parsed_by"])
 	}
-	// the same sequence number names the output and the reply
 	outName := model.Str(model.Obj(detail["output"])["name"])
 	if strings.TrimPrefix(strings.TrimSuffix(outName, ".json"), "worker-output-") != strings.TrimPrefix(strings.TrimSuffix(model.Str(raw["name"]), ".txt"), "worker-raw-") {
 		t.Errorf("%s and %s are not one sequence number", outName, raw["name"])
@@ -246,7 +242,6 @@ func TestActRejectsTheOutputOfASupersededRunAndLogsItOnTheArchivedLog(t *testing
 	if last["type"] != "worker-output-rejected" || detail["run_id"] != oldID || !strings.Contains(model.Str(detail["error"]), "was superseded") {
 		t.Errorf("last archived event: %v", last)
 	}
-	// the output of the current run is taken, with its id or without one
 	a.act(actCall{role: "analyzer", session: "s", output: "x", extra: []string{"--run-id", newID}}).refused(t, "not valid JSON")
 	a.act(actCall{role: "analyzer", session: "s", output: "x"}).refused(t, "not valid JSON")
 }
@@ -265,7 +260,6 @@ func TestToolSchemaPrintsTheRegistrysSchemaForTheRolesKind(t *testing.T) {
 	}
 }
 
-// jsonLine is how the commands print JSON: no HTML escaping, one line.
 func jsonLine(t *testing.T, v any) string {
 	t.Helper()
 	var out bytes.Buffer

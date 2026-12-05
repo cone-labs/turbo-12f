@@ -10,11 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// mutant_equivalent through `act`, the reviewers' context, and `t12 verify`. The run is put in the
-// state a surviving mutant leaves (the mutation check itself needs a real worktree), then the worker
-// answers with the tool.
-
-// withSurvivor sets the run as the final step leaves it after a survivor: the fix step in mutant mode.
 func (a *actEnv) withSurvivor(step string) {
 	a.t.Helper()
 	run := a.record()

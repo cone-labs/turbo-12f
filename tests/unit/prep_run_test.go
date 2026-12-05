@@ -210,8 +210,6 @@ func TestAStateHomeFromBeforeTrunksAdoptsOneAndPreparesOnMain(t *testing.T) {
 	}
 }
 
-// An intake task names no base: it forks from the trunk the state home follows, not from a
-// branch called main (Asana tasks on a go-rewrite trunk were prepared on main before).
 func TestATaskWithoutABaseForksFromTheHomesTrunk(t *testing.T) {
 	t.Parallel()
 	e := newPrep(t)

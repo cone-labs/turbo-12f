@@ -9,13 +9,10 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// tierSanity is a passing test of a tier's folder, so `go test ./<dir>/...` has a package at the base.
 func tierSanity(pkg string) string {
 	return "package " + pkg + "\n\nimport \"testing\"\n\nfunc TestSanity(t *testing.T) {}\n"
 }
 
-// tiersOptions is a Go toy with a unit tier in unit/ and an e2e tier in e2e/. qcTimeoutS is the e2e
-// tier's time limit.
 func tiersOptions(qcTimeoutS int) toyrepo.Options {
 	tiers := map[string]any{
 		"unit": toyrepo.Tier([]string{"unit/**/*_test.go"}, "go", "test", "-count=1", "./unit/..."),
@@ -29,14 +26,12 @@ func tiersOptions(qcTimeoutS int) toyrepo.Options {
 		}}
 }
 
-// tierTest is a test of package pkg that sleeps for the given time and then fails at its assertion.
 func tierTest(pkg string, seconds int) string {
 	return "package " + pkg + "\n\nimport (\n\t\"testing\"\n\t\"time\"\n\n\t\"toy\"\n)\n\n" +
 		"func TestAddAcrossTheBoundary(t *testing.T) {\n\ttime.Sleep(" + strconv.Itoa(seconds) + " * time.Second)\n" +
 		"\tif got := toy.Add(2, 3); got != 5 {\n\t\tt.Errorf(\"toy.Add(2, 3) = %d, want 5\", got)\n\t}\n}\n"
 }
 
-// toTierRed prepares the run and takes a list with one item of the tier.
 func toTierRed(t *testing.T, r *toyrepo.Repo, tier string) {
 	t.Helper()
 	if res := r.Prepare(); res.Code != 0 {
@@ -53,15 +48,13 @@ func toTierRed(t *testing.T, r *toyrepo.Repo, tier string) {
 func TestAnE2EItemKilledAtTheQCTimeoutIsRefusedRedTimeout(t *testing.T) {
 	r := flowRepo(t, tiersOptions(3))
 	toTierRed(t, r, "e2e")
-	const sleeps = 30 // the test's own sleep, far past the 3 s limit
+	const sleeps = 30
 	source := tierTest("e2e", sleeps)
 	r.Write("e2e/add_test.go", source)
 	res := r.Call("red", "red_test_ready", toyrepo.RedArgs("T1", "e2e/add_test.go", "TestAddAcrossTheBoundary", lineOf(t, source, "t.Errorf")))
 	if res.Code != 1 || !strings.Contains(res.Stderr, "refusing red: the test command timed out; a red test fails fast") {
 		t.Fatalf("exit %d:\n%s", res.Code, res.Out())
 	}
-	// The act is the 3 s limit plus the tier's build and the core's own work, which a loaded host
-	// stretches; the kill is proved by the act ending well before the test's sleep does.
 	if res.Took < 3*time.Second || res.Took > (sleeps-5)*time.Second {
 		t.Errorf("the act took %v, want the tier killed after 3 s, not after the test's %d s", res.Took, sleeps)
 	}

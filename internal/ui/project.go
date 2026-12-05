@@ -639,10 +639,11 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 	}
 
 	role := st.RoleIn(v.User, name)
+	canManage := st.CanManageProject(v.User, name)
 	proposals := []rollup.ProposalRow{}
 	var proposalErrors []string
-	if v.User.Operator || (role != "" && role != access.TeamClient) {
-		proposals, proposalErrors = rollup.ProjectProposals(s.Home, 30*24*time.Hour, time.Now(), ids, v.User.Operator)
+	if role != "" && role != access.TeamClient {
+		proposals, proposalErrors = rollup.ProjectProposals(s.Home, 30*24*time.Hour, time.Now(), ids, canManage)
 		if len(proposals) > 0 {
 			projRules, _ := s.listScopedRules(r.Context(), ruleScopeProject, name)
 			var teamRules []scopedRule
@@ -729,17 +730,29 @@ func (s *Server) projectReleaseAction(w http.ResponseWriter, r *http.Request, v 
 			idsSet[id] = true
 		}
 	}
+	entries, herr := s.homeEntries()
+	if herr != nil {
+		s.fail(w, herr)
+		return
+	}
+	inv := s.buildProjectInventory(entries, nil)
+	vis, verr := s.Access.ProjectVisibility(name)
+	if verr != nil {
+		s.fail(w, verr)
+		return
+	}
 	entryMap := map[string]*homeReqEntry{}
-	if entries, herr := s.homeEntries(); herr == nil {
-		inv := s.buildProjectInventory(entries, nil)
-		for _, e := range entries {
-			if !idsSet[e.id] && inv.entryProject[e.id] == name && st.CanSee(v.User, name, e.opener) {
-				ids = append(ids, e.id)
-				idsSet[e.id] = true
-			}
-			if idsSet[e.id] {
-				entryMap[e.id] = e
-			}
+	for _, e := range entries {
+		if !idsSet[e.id] && inv.entryProject[e.id] == name && st.CanSeeConversation(v.User, name, e.meta.Team, e.opener, e.state, vis) {
+			ids = append(ids, e.id)
+			idsSet[e.id] = true
+		} else if idsSet[e.id] && !st.CanSeeConversation(v.User, name, e.meta.Team, e.opener, e.state, vis) {
+			delete(idsSet, e.id)
+			ids = slices.DeleteFunc(ids, func(id string) bool { return id == e.id })
+			continue
+		}
+		if idsSet[e.id] {
+			entryMap[e.id] = e
 		}
 	}
 	if reqID == "" {
@@ -935,6 +948,10 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request, v viewer)
 		return
 	}
 	if err := s.Access.RemoveProjectTeam(v.User, name); err != nil {
+		s.fail(w, err)
+		return
+	}
+	if err := s.Access.DeleteProjectVisibility(name); err != nil {
 		s.fail(w, err)
 		return
 	}

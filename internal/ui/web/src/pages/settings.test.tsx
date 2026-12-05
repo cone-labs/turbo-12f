@@ -39,6 +39,7 @@ const basePrefs: PrefsPage = {
   fixed: ["All changes merge through staging first."],
   waiting: [],
   soleOperator: true,
+  canManage: true,
   editableFile: ".t12/preferences.json",
   fields: [
     {
@@ -159,7 +160,7 @@ test("renders waiting safety-group proposals on the Preferences settings page an
 
   mountSettings()
 
-  expect(await screen.findByText("Waiting for an Operator")).toBeTruthy()
+  expect(await screen.findByText("Waiting for an Admin")).toBeTruthy()
   const approveTrigger = screen.getByRole("button", { name: "Approve" }) as HTMLButtonElement
   expect(approveTrigger.disabled).toBe(true)
 
@@ -222,13 +223,13 @@ test("renders read-only preferences for non-operators without mutation controls"
     if (path === "/api/c/r-20261126-100000-aaaa/settings") {
       return { ...baseSettings, access: { editor: false, acceptor: false, run: false, signOff: false, manage: false }, canBuild: false, canInviteTesters: false } as never
     }
-    if (path === "/api/p/shop/preferences") return basePrefs as never
+    if (path === "/api/p/shop/preferences") return { ...basePrefs, canManage: false } as never
     return Promise.reject(new Error(`unexpected GET ${path}`))
   })
 
   mountSettings("/c/r-20261126-100000-aaaa/settings/preferences", viewerUser)
 
-  expect(await screen.findByText("Only an Operator changes these settings; you see them as they are on staging.")).toBeTruthy()
+  expect(await screen.findByText("Only a project Admin changes these settings; you see them as they are on staging.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull()
 })
@@ -383,4 +384,22 @@ test("a rejected preference edit keeps the draft and describes only the rejected
   expect([value.value, why.value]).toEqual(["5000", "More retries"])
   fireEvent.change(value, { target: { value: "6000" } })
   expect(screen.queryByRole("alert")).toBeNull()
+})
+
+test("Danger zone delete button respects canDelete, busy, and delivered states", async () => {
+  const cases = [
+    { name: "disabled without canDelete", patch: { canDelete: false }, disabled: true },
+    { name: "disabled while busy", patch: { canDelete: true, busy: true }, disabled: true },
+    { name: "disabled when delivered", patch: { canDelete: true, delivered: true }, disabled: true },
+    { name: "enabled when deletable", patch: { canDelete: true, busy: false, delivered: false }, disabled: false },
+  ]
+  for (const tc of cases) {
+    vi.spyOn(api, "get").mockResolvedValue({ ...baseSettings, ...tc.patch } as never)
+    const { unmount } = mountSettings("/c/r-20261126-100000-aaaa/settings/general")
+    await screen.findByRole("heading", { name: "Conversation" })
+    const btn = screen.getByRole("button", { name: "Delete conversation" })
+    const isDisabled = btn.hasAttribute("disabled") || btn.getAttribute("aria-disabled") === "true"
+    expect(isDisabled, tc.name).toBe(tc.disabled)
+    unmount()
+  }
 })

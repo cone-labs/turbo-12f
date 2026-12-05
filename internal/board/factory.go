@@ -27,7 +27,6 @@ const (
 
 const maxCollectPerSync = 5
 
-// HasLabel reports whether labels holds name. GitHub treats label names case-insensitively, and so does this.
 func HasLabel(labels []string, name string) bool {
 	return slices.ContainsFunc(labels, func(l string) bool { return strings.EqualFold(strings.TrimSpace(l), name) })
 }

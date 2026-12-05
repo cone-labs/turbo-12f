@@ -38,7 +38,7 @@ Before modifying code, follow these invariants:
 
 - [The factory pipeline](docs-site/content/docs/fundamentals/pipeline.mdx): How a plain-English request moves through specification, parallel lanes, failure recovery, and staging release checks.
 - [Safety, cages, and gates](docs-site/content/docs/fundamentals/safety-and-gates.mdx): How turbo-12f separates AI code generation from deterministic gates, offline cages, per-person credentials, and tamper-evident audit logs kept in the database.
-- [Autonomy, people, and Observer](docs-site/content/docs/fundamentals/autonomy-and-people.mdx): Understand the Operator and team roles, who accepts a request, the four factory autonomy modes, two-operator safety rules, and the optional Observer assistant.
+- [Autonomy, people, and Observer](docs-site/content/docs/fundamentals/autonomy-and-people.mdx): Understand the team roles (Admin, PM, BA, Developer, Client), the Operator, who confirms and signs off, the four factory autonomy modes, two-operator safety rules, and the optional Observer assistant.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Before modifying code, follow these invariants:
 - [CLI reference](docs-site/content/docs/reference/cli.mdx): Every binary under cmd/, exit codes, signal handling, v2 t12 subcommands (including t12 db), and legacy v1 commands.
 - [Configuration reference](docs-site/content/docs/reference/configuration.mdx): Schemas for .t12/config.json and .t12/preferences.json, fixed rules, env file format, and environment variables.
 - [State home layout](docs-site/content/docs/reference/state-home.mdx): What stays on disk under --home (scratch only), where durable state lives in Postgres (tables, document kinds, leases), and how t12 db import loads an older file-based home.
-- [Catalogues and templates](docs-site/content/docs/reference/catalogues.mdx): Embedded project catalogues, the must-have and default schema contracts, and the web-react starter stack.
+- [Catalogues and templates](docs-site/content/docs/reference/catalogues.mdx): Embedded project catalogues (web-blog, web-app, web-3d, freeform, desktop), how Context picks a kind, the must-have and default schema contracts, and the starter stacks.
 - [UI HTTP API and SPA routes](docs-site/content/docs/reference/ui-api.mdx): Complete t12-ui HTTP, SSE flow graph, team, connection, board, metrics, and Observer endpoint reference, the GitHub webhook of the cloud function, plus the React SPA routes.
 - [Glossary and truth boundaries](docs-site/content/docs/reference/glossary.mdx): Authoritative v2 domain vocabulary with avoided synonyms and explicit system truth boundaries, including people, teams, connections, and the database as source of truth.
 - [LLMs and agents (llms.txt & AGENTS.md)](docs-site/content/docs/reference/llms-and-agents.mdx): Machine-readable docs endpoints (/llms.txt, /llms-full.txt, /llms.mdx/*, /agents.md) and coding-agent setup for turbo-12f.

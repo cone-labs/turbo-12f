@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
 import { FailedBanner } from "@/components/banners"
-import { setObserverDrawerOpen, setObserverDrawerSlot, setObserverRoom, setObserverSlot } from "@/components/conversation/observer-slot"
+import { setExplainSlot, setObserverDrawerOpen, setObserverDrawerSlot, setObserverRoom, setObserverSlot } from "@/components/conversation/observer-slot"
 import { ExplainBubble } from "@/components/explain-bubble"
 import { ObserverBubble } from "@/components/observer-bubble"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
@@ -19,6 +19,7 @@ beforeEach(() => {
   setObserverDrawerOpen(false)
   setObserverRoom(false)
   setObserverSlot(null)
+  setExplainSlot(null)
   setObserverDrawerSlot(null)
 })
 
@@ -28,6 +29,7 @@ afterEach(() => {
   setObserverDrawerOpen(false)
   setObserverRoom(false)
   setObserverSlot(null)
+  setExplainSlot(null)
   setObserverDrawerSlot(null)
   teardownShellTestEnv()
 })
@@ -95,17 +97,14 @@ test("escalating Ask why from FailedBanner opens the side chatbot, closes Observ
   })
   expect(await screen.findByRole("button", { name: "Close the Observer" })).toBeTruthy()
 
-  // Open a popover while Observer is open.
   fireEvent.click(screen.getByRole("button", { name: "Open popover" }))
   expect(await screen.findByText("Popover body")).toBeTruthy()
 
-  // Escalate from FailedBanner: Observer drawer and popover must close, Ask why drawer opens.
   fireEvent.click(screen.getByRole("button", { name: "Ask why" }))
   expect(await screen.findByRole("button", { name: "Close Ask why" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Close the Observer" })).toBeNull()
   expect(screen.queryByText("Popover body")).toBeNull()
 
-  // Ask a question and verify it hits /api/c/r1/explain and displays the formatted cheap model header.
   fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
   expect(await screen.findByText("Tests failed in CheckoutSpec because of a 1-cent rounding diff.")).toBeTruthy()
   expect(screen.getByText("Gemini 4 Hydrogen")).toBeTruthy()
@@ -115,7 +114,6 @@ test("escalating Ask why from FailedBanner opens the side chatbot, closes Observ
     history: "[]",
   })
 
-  // Opening a dropdown then re-triggering via Close + trigger closes the dropdown too.
   fireEvent.click(screen.getByRole("button", { name: "Close Ask why" }))
   fireEvent.click(screen.getByRole("button", { name: "Open menu" }))
   expect(await screen.findByText("Menu action")).toBeTruthy()
@@ -140,7 +138,6 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
     </MemoryRouter>,
   )
 
-  // Open Observer sheet first, then trigger Ask why -> Observer sheet closes and Ask why sheet opens.
   fireEvent.click(screen.getByRole("button", { name: /Observer:/ }))
   expect(await screen.findByText("Observer")).toBeTruthy()
   act(() => {
@@ -159,7 +156,6 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
     page: "/p/bakery-blog",
   })
 
-  // Closing Ask why exposes the floating trigger beside Observer again and re-clicking opens it.
   fireEvent.click(screen.getByRole("button", { name: "Close" }))
   const floatingTrigger = await screen.findByRole("button", { name: "Ask why" })
   fireEvent.click(floatingTrigger)
@@ -207,4 +203,68 @@ test("Ask why supports attaching an image, sends multipart FormData, and preview
   expect(fd.getAll("images")).toHaveLength(1)
   expect(screen.queryByRole("list", { name: "Attached images" })).toBeNull()
   expect(screen.getByRole("button", { name: "View error-shot.png full size" })).toBeTruthy()
+})
+
+test("Ask why model selector sends selected cheap harness and model", async () => {
+  const post = vi.spyOn(api, "post").mockResolvedValue({
+    answer: "Answered with Gemini 2.5 Flash.",
+    harness: "agy",
+    model: "gemini-2.5-flash",
+    durationMs: 120,
+  })
+
+  render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <ExplainBubble />
+    </MemoryRouter>,
+  )
+
+  act(() => {
+    openExplainDrawer({ conversationId: "r1", lane: "", title: "Failed action" })
+  })
+
+  const trigger = await screen.findByRole("combobox", { name: "Model" })
+  await act(async () => {
+    fireEvent.mouseDown(trigger)
+    fireEvent.click(trigger)
+  })
+  const flashOption = await screen.findByRole("option", { name: /Gemini 2\.5 Flash/ })
+  await act(async () => {
+    fireEvent.pointerDown(flashOption, { pointerType: "mouse" })
+    fireEvent.click(flashOption)
+  })
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
+  })
+
+  expect(await screen.findByText("Answered with Gemini 2.5 Flash.")).toBeTruthy()
+  expect(post).toHaveBeenCalledWith("/api/c/r1/explain", {
+    lane: "",
+    question: "Why did this fail?",
+    history: "[]",
+    harness: "agy",
+    model: "gemini-2.5-flash",
+  })
+})
+
+test("Observer stays ahead of Ask why in the docked rail regardless of component mount order", async () => {
+  mockObserverApis()
+  const { container } = render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <div>
+        <div data-testid="rail">
+          <div ref={setObserverSlot} className="contents" />
+          <div ref={setExplainSlot} className="contents" />
+        </div>
+        <ExplainBubble />
+        <ObserverBubble operator={operatorUser.operator} />
+      </div>
+    </MemoryRouter>,
+  )
+
+  const rail = container.querySelector('[data-testid="rail"]')!
+  const buttons = Array.from(rail.querySelectorAll("button"))
+  expect(buttons.length).toBe(2)
+  expect(buttons[0]?.textContent).toContain("Observer")
+  expect(buttons[1]?.textContent).toContain("Ask why")
 })

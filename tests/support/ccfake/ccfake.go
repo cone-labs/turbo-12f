@@ -1,20 +1,3 @@
-// Package ccfake is the fake model of the Context creator's tests. It decides, from the text of a session's
-// first message, which host tool call a model would make: the Context creator walks a fixed conversation
-// (capture, mirror, ask, confirm, hand over), the builders write one test per requirement, and the comparison
-// agrees or, on request, disagrees. Two drivers share it: Session runs it in this process behind the
-// contextcreator.Env.Session hook (no process, no omp), and the program tests/support/bin/ccdelegate answers
-// the fake omp's FAKE_OMP_DELEGATE hook with the same decisions.
-//
-// Knobs (Options; the delegate reads them from the environment):
-//
-//	BadFirst      CCFAKE_BAD_FIRST      the first hand-over lacks map.md; the repair after the refusal is right
-//	BadCalls      CCFAKE_BAD_CALLS      the first try of turn 1 quotes words the person never said, and the first try of
-//	                                    turn 3 is a confirm with a must-settle gap open: the factory refuses both and the
-//	                                    repair in the same session is right
-//	Broken        CCFAKE_BROKEN         every hand-over lacks map.md, in every session: the retry tokens run out
-//	ReadFile      CCFAKE_READ_FILE      the first turn reads the first attachment of the index with read_file before it answers
-//	DisagreeOnce  CCFAKE_DISAGREE_ONCE  the first hand-over says "a few messages", the comparison disagrees on
-//	                                    it, the Context creator asks, and the second hand-over says 3
 package ccfake
 
 import (
@@ -30,30 +13,25 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// Step is one host tool call.
 type Step struct {
 	Tool string         `json:"tool"`
 	Args map[string]any `json:"args"`
 }
 
-// Options are the knobs of the fake.
 type Options struct {
 	BadFirst     bool
 	BadCalls     bool
 	Broken       bool
 	DisagreeOnce bool
 	ReadFile     bool
-	// Cost is what each session reports in USD; 0 reports none.
-	Cost float64
+	Cost         float64
 }
 
-// FromEnv reads the knobs of the delegate.
 func FromEnv(get func(string) string) Options {
 	return Options{BadFirst: get("CCFAKE_BAD_FIRST") != "", BadCalls: get("CCFAKE_BAD_CALLS") != "", Broken: get("CCFAKE_BROKEN") != "",
 		DisagreeOnce: get("CCFAKE_DISAGREE_ONCE") != "", ReadFile: get("CCFAKE_READ_FILE") != ""}
 }
 
-// Kind of a session, read from its first message.
 const (
 	KindCreator = "creator"
 	KindSpec    = "spec"
@@ -61,7 +39,6 @@ const (
 	KindCompare = "compare"
 )
 
-// KindOf says which role a first message is for.
 func KindOf(prompt string) string {
 	switch {
 	case strings.Contains(prompt, "<turns_left>"):
@@ -74,8 +51,6 @@ func KindOf(prompt string) string {
 	return KindBuilder
 }
 
-// Decide is the model's call for a session's first message, or, when toolError is not "", for the repair after
-// the tool refused the last call with that text.
 func Decide(prompt, toolError string, o Options) Step {
 	switch KindOf(prompt) {
 	case KindCreator:
@@ -95,7 +70,6 @@ var (
 	firstRunRe  = regexp.MustCompile(`<first_run>(true|false)</first_run>`)
 )
 
-// section is the text between <tag> and </tag>.
 func section(text, tag string) string {
 	i := strings.Index(text, "<"+tag+">")
 	j := strings.Index(text, "</"+tag+">")
@@ -126,8 +100,6 @@ func creator(prompt, toolError string, o Options) Step {
 	brief := section(prompt, "brief")
 	answered := personAfterLastCreator(transcript)
 
-	// handover is the call after the person accepted a confirm (or the last turn): the factory then has the
-	// spec writer write the folder.
 	handover := func(accepted bool) Step {
 		args := map[string]any{"move": "confirm", "message": "Handing this over to be built.", "stage": "confirm"}
 		if accepted {
@@ -193,7 +165,6 @@ func creator(prompt, toolError string, o Options) Step {
 	if answered && lastMove == "confirm" && strings.HasPrefix(lastPerson(transcript), "No") {
 		return say("mirror", "shape", "Understood. What would you like to change?", nil)
 	}
-	// The factory takes a plain answer to a hand-over (a conversation that was ready) for no acceptance: confirm again.
 	if answered && lastMove == "confirm" && !handedOver(transcript) {
 		return handover(true)
 	}
@@ -202,7 +173,6 @@ func creator(prompt, toolError string, o Options) Step {
 
 var gapIDRe = regexp.MustCompile(`\[(g\d+)\]`)
 
-// firstGapID is the id of the first open gap the factory listed, "g1" when it listed none.
 func firstGapID(gaps string) string {
 	if m := gapIDRe.FindStringSubmatch(gaps); m != nil {
 		return m[1]
@@ -212,8 +182,6 @@ func firstGapID(gaps string) string {
 
 var readPathRe = regexp.MustCompile(`=== (\S+) \(`)
 
-// lastPersonTurn is the highest turn number of a PERSON line of the transcript, 0 when there is none: the turns
-// the person has answered, even when the input shows only the last few.
 func lastPersonTurn(transcript string) int {
 	n := 0
 	for _, m := range personRe.FindAllStringSubmatch(transcript, -1) {
@@ -224,7 +192,6 @@ func lastPersonTurn(transcript string) int {
 	return n
 }
 
-// firstAttachment is the path of the first attachment the index lists, "" when it lists none.
 func firstAttachment(index string) string {
 	for line := range strings.SplitSeq(index, "\n") {
 		if rest, ok := strings.CutPrefix(line, "- attachments/"); ok {
@@ -235,7 +202,6 @@ func firstAttachment(index string) string {
 	return ""
 }
 
-// lastPerson is the words of the last PERSON line of the transcript, cut to whole words within 40 characters.
 func lastPerson(transcript string) string {
 	last := ""
 	for line := range strings.SplitSeq(transcript, "\n") {
@@ -246,7 +212,6 @@ func lastPerson(transcript string) string {
 	return clip(last, 40)
 }
 
-// clip cuts s to whole words within n bytes: the factory matches quotes on word boundaries.
 func clip(s string, n int) string {
 	if len(s) <= n {
 		return s
@@ -257,7 +222,6 @@ func clip(s string, n int) string {
 	return s[:n]
 }
 
-// handedOver is true when the last message of the Context creator is the hand-over the person was told.
 func handedOver(transcript string) bool {
 	last := ""
 	for line := range strings.SplitSeq(transcript, "\n") {
@@ -320,8 +284,6 @@ func builder(prompt string) Step {
 	return Step{Tool: "tests", Args: map[string]any{"requirements": reqs}}
 }
 
-// specWriter is the spec writer's call: the change folder without map.md (the factory writes it). The first
-// folder of a DisagreeOnce run says "a few messages"; once builders disagreed (<builder_gaps>) it says 3.
 func specWriter(prompt, toolError string, o Options) Step {
 	firstRun := section(prompt, "scenario") != "" && strings.Contains(prompt, "<first_run>true</first_run>")
 	vague := o.DisagreeOnce && !strings.Contains(prompt, "<builder_gaps>")
@@ -346,10 +308,6 @@ func compare(prompt string, o Options) Step {
 	return Step{Tool: "verdicts", Args: map[string]any{"requirements": verdicts}}
 }
 
-// Session is an in-process omp: it runs the model's calls through the session's OnCall the way omprpc's
-// driver does (a refused call is answered and the model tries again, up to MaxRejections; an accepted final
-// call ends the session; the result of a call that is not final is shown to the model in the next prompt, in
-// <tool_result>) and reports a usage of o.Cost. decide is Decide with the options bound, or a test's own.
 func Session(decide func(prompt, toolError string) Step, o Options) func(omprpc.Spec) omprpc.Outcome {
 	return func(spec omprpc.Spec) omprpc.Outcome {
 		out := omprpc.Outcome{Status: omprpc.StatusNoCall, Calls: []omprpc.Call{}}
@@ -386,15 +344,10 @@ func Session(decide func(prompt, toolError string) Step, o Options) func(omprpc.
 	}
 }
 
-// Default is Session with Decide and the options.
 func Default(o Options) func(omprpc.Spec) omprpc.Outcome {
 	return Session(func(prompt, toolError string) Step { return Decide(prompt, toolError, o) }, o)
 }
 
-// Delegate is the program of the fake omp's FAKE_OMP_DELEGATE: the prompt, `TOOL ERROR: ...` after a refusal
-// or `TOOL RESULT: ...` after a call that was not final arrives on stdin and one JSON step goes to stdout (a
-// step with no tool ends the session). The fake omp starts the delegate afresh for each call, so it keeps the
-// Context creator's last prompt, with the tool results so far, in dir.
 func Delegate(stdin []byte, get func(string) string, dir string) ([]byte, error) {
 	text := string(stdin)
 	last := filepath.Join(dir, "last-creator-prompt.txt")

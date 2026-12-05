@@ -8,12 +8,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The deep Engineer through `act` and `tdd-step`: one engineer_done call over the files the worker
-// wrote into the worktree, then the same final step as a tdd run.
-
 func deepSetup() actSetup { return actSetup{task: map[string]any{"engineer": "deep"}} }
 
-// engineerDone writes files into the worktree, as the engineer does, and calls engineer_done.
 func (a *actEnv) engineerDone(files map[string]string) res {
 	for path, text := range files {
 		if text == deleted {

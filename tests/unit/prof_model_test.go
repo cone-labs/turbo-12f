@@ -16,7 +16,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// profExpected is the transition table the spec gives, written out by hand.
 var profExpected = map[string][]string{
 	"unadmitted":     {"ready"},
 	"ready":          {"tdd", "paused", "stopped"},
@@ -126,7 +125,6 @@ func TestProfTimeInPausedIsAddedToTheBudgetWhenTheRunLeaves(t *testing.T) {
 	if paused < 99 || paused > 105 {
 		t.Errorf("paused_s = %v, want about 100", paused)
 	}
-	// A second pause adds to the first.
 	run["paused_at"] = float64(time.Now().Unix() - 50)
 	run["phase"] = "paused"
 	if err := model.Transition(run, "stopped"); err != nil {
@@ -234,8 +232,6 @@ func TestProfArchivingARunWithoutARecordFails(t *testing.T) {
 	}
 }
 
-// ---- NewRun ----
-
 const profRunTask = `{"id": "t1", "acceptance_criteria": ["it works"], "static": [{"name": "unit", "command": ["true"]}]}`
 
 func profNewRun(t *testing.T, task string, opt model.NewRunOptions) model.Run {
@@ -255,7 +251,6 @@ func profNewRunRefused(t *testing.T, task, want string) {
 	}
 }
 
-// profWith is the base task with members of it replaced or added.
 func profWith(t *testing.T, members string) string {
 	t.Helper()
 	return strings.TrimSuffix(profRunTask, "}") + "," + members + "}"
@@ -472,8 +467,6 @@ func TestProfTheRunRemembersTheDigestOfTheMergedTaskAndWhatTheHostChose(t *testi
 	}
 }
 
-// ---- NewTDD ----
-
 func profTddTiers() map[string]any {
 	return map[string]any{"unit": map[string]any{"command": []any{"go", "test"}, "globs": []any{"tests/**"}}}
 }
@@ -554,7 +547,6 @@ func TestProfTddSettingsComeFromTheMergedTaskThenTheProfile(t *testing.T) {
 	if profNums(tdd["build_timeout_s"], tdd["qc_timeout_s"], tdd["test_report"], tdd["not_red_pattern"]) != "77 88 go-json panic" {
 		t.Errorf("profile settings = %v %v %v %v", tdd["build_timeout_s"], tdd["qc_timeout_s"], tdd["test_report"], tdd["not_red_pattern"])
 	}
-	// A task that names its own tiers (the profile has none) is what the record keeps.
 	bare := profParse(t, "")
 	own, err := model.NewTDD(bare, profMergedTask(t, bare, `{"tiers": {"unit": {"command": ["t"], "globs": ["a/**"]}}, "lint_command": ["x"]}`), "b", 3)
 	if err != nil || profJSON(t, own["tiers"]) != `{"unit":{"command":["t"],"globs":["a/**"]}}` || profJSON(t, own["lint_command"]) != `["x"]` {
@@ -620,8 +612,6 @@ func TestProfACalibratedMaxLanesIsTheDefaultTheTaskAndProfileOverride(t *testing
 		t.Errorf("uncalibrated = %v", tdd["max_lanes"])
 	}
 }
-
-// ---- CheckStatic ----
 
 func profStaticJSON(t *testing.T, text string) map[string]any {
 	t.Helper()

@@ -24,7 +24,6 @@ func runCLI(deps cli.Deps, args ...string) (int, string, string) {
 	return code, stdout.String(), stderr.String()
 }
 
-// realDeps is the real machine on a test schema of its own.
 func realDeps(t *testing.T) cli.Deps {
 	t.Helper()
 	d := cli.Real()

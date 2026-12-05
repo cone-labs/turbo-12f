@@ -14,7 +14,6 @@ type gitlabCase struct {
 
 func newGitLab(t *testing.T) *gitlabCase {
 	forge := &intakefake.Issues{}
-	// The trailing slash of GITLAB_URL is dropped.
 	return &gitlabCase{newCase(t, forge, map[string]string{"GITLAB_TOKEN": "t", "GITLAB_URL": "http://forge.test/"}), forge}
 }
 

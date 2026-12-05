@@ -149,8 +149,6 @@ func TestToolsRegistryScalarShapesAreChecked(t *testing.T) {
 	toolsMustParse(t, toolsCall("refactor_done", toolsObj{"summary": "x", "changed": false}), "refactor")
 }
 
-// An integration test name is appended to the tier command, so a name that is a flag, or holds
-// whitespace or a control character, is refused.
 func TestToolsRegistryTestNameIsNotAFlagAndHasNoWhitespace(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{"--collect-only", "-x", "TestA TestB", "Test\tA", "TestA\n", "Test\x00A", " TestA", ""} {

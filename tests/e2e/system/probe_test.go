@@ -34,8 +34,6 @@ func probeHome(t *testing.T) (record.Home, model.Run) {
 	return home, model.Run{"task_id": "probe-1", "worktree": worktree}
 }
 
-// Port of test_sandbox.ProbeTest.test_probes_pass_under_landlock: the real t12
-// binary runs as the probe inside the real cage.
 func TestProbeRunIsDeniedEverywhereUnderLandlock(t *testing.T) {
 	if !sandbox.LandlockAvailable() {
 		t.Skip("Landlock unavailable; probes measure the gap")
@@ -66,9 +64,6 @@ func TestProbeRunIsDeniedEverywhereUnderLandlock(t *testing.T) {
 	}
 }
 
-// Port of test_sandbox.ProbeTest.test_probe_fails_when_unix_sockets_are_reachable,
-// and the negative control: with no cage the same probes must report the access
-// they got, so a pass above means something.
 func TestProbeRunFailsWithoutACage(t *testing.T) {
 	exe, _ := cagefix.Build(t, "cmd/t12")
 	home, run := probeHome(t)
@@ -84,7 +79,6 @@ func TestProbeRunFailsWithoutACage(t *testing.T) {
 	if external.Passed || !strings.HasPrefix(external.Detail, "GRANTED:unix:") {
 		t.Errorf("external probe: passed=%t detail=%q, want GRANTED:unix:...", external.Passed, external.Detail)
 	}
-	// the detail is cut to 200 characters; the evidence file keeps the whole line
 	full, err := evidence.Read(home, "probe-1", external.Output)
 	if err != nil || !strings.Contains(string(full), "outside-write") || !strings.Contains(string(full), "unix:@t12-probe-") {
 		t.Errorf("external probe output %q (%v): want the write outside the cage and the abstract socket", full, err)

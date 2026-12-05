@@ -64,7 +64,7 @@ function Retry({ id, lane, disabled, run, aside, suggestedNote, describedBy }: {
       </div>
       <div ref={notePanel} id={noteId} hidden={!note}>
         {note && (
-          <div className="grid max-w-prose gap-2 border-t pt-3">
+          <div className="grid gap-2 border-t pt-3">
             <Label htmlFor={fieldId} className="text-muted-foreground text-xs font-medium">
               How should the factory fix it?
             </Label>
@@ -83,7 +83,6 @@ function whoCanAct(lane: Task, access: ReqAccess): string {
   return ""
 }
 
-/** A part that stopped: one plain sentence and the button to press first, then the way to ask why, then the details for a developer. */
 export function StuckPart({ id, lane, findings, access, working, pending, run, paused }: Props) {
   const [asking, setAsking] = useState(false)
   const panelId = useId()

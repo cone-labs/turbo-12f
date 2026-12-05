@@ -9,9 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
 )
 
-// lockedPrompts holds each prompt file's version and the first 12 hex of its hash. A prompt is owned and
-// versioned (factor 2): changing one means bumping the `Version: N` line in the file AND this table, so the
-// change is deliberate and the version in state.json means something. This test fails with the new values.
 var lockedPrompts = map[string]struct {
 	version int
 	hash12  string
@@ -141,7 +138,6 @@ func TestStateAndStatusRecordThePromptsSchemasAndModelsOfAConversation(t *testin
 	}
 }
 
-// lockedSchemas is the same for the host tools' schemas: one versioned JSON schema per tool (factor 4).
 var lockedSchemas = map[string]struct {
 	version int
 	hash12  string

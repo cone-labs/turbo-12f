@@ -45,7 +45,6 @@ type resultIO struct {
 	stdout, stderr string
 }
 
-// queue is one intake run against a real HTTP server (a socket) and real files and git.
 type queue struct {
 	t        *testing.T
 	tmp, out string
@@ -56,7 +55,6 @@ type queue struct {
 	h        record.Home
 }
 
-// home is the state home the adapter uses: a test schema of its own, made on first use.
 func (q *queue) home() record.Home {
 	q.t.Helper()
 	if q.h.DB == nil {
@@ -80,7 +78,6 @@ func newQueue(t *testing.T) *queue {
 	return q
 }
 
-// runAdapter runs an intake adapter in this process, with the real network and real git.
 func (q *queue) runAdapter(name string, vars map[string]string, args ...string) resultIO {
 	q.t.Helper()
 	var stdout, stderr bytes.Buffer
@@ -130,15 +127,12 @@ func (q *queue) read(path string) string {
 	return string(data)
 }
 
-// profileText is a profile whose intake key names the GitHub adapter.
 func profileText(repo, label string) string {
 	data, _ := json.Marshal(map[string]any{"version": 3, "intake": map[string]any{
 		"adapter": "github-issues", "repo": repo, "label": label}})
 	return string(data)
 }
 
-// trunkRepo makes a git checkout whose branch main commits the profile, whose branch bare
-// commits none, and whose working tree holds the uncommitted profile working (when not "").
 func trunkRepo(t *testing.T, path, committed, working string) {
 	t.Helper()
 	profile := filepath.Join(path, ".t12", "project.json")

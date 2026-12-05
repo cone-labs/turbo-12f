@@ -17,7 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
 )
 
-// queueBin sits beside a fake `t12`; queueBinAlone has no `t12` next to it.
 var jobBin, queueBin, queueBinAlone string
 
 func TestMain(m *testing.M) {
@@ -28,7 +27,6 @@ func TestMain(m *testing.M) {
 	if jobBin, err = jobfix.Build(dir, "t12-job", "./cmd/t12-job"); err != nil {
 		panic(err)
 	}
-	// t12-queue calls the `t12` next to it: here, one that only records a run.
 	withT12 := filepath.Join(dir, "queue")
 	if queueBin, err = jobfix.Build(withT12, "t12-queue", "./cmd/t12-queue"); err != nil {
 		panic(err)
@@ -49,14 +47,11 @@ type result struct {
 	stdout, stderr string
 }
 
-// job runs the built t12-job, optionally from another binary path, with extra environment
-// entries and the given stdin.
 type job struct {
 	bin   string
 	env   []string
 	stdin string
-	// path replaces PATH when not empty.
-	path string
+	path  string
 }
 
 func (j job) run(t testing.TB, f *jobfix.Fix, name string) result {
@@ -103,7 +98,6 @@ func lastLine(s string) string {
 
 const finding = `{"fingerprint": "f1", "title": "t", "detail": "", "url": null}`
 
-// adapterScript is a host adapter that writes the given JSON to its --out file, then runs extra shell.
 func adapterScript(doc, extra string) string {
 	return "#!/bin/sh\nout=\nwhile [ $# -gt 0 ]; do [ \"$1\" = --out ] && out=\"$2\"; shift; done\n" +
 		"cat > \"$out\" <<'EOF'\n" + doc + "\nEOF\n" + extra + "\n"
@@ -115,7 +109,6 @@ func adapterFix(t testing.TB, script string) *jobfix.Fix {
 	return f
 }
 
-// commandFix is a fixture whose one command job really runs, so it skips where no sandbox exists.
 func commandFix(t testing.TB, name string, command ...string) *jobfix.Fix {
 	t.Helper()
 	jobfix.SkipWithoutSandbox(t)
@@ -319,8 +312,6 @@ func TestAHomeConfigTheJobCannotUseExits2NotOneAndWritesNoFindingsFile(t *testin
 	}
 }
 
-// fakeDocker is a docker on PATH that logs each call (one argument per line, calls ended by
-// a line of `--`) and answers `info`, `image inspect` and `run` from the environment.
 const fakeDocker = `#!/bin/sh
 printf '%s\n' "$@" >> "$FAKE_DOCKER_LOG"
 echo -- >> "$FAKE_DOCKER_LOG"
@@ -332,7 +323,6 @@ esac
 exit 1
 `
 
-// dockerFix is a profile that asks for docker with image img:1 and a bin dir holding the fake docker.
 func dockerFix(t testing.TB, command ...string) (f *jobfix.Fix, env []string, log string) {
 	f = jobfix.New(t, map[string]any{"sandbox_adapter": "docker", "sandbox_image": "img:1",
 		"jobs": []any{jobfix.Job("check", command...)}})
@@ -436,7 +426,6 @@ func TestADockerProfileWhoseImageIsAbsentExits2AndWritesNoFindingsFile(t *testin
 	}
 }
 
-// The multiplexer: an adapter the home does not supply runs as `t12-adapter <name> job ...`.
 const muxAdapter = `#!/bin/sh
 echo "$1 $2" >> "$MUX_LOG"
 shift

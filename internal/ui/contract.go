@@ -20,6 +20,7 @@ func ContractTypes() []ContractBinding {
 		{Route: "GET /api/account/learned", TSType: "LearnedPage", Types: []reflect.Type{reflect.TypeFor[learnedPage]()}},
 		{Route: "GET /api/account/settings", TSType: "AccountSettingsPage", Types: []reflect.Type{reflect.TypeFor[accountSettingsPage]()}},
 		{Route: "GET /api/home", TSType: "Home", Types: []reflect.Type{reflect.TypeFor[homePage]()}},
+		{Route: "GET /api/changelog", TSType: "ChangelogPage", Types: []reflect.Type{reflect.TypeFor[changelogPage]()}},
 		{Route: "GET /api/projects", TSType: "ProjectsPage", Types: []reflect.Type{reflect.TypeFor[projectsView]()}},
 		{Route: "GET /api/access", TSType: "AccessPage", Types: []reflect.Type{reflect.TypeFor[accessPage]()}},
 		{Route: "GET /api/agent", TSType: "Agent", Types: []reflect.Type{reflect.TypeFor[agentPage]()}},

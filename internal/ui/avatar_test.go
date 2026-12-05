@@ -149,7 +149,6 @@ func TestATeamOwnerSetsTheTeamIconAndPeopleSharingATeamSeeEachOthersPictures(t *
 }
 
 func TestSquarePNGCenterCropsCompositesAndScalesFast(t *testing.T) {
-	// Wide 600x200 NRGBA: left/right margins are red, center 200x200 is semi-transparent blue over white.
 	img := image.NewNRGBA(image.Rect(0, 0, 600, 200))
 	for y := range 200 {
 		for x := range 600 {
@@ -176,12 +175,10 @@ func TestSquarePNGCenterCropsCompositesAndScalesFast(t *testing.T) {
 		t.Fatalf("bounds = %v, want %dx%d", out.Bounds(), avatarSize, avatarSize)
 	}
 	r, g, bl, a := out.At(128, 128).RGBA()
-	// Semi-transparent blue over white -> R≈127, G≈127, B=255, A=255 (no red margin leaked).
 	if r>>8 < 120 || r>>8 > 135 || g>>8 < 120 || g>>8 > 135 || bl>>8 < 250 || a>>8 != 255 {
 		t.Fatalf("center pixel = (%d,%d,%d,%d), expected blue composited over white", r>>8, g>>8, bl>>8, a>>8)
 	}
 
-	// Paletted GIF path
 	pal := image.NewPaletted(image.Rect(0, 0, 300, 400), color.Palette{color.RGBA{R: 10, G: 200, B: 30, A: 255}})
 	var gifBuf bytes.Buffer
 	if err := gif.Encode(&gifBuf, pal, nil); err != nil {
@@ -196,7 +193,6 @@ func TestSquarePNGCenterCropsCompositesAndScalesFast(t *testing.T) {
 		t.Fatalf("gif output = %v (%v)", decodedGif, err)
 	}
 
-	// 12 MP JPEG (4000x3000 YCbCr) latency & crop check
 	big := image.NewRGBA(image.Rect(0, 0, 4000, 3000))
 	for y := range 3000 {
 		off := y * big.Stride
@@ -234,7 +230,6 @@ func TestSquarePNGCenterCropsCompositesAndScalesFast(t *testing.T) {
 	}
 	t.Logf("12MP JPEG squarePNG elapsed: %v", elapsed)
 
-	// Small 16x16 image + non-zero Rect.Min sub-image + Gray path
 	gray := image.NewGray(image.Rect(0, 0, 16, 16))
 	for i := range gray.Pix {
 		gray.Pix[i] = 100

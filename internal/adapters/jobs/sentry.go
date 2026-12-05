@@ -115,7 +115,6 @@ func minEvents(config map[string]any) (float64, error) {
 	return threshold, nil
 }
 
-// nextURL is the `rel="next"` link of a Link header that still has results, "" at the last page.
 func nextURL(header http.Header) (string, error) {
 	for part := range strings.SplitSeq(header.Get("Link"), ",") {
 		if !strings.Contains(part, `rel="next"`) || !strings.Contains(part, `results="true"`) {
@@ -153,8 +152,6 @@ func pyInt(v any) (int64, bool) {
 	return 0, false
 }
 
-// sameOrigin is true when both URLs have the same scheme and host (port included). The
-// bearer token must never go to a host the first request did not name.
 func sameOrigin(a, b string) bool {
 	ua, errA := neturl.Parse(a)
 	ub, errB := neturl.Parse(b)

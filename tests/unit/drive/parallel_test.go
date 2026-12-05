@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/drive"
 )
 
-// reviewBoard is the board of one run at its review step: both reviewers pending until each has
-// recorded its review. A step records its review unless the role is in skip.
 type reviewBoard struct {
 	mu      sync.Mutex
 	pending []string

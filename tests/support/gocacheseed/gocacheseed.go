@@ -27,14 +27,11 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
 )
 
-// T is the part of testing.T the seed needs.
 type T interface {
 	Helper()
 	Fatalf(format string, args ...any)
 }
 
-// warm is a test file that imports what the toy projects' tests import, and a package the toy
-// projects vet.
 const warm = `package toy
 
 import (
@@ -79,8 +76,6 @@ var (
 	cacheOK error
 )
 
-// Seed fills the build cache of the task taskID in the state home with the seed's entries. Call it
-// after `t12 init` and before the task is prepared.
 func Seed(t T, home, taskID string) {
 	t.Helper()
 	once.Do(func() { cache, cacheOK = build() })
@@ -93,9 +88,6 @@ func Seed(t T, home, taskID string) {
 	}
 }
 
-// build returns the seed cache, building it when no test binary has: the cache is shared by every
-// test binary run by the same user with the same Go (the folder's name is the hash of what `go env`
-// says), and a lock makes the second one wait for the first.
 func build() (string, error) {
 	env, err := exec.Command("go", "env", "GOVERSION", "GOROOT", "GOOS", "GOARCH", "CGO_ENABLED", "GOFLAGS").Output()
 	if err != nil {
@@ -108,7 +100,6 @@ func build() (string, error) {
 	}
 	dir := filepath.Join(parent, fmt.Sprintf("t12-gocache-%d-%s", os.Getuid(), hex.EncodeToString(sum[:5])))
 	if err := trusted(dir); err != nil {
-		// Not ours: a private one for this process, in the private folder of the run.
 		if dir, err = os.MkdirTemp(os.TempDir(), "t12-gocache-"); err != nil {
 			return "", err
 		}
@@ -166,8 +157,6 @@ func trusted(dir string) error {
 	return nil
 }
 
-// link makes dst a copy of the cache src: its object files hard linked, the rest copied. Files
-// dst already has are kept.
 func link(src, dst string) error {
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {

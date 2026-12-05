@@ -9,11 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// The grant tests of the Python LaneBudgetTest, and the return of unused time shares (plan change
-// 2): what a merge hands back to the lanes that are still to merge.
-
-// igBudgetSim is the three units with an operation limit of 24, one of them spent by the analyzer:
-// 23 are left and each lane's share is 5, the run keeps 8.
 func igBudgetSim(t *testing.T) *lanesim.Sim {
 	t.Helper()
 	sim := newSim(t, igBudgets(map[string]any{"op_limit": 24, "ops_used": 1}))
@@ -24,7 +19,6 @@ func igBudgetSim(t *testing.T) *lanesim.Sim {
 	return sim
 }
 
-// igSpendOps has U1 spend its share and pause on it.
 func igSpendOps(t *testing.T, sim *lanesim.Sim) {
 	t.Helper()
 	sim.Lane("U1")["ops_used"] = 5
@@ -37,7 +31,7 @@ func igSpendOps(t *testing.T, sim *lanesim.Sim) {
 
 func igNear(t *testing.T, what string, got any, want float64) {
 	t.Helper()
-	if math.Abs(model.Float(got)-want) > 0.002 { // shares are kept to the millisecond
+	if math.Abs(model.Float(got)-want) > 0.002 {
 		t.Fatalf("%s = %v, want %v", what, got, want)
 	}
 }
@@ -49,7 +43,6 @@ func TestASiblingsUnspentShareIsGrantedToThePausedLaneOnMerge(t *testing.T) {
 	igEq(t, "paused lane", sim.Lane("U1")["status"], "paused")
 	igFinish(t, sim, "U2", "b", "", "")
 	igIntegrate(t, sim, "U2")
-	// red, green and the lane's own final checks: three operations of its share of five
 	igEq(t, "U2's operations", sim.Lane("U2")["ops_used"], 3)
 
 	lane := sim.Lane("U1")
@@ -80,7 +73,6 @@ func TestAGrantIsOnlyWhatThePoolHolds(t *testing.T) {
 	sim := igBudgetSim(t)
 	igSpendOps(t, sim)
 	igFinish(t, sim, "U2", "b", "", "")
-	// U2 had only four operations: its three leave one for the pool, and U1 is paid that one
 	sim.Lane("U2")["budget"].(map[string]any)["op_limit"] = 4
 	igIntegrate(t, sim, "U2")
 
@@ -161,7 +153,6 @@ func TestAPoolThatIsEmptyGrantsNothing(t *testing.T) {
 	sim := igBudgetSim(t)
 	igSpendOps(t, sim)
 	igFinish(t, sim, "U2", "b", "", "")
-	// the lane spent its whole share: nothing is left over
 	sim.Lane("U2")["budget"].(map[string]any)["op_limit"] = 3
 	igIntegrate(t, sim, "U2")
 
@@ -172,9 +163,6 @@ func TestAPoolThatIsEmptyGrantsNothing(t *testing.T) {
 	igEq(t, "pause answer", model.Obj(escalations[len(escalations)-1])["answer"], nil)
 }
 
-// A list of the units U1 and U2 with one item each and U3, after both, with two: the room under
-// the limit is 6 s on a unit tier that takes 4 s, so the shares are 1.5, 1.5 and 3. Every new test
-// file adds half a second to a run.
 func igTimeSim(t *testing.T) *lanesim.Sim {
 	t.Helper()
 	sim := newSim(t, igTestsOf(igTimed(pyTests, 4, 0.5)), func(o *lanesim.Options) { o.SuiteS = 4 })
@@ -193,10 +181,8 @@ func igTimeSim(t *testing.T) *lanesim.Sim {
 func TestAMergedLanesUnusedTimeShareReturnsToTheLanesStillToMerge(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
-		name  string
-		setup func(*lanesim.Sim)
-		// merges are the lanes merged in order; want is what each lane has afterwards, and the
-		// event of the last merge
+		name     string
+		setup    func(*lanesim.Sim)
 		merges   []string
 		shares   map[string]float64
 		returned float64
@@ -264,7 +250,6 @@ func TestATimeShareIsReturnedOnlyOnceAMergeIsRecorded(t *testing.T) {
 	sim := igTimeSim(t)
 	finish(t, sim, "U1", "a")
 	finish(t, sim, "U2", "b")
-	// a conflicting merge records nothing, so nothing is returned
 	sim.Main.Write("a.py", moduleSource("a", 2))
 	injected, _ := sim.Main.CommitAll("drift")
 	_ = sim.Main.MoveBranchTo(injected)

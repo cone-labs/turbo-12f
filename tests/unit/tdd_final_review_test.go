@@ -8,9 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// A review that asked for changes stands on the candidate commit; the final step must see a new commit
-// (Python: test_changes_requested_sends_the_run_back_to_the_analyzer, the engine half).
-
 func engWithChangesRequested(t *testing.T, reviewedCommit string) *engCase {
 	t.Helper()
 	c := engToFinal(t)

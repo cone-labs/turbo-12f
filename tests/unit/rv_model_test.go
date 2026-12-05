@@ -9,7 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// rvTDD is a fresh tdd record, the way prepare builds it.
 func rvTDD(t *testing.T) map[string]any {
 	t.Helper()
 	record, err := model.NewTDD(profile.Profile{}, map[string]any{"tiers": map[string]any{
@@ -20,7 +19,6 @@ func rvTDD(t *testing.T) map[string]any {
 	return record
 }
 
-// rvRun is a run in a phase with a tdd record, one static check, one required reviewer and no candidate.
 func rvRun(t *testing.T, phase string, fields map[string]any) model.Run {
 	t.Helper()
 	record := rvTDD(t)

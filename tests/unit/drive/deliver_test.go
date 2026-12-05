@@ -15,15 +15,12 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// forge plays git, the forge adapter and `t12 deliver`: the last records what the adapter reported.
 type forge struct {
-	r *rig
-	// fail names the step that fails ("push", "adapter", "deliver"); outcome is what the adapter reports.
+	r             *rig
 	fail, outcome string
-	// errOn makes that program unable to start.
-	errOn  string
-	notes  []string
-	noteMu sync.Mutex
+	errOn         string
+	notes         []string
+	noteMu        sync.Mutex
 }
 
 func newForge(t *testing.T, adapter string) (*rig, *forge) {
@@ -302,8 +299,6 @@ func (t timeoutRecorder) Run(argv []string, dir string, timeout time.Duration) (
 	return t.Commander.Run(argv, dir, timeout)
 }
 
-// The profile half of Python's ProfileCase: the profile accepts change-request adapters and
-// nothing else, and a task cannot name one.
 func TestTheProfileAcceptsChangeRequestAdaptersAndNothingElse(t *testing.T) {
 	t.Parallel()
 	parse := func(delivery string) (profile.Profile, error) {

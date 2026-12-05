@@ -1,44 +1,3 @@
-// Package fakeomp is the fake `omp --mode rpc` of the tests, a port of the Python tests/fake_omp.py.
-// Main is the whole program; the binary tests/support/bin/fakeomp calls it, and InProcess runs it
-// on goroutines behind an omprpc.Starter so a unit test drives a full session with no process.
-//
-// Environment (the Python contract):
-//
-//	FAKE_OMP_MODE         loop | never | silent | ui | crash | bad-then-good | rate-limit | supersede
-//	                      | stubborn (not in the Python fake: normal, but does not exit when its input ends)
-//	FAKE_OMP_LOG          file that gets {"argv", "pid", "ts", "role", "session"} once (ts: not in the Python
-//	                      fake, the start in seconds since the epoch; role and session: the runner's T12_ROLE
-//	                      and T12_SESSION) and {"frame", "pid"} for every frame received: sessions that run
-//	                      at the same time interleave in the file, and the pid tells them apart
-//	FAKE_OMP_SCRIPT       JSON file: the steps [{"tool", "args"}] to call, one per call
-//	FAKE_OMP_DELEGATE     command (shell-split) that gets the prompt on stdin and prints one step
-//	FAKE_OMP_DELEGATE_RESULTS  with the delegate: it also gets `TOOL RESULT: <text>` after a call that was accepted, and may
-//	                      answer with another step (a tool call that is not final); a step with no tool ends the session
-//	FAKE_OMP_STATE        directory of claim files (rate-limit-N, supersede)
-//	FAKE_OMP_RATE_LIMITS  how many sessions rate-limit before one runs normally
-//	FAKE_OMP_RATE_STYLE   retry (omp gives up) | stop (the prompt ends on the error) | stall (retry forever)
-//	                      | recovered (the retry succeeds, the prompt ends without a call)
-//	FAKE_OMP_NOISE        not in the Python fake: a non-JSON line and a non-object JSON value before
-//	                      ready, and an extension_error frame at the first prompt
-//	FAKE_OMP_STDERR_NOISE "LINESxWIDTH" (not in the Python fake): lines of noise on stderr before a crash
-//	FAKE_OMP_RATE_ERROR   the provider's error text
-//	FAKE_OMP_BEFORE_CALL  shell command run before the first call of a supersede session
-//	FAKE_OMP_SNAPSHOT     not in the Python fake: a folder; at start the fake copies the files that
-//	                      --system-prompt, -e and --config name to <T12_SESSION>.system-prompt,
-//	                      <T12_SESSION>.e and <T12_SESSION>.config in it (the runner removes its
-//	                      scratch folder when it is done)
-//	FAKE_OMP_COST         not in the Python fake: USD (a decimal) each turn's assistant message_end reports as
-//	                      usage.cost.total (model "fake-model", tokens as usage() says); unset: no message_end
-//	FAKE_OMP_WARM_COST    not in the Python fake: USD each turn's cache_warming_end reports (model "model"); unset: none
-//	FAKE_OMP_TOOLS        not in the Python fake: JSON list of built-in tool frames the first turn emits before its
-//	                      host call, in order: {"start": id, "tool": name} is a tool_execution_start,
-//	                      {"end": id, "error": bool} its tool_execution_end
-//
-// Like omp, the fake sends a host call's tool_execution_start before its host_tool_call and its
-// tool_execution_end (same toolCallId, isError as answered) after the host_tool_result.
-//
-// Like the real omp (18.12.6), the fake exits with code 2 and "Error: unknown flags: ..." on stderr
-// for a flag omp does not have (see flags.go), before it logs or says anything.
 package fakeomp
 
 import (
@@ -62,19 +21,14 @@ const (
 		`"message":"Number of request tokens has exceeded your per-minute rate limit"}}`
 )
 
-// exitStatus is how the fake ends early (Python's sys.exit), unwound to run.
 type exitStatus int
 
 type frame = map[string]any
 
-// Main runs the fake. args are the command-line arguments without the program name; env reads
-// the environment; frames come from stdin and go to stdout. It returns the exit code.
 func Main(args []string, env func(string) string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return run(args, env, stdin, stdout, stderr, time.Sleep, func(dir string) { _ = os.Chdir(dir) }, nil)
 }
 
-// run is Main with the things a process does that an in-process fake must not: pausing
-// (sleep), leaving the working directory (chdir, nil to stay) and being killed (killed closes).
 func run(args []string, env func(string) string, stdin io.Reader, stdout, stderr io.Writer,
 	sleep func(time.Duration), chdir func(string), killed <-chan struct{}) (code int) {
 	f := &fake{
@@ -163,7 +117,6 @@ func decode(text string, v any) error {
 	return dec.Decode(v)
 }
 
-// lineReader gives the fake Python's Stdin.readline: a blocking read, and a poll.
 type lineReader struct {
 	lines  chan string
 	killed <-chan struct{}
@@ -199,7 +152,6 @@ func newLineReader(r io.Reader, killed <-chan struct{}) *lineReader {
 	return lr
 }
 
-// readline waits for the next line; with wait false it returns noLine when none is there yet.
 func (lr *lineReader) readline(wait bool) (string, lineState) {
 	if !wait {
 		select {
@@ -295,9 +247,6 @@ func (f *fake) turn() {
 	f.emit(frame{"type": "turn_end"})
 }
 
-// usage is what omp reports for one billed call: cost is its total in USD, as written. The token
-// counts are fixed: input 10, output 5 (4 of them reasoning), cache read 3 (plus 1 of provider-side
-// orchestration) and cache write 2.
 func usage(cost string) frame {
 	total := json.Number(cost)
 	return frame{"input": 10, "output": 5, "reasoningTokens": 4, "cacheRead": 3, "cacheWrite": 2,
@@ -391,7 +340,6 @@ func (f *fake) onPrompt(in frame) {
 	}
 }
 
-// spin emits turns until the driver aborts, ends the input, or maxLoopTurns pass.
 func (f *fake) spin() {
 	for range maxLoopTurns {
 		f.turn()
@@ -496,7 +444,6 @@ func (f *fake) startCall() {
 	f.emitCall()
 }
 
-// builtinTools emits FAKE_OMP_TOOLS once, in the first turn that calls a host tool.
 func (f *fake) builtinTools() {
 	text := f.env("FAKE_OMP_TOOLS")
 	if text == "" || f.toolsSent {
@@ -573,7 +520,6 @@ func (f *fake) onResult(in frame) {
 		return
 	}
 	if f.env("FAKE_OMP_DELEGATE_RESULTS") != "" && f.env("FAKE_OMP_DELEGATE") != "" && f.env("FAKE_OMP_SCRIPT") == "" {
-		// The delegate may follow a result with another call (a tool that is not final); no tool ends the session.
 		if step := f.runDelegate("TOOL RESULT: " + text); step["tool"] != nil && step["tool"] != "" {
 			f.steps = append(f.scriptSteps(), step)
 			f.nextStep = len(f.steps) - 1
@@ -630,7 +576,6 @@ func (f *fake) run() {
 	}
 }
 
-// snapshot copies the files the session's flags name, where FAKE_OMP_SNAPSHOT says.
 func (f *fake) snapshot() {
 	dir := f.env("FAKE_OMP_SNAPSHOT")
 	if dir == "" {
@@ -660,9 +605,6 @@ func indexOf(list []string, want string) int {
 	return -1
 }
 
-// shellSplit splits a command line the way Python's shlex.split does: whitespace separates words;
-// single quotes keep everything; double quotes keep everything but \ before " or \; a backslash
-// outside quotes takes the next character.
 func shellSplit(s string) ([]string, error) {
 	var words []string
 	var word strings.Builder

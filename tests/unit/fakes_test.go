@@ -14,31 +14,27 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// verifySkillFile is the verify skill every fake project repo commits at its root: prepare refuses a
-// repo without one.
 const (
 	verifySkillFile = ".claude/skills/verify/SKILL.md"
 	verifySkillText = "---\nname: verify\ndescription: Drive the app.\n---\n"
 )
 
-// fakeGit is an in-memory git: repos with branches, files on the trunk commit
-// (any commit: the fake has one history unless a test names refs and commits), worktrees, and the answers a test sets.
 type fakeGit struct {
 	mu          sync.Mutex
 	repos       map[string][]string
-	files       map[string]string // repo-relative path -> text, at every commit
-	folders     map[string]bool   // paths that are folders on the commit
-	refs        map[string]string // ref -> commit; a ref not named here is commit "aaaa…"
+	files       map[string]string
+	folders     map[string]bool
+	refs        map[string]string
 	commitFiles map[string]map[string]string
 	dirty       bool
 	noHistory   bool
 	workDiff    string
-	worktrees   map[string]string // path -> branch
+	worktrees   map[string]string
 	deleted     []string
 	removed     []string
 	checkouts   []string
-	unchecked   int      // detached checkouts removed again
-	fileReads   []string // the commit of every FileAt
+	unchecked   int
+	fileReads   []string
 	skip        func(string) bool
 }
 
@@ -168,7 +164,6 @@ func (g *fakeGit) WorkDiff(_, _ string, skip func(string) bool) (string, error) 
 
 var _ gitio.Git = (*fakeGit)(nil)
 
-// fakeHost is a machine with or without Landlock and Docker.
 type fakeHost struct {
 	env      map[string]string
 	os       string
@@ -190,14 +185,12 @@ func (h fakeHost) LandlockAvailable() bool          { return h.landlock }
 func (h fakeHost) DockerAvailable() bool            { return h.docker }
 func (h fakeHost) DockerImagePresent(i string) bool { return h.images[i] }
 
-// fakeTiers answers every tier run with a set duration and exit code, and records the runs.
-// Like the real runner it does not run the tests when the build fails.
 type fakeTiers struct {
 	mu       sync.Mutex
-	duration map[string]float64 // by tier
+	duration map[string]float64
 	exit     map[string]int
 	timedOut map[string]bool
-	build    *runner.Observation // the build observation to return, nil for none
+	build    *runner.Observation
 	runs     []runner.TierSpec
 }
 

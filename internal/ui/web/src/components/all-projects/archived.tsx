@@ -12,10 +12,9 @@ import { cn } from "@/lib/utils"
 
 export function ArchivedProjects() {
   const archived = useApp((s) => s.home?.archivedProjects)
-  const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const [open, setOpen] = useState(false)
   const [restoring, setRestoring] = useState<string | null>(null)
-  const list = operator ? (archived ?? []) : []
+  const list = archived ?? []
   if (list.length === 0) return null
 
   const restore = async (name: string) => {

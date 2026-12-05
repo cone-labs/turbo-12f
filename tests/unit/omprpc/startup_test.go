@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// An omp that prints nothing (a prompt it cannot show, a network that does not answer) fails at the startup limit
-// with a message that says so, not at the session's whole timeout. A real silent process stands in for omp.
 func TestASilentOmpFailsAtTheStartupLimit(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -32,7 +30,6 @@ func TestASilentOmpFailsAtTheStartupLimit(t *testing.T) {
 	}
 }
 
-// Progress starts with the start line and goes on with the session's own events.
 func TestOmpReportsItsProgress(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)

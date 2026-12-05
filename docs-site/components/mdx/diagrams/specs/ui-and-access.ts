@@ -29,7 +29,7 @@ export const uiAndAccessDiagram: DiagramSpec = {
       title: 'Browser session',
       subtitle: 'team role or tester',
       tone: 'primary',
-      description: 'Testers see bug bash only; everyone else works by team role (owner, member, viewer, client). Access admin, setup, approval mode, Observer, agent, scorecard, and project archive/delete stay Operator-only; connections are per person.',
+      description: 'Testers see bug bash only; everyone else works by team role (Admin, PM, BA, Developer, Client). Host mode, Observer, setup, and Feedback stay Operator-only; usage is scoped to visible projects, project controls follow team Admin, and connections are per person.',
     },
     {
       id: 'ua-access',

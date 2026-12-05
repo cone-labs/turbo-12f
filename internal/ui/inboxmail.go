@@ -71,8 +71,26 @@ func (s *Server) userInbox(st access.State, u access.User) (items []InboxItem, f
 		return nil, nil, err
 	}
 	s.logWarnings("inbox of "+u.Email, warnings)
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		return nil, nil, err
+	}
+	entries, err := s.homeEntries()
+	if err != nil {
+		return nil, nil, err
+	}
+	byID := make(map[string]*homeReqEntry, len(entries))
+	for _, e := range entries {
+		byID[e.id] = e
+	}
 	gates := map[string]gateEntry{}
 	for _, id := range slices.Sorted(maps.Keys(visible)) {
+		if e, ok := byID[id]; ok {
+			proj := visible[id]
+			if !st.CanSeeConversation(u, proj, e.meta.Team, e.opener, e.state, visMap[proj]) {
+				continue
+			}
+		}
 		status, err := s.Home.LogStatus(id)
 		if err == nil {
 			var more []InboxItem

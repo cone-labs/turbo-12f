@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/ccfake"
 )
 
-// sessionsOf records every outcome of the fake model's sessions.
 func recordOutcomes(g *rig) func() []omprpc.Outcome {
 	var mu sync.Mutex
 	var all []omprpc.Outcome
@@ -59,7 +58,6 @@ func TestReadFileBringsAnIndexedFileInAPieceAtATimeWithCapsAndExplicitRefusals(t
 	}
 	g.S.inner = ccfake.Session(decide, ccfake.Options{Cost: 0.01})
 	outcomes := recordOutcomes(g)
-	// Three of the seven calls are refused: the session forgives three.
 	g.start(filepath.Join(dir, "big.md"), filepath.Join(dir, "accents.txt"))
 	first := outcomes()[0]
 	if first.Status != omprpc.StatusAccepted || len(first.Calls) != 8 {
@@ -111,7 +109,6 @@ func TestOnlyTheLastTurnsAreShownInFullAndTheWholeTranscriptIsReadWithReadFile(t
 		t.Fatal("no turn was cut short")
 	}
 	turns := g.S.of("-turn")
-	// Turn 5 starts after four turns: it shows turns 3 and 4 and says where the first two are.
 	last := turns[4].Prompt
 	for _, want := range []string{"(turns 1 to 2 are not shown here: read them with read_file, path transcript.md)", "[turn 3] CONTEXT CREATOR (ask)", "[turn 4] PERSON: yes, hand it over"} {
 		if !strings.Contains(last, want) {
@@ -123,7 +120,6 @@ func TestOnlyTheLastTurnsAreShownInFullAndTheWholeTranscriptIsReadWithReadFile(t
 			t.Errorf("turn 5's input shows %q in full", bad)
 		}
 	}
-	// The map, the gaps and the brief always show in full.
 	for _, want := range []string{"[b1] [said]", "Reps want to untick chats"} {
 		if !strings.Contains(last, want) {
 			t.Errorf("turn 5's input lacks %q", want)

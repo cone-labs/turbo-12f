@@ -1,8 +1,3 @@
-// Command faket12 stands in for `t12 prepare` in the t12-queue tests: it records a run for
-// the task the way the real prepare would leave it, in the database DATABASE_URL names (id, phase `prepared`, base `main`,
-// touches normalized or null), and refuses a task whose file says "refuse": true.
-//
-//	faket12 prepare --home H --task FILE
 package main
 
 import (

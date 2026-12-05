@@ -15,7 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// specCheck runs `spec-check --repo-root R args` on body, in a checkout that has src/old.py.
 func specCheck(t *testing.T, body string, args ...string) (int, map[string]any, string) {
 	t.Helper()
 	root := t.TempDir()
@@ -43,7 +42,6 @@ func TestAReadyDraftPassesAndNewFilesAreReported(t *testing.T) {
 	}
 	equal(t, out["refusals"], []string{}, "refusals")
 	equal(t, out["new_files"], []string{"src/new.py"}, "new_files")
-	// json.dumps(indent=2) of Python: members in the order ok, refusals, warnings, new_files.
 	want := "{\n  \"ok\": true,\n  \"refusals\": [],\n  \"warnings\": [],\n  \"new_files\": [\n    \"src/new.py\"\n  ]\n}\n"
 	if text != want {
 		t.Errorf("stdout = %q, want %q", text, want)
@@ -99,7 +97,6 @@ func TestSpecCheckRefusesAnUnknownForgeAndStrayWords(t *testing.T) {
 
 func TestSpecCheckRulesAsPythonDecided(t *testing.T) {
 	t.Parallel()
-	// Each row is what common.spec_check of Python returned for the body.
 	for _, tc := range []struct {
 		name, body string
 		depends    bool
@@ -141,9 +138,6 @@ func orEmpty(list []string) []string {
 
 func TestAMalformedSourceIsRefusedAtPrepare(t *testing.T) {
 	t.Parallel()
-	// The adapter's task carries `source`; prepare refuses one that is not exactly
-	// {adapter, ref, url?} of words and an http(s) URL, so no adapter-made task can smuggle
-	// text into a change request. NewRun is what `t12 prepare` calls.
 	prof, err := profile.Parse(nil)
 	if err != nil {
 		t.Fatal(err)

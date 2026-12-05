@@ -3,6 +3,9 @@ package agyrpc
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -66,14 +69,106 @@ func modelFromArgv(argv []string) string {
 	return "unknown"
 }
 
+const AttachedImagesDirEnv = "T12_ATTACHED_IMAGES_DIR"
+
+func imageExt(mimeType, name string) string {
+	switch strings.ToLower(strings.TrimSpace(mimeType)) {
+	case "image/png":
+		return ".png"
+	case "image/jpeg", "image/jpg":
+		return ".jpg"
+	case "image/webp":
+		return ".webp"
+	case "image/gif":
+		return ".gif"
+	}
+	if ext := strings.ToLower(filepath.Ext(name)); ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp" || ext == ".gif" {
+		return ext
+	}
+	return ".img"
+}
+
+func safeImageFilename(index int, img omprpc.Image) string {
+	ext := imageExt(img.MIMEType, img.Name)
+	base := strings.TrimSuffix(filepath.Base(strings.TrimSpace(img.Name)), filepath.Ext(strings.TrimSpace(img.Name)))
+	var b strings.Builder
+	for _, r := range base {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+			b.WriteRune(r)
+		} else if b.Len() > 0 {
+			b.WriteByte('-')
+		}
+		if b.Len() >= 40 {
+			break
+		}
+	}
+	clean := strings.Trim(b.String(), "-_")
+	if clean == "" {
+		clean = "image"
+	}
+	return fmt.Sprintf("%02d-%s%s", index+1, clean, ext)
+}
+
+func stageImages(images []omprpc.Image) (dir string, note string, cleanup func(), err error) {
+	for _, img := range images {
+		if len(img.Data) == 0 || strings.TrimSpace(img.MIMEType) == "" {
+			return "", "", func() {}, fmt.Errorf("invalid image attachment: missing data or MIME type")
+		}
+	}
+	dir, err = os.MkdirTemp("", "t12-agy-images-")
+	if err != nil {
+		return "", "", func() {}, fmt.Errorf("stage images for agy: %w", err)
+	}
+	cleanup = func() { _ = os.RemoveAll(dir) }
+	var b strings.Builder
+	b.WriteString("\n\n[Attached images are saved as read-only local files for you to inspect with `read_file`:\n")
+	for i, img := range images {
+		fname := safeImageFilename(i, img)
+		path := filepath.Join(dir, fname)
+		if err := os.WriteFile(path, img.Data, 0o400); err != nil {
+			cleanup()
+			return "", "", func() {}, fmt.Errorf("stage image %q for agy: %w", img.Name, err)
+		}
+		label := strings.TrimSpace(img.Name)
+		if label == "" {
+			label = fname
+		}
+		fmt.Fprintf(&b, "- %s (%s, %s)\n", path, label, strings.TrimSpace(img.MIMEType))
+	}
+	b.WriteString("Call `read_file` on each attached image file before answering.]")
+	return dir, b.String(), cleanup, nil
+}
+
+func withEnvVar(base []string, key, val string) []string {
+	src := base
+	if len(src) == 0 {
+		src = os.Environ()
+	}
+	prefix := key + "="
+	out := make([]string, 0, len(src)+1)
+	for _, kv := range src {
+		if !strings.HasPrefix(kv, prefix) {
+			out = append(out, kv)
+		}
+	}
+	return append(out, prefix+val)
+}
+
 func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 	if len(spec.Images) > 0 {
-		return omprpc.Outcome{
-			Status:    omprpc.StatusError,
-			Detail:    "the agy harness does not support image input; switch to omp or claude to attach images",
-			Calls:     []omprpc.Call{},
-			ToolCalls: []omprpc.ToolCall{},
+		imgDir, note, cleanupImages, err := stageImages(spec.Images)
+		if err != nil {
+			return omprpc.Outcome{
+				Status:    omprpc.StatusError,
+				Detail:    err.Error(),
+				Calls:     []omprpc.Call{},
+				ToolCalls: []omprpc.ToolCall{},
+			}
 		}
+		defer cleanupImages()
+		spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", imgDir)
+		spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, imgDir)
+		spec.Prompt += note
 	}
 	if spec.Nudge == "" {
 		spec.Nudge = defaultAgyNudge
@@ -269,8 +364,6 @@ func (s *agySession) tokenCapHit() (string, bool) {
 		if *s.spec.MaxCost <= 0 {
 			limit = 0
 		}
-		// A dollar budget prices cache reads at a quarter of fresh input, as the model providers bill them; counting
-		// them in full stopped a red-team check that had re-read its context (production: 126,370 of 125,000).
 		if spent := s.costTokens(); spent > limit {
 			return fmt.Sprintf("used %d tokens (%d counting cache reads at a quarter), over the derived token cap of %d ($%s budget)",
 				total, spent, limit, strconv.FormatFloat(*s.spec.MaxCost, 'f', -1, 64)), true

@@ -26,7 +26,6 @@ import (
 
 const chatReq = "r-20261202-100000-ab12"
 
-// askCloud is a cloud backend whose RunAsk follows a script, so a test can say when the factory is down.
 type askCloud struct {
 	stubCloudBackend
 	mu    sync.Mutex
@@ -114,7 +113,6 @@ func TestMessageTypedWhileTheFactoryIsDownIsKeptAndDeliveredOnce(t *testing.T) {
 		t.Fatalf("the queued message is not visible on the page: %+v", page.Messages)
 	}
 
-	// the page load that found it queued started the delivery
 	deadline := time.Now().Add(10 * time.Second)
 	for len(f.queued(t)) > 0 && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)

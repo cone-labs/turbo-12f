@@ -26,7 +26,6 @@ func TestCageCommitLandsWorktreeChangesOnTheRunBranch(t *testing.T) {
 	before := cagefix.Git(t, f.Repo, "rev-parse", cagefix.Branch)
 	f.WriteWorktree("app.py", "BUILDER_EDIT = True\n")
 	f.WriteWorktree("new.py", "NEW = 1\n")
-	// A hook in the shared .git must not run: the cage committed with hooks off.
 	hook := filepath.Join(f.GitDir(), "hooks", "pre-commit")
 	if err := exefile.Write(hook, []byte("#!/bin/sh\ntouch "+filepath.Join(f.Root, "hook-ran")+"\nexit 1\n"), 0o755); err != nil {
 		t.Fatal(err)

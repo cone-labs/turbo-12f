@@ -1,5 +1,3 @@
-// Package lanesim is an in-memory repository with worktrees and a fake host, so the TDD engine
-// runs lanes, merges and integrations with no git and no process. It is for the unit tier.
 package lanesim
 
 import (
@@ -19,7 +17,6 @@ type commit struct {
 	parents []string
 }
 
-// Store is one repository's commits and branches, shared by its worktrees.
 type Store struct {
 	mu       sync.Mutex
 	commits  map[string]commit
@@ -27,26 +24,22 @@ type Store struct {
 	n        int
 }
 
-// World is one worktree of the repository: a branch, HEAD, and the files on disk. It is a tdd.Repo.
 type World struct {
-	store  *Store
-	Branch string
-	head   string
-	files  map[string]string
-	// ApplyErr makes the next ApplyPatch fail with it.
+	store    *Store
+	Branch   string
+	head     string
+	files    map[string]string
 	ApplyErr string
 }
 
 var _ tdd.Repo = (*World)(nil)
 
-// Copy is a copy of a file map.
 func Copy(in map[string]string) map[string]string {
 	out := make(map[string]string, len(in))
 	maps.Copy(out, in)
 	return out
 }
 
-// NewRepo is a repository with one commit holding files, and its first worktree on branch.
 func NewRepo(branch string, files map[string]string) *World {
 	s := &Store{commits: map[string]commit{}, branches: map[string]string{}}
 	id := s.add(Copy(files))
@@ -61,7 +54,6 @@ func (s *Store) add(files map[string]string, parents ...string) string {
 	return id
 }
 
-// AddWorktree is a new worktree on a new branch forked at from, as `git worktree add -b` makes.
 func (w *World) AddWorktree(branch, from string) *World {
 	w.store.mu.Lock()
 	defer w.store.mu.Unlock()
@@ -69,29 +61,22 @@ func (w *World) AddWorktree(branch, from string) *World {
 	return &World{store: w.store, Branch: branch, head: from, files: Copy(w.store.commits[from].files)}
 }
 
-// BranchTip is the commit a branch points at ("" when there is none).
 func (w *World) BranchTip(branch string) string {
 	w.store.mu.Lock()
 	defer w.store.mu.Unlock()
 	return w.store.branches[branch]
 }
 
-// Files is a copy of what is on disk.
 func (w *World) Files() map[string]string { return Copy(w.files) }
 
-// FilesAt is a copy of the files of a commit.
 func (w *World) FilesAt(commit string) map[string]string { return Copy(w.store.commits[commit].files) }
 
-// Parents are the parents of a commit.
 func (w *World) Parents(commit string) []string { return w.store.commits[commit].parents }
 
-// Write puts a file on disk, as a role editing the worktree does.
 func (w *World) Write(path, text string) { w.files[path] = text }
 
-// Remove deletes a file on disk.
 func (w *World) Remove(path string) { delete(w.files, path) }
 
-// Read is a file on disk.
 func (w *World) Read(path string) string { return w.files[path] }
 
 func (w *World) IsRepo() bool                   { return true }
@@ -131,7 +116,6 @@ func differing(a, b map[string]string) []string {
 	return out
 }
 
-// CommitAll commits every change on disk; it does not move HEAD.
 func (w *World) CommitAll(string) (string, error) {
 	w.store.mu.Lock()
 	defer w.store.mu.Unlock()
@@ -145,7 +129,6 @@ func lines(text string) []string {
 	return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 }
 
-// newLines are the lines of b that a does not have.
 func newLines(a, b string) int {
 	have := map[string]int{}
 	for _, l := range lines(a) {
@@ -182,7 +165,6 @@ func (w *World) ChangedLines(a, b string, keep func(string) bool) (int, error) {
 	return total, nil
 }
 
-// Blob is the fake blob id of a file's text.
 func Blob(text string) string { return fmt.Sprintf("%x", sha1.Sum([]byte("blob "+text))) }
 
 func (w *World) BlobMap(commit string, keep func(string) bool) (map[string]string, error) {
@@ -228,7 +210,6 @@ func (w *World) ancestors(c string) []string {
 	return order
 }
 
-// MergeBase is the nearest commit both histories hold.
 func (w *World) MergeBase(a, b string) (string, error) {
 	inB := map[string]bool{}
 	for _, c := range w.ancestors(b) {
@@ -242,8 +223,6 @@ func (w *World) MergeBase(a, b string) (string, error) {
 	return "", fmt.Errorf("no merge base")
 }
 
-// Merge merges a branch into this worktree's branch with a merge commit, file by file: a file
-// both sides changed differently is a conflict, and the merge is left undone.
 func (w *World) Merge(branch, message string) (string, []string, error) {
 	theirs := w.BranchTip(branch)
 	if theirs == "" {
@@ -320,11 +299,8 @@ func (w *World) TrackedFiles() ([]string, error) {
 	return out, nil
 }
 
-// Deleted is the content that removes a file in a patch.
 const Deleted = "<deleted>"
 
-// PatchOf is a patch in this world's format: `=== path` and then the whole new content up to the
-// next `=== ` line; a file with the content Deleted is removed.
 func PatchOf(files map[string]string) string {
 	paths := make([]string, 0, len(files))
 	for p := range files {

@@ -312,8 +312,6 @@ func TestAPromotionAfterAnSRERollbackFallsBackToTheLiveTree(t *testing.T) {
 	}
 }
 
-// Promoting the tree that is already live after an SRE rollback has nothing earlier to fall back to: the v2 that
-// was rolled away from is not redeployed when the health check fails.
 func TestPromotingTheLiveTreeAfterARollbackDoesNotFallBackToTheVersionRolledAwayFrom(t *testing.T) {
 	t.Parallel()
 	home, req := newHome(t)
@@ -353,15 +351,11 @@ func TestPromotingTheLiveTreeAfterARollbackDoesNotFallBackToTheVersionRolledAway
 	}
 }
 
-// Promoting the live tree again after a rollback falls back to the tree it replaced when it was promoted, and a
-// successful promotion records that tree as Previous. The live tree got there by an automatic rollback (v3 failed
-// health) or by SRE's rollback.
 func TestPromotingTheLiveTreeAgainAfterARollbackFallsBackToWhatItReplaced(t *testing.T) {
 	t.Parallel()
 	type scenario struct {
 		name string
-		// run leaves the live tree rolled back to, and returns it, the commit that holds it, and the tree it replaced.
-		run func(t *testing.T, promote func(*fakeDeployer) devops.PromoteResult, release func(string) (string, string), home record.Home) (live, commit, replaced string)
+		run  func(t *testing.T, promote func(*fakeDeployer) devops.PromoteResult, release func(string) (string, string), home record.Home) (live, commit, replaced string)
 	}
 	for _, sc := range []scenario{
 		{"v1, v2, then v3 fails health and rolls back to v2", func(t *testing.T, promote func(*fakeDeployer) devops.PromoteResult, release func(string) (string, string), _ record.Home) (string, string, string) {

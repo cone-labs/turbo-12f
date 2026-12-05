@@ -17,17 +17,14 @@ const (
 	profGate  = `{"name": "unit", "command": ["go", "test"]}`
 )
 
-// profDoc is a version-2 profile document with the given extra members.
 func profDoc(members ...string) string {
 	return "{" + strings.Join(append([]string{`"version": 3`}, members...), ",") + "}"
 }
 
-// profWithTiers is profDoc with the unit tier the tests need so a task can be merged.
 func profWithTiers(members ...string) string {
 	return profDoc(append([]string{profTiers}, members...)...)
 }
 
-// profParse parses text; "" is a repo without a profile file.
 func profParse(t *testing.T, text string) profile.Profile {
 	t.Helper()
 	var data []byte
@@ -41,7 +38,6 @@ func profParse(t *testing.T, text string) profile.Profile {
 	return p
 }
 
-// profTask decodes a task file as the factory does, so numbers are json.Number.
 func profTask(t *testing.T, text string) map[string]any {
 	t.Helper()
 	var task map[string]any
@@ -75,7 +71,6 @@ func profParseRefused(t *testing.T, text, want string) {
 	}
 }
 
-// profNums prints the values space-separated; json.Number prints as written.
 func profNums(values ...any) string {
 	parts := make([]string, len(values))
 	for i, v := range values {
@@ -301,7 +296,6 @@ func TestProfATaskMaySetTheTddKeysOnlyWhereTheProfileDoesNot(t *testing.T) {
 	} {
 		profApplyRefused(t, fixed, loosen.task, loosen.want)
 	}
-	// Repeating the profile's own value is not loosening it.
 	profApply(t, fixed, `{"assertion_pattern": "AssertionError", "red_stub_max_lines": 10, "lint_command": ["ruff"], "sandbox_adapter": "docker"}`)
 }
 
@@ -312,7 +306,6 @@ func TestProfATaskMayOnlyFixTiersWhereTheProfileHasNone(t *testing.T) {
 	if got := profJSON(t, merged["tiers"]); got != `{"unit":{"command":["go","test"],"globs":["tests/**"]}}` {
 		t.Errorf("tiers = %s", got)
 	}
-	// The profile's own tiers cannot be extended, reworded or dropped by a task.
 	withE2E := profParse(t, profDoc(
 		`"tiers": {"unit": {"command": ["go", "test"], "globs": ["tests/**"]},
 		           "e2e": {"command": ["go", "test", "./e"], "globs": ["e/**"]}}`))
@@ -392,7 +385,6 @@ func TestProfATaskCanTightenButNeverLoosenTheProfile(t *testing.T) {
 	} {
 		profApplyRefused(t, base, c.task, c.want)
 	}
-	// A task may also turn probes on where the profile does not.
 	on := profApply(t, profParse(t, profWithTiers()), `{"require_probes": true}`)
 	if on["require_probes"] != true {
 		t.Errorf("require_probes = %v, want true", on["require_probes"])
@@ -431,7 +423,6 @@ func TestProfVerifyDepsMayNotOverlapAProtectedPath(t *testing.T) {
 	} {
 		base := profParse(t, profWithTiers(`"protected_paths": ["`+c.protected+`"]`, `"verify_deps": ["`+c.dep+`", ".venv"]`))
 		profApplyRefused(t, base, `{"verify_deps": ["`+c.dep+`"]}`, "overlaps protected path")
-		// The profile's own list is checked too, even when the task says nothing.
 		profApplyRefused(t, base, `{}`, "overlaps protected path")
 	}
 	free := profParse(t, profWithTiers(`"protected_paths": ["guards"]`, `"verify_deps": ["guardsx", "guards-2/x"]`))

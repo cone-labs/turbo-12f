@@ -10,9 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// sleepingTest is the red test of module `name` that sleeps `seconds` first, only when module
-// `when` already returns one (when is "" for always), then fails at its assertion on the line the
-// second result names.
 func sleepingTest(name, when string, seconds int) (text string, line int) {
 	guard := "true"
 	if when != "" {
@@ -35,8 +32,6 @@ func pairItems() []map[string]any {
 
 func pairUnits() []any { return []any{unitSpec("U1", "A"), unitSpec("U2", "B")} }
 
-// A lane's red is refused red-slow once its new tests use more of the unit tier's time than the
-// lane's share; the share a merged lane did not use goes back to the lanes still to merge.
 func TestALaneOverItsTimeShareIsRefusedRedSlowAndAMergeReturnsTheRest(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)
@@ -60,7 +55,6 @@ func TestALaneOverItsTimeShareIsRefusedRedSlowAndAMergeReturnsTheRest(t *testing
 	if got := model.Int(model.Obj(f.lane("U1")["attempts"])["red"]); got != 1 {
 		t.Errorf("attempts.red %d, want 1", got)
 	}
-	// the same lane with a fast test is accepted, and the others never noticed
 	f.finish("U1", "A")
 	before := model.Float(model.Obj(f.lane("U2")["budget"])["time_s"])
 	f.finish("U2", "B")
@@ -71,14 +65,10 @@ func TestALaneOverItsTimeShareIsRefusedRedSlowAndAMergeReturnsTheRest(t *testing
 	}
 }
 
-// A merge that pushes the unit tier past 10 s is one repair: the run goes to the analyzer in
-// tier-fix mode with the measured time; the analyzer may only name tests this run created, red
-// edits them, and the loop goes on to its final.
 func TestAMergeThatOverflowsTheUnitTierGoesToTierFixAndSpendsOneRepair(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)
 	must(t, f.analyzeUnits(pairUnits(), pairItems()...))
-	// each test is quick on its own lane and sleeps 6 s once the other module is merged: together 12 s
 	textA, lineA := sleepingTest("A", "B", 6)
 	toyrepo.WriteFile(t, f.laneWT("U1"), "a_test.go", textA)
 	must(t, f.act("U1", "red", "red_test_ready", toyrepo.RedArgs("U1-T1", "a_test.go", "TestFA", lineA), nil))
@@ -114,7 +104,6 @@ func TestAMergeThatOverflowsTheUnitTierGoesToTierFixAndSpendsOneRepair(t *testin
 		t.Errorf("the report names %v seconds", report["measured_s"])
 	}
 
-	// the analyzer is told it is a repair, what was measured and which tests it may name
 	ctxOut := must(t, f.T12(append([]string{"context"}, append(f.Flags(), "--role", "analyzer", "--phase", "tdd")...)...)).Stdout
 	_, jsonText, _ := strings.Cut(ctxOut, "--- context (JSON) ---\n")
 	var analyzerContext map[string]any
@@ -127,7 +116,6 @@ func TestAMergeThatOverflowsTheUnitTierGoesToTierFixAndSpendsOneRepair(t *testin
 			analyzerContext["created_tests"], analyzerContext["findings"])
 	}
 
-	// the analyzer may only name tests this run created
 	list := toyrepo.ListReady(map[string]any{"text": "speed up", "kind": "behavior", "source": "main.go", "needed": "", "criteria": []any{}, "tier": "unit"})
 	if res := f.Call("analyzer", "test_list_ready", list); res.Code == 0 || f.LastError() != "tier-fix-scope" {
 		t.Fatalf("an item that names no created test was accepted (%q):\n%s", f.LastError(), res.Out())
@@ -135,7 +123,6 @@ func TestAMergeThatOverflowsTheUnitTierGoesToTierFixAndSpendsOneRepair(t *testin
 	list = toyrepo.ListReady(map[string]any{"text": "stop the sleeps", "kind": "behavior", "source": "a_test.go and b_test.go sleep", "needed": "", "criteria": []any{}, "tier": "unit"})
 	must(t, f.Call("analyzer", "test_list_ready", list))
 
-	// red edits the tests it created: no failing test, the proof is the unit tier inside its limit
 	fastA, _ := sleepingTest("A", "B", 0)
 	fastB, _ := sleepingTest("B", "A", 0)
 	f.Write("a_test.go", fastA)

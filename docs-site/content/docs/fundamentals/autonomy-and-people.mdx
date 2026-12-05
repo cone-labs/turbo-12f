@@ -22,15 +22,15 @@ Every person has one role per team: **Admin**, **PM**, **BA**, **Developer** or 
 
 Anyone can start a project in their own team (a personal one is made if they have none) using their own GitHub connection, with no Operator involved. A person without permission to run the factory cannot send chat messages; the chat says why it is off, and an Admin can give them the Developer role. They can still answer a question the factory itself asked.
 
-The **People** page is one list of everyone on the team, each with a role chip. Admins change a role there, and the page shows what each role may do.
+The **People** page is one list of everyone on the team, each with a role chip. Admins change a role there, manage team and project rules, set per-project visibility by lifecycle stage (**Draft**, **Building**, **Review & Done**), and control project archiving or deletion.
 
 | Other person | Scope | What they can do |
 | --- | --- | --- |
-| **Operator** | Entire factory host | Administers the factory: the host autonomy mode, the Observer, the factory-wide agent setup, safety-group approvals, and the Feedback page. Grants nothing inside a team. The first sign-up on a machine run by hand, or `T12_OPERATOR_EMAIL` on the cloud, becomes the Operator |
+| **Operator** | Entire factory host | Administers the factory: the host autonomy mode, the Observer, the factory-wide agent setup, and the Feedback page. Grants nothing inside a team. The first sign-up on a machine run by hand, or `T12_OPERATOR_EMAIL` on the cloud, becomes the Operator |
 | **Bug-bash tester** | Invited request only | Run the manual UAT script on `staging` and file bug reports until the release merges |
 
 <Callout type="info" title="Who confirms and signs off">
-  There is no separate Acceptor role. Confirming the spec, approving `data-loss` or `review` lanes, changing recorded decisions and inviting bug-bash testers need the permission to answer (Admin, PM, BA, Developer). Sign-off, hold back and release need the sign-off permission (Admin, PM, BA). A request with no project is accepted by the person who opened it.
+  There is no separate Acceptor role. Confirming the spec, approving `data-loss` or `review` lanes, changing recorded decisions and inviting bug-bash testers need the permission to answer (Admin, PM, BA, Developer). Sign-off, hold back and release need the sign-off permission (Admin, PM, BA). Usage and project quality metrics are visible to all signed-in team members scoped to the projects they can see. A request with no project is accepted by the person who opened it.
 </Callout>
 
 ## Four autonomy levels
@@ -46,8 +46,19 @@ Set **Conversation permission** in the `t12 ui` prompt composer, or configure `a
 
 <Callout type="warn" title="Safeguards that never turn off">
   - **`data-loss` changes** always require Acceptor approval, even in `turbo` mode.
-  - **Safety-group settings** (such as retry budgets, autonomy levels, and merge rules) require an Operator; when a host has two or more Operators, an Operator cannot approve their own safety change.
+  - **Safety-group settings** (such as retry budgets, autonomy levels, and merge rules) require a team Admin (or an Operator when no team owns the project); when a host has two or more Operators, an Operator cannot approve their own safety change.
 </Callout>
+
+### Auto-resolve technical questions
+
+By default, teams have **Auto-resolve technical questions** enabled in **Team Settings** (overridable per project as `inherit`, `on`, or `off` via `autonomy.auto_resolve_technical`). When enabled, the orchestrator deterministically resolves non-trivial `technical` escalations using the recommended option (up to `3` per lane) instead of pausing the build.
+
+- **Always pauses on hard stops:** `unrecoverable` errors and conversations running in `review` autonomy always pause for a person.
+- **Mechanical errors never escalate:** Agents are forbidden from escalating routine lint or typecheck errors; they fix them inside the lane.
+
+### Team and project rules
+
+Teams can define shared rules in **Team Settings → Rules**, and projects inherit them under **Project Settings → Rules** alongside project-specific rules. When recurring review or hygiene findings surface on a project, **Project Overview** proposes project-scoped **Rule suggestions** that team members can accept into project rules or dismiss.
 
 ### When nobody answers
 

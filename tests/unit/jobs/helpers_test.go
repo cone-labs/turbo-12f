@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
 )
 
-// testEnv is an adapter's outside world: the given environment variables, the given HTTP
-// client (nil: the adapter must not touch the network) and a captured stderr.
 func testEnv(vars map[string]string, client *http.Client) (common.Env, *bytes.Buffer) {
 	stderr := &bytes.Buffer{}
 	return common.Env{
@@ -22,7 +20,6 @@ func testEnv(vars map[string]string, client *http.Client) (common.Env, *bytes.Bu
 	}, stderr
 }
 
-// jobArgs is the argv t12-job passes an adapter.
 func jobArgs(job any, repo, commit, home, out string) []string {
 	data, err := json.Marshal(job)
 	if err != nil {
@@ -31,7 +28,6 @@ func jobArgs(job any, repo, commit, home, out string) []string {
 	return []string{"job", "--job", string(data), "--repo", repo, "--commit", commit, "--home", home, "--out", out}
 }
 
-// readFindings is the findings file: ok is false when there is none.
 func readFindings(t *testing.T, path string) (findings []map[string]any, ok bool) {
 	t.Helper()
 	data, err := os.ReadFile(path)

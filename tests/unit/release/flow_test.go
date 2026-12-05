@@ -236,7 +236,6 @@ func TestTheReleaseRefusesToMergeAStagingThatMovedAfterTheGate(t *testing.T) {
 	}
 }
 
-// eventLines is the stored event lines of a request, verbatim.
 func eventLines(t *testing.T, h record.Home, req string) [][]byte {
 	t.Helper()
 	rows, err := h.DB.ReadEvents(context.Background(), record.RequestStream(req), 0, 0)
@@ -250,7 +249,6 @@ func eventLines(t *testing.T, h record.Home, req string) [][]byte {
 	return lines
 }
 
-// retitle rewrites the stored events of req so that its first title reads "Tampered", keeping every hash.
 func retitle(t *testing.T, h record.Home, req string) {
 	t.Helper()
 	lines := eventLines(t, h, req)

@@ -17,7 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// oldHome writes project-env/bakery.json the way the file store did, sealed under key.
 func oldHome(t *testing.T, key []byte, value string) string {
 	t.Helper()
 	block, err := aes.NewCipher(key)
@@ -58,7 +57,7 @@ func TestImportCarriesOldCiphertextsOverWhenTheKeyIsTheOldKey(t *testing.T) {
 	h := recordtest.New(t)
 	t.Setenv(projectenv.KeyEnv, base64.StdEncoding.EncodeToString(key))
 
-	for range 2 { // idempotent
+	for range 2 {
 		rep, err := importer.Run(context.Background(), h.DB, home, importer.Options{Only: []string{"projectenv"}})
 		if err != nil || rep.Failed() {
 			t.Fatalf("import: %v %+v", err, rep)

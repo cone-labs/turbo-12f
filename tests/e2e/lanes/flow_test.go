@@ -8,9 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The user path of parallel lanes: three units fan out, the two without a dependency run, the
-// third starts when both are merged, and the merged run reaches its final inside the 10 s unit
-// tier, then verify passes.
 func TestThreeUnitsFanOutRunIntegrateAndReachFinal(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)

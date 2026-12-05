@@ -1,15 +1,15 @@
-import { Archive, ArrowCounterClockwise, CaretRight, ChatsCircle } from "@phosphor-icons/react"
+import { Archive, ArrowCounterClockwise, CaretRight, ChatsCircle, Trash } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link } from "react-router"
 
 import { SidebarMenu } from "@/components/optics/sidebar"
+import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationNode } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
 import type { Scope } from "@/components/shell/sidebar-model"
 import type { ConversationActions } from "@/lib/conversation-actions"
 import { useLanding } from "@/lib/landing"
 import { projectLinks, projectPath, projectSettingsLink, projectSettingsLinks } from "@/lib/request-tabs"
-import { useApp } from "@/lib/store"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
@@ -22,7 +22,8 @@ const CLIENT_PAGES = new Set(["", "board", "deployments"])
 
 const NOT_YET = "Available once the project is confirmed"
 
-export function ProjectRoot({ entry, pathname, collapsed, client, onNavigate, onOpenConversations, onOpenSettings }: Shared & { entry: Scope; client: boolean; onOpenConversations: () => void; onOpenSettings: () => void }) {
+export function ProjectRoot({ entry, pathname, collapsed, client, actions, onNavigate, onOpenConversations, onOpenSettings }: Shared & { entry: Scope; client: boolean; actions?: ConversationActions; onOpenConversations: () => void; onOpenSettings: () => void }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const draft = entry.kind === "draft"
   const base = projectPath(entry.name)
   const inConversation = entry.convs.some((c) => pathname.startsWith(`/c/${c.id}`))
@@ -35,28 +36,47 @@ export function ProjectRoot({ entry, pathname, collapsed, client, onNavigate, on
     return <NavLink key={l.label} to={to} label={l.label} icon={l.icon} active={active} collapsed={collapsed} onNavigate={onNavigate} unavailable={draft ? NOT_YET : undefined} />
   }
   return (
-    <SidebarMenu className="gap-0.5 px-2 pt-2 group-data-[collapsible=icon]:px-1.5">
-      {overview && row(overview)}
-      <DrillRow label="Conversations" icon={ChatsCircle} active={inConversation} collapsed={collapsed} needs={entry.needs} onOpen={onOpenConversations} />
-      {rest.map(row)}
-      {!client &&
-        (draft ? (
-          row(projectSettingsLink)
-        ) : (
-          <DrillRow label={projectSettingsLink.label} icon={projectSettingsLink.icon} active={inSettings} collapsed={collapsed} onOpen={onOpenSettings} />
-        ))}
-    </SidebarMenu>
+    <>
+      <SidebarMenu className="gap-0.5 px-2 pt-2 group-data-[collapsible=icon]:px-1.5">
+        {overview && row(overview)}
+        <DrillRow label="Conversations" icon={ChatsCircle} active={inConversation} collapsed={collapsed} needs={entry.needs} onOpen={onOpenConversations} />
+        {rest.map(row)}
+        {!client &&
+          (draft ? (
+            row(projectSettingsLink)
+          ) : (
+            <DrillRow label={projectSettingsLink.label} icon={projectSettingsLink.icon} active={inSettings} collapsed={collapsed} onOpen={onOpenSettings} />
+          ))}
+        {draft && !collapsed && actions && entry.conv.canDelete && (
+          <li className="mt-2 border-t pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className={cn(
+                "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium transition-colors",
+                focusRing,
+              )}
+            >
+              <Trash className="size-4 shrink-0" aria-hidden />
+              <span>Delete draft project</span>
+            </button>
+          </li>
+        )}
+      </SidebarMenu>
+      {draft && confirmDelete && actions && (
+        <DeleteDialog id={entry.conv.id} title={entry.name} project="" onClose={() => setConfirmDelete(false)} actions={actions} />
+      )}
+    </>
   )
 }
 
-export function ProjectSettingsPanel({ entry, pathname, onBack, onNavigate }: Omit<Shared, "collapsed"> & { entry: Scope; onBack: () => void }) {
-  const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+export function ProjectSettingsPanel({ entry, isAdmin = false, pathname, onBack, onNavigate }: Omit<Shared, "collapsed"> & { entry: Scope; isAdmin?: boolean; onBack: () => void }) {
   return (
     <Panel label="Project settings">
       <BackHeader title="Settings" name="Settings" onBack={onBack} />
       <SidebarMenu className="gap-0.5">
         {projectSettingsLinks
-          .filter((l) => operator || !l.operatorOnly)
+          .filter((l) => isAdmin || !l.adminOnly)
           .map((l) => {
             const to = projectPath(entry.name, l.path)
             return <NavLink key={l.path} collapsed={false} to={to} label={l.label} icon={l.icon} active={pathname === to} onNavigate={onNavigate} />

@@ -64,7 +64,7 @@ bin/t12 release merge --conversation <id> --by Lan
 | --- | --- | --- |
 | `t12 ask` | `--home`, `--project-dir` \| `--repo` \| `--draft`, `--type`, `--issue`, `--image`, `--conversation`, `--answer`, `--resume` | Starts or continues a repo-backed Context creator conversation with up to `5` images (`5 MiB`) or `5` (`1..20`) GitHub issues. |
 | `t12 confirm` | `--conversation ID`, `--acceptor NAME`, `--name SLUG`, `--project-dir`, `--github` | Checks start gate and toolchain, scaffolds or verifies an adopted repo, runs Project Gate, and commits OpenSpec on `staging`. |
-| `t12 run` | `--conversation ID`, `--skip-review`, `--answer TEXT`, `--lane L`, `--sprint N`, `--by observer`, `--release` | Runs the conversation's flow (`team` by default, or `classic`; it prints `flow: <name> (<steps>)` and records it) with `T12_AUTONOMY` applied, and records outcomes; `--release` runs release checks only. |
+| `t12 run` | `--conversation ID`, `--skip-review`, `--answer TEXT`, `--lane L`, `--sprint N`, `--by observer`, `--release`, `--replan --note TEXT` | Runs pre-Strategist baseline preflight, then the conversation's flow (`team` by default, or `classic`) with `T12_AUTONOMY` and auto-resolve applied; `--release` runs release checks only; `--replan` sends unfinished lanes back to the Strategist with `--note` and stops after updating the Map. |
 
 <Accordions>
 <Accordion id="ask-repo-flags" title="Full flag signatures for t12 ask and t12 confirm">
@@ -157,7 +157,7 @@ bin/t12 release merge --conversation <id> --by Lan
 | `t12-adapter` | Host adapter for forges, issues, trunk jobs, skills, Context7, SRE | Imports `net/http`; holds host tokens and makes outbound HTTP calls | Yes |
 | `t12-cage` | Linux Landlock + PID/user namespace wrapper (`internal/cage`) | Network code is the database client only; Landlock denies TCP unless `--network` is passed | No |
 | `t12-container` | Wraps `bin/t12` inside read-only `--network none` Docker container | Network code is the database client only; the container reaches the database through a unix-socket broker (`T12_DB_BROKER`) the host runs, so `DATABASE_URL` stays outside | Yes |
-| `t12-cloud-worker` | GitHub Actions worker that runs one cloud action per job (`ask`, `answer`, `issues`, `init-project`, `connect`, `confirm`, `run`, `poll-decisions`, `progress-report`, `release-merge`, `try-publish`, `config-set`, `config-decide`) | Reads and writes the same database as the Vercel function; links `net/http` | No |
+| `t12-cloud-worker` | GitHub Actions worker that runs one cloud action per job (`ask`, `answer`, `issues`, `init-project`, `connect`, `confirm`, `run`, `replan`, `poll-decisions`, `progress-report`, `release-merge`, `try-publish`, `config-set`, `config-decide`) | Reads and writes the same database as the Vercel function; treats `ExitOutcome` (`exit status 4`) as a clean completion; links `net/http` | No |
 | `t12-neon-local` | Test-only shim that answers Neon's `POST /sql` over a local PostgreSQL | Listens on loopback; reached only through `T12_DB_ENDPOINT`; never used in production | No |
 | `t12-job` | Legacy `v1` trunk runner (`cubic`, `sentry`, `sonarqube`) | Links `net/http` transitively via `internal/adapters/common`; delegates HTTP calls to `t12-adapter` | No |
 | `t12-mutate` | Standalone Go mutation testing and test-pruning tool | Offline (links no `net/http`) | No |

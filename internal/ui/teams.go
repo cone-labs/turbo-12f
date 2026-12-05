@@ -63,29 +63,30 @@ type teamProjectRow struct {
 }
 
 type teamDetailPage struct {
-	Slug              string                   `json:"slug"`
-	Name              string                   `json:"name"`
-	Description       string                   `json:"description,omitempty"`
-	Icon              string                   `json:"icon,omitempty"`
-	Created           int64                    `json:"created"`
-	CreatedBy         string                   `json:"createdBy,omitempty"`
-	Role              string                   `json:"role"`
-	Caps              access.Caps              `json:"caps"`
-	CanManage         bool                     `json:"canManage"`
-	Mail              bool                     `json:"mail"`
-	Members           []teamMemberView         `json:"members"`
-	Invites           []teamInviteView         `json:"invites,omitempty"`
-	Projects          []teamProjectRow         `json:"projects"`
-	AvailableProjects []string                 `json:"availableProjects"`
-	TeamRoles         []rollup.TeamRoleStat    `json:"teamRoles"`
-	Contributors      []rollup.ContributorStat `json:"contributors"`
-	Spend             rollup.Spend             `json:"spend"`
-	TotalRequests     int                      `json:"totalRequests"`
-	Released          int                      `json:"released"`
-	CriteriaMet       int                      `json:"criteriaMet"`
-	CriteriaTotal     int                      `json:"criteriaTotal"`
-	KnownContacts     []knownContact           `json:"knownContacts,omitempty"`
-	Requests          []teamRequestView        `json:"requests,omitempty"`
+	Slug                 string                   `json:"slug"`
+	Name                 string                   `json:"name"`
+	Description          string                   `json:"description,omitempty"`
+	Icon                 string                   `json:"icon,omitempty"`
+	Created              int64                    `json:"created"`
+	CreatedBy            string                   `json:"createdBy,omitempty"`
+	AutoResolveTechnical bool                     `json:"autoResolveTechnical"`
+	Role                 string                   `json:"role"`
+	Caps                 access.Caps              `json:"caps"`
+	CanManage            bool                     `json:"canManage"`
+	Mail                 bool                     `json:"mail"`
+	Members              []teamMemberView         `json:"members"`
+	Invites              []teamInviteView         `json:"invites,omitempty"`
+	Projects             []teamProjectRow         `json:"projects"`
+	AvailableProjects    []string                 `json:"availableProjects"`
+	TeamRoles            []rollup.TeamRoleStat    `json:"teamRoles"`
+	Contributors         []rollup.ContributorStat `json:"contributors"`
+	Spend                rollup.Spend             `json:"spend"`
+	TotalRequests        int                      `json:"totalRequests"`
+	Released             int                      `json:"released"`
+	CriteriaMet          int                      `json:"criteriaMet"`
+	CriteriaTotal        int                      `json:"criteriaTotal"`
+	KnownContacts        []knownContact           `json:"knownContacts,omitempty"`
+	Requests             []teamRequestView        `json:"requests,omitempty"`
 }
 
 func (s *Server) teamSummariesForViewer(st access.State, v viewer, inv projectInventory) ([]teamSummaryView, map[string]string) {
@@ -203,6 +204,11 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		slices.Sort(available)
 	}
 
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	prodIDs := map[string][]string{}
 	var allTeamReqIDs []string
 	for _, e := range entries {
@@ -210,7 +216,7 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		if !teamProdSet[pName] {
 			continue
 		}
-		if !st.CanSee(v.User, pName, e.opener) {
+		if !st.CanSeeConversation(v.User, pName, e.meta.Team, e.opener, e.state, visMap[pName]) {
 			continue
 		}
 		prodIDs[pName] = append(prodIDs[pName], e.id)
@@ -312,30 +318,44 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		}
 	}
 	writeJSON(w, http.StatusOK, teamDetailPage{
-		Slug:              wt.Slug,
-		Name:              wt.Name,
-		Description:       wt.Description,
-		Icon:              wt.Icon,
-		Created:           int64(wt.Created),
-		CreatedBy:         wt.CreatedBy,
-		Role:              viewerRole,
-		Caps:              access.CapsOf(viewerRole),
-		CanManage:         canManage,
-		Mail:              s.Mail != nil,
-		Members:           members,
-		Invites:           invites,
-		Projects:          projectRows,
-		AvailableProjects: available,
-		TeamRoles:         rollup.AggregateTeamRoles(allReports),
-		Contributors:      rollup.AggregateContributors(s.Home, allTeamReqIDs),
-		Spend:             totalSpend,
-		TotalRequests:     totalReqs,
-		Released:          totalReleased,
-		CriteriaMet:       totalCMet,
-		CriteriaTotal:     totalCTotal,
-		KnownContacts:     knownContacts,
-		Requests:          requests,
+		Slug:                 wt.Slug,
+		Name:                 wt.Name,
+		Description:          wt.Description,
+		Icon:                 wt.Icon,
+		Created:              int64(wt.Created),
+		CreatedBy:            wt.CreatedBy,
+		AutoResolveTechnical: wt.AutoResolveTechnicalEnabled(),
+		Role:                 viewerRole,
+		Caps:                 access.CapsOf(viewerRole),
+		CanManage:            canManage,
+		Mail:                 s.Mail != nil,
+		Members:              members,
+		Invites:              invites,
+		Projects:             projectRows,
+		AvailableProjects:    available,
+		TeamRoles:            rollup.AggregateTeamRoles(allReports),
+		Contributors:         rollup.AggregateContributors(s.Home, allTeamReqIDs),
+		Spend:                totalSpend,
+		TotalRequests:        totalReqs,
+		Released:             totalReleased,
+		CriteriaMet:          totalCMet,
+		CriteriaTotal:        totalCTotal,
+		KnownContacts:        knownContacts,
+		Requests:             requests,
 	})
+}
+
+func parseOptionalBool(raw string) *bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "1", "on":
+		v := true
+		return &v
+	case "false", "0", "off":
+		v := false
+		return &v
+	default:
+		return nil
+	}
 }
 
 func (s *Server) updateTeam(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -347,7 +367,8 @@ func (s *Server) updateTeam(w http.ResponseWriter, r *http.Request, v viewer) {
 	slug := strings.TrimSpace(r.PathValue("team"))
 	name := strings.TrimSpace(r.PostFormValue("name"))
 	desc := strings.TrimSpace(r.PostFormValue("description"))
-	wt, err := s.Access.UpdateTeam(v.User, slug, name, desc)
+	autoResolve := parseOptionalBool(r.PostFormValue("auto_resolve_technical"))
+	wt, err := s.Access.UpdateTeamSettings(v.User, slug, name, desc, autoResolve)
 	if err != nil {
 		s.denyAccessErr(w, err, "only a team admin can update a team")
 		return

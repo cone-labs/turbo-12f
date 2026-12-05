@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SceneStage } from "@/client/components/three/SceneStage"
 
-// jsdom has no WebGL. The mock stands in for the canvas and records what the stage asks of it.
 const canvasProps = vi.hoisted(() => ({ last: {} as Record<string, unknown> }))
 vi.mock("@react-three/fiber", () => ({
   Canvas: (props: { children?: ReactNode } & Record<string, unknown>) => {

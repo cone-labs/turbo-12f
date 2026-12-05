@@ -379,7 +379,7 @@ func detectStuck(s *scan) ([]Item, error) {
 }
 
 var runEvents = []string{record.EvStepStarted, record.EvStepDone, record.EvLaneDone, record.EvProblem, record.EvRequestBlocked,
-	orchestrator.EvTaskAdded, orchestrator.EvLaneOpen, orchestrator.EvLaneSplit, orchestrator.EvParked}
+	orchestrator.EvTaskAdded, orchestrator.EvLaneOpen, orchestrator.EvLaneSplit, orchestrator.EvLaneSuperseded, orchestrator.EvParked}
 
 func detectBuild(s *scan) ([]Item, error) {
 	confirmed, ok := lastEvent(s.events, "", record.EvConfirmed)

@@ -9,7 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// Clock is an omprpc.Clock that moves only when told to. Time starts at a fixed instant.
 type Clock struct {
 	mu     sync.Mutex
 	now    time.Time
@@ -41,7 +40,6 @@ func (c *Clock) After(d time.Duration) <-chan time.Time {
 	return ch
 }
 
-// Advance moves time forward and fires the timers that are due.
 func (c *Clock) Advance(d time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -57,17 +55,12 @@ func (c *Clock) Advance(d time.Duration) {
 	c.timers = kept
 }
 
-// Starter runs the fake on goroutines, with io.Pipe for stdin, stdout and stderr, so no process
-// starts. The first word of argv stands for the program and is dropped; the environment is the
-// env of the Start call, nothing else. A spinning fake calls sleep where the real one pauses 5 ms;
-// passing a Clock's Advance makes the fake's turns the passing of the session's time.
 type Starter struct {
 	sleep func(time.Duration)
 	mu    sync.Mutex
 	procs []*Process
 }
 
-// InProcess is a Starter whose fake pauses with sleep (nil: does not pause).
 func InProcess(sleep func(time.Duration)) *Starter {
 	if sleep == nil {
 		sleep = func(time.Duration) {}
@@ -75,14 +68,12 @@ func InProcess(sleep func(time.Duration)) *Starter {
 	return &Starter{sleep: sleep}
 }
 
-// Procs are the processes started so far, in order.
 func (s *Starter) Procs() []*Process {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]*Process(nil), s.procs...)
 }
 
-// Process is one in-process fake; it is an omprpc.Proc.
 type Process struct {
 	stdin      *io.PipeWriter
 	stdout     *io.PipeReader
@@ -133,7 +124,6 @@ func (p *Process) Wait() int {
 	return p.code
 }
 
-// Kill stops the fake wherever it is: reading, spinning or writing to a pipe nobody reads.
 func (p *Process) Kill() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -151,7 +141,6 @@ func (p *Process) Kill() {
 	p.errW.CloseWithError(io.ErrClosedPipe)
 }
 
-// Killed reports whether the driver had to kill the fake (it had not exited by itself).
 func (p *Process) Killed() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()

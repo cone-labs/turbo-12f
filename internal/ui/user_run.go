@@ -83,7 +83,6 @@ func (s *Server) personalEnv(slot jobSlot, command string, env []string) (out []
 		if rm.Harness == "" {
 			rm = project.HostRoleModel()
 		}
-		// A person with only one of agy and omp connected runs on that one, not on the factory's default.
 		if mine := creds.AgentFor(rm); mine != rm {
 			env, rm = applyRoleModelEnv(env, mine), mine
 		}

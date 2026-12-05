@@ -19,8 +19,6 @@ func blockingStep(finding record.Finding) func(orchestrator.Ctx) (orchestrator.O
 	}
 }
 
-// Production r-20261202-074418-705f: QA blocked on the same unstable shot twelve times, every Try again rerunning QC on
-// the same tree.
 func TestTryingAgainOnTheSameTreeWithTheSameBlockingFindingNeverRerunsForever(t *testing.T) {
 	cfg, home := setup(t)
 	s := &script{}

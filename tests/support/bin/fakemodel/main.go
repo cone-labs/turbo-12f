@@ -1,21 +1,3 @@
-// Command fakemodel is the delegate of the fake omp: a port of the Python tests/fake_model.py. It
-// reads the prompt on stdin and prints one JSON tool call for the role named by T12_ROLE. The project
-// is the toy Go module of tests/support/runnerfix: Greet is wrong and the roles make it right.
-//
-// Environment:
-//
-//	T12_ROLE, T12_SESSION, T12_GUARD_POLICY   set by the runner for each session
-//	FAKE_LOG    file that gets one JSON record per call: role, session, cwd, retry, error, files,
-//	            guard (the policy file), prompt_names_test, mode, keys (the context's), and
-//	            start and end (seconds since the epoch: when the model started, when it logged)
-//	FAKE_MODE   escalate | red-tautology | green-touches-tests | green-wrong | review-changes |
-//	            verifier-fails (the first verifier session fails, the next passes) | verifier-blocked |
-//	            engineer-nothing (the deep engineer's first call changes nothing, the retry does the work)
-//	            mutant-equivalent (Greet gets a guard no test reaches, so a mutant of it survives the
-//	            mutation check; red and the engineer answer that mutant with mutant_equivalent)
-//	FAKE_STATE  folder that holds the reviewed-once and verified-once markers
-//	FAKE_REVIEW_SLEEP_MS  a reviewer sleeps this long before it logs and answers, so two reviewers
-//	            that run at the same time overlap in the log
 package main
 
 import (
@@ -38,7 +20,6 @@ const (
 	greetRefactored = "package toy\n\n// Greet is the greeting for name.\nfunc Greet(name string) string {\n" +
 		"\treturn \"Hello, \" + name + \"!\"\n}\n"
 
-	// greetCapped has a line no test reaches: the mutation check finds a mutant of it that survives.
 	greetCapped = "package toy\n\nconst maxName = 1 << 20\n\nfunc Greet(name string) string {\n\tif len(name) > maxName {\n\t\treturn \"\"\n\t}\n" +
 		"\treturn \"Hello, \" + name + \"!\"\n}\n"
 
@@ -82,8 +63,6 @@ func write(path, text string) {
 	}
 }
 
-// files lists the working directory, relative and sorted, without .git. The fake omp leaves the
-// worktree for "/" when a command it runs may remove the worktree (supersede mode): nothing to list there.
 func files() []string {
 	found := []string{}
 	if wd, _ := os.Getwd(); wd == "/" {
@@ -126,8 +105,6 @@ func guardPolicy() any {
 
 var findingID = regexp.MustCompile(`"id":\s*"([^"]+)"`)
 
-// findingIDs are the ids of every object that has an "id" and a "finding", anywhere in node; a text
-// node is read as JSON, or, when it is not, searched for "id" pairs.
 func findingIDs(node any) []string {
 	var ids []string
 	switch v := node.(type) {
@@ -318,15 +295,11 @@ func red(context map[string]any, mode string, retry bool) {
 		"add_items": []any{}})
 }
 
-// equivalent answers the surviving mutant: no name this long reaches the guard, so the two cannot be told apart.
 func equivalent() {
 	say("mutant_equivalent", map[string]any{"reason": "the mutated comparison guards a name over a mebibyte; " +
 		"no caller of Greet passes one, so no input tells the two apart"})
 }
 
-// engineer is the deep Engineer: one session that makes Greet right and writes its test. When the run
-// comes back with findings (a failed verification, a review's change request) the toy has nothing left
-// to fix, so it documents Greet: a change the commit can carry.
 func engineer(context map[string]any, mode string, retry bool) {
 	if mode == "mutant-equivalent" && context["mode"] == "mutant" {
 		equivalent()
@@ -337,7 +310,6 @@ func engineer(context map[string]any, mode string, retry bool) {
 		write("greet.go", greetCapped)
 		write(testFile, greetTest)
 	case mode == "engineer-nothing" && !retry:
-		// no file changes: the core refuses the call
 	case context["findings"] != nil:
 		write("greet.go", greetRefactored)
 	default:
@@ -347,9 +319,6 @@ func engineer(context map[string]any, mode string, retry bool) {
 	say("engineer_done", map[string]any{"summary": "Greet() takes a name", "tests": []any{"TestGreetNamed"}})
 }
 
-// green makes Greet right. When a failed verification sent the run back to green (its context then
-// carries findings) there is nothing left to fix in the toy, so the repair documents Greet: a change
-// the patch can carry.
 func green(context map[string]any, mode string, retry bool) {
 	if !retry {
 		stayHiddenFromTests()
@@ -373,8 +342,6 @@ func green(context map[string]any, mode string, retry bool) {
 	say("green_ready", map[string]any{"summary": "Greet() takes a name"})
 }
 
-// review approves, but in review-changes mode the bugs reviewer blocks once: the two reviewers run at
-// the same time, and a marker both could race for would let both block.
 func review(role, mode string) {
 	marked := filepath.Join(os.Getenv("FAKE_STATE"), "reviewed-once")
 	if _, err := os.Stat(marked); mode == "review-changes" && role == "reviewer-bugs" && err != nil {
@@ -388,7 +355,6 @@ func review(role, mode string) {
 		"verification": "read the diff and the static results"})
 }
 
-// verifier drives nothing: it reports one passing feature, or what the mode makes it report.
 func verifier(mode string) {
 	formal := map[string]any{"ran": false, "result": "the project has no formal skill"}
 	marked := filepath.Join(os.Getenv("FAKE_STATE"), "verified-once")

@@ -15,8 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// A fake docker on PATH: `image inspect` answers by $FAKE_IMAGE, `run` records
-// its arguments one per line in $FAKE_LOG and exits with $FAKE_CODE.
 const cageFakeDocker = `#!/bin/sh
 if [ "$1" = image ]; then
   echo "$@" >> "$FAKE_LOG.inspect"
@@ -33,8 +31,6 @@ type cageContainer struct {
 	env                      []string
 }
 
-// newCageContainer lays out ROOT/bin/t12-container the way it is installed,
-// with the fake docker first on PATH.
 func newCageContainer(t *testing.T) *cageContainer {
 	t.Helper()
 	bin, _ := cagefix.Build(t, "cmd/t12-container")
@@ -63,7 +59,6 @@ func newCageContainer(t *testing.T) *cageContainer {
 	}
 	c.env = []string{"PATH=" + filepath.Join(base, "fakebin") + ":" + os.Getenv("PATH"), "FAKE_LOG=" + c.log,
 		"GIT_CONFIG_GLOBAL=" + c.gitconf, "GIT_CONFIG_NOSYSTEM=1", "HOME=" + base}
-	// The launcher reads the home's repo from the database, so every call reaches the test's schema.
 	c.env = append(c.env, recordtest.Env(c.h)...)
 	return c
 }
@@ -111,7 +106,6 @@ func TestCageContainerRunsT12UnderDockerWithTheHomeAndRepoMounted(t *testing.T) 
 			t.Errorf("docker args lack %q:\n%s", want, strings.Join(args, "\n"))
 		}
 	}
-	// With a config in place, a later call mounts the repo it names too.
 	if err := c.h.SaveConfig(map[string]any{"repo": repo}); err != nil {
 		t.Fatal(err)
 	}

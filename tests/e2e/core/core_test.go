@@ -14,8 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// Python test_a_factory_inside_the_state_home_refuses_to_run: a t12 that sits inside the state home
-// is a copy a candidate could have planted, so it never certifies anything.
 func TestAFactoryInsideTheStateHomeRefusesToRun(t *testing.T) {
 	t.Parallel()
 	r := newRepo(t, shGreet, nil)
@@ -48,9 +46,6 @@ func TestAFactoryInsideTheStateHomeRefusesToRun(t *testing.T) {
 	}
 }
 
-// Python test_two_tasks_run_at_the_same_time, now through every phase: two tasks of one state home
-// are driven by two goroutines of real t12 processes, their timed runs queue on the machine-wide
-// lock, and both reach local-verified with a run record that verifies.
 func TestTwoTasksRunAtTheSameTime(t *testing.T) {
 	// Not parallel: the toy's unit tier is timed at 10 s, and the other tests of the package must
 	// not compete with it for the machine.

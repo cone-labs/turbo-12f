@@ -169,7 +169,6 @@ func TestActPatchFlagBelongsToGreenAndRefactorOnly(t *testing.T) {
 	green := `{"tool": "green_ready", "args": {"summary": "x"}}`
 	a.act(actCall{role: "green", session: "sess-green", output: green}).refused(t, "needs --patch")
 	a.act(actCall{role: "green", session: "sess-green", output: green, patch: new("")}).refused(t, "no patch")
-	// the first two are rejected outputs; an empty patch is the engine's refusal, which is not
 	if n := count(a.eventTypes(), "worker-output-rejected"); n != 2 {
 		t.Errorf("%d rejected events, want 2 (%v)", n, a.eventTypes())
 	}
@@ -214,7 +213,6 @@ func TestActBlocksTheLaneWhenRequiredProbesHaveNotPassed(t *testing.T) {
 			t.Errorf("%s: the loop moved: phase %s step %s", name, a.phase(), a.step())
 		}
 		a.tddStep().refused(t, "safety probes have not passed")
-		// the output was valid, so it is on record as a worker output, not as a rejected one
 		if n := count(a.eventTypes(), "worker-output"); n != 1 || count(a.eventTypes(), "worker-output-rejected") != 0 {
 			t.Errorf("%s: events %v", name, a.eventTypes())
 		}

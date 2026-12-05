@@ -1,6 +1,3 @@
-// Package integrations describes the third-party services a project connects to: what each is used for, how it
-// authenticates, and the environment variables the project's code reads. A spec records them; the project's
-// environment settings, the deploy and the Engineer's skill all read this one description.
 package integrations
 
 import (

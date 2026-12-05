@@ -167,7 +167,6 @@ function runAgy(opts: {
             }
           }
         } catch {
-          // Ignore non-JSON log lines.
         }
       }
     });
@@ -204,7 +203,6 @@ function runAgy(opts: {
             }
           }
         } catch {
-          // Ignore trailing non-JSON text.
         }
       }
 
@@ -241,7 +239,6 @@ async function main(): Promise<void> {
     try {
       args = JSON.parse(rawArgs) as { model?: string; thinking?: string };
     } catch {
-      // Ignore invalid args JSON.
     }
   }
 

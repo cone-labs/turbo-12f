@@ -525,6 +525,9 @@ func (d data) flowLanes(detailed bool) []FlowLane {
 	byID := make(map[string]*laneState, len(lr.order))
 	for i, id := range lr.order {
 		rl := lr.byID[id]
+		if rl.superseded {
+			continue
+		}
 		title := rl.title
 		if title == "" {
 			title = fmt.Sprintf("Part %d of the request", i+1)
@@ -611,6 +614,9 @@ func (d data) flowLanes(detailed bool) []FlowLane {
 	out := make([]FlowLane, 0, len(lr.order))
 	for _, id := range lr.order {
 		ls := byID[id]
+		if ls == nil {
+			continue
+		}
 		if len(ls.lane.SplitInto) > 0 {
 			lastActive := 0
 			for i, s := range ls.lane.Steps {

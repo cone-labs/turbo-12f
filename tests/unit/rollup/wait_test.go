@@ -16,7 +16,6 @@ func atHours(h float64, e record.Event) record.Event {
 	return e
 }
 
-// stuckAfterOneHour is a conversation whose only part stopped for a person an hour after it began.
 func stuckAfterOneHour() []record.Event {
 	return []record.Event{
 		atHours(0, record.Event{Type: record.EvRequestOpened}),

@@ -11,11 +11,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// A second task of a project builds on what the first left: the standard library is compiled once
-// into the project's cache, not once per task. `go build -x` prints a compile line for every
-// package it actually builds, so the second task shows none for the runtime.
 func TestSbxGoTierBuildsIntoTheProjectCacheAndTheNextTaskStartsWarm(t *testing.T) {
-	// Not parallel: the cage reads T12_TOOLCHAIN_DIRS from the process environment.
 	if !sandbox.LandlockAvailable() {
 		t.Skip("Landlock unavailable on this kernel")
 	}

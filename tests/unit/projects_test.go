@@ -237,7 +237,6 @@ func TestProjectsTheMergeStillTightensAndNeverLoosens(t *testing.T) {
 			t.Errorf("%s: got %v, want %q", name, err, c.want)
 		}
 	}
-	// web leaves assertion_pattern out, so a task may set it, as in a profile without projects.
 	web, err := p.ForTask(map[string]any{"id": "w", "project": "web"})
 	if err != nil {
 		t.Fatal(err)

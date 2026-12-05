@@ -13,7 +13,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// Server is the name of the SDK MCP server; Claude Code shows its tools as mcp__t12__<name>.
 const Server = "t12"
 
 type frame = map[string]any

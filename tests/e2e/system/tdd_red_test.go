@@ -16,11 +16,10 @@ func TestEngineGitRedMayEditATestItCreatedInAnEarlierCycle(t *testing.T) {
 	if msg, err := c.eng.Refactor(map[string]any{"changed": false}, ""); err != nil {
 		t.Fatalf("refactor: %v (%s)", err, msg)
 	}
-	// The last good commit now holds add_test.txt, so only `created_tests` says the file is the role's own.
 	if !c.tree.ExistsAt(model.Str(c.rec()["last_good_commit"]), engNewPath) {
 		t.Fatal("the red commit should hold the test")
 	}
-	c.write(engNewPath, engNewTest+"expect=7\n") // value is 3 now: fails at line 3
+	c.write(engNewPath, engNewTest+"expect=7\n")
 	if msg, err := c.eng.Red(engRedArgs("T2", engNewPath, 3)); err != nil {
 		t.Fatalf("editing its own test: %v (%s)", err, msg)
 	}

@@ -8,7 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
 )
 
-// listRequest is the request that listed the change requests; suffix is the collection.
 func (c *Ctx) listRequest(suffix string) (forgefake.Request, url.Values) {
 	c.T.Helper()
 	for _, r := range c.Fake.Requests() {
@@ -24,8 +23,6 @@ func (c *Ctx) listRequest(suffix string) (forgefake.Request, url.Values) {
 	return forgefake.Request{}, nil
 }
 
-// resolve runs the adapter for a run that names no target, whose origin remote is
-// origin(apiBase). The fake is already started, so origin can name its host.
 func resolve(c *Ctx, origin func(apiBase string) string) (Result, string) {
 	c.T.Helper()
 	apiBase := c.Start(forgefake.Scenario{})
@@ -34,7 +31,6 @@ func resolve(c *Ctx, origin func(apiBase string) string) (Result, string) {
 	return c.Run(home, forgefake.Scenario{})
 }
 
-// resolvesTo runs resolve and fails unless the adapter found the fake's target and confirmed.
 func resolvesTo(c *Ctx, origin func(apiBase string) string) {
 	c.T.Helper()
 	res, out := resolve(c, origin)
@@ -44,7 +40,6 @@ func resolvesTo(c *Ctx, origin func(apiBase string) string) {
 	c.Outcome(ReadReport(c.T, out), "confirmed")
 }
 
-// resolvesToNothing fails unless the adapter could not name a target: exit 2, no report, no request.
 func resolvesToNothing(c *Ctx, origin func(apiBase string) string) {
 	c.T.Helper()
 	res, out := resolve(c, origin)
@@ -145,7 +140,6 @@ var githubForge = Forge{
 			c.Equal("body", githubBody(c, source, "--body", "mine"), "mine")
 		}},
 
-		// Not in the Python tests.
 		{Name: "the_list_asks_for_open_pull_requests_from_the_branch_to_the_base", Run: func(c *Ctx) {
 			c.Forge(c.Home(nil), forgefake.Scenario{})
 			_, q := c.listRequest("/pulls")
@@ -228,7 +222,6 @@ var gitlabForge = Forge{
 			resolvesTo(c, func(apiBase string) string { return apiBase + "/g/sub/n.git" })
 		}},
 
-		// Not in the Python tests.
 		{Name: "the_origin_remote_names_the_project_only_on_the_gitlab_host", Program: true, Run: func(c *Ctx) {
 			resolvesTo(c, func(apiBase string) string { return "git@" + hostOf(apiBase) + ":g/sub/n.git" })
 			resolvesTo(c, func(apiBase string) string {
@@ -296,7 +289,6 @@ var bitbucketForge = Forge{
 			resolvesTo(c, fixed("git@bitbucket.org:ws/slug.git"))
 		}},
 
-		// Not in the Python tests.
 		{Name: "the_origin_remote_names_the_repo_only_on_bitbucket_org_with_two_parts", Program: true, Run: func(c *Ctx) {
 			resolvesTo(c, fixed("https://bitbucket.org/ws/slug.git"))
 			resolvesTo(c, fixed("https://bitbucket.org/ws/slug"))
@@ -375,7 +367,6 @@ var bitbucketForge = Forge{
 	},
 }
 
-// mustJSON is v as compact JSON, keys sorted.
 func mustJSON(c *Ctx, v any) string {
 	c.T.Helper()
 	data, err := json.Marshal(v)

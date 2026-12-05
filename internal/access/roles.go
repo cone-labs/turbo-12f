@@ -41,8 +41,6 @@ func validProjectRole(role string) bool {
 	return false
 }
 
-// LegacyRole maps a role or project level of the three systems this one replaced. Migration 0020 does the same in the
-// database; this reads the access files an old home still holds.
 func LegacyRole(role string) string {
 	switch role {
 	case "owner":
@@ -71,19 +69,12 @@ func RoleLabel(role string) string {
 	return role
 }
 
-// Caps is what a role may do inside a team. Seeing the team's projects, conversations and test sites needs only
-// membership; a client sees them through the walk-through view and may do nothing else.
 type Caps struct {
-	// Run: start a conversation, chat into the factory, build, try again, pause, stop and delete.
-	Run bool `json:"run"`
-	// Answer: answer what the factory asks, confirm a plan, give a lane its OK, take part in a bug bash.
-	Answer bool `json:"answer"`
-	// Notes: add notes and comments, name, pin and archive a conversation.
-	Notes bool `json:"notes"`
-	// SignOff: sign off, hold back and release.
+	Run     bool `json:"run"`
+	Answer  bool `json:"answer"`
+	Notes   bool `json:"notes"`
 	SignOff bool `json:"signOff"`
-	// Manage: members, roles, team settings, project settings and deleting the team.
-	Manage bool `json:"manage"`
+	Manage  bool `json:"manage"`
 }
 
 func CapsOf(role string) Caps {
@@ -128,8 +119,6 @@ func CantRunReason(role string) string {
 	return fmt.Sprintf("Your role (%s) can't send to the factory. Ask an admin for Developer.", RoleLabel(role))
 }
 
-// RoleIn is the person's role for one project: the best of their team role and any role granted on the project
-// alone. A project in no team and with nobody granted is nobody's team content, so an Operator administers it.
 func (st State) RoleIn(u User, project string) string {
 	if project == "" {
 		return ""
@@ -158,8 +147,6 @@ func (st State) hasPeople(project string) bool {
 	return inTeam
 }
 
-// RunsSomewhere reports whether a person may start a conversation of their own: nobody on a team yet, or a role with
-// Run on at least one team or project. A person who is only a PM, BA or client everywhere may not.
 func (st State) RunsSomewhere(u User) bool {
 	member := false
 	for _, wt := range st.Workspaces {

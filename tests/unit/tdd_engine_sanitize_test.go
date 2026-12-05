@@ -93,8 +93,6 @@ func TestEngSanitizeADottedOrColonTestNameIsShortenedToItsLastPart(t *testing.T)
 	engEqual(t, "lines", lines, []string{"AssertionError: x", "AssertionError: y", "  ran AddTest now", "AssertionError: z"})
 }
 
-// Go outputs: `--- FAIL: TestX` lines and file:line prefixes.
-
 func TestEngSanitizeAGoFailLineHidesWhenItsNameIsATestName(t *testing.T) {
 	t.Parallel()
 	output := "--- FAIL: TestAdd (0.00s)\n--- FAIL: TestOther (0.00s)\nFAIL\n"
@@ -113,7 +111,6 @@ func TestEngSanitizeAGoSubtestFailLineHidesWhenItsFullNameIsATestName(t *testing
 
 func TestEngSanitizeAGoFailLineOfTheParentTestDoesNotLeakTheNamedSubtest(t *testing.T) {
 	t.Parallel()
-	// The red role named the subtest; its parent's name is a part of that name and must not reach green.
 	output := "--- FAIL: TestAdd (0.00s)\n    --- FAIL: TestAdd/neg (0.00s)\nFAIL\n"
 	lines := engSanitize(t, output, []string{"**/*_test.go"}, []string{"TestAdd/neg"}, `FAIL: `)
 	for _, l := range lines {
@@ -132,8 +129,6 @@ func TestEngSanitizeAGoFileAndLinePrefixNamesATestFile(t *testing.T) {
 
 func TestEngSanitizeAGoAssertionLineAsAGreenRoleMayReadIt(t *testing.T) {
 	t.Parallel()
-	// The failing check of a green run is a plain `go test` output. The role must be told what the
-	// code did wrong without learning which test, file or line it was.
 	c := engGoCase(t, nil)
 	if _, err := c.goRed(engGoFailing(engOneFailing()), nil); err != nil {
 		t.Fatal(err)
@@ -220,7 +215,6 @@ func TestEngSanitizeOnlyAnAssertionLineIsStrippedTheLineAfterItIsHiddenWhole(t *
 
 func TestEngSanitizeAColonPrefixThatIsNoTestFileIsNotStripped(t *testing.T) {
 	t.Parallel()
-	// The location names a production file; the line only hides because it names a test.
 	lines := engSanitize(t, "AssertionError: add.go:8: TestAdd broke\n", []string{"**/*_test.go"}, []string{"TestAdd"}, "AssertionError")
 	engEqual(t, "lines", lines, []string{})
 }

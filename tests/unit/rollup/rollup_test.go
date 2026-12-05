@@ -96,7 +96,6 @@ func TestThePlainReportHasItsSixPartsInPlainWords(t *testing.T) {
 	}
 }
 
-// Titles and decisions are written by agents; the plain report must still keep its own wording rules.
 func TestThePlainReportFitsAgentTextToItsOwnRules(t *testing.T) {
 	t.Parallel()
 	h := bakeryRequest(t)
@@ -225,7 +224,6 @@ func TestAStuckPartSaysWhetherAnotherTryHelpsAndTheReasonEndsWhenItMovesOn(t *te
 	if g := got["t1"]; g.State != rollup.StateStuck || !g.Resumable || g.Reason != "the session ended at its turn cap" {
 		t.Errorf("a blocked part: %+v", g)
 	}
-	// A part that used up its tries is resumable too: a person's Try again reopens it with fresh fix attempts.
 	if g := got["t2"]; g.State != rollup.StateStuck || !g.Resumable || g.Reason != "fix attempts used up" {
 		t.Errorf("a part that used up its tries: %+v", g)
 	}

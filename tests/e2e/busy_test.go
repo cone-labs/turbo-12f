@@ -16,9 +16,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// A command that cannot get a run's lock waits two seconds and then says so. Each test here holds
-// the lock itself and takes the whole wait, which is why they live in this tier.
-
 func TestVerifyGivesUpAfterTwoSecondsOnABusyRun(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)
@@ -43,7 +40,6 @@ func TestVerifyGivesUpAfterTwoSecondsOnABusyRun(t *testing.T) {
 	}
 }
 
-// A command that cannot get the run's lock within two seconds says so and changes nothing.
 func TestACommandOnABusyRunSaysSoAfterTwoSeconds(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})

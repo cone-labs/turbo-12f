@@ -16,18 +16,14 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// world is an in-memory worktree: commits are snapshots of the file tree, HEAD is one of them,
-// and `files` is what is on disk. It implements tdd.Repo, so the TDD engine runs against it with
-// no git and no process.
 type world struct {
-	mu      sync.Mutex
-	commits map[string]map[string]string
-	head    string
-	files   map[string]string
-	branch  string
-	base    string
-	n       int
-	// applyErr makes the next ApplyPatch fail with it.
+	mu       sync.Mutex
+	commits  map[string]map[string]string
+	head     string
+	files    map[string]string
+	branch   string
+	base     string
+	n        int
 	applyErr string
 }
 
@@ -39,7 +35,6 @@ func copyFiles(in map[string]string) map[string]string {
 	return out
 }
 
-// newWorld is a repo with one commit holding files.
 func newWorld(files map[string]string) *world {
 	w := &world{commits: map[string]map[string]string{}, files: copyFiles(files), branch: "task/demo-1"}
 	w.head = w.snapshot()
@@ -87,7 +82,6 @@ func differing(a, b map[string]string) []string {
 	return out
 }
 
-// CommitAll commits every change on disk; it does not move HEAD.
 func (w *world) CommitAll(string) (string, error) { return w.snapshot(), nil }
 
 func lines(text string) []string {
@@ -97,7 +91,6 @@ func lines(text string) []string {
 	return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
 }
 
-// newLines are the lines of b that a does not have.
 func newLines(a, b string) int {
 	have := map[string]int{}
 	for _, l := range lines(a) {
@@ -158,7 +151,6 @@ func (w *world) ChangedPaths(a, b string) ([]string, error) {
 
 func (w *world) MergeBase(string, string) (string, error) { return w.base, nil }
 
-// Merge is not part of the serial world; the lane worlds (tests/unit/lanes) implement it.
 func (w *world) Merge(string, string) (string, []string, error) {
 	return "", nil, fmt.Errorf("this world does not merge")
 }
@@ -186,8 +178,6 @@ func contains(list []string, s string) bool {
 	return slices.Contains(list, s)
 }
 
-// A patch in the fake world is a list of file writes: `=== path` and then the whole new content
-// up to the next `=== ` line; `=== path` with the content `<deleted>` removes the file.
 const deleted = "<deleted>"
 
 func patchOf(files map[string]string) string {
@@ -224,10 +214,8 @@ func (w *world) ApplyPatch(patch string) error {
 	return nil
 }
 
-// write puts a file on disk, as a role editing the worktree does.
 func (w *world) write(path, text string) { w.files[path] = text }
 
-// hostRun is one run the fake host was asked for.
 type hostRun struct {
 	Commit, Tier, Name string
 	Argv               []string
@@ -240,11 +228,8 @@ type hostSave struct {
 	Step   string
 }
 
-// testsFn decides what a run of the tests over the files of a commit looks like.
 type testsFn func(files map[string]string, tier string, argv []string) tdd.Outcome
 
-// fakeEngineHost is the engine's Host over a world: tests are a function of the files at the
-// commit, saves are recorded with the tdd step at that moment.
 type fakeEngineHost struct {
 	mu    sync.Mutex
 	w     *world
@@ -307,8 +292,6 @@ func (h *fakeEngineHost) events() []string {
 	return out
 }
 
-// engineRun is a run record at the `ready` phase with a tdd record, built the way prepare builds it.
-// tiers is the JSON of the tiers object; over sets keys of the merged task (profile values included).
 func engineRun(t *testing.T, w *world, tiers string, over map[string]any) model.Run {
 	t.Helper()
 	var tierMap any
@@ -341,7 +324,6 @@ func engineRun(t *testing.T, w *world, tiers string, over map[string]any) model.
 	}
 }
 
-// engine is a TDD engine over a world, with a fake host.
 func engineOver(w *world, run model.Run, tests testsFn) (tdd.Engine, *fakeEngineHost) {
 	host := &fakeEngineHost{w: w, run: run, tests: tests}
 	return tdd.Engine{Run: run, Host: host, Repo: w}, host

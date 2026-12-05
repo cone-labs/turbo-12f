@@ -15,21 +15,18 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// prepEnv is an initialised state home over a fake project repo whose trunk
-// carries a version-2 profile, a task file, and fake tier runs.
 type prepEnv struct {
 	t        *testing.T
 	repo     string
 	h        record.Home
-	home     string // the scratch root of h
+	home     string
 	taskPath string
 	git      *fakeGit
 	tiers    *fakeTiers
 	host     fakeHost
 	profile  map[string]any
 	task     map[string]any
-	// tree is the prepared run's worktree: an in-memory repo whose only commit is the base.
-	tree *world
+	tree     *world
 }
 
 func newPrep(t *testing.T) *prepEnv {
@@ -57,7 +54,6 @@ func (e *prepEnv) deps() cli.Deps {
 	return cli.Deps{DB: e.h.DB, Git: e.git, Host: e.host, Tiers: e.tiers, Trees: func(string) tdd.Repo { return e.tree }}
 }
 
-// newBaseWorld is a repo with one commit, the one the fake git answers for every ref.
 func newBaseWorld(files map[string]string) *world {
 	w := newWorld(files)
 	base := strings.Repeat("a", 40)
@@ -67,8 +63,6 @@ func newBaseWorld(files map[string]string) *world {
 	return w
 }
 
-// setProfile commits the profile on every commit of the fake repo: the default
-// (version 2, one unit tier) with the given keys set, a nil value deleting a key.
 func (e *prepEnv) setProfile(over map[string]any) {
 	e.t.Helper()
 	e.profile = map[string]any{"version": 3, "tiers": map[string]any{
@@ -84,8 +78,6 @@ func (e *prepEnv) setProfile(over map[string]any) {
 	e.commitVerifySkills()
 }
 
-// commitVerifySkills gives every started project of the committed profile the verify skill prepare
-// demands at its root (the repo root already has one).
 func (e *prepEnv) commitVerifySkills() {
 	e.t.Helper()
 	prof, err := profile.Parse([]byte(e.git.files[profile.Path]))
@@ -101,7 +93,6 @@ func (e *prepEnv) commitVerifySkills() {
 
 func (e *prepEnv) noProfile() { delete(e.git.files, profile.Path) }
 
-// setTask sets keys of the task file, a nil value deleting the key.
 func (e *prepEnv) setTask(over map[string]any) {
 	for k, v := range over {
 		if v == nil {
@@ -121,7 +112,6 @@ func prepJSON(t *testing.T, v any) string {
 	return string(data)
 }
 
-// prepare writes the task file and runs `t12 prepare` on it.
 func (e *prepEnv) prepare(extra ...string) (int, string, string) {
 	e.t.Helper()
 	if err := os.WriteFile(e.taskPath, []byte(prepJSON(e.t, e.task)), 0o600); err != nil {
@@ -139,7 +129,6 @@ func (e *prepEnv) mustPrepare(extra ...string) string {
 	return out
 }
 
-// refuses runs prepare and wants exit 1 with the message on stderr.
 func (e *prepEnv) refuses(want string, extra ...string) {
 	e.t.Helper()
 	code, out, stderr := e.prepare(extra...)
@@ -165,7 +154,6 @@ func (e *prepEnv) hasRun(id string) bool {
 	return ok
 }
 
-// setPhase rewrites the saved run's phase, as a command of a later step would.
 func (e *prepEnv) setPhase(id, phase string) {
 	e.t.Helper()
 	run := e.run(id)
@@ -190,7 +178,6 @@ func (e *prepEnv) archives() []string {
 	return found
 }
 
-// untouched says a refused prepare changed nothing: no worktree, no checkout left, no run written.
 func (e *prepEnv) untouched(id string) {
 	e.t.Helper()
 	if len(e.git.worktrees) != 0 || len(e.git.removed) != 0 || len(e.git.deleted) != 0 {

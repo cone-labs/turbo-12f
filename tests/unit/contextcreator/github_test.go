@@ -12,8 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
 )
 
-// fakeGitHub is the part of the GitHub API the channel uses: one issue by alice, its comments, and POST of a new one
-// by the bot. It refuses a call that does not carry the bearer token.
 type fakeGitHub struct {
 	mu       sync.Mutex
 	comments []map[string]any
@@ -62,7 +60,6 @@ func (f *fakeGitHub) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// say adds a comment by someone.
 func (f *fakeGitHub) say(author, body string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -113,7 +110,6 @@ func TestAConversationStartsFromAnIssueAndTheFirstMessageIsPostedAsAComment(t *t
 	if events[0].Type != "start" || events[0].Channel != "github" || events[0].Author != "alice" {
 		t.Errorf("events: %+v", events)
 	}
-	// The said-quote check reads the issue's words, which are the brief.
 	if _, err := g.engine().Start(contextcreator.StartArgs{Repo: g.Repo.Dir, Project: "chatbridge", GitHub: "octo/chat#7", Request: "x"}); err == nil ||
 		!strings.Contains(err.Error(), "the issue is the request") {
 		t.Errorf("both a request and an issue: %v", err)
@@ -160,7 +156,6 @@ func TestPollReadsOnlyTheOpenersNewCommentsOnceAndPostsTheAnswer(t *testing.T) {
 	if st.Source.LastComment != int64(heard) {
 		t.Errorf("the cursor is %d, the last comment read %d", st.Source.LastComment, heard)
 	}
-	// A second poll reads nothing again, and the bot's own comments are never fed back.
 	turnsBefore := len(g.S.of("-turn"))
 	if err := g.engine().Poll(t.Context(), ""); err != nil {
 		t.Fatal(err)
@@ -190,14 +185,11 @@ func TestAConversationRunsOnGitHubToReadyAndOnlyTheOpenersAcceptanceLetsTheOpera
 			t.Fatal(err)
 		}
 	}
-	// The confirm shows its options as a list: a comment is free text.
 	posts := f.posted()
 	if confirm := posts[len(posts)-1]; !strings.Contains(confirm, "Shall I hand this over to be built?") || !strings.Contains(confirm, "- "+contextcreator.ConfirmYes) ||
 		strings.Contains(confirm, "  1. ") {
 		t.Errorf("the confirm comment:\n%s", confirm)
 	}
-	// Someone else says yes through the engine (never through the poll, which reads only alice): the operator
-	// cannot confirm on that.
 	if _, err := g.engine().Step(t.Context(), id, contextcreator.Event{Type: contextcreator.EventPersonReply, Channel: contextcreator.ChannelGitHub,
 		Author: "mallory", Text: "Yes, hand it over."}); err != nil {
 		t.Fatal(err)
@@ -209,7 +201,6 @@ func TestAConversationRunsOnGitHubToReadyAndOnlyTheOpenersAcceptanceLetsTheOpera
 	if err := g.engine().Confirm(id, "", "", false); err == nil || !strings.Contains(err.Error(), `accepted by "mallory"`) {
 		t.Errorf("confirm on someone else's acceptance: %v", err)
 	}
-	// The opener says it again: back to drafting, a new confirm, and alice's yes counts.
 	f.say("alice", "No, wait: tell me what you understood.")
 	if err := g.engine().Poll(t.Context(), id); err != nil {
 		t.Fatal(err)
@@ -231,7 +222,6 @@ func TestAConversationRunsOnGitHubToReadyAndOnlyTheOpenersAcceptanceLetsTheOpera
 	if ready := posts[len(posts)-1]; !strings.Contains(ready, "Ready: the change folder passes the four gates") || strings.Contains(ready, "--home") || strings.Contains(ready, "Cost so far") {
 		t.Errorf("the ready comment:\n%s", ready)
 	}
-	// The operator is not alice and does not need to be: alice accepted.
 	if err := g.engine().Confirm(id, "", "", false); err != nil {
 		t.Fatalf("confirm: %v", err)
 	}

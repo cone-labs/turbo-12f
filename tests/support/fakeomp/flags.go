@@ -14,7 +14,6 @@ import (
 // run. When omp changes its flags, update these lists from those two files;
 // tests/integration/omprpc checks the factory's argv against the installed `omp --help` as well.
 var (
-	// stringFlags take the next token as their value, even a flag-looking one.
 	stringFlags = []string{
 		"--cwd", "--config", "--add-dir", "--mode", "--fork", "--provider", "--model", "--smol", "--slow",
 		"--goal", "--plan", "--prewalk-into", "--plan-yolo-into", "--max-time", "--service-tier", "--api-key",
@@ -23,10 +22,8 @@ var (
 		"--extension", "-e", "--trusted-extension", "--plugin-dir", "--skills", "--approval-mode",
 		"--profile", "--alias",
 	}
-	// optionalFlags take the next token only when it does not start with "-".
 	optionalFlags = []string{"--resume", "-r", "--restore", "--session"}
-	// booleanFlags take no value.
-	booleanFlags = []string{
+	booleanFlags  = []string{
 		"--help", "-h", "--version", "-v", "--allow-home", "--continue", "-c", "--from-claude", "--from-codex",
 		"--no-session", "--no-tools", "--no-lsp", "--no-pty", "--hide-thinking", "--advisor",
 		"--external-thinking", "--prewalk", "--no-prewalk", "--plan-yolo", "--print", "-p", "--print-thoughts",
@@ -34,8 +31,6 @@ var (
 	}
 )
 
-// unknownFlags are the flag-shaped arguments of args that omp does not know, in order. `--flag=value`
-// is read as `--flag`; everything after a bare `--` is a message.
 func unknownFlags(args []string) []string {
 	var unknown []string
 	for i := 0; i < len(args); i++ {
@@ -63,7 +58,6 @@ func unknownFlags(args []string) []string {
 	return unknown
 }
 
-// rejectUnknownFlags prints omp's error for unknown flags and returns true.
 func rejectUnknownFlags(args []string, errw io.Writer) bool {
 	unknown := unknownFlags(args)
 	if len(unknown) == 0 {

@@ -11,7 +11,6 @@ const (
 	ramfsMagic = 0x858458f6
 )
 
-// memoryBacked is true when dir is on tmpfs or ramfs.
 func memoryBacked(dir string) bool {
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(dir, &st); err != nil {

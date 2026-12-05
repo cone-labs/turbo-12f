@@ -46,7 +46,6 @@ type GHIssue struct {
 	UpdatedAt time.Time
 }
 
-// ListQuery pages through changed issues. ETag is only valid for the same Since and page 1.
 type ListQuery struct {
 	Since time.Time
 	ETag  string

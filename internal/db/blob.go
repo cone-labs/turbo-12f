@@ -154,7 +154,6 @@ func (c *Client) GetBlob(ctx context.Context, sha string) ([]byte, error) {
 			data, err = c.objectBlob(ctx, sha)
 		} else {
 			data, err = c.chunkBlob(ctx, sha, size, chunks)
-			// `t12 db move-blobs` may have moved it to the bucket between the two reads.
 			if errors.Is(err, errChunksGone) && attempt == 0 {
 				continue
 			}
@@ -184,7 +183,6 @@ func (c *Client) objectBlob(ctx context.Context, sha string) ([]byte, error) {
 
 var errChunksGone = errors.New("db: blob chunks are missing")
 
-// chunkBlob reads a blob kept in blob_chunks.
 func (c *Client) chunkBlob(ctx context.Context, sha string, size int64, chunks int) ([]byte, error) {
 	data := make([]byte, 0, size)
 	per := max(1, blobReadBytes/BlobChunkSize)
@@ -216,9 +214,6 @@ func (c *Client) chunkBlob(ctx context.Context, sha string, size int64, chunks i
 	return data, nil
 }
 
-// MoveBlobs moves every blob still kept in blob_chunks to the bucket and deletes its chunks, a blob at a time, so it
-// can stop anywhere and be run again. progress, when set, hears after each blob. Neon reuses the freed space after
-// VACUUM.
 func (c *Client) MoveBlobs(ctx context.Context, progress func(moved int, bytes int64)) (moved int, bytes int64, err error) {
 	if c.cfg.Objects == nil {
 		return 0, 0, fmt.Errorf("db: no R2 bucket is configured (%s and the rest)", EnvR2Bucket)

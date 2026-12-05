@@ -1,7 +1,6 @@
 import type { OpenFinding } from "@/api/types"
 import { stepLabel } from "@/lib/steps"
 
-/** One row of a blocker's technical details: the same finding on several viewports is one row with a chip per viewport. */
 export type FindingGroup = {
   key: string
   lane: string
@@ -68,7 +67,6 @@ export function blockerDiagnostics(findings: OpenFinding[], reason: string, lane
   return { groups: groupFindings(recorded), otherNotes }
 }
 
-/** The findings a stuck part's reason lists, for a page that has no structured findings (one per line, "- [blocking] …"). */
 export function findingsFromReason(reason: string, lane: string, laneTitle: string): OpenFinding[] {
   return reason
     .split("\n")
@@ -169,7 +167,6 @@ export function plainBlocker(title: string, groups: FindingGroup[], reason: stri
   }
 }
 
-/** The short headline of one finding row in the Blockers tile. */
 export function findingHeadline(g: FindingGroup): string {
   if (isUnstableShot(g)) return g.screen ? `${screenLabel(g.screen)} kept changing during the visual check` : "The screen kept changing during the visual check"
   const category = checkCategory(`${g.rule} ${g.message}`) ?? checkCategory(g.step)
@@ -178,7 +175,6 @@ export function findingHeadline(g: FindingGroup): string {
 
 export const stepName = (g: Pick<FindingGroup, "step">) => (g.step ? stepLabel(g.step) : "")
 
-/** The details as one block of text to paste into a ticket or a chat. */
 export function technicalText(title: string, lane: string, groups: FindingGroup[], reason: string): string {
   const out = [`Part: ${title} (${lane})`]
   if (reason.trim() !== "") out.push(`Reason: ${reason.trim()}`)

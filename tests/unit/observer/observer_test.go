@@ -31,9 +31,6 @@ const (
 	op   = "op@example.com"
 )
 
-// In Request Review mode a command waits for an OK; the Observer, switched on by the Operator, decides it once
-// and leaves the options it weighed and its reason in its log and on the request's Decisions. A part that waits
-// for an OK is approved under the Operator's name, as the Approve button does, and the build goes on.
 func TestTheObserverDecidesACommandAndApprovesAPartOnceWithItsReasons(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, parked)
@@ -105,8 +102,6 @@ func TestTheObserverDecidesACommandAndApprovesAPartOnceWithItsReasons(t *testing
 	}
 }
 
-// The log is what the Observer has decided: another start of the factory over the same home decides nothing again,
-// even though the part still waits.
 func TestARestartDoesNotDecideTheSameItemTwice(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, parked)
@@ -124,7 +119,6 @@ func TestARestartDoesNotDecideTheSameItemTwice(t *testing.T) {
 	}
 }
 
-// Switched off, or never switched on, the Observer reads nothing and decides nothing: the command still waits.
 func TestTheObserverOffDoesNothing(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, parked)
@@ -150,7 +144,6 @@ func TestTheObserverOffDoesNothing(t *testing.T) {
 	}
 }
 
-// A part that stopped and can go on is tried again with the Observer's hint, as the Try again button does.
 func TestAStuckPartIsTriedAgainWithAHint(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, []record.Event{
@@ -172,7 +165,6 @@ func TestAStuckPartIsTriedAgainWithAHint(t *testing.T) {
 
 var confirmed = []record.Event{{Type: record.EvConfirmed, Detail: map[string]any{"acceptor": op}}}
 
-// A confirmed request whose work has not started is built once, as the Build it button does.
 func TestAConfirmedRequestIsBuiltOnce(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, confirmed)
@@ -190,7 +182,6 @@ func TestAConfirmedRequestIsBuiltOnce(t *testing.T) {
 	}
 }
 
-// A confirmed request whose run already started is not offered as a build.
 func TestARequestWhoseRunStartedIsNotBuilt(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, append(append([]record.Event(nil), confirmed...), parked...))
@@ -231,8 +222,6 @@ func TestAConfirmedRequestAfterBootstrapAndProjectGateStepsIsBuiltOnce(t *testin
 	}
 }
 
-// On a request the product owner opened, the Observer stands in for her, not for the Operator who switched it on:
-// the part is approved under her name, and the log says for whom it acted and who switched it on.
 func TestTheObserverApprovesAPartForTheProjectOwnerWhoOpenedTheRequest(t *testing.T) {
 	t.Parallel()
 	const chau = "chau@example.com"
@@ -281,7 +270,6 @@ func writeConversation(t *testing.T, h record.Home, st map[string]any) {
 	}
 }
 
-// A question the factory asked in Chat is answered with the Observer's text, as the Send button does.
 func TestAQuestionInChatIsAnswered(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, nil)
@@ -426,8 +414,6 @@ func writeReadyPlan(t *testing.T, home record.Home) {
 	}
 }
 
-// A plan that passed its gate is confirmed under the Acceptor's name, with the project name the Observer chose,
-// as the Confirm button does.
 func TestAReadyPlanIsConfirmed(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, nil)
@@ -526,8 +512,6 @@ func TestTheObserverApprovesAParkedLaneWithoutStartingASecondRunWhileRunLockIsHe
 	}
 }
 
-// An item the Observer was deciding when the factory stopped is logged as failed on the next start and left to a
-// person: it is not decided again.
 func TestAnItemLeftInFlightIsFailedAndNotDecidedAgain(t *testing.T) {
 	t.Parallel()
 	f := newFactory(t, parked)

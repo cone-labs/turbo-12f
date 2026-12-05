@@ -1,10 +1,3 @@
-// Package realcheck runs the real t12 code against the properties of ../model/RunChain.tla.
-// It is not part of `go test ./...` (a directory under .claude is skipped by wildcards); run it
-// with ../check.sh or `go -C factory test ./.claude/skills/run-event-chain/realcheck/`.
-//
-// TestChain* tests must pass (they include the regression test of the fixed finding F1). TestFinding*
-// tests state a property the code is known to break at the sync commit (F3, see ../SKILL.md, findings);
-// they are expected to fail until the code is fixed.
 package realcheck
 
 import (
@@ -22,8 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanestate"
 )
 
-// rounds is how many fresh runs the stress test drives. The model checker covers every order; this
-// samples real schedules of the real locks, so more rounds make a missed lock more likely to show.
 var rounds = envInt("RUN_EVENT_CHAIN_ROUNDS", 30)
 
 func envInt(key string, fallback int) int {
@@ -34,8 +25,6 @@ func envInt(key string, fallback int) int {
 	return n
 }
 
-// fixture is a state home holding a run in phase tdd with one active lane per unit, and the
-// "prepared" event prepare.go writes. Nothing else about the run matters to the lock protocol.
 func fixture(t *testing.T, units ...string) (home string, run model.Run) {
 	t.Helper()
 	home = lanestate.Home(t)
@@ -54,7 +43,6 @@ func fixture(t *testing.T, units ...string) (home string, run model.Run) {
 	return home, run
 }
 
-// t12 runs one real command of the CLI in this process and reports its exit code and stderr.
 func t12(home string, args ...string) (int, string) {
 	var out, errOut bytes.Buffer
 	full := append(append([]string{}, args[0]), "--home", home, "--task-id", lanestate.Task)
@@ -63,7 +51,6 @@ func t12(home string, args ...string) (int, string) {
 	return code, errOut.String()
 }
 
-// verifyNow is what `t12 verify` does for the event chain: under the run lock, VerifyChain on the stored run.
 func verifyNow(home string) ([]string, error) {
 	var problems []string
 	err := model.WithRunLock(home, lanestate.Task, func() error {
@@ -77,8 +64,6 @@ func verifyNow(home string) ([]string, error) {
 	return problems, err
 }
 
-// serialWrite stands in for a serial command that holds the run lock for its whole length (cmdProbe,
-// pause.go runCommand): load, edit, SaveRun, AppendEvent, all under WithRunLock.
 func serialWrite(home string, n int) (bool, error) {
 	err := model.WithRunLock(home, lanestate.Task, func() error {
 		run, err := model.LoadRun(home, lanestate.Task)
@@ -104,11 +89,6 @@ func canonical(t *testing.T, v any) string {
 	return string(b)
 }
 
-// TestChainSurvivesConcurrentLaneAndRunCommands is P1, P2 and P3 of the model on the real code: lane
-// commands (`escalate --unit`, which saves through stepHost.saveWith's lane branch), a serial writer, one
-// `pause`, and a verifier all run at once on one run; afterwards, and while they run, the log is one intact
-// chain, `verify` is clean, every command that succeeded left exactly one event, and each lane's row in the
-// run record equals its lane record.
 func TestChainSurvivesConcurrentLaneAndRunCommands(t *testing.T) {
 	units := []string{"U1", "U2", "U3"}
 	for round := range rounds {
@@ -203,13 +183,6 @@ func TestChainSurvivesConcurrentLaneAndRunCommands(t *testing.T) {
 	}
 }
 
-// TestChainLaneEventNotRecordedAfterPause is F1, fixed: `pause` (or `stop`) ran between a lane command's
-// early phase check and its save, and the lane command's result must not be recorded. The lane branch of
-// saveWith reloads the run under the lock and refuses a paused, stopped or local-verified run (runMoved)
-// before it saves the lane, the run or an event.
-// The test holds the run lock the way a running serial command would, lets a real `escalate --unit` pass its
-// phase check and wait for that lock, then pauses the run (the load, Transition, SaveRun, AppendEvent that
-// cmdPause performs) and releases the lock.
 func TestChainLaneEventNotRecordedAfterPause(t *testing.T) {
 	home, _ := fixture(t, "U1")
 	before, err := model.LoadLane(home, lanestate.Task, "U1")
@@ -280,11 +253,6 @@ func TestChainLaneEventNotRecordedAfterPause(t *testing.T) {
 	}
 }
 
-// TestFindingConcurrentRejectionsForkTheArchivedLog is F3: a worker that started on a run that has since been
-// superseded is turned away by RejectSuperseded, which appends "worker-output-rejected" to the archived run's
-// log. A lane call (`act --unit`) holds only its own lane lock, so rejections from different lanes append to
-// that one log with no common lock, and two of them can read the same tail.
-// The check is the real model.VerifyChain on the archived log, copied under a live name.
 func TestFindingConcurrentRejectionsForkTheArchivedLog(t *testing.T) {
 	units := []string{"U1", "U2", "U3", "U4", "U5", "U6"}
 	for round := range rounds {

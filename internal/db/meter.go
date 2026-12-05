@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// NeonFreeTransferBytes is the network transfer Neon's free plan allows a month. Past it the database stops answering,
-// so the Usage page shows the month against it.
 const NeonFreeTransferBytes int64 = 5_000_000_000
 
 const MeterEvery = time.Minute

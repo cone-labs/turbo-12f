@@ -81,8 +81,6 @@ func (b *Backend) askRoute(home record.Home, by string, agent *project.RoleModel
 	if who == "" && connections.SharedAllowed() {
 		return cfg, b.useWorkerForAsk(agent)
 	}
-	// A named person's ask never answers from the factory's own model key: it goes to the worker, which runs it on
-	// the person's own agy or omp connection, or direct on their own Anthropic key.
 	if strings.EqualFold(strings.TrimSpace(b.AskMode), "worker") || resolveAskHarness(agent) == "agy" || who == "" {
 		return cfg, true
 	}

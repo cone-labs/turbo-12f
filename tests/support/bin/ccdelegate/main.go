@@ -1,6 +1,3 @@
-// Command ccdelegate answers the fake omp's FAKE_OMP_DELEGATE hook with the fake Context creator model of
-// tests/support/ccfake: the prompt on stdin, one JSON step on stdout. CCFAKE_DIR is where it keeps the last
-// Context creator prompt (default: the temp folder).
 package main
 
 import (

@@ -18,7 +18,6 @@ func xMustJSON(t *testing.T, v any) string {
 	return string(data)
 }
 
-// xJSON decodes the stdout of a command that prints one JSON document.
 func xJSON(t *testing.T, res toyrepo.Result) map[string]any {
 	t.Helper()
 	var out map[string]any
@@ -28,7 +27,6 @@ func xJSON(t *testing.T, res toyrepo.Result) map[string]any {
 	return out
 }
 
-// xContext decodes the JSON a `context` command prints after its instructions.
 func xContext(t *testing.T, res toyrepo.Result) map[string]any {
 	t.Helper()
 	_, doc, ok := strings.Cut(res.Stdout, "--- context (JSON) ---\n")
@@ -42,13 +40,11 @@ func xContext(t *testing.T, res toyrepo.Result) map[string]any {
 	return out
 }
 
-// xLaneStatus is `status --unit`.
 func xLaneStatus(f *fixture, unit string) map[string]any {
 	f.t.Helper()
 	return xJSON(f.t, must(f.t, f.T12(append([]string{"status"}, append(f.Flags(), "--unit", unit)...)...)))
 }
 
-// xDetails are the details of every event of one type, in order.
 func xDetails(f *fixture, eventType string) []map[string]any {
 	f.t.Helper()
 	events, err := model.ReadEvents(f.H, f.ID)
@@ -64,7 +60,6 @@ func xDetails(f *fixture, eventType string) []map[string]any {
 	return out
 }
 
-// xPatch is the green patch that turns line 4 of a unit's five-line file from `from` to `to`.
 func xPatch(file, name, from, to string) string {
 	return "diff --git a/" + file + " b/" + file + "\n--- a/" + file + "\n+++ b/" + file +
 		"\n@@ -1,5 +1,5 @@\n package toy\n \n func F" + name + "() int {\n-\t" + from + "\n+\t" + to + "\n }\n"

@@ -60,7 +60,6 @@ func (s *Server) withTeamRoles(c *capabilities, u access.User) *capabilities {
 
 func (s *Server) capabilitiesOf(email string) capabilities {
 	store := connections.Open(s.Home)
-	// Shared factory credentials stand in for GitHub only: starting a conversation always needs the person's own agy or omp.
 	shared := store.SharedFor(email)
 	list, err := store.List(email)
 	if err != nil {

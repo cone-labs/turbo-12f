@@ -37,8 +37,6 @@ func (b *bucket) Put(_ context.Context, key string, data []byte) error {
 	return nil
 }
 
-// After `t12 db move-blobs` a request file's bytes are in R2 and blob_chunks has none of them; another process (a
-// cold web server) must still read every file, or each report and decision reads as "not found".
 func TestReadFilesReadsFilesWhoseBytesMovedToTheBucket(t *testing.T) {
 	home := recordtest.New(t)
 	report := []byte(`{"step":"ui-check","verdict":"pass"}`)
@@ -81,8 +79,6 @@ func TestReadFilesReadsFilesWhoseBytesMovedToTheBucket(t *testing.T) {
 	}
 }
 
-// A transcript compresses well, so its chunks are stored gzip; ReadFiles joins blob_chunks itself and must
-// decode them, or every compressible request file reads back as damaged.
 func TestReadFilesReturnsCompressedAndRawFilesIntact(t *testing.T) {
 	home := recordtest.New(t)
 	transcript := []byte(strings.Repeat(`{"type":"message","text":"the same line again"}`+"\n", 50000))

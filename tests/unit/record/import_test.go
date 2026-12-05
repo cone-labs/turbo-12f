@@ -24,8 +24,6 @@ func writeLegacy(t *testing.T, path, content string) {
 	}
 }
 
-// The import fills the registry, one conversation per request folder (last_seq and times from its log), the role
-// reports and the decisions, and merges the older products.json into the project registry.
 func TestImportLoadsProjectsConversationsReportsAndDecisions(t *testing.T) {
 	c := dbtest.New(t)
 	home := filepath.Join(t.TempDir(), "home")
@@ -47,7 +45,7 @@ func TestImportLoadsProjectsConversationsReportsAndDecisions(t *testing.T) {
 	data, _ = json.Marshal(decision)
 	writeLegacy(t, filepath.Join(home, "decisions", "cfg1.json"), string(data))
 
-	for range 2 { // the second run changes nothing
+	for range 2 {
 		rep, err := importer.Run(context.Background(), c, home, importer.Options{Only: []string{"projects", "conversations"}})
 		if err != nil || rep.Failed() {
 			t.Fatalf("import: %v %+v", err, rep.Steps)
@@ -83,8 +81,6 @@ func TestImportLoadsProjectsConversationsReportsAndDecisions(t *testing.T) {
 	}
 }
 
-// A conversation's project column comes from its project-bound event (matched to a connected project by directory),
-// else from its context state; the live path sets it with SetProject.
 func TestImportFillsTheConversationProjectAndSetProjectKeepsItCurrent(t *testing.T) {
 	c := dbtest.New(t)
 	home := filepath.Join(t.TempDir(), "home")
@@ -122,8 +118,6 @@ func TestImportFillsTheConversationProjectAndSetProjectKeepsItCurrent(t *testing
 	}
 }
 
-// A conversation bound to a repository the registry does not know is left empty by the conversations step; the
-// project step resolves it the way the UI does, through the project the repository declares.
 func TestProjectStepResolvesABoundRepositoryThroughItsProjectConfig(t *testing.T) {
 	c := dbtest.New(t)
 	home := filepath.Join(t.TempDir(), "home")

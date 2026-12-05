@@ -276,8 +276,6 @@ func TestProjectNameMustBeASlug(t *testing.T) {
 	mustParse(t, replace(t, validProject, `"bakery"`, `"sunrise-bakery-2"`), nil)
 }
 
-// Claude Code is a harness of its own: preferences may name it, and T12_HARNESS=claude picks it on the host
-// with no model (Claude Code's default) unless T12_MODEL names one.
 func TestClaudeIsAHarnessChoice(t *testing.T) {
 	p := mustParse(t, validProject, str(`{"roles": {"default": {"harness": "claude", "model": "claude-sonnet-5-5"}}}`)).Preferences
 	if p.Roles.Default.Harness != "claude" || p.Roles.Default.Model != "claude-sonnet-5-5" {

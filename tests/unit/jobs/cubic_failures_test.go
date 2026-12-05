@@ -6,7 +6,6 @@ func noSinceJob() map[string]any {
 	return map[string]any{"name": "cubic", "adapter": "cubic", "config": map[string]any{}}
 }
 
-// failedRun checks a run that must exit 1, write no findings and leave the record as it was.
 func failedRun(t *testing.T, handle func(call) (int, string, string)) {
 	t.Helper()
 	home := t.TempDir()

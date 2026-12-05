@@ -19,22 +19,17 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The toy project of these tests: `app.txt` holds `value=N`, and a test file under tests/unit/ holds lines
-// `expect=N`. A fake test run fails at the first `expect=` line whose N is not the app's value. The tests fake
-// the runner only; every file they judge is read from the real commit with `git show`.
 const (
 	engApp     = "value=0\n"
 	engOldTest = "keeps passing\n"
-	engNewTest = "# adds two numbers\nexpect=3\n" // fails at line 2 until app.txt says value=3
+	engNewTest = "# adds two numbers\nexpect=3\n"
 	engGreen   = "value=3\n"
 	engTiers   = `{"unit":{"command":["fake","unit"],"globs":["**/*_test.txt"]}}`
 	engNewPath = "tests/unit/add_test.txt"
 )
 
-// engHostRun is one tier or lint run the fake host was asked for, with the real HEAD at that moment.
 type engHostRun struct{ Commit, Tier, Head string }
 
-// engHost is the engine's Host. It runs nothing: the outcome is a function of the files at the commit.
 type engHost struct {
 	t     *testing.T
 	repo  string
@@ -47,7 +42,6 @@ type engHost struct {
 
 var _ tdd.Host = (*engHost)(nil)
 
-// engFilesAt is every file of a commit, read with git.
 func engFilesAt(t *testing.T, repo, commit string) map[string]string {
 	t.Helper()
 	names, err := exec.Command("git", "-C", repo, "ls-tree", "-r", "-z", "--name-only", commit).Output()
@@ -77,7 +71,6 @@ func engValue(app string) string {
 	return ""
 }
 
-// engTests is the default fake test run: the first failing `expect=` line of the test files fails the tier.
 func engTests(files map[string]string, tier string) tdd.Outcome {
 	value := engValue(files["app.txt"])
 	var names []string
@@ -138,7 +131,6 @@ func (h *engHost) Save(event string, _ map[string]any) error {
 	return nil
 }
 
-// engCase is a TDD engine over a real repo with the toy project in it.
 type engCase struct {
 	t    *testing.T
 	repo string
@@ -149,7 +141,6 @@ type engCase struct {
 	base string
 }
 
-// newEngRepo is a repo on main holding the toy project, and a Tree of it. prepare may add commits before the run exists.
 func newEngRepo(t *testing.T) (string, gitio.Tree) {
 	t.Helper()
 	repo, tree := treeRepo(t)
@@ -160,7 +151,6 @@ func newEngRepo(t *testing.T) (string, gitio.Tree) {
 	return repo, tree
 }
 
-// newEngCase builds the run record as prepare does on the repo's current HEAD; over sets keys of the run.
 func newEngCase(t *testing.T, repo string, tree gitio.Tree, over map[string]any, task map[string]any) *engCase {
 	t.Helper()
 	base := sbxGit(t, repo, "rev-parse", "HEAD")
@@ -191,7 +181,6 @@ func newEngCase(t *testing.T, repo string, tree gitio.Tree, over map[string]any,
 		eng: tdd.Engine{Run: run, Host: host, Repo: tree}}
 }
 
-// newEng is the usual case: the toy project at its first commit.
 func newEng(t *testing.T) *engCase {
 	t.Helper()
 	repo, tree := newEngRepo(t)
@@ -216,7 +205,6 @@ func (c *engCase) status() string {
 	return treeRaw(c.t, c.repo, "status", "--porcelain", "--untracked-files=all")
 }
 
-// item is a list item of the first tier-`unit` kind the toy criteria take.
 func engItem(text string, criteria ...int) map[string]any {
 	list := []any{}
 	for _, n := range criteria {
@@ -244,7 +232,6 @@ func engRedArgs(item, file string, line int) map[string]any {
 		"defeats": "return 0", "add_items": []any{}}
 }
 
-// red writes the toy test file and calls Red for item T1.
 func (c *engCase) red() (string, error) {
 	c.write(engNewPath, engNewTest)
 	return c.eng.Red(engRedArgs("T1", engNewPath, 2))
@@ -257,7 +244,6 @@ func (c *engCase) mustRed() {
 	}
 }
 
-// patch is what change does to the worktree, as a real `git diff`; the worktree is put back as it was.
 func (c *engCase) patch(change func()) string {
 	c.t.Helper()
 	return treePatchOf(c.t, c.repo, change)
@@ -275,7 +261,6 @@ func (c *engCase) mustGreen() {
 	}
 }
 
-// toRefactor is analyze, red and an accepted green: the step is refactor.
 func (c *engCase) toRefactor() {
 	c.t.Helper()
 	c.analyze()
@@ -283,7 +268,6 @@ func (c *engCase) toRefactor() {
 	c.mustGreen()
 }
 
-// toFinal runs a whole cycle and ends the red phase: the step is final.
 func (c *engCase) toFinal() {
 	c.t.Helper()
 	c.toRefactor()
@@ -298,7 +282,6 @@ func (c *engCase) toFinal() {
 	}
 }
 
-// refused checks err is the refusal of step, with the check named, and that the record says the same.
 func (c *engCase) refused(step string, err error, check string) {
 	c.t.Helper()
 	if err == nil {
@@ -312,7 +295,6 @@ func (c *engCase) refused(step string, err error, check string) {
 	}
 }
 
-// rolledBackTo checks the worktree is the commit exactly: HEAD, branch, clean index, no stray file, no private index.
 func (c *engCase) rolledBackTo(commit string) {
 	c.t.Helper()
 	if got := c.head(); got != commit {
@@ -327,7 +309,6 @@ func (c *engCase) rolledBackTo(commit string) {
 	treeNoPrivateIndex(c.t, c.repo)
 }
 
-// exists is true when the worktree has the path.
 func (c *engCase) exists(rel string) bool {
 	_, err := os.Lstat(filepath.Join(c.repo, rel))
 	return err == nil

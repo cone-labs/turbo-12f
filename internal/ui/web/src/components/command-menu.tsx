@@ -1,4 +1,4 @@
-import { Bug, ChatCircleDots, Eye, FolderSimple, Gauge, GearSix, Monitor, Moon, NotePencil, PlugsConnected, SquaresFour, Sun } from "@phosphor-icons/react"
+import { Bug, ChatCircleDots, Eye, FolderSimple, Gauge, GearSix, Monitor, Moon, NotePencil, PlugsConnected, Sparkle, SquaresFour, Sun } from "@phosphor-icons/react"
 import { useEffect, type ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router"
 
@@ -145,11 +145,9 @@ export function CommandMenu({ user }: { user: SignedIn }) {
           <Item icon={<GearSix />} onSelect={() => go("/settings")} value="Settings account security password tailscale">
             Settings
           </Item>
-          {user.operator && (
-            <Item icon={<Gauge />} onSelect={() => go("/usage")} value="Usage Scorecard tokens cost runs">
-              Usage
-            </Item>
-          )}
+          <Item icon={<Gauge />} onSelect={() => go("/usage")} value="Usage Scorecard tokens cost runs">
+            Usage
+          </Item>
           {user.operator && (
             <Item icon={<ChatCircleDots />} onSelect={() => go("/feedback")} value="Feedback reports problems triage">
               Feedback
@@ -157,6 +155,9 @@ export function CommandMenu({ user }: { user: SignedIn }) {
           )}
           <Item icon={<PlugsConnected />} onSelect={() => go("/connections")} value="Connections GitHub agy omp OAuth API key credentials">
             Connections
+          </Item>
+          <Item icon={<Sparkle />} onSelect={() => go("/changelog")} value="Changelog version release notes whats new">
+            Changelog
           </Item>
           <Item icon={<Bug />} onSelect={() => pick(() => useFeedbackDialog.getState().show())} value="Report a problem feedback bug something went wrong">
             Report a problem

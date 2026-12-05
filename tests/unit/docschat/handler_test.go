@@ -320,7 +320,7 @@ func TestHandlerConcurrencyKeepaliveKeyCapAndErrors(t *testing.T) {
 	}
 
 	noProxyH := docschat.NewHandler(docschat.Config{
-		Corpus: c,
+		Corpus:    c,
 		RateLimit: 2,
 		Runner: &stubRunner{
 			fn: func(ctx context.Context, model, thinking, prompt string) (string, error) {

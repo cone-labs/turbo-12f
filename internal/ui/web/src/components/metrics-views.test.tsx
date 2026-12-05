@@ -188,8 +188,15 @@ test("the keyboard zooms and pans the chart, and zero fits everything again", ()
   expect(fit.disabled).toBe(true)
 })
 
+function openTimelineTable() {
+  const details = screen.getByText("Show the same numbers as a table").closest("details") as HTMLDetailsElement
+  details.open = true
+  fireEvent(details, new Event("toggle"))
+}
+
 test("the same numbers are available as a table", () => {
   render(<GanttChart page={timeline} now={t0 + 30 * 60_000} />)
+  openTimelineTable()
   const table = screen.getByRole("table")
   expect(within(table).getAllByRole("row")).toHaveLength(4)
   expect(within(table).getByText("Whole conversation")).toBeTruthy()
@@ -201,6 +208,7 @@ test("a running session is drawn to the end of the timeline and labelled as runn
   render(<GanttChart page={running} now={t0 + 10 * 60_000} />)
   const bar = screen.getAllByRole("img").find((b) => b.getAttribute("tabindex") === "0")
   expect(bar?.getAttribute("aria-label")).toContain("running since")
+  openTimelineTable()
   expect(within(screen.getByRole("table")).getByText("running")).toBeTruthy()
 })
 

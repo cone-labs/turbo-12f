@@ -18,8 +18,6 @@ var (
 	kind    = regexp.MustCompile(`^### (Breaking|Added|Changed|Fixed|Removed|Security)$`)
 )
 
-// Agents add to the changelog on every change and read it to do so: entries stay short so the file stays cheap to
-// read, and the detail lives in the pull request.
 func TestEveryChangelogEntryIsAtMostTwoShortLines(t *testing.T) {
 	t.Parallel()
 	data, err := os.ReadFile("../../../CHANGELOG.md")

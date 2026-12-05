@@ -39,7 +39,6 @@ func TestExecRunnerReportsMinusOneForACommandThatCannotStart(t *testing.T) {
 	}
 }
 
-// rewriteHost sends every request to server, whatever host the adapter named.
 type rewriteHost struct{ to *url.URL }
 
 func (r rewriteHost) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -70,8 +69,6 @@ func runAdapter(t *testing.T, name string, job map[string]any, vars map[string]s
 	return code, stderrBuf.String(), findings
 }
 
-// sentryServer serves two pages of issues; the second is found only through the first
-// page's Link header, and every request must carry the bearer token.
 func sentryServer(t *testing.T) (*httptest.Server, func() []string) {
 	cagehost.SkipInside(t, "the fake forge listens on loopback")
 	var mu sync.Mutex

@@ -36,9 +36,6 @@ const (
 	neonCacheTTL     = 5 * time.Minute
 )
 
-// Transfer is the month's network transfer against the plan's allowance. Neon's own figure (Source "neon") counts
-// everything its proxy sent, the factory's own count (Source "measured", the db_usage table) only what the factory's
-// processes read, so the first is preferred whenever the project's API key is configured.
 type Transfer struct {
 	MonthBytes  int64
 	LimitBytes  int64
@@ -121,8 +118,6 @@ func (n NeonAPI) DataTransfer(ctx context.Context) (bytes int64, periodStart tim
 	return *out.Project.DataTransferBytes, out.Project.ConsumptionPeriodStart, nil
 }
 
-// MonthlyTransfer is Neon's figure when api is set and answers, else the factory's own count from db_usage. ok is false
-// when neither knows anything yet. Neon's answer is reused for neonCacheTTL, as a page view may ask often.
 func MonthlyTransfer(ctx context.Context, c *Client, now time.Time, api *NeonAPI) (t Transfer, ok bool, err error) {
 	t.LimitBytes = NeonFreeTransferBytes
 	if api != nil {

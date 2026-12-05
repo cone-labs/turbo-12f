@@ -152,10 +152,9 @@ func TestAFailedSetupStepStopsNamesItsRetryAndARerunConverges(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name, fail, step string
-		// ran says what the rerun must have run again, and what it must leave alone.
-		clones          int
-		commits, trunks int
-		labelSkipped    bool
+		clones           int
+		commits, trunks  int
+		labelSkipped     bool
 	}{
 		{name: "t12 init", fail: "t12 init", step: "t12 init", clones: 0, commits: 0, trunks: 0, labelSkipped: true},
 		{name: "label", fail: "label create", step: "create intake label", clones: 0, commits: 0, trunks: 0},

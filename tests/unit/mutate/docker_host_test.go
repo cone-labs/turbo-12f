@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// fakeDocker puts a `docker` script first on PATH: `info` succeeds, and
-// `image inspect <name>` succeeds only for the image "present:1".
 func fakeDocker(t *testing.T) {
 	t.Helper()
 	bin := t.TempDir()

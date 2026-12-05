@@ -10,12 +10,11 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/container"
 )
 
-// cageHost is a machine with a fixed set of folders and files; nothing is real.
 type cageHost struct {
 	image    bool
 	kinds    map[string]container.Kind
-	links    map[string]string // folder -> its physical path
-	repos    map[string]string // state home -> the repository its config binds it to
+	links    map[string]string
+	repos    map[string]string
 	homeErr  error
 	git      map[string]string
 	cwd      string
@@ -173,7 +172,6 @@ func TestCageContainerCreatesTheHomeAndMountsTheRepoItsConfigNames(t *testing.T)
 		h := newCageHost()
 		h.repos["/state"] = "/project/repo"
 		h.kinds["/project/repo"] = container.Dir
-		// the home does not exist yet; the container needs it mounted
 		argv, err := container.Argv(h.deps(), append([]string{"status"}, form...))
 		if err != nil {
 			t.Fatal(err)

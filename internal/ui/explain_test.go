@@ -164,14 +164,12 @@ func TestFailedJobsForOrdersLatestAndIncludesPreview(t *testing.T) {
 		t.Fatalf("got[2] = %+v", got[2])
 	}
 
-	// Running jobs must be skipped.
 	s.jobs.byID[runJob(explainReq)].running = true
 	gotRunning := s.failedJobsFor(reqAccess{ID: explainReq, Project: "shop"})
 	if len(gotRunning) != 2 || gotRunning[1].Action != "confirm" {
 		t.Fatalf("running job should be excluded: %+v", gotRunning)
 	}
 
-	// Oversized job facts must be bounded so lane digests remain visible.
 	hugeLines := make([]string, explainMaxJobLines)
 	for i := range hugeLines {
 		hugeLines[i] = strings.Repeat("x", explainMaxJobLineRunes)
@@ -391,30 +389,39 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "host-anthropic-key")
 	t.Setenv("T12_CLOUD_LLM_MODEL", "gemini-2.5-pro")
 
-	// Missing user key must fail even when host env keys are set.
-	if _, err := cloudExplainRoute(connections.Credentials{Email: "u@example.com"}, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}); err == nil {
-		t.Fatal("expected error when user has no personal Gemini key")
+	if _, err := cloudExplainRoute(connections.Credentials{Email: "u@example.com"}, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false); err == nil {
+		t.Fatal("expected error when user has no AI connection")
 	}
 
-	// Agy with user token downgrades gemini-4-neon -> gemini-4-hydrogen.
+	agyOAuthCreds := connections.Credentials{
+		Email:  "u@example.com",
+		Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}},
+	}
+	rOAuth, err := cloudExplainRoute(agyOAuthCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-hydrogen"}, false)
+	if err != nil {
+		t.Fatalf("cloudExplainRoute(agy oauth fallback) error = %v", err)
+	}
+	if rOAuth.harness != "agy" || rOAuth.model != "gemini-2.5-flash" {
+		t.Fatalf("cloudExplainRoute(agy oauth fallback) = (%q, %q), want (agy, gemini-2.5-flash)", rOAuth.harness, rOAuth.model)
+	}
+
 	agyCreds := connections.Credentials{
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Agy: {connections.FieldGeminiKey: "user-gem-token"}},
 	}
-	rAgy, err := cloudExplainRoute(agyCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"})
+	rAgy, err := cloudExplainRoute(agyCreds, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(agy) error = %v", err)
 	}
-	if rAgy.model != "gemini-4-hydrogen" {
-		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-4-hydrogen", rAgy.model)
+	if rAgy.model != "gemini-2.5-flash" {
+		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-2.5-flash", rAgy.model)
 	}
 
-	// Omp with user token downgrades opus -> claude-sonnet-4-5.
 	ompCreds := connections.Credentials{
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Omp: {connections.FieldAnthropicKey: "user-ant-token"}},
 	}
-	rOmp, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "anthropic/claude-opus-5-5"})
+	rOmp, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "anthropic/claude-opus-5-5"}, false)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(omp) error = %v", err)
 	}
@@ -422,8 +429,7 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 		t.Fatalf("cloudExplainRoute(omp).model = %q, want claude-sonnet-4-5", rOmp.model)
 	}
 
-	// Luna passes through cleanly on user token.
-	rLuna, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "luna"})
+	rLuna, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "luna"}, true)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(luna) error = %v", err)
 	}
@@ -519,7 +525,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		return req
 	}
 
-	// Valid PNG with question.
 	in, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(
 		map[string]string{"question": "What does this error screenshot show?"},
 		map[string][]byte{"error.png": pngBytes},
@@ -536,7 +541,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		t.Fatalf("explainSpec did not forward images: %+v", spec.Images)
 	}
 
-	// Valid PNG without text defaults the question.
 	in2, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(
 		map[string]string{},
 		map[string][]byte{"shot.png": pngBytes},
@@ -548,7 +552,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		t.Fatalf("got image-only input = %+v", in2)
 	}
 
-	// SVG upload is rejected.
 	if _, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(
 		map[string]string{"question": "Check this"},
 		map[string][]byte{"evil.svg": []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`)},
@@ -556,7 +559,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		t.Fatal("expected error for SVG upload")
 	}
 
-	// Empty question with no images is rejected.
 	if _, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(map[string]string{}, nil)); err == nil {
 		t.Fatal("expected error for empty question with no images")
 	}
@@ -656,7 +658,6 @@ func TestAskWhyAcceptsMultipartImagesAndRejectsInvalid(t *testing.T) {
 		t.Fatalf("spec.Images = %+v, want 1 PNG", seen.Images)
 	}
 
-	// Image-only submission defaults the prompt question cleanly.
 	seen = omprpc.Spec{}
 	rec2 := postMultipartExplain(
 		f.srv.explainGeneral,
@@ -673,7 +674,6 @@ func TestAskWhyAcceptsMultipartImagesAndRejectsInvalid(t *testing.T) {
 		t.Fatalf("expected default image question and 1 image; got prompt=%s images=%d", seen.Prompt, len(seen.Images))
 	}
 
-	// SVG uploads are rejected.
 	rec3 := postMultipartExplain(
 		f.srv.explainGeneral,
 		"/api/explain",
@@ -684,5 +684,70 @@ func TestAskWhyAcceptsMultipartImagesAndRejectsInvalid(t *testing.T) {
 	)
 	if rec3.Code != http.StatusBadRequest {
 		t.Fatalf("svg upload = %d %s, want 400", rec3.Code, rec3.Body.String())
+	}
+}
+
+func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
+	projectenvtest.UseKey(t)
+	t.Setenv(connections.SharedEnv, "")
+	f := newAccountFixture(t)
+	connectAI(t, f, "op@example.com")
+	f.srv.explain.session = answeringWith("Short answer.", nil)
+
+	rec := postMultipartExplain(
+		f.srv.explainGeneral,
+		"/api/explain",
+		viewer{User: f.op},
+		map[string]string{"question": "Why?", "harness": "agy", "model": "gemini-2.5-flash"},
+		nil,
+		nil,
+	)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("cheap model explain = %d %s", rec.Code, rec.Body.String())
+	}
+	var got explainReply
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode reply: %v", err)
+	}
+	if got.Harness != "agy" || got.Model != "gemini-2.5-flash" {
+		t.Fatalf("reply = %+v, want harness=agy model=gemini-2.5-flash", got)
+	}
+
+	recExp := postMultipartExplain(
+		f.srv.explainGeneral,
+		"/api/explain",
+		viewer{User: f.op},
+		map[string]string{"question": "Why?", "harness": "omp", "model": "anthropic/claude-opus-5-5"},
+		nil,
+		nil,
+	)
+	if recExp.Code != http.StatusBadRequest {
+		t.Fatalf("expensive model explain = %d %s, want 400", recExp.Code, recExp.Body.String())
+	}
+
+	recBadH := postMultipartExplain(
+		f.srv.explainGeneral,
+		"/api/explain",
+		viewer{User: f.op},
+		map[string]string{"question": "Why?", "harness": "unknown"},
+		nil,
+		nil,
+	)
+	if recBadH.Code != http.StatusBadRequest {
+		t.Fatalf("invalid harness explain = %d %s, want 400", recBadH.Code, recBadH.Body.String())
+	}
+
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("ANTHROPIC_API_KEY", "factory-ant-key")
+	agyOAuth := connections.Credentials{
+		Email:  "u@example.com",
+		Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}},
+	}
+	altRoute, err := cloudExplainRoute(agyOAuth, project.RoleModel{Harness: "agy", Model: "gemini-4-hydrogen"}, false)
+	if err != nil {
+		t.Fatalf("cloudExplainRoute cross-harness fallback: %v", err)
+	}
+	if altRoute.harness != "omp" || altRoute.model != "claude-sonnet-4-5" {
+		t.Fatalf("altRoute = (%q, %q), want (omp, claude-sonnet-4-5)", altRoute.harness, altRoute.model)
 	}
 }

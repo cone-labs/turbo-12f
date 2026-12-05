@@ -16,10 +16,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/skillfix"
 )
 
-// adapterBin is the built multiplexer: `adapterBin skills sync flags...`.
 var adapterBin string
 
-// TestMain builds the t12-adapter binary.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "t12-skills-e2e-")
 	if err != nil {
@@ -39,7 +37,6 @@ type run struct {
 	code           int
 }
 
-// adapter runs `t12-adapter skills args...` with a clean environment plus extra.
 func adapter(t *testing.T, extra []string, args ...string) run {
 	t.Helper()
 	cmd := exec.Command(adapterBin, append([]string{"skills"}, args...)...)
@@ -65,7 +62,6 @@ type fixture struct {
 	served  atomic.Int32
 }
 
-// newFixture serves the standard archive on a real socket and writes a profile of one skill.
 func newFixture(t *testing.T, archive []byte, pin string) *fixture {
 	t.Helper()
 	f := &fixture{t: t, dir: t.TempDir()}
@@ -200,8 +196,6 @@ func TestUsageErrorsExitTwo(t *testing.T) {
 	}
 }
 
-// TestTheRealURLIsCodeloadGithubCom runs without the test variable and sends the download
-// through a local proxy, which sees which host the program asks for and refuses it.
 func TestTheRealURLIsCodeloadGithubCom(t *testing.T) {
 	var asked atomic.Value
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

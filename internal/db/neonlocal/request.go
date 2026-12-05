@@ -62,8 +62,6 @@ func decodeRequest(body []byte) (*request, error) {
 	return req, nil
 }
 
-// paramText renders a JSON parameter the way Neon's proxy does: null is NULL, a string is itself, a number or
-// boolean is its JSON text, an array is a Postgres array literal, an object is compact JSON text.
 func paramText(raw json.RawMessage) (*string, error) {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 {

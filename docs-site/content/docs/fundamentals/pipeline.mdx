@@ -50,12 +50,13 @@ A project can still choose the `classic` flow with the `flow` preference: it giv
 
 Imagine you ask to **add category tags to your bakery blog**.
 
-1. **The Product Owner locks the scope.** It clarifies how tags look, how readers filter posts, and confirms no new user roles are needed. You, as the person who opened the request, read the plain-language summary and confirm it.
-2. **The Tech Lead splits and plans.** Shared layout work runs first, while tag filtering and the author tag picker run as separate parts in isolated lanes. For each part it names the files to change and the tests that must fail before the change.
-3. **The Developer builds each part.** It writes those tests first, then the code, inside an offline cage. Before it hands a candidate on, the factory runs QC, the screen check and Red team's cross-origin check on it, and a failure comes back to the same session while it still holds the code.
-4. **QA checks each part.** Build, lint, unit, mutation, and browser E2E tests run first, then screenshots of every screen, then one review of the change against what you asked for. A finding goes straight back to the Developer.
-5. **DevOps merges parts one by one into `staging`.** A single merge queue rebases each part onto `staging`, rechecks if anything shifted, and fast-forwards `staging`.
-6. **Release checks test the combined app.** Full E2E, screenshot checks, security scans, and a deploy dry run run against `staging` in both flows, and the result is kept for that `staging` tree. If Red team or the explorer proves a problem, the factory bisects which part caused it and launches a targeted fix lane. People then sign off each request, and a person merges the release PR to `main`. Production then deploys to the person's own connected Cloudflare or Vercel account, checks that the site answers, and rolls back if it does not. With no account connected, production stays a dry run.
+1. **The Product Owner locks the scope upfront.** It carries forward confirmed choices from earlier conversations on the same project and resolves product, state-transition, and boundary gaps before confirmation so execution runs without mid-run product interruptions. You read the plain-language summary and confirm it.
+2. **Baseline preflight checks `staging`.** Before splitting lanes, the factory runs `build`, `typecheck`, and `lint` on `staging` so a broken base branch stops early with a clear fix path instead of failing every lane.
+3. **The Tech Lead splits and plans.** Shared layout work runs first, while tag filtering and the author tag picker run as separate parts in isolated lanes. For each part it names the files to change and the tests that must fail before the change.
+4. **The Developer builds each part.** It writes those tests first, then the code, inside an offline cage. Before it hands a candidate on, the factory runs QC, the screen check and Red team's cross-origin check on it, and a failure comes back to the same session while it still holds the code.
+5. **QA checks each part.** Build, lint, unit, mutation, and browser E2E tests run first, then screenshots of every screen, then one review of the change against what you asked for. A finding goes straight back to the Developer.
+6. **DevOps merges parts one by one into `staging`.** A single merge queue rebases each part onto `staging`, rechecks if anything shifted, and fast-forwards `staging`.
+7. **Release checks test the combined app.** Full E2E, screenshot checks, security scans, and a deploy dry run run against `staging` in both flows, and the result is kept for that `staging` tree. If Red team or the explorer proves a problem, the factory bisects which part caused it and launches a targeted fix lane. People then sign off each request, and a person merges the release PR to `main`. Production then deploys to the person's own connected Cloudflare or Vercel account, checks that the site answers, and rolls back if it does not. With no account connected, production stays a dry run.
 
 ## How failure recovery works
 
@@ -64,10 +65,12 @@ When a check fails inside a lane, the factory does not immediately give up or bu
 | Mechanism | When it triggers | What happens |
 | --- | --- | --- |
 | **Fix attempt** | A QA finding, failing test, lint or build error, or merge conflict | Returns directly to the Developer with the exact failure output (`3` attempts by default). |
+| **Auto-resolve** | A non-trivial `technical` escalation when the team or project toggle is on | Deterministically applies the recommended option (up to `3` per lane) without pausing; `unrecoverable` errors and `review` mode always pause. |
 | **Retry token** | The Developer cannot build the plan, or a part is too big for one change | Spends `1` token from the task's shared pool (`2` by default) so the Tech Lead plans again. |
-| **Problem** | Same root cause fails three times, or retry tokens run out | Pauses that lane and dependent lanes cleanly, raising a plain-language summary for a human. |
+| **Re-plan lanes** | You want to reshape unfinished lanes after seeing how a build went | Sends unfinished lanes back to the Tech Lead with your note, keeps already-merged lanes on `staging`, and updates the Map before you click **Build it**. |
+| **Problem** | Same root cause fails three times, an `unrecoverable` error occurs, or retry tokens run out | Pauses that lane and dependent lanes cleanly, raising a structured **What / Why / What to do** card with collapsed **Technical details** and **Ask why**. |
 
-When an oversized part tries to add too many lines at once, the Tech Lead splits it into smaller parts at zero token cost rather than forcing an unreviewable diff, and the new parts start from the over-size code, which the factory keeps on a branch. In the `classic` flow, review, hygiene, and security findings also spend a retry token, and a Strategist session decides where a failure no rule covers goes. A person's answer to a paused lane, including "Try again.", reopens it with fresh fix attempts.
+When an oversized part tries to add too many lines at once, the Tech Lead splits it into smaller parts at zero token cost rather than forcing an unreviewable diff, and the new parts start from the over-size code, which the factory keeps on a branch. In the `classic` flow, review, hygiene, and security findings also spend a retry token, and a Strategist session decides where a failure no rule covers goes. A person's answer to a paused lane, including "Try again", preserves prior stop findings and user notes across rewinds and reopens it with fresh fix attempts.
 
 <Takeaway>
   Failure is treated as structured evidence, not a dead end: QA findings and mechanical bugs go back to the Developer, plans that cannot be built go back to the Tech Lead, and repeat blocks pause safely for a person.

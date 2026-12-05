@@ -40,7 +40,6 @@ func TestAQueuedTaskReachesLocalVerifiedThroughTheVerifierInAScratchWorktreeThat
 			t.Errorf("the verifier's context keys %v lack %s", c.Keys, want)
 		}
 	}
-	// the verifier comes after the e2e tier's turn (the toy has none) and before both reviewers
 	roles := f.Roles()
 	at := slices.Index(roles, "verifier")
 	for _, reviewer := range []string{"reviewer-bugs", "reviewer-quality"} {
@@ -118,7 +117,6 @@ func TestABlockedVerifierPausesTheRunWithAVerificationBlockedEscalationAndDoesNo
 	}
 }
 
-// reviewerCalls are the first calls of the two reviewers (a refused call is retried in its session).
 func reviewerCalls(t *testing.T, f *runnerfix.Fixture) (bugs, quality runnerfix.Call) {
 	t.Helper()
 	first := func(role string) (calls []runnerfix.Call) {

@@ -32,7 +32,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// t12 runs the built binary against h's database.
 func t12(t *testing.T, h record.Home, want int, args ...string) string {
 	t.Helper()
 	cmd := exec.Command(t12Bin, args...)
@@ -50,8 +49,6 @@ func t12(t *testing.T, h record.Home, want int, args ...string) string {
 	return string(out)
 }
 
-// The path a user takes: init a state home, a run is recorded, someone edits
-// its event log by hand, and verify catches it.
 func TestVerifyCatchesAHandEditedEvent(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -67,7 +64,6 @@ func TestVerifyCatchesAHandEditedEvent(t *testing.T) {
 	}
 	t12(t, h, 0, "init", "--repo", repo, "--home", home)
 
-	// a stopped run: no worktree is pinned, so verify has only the record and the log to check
 	run := model.Run{"version": model.Version, "task_id": "demo-1", "phase": "stopped"}
 	if err := model.SaveRun(h, run); err != nil {
 		t.Fatal(err)

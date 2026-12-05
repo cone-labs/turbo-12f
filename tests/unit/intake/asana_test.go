@@ -39,7 +39,6 @@ func tags(names ...string) []any {
 	return out
 }
 
-// atask is an Asana task as the API lists it; extra replaces or adds members.
 func atask(gid string, extra map[string]any) map[string]any {
 	data := map[string]any{"gid": gid, "name": "Fix greet", "notes": "", "html_notes": asanaHTML, "completed": false,
 		"permalink_url": "https://app.asana.example/0/P1/" + gid, "tags": tags("factory")}
@@ -52,7 +51,7 @@ func atask(gid string, extra map[string]any) map[string]any {
 type asanaCase struct {
 	*queueCase
 	forge *intakefake.Asana
-	home  string // the scratch directory of the state home
+	home  string
 }
 
 func newAsana(t *testing.T) *asanaCase {
@@ -62,7 +61,6 @@ func newAsana(t *testing.T) *asanaCase {
 	return c
 }
 
-// intake runs asana-tasks for project P1 and tag factory unless args say otherwise.
 func (c *asanaCase) intake(args ...string) result {
 	c.t.Helper()
 	if args == nil {

@@ -13,7 +13,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/fakeomp"
 )
 
-// progress collects a session's progress lines.
 type progress struct {
 	mu    sync.Mutex
 	lines []string
@@ -83,8 +82,6 @@ func TestArgvPassesAgysLogFileSoItsRetriedErrorsCanBeRead(t *testing.T) {
 	}
 }
 
-// agy that keeps retrying a refused model request prints one error_message step per attempt and no result. The
-// session must say so within a few attempts, with the reason from agy's log, instead of waiting out its timeout.
 func TestAModelThatKeepsRefusingEndsTheSessionWithTheLoggedReason(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -123,7 +120,6 @@ func TestAModelThatKeepsRefusingEndsTheSessionWithTheLoggedReason(t *testing.T) 
 	}
 }
 
-// A model error that is not a quota or overload (a missing model, a bad key) is an error, not a retry later.
 func TestARefusalThatIsNotALoadLimitIsAnError(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -147,7 +143,6 @@ func TestARefusalThatIsNotALoadLimitIsAnError(t *testing.T) {
 	}
 }
 
-// One failed request that agy recovers from is not a stall: any real step resets the count.
 func TestARecoveredModelErrorDoesNotEndTheSession(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -171,7 +166,6 @@ func TestARecoveredModelErrorDoesNotEndTheSession(t *testing.T) {
 	}
 }
 
-// The whole-session timeout is the hard stop; when agy was retrying a refused request it says which.
 func TestTheSessionTimeoutNamesTheRetriedModelError(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -200,8 +194,6 @@ func TestTheSessionTimeoutNamesTheRetriedModelError(t *testing.T) {
 	}
 }
 
-// A process that prints nothing at all (a sign-in or prompt it cannot show, a network that does not answer) fails
-// at the startup limit with a message that says so; this runs a real process, so nothing is faked about the silence.
 func TestASilentProcessFailsAtTheStartupLimitWithAClearError(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -228,7 +220,6 @@ func TestASilentProcessFailsAtTheStartupLimitWithAClearError(t *testing.T) {
 	}
 }
 
-// The first line of output ends the startup watch: a slow model is the session timeout's business, not the startup's.
 func TestAProcessThatHasSpokenIsNotCutOffByTheStartupLimit(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -242,8 +233,6 @@ func TestAProcessThatHasSpokenIsNotCutOffByTheStartupLimit(t *testing.T) {
 	}
 }
 
-// The driver owns the process's stdin: a pipe it writes the protocol to, never the terminal, so no prompt can wait
-// for a person. A child that asks reads the driver's frames and gets end of input when the driver is done.
 func TestTheProcessGetsAPipeNotATerminalOnStdin(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

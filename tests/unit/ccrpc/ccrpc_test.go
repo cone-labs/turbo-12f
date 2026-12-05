@@ -20,7 +20,6 @@ import (
 
 type obj = map[string]any
 
-// fake is a scripted `claude -p --input-format stream-json --output-format stream-json` on pipes.
 type fake struct {
 	t               *testing.T
 	inR, outR, errR *io.PipeReader
@@ -54,7 +53,6 @@ func (p *fake) Kill() {
 	})
 }
 
-// starter runs script as the process.
 type starter struct {
 	t      *testing.T
 	script func(*fake)
@@ -92,10 +90,8 @@ func (p *fake) emit(f obj) {
 	_, _ = p.outW.Write(append(line, '\n'))
 }
 
-// next is the next frame the driver sent; nil once stdin is closed.
 func (p *fake) next() obj { return <-p.frames }
 
-// rest reads until stdin closes and returns what came.
 func (p *fake) rest() []obj {
 	var out []obj
 	for f := p.next(); f != nil; f = p.next() {
@@ -113,7 +109,6 @@ func (p *fake) mcp(method string, params obj) obj {
 	return reply["response"].(obj)["response"].(obj)["mcp_response"].(obj)
 }
 
-// start answers initialize, mounts the tools as Claude Code does and returns the first prompt.
 func (p *fake) start() string {
 	if f := p.next(); f["type"] != "control_request" || f["request"].(obj)["subtype"] != "initialize" ||
 		!reflect.DeepEqual(f["request"].(obj)["sdkMcpServers"], []any{"t12"}) {
@@ -308,8 +303,6 @@ func TestAnotherErrorResultIsAnError(t *testing.T) {
 	}
 }
 
-// At the deadline claude is interrupted and its stdin closed, so it exits on its own (and sends its last
-// result, whose usage counts); one that keeps running past DrainGrace is killed.
 func TestASessionPastTheWallClockIsInterruptedThenKilledAsATimeout(t *testing.T) {
 	t.Parallel()
 	for name, exits := range map[string]bool{"exits": true, "hangs": false} {
@@ -347,7 +340,6 @@ func TestASessionPastTheWallClockIsInterruptedThenKilledAsATimeout(t *testing.T)
 	}
 }
 
-// system/api_retry alone marks the session: an error result whose own text names no load is still rate-limited.
 func TestAnAPIRetryForLoadMakesTheNextErrorResultRateLimited(t *testing.T) {
 	t.Parallel()
 	out, _ := run(t, func(p *fake) {
@@ -402,14 +394,10 @@ func TestClaudeExitingBeforeACallIsAnError(t *testing.T) {
 	}
 }
 
-// Every tool_use block is a tool call, built-in or host, matched to its tool_result by id: is_error is a failed
-// call, it starts when the tool_use arrived and lasts until its result. A host tool loses its mcp__t12__ prefix;
-// a call with no result has no duration. A session that ran no tool has an empty list, not nil.
 func TestToolCallsAreTheToolUseBlocksTimedToTheirResults(t *testing.T) {
 	t.Parallel()
 	clock := fakeomp.NewClock()
 	t0 := clock.Now()
-	// A tools/list round trip after each frame: the driver has handled the frame before the clock moves.
 	use := func(p *fake, msg string, blocks ...any) {
 		p.emit(obj{"type": "assistant", "message": obj{"id": msg, "role": "assistant", "content": blocks}})
 		p.mcp("tools/list", nil)

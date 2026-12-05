@@ -63,7 +63,6 @@ func TestAQueuePassRefusesToRunWhileAnotherPassHoldsTheAdmissionLease(t *testing
 	if err := lease.Release(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	// The next pass runs (capacity 0 keeps it from needing t12).
 	code, stdout, stderr = runQueue(f, dir, "0")
 	if code != 0 || stdout != "waiting q-a: at capacity (0 active)\n" {
 		t.Errorf("after release: exit %d, stdout %q, stderr %q", code, stdout, stderr)

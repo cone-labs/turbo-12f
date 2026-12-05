@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// prepStopped prepares demo-1 once, then marks it stopped half way through its loop, as `stop` will.
 func prepStopped(e *prepEnv) model.Run {
 	e.t.Helper()
 	e.mustPrepare()
@@ -109,7 +108,6 @@ func TestStopThenSupersedeArchivesTheOldRunAndStartsFromScratch(t *testing.T) {
 
 func TestSupersedeReplacesARunOfAnOlderVersionInAnyPhase(t *testing.T) {
 	t.Parallel()
-	// Version 4 is the run a factory without projects wrote: it has no `project`, so it is refused too.
 	for _, version := range []int{3, 4} {
 		for _, phase := range []string{"tdd", "paused", "qc", "local-verified"} {
 			e := newPrep(t)

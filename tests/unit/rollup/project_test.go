@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
-// stampEvents moves a request's first and last event to the given times; the home stamps every event with the clock.
 func stampEvents(t *testing.T, h record.Home, req string, first, last time.Time) {
 	t.Helper()
 	events, err := h.Events(req)
@@ -142,7 +141,6 @@ func TestAProjectsWorkTimeCoversSessionsNoReportCarries(t *testing.T) {
 	if _, err := h.Create("r-1", map[string]any{"title": "Title"}); err != nil {
 		t.Fatal(err)
 	}
-	// One 300 s report and, outside it, a 120 s session of a role that has no report (the observer).
 	if _, err := h.WriteReport(record.RoleReport{Role: "qc", Request: "r-1", Lane: "a", Step: "qc", Verdict: record.Pass, Did: []string{"Worked."}, Next: "Merge",
 		Started: t0, Ended: t0.Add(300 * time.Second), Cost: record.Cost{Seconds: 300}}); err != nil {
 		t.Fatal(err)

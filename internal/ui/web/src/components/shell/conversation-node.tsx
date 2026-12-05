@@ -58,8 +58,12 @@ export function ConversationMenu({ conv, project, actions, className }: { conv: 
           ) : (
             <RowAction icon={Archive} label="Archive" onSelect={() => void act(() => actions.archive(conv.id, true, project))} />
           )}
-          <DropdownMenuSeparator />
-          <RowAction icon={Trash} label="Delete" destructive onSelect={() => setDialog("delete")} />
+          {conv.canDelete && (
+            <>
+              <DropdownMenuSeparator />
+              <RowAction icon={Trash} label="Delete" destructive onSelect={() => setDialog("delete")} />
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {busy && <span className="sr-only" role="status">Working</span>}

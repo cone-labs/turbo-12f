@@ -23,21 +23,22 @@ type reducedStep struct {
 }
 
 type reducedLane struct {
-	id        string
-	title     string
-	kind      string
-	state     string
-	reason    string
-	resumable bool
-	merged    bool
-	prepared  int64
-	split     bool
-	dependsOn []string
-	parent    string
-	splitInto []string
-	steps     []reducedStep
-	stepIndex map[string]int
-	rework    map[reworkKey]int
+	id         string
+	title      string
+	kind       string
+	state      string
+	reason     string
+	resumable  bool
+	merged     bool
+	prepared   int64
+	split      bool
+	superseded bool
+	dependsOn  []string
+	parent     string
+	splitInto  []string
+	steps      []reducedStep
+	stepIndex  map[string]int
+	rework     map[reworkKey]int
 }
 
 func (l *reducedLane) ensureStep(id string) int {
@@ -110,6 +111,20 @@ func (r *laneReducer) step(e record.Event) {
 		for i := range l.steps {
 			if l.steps[i].status == NodeRunning {
 				l.steps[i].status = NodeDone
+				if l.steps[i].ended == 0 {
+					l.steps[i].ended = int64(e.TS)
+				}
+			}
+		}
+	case e.Type == orchestrator.EvLaneSuperseded:
+		l := r.byID[e.Lane]
+		if l == nil {
+			return
+		}
+		l.superseded = true
+		for i := range l.steps {
+			if l.steps[i].status == NodeRunning {
+				l.steps[i].status = NodeStopped
 				if l.steps[i].ended == 0 {
 					l.steps[i].ended = int64(e.TS)
 				}
@@ -200,9 +215,14 @@ func (r *laneReducer) step(e record.Event) {
 				l.steps[idx].status = NodeDone
 			} else if idx, ok := l.stepIndex[orchestrator.Engineer]; ok && l.steps[idx].status == NodeParked {
 				r.move(l, StateBuilding)
-				l.steps[idx].status = NodePending
+				l.steps[idx].status = NodeRunning
 			} else {
 				r.move(l, StateChecking)
+				for i := range l.steps {
+					if l.steps[i].status == NodeParked {
+						l.steps[i].status = NodeRunning
+					}
+				}
 			}
 		case e.Type == record.EvProblem && isDependencyWait(e):
 			r.move(l, StateWaiting)
@@ -230,7 +250,7 @@ func (r *laneReducer) tasks() []Task {
 	var out []Task
 	for _, id := range r.order {
 		l := r.byID[id]
-		if l.split {
+		if l.split || l.superseded {
 			continue
 		}
 		title := l.title

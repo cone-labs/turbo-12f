@@ -6,23 +6,13 @@ import (
 	"strings"
 )
 
-// A Google sign-in runs under the person's personal entitlement unless agy is told which Google Cloud project holds
-// their Gemini Enterprise licence: agy reads that from settings.json as
-//
-//	{"gcp": {"project": "my-project", "location": "global"}}
-//
-// (its own error for a sign-in without a licence says "configure gcp.project and gcp.location in settings.json").
-// The connection keeps the two as FieldGCPProject and FieldGCPLocation; agySettings writes them for each run.
-
-// DefaultGCPLocation is the region used when a person gives only a project: agy's own default for Gemini Enterprise.
 const DefaultGCPLocation = "global"
 
 var (
 	// A project ID is 6 to 30 characters: lowercase letters, digits and hyphens, starting with a letter and not
 	// ending with a hyphen (https://cloud.google.com/resource-manager/docs/creating-managing-projects).
 	gcpProjectID = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
-	// A location is "global", a multi-region such as "us" or "eu", or a region such as "us-central1".
-	gcpLocation = regexp.MustCompile(`^[a-z]+(?:-[a-z]+[0-9]+)?$`)
+	gcpLocation  = regexp.MustCompile(`^[a-z]+(?:-[a-z]+[0-9]+)?$`)
 )
 
 func ValidGCPProject(id string) error {

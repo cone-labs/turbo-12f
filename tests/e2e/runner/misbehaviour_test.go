@@ -245,14 +245,9 @@ func TestARestartedRunnerCarriesOnFromTheRunRecord(t *testing.T) {
 	}
 }
 
-// supersedeHook is what the fake omp runs just before its first call: it stops the run and prepares
-// it again with --supersede, then holds the call until the test has read the new run's record and events
-// (it creates `ready`, then waits for `proceed`).
 func supersedeHook(t *testing.T, f *runnerfix.Fixture, ready, proceed string) string {
 	t.Helper()
 	script := filepath.Join(f.Root, "supersede.sh")
-	// A worker's environment has no DATABASE_URL (the factory withholds it); the hook plays the person who
-	// stops and prepares the run, so it takes the test database from the test's own variable.
 	runnerfix.WriteFile(t, f.Root, "supersede.sh", "set -e\nexport DATABASE_URL=\"$T12_TEST_DATABASE_URL\"\n"+
 		f.Bin+"/t12 stop --home "+f.Home+" --task-id demo-1 --reason x\n"+
 		f.Bin+"/t12 prepare --home "+f.Home+" --task "+f.TaskPath("demo-1")+" --supersede\n"+
@@ -261,14 +256,12 @@ func supersedeHook(t *testing.T, f *runnerfix.Fixture, ready, proceed string) st
 	return "sh " + script
 }
 
-// superseded is the new run's record and events as the test read them between the supersede and the call.
 type superseded struct {
 	run    model.Run
 	events []model.Event
 	err    error
 }
 
-// readSuperseded waits for the hook's ready file, reads the new run and releases the hook.
 func readSuperseded(f *runnerfix.Fixture, ready, proceed string) <-chan superseded {
 	out := make(chan superseded, 1)
 	go func() {

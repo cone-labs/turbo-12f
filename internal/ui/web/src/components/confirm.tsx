@@ -14,11 +14,13 @@ import { Button } from "@/components/optics/button"
 import { Input } from "@/components/optics/input"
 import { Spinner } from "@/components/optics/spinner"
 import { Label } from "@/components/optics/label"
+import { Tip } from "@/components/optics/tooltip"
 
 type Field = { label: string; placeholder?: string; pattern?: string; hint?: string }
 
 export function Confirm({
   trigger,
+  triggerTip,
   title,
   description,
   confirmLabel,
@@ -28,6 +30,7 @@ export function Confirm({
   onConfirm,
 }: {
   trigger: ReactElement
+  triggerTip?: string
   title: string
   description: string
   confirmLabel: string
@@ -60,7 +63,9 @@ export function Confirm({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => { if (!inFlight.current) setOpen(next) }}>
-      <AlertDialogTrigger render={trigger} disabled={disabled} />
+      <Tip label={triggerTip}>
+        <AlertDialogTrigger render={trigger} disabled={disabled} />
+      </Tip>
       <AlertDialogContent role="alertdialog">
         <form onSubmit={(e) => void submit(e)} className="grid gap-6">
           <AlertDialogHeader>

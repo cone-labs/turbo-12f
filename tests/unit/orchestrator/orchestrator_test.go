@@ -35,12 +35,11 @@ func gitRepo(t *testing.T) string {
 }
 
 type script struct {
-	mu      sync.Mutex
-	calls   []string
-	resumes map[string][]string
-	fail    map[string][]record.Verdict
-	split   map[string][]strategist.Task
-	// distinct gives every failure a finding of its own (another root cause); otherwise a step always fails the same way.
+	mu       sync.Mutex
+	calls    []string
+	resumes  map[string][]string
+	fail     map[string][]record.Verdict
+	split    map[string][]strategist.Task
 	distinct bool
 }
 
@@ -116,7 +115,6 @@ func TestAQCFailureSendsTheFindingBackToTheEngineerAsAFixAttempt(t *testing.T) {
 	}
 }
 
-// The team flow runs only its own steps, and QA's finding goes straight back to the Developer as a fix attempt.
 func TestTheTeamFlowRunsItsStepsAndSendsQAFindingsToTheDeveloper(t *testing.T) {
 	cfg, home := setup(t)
 	if _, err := orchestrator.ChooseFlow(home, "r-1", orchestrator.Team.Name); err != nil {
@@ -138,8 +136,6 @@ func TestTheTeamFlowRunsItsStepsAndSendsQAFindingsToTheDeveloper(t *testing.T) {
 	}
 }
 
-// A new conversation runs the team by default; one whose parts already ran before flows existed keeps Classic, so a
-// build resumed after the switch never changes its steps halfway.
 func TestAFlowDefaultsToTheTeamButAResumedClassicBuildStaysClassic(t *testing.T) {
 	_, home := setup(t)
 	if f, err := orchestrator.ChooseFlow(home, "r-1", ""); err != nil || f.Name != orchestrator.Team.Name {
@@ -329,8 +325,6 @@ func TestARestartResumesAfterTheLastFinishedStep(t *testing.T) {
 	}
 }
 
-// A cloud run continues on a new runner, where the lane worktrees of the last run do not exist: the lane is checked
-// out again from its branch and resumes where it stopped (production: "lane t1 worktree ... is gone").
 func TestARestartOnAMachineWithoutTheLaneWorktreeChecksTheLaneOutAgain(t *testing.T) {
 	cfg, _ := setup(t)
 	first := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Blocked}}}
@@ -350,8 +344,6 @@ func TestARestartOnAMachineWithoutTheLaneWorktreeChecksTheLaneOutAgain(t *testin
 	}
 }
 
-// A lane paused as a Problem (its fix attempts spent) runs again once a person answers, with a fresh budget, and the
-// lane that waited on it starts too (production: QC failures caused by the factory's own sandbox spent t1's attempts).
 func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 	cfg, home := setup(t,
 		strategist.Task{ID: "t1", Type: "feature", Criteria: []string{"R1"}},

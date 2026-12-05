@@ -18,7 +18,6 @@ import (
 
 var fakeompBin string
 
-// TestMain builds the fake omp once; every test starts it as a real process.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "fakeomp-")
 	if err != nil {
@@ -56,7 +55,7 @@ func checkerIO(_ string, arguments map[string]any) (bool, string, bool) {
 
 type rigIO struct {
 	t   *testing.T
-	dir string // the process's working directory, symlinks resolved
+	dir string
 	log string
 }
 
@@ -68,7 +67,6 @@ func newRigIO(t *testing.T) *rigIO {
 	return &rigIO{t: t, dir: dir, log: filepath.Join(dir, "fake.log")}
 }
 
-// run starts the real fake with the environment of this process plus env.
 func (r *rigIO) run(mode string, env map[string]string, adjust func(*omprpc.Spec)) omprpc.Outcome {
 	r.t.Helper()
 	full := append(os.Environ(), "FAKE_OMP_MODE="+mode, "FAKE_OMP_LOG="+r.log)
@@ -119,7 +117,6 @@ func (r *rigIO) records() []map[string]any {
 	return out
 }
 
-// pid is the process id the fake logged for itself.
 func (r *rigIO) pid() int {
 	r.t.Helper()
 	return int(r.records()[0]["pid"].(float64))

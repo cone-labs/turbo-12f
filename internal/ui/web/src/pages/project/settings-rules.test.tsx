@@ -106,7 +106,6 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
   renderProjectRules("shop")
   expect(await screen.findByText("Checkout latency")).toBeTruthy()
 
-  // Inherited team rules section is read-only with link to /t/bakery/rules.
   const inherited = screen.getByText("Inherited from team").closest("section")!
   expect(inherited).toBeTruthy()
   expect(within(inherited).getByText("No raw SQL")).toBeTruthy()
@@ -115,7 +114,6 @@ test("Project Rules page lets an admin manage project rules and shows read-only 
   expect(within(inherited).queryByRole("button", { name: /^Delete/ })).toBeNull()
   expect(within(inherited).queryByRole("switch")).toBeNull()
 
-  // Create, toggle, edit, delete project rule.
   fireEvent.click(screen.getByRole("button", { name: /Add rule/i }))
   fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Log checkout errors" } })
   fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Include order ID on failure." } })

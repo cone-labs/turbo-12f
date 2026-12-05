@@ -9,7 +9,6 @@ import (
 	"testing"
 )
 
-// A small GitHub: one issue by alice and its comments. It refuses a call without the bearer token.
 type github struct {
 	mu       sync.Mutex
 	comments []map[string]any
@@ -66,8 +65,6 @@ func newGitHub(t *testing.T) (*github, string) {
 	return g, srv.URL
 }
 
-// The GitHub channel with the real binary: the conversation starts from an issue, the Context creator's messages
-// are comments, the opener's comments (and only theirs) are the replies, and `confirm` follows the opener's accept.
 func TestAConversationStartsFromAnIssueIsPolledAndConfirmedWithTheRealBinary(t *testing.T) {
 	t.Parallel()
 	hub, api := newGitHub(t)
@@ -117,7 +114,6 @@ func TestAConversationStartsFromAnIssueIsPolledAndConfirmedWithTheRealBinary(t *
 			t.Errorf("a comment shows internals:\n%s", c)
 		}
 	}
-	// The operator (not alice) runs confirm: alice's acceptance is what counts.
 	git(t, p.Repo, "config", "user.email", "operator@example.com")
 	out := p.cc("", "confirm", "--id", id).Stdout
 	if !strings.Contains(out, "Confirmed "+id) {
@@ -134,8 +130,6 @@ func TestAConversationStartsFromAnIssueIsPolledAndConfirmedWithTheRealBinary(t *
 	}
 }
 
-// At the terminal options are numbered and a number picks one; the "yes" of a confirm is accepted by the factory,
-// so no turn of the model follows it: the spec writer runs at once.
 func TestOptionsAreNumberedAtTheTerminalAndPickingYesOnAConfirmNeedsNoTurnOfTheModel(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)

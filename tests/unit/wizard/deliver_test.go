@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/wizardfake"
 )
 
-// steps are the calls a command made, without the login and board reads.
 func steps(calls []wizardfake.Call) []wizardfake.Call {
 	var out []wizardfake.Call
 	for _, c := range calls {

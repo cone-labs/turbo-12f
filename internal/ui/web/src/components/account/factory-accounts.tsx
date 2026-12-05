@@ -74,7 +74,6 @@ function AccountActions({ u, self, contacts, busy, run }: { u: AccessPage["users
   )
 }
 
-// The Operator flag is the factory's own administration (accounts, sign-in, setup). It grants nothing inside a team.
 export function FactoryAccounts() {
   const self = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
   const page = usePage<AccessPage>("/api/access", 0)

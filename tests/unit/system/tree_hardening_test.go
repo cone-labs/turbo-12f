@@ -12,8 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/workspace"
 )
 
-// isolatedGit keeps the host's own git config (hooks, identity, fsmonitor) out of a test that proves
-// what a worker-written worktree can and cannot make git run.
 func isolatedGit(t *testing.T) {
 	t.Helper()
 	t.Setenv("HOME", t.TempDir())
@@ -22,7 +20,6 @@ func isolatedGit(t *testing.T) {
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 }
 
-// markerScript is a shell command line that creates name inside marks.
 func markerScript(marks, name string) string {
 	return "touch '" + filepath.Join(marks, name) + "'"
 }
@@ -38,9 +35,6 @@ func requireNoMarker(t *testing.T, marks, step string) {
 	}
 }
 
-// hookRepo is a repo whose shared config sends hooks to .husky/_ (as Husky does) and whose side
-// branch holds worker-written hooks there. main has moved on, so merging side is a real merge.
-// It returns the repo, the side commit, and the folder the hooks write their markers to.
 func hookRepo(t *testing.T) (repo, side, marks string) {
 	t.Helper()
 	isolatedGit(t)
@@ -105,7 +99,6 @@ func TestNestedRepoFsmonitorNeverRunsOnTheHost(t *testing.T) {
 	marks := t.TempDir()
 	tree := gitio.Tree{Dir: repo}
 
-	// The worker's nested repo: committed on its own, then told to run a command on every status.
 	nested := filepath.Join(repo, "nested")
 	sbxWrite(t, nested, "g.txt", "g\n")
 	sbxGit(t, nested, "init", "-q", "-b", "main")

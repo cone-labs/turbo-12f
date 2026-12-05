@@ -522,7 +522,6 @@ func trimMarkers(c Comment) string {
 	return strings.TrimSpace(text)
 }
 
-// Go writes its directives without a space (`//go:build`), so a leading space is optional.
 func IsDirective(c Comment, extra []string) bool {
 	text := trimMarkers(c)
 	if c.Leading && licenceRe.MatchString(text) {

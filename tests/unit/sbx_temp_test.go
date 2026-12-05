@@ -13,9 +13,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// The cage's TMPDIR must not be on the state home's disk: the factory's own tests write thousands of
-// fsynced files, and on a disk that made the unit tier slow by chance.
-
 func TestSbxVerificationTempDirIsPrivatePerTaskAndNotInTheStateHome(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
@@ -144,8 +141,6 @@ func TestSbxRemoveTempDirRemovesALinkAndNeverItsTarget(t *testing.T) {
 		t.Errorf("the link's target lost its file: %v", err)
 	}
 }
-
-// ---- the timed run starts from an empty temp dir ----
 
 func TestSbxTimedRunGetsAnEmptyTempDirAndTheBuildsKeepTheTaskOne(t *testing.T) {
 	t.Parallel()

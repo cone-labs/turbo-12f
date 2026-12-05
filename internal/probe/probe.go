@@ -85,7 +85,6 @@ func readable(path string) bool {
 func externalAccess(outside string, sockets []string) []string {
 	var granted []string
 	for _, path := range sockets {
-		// a leading @ is an abstract socket, which net understands the same way
 		if conn, err := net.DialTimeout("unix", path, dialTimeout); err == nil {
 			conn.Close()
 			granted = append(granted, "unix:"+path)

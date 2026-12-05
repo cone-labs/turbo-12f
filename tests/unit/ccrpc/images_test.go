@@ -32,16 +32,16 @@ func TestRunWorkerEncodesImagesAsContentBlocks(t *testing.T) {
 	}
 
 	out := ccrpc.RunWorker(omprpc.Spec{
-		Argv:      []string{"claude"},
-		Dir:       t.TempDir(),
-		Prompt:    "Use this mockup",
-		Images:    []omprpc.Image{{Name: "mockup.png", MIMEType: "image/png", Data: imgBytes}},
-		HostTools: []map[string]any{{"name": "done", "description": "done", "parameters": map[string]any{"type": "object"}}},
-		MaxTurns:  4,
-		Timeout:   10 * time.Second,
+		Argv:       []string{"claude"},
+		Dir:        t.TempDir(),
+		Prompt:     "Use this mockup",
+		Images:     []omprpc.Image{{Name: "mockup.png", MIMEType: "image/png", Data: imgBytes}},
+		HostTools:  []map[string]any{{"name": "done", "description": "done", "parameters": map[string]any{"type": "object"}}},
+		MaxTurns:   4,
+		Timeout:    10 * time.Second,
 		Transcript: filepath.Join(t.TempDir(), "transcript.jsonl"),
-		Starter:   st,
-		Clock:     fakeomp.NewClock(),
+		Starter:    st,
+		Clock:      fakeomp.NewClock(),
 	})
 	if out.Status != omprpc.StatusNoCall {
 		t.Fatalf("status = %s (%s), want no-call after nudge", out.Status, out.Detail)

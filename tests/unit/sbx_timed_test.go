@@ -25,7 +25,6 @@ func TestSbxTierLimitsAreCoreConstants(t *testing.T) {
 
 func TestSbxRunTierRefusesATierWithoutAFixedLimit(t *testing.T) {
 	t.Parallel()
-	// The command does not exist: a refusal must come before anything runs.
 	tiers := runner.Tiers{Lock: runner.TimedLock{Path: t.TempDir() + "/lock"}}
 	for _, tier := range []string{"e2e", "", "nightly", "integration"} {
 		_, err := tiers.RunTier(runner.TierSpec{Tier: tier, Command: []string{"/nonexistent/t12-tests"}, Dir: t.TempDir()})
@@ -63,7 +62,7 @@ func TestSbxOverranMeansKilledOrPastTheLimit(t *testing.T) {
 
 func TestSbxBuildFailedMeansTheBuildRanAndDidNotSucceed(t *testing.T) {
 	t.Parallel()
-	ok, failed, killed := runner.Observation{}, runner.Observation{ExitCode: 2}, runner.Observation{TimedOut: true} // exit 0: it finished as the timer fired
+	ok, failed, killed := runner.Observation{}, runner.Observation{ExitCode: 2}, runner.Observation{TimedOut: true}
 	for _, c := range []struct {
 		name  string
 		build *runner.Observation

@@ -39,6 +39,7 @@ test("ProjectSettingsPage lets an Operator change a setting, showing Harness def
     fixed: [],
     waiting: [],
     soleOperator: true,
+    canManage: true,
     editableFile: ".t12/preferences.json",
     fields: [
       {
@@ -121,7 +122,7 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
       }
     }
     if (path === "/api/projects") return { seen: [] }
-    if (path === "/api/p/shop") return shopPage
+    if (path === "/api/p/shop") return { ...shopPage, role: "admin" }
     return {}
   }) as typeof api.get)
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true, archived: true, notice: "Done." } as never)

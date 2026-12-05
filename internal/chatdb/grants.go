@@ -9,25 +9,19 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
-// GrantTTL bounds how long the chat database vouches for a person after the factory database last did. A session
-// revoked meanwhile keeps working for at most this long, and only for reading and writing its conversations here.
 const GrantTTL = 6 * time.Hour
 
-// Grant is what the factory database last confirmed about a signed-in person.
 type Grant struct {
 	Email    string
 	Operator bool
 	Answer   bool
 }
 
-// SessionKey is the hash the chat database keeps instead of the session cookie.
 func SessionKey(cookie string) string {
 	sum := sha256.Sum256([]byte("t12-chat-session:" + cookie))
 	return hex.EncodeToString(sum[:])
 }
 
-// Remember records a grant for a session on a conversation (request "" is the session alone). It writes only when
-// the grant is new, changed, or older than refreshAfter, and prunes long-expired grants when it does.
 func (s *Store) Remember(ctx context.Context, sessionKey, request string, g Grant, refreshAfter time.Duration) error {
 	if err := s.ready(ctx); err != nil {
 		return err
@@ -44,7 +38,6 @@ WHERE chat_grants.verified_at < now() - make_interval(secs => $7::int) OR chat_g
 	return err
 }
 
-// Granted returns the unexpired grant of a session on a conversation (request "" is the session alone).
 func (s *Store) Granted(ctx context.Context, sessionKey, request string) (Grant, bool, error) {
 	if err := s.ready(ctx); err != nil {
 		return Grant{}, false, err
@@ -61,7 +54,6 @@ WHERE session_key = $1::text AND request_id = $2::text AND expires_at > now()`, 
 	return g, true, nil
 }
 
-// Forget drops every grant of a session, when it signs out.
 func (s *Store) Forget(ctx context.Context, sessionKey string) error {
 	if err := s.ready(ctx); err != nil {
 		return err

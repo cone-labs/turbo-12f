@@ -117,9 +117,6 @@ type Options struct {
 	SkillsEnabled bool
 }
 
-// SessionOf is the record.Session (the session event detail) of a harness session that ran from started to ended. model is the
-// model the role asked for; "" takes the first model the session billed. A cost of 0, and any cost of agy, is
-// unknown (nil).
 func SessionOf(id, harness, model string, started, ended time.Time, out Outcome) record.Session {
 	s := record.Session{ID: id, Harness: harness, Model: model, Started: record.Unix(started), Ended: record.Unix(ended), Status: out.Status, Turns: out.Turns}
 	for _, u := range out.Usage {

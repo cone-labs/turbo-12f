@@ -17,12 +17,10 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
 )
 
-// cageRig is a prepared run and a way to run commands in its cage. The cage
-// is real: Landlock, a user and PID namespace, this test binary as the init.
 type cageRig struct {
 	*cagefix.Fixture
 	probe, probeDir string
-	ioDir           string // where a script's output goes, outside the worktree
+	ioDir           string
 	environ         []string
 }
 
@@ -43,7 +41,6 @@ func newCageRig(t *testing.T) *cageRig {
 	return rig
 }
 
-// run runs argv in the cage in the worktree and returns its exit code.
 func (r *cageRig) run(extra cage.Request, argv ...string) int {
 	r.T.Helper()
 	d := cage.Real()
@@ -57,7 +54,6 @@ func (r *cageRig) run(extra cage.Request, argv ...string) int {
 	return code
 }
 
-// sh runs a shell script in the cage; its stdout and stderr come back as strings.
 func (r *cageRig) sh(extra cage.Request, script string, args ...string) (code int, stdout, stderr string) {
 	r.T.Helper()
 	out, errPath := filepath.Join(r.ioDir, "out.txt"), filepath.Join(r.ioDir, "err.txt")
@@ -72,7 +68,6 @@ func readFile(path string) string {
 	return string(data)
 }
 
-// probeReport runs the probe in the cage and decodes its JSON report.
 func (r *cageRig) probeReport(extra cage.Request, args ...string) map[string]string {
 	r.T.Helper()
 	code, out, errText := r.sh(extra, `"$@"`, append([]string{r.probe}, args...)...)
@@ -156,7 +151,7 @@ func TestCageDeniesWritesOutsideTheWorktreeTmpAndDeclaredDirs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	sibling := r.Worktree + "-sibling" // shares the worktree's name as a prefix
+	sibling := r.Worktree + "-sibling"
 	if err := os.Mkdir(sibling, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +201,6 @@ func TestCageDeniesTCPUnlessNetworkIsGivenAndNeverReachesUnixSockets(t *testing.
 	}
 	defer unixListener.Close()
 
-	// Controls: the same probe outside any cage reaches both listeners.
 	for kind, addr := range map[string]string{"tcp": tcp.Addr().String(), "unix": sock} {
 		out, err := exec.Command(r.probe, kind, addr).Output()
 		if err != nil || !strings.Contains(string(out), `"ok"`) {

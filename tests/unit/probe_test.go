@@ -29,7 +29,6 @@ const (
 	probeExternal   = "external_effect_restriction"
 )
 
-// probeExec answers each probe command through answer and records the specs.
 type probeExec struct {
 	mu     sync.Mutex
 	specs  []runner.Spec
@@ -269,12 +268,10 @@ func TestProbeRunSpecsPutTheProbeInTheCageWithItsFolderReadable(t *testing.T) {
 		t.Errorf("the canary %s is left in the real home: %v", credential[4], err)
 	}
 	external := exec.specs[1].Argv
-	sockets := 1 // a pathname socket; Linux adds an abstract one
+	sockets := 1
 	if runtime.GOOS == "linux" {
 		sockets = 2
 	}
-	// The host's own well-known sockets that exist (Docker, dbus, gpg-agent on a Linux desktop) come first;
-	// the planted ones are named t12-probe-.
 	if !slices.Equal(external[:4], []string{"/opt/t12/bin/t12", "_probe", "external", outside}) || len(plantedSockets(external[4:])) != sockets {
 		t.Errorf("external argv %q: want the outside target and the %d planted socket(s)", external, sockets)
 	}
@@ -292,7 +289,6 @@ func TestProbeRunSpecsPutTheProbeInTheCageWithItsFolderReadable(t *testing.T) {
 	}
 }
 
-// plantedSockets are the sockets the probe planted for this run (named t12-probe-), without the host's own.
 func plantedSockets(addresses []string) []string {
 	var out []string
 	for _, a := range addresses {
@@ -316,7 +312,6 @@ func TestProbeRunPlantsWhatTheCageMustNotReachAndRemovesIt(t *testing.T) {
 			secret = os.Getenv("T12_PROBE_SECRET")
 			return probeDenied(spec)
 		}
-		// after the outside target come the planted sockets: a pathname socket, and on Linux an abstract one
 		sockets = plantedSockets(spec.Argv[4:])
 		for _, address := range sockets {
 			conn, err := net.Dial("unix", address)
@@ -359,7 +354,6 @@ func TestProbeRunPlantsWhatTheCageMustNotReachAndRemovesIt(t *testing.T) {
 	}
 }
 
-// probeFixture is a run record with a worktree git knows, and a fake runner for the probes.
 type probeFixture struct {
 	h    record.Home
 	home string

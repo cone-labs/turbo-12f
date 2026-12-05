@@ -11,9 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
-// heavyRequestBytes is how much of the database one API request may read before the server logs it. Neon's free plan
-// meters transfer, so a request that reads this much shows up in the logs (Vercel's, on the cloud factory) while the
-// ordinary ones, tens of KB each, do not fill them.
 const heavyRequestBytes = 256 << 10
 
 type dbMetering struct {

@@ -22,7 +22,6 @@ var (
 	binsErr  error
 )
 
-// bins is a folder holding the built t12, t12-queue and t12-adapter: t12-queue starts runs with the t12 beside it.
 func bins(t *testing.T) string {
 	t.Helper()
 	binsOnce.Do(func() {
@@ -48,7 +47,6 @@ type buildError struct{ name, out string }
 
 func (e *buildError) Error() string { return "cannot build " + e.name + ": " + e.out }
 
-// program runs a built program against the database of h.
 func program(t *testing.T, h record.Home, name string, args ...string) (int, string, string) {
 	t.Helper()
 	cmd := exec.Command(filepath.Join(bins(t), name), args...)
@@ -66,8 +64,6 @@ func program(t *testing.T, h record.Home, name string, args ...string) (int, str
 	return code, stdout.String(), stderr.String()
 }
 
-// An issue is taken by intake, started by the queue through the real `t12 prepare`, and the
-// run carries the issue as its source; a second intake leaves the task alone.
 func TestAnIssueBecomesAPreparedRunThatCarriesItsSource(t *testing.T) {
 	h := recordtest.New(t)
 	repo := toyrepo.New(t, func(args ...string) (int, string, string) { return program(t, h, "t12", args...) }, toyrepo.Options{

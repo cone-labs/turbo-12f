@@ -423,8 +423,9 @@ type StatusTracker struct {
 }
 
 const (
-	evTaskAdded = "task-added"
-	evLaneSplit = "lane-split"
+	evTaskAdded      = "task-added"
+	evLaneSplit      = "lane-split"
+	evLaneSuperseded = "lane-superseded"
 )
 
 func NewStatusTracker(req string, trackLanes bool) StatusTracker {
@@ -455,6 +456,9 @@ func (t *StatusTracker) Step(e Event) {
 		if t.trackLanes && e.Lane != "" {
 			t.Status.Lanes[e.Lane] = e.Step + " done"
 		}
+		if e.Step == "preflight" && t.Status.State == "blocked" {
+			t.Status.State = "building"
+		}
 		if e.Step == "release" {
 			t.Status.State = "done: release ready for review"
 			if t.prOpen {
@@ -470,7 +474,7 @@ func (t *StatusTracker) Step(e Event) {
 		if e.Lane != "" {
 			t.open[e.Lane] = true
 		}
-	case evLaneSplit:
+	case evLaneSplit, evLaneSuperseded:
 		delete(t.open, e.Lane)
 	case EvLaneDone:
 		delete(t.open, e.Lane)

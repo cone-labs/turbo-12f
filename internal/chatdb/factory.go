@@ -11,8 +11,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// Entries turns the factory's view of a conversation (its messages and its event log) into mirror entries. The
-// person's time and writer come from the input event of the turn, the factory's from the draft it wrote for it.
 func Entries(msgs []rolecontext.Message, events []record.Event) []Entry {
 	type turn struct {
 		by      string
@@ -84,7 +82,6 @@ func mustJSON(v any) json.RawMessage {
 	return raw
 }
 
-// ReadFactory reads one conversation's transcript from the factory database.
 func ReadFactory(home record.Home, request string) ([]Entry, error) {
 	c, err := rolecontext.View(home, request)
 	if err != nil {
@@ -100,7 +97,6 @@ func ReadFactory(home record.Home, request string) ([]Entry, error) {
 	return Entries(c.Messages, events), nil
 }
 
-// BackfillReport says what a backfill did.
 type BackfillReport struct {
 	Conversations int
 	Messages      int
@@ -108,9 +104,6 @@ type BackfillReport struct {
 	Failed        map[string]error
 }
 
-// Backfill copies every conversation's transcript from the factory database into the chat database. It is idempotent
-// and resumable: running it again writes only what changed. A conversation that cannot be read or written is
-// reported and the rest continue.
 func Backfill(ctx context.Context, home record.Home, s *Store, log func(format string, args ...any)) (BackfillReport, error) {
 	requests, err := home.Requests()
 	if err != nil {
@@ -119,7 +112,6 @@ func Backfill(ctx context.Context, home record.Home, s *Store, log func(format s
 	return BackfillFrom(ctx, s, requests, func(id string) ([]Entry, error) { return ReadFactory(home, id) }, log)
 }
 
-// BackfillFrom is Backfill for any source of transcripts.
 func BackfillFrom(ctx context.Context, s *Store, requests []string, read func(request string) ([]Entry, error), log func(format string, args ...any)) (BackfillReport, error) {
 	rep := BackfillReport{Failed: map[string]error{}}
 	if err := s.ready(ctx); err != nil {

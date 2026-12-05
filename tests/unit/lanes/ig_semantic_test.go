@@ -10,10 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// SemanticConflictTest, IntegrationRepairCapTest and IntegrationGreenAttemptLimitTest of the
-// Python lane tests: a merge that is textually clean but breaks tests, and where the failure goes.
-
-// igSemSim is the pair of units over the semantic rules of igPasses.
 func igSemSim(t *testing.T, mutate ...func(*lanesim.Options)) *lanesim.Sim {
 	t.Helper()
 	sim := newSim(t, append([]func(*lanesim.Options){igTestsOf(igTests)}, mutate...)...)
@@ -21,8 +17,6 @@ func igSemSim(t *testing.T, mutate ...func(*lanesim.Options)) *lanesim.Sim {
 	return sim
 }
 
-// igOwnFailure merges U1, then U2 whose own test breaks on the merged module a. It returns the
-// message of the second merge.
 func igOwnFailure(t *testing.T, sim *lanesim.Sim) string {
 	t.Helper()
 	igFinish(t, sim, "U1", "a", "", "")
@@ -31,7 +25,6 @@ func igOwnFailure(t *testing.T, sim *lanesim.Sim) string {
 	return igIntegrate(t, sim, "U2")
 }
 
-// igMergedFailure merges U1, then U2 whose change breaks the test of the lane already merged.
 func igMergedFailure(t *testing.T, sim *lanesim.Sim) string {
 	t.Helper()
 	igFinish(t, sim, "U1", "a", igTestAByModule, "")
@@ -280,7 +273,6 @@ func TestPastTheRepairCapTheRunPausesAsAGateFailureDoes(t *testing.T) {
 	_, err := green(sim, "U2", igBPatch(igFixedB))
 	igRefused(t, err, "phase")
 
-	// what resume does with a raised cap
 	model.Obj(sim.Run["budgets"])["repair_cap"] = 1
 	if err := model.Transition(sim.Run, "tdd"); err != nil {
 		t.Fatal(err)
@@ -320,8 +312,6 @@ func TestAnIntegrationGreenFailingPastTheAttemptLimitPausesTheRun(t *testing.T) 
 	igEq(t, "lane table", igRows(sim), "U1:merged U2:merged")
 }
 
-// A profile that reads `go test -json` gets the events of the merge run: the failure the lane is
-// handed is the text of the events, with no test name in it, and blame follows the text.
 func TestAMergeFailureIsReadFromGoTestEvents(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

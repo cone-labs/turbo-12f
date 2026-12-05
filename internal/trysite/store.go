@@ -101,7 +101,6 @@ WHERE project = $1::text AND state IN ('building', 'live') AND created_at > $2::
 
 func (s Store) reserve(ctx context.Context, a attempt, l Limits) (int64, error) {
 	now := s.now()
-	// Held to the end of the transaction: a second reservation waits here and then counts the first.
 	res, err := s.DB.Batch(ctx,
 		db.S(`SELECT pg_advisory_xact_lock($1::bigint)`, int64(advisoryLock)),
 		db.S(`INSERT INTO try_sites (project, provider, state, tree, resource, extra, request_id, requested_by, created_at, expires_at)

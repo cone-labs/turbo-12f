@@ -15,7 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// sbxGone is true once pid no longer runs: reaped, or (where /proc says so) a zombie waiting for init.
 func sbxGone(pid int) bool {
 	if errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
 		return true
@@ -32,7 +31,6 @@ func TestSbxRunKillsTheWholeProcessGroupAtTheTimeout(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	pidFile := filepath.Join(dir, "grandchild.pid")
-	// The shell starts a grandchild that holds stdout open, then waits for it.
 	obs, err := runner.Run(runner.Spec{
 		Argv:    []string{"sh", "-c", `sleep 30 & echo $! > "$1"; wait`, "sh", pidFile},
 		Dir:     dir,
@@ -86,7 +84,6 @@ func TestSbxRunRecordsWhatTheCommandDid(t *testing.T) {
 	if ms := obs.DurationS * 1000; math.Abs(ms-math.Round(ms)) > 1e-6 {
 		t.Errorf("duration %v is not rounded to a millisecond", obs.DurationS)
 	}
-	// The observation owns its argv: changing the caller's slice later changes nothing.
 	argv[0] = "changed"
 	if obs.Argv[0] != "sh" {
 		t.Error("the observation shares the caller's argv slice")

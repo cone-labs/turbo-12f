@@ -173,8 +173,6 @@ func TestTheNextConversationRaisesWorkThatPausedOnTheProject(t *testing.T) {
 	}
 }
 
-// After a confirm refuses an id that is already on staging, the next answer with new ids is checked under
-// the new change id, not the refused one.
 func TestAnAnswerAfterARefusedConfirmTakesTheNewChangeID(t *testing.T) {
 	repo := existingProject(t)
 	h := newHome(t)
@@ -212,9 +210,6 @@ func TestAnAnswerAfterARefusedConfirmTakesTheNewChangeID(t *testing.T) {
 	}
 }
 
-// A confirm that committed the spec to staging but stopped before saving its state leaves the request
-// open; an answer is refused without leaving the last one unworked, and confirming again finishes under
-// the request's own change id.
 func TestAConfirmThatStoppedAfterCommittingToStagingCanBeRetried(t *testing.T) {
 	repo := existingProject(t)
 	h := newHome(t)

@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// RuntimeEnvironments are where an integration's keys must be set: the test site reads Preview, the live site Production.
-// Development is never one of them: the factory's own runs (building, testing) use fakes and never see a real key.
 var RuntimeEnvironments = []string{Preview, Production}
 
 type Declared struct {
@@ -23,8 +21,7 @@ type Declared struct {
 
 type VarStatus struct {
 	Name string
-	// Set lists the environments that hold a value, in the order of Environments.
-	Set []string
+	Set  []string
 }
 
 func (v VarStatus) MissingIn() []string {
@@ -117,8 +114,6 @@ func (s Store) integrationCache() *db.ReadCache[[]declaredRow] {
 	return db.CacheOf[[]declaredRow](s.Home.DB, "project_integrations")
 }
 
-// projectIntegrations is what a project's specs declared, read once for a short while: the home page asks per
-// conversation, and most projects declare nothing. A write through this process drops it.
 func (s Store) projectIntegrations(project string) ([]declaredRow, error) {
 	rows, _, err := s.integrationCache().Load(project, integrationsTTL, func() ([]declaredRow, bool, error) {
 		rows, err := s.integrationRows(` WHERE project = $1`, project)
@@ -142,7 +137,6 @@ func (s Store) Integrations(project string) ([]Declared, error) {
 	return s.statusOf(rows, entries), nil
 }
 
-// IntegrationsOf is the integrations the conversation's spec declared, with where each key stands; most conversations declare none.
 func (s Store) IntegrationsOf(project, request string) ([]Declared, error) {
 	if err := checkProject(project); err != nil {
 		return nil, err
@@ -181,8 +175,6 @@ func (s Store) integrationVars(project string) (map[string]bool, error) {
 	return out, nil
 }
 
-// Runtime returns the values of the project's integration variables for one environment, for the deployed site to read as
-// secrets, and the integrations that still lack a value there. The values are registered for scrubbing.
 func (s Store) Runtime(project, environment string) (secrets map[string]string, missing []Declared, err error) {
 	if err := checkProject(project); err != nil {
 		return nil, nil, err

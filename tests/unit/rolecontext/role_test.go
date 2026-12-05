@@ -574,8 +574,6 @@ func testConfirm(t *testing.T, checkedOut string) {
 	}
 }
 
-// A conversation confirmed into a repo that was lost (the cloud runner's scratch disk) is confirmed again into the new
-// repo: the spec lands on its staging branch instead of being reported as already done.
 func TestConfirmAgainIntoANewRepoCommitsTheSpecThere(t *testing.T) {
 	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
 	t.Setenv("GIT_CONFIG_SYSTEM", "/dev/null")

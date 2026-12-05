@@ -117,7 +117,6 @@ func hasMechanism(list []byte, want string) bool {
 	return false
 }
 
-// md5Password is "md5" + md5(md5(password + user) + salt), hex.
 func md5Password(user, password string, salt []byte) string {
 	inner := md5.Sum([]byte(password + user))
 	h := md5.New()

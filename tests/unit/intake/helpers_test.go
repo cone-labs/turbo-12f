@@ -33,12 +33,10 @@ const criteriaBody = `Greeting is wrong.
 
 const goodBody = criteriaBody + "\nTouches: greet.py\n"
 
-// criteria is a body with n acceptance criteria and a Touches line.
 func criteria(n int) string {
 	return "### Acceptance criteria\n" + strings.Repeat("- case\n", n) + "Touches: a.py\n"
 }
 
-// issue is a GitHub issue as the API lists it, with the label the tests select on.
 func issue(number int, body any, extra map[string]any) map[string]any {
 	data := map[string]any{"number": number, "title": "Fix greet", "body": body,
 		"html_url": fmt.Sprintf("https://github.example/o/r/issues/%d", number),
@@ -59,7 +57,6 @@ func list(items ...map[string]any) []any {
 	return out
 }
 
-// result is what an adapter run printed and exited with.
 type result struct {
 	code           int
 	stdout, stderr string
@@ -72,8 +69,6 @@ func (r result) lines() []string {
 	return strings.Split(strings.TrimSuffix(r.stdout, "\n"), "\n")
 }
 
-// fakeGit answers the two git calls intake makes about a committed profile, from a table
-// of branch to the profile text committed on it ("" for a branch without one).
 func fakeGit(profiles map[string]string) func(string, ...string) (string, error) {
 	return func(dir string, args ...string) (string, error) {
 		switch args[0] {
@@ -94,7 +89,6 @@ func fakeGit(profiles map[string]string) func(string, ...string) (string, error)
 	}
 }
 
-// queueCase is one intake run against a fake forge, into a queue directory of its own.
 type queueCase struct {
 	t        *testing.T
 	tmp, out string
@@ -104,7 +98,6 @@ type queueCase struct {
 	h        record.Home
 }
 
-// home is the state home the adapters read and write: a test schema of its own, made on first use.
 func (c *queueCase) home() record.Home {
 	c.t.Helper()
 	if c.h.DB == nil {
@@ -174,7 +167,6 @@ func (c *queueCase) put(name string, data any) {
 	}
 }
 
-// markRun records that the state home holds a run for the task.
 func (c *queueCase) markRun(taskID string) {
 	c.t.Helper()
 	if err := model.SaveRun(c.home(), model.Run{"task_id": taskID}); err != nil {
@@ -182,7 +174,6 @@ func (c *queueCase) markRun(taskID string) {
 	}
 }
 
-// githubCase runs github-issues; the forge's issues are set per run.
 type githubCase struct {
 	*queueCase
 	forge *intakefake.Issues
@@ -193,8 +184,6 @@ func newGitHub(t *testing.T) *githubCase {
 	return &githubCase{newCase(t, forge, map[string]string{"GITHUB_TOKEN": "t"}), forge}
 }
 
-// intake lists the issues and runs the adapter with the labels flag first, as every
-// Python test did; the exit status must be want.
 func (c *githubCase) intake(want int, items []any, extra ...string) result {
 	c.t.Helper()
 	c.forge.Items = items

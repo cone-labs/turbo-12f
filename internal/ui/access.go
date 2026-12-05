@@ -197,6 +197,7 @@ type projectAccessPage struct {
 	Team          *projectTeamRef              `json:"team,omitempty"`
 	CanManage     bool                         `json:"canManage"`
 	Mail          bool                         `json:"mail"`
+	Visibility    access.ProjectVisibility     `json:"visibility"`
 	Members       []teamMember                 `json:"members"`
 	TeamMembers   []projectInheritedMemberView `json:"teamMembers,omitempty"`
 	KnownUsers    []string                     `json:"knownUsers,omitempty"`
@@ -227,11 +228,10 @@ func (s *Server) projectAccessPage(w http.ResponseWriter, r *http.Request, v vie
 			teamMembers = append(teamMembers, projectInheritedMemberView{Email: m.Email, Role: m.Role})
 		}
 	}
-	isOp := st.IsOperator(v.User.Email)
 	canManage := st.CanManageProject(v.User, name)
 	var knownUsers []string
 	var knownContacts []knownContact
-	if isOp {
+	if canManage {
 		teamMap := st.Teams[name]
 		for _, u := range st.Users {
 			if _, onTeam := teamMap[u.Email]; onTeam || st.RoleIn(u, name) != "" {
@@ -242,11 +242,17 @@ func (s *Server) projectAccessPage(w http.ResponseWriter, r *http.Request, v vie
 		slices.Sort(knownUsers)
 		knownContacts = s.collectKnownContacts(st)
 	}
+	vis, err := s.Access.ProjectVisibility(name)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, projectAccessPage{
 		Project:       name,
 		Team:          teamRef,
 		CanManage:     canManage,
 		Mail:          s.Mail != nil,
+		Visibility:    vis,
 		Members:       members,
 		TeamMembers:   teamMembers,
 		KnownUsers:    knownUsers,
@@ -356,6 +362,53 @@ func (s *Server) projectSetLevel(w http.ResponseWriter, r *http.Request, v viewe
 		notice = fmt.Sprintf("Removed %s from %s.", email, name)
 	}
 	okJSON(w, fields{"notice": notice})
+}
+
+func splitRolesCSV(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return []string{}
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if r := strings.ToLower(strings.TrimSpace(p)); r != "" {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func (s *Server) projectSetVisibility(w http.ResponseWriter, r *http.Request, v viewer) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
+	if err := r.ParseForm(); err != nil {
+		deny(w, http.StatusBadRequest, "could not read form")
+		return
+	}
+	name, ok := s.authorizeProjectShare(w, r, v)
+	if !ok {
+		return
+	}
+	cur, err := s.Access.ProjectVisibility(name)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	next := cur
+	if _, has := r.PostForm["draft"]; has {
+		next.Draft = splitRolesCSV(r.PostFormValue("draft"))
+	}
+	if _, has := r.PostForm["building"]; has {
+		next.Building = splitRolesCSV(r.PostFormValue("building"))
+	}
+	if _, has := r.PostForm["done"]; has {
+		next.Done = splitRolesCSV(r.PostFormValue("done"))
+	}
+	saved, err := s.Access.SetProjectVisibility(name, next)
+	if err != nil {
+		s.denyAccessErr(w, err, "could not update project visibility")
+		return
+	}
+	okJSON(w, fields{"notice": "Updated visibility settings for " + name + ".", "visibility": saved})
 }
 
 func (s *Server) acted(w http.ResponseWriter, err error, notice string) {

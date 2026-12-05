@@ -33,13 +33,11 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/workersession"
 )
 
-// Ask why: a person who can see a conversation asks questions about one stopped part, and an agent of their own
-// answers from what the factory recorded about it. The session is read-only: no file tools, no commands, one tool
-// that hands the answer back.
 const (
 	explainRole                       = "explainer"
 	explainTool                       = "explain_answer"
 	explainDefaultAgyModel            = "gemini-4-hydrogen"
+	explainDefaultCloudGeminiModel    = "gemini-2.5-flash"
 	explainDefaultOmpModel            = "anthropic/claude-sonnet-5-5"
 	explainDefaultCloudAnthropicModel = "claude-sonnet-4-5"
 	explainDefaultThinking            = "low"
@@ -87,8 +85,6 @@ type explainReply struct {
 	DurationMs int64  `json:"durationMs"`
 }
 
-// explainState is the Server's Ask why state: the per-person rate limit, the cap on sessions running at once, and
-// the session a test stands in for the agent.
 type explainState struct {
 	once    sync.Once
 	sem     chan struct{}
@@ -147,6 +143,8 @@ type explainInput struct {
 	Project  string
 	Page     string
 	ErrorMsg string
+	Harness  string
+	Model    string
 }
 
 const explainImageDefaultQuestion = "Explain what is shown in the attached image."
@@ -195,6 +193,27 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 		Project:  truncateRunes(strings.TrimSpace(form.Get("project")), 120),
 		Page:     truncateRunes(strings.TrimSpace(form.Get("page")), 200),
 		ErrorMsg: truncateRunes(strings.TrimSpace(form.Get("error")), explainMaxContextRunes),
+		Harness:  strings.ToLower(strings.TrimSpace(form.Get("harness"))),
+		Model:    strings.TrimSpace(form.Get("model")),
+	}
+	if in.Harness != "" && in.Harness != "agy" && in.Harness != "omp" {
+		return in, badRequest("harness must be agy or omp")
+	}
+	if in.Model != "" {
+		checkHarness := in.Harness
+		if checkHarness == "" {
+			if strings.HasPrefix(strings.ToLower(in.Model), "anthropic/") || strings.Contains(strings.ToLower(in.Model), "claude") {
+				checkHarness = "omp"
+			} else if strings.Contains(strings.ToLower(in.Model), "gemini") {
+				checkHarness = "agy"
+			}
+		}
+		if checkHarness != "" && !isCheapExplainModel(checkHarness, in.Model) {
+			return in, badRequest("only cheap models are supported for Ask why")
+		}
+		if checkHarness == "" && !isCheapExplainModel("agy", in.Model) && !isCheapExplainModel("omp", in.Model) {
+			return in, badRequest("only cheap models are supported for Ask why")
+		}
 	}
 	if in.Question == "" {
 		if len(in.Images) > 0 {
@@ -244,8 +263,6 @@ var (
 	explainSecretAssign   = regexp.MustCompile(`(?i)\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY|ACCESS_KEY|AUTH_KEY|CLIENT_SECRET|DATABASE_URL|SIGNING_KEY))(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)`)
 )
 
-// redactExplainSecrets strips high-confidence credentials, tokens, and private keys
-// before job logs, errors, or browser hints enter the explainer prompt.
 func redactExplainSecrets(s string) string {
 	if s == "" {
 		return s
@@ -264,9 +281,6 @@ type explainJobFailure struct {
 	Lines  []string
 }
 
-// explainFacts is what the agent may know: the lane's state and reason, each step's report with every finding
-// (rule, place, full message), what was sent back, failed job error/output lines, and the last events that stopped
-// or restarted the lane. lane "" takes every part that has a reason or an open finding.
 func explainFacts(digests []rollup.LaneDigest, events []record.Event, lane string, failedJobs ...explainJobFailure) string {
 	var b strings.Builder
 	var jobBuf strings.Builder
@@ -467,7 +481,7 @@ func (s *Server) explainBlocker(w http.ResponseWriter, r *http.Request, v viewer
 		failedJobs = s.failedJobsFor(a)
 	}
 	prompt := explainPrompt(explainFacts(digests, events, in.Lane, failedJobs...), "", in.History, in.Question)
-	reply, err := s.runExplain(v.User.Email, a.ID, prompt, in.Images)
+	reply, err := s.runExplain(v.User.Email, a.ID, prompt, in.Images, in.Harness, in.Model)
 	if err != nil {
 		var ae *actionError
 		if errors.As(err, &ae) {
@@ -514,7 +528,7 @@ func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer
 		fmt.Fprintf(&clientCtx, "Shown error: %s\n", redactExplainSecrets(in.ErrorMsg))
 	}
 	prompt := explainPrompt(facts, clientCtx.String(), in.History, in.Question)
-	reply, err := s.runExplain(v.User.Email, "workspace", prompt, in.Images)
+	reply, err := s.runExplain(v.User.Email, "workspace", prompt, in.Images, in.Harness, in.Model)
 	if err != nil {
 		var ae *actionError
 		if errors.As(err, &ae) {
@@ -528,8 +542,6 @@ func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer
 	writeJSON(w, http.StatusOK, reply)
 }
 
-// isCheapExplainModel restricts the Ask why chatbot to cheap, fast models only
-// (Claude Sonnet / Haiku, Luna, Gemini 4 Hydrogen, and Gemini Flash tiers).
 func isCheapExplainModel(harness, model string) bool {
 	m := strings.ToLower(strings.TrimSpace(model))
 	if _, after, ok := strings.Cut(m, "/"); ok {
@@ -546,8 +558,6 @@ func isCheapExplainModel(harness, model string) bool {
 	}
 }
 
-// explainCheapModel pins the Ask why session to a cheap model and low thinking
-// regardless of any heavier default model configured for build lanes.
 func explainCheapModel(rm project.RoleModel) project.RoleModel {
 	if rm.Harness != "agy" {
 		rm.Harness = "omp"
@@ -567,7 +577,6 @@ func explainCheapModel(rm project.RoleModel) project.RoleModel {
 	return project.NormalizeRoleModel(rm)
 }
 
-// explainRoute is the agent that answers: the asking person's own connection, never another person's.
 type explainRoute struct {
 	harness, model, thinking string
 	run                      func(omprpc.Spec) omprpc.Outcome
@@ -576,11 +585,11 @@ type explainRoute struct {
 	realHome                 string
 }
 
-func (s *Server) runExplain(email, id, prompt string, images []imginput.Input) (explainReply, error) {
+func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, reqHarness, reqModel string) (explainReply, error) {
 	started := time.Now()
 	var answer string
 	spec, args := explainSpec(prompt, images, &answer)
-	route, err := s.explainRouteOf(email)
+	route, err := s.explainRouteOf(email, reqHarness, reqModel)
 	if err != nil {
 		return explainReply{}, err
 	}
@@ -595,6 +604,7 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input) (
 		return explainReply{}, err
 	}
 	spec.Dir = ws
+	spec.Transcript = filepath.Join(scratch, "transcript.jsonl")
 	run := route.run
 	if run == nil {
 		run, err = explainHarness(&spec, args, route, scratch, id)
@@ -638,36 +648,47 @@ func explainSpec(prompt string, images []imginput.Input, answer *string) (omprpc
 	return spec, args
 }
 
-// explainRouteOf picks the person's own connection. In the cloud the server cannot start an agent, so the answer
-// is one call with their API key; elsewhere it is the agy or omp session the factory runs for them.
-func (s *Server) explainRouteOf(email string) (explainRoute, error) {
+func (s *Server) explainRouteOf(email, reqHarness, reqModel string) (explainRoute, error) {
 	none := func() {}
 	if hook := s.explain.session; hook != nil {
-		return explainRoute{harness: "test", run: hook, cleanup: none}, nil
+		h := cmp.Or(reqHarness, "test")
+		return explainRoute{harness: h, model: reqModel, run: hook, cleanup: none}, nil
 	}
 	creds, err := connections.Open(s.Home).Resolve(context.Background(), email, s.githubApp(), connections.GitHub, connections.Cloudflare, connections.Vercel)
 	if err != nil {
 		return explainRoute{}, err
 	}
-	rm, _, err := s.agentSetting()
-	if err != nil {
-		return explainRoute{}, err
-	}
-	if !creds.Has(harnessKind(rm.Harness)) {
-		switch {
-		case creds.Has(connections.Agy):
-			rm = project.NormalizeRoleModel(project.RoleModel{Harness: "agy"})
-		case creds.Has(connections.Omp):
-			rm = project.NormalizeRoleModel(project.RoleModel{Harness: "omp"})
+	explicitHarness := reqHarness != ""
+	var rm project.RoleModel
+	if explicitHarness {
+		rm = project.NormalizeRoleModel(project.RoleModel{Harness: reqHarness, Model: reqModel})
+	} else {
+		rm, _, err = s.agentSetting()
+		if err != nil {
+			return explainRoute{}, err
 		}
+		if !creds.Has(harnessKind(rm.Harness)) {
+			switch {
+			case creds.Has(connections.Agy):
+				rm = project.NormalizeRoleModel(project.RoleModel{Harness: "agy"})
+			case creds.Has(connections.Omp):
+				rm = project.NormalizeRoleModel(project.RoleModel{Harness: "omp"})
+			}
+		}
+		if reqModel != "" && isCheapExplainModel(rm.Harness, reqModel) {
+			rm.Model = reqModel
+		}
+	}
+	if s.Cloud != nil {
+		if !creds.Has(connections.Agy) && !creds.Has(connections.Omp) {
+			return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
+		}
+		return cloudExplainRoute(creds, rm, explicitHarness)
 	}
 	if err := creds.NeedHarness(rm.Harness); err != nil {
 		return explainRoute{}, conflictErr(err)
 	}
 	rm = explainCheapModel(rm)
-	if s.Cloud != nil {
-		return cloudExplainRoute(creds, rm)
-	}
 	var salt [4]byte
 	_, _ = rand.Read(salt[:])
 	hostHome, _ := os.UserHomeDir()
@@ -686,24 +707,30 @@ func harnessKind(harness string) string {
 	return connections.Omp
 }
 
-func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel) (explainRoute, error) {
+func cloudExplainConfig(creds connections.Credentials, rm project.RoleModel, allowFactoryFallback bool) (llm.Config, string) {
 	rm = explainCheapModel(rm)
 	cfg := llm.Config{}
 	switch rm.Harness {
 	case "agy":
 		cfg.Provider = "gemini"
 		cfg.APIKey = strings.TrimSpace(creds.Get(connections.Agy, connections.FieldGeminiKey))
+		if cfg.APIKey == "" && allowFactoryFallback {
+			cfg.APIKey = strings.TrimSpace(os.Getenv("GEMINI_API_KEY"))
+		}
 		model := strings.TrimSpace(rm.Model)
 		if _, after, ok := strings.Cut(model, "/"); ok {
 			model = after
 		}
-		if !isCheapExplainModel("agy", model) {
-			model = explainDefaultAgyModel
+		if !isCheapExplainModel("agy", model) || model == explainDefaultAgyModel {
+			model = explainDefaultCloudGeminiModel
 		}
 		cfg.Model = model
 	default:
 		cfg.Provider = "anthropic"
 		cfg.APIKey = strings.TrimSpace(creds.Get(connections.Omp, connections.FieldAnthropicKey))
+		if cfg.APIKey == "" && allowFactoryFallback {
+			cfg.APIKey = strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY"))
+		}
 		model := strings.TrimSpace(rm.Model)
 		if _, after, ok := strings.Cut(model, "/"); ok {
 			model = after
@@ -713,13 +740,28 @@ func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel) (exp
 		}
 		cfg.Model = model
 	}
+	return cfg, rm.Harness
+}
+
+func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, explicitHarness bool) (explainRoute, error) {
+	connected := creds.Has(connections.Agy) || creds.Has(connections.Omp)
+	cfg, harness := cloudExplainConfig(creds, rm, connected)
+	if cfg.APIKey == "" && !explicitHarness && connected {
+		alt := "omp"
+		if harness == "omp" {
+			alt = "agy"
+		}
+		altCfg, altHarness := cloudExplainConfig(creds, project.RoleModel{Harness: alt}, true)
+		if altCfg.APIKey != "" {
+			cfg, harness = altCfg, altHarness
+		}
+	}
 	if cfg.APIKey == "" {
 		return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
 	}
-	return explainRoute{harness: rm.Harness, model: cfg.Model, thinking: rm.Thinking, run: llm.NewSession(cfg), cleanup: func() {}}, nil
+	return explainRoute{harness: harness, model: cfg.Model, thinking: explainCheapModel(project.RoleModel{Harness: harness, Model: cfg.Model}).Thinking, run: llm.NewSession(cfg), cleanup: func() {}}, nil
 }
 
-// explainHarness readies a read-only agy or omp session in scratch: no file tools, no commands, one answer tool.
 func explainHarness(spec *omprpc.Spec, args schema.S, route explainRoute, scratch, id string) (func(omprpc.Spec) omprpc.Outcome, error) {
 	policy, err := json.Marshal(map[string]any{"writable": []string{}, "no_tests": true, "test_commands": [][]string{}, "confine": true, "bash": "deny", "allowed_tools": []string{explainTool}})
 	if err != nil {

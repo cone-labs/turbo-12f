@@ -191,7 +191,6 @@ func newHome(t *testing.T) record.Home {
 	return recordtest.New(t)
 }
 
-// requestFilePaths lists every file the request holds, whatever folder it is under.
 func requestFilePaths(t *testing.T, h record.Home, req string) []string {
 	t.Helper()
 	res, err := h.DB.Query(context.Background(), `SELECT path FROM files WHERE scope = $1 ORDER BY path`, record.RequestScope(req))

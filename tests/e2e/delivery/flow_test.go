@@ -22,10 +22,9 @@ const (
 	warmTest = "package toy\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWarm(t *testing.T) {\n\t_, _ = os.Stat(filepath.Join(\"a\", \"b\"))\n\t_ = time.Second\n}\n"
 )
 
-// factoryRepo is a toy repo whose commands run the built t12 with the toolchain the cage may read.
 func factoryRepo(t *testing.T) *toyrepo.Repo {
 	t.Helper()
-	cagehost.SkipUnlessUnixSocketsDenied(t) // the run must pass its probes to reach local-verified
+	cagehost.SkipUnlessUnixSocketsDenied(t)
 	goRoot, err := exec.Command("go", "env", "GOROOT").Output()
 	if err != nil {
 		t.Fatalf("go env GOROOT: %v", err)
@@ -56,8 +55,6 @@ func factoryRepo(t *testing.T) *toyrepo.Repo {
 	})
 }
 
-// toCandidate takes a toy task through analyzer, red, green, refactor and final, so the run
-// has the candidate commit the adapters deliver.
 func toCandidate(t *testing.T, r *toyrepo.Repo) string {
 	t.Helper()
 	must := func(res toyrepo.Result) {
@@ -82,8 +79,6 @@ func toCandidate(t *testing.T, r *toyrepo.Repo) string {
 	return candidate
 }
 
-// adapterReport runs the built adapter of the forge against a fake in the scenario, for the
-// run of r, and returns the path of the report it wrote.
 func adapterReport(t *testing.T, r *toyrepo.Repo, forge forgecontract.Forge, scenario forgefake.Scenario) (report map[string]any, path string, c *forgecontract.Ctx) {
 	t.Helper()
 	c = &forgecontract.Ctx{T: t, H: newHarness(t), F: forge, Dir: t.TempDir()}
@@ -94,7 +89,6 @@ func adapterReport(t *testing.T, r *toyrepo.Repo, forge forgecontract.Forge, sce
 	return forgecontract.ReadReport(t, out), out, c
 }
 
-// deliveries are the run's recorded deliveries through one adapter.
 func deliveries(r *toyrepo.Repo, adapter string) []map[string]any {
 	var found []map[string]any
 	for _, d := range model.List(r.Run()["deliveries"]) {
@@ -111,9 +105,6 @@ func deliver(r *toyrepo.Repo, adapter, report string, extra ...string) toyrepo.R
 	return r.T12(append(args, extra...)...)
 }
 
-// The Python EndToEndCase: a real factory run reaches local-verified, each forge's adapter
-// delivers exactly that commit and reports it confirmed, `t12 deliver` records the report
-// (ref, outcome, head), and verify still passes.
 func TestAFactoryRunDeliversItsCandidateThroughEachForge(t *testing.T) {
 	r := factoryRepo(t)
 	candidate := toCandidate(t, r)
@@ -145,8 +136,6 @@ func TestAFactoryRunDeliversItsCandidateThroughEachForge(t *testing.T) {
 	}
 }
 
-// An uncertain delivery blocks the next one through that adapter until a read-back is
-// recorded with --resolves; the other adapters are not blocked.
 func TestAnUncertainDeliveryBlocksTheNextUntilAReadBackResolvesIt(t *testing.T) {
 	r := factoryRepo(t)
 	candidate := toCandidate(t, r)
@@ -188,8 +177,6 @@ func TestAnUncertainDeliveryBlocksTheNextUntilAReadBackResolvesIt(t *testing.T) 
 	r.Must(append([]string{"verify"}, r.Flags()...)...)
 }
 
-// toLocalVerified takes the run on from its candidate through probes, QC, both reviews and
-// check, to phase local-verified, which is where `t12 deliver` starts.
 func toLocalVerified(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	review := filepath.Join(t.TempDir(), "review.txt")

@@ -1,7 +1,3 @@
-// Command fakegit stands in for `git` on PATH in the delivery tests: a port of FAKE_GIT in the
-// Python tests/test_runner_delivery.py. A `push` is logged to FAKE_PUSH_LOG (argv and working
-// directory) and answered with success without touching a remote, or with a failure when FAKE_FAIL
-// is `push` and the arguments name demo-1 (the branch task/demo-1). Every other command runs the real git, REAL_GIT.
 package main
 
 import (

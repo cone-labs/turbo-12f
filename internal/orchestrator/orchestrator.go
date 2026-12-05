@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -36,12 +37,13 @@ const (
 const ReleaseLane = "release"
 
 const (
-	EvTaskAdded = "task-added"
-	EvLaneSplit = "lane-split"
-	EvSendBack  = "send-back"
-	EvLaneOpen  = "lane-opened"
-	EvParked    = "lane-parked"
-	EvRetried   = "step-retried"
+	EvTaskAdded      = "task-added"
+	EvLaneSplit      = "lane-split"
+	EvLaneSuperseded = "lane-superseded"
+	EvSendBack       = "send-back"
+	EvLaneOpen       = "lane-opened"
+	EvParked         = "lane-parked"
+	EvRetried        = "step-retried"
 )
 
 type Ctx struct {
@@ -58,45 +60,53 @@ type Ctx struct {
 	Resume   string
 }
 
+const (
+	EscalationTechnical     = "technical"
+	EscalationUnrecoverable = "unrecoverable"
+)
+
 type Outcome struct {
-	Verdict     record.Verdict
-	Findings    []record.Finding
-	Conflict    bool
-	Detail      map[string]any
-	Split       []strategist.Task
-	Parked      bool
-	Question    string
-	Options     []string
-	Recommended string
-	Asker       string
-	// FixByEngineer sends the findings to the Engineer as a fix attempt whatever the routing rules say.
+	Verdict       record.Verdict
+	Findings      []record.Finding
+	Conflict      bool
+	Detail        map[string]any
+	Split         []strategist.Task
+	Parked        bool
+	Question      string
+	Options       []string
+	Recommended   string
+	Technical     string
+	Category      string
+	Asker         string
 	FixByEngineer bool
 }
 
 type StepFunc func(Ctx) (Outcome, error)
 
 type Config struct {
-	Home            record.Home
-	Request         string
-	Repo            string
-	Staging         string
-	FixAttempts     int
-	Tokens          int
-	Tasks           []strategist.Task
-	Rules           strategist.Rules
-	Capacity        Capacity
-	Overlap         string
-	QuietWindow     time.Duration
-	Strategist      func(StrategistCall) (StrategistChoice, error)
-	LiveCapacity    func() (Capacity, error)
-	StepRetries     int
-	AnswerQuestions int
-	Asked           func(c Ctx, asker, question string)
-	Paused          func(lane, step, reason string)
-	OnSlot          func(SlotState)
-	OnMergeQueue    func(MergeQueueState)
-	MaxSprint       int
-	ReleaseStale    func() (bool, error)
+	Home                 record.Home
+	Request              string
+	Repo                 string
+	Staging              string
+	FixAttempts          int
+	Tokens               int
+	Tasks                []strategist.Task
+	Rules                strategist.Rules
+	Capacity             Capacity
+	Overlap              string
+	QuietWindow          time.Duration
+	Strategist           func(StrategistCall) (StrategistChoice, error)
+	LiveCapacity         func() (Capacity, error)
+	StepRetries          int
+	AnswerQuestions      int
+	AutoResolveTechnical bool
+	AutoResolveCap       int
+	Asked                func(c Ctx, asker, question string)
+	Paused               func(lane, step, reason string)
+	OnSlot               func(SlotState)
+	OnMergeQueue         func(MergeQueueState)
+	MaxSprint            int
+	ReleaseStale         func() (bool, error)
 }
 
 var LiveCapacityEvery = 15 * time.Second
@@ -114,8 +124,6 @@ type StrategistChoice struct {
 
 var ErrBlocked = errors.New("request blocked")
 
-// ExitOutcome is the exit status of `t12 run` when the run ended as a factory outcome: a lane blocked, paused for a
-// person, or waiting for an OK. The outcome is in the request's record; the status tells a caller it is no crash.
 const ExitOutcome = 4
 
 var ErrWaiting = errors.New("waiting for approval")
@@ -158,70 +166,118 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 			}
 		})
 	}
-	err = r.lanes()
-	close(stop)
-	liveWG.Wait()
-	if err != nil {
-		return err
-	}
-	if len(r.parked) > 0 {
-		return fmt.Errorf("%w: %d lane(s) wait for a person's OK", ErrWaiting, len(r.parked))
-	}
-	if r.last.Request == "" {
-		done, err := anyDone(cfg)
-		if err != nil {
+	defer func() {
+		close(stop)
+		liveWG.Wait()
+	}()
+	for {
+		if err := r.lanes(); err != nil {
 			return err
 		}
-		if !done {
-			return fmt.Errorf("%w: every task is paused as a Problem", ErrBlocked)
-		}
-	}
-	if cfg.MaxSprint > 0 {
-		deferred, err := hasDeferredSprintTasks(cfg, r.tasks)
-		if err != nil {
-			return err
-		}
-		if deferred {
-			return nil
-		}
-	}
-	state, err := laneState(cfg.Home, cfg.Request, ReleaseLane)
-	if err != nil {
-		return err
-	}
-	if state.done[Release] {
-		merged, err := mergedAfterRelease(cfg)
-		if err != nil {
-			return err
-		}
-		if !merged {
-			stale := false
-			if cfg.ReleaseStale != nil {
-				if stale, err = cfg.ReleaseStale(); err != nil {
-					return err
-				}
+		if len(r.parked) > 0 {
+			ready, err := r.hasReadyLane()
+			if err != nil {
+				return err
 			}
-			if !stale {
+			if ready {
+				continue
+			}
+			return fmt.Errorf("%w: %d lane(s) wait for a person's OK", ErrWaiting, len(r.parked))
+		}
+		if r.last.Request == "" {
+			done, err := anyDone(cfg)
+			if err != nil {
+				return err
+			}
+			if !done {
+				return fmt.Errorf("%w: every task is paused as a Problem", ErrBlocked)
+			}
+		}
+		if cfg.MaxSprint > 0 {
+			deferred, err := hasDeferredSprintTasks(cfg, r.tasks)
+			if err != nil {
+				return err
+			}
+			if deferred {
 				return nil
 			}
 		}
+		state, err := laneState(cfg.Home, cfg.Request, ReleaseLane)
+		if err != nil {
+			return err
+		}
+		if state.done[Release] {
+			merged, err := mergedAfterRelease(cfg)
+			if err != nil {
+				return err
+			}
+			if !merged {
+				stale := false
+				if cfg.ReleaseStale != nil {
+					if stale, err = cfg.ReleaseStale(); err != nil {
+						return err
+					}
+				}
+				if !stale {
+					ready, err := r.hasReadyLane()
+					if err != nil || !ready {
+						return err
+					}
+					continue
+				}
+			}
+		}
+		ctx := r.last
+		if ctx.Request == "" {
+			ctx = Ctx{Home: cfg.Home, Request: cfg.Request, Repo: cfg.Repo, Staging: cfg.Staging}
+		}
+		ctx.Lane, ctx.Task = ReleaseLane, strategist.Task{ID: ReleaseLane}
+		if err := cfg.Home.StepStarted(cfg.Request, ReleaseLane, Release); err != nil {
+			return err
+		}
+		out, err := steps[Release](ctx)
+		if err != nil {
+			return blocked(cfg, ReleaseLane, Release, err.Error())
+		}
+		if out.Verdict != record.Pass {
+			return blocked(cfg, ReleaseLane, Release, summary(out.Findings, "the release step did not pass"))
+		}
+		if err := cfg.Home.StepDone(cfg.Request, ReleaseLane, Release, withBy(out.Detail)); err != nil {
+			return err
+		}
+		ready, err := r.hasReadyLane()
+		if err != nil || !ready {
+			return err
+		}
 	}
-	ctx := r.last
-	if ctx.Request == "" {
-		ctx = Ctx{Home: cfg.Home, Request: cfg.Request, Repo: cfg.Repo, Staging: cfg.Staging}
-	}
-	ctx.Lane, ctx.Task = ReleaseLane, strategist.Task{ID: ReleaseLane}
-	if err := cfg.Home.StepStarted(cfg.Request, ReleaseLane, Release); err != nil {
-		return err
-	}
-	out, err := steps[Release](ctx)
+}
+
+func (r *run) hasReadyLane() (bool, error) {
+	cfg := r.cfg
+	events, err := cfg.Home.Events(cfg.Request)
 	if err != nil {
-		return blocked(cfg, ReleaseLane, Release, err.Error())
+		return false, err
 	}
-	if out.Verdict != record.Pass {
-		return blocked(cfg, ReleaseLane, Release, summary(out.Findings, "the release step did not pass"))
+	flow := FlowOf(events)
+	for _, task := range slices.Clone(r.tasks) {
+		if r.parked[task.ID] {
+			continue
+		}
+		if cfg.MaxSprint > 0 && task.Sprint > cfg.MaxSprint {
+			continue
+		}
+		state := laneStateFrom(events, flow, task.ID)
+		if state.finished || state.paused {
+			continue
+		}
+		if pausedDeps(events, flow, r.tasks, task) != "" {
+			continue
+		}
+		if r.depsDone(events, flow, task) {
+			return true, nil
+		}
 	}
-	return cfg.Home.StepDone(cfg.Request, ReleaseLane, Release, withBy(out.Detail))
+	return false, nil
 }
 
 type run struct {
@@ -246,41 +302,73 @@ type laneResult struct {
 	err   error
 }
 
+var laneAnswerPoll = 3 * time.Second
+
 func (r *run) lanes() error {
 	results := make(chan laneResult)
 	running := map[string]bool{}
 	var firstErr error
+	var poll *time.Ticker
+	var pollC <-chan time.Time
+	stopPoll := func() {
+		if poll != nil {
+			poll.Stop()
+			poll = nil
+			pollC = nil
+		}
+	}
+	defer stopPoll()
 	for {
+		hasPaused := false
 		if firstErr == nil {
-			if err := r.startReady(running, results); err != nil {
+			var err error
+			hasPaused, err = r.startReady(running, results)
+			if err != nil {
 				firstErr = err
 			}
 		}
 		if len(running) == 0 {
 			return firstErr
 		}
-		res := <-results
-		delete(running, res.id)
-		switch {
-		case errors.Is(res.err, errPaused):
-		case errors.Is(res.err, errParked):
-			r.parked[res.id] = true
-		case res.err != nil:
-			if firstErr == nil {
-				firstErr = res.err
+		if hasPaused && firstErr == nil {
+			if poll == nil && laneAnswerPoll > 0 {
+				poll = time.NewTicker(laneAnswerPoll)
+				pollC = poll.C
 			}
-		case len(res.split) > 0:
-			if err := r.addSplit(res.id, res.split); err != nil && firstErr == nil {
-				firstErr = err
+		} else {
+			stopPoll()
+		}
+		select {
+		case res := <-results:
+			delete(running, res.id)
+			switch {
+			case errors.Is(res.err, errPaused):
+			case errors.Is(res.err, errParked):
+				r.parked[res.id] = true
+			case res.err != nil:
+				if firstErr == nil {
+					firstErr = res.err
+				}
+			case len(res.split) > 0:
+				if err := r.addSplit(res.id, res.split); err != nil && firstErr == nil {
+					firstErr = err
+				}
+			default:
+				r.last = res.ctx
 			}
-		default:
-			r.last = res.ctx
+		case <-pollC:
 		}
 	}
 }
 
-func (r *run) startReady(running map[string]bool, results chan<- laneResult) error {
+func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bool, error) {
 	cfg := r.cfg
+	events, err := cfg.Home.Events(cfg.Request)
+	if err != nil {
+		return false, err
+	}
+	flow := FlowOf(events)
+	anyPaused := false
 	for _, task := range slices.Clone(r.tasks) {
 		if running[task.ID] || r.parked[task.ID] {
 			continue
@@ -288,32 +376,26 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) err
 		if cfg.MaxSprint > 0 && task.Sprint > cfg.MaxSprint {
 			continue
 		}
-		state, err := laneState(cfg.Home, cfg.Request, task.ID)
-		if err != nil {
-			return err
-		}
-		if state.finished || state.paused {
+		state := laneStateFrom(events, flow, task.ID)
+		if state.finished {
 			continue
 		}
-		waits, err := pausedDeps(cfg, r.tasks, task)
-		if err != nil {
-			return err
+		if state.paused {
+			anyPaused = true
+			continue
 		}
+		waits := pausedDeps(events, flow, r.tasks, task)
 		if waits != "" {
 			if waits != state.waitsOn {
 				if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: task.ID, Type: record.EvProblem, Detail: map[string]any{
 					"reason": "it depends on " + waits + ", which is paused", "waits_on": waits,
 				}}); err != nil {
-					return err
+					return anyPaused, err
 				}
 			}
 			continue
 		}
-		ready, err := r.depsDone(task)
-		if err != nil {
-			return err
-		}
-		if !ready {
+		if !r.depsDone(events, flow, task) {
 			continue
 		}
 		running[task.ID] = true
@@ -323,7 +405,7 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) err
 			results <- laneResult{id: task.ID, ctx: ctx, split: split, err: err}
 		}()
 	}
-	return nil
+	return anyPaused, nil
 }
 
 func (r *run) lane(task strategist.Task, state lane, chain int) (Ctx, []strategist.Task, error) {
@@ -359,42 +441,31 @@ func (r *run) tasksSnapshot() []strategist.Task {
 	return slices.Clone(r.tasks)
 }
 
-func (r *run) depsDone(task strategist.Task) (bool, error) {
+func (r *run) depsDone(events []record.Event, flow Flow, task strategist.Task) bool {
 	for _, d := range task.DependsOn {
-		done, err := r.finished(d)
-		if err != nil {
-			return false, err
-		}
-		if !done {
-			return false, nil
+		if !r.finished(events, flow, d) {
+			return false
 		}
 	}
-	return true, nil
+	return true
 }
 
-func (r *run) finished(id string) (bool, error) {
+func (r *run) finished(events []record.Event, flow Flow, id string) bool {
 	if !slices.ContainsFunc(r.tasks, func(t strategist.Task) bool { return t.ID == id }) {
-		return true, nil
+		return true
 	}
-	st, err := laneState(r.cfg.Home, r.cfg.Request, id)
-	if err != nil {
-		return false, err
-	}
+	st := laneStateFrom(events, flow, id)
 	if !st.finished {
-		return false, nil
+		return false
 	}
 	for _, t := range r.tasks {
 		if t.Parent == id {
-			done, err := r.finished(t.ID)
-			if err != nil {
-				return false, err
-			}
-			if !done {
-				return false, nil
+			if !r.finished(events, flow, t.ID) {
+				return false
 			}
 		}
 	}
-	return true, nil
+	return true
 }
 
 func (r *run) chain(id string, memo map[string]int) int {
@@ -465,23 +536,19 @@ func problem(cfg Config, lane, step, reason, findings string) error {
 	return nil
 }
 
-func pausedDeps(cfg Config, tasks []strategist.Task, task strategist.Task) (string, error) {
+func pausedDeps(events []record.Event, flow Flow, tasks []strategist.Task, task strategist.Task) string {
 	var paused []string
 	for _, d := range task.DependsOn {
 		for _, t := range tasks {
 			if t.ID != d && t.Parent != d {
 				continue
 			}
-			st, err := laneState(cfg.Home, cfg.Request, t.ID)
-			if err != nil {
-				return "", err
-			}
-			if st.paused {
+			if laneStateFrom(events, flow, t.ID).paused {
 				paused = append(paused, t.ID)
 			}
 		}
 	}
-	return strings.Join(paused, ", "), nil
+	return strings.Join(paused, ", ")
 }
 
 func anyDone(cfg Config) (bool, error) {
@@ -517,6 +584,10 @@ func Paused(h record.Home, req string) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	return pausedFrom(events), nil
+}
+
+func pausedFrom(events []record.Event) map[string]string {
 	stuck, waiting := map[string]string{}, map[string]record.Event{}
 	for _, e := range events {
 		if e.Lane == "" {
@@ -533,6 +604,9 @@ func Paused(h record.Home, req string) (map[string]string, error) {
 			if e.Detail["by"] != answeredByFactory {
 				delete(stuck, e.Lane)
 			}
+		case EvLaneSuperseded:
+			delete(stuck, e.Lane)
+			delete(waiting, e.Lane)
 		}
 	}
 	out := maps.Clone(stuck)
@@ -545,7 +619,7 @@ func Paused(h record.Home, req string) (map[string]string, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 func rootHash(step string, fs []record.Finding) string {
@@ -591,16 +665,16 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 				return nil, err
 			}
 		}
-		switch {
-		case step == Engineer && cfg.Overlap == OverlapWait && len(files) > 0 && !holding:
+		if step == Engineer && cfg.Overlap == OverlapWait && len(files) > 0 && !holding {
 			r.locks.acquire(id, files)
 			holding = true
-		case step == DeployDryRun:
-			r.queue.waitQuiet(cfg.QuietWindow)
 		}
 		ctx.Tasks = r.tasksSnapshot()
 		if err := cfg.Home.StepStarted(cfg.Request, id, step); err != nil {
 			return nil, err
+		}
+		if step == DeployDryRun {
+			r.queue.waitQuiet(cfg.QuietWindow)
 		}
 		call := func() (Outcome, error) {
 			if step == Policy {
@@ -624,14 +698,31 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			return nil, blocked(cfg, id, step, err.Error())
 		}
 		if out.Question != "" {
-			if state.answers < cfg.AnswerQuestions {
-				if err := answerForYou(cfg, id, step, out); err != nil {
-					return nil, err
+			if out.Category != EscalationUnrecoverable {
+				if cfg.AutoResolveTechnical {
+					cap := cfg.AutoResolveCap
+					if cap <= 0 {
+						cap = 3
+					}
+					if state.answers < cap {
+						reply, err := autoResolveTechnical(cfg, id, step, out)
+						if err != nil {
+							return nil, err
+						}
+						state.answers++
+						ctx.Resume = strings.TrimSpace(ctx.Resume + "\n\n" + reply)
+						i--
+						continue
+					}
+				} else if state.answers < cfg.AnswerQuestions {
+					if err := answerForYou(cfg, id, step, out); err != nil {
+						return nil, err
+					}
+					state.answers++
+					ctx.Resume = strings.TrimSpace(ctx.Resume + "\n\n" + AnswerForYou)
+					i--
+					continue
 				}
-				state.answers++
-				ctx.Resume = strings.TrimSpace(ctx.Resume + "\n\n" + AnswerForYou)
-				i--
-				continue
 			}
 			qDetail := map[string]any{"question": out.Question}
 			if len(out.Options) > 0 {
@@ -639,6 +730,12 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			}
 			if out.Recommended != "" {
 				qDetail["recommended"] = out.Recommended
+			}
+			if out.Technical != "" {
+				qDetail["technical"] = out.Technical
+			}
+			if out.Category != "" {
+				qDetail["category"] = out.Category
 			}
 			if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: id, Role: out.Asker, Step: step, Type: record.EvQuestion,
 				Detail: qDetail}); err != nil {
@@ -774,6 +871,27 @@ func answerForYou(cfg Config, lane, step string, out Outcome) error {
 	return err
 }
 
+func autoResolveTechnical(cfg Config, lane, step string, out Outcome) (string, error) {
+	rec := strings.TrimSpace(out.Recommended)
+	choice := "Left to the " + out.Asker + ": keep what works and follow the spec's words"
+	reply := AnswerForYou
+	if rec != "" {
+		choice = rec
+		reply = "Auto-resolved technical question: proceed with the recommended option: " + rec + ". Record what you chose and why in your report."
+	}
+	if _, err := cfg.Home.WriteDecision(record.Decision{
+		Request: cfg.Request, Lane: lane, Kind: "auto-resolved-technical", Question: out.Question,
+		Choice: choice, By: "factory:orchestrator", DecidedForYou: true, Changeable: true,
+		Reason: "Auto-resolve technical questions is enabled; took the recommended technical path without pausing the run.",
+	}); err != nil {
+		return "", err
+	}
+	if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: lane, Step: step, Type: record.EvAnswer, Detail: map[string]any{"text": reply, "by": answeredByFactory}}); err != nil {
+		return "", err
+	}
+	return reply, nil
+}
+
 func blocked(cfg Config, lane, step, reason string) error {
 	return blockedWith(cfg, lane, step, reason, nil)
 }
@@ -792,9 +910,19 @@ func Tasks(h record.Home, req string) ([]strategist.Task, error) {
 	if err != nil {
 		return nil, err
 	}
+	return tasksFrom(events)
+}
+
+func tasksFrom(events []record.Event) ([]strategist.Task, error) {
+	superseded := map[string]bool{}
+	for _, e := range events {
+		if e.Type == EvLaneSuperseded && e.Lane != "" {
+			superseded[e.Lane] = true
+		}
+	}
 	var tasks []strategist.Task
 	for _, e := range events {
-		if e.Type != EvTaskAdded {
+		if e.Type != EvTaskAdded || superseded[e.Lane] {
 			continue
 		}
 		t, err := taskFrom(e.Detail)
@@ -814,14 +942,48 @@ func Tasks(h record.Home, req string) ([]strategist.Task, error) {
 	return tasks, nil
 }
 
-func QueueTasks(h record.Home, req string, tasks []strategist.Task) error {
-	existing, err := Tasks(h, req)
+func NextTaskNumber(h record.Home, req string) (int, error) {
+	events, err := h.Events(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	if len(existing) > 0 {
-		return nil
+	return nextTaskNumberFrom(events), nil
+}
+
+func nextTaskNumberFrom(events []record.Event) int {
+	maxN := 0
+	for _, e := range events {
+		if e.Type != EvTaskAdded {
+			continue
+		}
+		id := strings.TrimSpace(e.Lane)
+		if strings.HasPrefix(id, "t") {
+			rest := id[1:]
+			if cut, _, ok := strings.Cut(rest, "-"); ok {
+				rest = cut
+			}
+			if n, err := strconv.Atoi(rest); err == nil && n > maxN {
+				maxN = n
+			}
+		}
 	}
+	return maxN + 1
+}
+
+func SupersedeLanes(h record.Home, req string, lanes []string, reason, by string) error {
+	for _, lane := range lanes {
+		detail := map[string]any{"reason": reason}
+		if by != "" {
+			detail["by"] = by
+		}
+		if _, err := h.Append(req, record.Event{Lane: lane, Type: EvLaneSuperseded, Detail: detail}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func AppendTasks(h record.Home, req string, tasks []strategist.Task) error {
 	if len(tasks) == 0 {
 		return errors.New("the request has no tasks: the Strategist routed nothing")
 	}
@@ -831,6 +993,17 @@ func QueueTasks(h record.Home, req string, tasks []strategist.Task) error {
 		}
 	}
 	return nil
+}
+
+func QueueTasks(h record.Home, req string, tasks []strategist.Task) error {
+	existing, err := Tasks(h, req)
+	if err != nil {
+		return err
+	}
+	if len(existing) > 0 {
+		return nil
+	}
+	return AppendTasks(h, req, tasks)
 }
 
 func taskList(cfg Config) ([]strategist.Task, error) {
@@ -930,7 +1103,10 @@ func laneState(h record.Home, req, id string) (lane, error) {
 	if err != nil {
 		return lane{}, err
 	}
-	flow := FlowOf(events)
+	return laneStateFrom(events, FlowOf(events), id), nil
+}
+
+func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 	st := lane{done: map[string]bool{}, hashes: map[string]int{}}
 	for i, e := range events {
 		if e.Lane != id {
@@ -978,7 +1154,7 @@ func laneState(h record.Home, req, id string) (lane, error) {
 				}
 			}
 			st.resume = strings.TrimSpace(st.resume + "\n\n" + text)
-		case record.EvLaneDone, EvLaneSplit:
+		case record.EvLaneDone, EvLaneSplit, EvLaneSuperseded:
 			st.finished = true
 		case record.EvProblem:
 			if waits, isWait := DependencyWait(e); isWait {
@@ -988,7 +1164,7 @@ func laneState(h record.Home, req, id string) (lane, error) {
 			st.paused = true
 		}
 	}
-	return st, nil
+	return st
 }
 
 func DependencyWait(e record.Event) (string, bool) {
@@ -1027,9 +1203,12 @@ func AnswerLane(h record.Home, req, targetLane, text, by string) error {
 				}
 			case EvSendBack:
 				sentBack = e.Lane
-			case record.EvLaneDone, EvLaneSplit:
+			case record.EvLaneDone, EvLaneSplit, EvLaneSuperseded:
 				if e.Lane == sentBack {
 					sentBack = ""
+				}
+				if e.Lane == lane && e.Type == EvLaneSuperseded {
+					lane = ""
 				}
 			}
 		}

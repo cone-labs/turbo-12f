@@ -87,8 +87,7 @@ func TestUserProfileSaveReadIsolationValidationAndBounds(t *testing.T) {
 		NonNegotiables:    "Losing data",
 		ObserverMayAnswer: "UI copy and layout",
 		ObserverMustWait:  "Billing changes",
-		// The form cannot set what was learned; saving must not smuggle it in or drop it.
-		Learned: []access.LearnedItem{{ID: "smuggled", Text: "not confirmed by the person"}},
+		Learned:           []access.LearnedItem{{ID: "smuggled", Text: "not confirmed by the person"}},
 	}, true)
 	if err != nil {
 		t.Fatalf("SaveProfile alice: %v", err)
@@ -109,7 +108,6 @@ func TestUserProfileSaveReadIsolationValidationAndBounds(t *testing.T) {
 		t.Fatalf("ReadProfile bob = %+v ok=%v err=%v", gotBob, ok, err)
 	}
 
-	// What the person confirmed is kept across saves of the form; what is dismissed or forgotten is not suggested again.
 	if _, err := s.ConfirmLearned("alice@example.com", "follows-recommendation", "I usually go with the recommendation."); err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +126,6 @@ func TestUserProfileSaveReadIsolationValidationAndBounds(t *testing.T) {
 		t.Fatalf("after forgetting alice = %+v", gotAlice)
 	}
 
-	// Learned items are bounded in number and length, and need a valid id and a text.
 	for i := range access.MaxLearned {
 		if _, err := s.ConfirmLearned("bob@example.com", "item-"+strings.Repeat("a", i%5)+string(rune('a'+i%26))+string(rune('a'+i/26)), "fact"); err != nil {
 			t.Fatalf("confirm %d: %v", i, err)
@@ -148,7 +145,6 @@ func TestUserProfileSaveReadIsolationValidationAndBounds(t *testing.T) {
 			t.Errorf("%s: err = %v, want ErrBadInput", name, err)
 		}
 	}
-	// Editing an item that exists is not adding one, even at the cap.
 	if _, err := s.ConfirmLearned("bob@example.com", "item-aa", "edited fact"); err != nil {
 		t.Fatalf("editing at the cap: %v", err)
 	}

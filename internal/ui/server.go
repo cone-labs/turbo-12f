@@ -75,37 +75,34 @@ type Server struct {
 	Metrics                *metrics.Store
 	Setup                  *setup.Manager
 	Cloud                  CloudBackend
-	// Chat, when set, is the separate chat database: the transcript is mirrored there, and a message typed while the
-	// factory database is down is kept there until the factory takes it. Nil keeps everything in the factory database.
-	Chat *chatdb.Store
-	// Feedback keeps what the Feedback button sends. Nil falls back to the factory database (Handler opens it).
-	Feedback       *feedbackdb.Store
-	chat           chatRuntime
-	Environment    string
-	StateBranch    string
-	StreamInterval time.Duration
-	NoSummaryStore bool
-	BuildCommit    string
-	BuildTime      string
-	StartedAt      time.Time
-	OnShutdown     func()
-	AfterFunc      func(time.Duration, func()) func() bool
-	jobs           jobs
-	drain          drainGate
-	signIns        sync.WaitGroup
-	pwMu           sync.Mutex
-	pwFails        map[string][]time.Time
-	pwIPFails      map[string][]time.Time
-	pwInFlight     map[string]int
-	homeCache      homeCache
-	cond           conditionalState
-	waits          waitLimits
-	gates          gateCache
-	explain        explainState
-	setupMu        sync.Mutex
-	closeMu        sync.Mutex
-	closed         chan struct{}
-	isClosed       bool
+	Chat                   *chatdb.Store
+	Feedback               *feedbackdb.Store
+	chat                   chatRuntime
+	Environment            string
+	StateBranch            string
+	StreamInterval         time.Duration
+	NoSummaryStore         bool
+	BuildCommit            string
+	BuildTime              string
+	StartedAt              time.Time
+	OnShutdown             func()
+	AfterFunc              func(time.Duration, func()) func() bool
+	jobs                   jobs
+	drain                  drainGate
+	signIns                sync.WaitGroup
+	pwMu                   sync.Mutex
+	pwFails                map[string][]time.Time
+	pwIPFails              map[string][]time.Time
+	pwInFlight             map[string]int
+	homeCache              homeCache
+	cond                   conditionalState
+	waits                  waitLimits
+	gates                  gateCache
+	explain                explainState
+	setupMu                sync.Mutex
+	closeMu                sync.Mutex
+	closed                 chan struct{}
+	isClosed               bool
 }
 
 func (s *Server) Idle() { s.signIns.Wait() }
@@ -193,7 +190,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/requests", s.signedIn(s.startRequest))
 	s.registerConversationRoutes(mux, "/api/c/{id}")
 	s.registerConversationRoutes(mux, "/api/r/{id}")
-	mux.HandleFunc("GET /api/scorecard", s.signedIn(s.operator(s.scorecardPage)))
+	mux.HandleFunc("GET /api/scorecard", s.signedIn(s.scorecardPage))
+	mux.HandleFunc("GET /api/changelog", s.signedIn(s.changelogPage))
 	mux.HandleFunc("GET /api/metrics/sloppiness", s.signedIn(s.sloppinessPage))
 	mux.HandleFunc("GET /api/p/{project}/metrics", s.signedIn(s.teamOnly(s.projectMetricsPage)))
 	mux.HandleFunc("GET /api/p/{project}", s.signedIn(s.projectRollupPage))
@@ -203,6 +201,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/p/{project}/access", s.signedIn(s.teamOnly(s.projectAccessPage)))
 	mux.HandleFunc("POST /api/p/{project}/access/invite", s.signedIn(s.teamOnly(s.projectShareInvite)))
 	mux.HandleFunc("POST /api/p/{project}/access/level", s.signedIn(s.teamOnly(s.projectSetLevel)))
+	mux.HandleFunc("POST /api/p/{project}/access/visibility", s.signedIn(s.teamOnly(s.projectSetVisibility)))
 	mux.HandleFunc("GET /api/p/{project}/preferences", s.signedIn(s.teamOnly(s.prefsPage)))
 	mux.HandleFunc("POST /api/p/{project}/preferences", s.signedIn(s.teamOnly(s.setPref)))
 	mux.HandleFunc("GET /api/p/{project}/deployments", s.signedIn(s.projectDeploymentsPage))
@@ -282,6 +281,7 @@ func (s *Server) registerConversationRoutes(mux *http.ServeMux, prefix string) {
 	mux.HandleFunc("GET "+prefix+"/evidence/{name}", s.signedIn(s.evidence))
 	mux.HandleFunc("GET "+prefix+"/images/{name}", s.signedIn(s.requestImage))
 	mux.HandleFunc("POST "+prefix+"/build", s.signedIn(s.build))
+	mux.HandleFunc("POST "+prefix+"/replan", s.signedIn(s.replan))
 	mux.HandleFunc("POST "+prefix+"/explain", s.signedIn(s.explainBlocker))
 	mux.HandleFunc("POST "+prefix+"/pause", s.signedIn(s.haltJob(true)))
 	mux.HandleFunc("POST "+prefix+"/stop", s.signedIn(s.haltJob(false)))
@@ -354,7 +354,6 @@ func (s *Server) headers(next http.Handler) http.Handler {
 	})
 }
 
-// sameOrigin is true when the POST names this app as its origin: browsers send Origin on every cross-site POST.
 func (s *Server) sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -384,8 +383,6 @@ func Local(baseURL string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// firstSignUp is true only on a factory run by hand on this machine: loopback address, no cloud backend. A hosted
-// factory never makes a sign-up its Operator; its Operator comes from T12_OPERATOR_EMAIL or the shell.
 func (s *Server) firstSignUp(r *http.Request) bool {
 	return s.Cloud == nil && Local(s.BaseURL) && Local("http://"+r.Host)
 }
@@ -692,6 +689,7 @@ type signedInSession struct {
 	CSRF             string        `json:"csrf"`
 	Can              *capabilities `json:"can,omitempty"`
 	Version          string        `json:"version,omitempty"`
+	ReleaseVersion   string        `json:"releaseVersion,omitempty"`
 }
 
 type signedOutSession struct {
@@ -746,6 +744,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 				CSRF:            csrf(c.Value),
 				Can:             s.withTeamRoles(s.capabilitiesPtr(u.Email), u),
 				Version:         s.appVersion(),
+				ReleaseVersion:  CurrentVersion,
 			}
 			if prof, ready, perr := s.readProfile("profile", u.Email); perr == nil {
 				res.ProfileReady = ready
@@ -990,6 +989,7 @@ type requestRow struct {
 	Project      string          `json:"project"`
 	DraftProject string          `json:"draftProject,omitempty"`
 	DraftTeam    string          `json:"draftTeam,omitempty"`
+	CanDelete    bool            `json:"canDelete"`
 	Repository   *repositoryView `json:"repository,omitempty"`
 	Now          string          `json:"now"`
 	Source       *sourceView     `json:"source,omitempty"`
@@ -1115,24 +1115,29 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 	if teams := st.TeamsToBuildIn(v.User); len(teams) > 0 {
 		legacyTeam = teams[0].Slug
 	}
+	visMap, err := s.Access.AllProjectVisibilities()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	for _, e := range entries {
 		byID[e.id] = e
 		project := inv.entryProject[e.id]
-		if !st.CanSee(v.User, project, e.opener) {
-			continue
-		}
-		if project == "" && e.meta.Team != "" && !st.CanSeeTeam(v.User, e.meta.Team) {
+		if !st.CanSeeConversation(v.User, project, e.meta.Team, e.opener, e.state, visMap[project]) {
 			continue
 		}
 		repoView := e.repository
 		if repoView == nil && project != "" && projectRepos[project] != "" {
 			repoView = repositoryFromSlug(projectRepos[project], "")
 		}
+		canDelete := !e.delivered && ((project != "" && st.CapsIn(v.User, project).Run) ||
+			(project == "" && (access.IsAcceptor(v.User, e.opener) || (e.meta.Team != "" && access.CapsOf(st.TeamRole(v.User, e.meta.Team)).Run))))
 		row := requestRow{
 			ID:         e.id,
 			Title:      e.title,
 			FullTitle:  e.fullTitle,
 			Project:    project,
+			CanDelete:  canDelete,
 			Repository: repoView,
 			Now:        e.now,
 			Source:     e.source,

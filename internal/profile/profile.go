@@ -216,8 +216,6 @@ var nullKeys = []string{"lint_command", "failure_count_pattern"}
 var stringLists = []string{"test_build_command", "lint_command", "required_reviews", "verify_deps",
 	"protected_paths", "security_review_paths"}
 
-// checkShape refuses what decoding into a typed field would silently accept: null for a
-// key that cannot be null, and null entries in a list of strings.
 func checkShape(key string, raw json.RawMessage) error {
 	if isNull(raw) {
 		if slices.Contains(nullKeys, key) {

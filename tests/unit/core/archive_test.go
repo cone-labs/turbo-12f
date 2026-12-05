@@ -36,8 +36,6 @@ func TestArchivedEvidenceSurvivesTheNextRunReusingItsName(t *testing.T) {
 	}
 }
 
-// Appends that race each other (two commands on one run's log) land one after the other: nothing is lost, nothing
-// forks, the chain verifies. The file store needed a lock and a cut-off of a killed write's partial line for this.
 func TestConcurrentEventAppendsKeepOneUnbrokenChain(t *testing.T) {
 	t.Parallel()
 	home := recordtest.New(t)
@@ -75,8 +73,6 @@ func TestConcurrentEventAppendsKeepOneUnbrokenChain(t *testing.T) {
 	}
 }
 
-// `prepare` writes the new run's first evidence under the task's scope before it archives the old run: only what the
-// old record and log refer to moves, the rest stays with the new run.
 func TestArchivingTheOldRunLeavesEvidenceTheNewRunAlreadyWrote(t *testing.T) {
 	t.Parallel()
 	home := recordtest.New(t)

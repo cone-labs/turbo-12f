@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/gitio"
 )
 
-// sbxGit runs real git in dir and returns its trimmed output.
 func sbxGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	full := append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)
@@ -21,7 +20,6 @@ func sbxGit(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// sbxRepo is a repo on main with one commit holding README.md ("one\n").
 func sbxRepo(t *testing.T) string {
 	t.Helper()
 	repo := filepath.Join(t.TempDir(), "repo")
@@ -78,7 +76,6 @@ func TestSbxGitRevParse(t *testing.T) {
 	if got, err := gitio.Exec.RevParse(repo, "refs/heads/develop"); err == nil {
 		t.Errorf("RevParse found a branch that does not exist: %q", got)
 	}
-	// A ref that looks like a git option is not run as one.
 	if got, err := gitio.Exec.RevParse(repo, "--git-dir"); err == nil {
 		t.Errorf("RevParse accepted an option as a ref: %q", got)
 	}
@@ -150,12 +147,10 @@ func TestSbxGitFileAt(t *testing.T) {
 	if got, err := gitio.Exec.FileAt(repo, "main", "dir"); err == nil || !strings.Contains(err.Error(), "not a file") || got != nil {
 		t.Errorf("a folder at the path: %q, %v; want an error", got, err)
 	}
-	// A file that exists only in the working tree is not at the commit.
 	sbxWrite(t, repo, "worktree-only.txt", "x")
 	if got, err := gitio.Exec.FileAt(repo, "main", "worktree-only.txt"); err != nil || got != nil {
 		t.Errorf("a worktree-only file: %q, %v", got, err)
 	}
-	// An empty file is present, not absent.
 	sbxWrite(t, repo, "empty.txt", "")
 	sbxGit(t, repo, "add", "empty.txt")
 	sbxGit(t, repo, "commit", "-q", "-m", "empty")
@@ -202,7 +197,6 @@ func TestSbxGitWorktreeAddAndForceRemove(t *testing.T) {
 	if err := gitio.Exec.AddWorktree(repo, filepath.Join(t.TempDir(), "again"), "old-work", "main"); err == nil {
 		t.Error("AddWorktree reset an existing branch instead of refusing it")
 	}
-	// Force removal takes a worktree with uncommitted work.
 	sbxWrite(t, path, "dirty.txt", "x")
 	sbxWrite(t, path, "README.md", "edited\n")
 	if err := gitio.Exec.RemoveWorktreeForce(repo, path); err != nil {
@@ -211,7 +205,6 @@ func TestSbxGitWorktreeAddAndForceRemove(t *testing.T) {
 	if sbxExists(path) || strings.Contains(sbxGit(t, repo, "worktree", "list"), "lane-1") {
 		t.Error("the worktree is still there")
 	}
-	// Removing something already gone is fine.
 	if err := gitio.Exec.RemoveWorktreeForce(repo, path); err != nil {
 		t.Errorf("removing a missing worktree: %v", err)
 	}
@@ -224,7 +217,7 @@ func TestSbxGitRemoveWorktreeForceHandlesStaleMetadata(t *testing.T) {
 	if err := gitio.Exec.AddWorktree(repo, path, "t12/lane-2", "main"); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.RemoveAll(path); err != nil { // deleted by hand: git still lists it
+	if err := os.RemoveAll(path); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(sbxGit(t, repo, "worktree", "list"), "lane-2") {
@@ -236,7 +229,6 @@ func TestSbxGitRemoveWorktreeForceHandlesStaleMetadata(t *testing.T) {
 	if strings.Contains(sbxGit(t, repo, "worktree", "list"), "lane-2") {
 		t.Error("the stale metadata is still listed")
 	}
-	// The branch is free to be used again once the metadata is gone.
 	if err := gitio.Exec.DeleteBranch(repo, "t12/lane-2"); err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +247,7 @@ func TestSbxGitRemoveWorktreeForcePrunesStaleMetadataBehindARecreatedFolder(t *t
 	if err := os.RemoveAll(path); err != nil {
 		t.Fatal(err)
 	}
-	sbxWrite(t, path, "junk.txt", "x") // a plain folder where git still lists a worktree
+	sbxWrite(t, path, "junk.txt", "x")
 	if err := gitio.Exec.RemoveWorktreeForce(repo, path); err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +270,6 @@ func TestSbxGitDeleteBranch(t *testing.T) {
 	t.Parallel()
 	repo := sbxRepo(t)
 	sbxGit(t, repo, "branch", "feature")
-	// An unmerged branch goes too (force).
 	sbxGit(t, repo, "checkout", "-q", "feature")
 	sbxWrite(t, repo, "f.txt", "x")
 	sbxGit(t, repo, "add", "-A")
@@ -301,7 +292,6 @@ func TestSbxGitDetachedCheckoutIsExactlyTheCommit(t *testing.T) {
 	sbxWrite(t, repo, "later.txt", "later\n")
 	sbxGit(t, repo, "add", "-A")
 	sbxGit(t, repo, "commit", "-q", "-m", "two")
-	// Junk in the main checkout that a checkout of `first` must never show.
 	sbxWrite(t, repo, "untracked.txt", "u")
 	sbxWrite(t, repo, "ignored.txt", "i")
 	path := filepath.Join(t.TempDir(), "deep", "check")
@@ -329,7 +319,6 @@ func TestSbxGitDetachedCheckoutIsExactlyTheCommit(t *testing.T) {
 	if out := sbxGit(t, path, "status", "--porcelain"); out != "" {
 		t.Errorf("the checkout is not clean: %q", out)
 	}
-	// Asked by branch name, it is still detached and does not hold the branch.
 	sbxGit(t, repo, "branch", "side", first)
 	byNamePath := filepath.Join(t.TempDir(), "by-name")
 	byName, err := gitio.Exec.DetachedCheckout(repo, byNamePath, "side")
@@ -364,7 +353,7 @@ func TestSbxGitDetachedCheckoutReplacesALeftoverAtTheSamePath(t *testing.T) {
 		t.Error("the old checkout's files survived into the new one")
 	}
 	remove2()
-	remove() // removing twice is harmless
+	remove()
 	if sbxExists(path) {
 		t.Error("the checkout is still there")
 	}
@@ -409,7 +398,6 @@ func TestSbxGitWorkDiff(t *testing.T) {
 		}
 	}
 
-	// Only skipped paths changed: empty.
 	only := sbxRepo(t)
 	onlyBase := sbxGit(t, only, "rev-parse", "HEAD")
 	sbxWrite(t, only, "skipme.txt", "x")
@@ -418,7 +406,6 @@ func TestSbxGitWorkDiff(t *testing.T) {
 		t.Errorf("only skipped paths changed: %q, %v", diff, err)
 	}
 
-	// A path that looks like a pathspec pattern is taken literally.
 	odd := sbxRepo(t)
 	oddBase := sbxGit(t, odd, "rev-parse", "HEAD")
 	sbxWrite(t, odd, "a*.txt", "star\n")

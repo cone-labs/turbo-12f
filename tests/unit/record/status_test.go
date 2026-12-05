@@ -6,7 +6,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
 
-// One part landing on staging is not the conversation done while other planned parts have not landed.
 func TestAConversationIsDoneOnlyWhenEveryPlannedPartHasLanded(t *testing.T) {
 	tr := record.NewStatusTracker("r-1", true)
 	steps := []record.Event{
@@ -39,7 +38,6 @@ func TestAConversationIsDoneOnlyWhenEveryPlannedPartHasLanded(t *testing.T) {
 	}
 }
 
-// A log with no planned parts (a single-lane flow) is done when its lane lands, as before.
 func TestASingleLaneLogIsDoneWhenItsLaneLands(t *testing.T) {
 	tr := record.NewStatusTracker("r-1", false)
 	for _, e := range []record.Event{{Type: record.EvConfirmed}, {Type: record.EvStepStarted, Lane: "a"}, {Type: record.EvLaneDone, Lane: "a"}} {

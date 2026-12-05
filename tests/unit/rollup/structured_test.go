@@ -30,7 +30,6 @@ func TestTheProgressGridSpendAndOpenFindingsMatchWhatTheMarkdownStatusSays(t *te
 	for _, l := range p.Lanes {
 		byLane[l.Lane] = l
 	}
-	// t1-1: the engineer ran again after a send-back from code-review, then the merge was done by the orchestrator.
 	cells := byLane["t1-1"].Cells
 	if cells[slices.Index(p.Steps, orchestrator.CodeReview)] != rollup.CellSentBack || cells[slices.Index(p.Steps, orchestrator.Merge)] != rollup.CellDone ||
 		cells[slices.Index(p.Steps, orchestrator.Engineer)] != rollup.CellRunning {
