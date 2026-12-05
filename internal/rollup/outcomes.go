@@ -38,23 +38,36 @@ type outcomeReq struct {
 }
 
 func loadOutcomeReq(h record.Home, id string) (outcomeReq, error) {
+	events, err := h.Events(id)
+	if err != nil {
+		return outcomeReq{}, err
+	}
+	decisions, err := h.Decisions(id)
+	if err != nil {
+		return outcomeReq{}, err
+	}
+	return summarizeOutcomeEvents(id, events, decisions), nil
+}
+
+func summarizeOutcomeEvents(id string, events []record.Event, decisions []record.Decision) outcomeReq {
 	r := outcomeReq{
 		id:                    id,
+		events:                events,
+		decisions:             decisions,
 		merged:                map[string]bool{},
 		laneProblem:           map[string]bool{},
 		humanApprovalSendBack: map[string]bool{},
 	}
-	var err error
-	if r.events, err = h.Events(id); err != nil {
-		return outcomeReq{}, err
-	}
-	if r.decisions, err = h.Decisions(id); err != nil {
-		return outcomeReq{}, err
-	}
+	preflightBlocked := false
 	for _, e := range r.events {
 		switch {
 		case e.Type == record.EvProjectBound:
 			r.repo, _ = e.Detail["repo"].(string)
+		case e.Type == record.EvStepDone && e.Step == "preflight":
+			if preflightBlocked {
+				r.requestBlocked = false
+				preflightBlocked = false
+			}
 		case e.Type == record.EvStepDone && e.Step == orchestrator.Release:
 			r.released = true
 		case e.Type == record.EvDelivered:
@@ -64,6 +77,7 @@ func loadOutcomeReq(h record.Home, id string) (outcomeReq, error) {
 			}
 		case e.Type == record.EvRequestBlocked:
 			r.requestBlocked = true
+			preflightBlocked = e.Step == "preflight"
 		case e.Type == record.EvProblem:
 			r.anyProblem = true
 			if e.Lane != "" {
@@ -80,7 +94,7 @@ func loadOutcomeReq(h record.Home, id string) (outcomeReq, error) {
 			}
 		}
 	}
-	return r, nil
+	return r
 }
 
 func evalOutcomes(r outcomeReq, later []outcomeReq) []Outcome {

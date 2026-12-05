@@ -360,6 +360,11 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		} else if len(existing) > 0 {
 			tasks = existing
 		} else if !*releaseOnly {
+			if !*skipReview {
+				if err := s.runPreflight(*req, b.repo); err != nil {
+					return err
+				}
+			}
 			var planned bool
 			var warn string
 			tasks, planned, warn, err = strategist.Route(strategist.RouteInput{
