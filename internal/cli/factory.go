@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/e2e"
 	"github.com/huyle-gradion/turbo-12f/internal/gitio"
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
@@ -281,7 +282,15 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		}
 		s.h.Preferences = store.SHA256(prefsJSON)
 		s.p, s.prefs, s.cmds = pc.Project, pc.Preferences, pc.Project.Commands
-		s.au = s.prefs.ResolveAutonomy(os.Getenv(project.AutonomyEnv))
+		teamAutoResolve := true
+		if s.h.DB != nil {
+			if st, serr := access.Open(s.h.DB).Read(); serr == nil {
+				if wt, ok := st.TeamOfProject(s.p.Name); ok {
+					teamAutoResolve = wt.AutoResolveTechnicalEnabled()
+				}
+			}
+		}
+		s.au = s.prefs.ResolveAutonomyWithTeam(os.Getenv(project.AutonomyEnv), teamAutoResolve)
 		if s.adapter, s.image, err = sandbox.ResolveAdapter(sandbox.OSHost, "", s.p.CageImage); err != nil {
 			return err
 		}
@@ -414,6 +423,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 			Home: s.h, Request: *req, Repo: b.repo, Staging: s.p.Branches.Staging,
 			FixAttempts: s.au.FixAttempts, Tokens: s.au.RetryTokens, Tasks: tasks, Rules: s.rules,
 			StepRetries: s.au.StepRetries, AnswerQuestions: s.au.AnswerQuestions,
+			AutoResolveTechnical: s.au.AutoResolveTechnical, AutoResolveCap: s.au.AutoResolveCap,
 			Capacity: orchestrator.Capacity{AgentSlots: s.prefs.Capacity.AgentSlots, CheckSlots: s.checkSlots},
 			Overlap:  s.prefs.Capacity.Overlap, QuietWindow: time.Duration(s.prefs.Capacity.QuietWindowS) * time.Second,
 			MaxSprint: *sprint,

@@ -98,9 +98,11 @@ type Config struct {
 	QuietWindow     time.Duration
 	Strategist      func(StrategistCall) (StrategistChoice, error)
 	LiveCapacity    func() (Capacity, error)
-	StepRetries     int
-	AnswerQuestions int
-	Asked           func(c Ctx, asker, question string)
+	StepRetries          int
+	AnswerQuestions      int
+	AutoResolveTechnical bool
+	AutoResolveCap       int
+	Asked                func(c Ctx, asker, question string)
 	Paused          func(lane, step, reason string)
 	OnSlot          func(SlotState)
 	OnMergeQueue    func(MergeQueueState)
@@ -699,14 +701,31 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			return nil, blocked(cfg, id, step, err.Error())
 		}
 		if out.Question != "" {
-			if state.answers < cfg.AnswerQuestions {
-				if err := answerForYou(cfg, id, step, out); err != nil {
-					return nil, err
+			if out.Category != EscalationUnrecoverable {
+				if cfg.AutoResolveTechnical {
+					cap := cfg.AutoResolveCap
+					if cap <= 0 {
+						cap = 3
+					}
+					if state.answers < cap {
+						reply, err := autoResolveTechnical(cfg, id, step, out)
+						if err != nil {
+							return nil, err
+						}
+						state.answers++
+						ctx.Resume = strings.TrimSpace(ctx.Resume + "\n\n" + reply)
+						i--
+						continue
+					}
+				} else if state.answers < cfg.AnswerQuestions {
+					if err := answerForYou(cfg, id, step, out); err != nil {
+						return nil, err
+					}
+					state.answers++
+					ctx.Resume = strings.TrimSpace(ctx.Resume + "\n\n" + AnswerForYou)
+					i--
+					continue
 				}
-				state.answers++
-				ctx.Resume = strings.TrimSpace(ctx.Resume + "\n\n" + AnswerForYou)
-				i--
-				continue
 			}
 			qDetail := map[string]any{"question": out.Question}
 			if len(out.Options) > 0 {
@@ -717,6 +736,9 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			}
 			if out.Technical != "" {
 				qDetail["technical"] = out.Technical
+			}
+			if out.Category != "" {
+				qDetail["category"] = out.Category
 			}
 			if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: id, Role: out.Asker, Step: step, Type: record.EvQuestion,
 				Detail: qDetail}); err != nil {
@@ -850,6 +872,27 @@ func answerForYou(cfg Config, lane, step string, out Outcome) error {
 	}
 	_, err := cfg.Home.Append(cfg.Request, record.Event{Lane: lane, Step: step, Type: record.EvAnswer, Detail: map[string]any{"text": AnswerForYou, "by": answeredByFactory}})
 	return err
+}
+
+func autoResolveTechnical(cfg Config, lane, step string, out Outcome) (string, error) {
+	rec := strings.TrimSpace(out.Recommended)
+	choice := "Left to the " + out.Asker + ": keep what works and follow the spec's words"
+	reply := AnswerForYou
+	if rec != "" {
+		choice = rec
+		reply = "Auto-resolved technical question: proceed with the recommended option: " + rec + ". Record what you chose and why in your report."
+	}
+	if _, err := cfg.Home.WriteDecision(record.Decision{
+		Request: cfg.Request, Lane: lane, Kind: "auto-resolved-technical", Question: out.Question,
+		Choice: choice, By: "factory:orchestrator", DecidedForYou: true, Changeable: true,
+		Reason: "Auto-resolve technical questions is enabled; took the recommended technical path without pausing the run.",
+	}); err != nil {
+		return "", err
+	}
+	if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: lane, Step: step, Type: record.EvAnswer, Detail: map[string]any{"text": reply, "by": answeredByFactory}}); err != nil {
+		return "", err
+	}
+	return reply, nil
 }
 
 func blocked(cfg Config, lane, step, reason string) error {

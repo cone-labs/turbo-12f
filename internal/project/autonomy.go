@@ -89,12 +89,16 @@ func (p Preferences) ResolveAutonomyWithTeam(override string, teamAutoResolve bo
 			autoResolveCap = max(DefaultAutoResolveCap, l.answers)
 		}
 	}
+	answers := l.answers
+	if !autoResolve {
+		answers = 0
+	}
 	return Autonomy{
 		Level:                level,
 		FixAttempts:          max(p.Budgets.FixAttemptsPerLane, l.fixAttempts),
 		RetryTokens:          max(p.Budgets.RetryTokensPerTask, l.retryTokens),
 		StepRetries:          l.stepRetries,
-		AnswerQuestions:      l.answers,
+		AnswerQuestions:      answers,
 		AutoResolveTechnical: autoResolve,
 		AutoResolveCap:       autoResolveCap,
 		PartsWait:            l.partsWait,
