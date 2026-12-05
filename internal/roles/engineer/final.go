@@ -133,7 +133,7 @@ func doneArgs() map[string]any {
 
 func escalateArgs() map[string]any {
 	return map[string]any{
-		"type": "object", "additionalProperties": false, "required": []string{"question", "category"},
+		"type": "object", "additionalProperties": false, "required": []string{"question"},
 		"properties": map[string]any{
 			"question":    map[string]any{"type": "string", "minLength": 1},
 			"options":     map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},

@@ -85,3 +85,12 @@ func TestEngineerPromptForbidsMinorTechnicalEscalations(t *testing.T) {
 		}
 	}
 }
+
+func TestEngineerEscalateSchemaAllowsOmittedCategory(t *testing.T) {
+	req, _ := escalateArgs()["required"].([]string)
+	for _, r := range req {
+		if r == "category" {
+			t.Fatalf("escalateArgs().required must not include category so omitted category can default to technical: %v", req)
+		}
+	}
+}
