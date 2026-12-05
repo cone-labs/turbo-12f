@@ -28,6 +28,11 @@ Numbered steps to observe the problem before this change, ending on what current
 
 <!--
 Exact automated test, lint, and build commands run locally with observed results (for example, `go test ./...`, `bun test` in `internal/ui/web/`, and `bun run sync:llms` in `docs-site/` when behavior changes). State anything you could not check; "Tests pass" alone is not enough.
+
+Screenshots alone do not prove a change is runnable. Match runtime proof to the PR's complexity:
+- Small/isolated changes (copy, docs, pure helpers): targeted unit tests + typecheck/build.
+- UI/API changes: start the local stack (`scripts/dev.sh`) and exercise the changed flow end-to-end (mutate state, reload, confirm persistence), not just static screenshots.
+- Workflow/CLI/pipeline changes: perform a real local run through the changed execution path (including failure/recovery if applicable) and record the observed output.
 -->
 
 ## More cases

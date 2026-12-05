@@ -3,6 +3,8 @@ package cli
 import (
 	"errors"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -10,6 +12,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
 func TestBaselinePreflight(t *testing.T) {
@@ -157,4 +160,56 @@ func TestBaselinePreflight(t *testing.T) {
 			t.Fatalf("truncated preflight error contains invalid UTF-8")
 		}
 	})
+}
+
+func TestRunPreflightRealRepoFailAndRecover(t *testing.T) {
+	repo := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@local",
+			"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@local",
+		)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-b", "staging")
+	if err := os.WriteFile(filepath.Join(repo, "README.md"), []byte("broken baseline\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "README.md")
+	git("commit", "-m", "initial broken staging")
+
+	homeDir := t.TempDir()
+	s := &runSession{
+		h: record.Home{Dir: homeDir},
+		p: project.Project{Name: "demo", Branches: project.Branches{Staging: "staging"}},
+		cmds: project.Commands{
+			Typecheck: []string{"sh", "-c", "test -f ok.txt"},
+		},
+	}
+
+	err := s.runPreflight("req-live", repo)
+	if err == nil || !strings.Contains(err.Error(), "baseline typecheck failed on staging") {
+		t.Fatalf("expected baseline typecheck failure on broken staging, got %v", err)
+	}
+	if _, statErr := os.Stat(sandbox.TempDir(homeDir, "preflight-req-live")); !os.IsNotExist(statErr) {
+		t.Fatalf("expected preflight temp dir to be removed after failure, statErr=%v", statErr)
+	}
+
+	if err := os.WriteFile(filepath.Join(repo, "ok.txt"), []byte("fixed\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "ok.txt")
+	git("commit", "-m", "fix staging baseline")
+
+	if err := s.runPreflight("req-live", repo); err != nil {
+		t.Fatalf("expected preflight recovery after fixing staging, got %v", err)
+	}
+	if _, statErr := os.Stat(sandbox.TempDir(homeDir, "preflight-req-live")); !os.IsNotExist(statErr) {
+		t.Fatalf("expected preflight temp dir to be removed after success, statErr=%v", statErr)
+	}
 }

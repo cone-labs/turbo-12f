@@ -153,8 +153,10 @@ func (s *runSession) runPreflight(req, repo string) error {
 	}
 	defer func() { _ = sandbox.RemoveTempDir(s.h.Dir, tempID) }()
 	cenv["CI"] = "true"
-	if err := projectenv.Open(s.h).Inject(cenv, s.p.Name, projectenv.Development); err != nil {
-		return err
+	if s.h.DB != nil {
+		if err := projectenv.Open(s.h).Inject(cenv, s.p.Name, projectenv.Development); err != nil {
+			return err
+		}
 	}
 	return runBaselinePreflight(preflightInput{
 		Home:     s.h,
@@ -163,7 +165,10 @@ func (s *runSession) runPreflight(req, repo string) error {
 		Commands: s.cmds,
 		Env:      cenv,
 		Install: func() error {
-			inst, err := devops.Install(s.h, devops.InstallSpec{Request: req, Lane: preflightStep, Dir: wt, Image: s.p.CageImage})
+			if len(s.cmds.Install) == 0 {
+				return nil
+			}
+			inst, err := devops.Install(s.h, devops.InstallSpec{Request: req, Lane: preflightStep, Dir: wt, Image: s.p.CageImage, Command: s.cmds.Install})
 			if err != nil {
 				return err
 			}
