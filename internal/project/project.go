@@ -231,7 +231,7 @@ type Preferences struct {
 	Context ContextPrefs `json:"context,omitzero"`
 }
 
-var FlowNames = []string{"team", "classic"}
+var FlowNames = []string{"team"}
 
 var DocsTools = []string{"context7", "off"}
 
