@@ -33,6 +33,7 @@ Screenshots alone do not prove a change is runnable. Match runtime proof to the 
 - Small/isolated changes (copy, docs, pure helpers): targeted unit tests + typecheck/build.
 - UI/API changes: start the local stack (`scripts/dev.sh`) and exercise the changed flow end-to-end (mutate state, reload, confirm persistence), not just static screenshots.
 - Workflow/CLI/pipeline changes: perform a real local run through the changed execution path (including failure/recovery if applicable) and record the observed output.
+Images or recordings proving runtime behavior (persisted state after reload, live run output, interactive flow) are welcome here; keep static Before/After layout shots in ## Screenshots.
 -->
 
 ## More cases
