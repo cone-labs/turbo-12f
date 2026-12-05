@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 
-import { setObserverDrawerSlot, setObserverRoom, setObserverSlot, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import { setExplainSlot, setObserverDrawerSlot, setObserverRoom, setObserverSlot, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
 import { cn } from "@/lib/utils"
 
@@ -44,7 +44,10 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
           explainOpen && room ? "@4xl:p-0" : "@4xl:py-1 @4xl:pr-1 @4xl:pb-1 @4xl:pl-4",
         )}
       >
-        <div ref={setObserverSlot} className="flex shrink-0 flex-wrap items-center justify-end gap-2 @4xl:sticky @4xl:top-3 @4xl:flex-col @4xl:items-stretch" />
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @4xl:sticky @4xl:top-3 @4xl:flex-col @4xl:items-stretch">
+          <div ref={setObserverSlot} className="contents" />
+          <div ref={setExplainSlot} className="contents" />
+        </div>
         <div
           ref={setObserverDrawerSlot}
           className={cn(

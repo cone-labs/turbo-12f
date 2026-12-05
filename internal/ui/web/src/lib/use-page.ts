@@ -30,6 +30,7 @@ export function usePage<T extends object>(path: string, pollMs = 5000, options?:
   const [loaded, setLoaded] = useState<Loaded<T> | null>(null)
   const [tick, setTick] = useState(0)
   const reading = useRef<number | null>(null)
+  const lastJson = useRef<{ path: string; json: string } | null>(null)
   const load = options?.load
   const useSwr = options?.initial === undefined && !load
   const initial = options?.initial !== undefined ? options.initial : useSwr ? readCache<T>(path) : null
@@ -41,11 +42,21 @@ export function usePage<T extends object>(path: string, pollMs = 5000, options?:
     run
       .then(
         (data) => {
+          if (ctl.signal.aborted) return
+          let nextJson: string | undefined
+          try {
+            nextJson = JSON.stringify(data)
+          } catch {}
+          if (nextJson !== undefined && lastJson.current?.path === path && lastJson.current.json === nextJson) {
+            return
+          }
+          lastJson.current = nextJson !== undefined ? { path, json: nextJson } : null
           if (useSwr) writeCache(path, data)
           setLoaded({ path, data, error: null })
         },
         (err: unknown) => {
           if (ctl.signal.aborted) return
+          lastJson.current = null
           const error = err instanceof ApiError ? err : new ApiError(0, "Something went wrong. Try again.")
           setLoaded((prev) => ({ path, data: prev?.path === path ? prev.data : null, error }))
         },

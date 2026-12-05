@@ -160,3 +160,96 @@ func TestTheFactorysAnswersAreCountedFromTheRecordSoARestartDoesNotAnswerAgain(t
 		t.Errorf("%d answer events, want 1", n)
 	}
 }
+
+func TestAutoResolveTechnicalUsesRecommendedAndCompletesLane(t *testing.T) {
+	cfg, home := setup(t)
+	cfg.AutoResolveTechnical = true
+	cfg.AutoResolveCap = 3
+	s := &script{}
+	steps := s.steps()
+	inner := steps[orchestrator.Engineer]
+	var resumes []string
+	var calls atomic.Int32
+	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		resumes = append(resumes, c.Resume)
+		if calls.Add(1) == 1 {
+			return orchestrator.Outcome{
+				Verdict:     record.Blocked,
+				Question:    "Should state sync via SSE or polling?",
+				Recommended: "Use SSE",
+				Category:    orchestrator.EscalationTechnical,
+				Asker:       "engineer",
+			}, nil
+		}
+		return inner(c)
+	}
+	if err := orchestrator.Run(cfg, steps); err != nil {
+		t.Fatalf("expected lane to complete after auto-resolve, got %v", err)
+	}
+	if len(eventsOf(t, home, record.EvQuestion)) != 0 {
+		t.Fatalf("expected no EvQuestion when technical escalation is auto-resolved")
+	}
+	if len(resumes) != 2 || !strings.Contains(resumes[1], "Use SSE") {
+		t.Fatalf("second pass resume = %q, want it to include recommended option", resumes)
+	}
+	decisions, err := home.Decisions("r-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decisions) != 1 || decisions[0].Kind != "auto-resolved-technical" || !decisions[0].DecidedForYou || !strings.Contains(decisions[0].Choice, "Use SSE") {
+		t.Fatalf("unexpected decisions: %+v", decisions)
+	}
+}
+
+func TestUnrecoverableEscalationAlwaysPausesEvenWhenAutoResolveEnabled(t *testing.T) {
+	cfg, home := setup(t)
+	cfg.AutoResolveTechnical = true
+	cfg.AutoResolveCap = 3
+	cfg.AnswerQuestions = 3
+	s := &script{}
+	steps := s.steps()
+	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		return orchestrator.Outcome{
+			Verdict:     record.Blocked,
+			Question:    "Protected file conflicts with required build check",
+			Recommended: "Allow edit",
+			Category:    orchestrator.EscalationUnrecoverable,
+			Asker:       "engineer",
+		}, nil
+	}
+	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+		t.Fatalf("want ErrBlocked for unrecoverable escalation, got %v", err)
+	}
+	qs := eventsOf(t, home, record.EvQuestion)
+	if len(qs) != 1 || qs[0].Detail["category"] != orchestrator.EscalationUnrecoverable {
+		t.Fatalf("expected 1 unrecoverable EvQuestion, got %+v", qs)
+	}
+}
+
+func TestAutoResolveTechnicalRespectsCapPerLane(t *testing.T) {
+	cfg, home := setup(t)
+	cfg.AutoResolveTechnical = true
+	cfg.AutoResolveCap = 3
+	s := &script{}
+	steps := s.steps()
+	var calls atomic.Int32
+	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		calls.Add(1)
+		return orchestrator.Outcome{
+			Verdict:     record.Blocked,
+			Question:    "Technical choice",
+			Recommended: "Option A",
+			Category:    orchestrator.EscalationTechnical,
+			Asker:       "engineer",
+		}, nil
+	}
+	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+		t.Fatalf("want ErrBlocked after cap, got %v", err)
+	}
+	if calls.Load() != 4 {
+		t.Fatalf("calls = %d, want 4 (3 auto-resolved + 1 paused)", calls.Load())
+	}
+	if got := len(eventsOf(t, home, record.EvQuestion)); got != 1 {
+		t.Fatalf("EvQuestion count = %d, want 1", got)
+	}
+}

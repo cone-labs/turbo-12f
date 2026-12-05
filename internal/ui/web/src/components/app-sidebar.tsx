@@ -1,6 +1,6 @@
-import { MagnifyingGlass, SidebarSimple } from "@phosphor-icons/react"
+import { MagnifyingGlass, SidebarSimple, Sparkle } from "@phosphor-icons/react"
 import { useEffect, useState, type ReactNode } from "react"
-import { NavigationType, useLocation, useNavigationType } from "react-router"
+import { Link, NavigationType, useLocation, useNavigationType } from "react-router"
 
 import type { Session } from "@/api/types"
 import { Brand } from "@/components/brand"
@@ -21,11 +21,73 @@ import { parseNavPath } from "@/lib/nav-context"
 import { useConversationActions } from "@/lib/conversation-actions"
 import { refreshProjects } from "@/lib/projects"
 import { useApp } from "@/lib/store"
+import { useUnseenRelease } from "@/lib/changelog"
 import { useTeamScope } from "@/lib/team-scope"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
 
 type SignedIn = Extract<Session, { signedIn: true }>
+
+function ChangelogFooterLink({
+  user,
+  pathname,
+  collapsed,
+  onNavigate,
+}: {
+  user: SignedIn
+  pathname: string
+  collapsed: boolean
+  onNavigate: () => void
+}) {
+  const unseen = useUnseenRelease(user.email, user.releaseVersion)
+  const verLabel = user.releaseVersion ? `v${user.releaseVersion}` : "Changelog"
+  const active = pathname === "/changelog"
+  const highlight = unseen && !active
+
+  if (collapsed) {
+    const label = highlight ? `New release ${verLabel} · Changelog` : user.releaseVersion ? `${verLabel} · Changelog` : "Changelog"
+    return (
+      <Tip label={label}>
+        <Link
+          to="/changelog"
+          aria-label={label}
+          aria-current={active ? "page" : undefined}
+          onClick={onNavigate}
+          className={cn(
+            "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground relative grid size-8 place-items-center rounded-lg transition-colors",
+            active && "bg-sidebar-accent text-foreground",
+            highlight && "bg-primary/10 text-primary",
+          )}
+        >
+          <Sparkle className="size-4" aria-hidden />
+          {highlight && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-1.5 rounded-full" />}
+        </Link>
+      </Tip>
+    )
+  }
+
+  return (
+    <Link
+      to="/changelog"
+      aria-current={active ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-7 items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs transition-colors",
+        active && "bg-sidebar-accent text-foreground",
+        highlight && "bg-primary/10 text-foreground font-medium",
+      )}
+    >
+      <span className="inline-flex items-center gap-1.5">
+        <Sparkle className={cn("size-3.5 shrink-0", highlight && "text-primary")} aria-hidden />
+        <span>{highlight ? "What's new" : "Changelog"}</span>
+      </span>
+      <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+        {highlight && <span aria-hidden className="bg-primary size-1.5 rounded-full" />}
+        {user.releaseVersion && <span>{verLabel}</span>}
+      </span>
+    </Link>
+  )
+}
 
 const EARLY_PROJECTS_MS = 1000
 const DRAFT_REFRESH_MS = 20_000
@@ -205,8 +267,9 @@ export function AppSidebar({ user }: { user: SignedIn }) {
           {panel}
         </PanelStage>
       </SidebarContent>
-      <SidebarFooter className="border-sidebar-border border-t p-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
+      <SidebarFooter className="border-sidebar-border gap-1.5 border-t p-2 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-1.5">
         <UserMenu user={user} collapsed={collapsed} />
+        <ChangelogFooterLink user={user} pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

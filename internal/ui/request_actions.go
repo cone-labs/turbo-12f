@@ -487,7 +487,7 @@ func (s *Server) approveRequestLane(v viewer, id, lane, sendBack string, isObser
 		return badRequest("no such lane")
 	}
 	if s.Cloud != nil {
-		if strings.TrimSpace(sendBack) == "" && !v.User.Operator {
+		if strings.TrimSpace(sendBack) == "" && !a.Caps.Manage {
 			if err := s.refuseOperatorOnlyOK(a, lane, v.User.Email); err != nil {
 				return err
 			}
@@ -517,7 +517,7 @@ func (s *Server) refuseOperatorOnlyOK(a reqAccess, lane, email string) error {
 	}
 	for _, m := range mergepolicy.WaitingOn(events, lane) {
 		if m.Approver == mergepolicy.ByOperator && !slices.Contains(approvers, email) {
-			return forbid(fmt.Sprintf("%s needs the OK of an Operator or a listed approver", m.Rule))
+			return forbid(fmt.Sprintf("%s needs the OK of a project Admin or a listed approver", m.Rule))
 		}
 	}
 	return nil
@@ -548,6 +548,91 @@ func (s *Server) buildRequestLane(v viewer, id, lane, hint string, isObserver bo
 		}
 	}
 	return conflictErr(s.startBuildLane(v.User.Email, a.ID, lane, strings.TrimSpace(hint), isObserver))
+}
+
+func (s *Server) replan(w http.ResponseWriter, r *http.Request, v viewer) {
+	s.writeActionResult(w, s.replanRequest(v, r.PathValue("id"), r.PostFormValue("note")))
+}
+
+func validateReplanEvents(events []record.Event, tasks []strategist.Task, note string, busy bool) error {
+	if strings.TrimSpace(note) == "" {
+		return badRequest("say what the Strategist should change")
+	}
+	if busy {
+		return conflictErr(errors.New("stop or wait for the current build to finish before re-planning"))
+	}
+	bound := false
+	done := map[string]bool{}
+	for _, e := range events {
+		switch e.Type {
+		case record.EvProjectBound:
+			bound = true
+		case record.EvDelivered:
+			return conflictErr(errors.New("this conversation has already been released"))
+		case record.EvLaneDone, orchestrator.EvLaneSplit:
+			if e.Lane != "" {
+				done[e.Lane] = true
+			}
+		}
+	}
+	if !bound {
+		return conflictErr(errors.New("confirm the conversation first"))
+	}
+	if len(tasks) == 0 {
+		return conflictErr(errors.New("no lanes to re-plan yet"))
+	}
+	unfinished := false
+	for _, t := range tasks {
+		if !done[t.ID] {
+			unfinished = true
+			break
+		}
+	}
+	if !unfinished {
+		return conflictErr(errors.New("all lanes are already merged"))
+	}
+	return nil
+}
+
+func (s *Server) replanRequest(v viewer, id, note string) error {
+	a, err := s.accessTo(id, v)
+	if err != nil {
+		return err
+	}
+	if !a.Caps.Run {
+		return forbid(a.cannot("re-plan the lanes", "Developer"))
+	}
+	events, err := s.Home.Events(a.ID)
+	if err != nil {
+		return err
+	}
+	tasks, err := orchestrator.Tasks(s.Home, a.ID)
+	if err != nil {
+		return err
+	}
+	note = strings.TrimSpace(note)
+	if err := validateReplanEvents(events, tasks, note, s.buildBusy(a.ID) || s.actionBusy(a.ID)); err != nil {
+		return err
+	}
+	if err := s.requireAI(v.User.Email); err != nil {
+		return conflictErr(err)
+	}
+	if s.Cloud != nil {
+		var prodName, repoSlug string
+		if b, ok := s.cloudBound(a.ID); ok {
+			prodName = b.Project.Name
+			repoSlug = b.GitHub
+		}
+		return conflictErr(s.Cloud.Dispatch(s.Home, runJob(a.ID), a.ID, "replan", prodName, repoSlug, v.User.Email, map[string]string{
+			"note": note, "by": v.User.Email,
+		}))
+	}
+	err = s.start(buildSlot(a.ID).as(v.User.Email), "", actionSlot(a.ID),
+		"run", "--home", s.Home.Dir, "--request", a.ID, "--replan", "--note", note, "--by", v.User.Email)
+	if errors.Is(err, errBlocked) {
+		err = errors.New("the factory is still working on the last action for this conversation; try again when it has ended")
+	}
+	return conflictErr(err)
 }
 
 func (s *Server) releaseRequest(v viewer, id, verb, why string) error {

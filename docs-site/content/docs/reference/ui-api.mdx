@@ -171,7 +171,9 @@ A conversation that waits on a person (an unanswered question, a part that needs
 
 | Method and path | Guard | Parameters and behavior |
 | --- | --- | --- |
-| `GET /api/scorecard` | `signedIn` + `operator` | Query `days` (default `30`, `1` to `365`), `view=detailed`. Returns `ScoreData`: `catchRate`, `outcomes`, `proposals`, `checkCoverage`. |
+| `GET /api/scorecard` | `signedIn` | Query `days` (default `30`, `1` to `365`), `view=detailed`. Returns `ScoreData` (`catchRate`, `outcomes`, `proposals`, `checkCoverage`) scoped to projects the caller can see. |
+| `GET /api/changelog` | `signedIn` | Returns parsed factory release history and current `releaseVersion` for the version badge, `/changelog`, and **What's New** dialog. |
+| `POST /api/explain` | `signedIn` | General **Ask why** chatbot endpoint with cheap-model selection and optional image attachments (used for failed banners and non-conversation errors). |
 | `GET /api/metrics/sloppiness` | `signedIn` | Query `scope` (`ui`, `code`, `questions`), `range` (`7d`, `30d`, `90d`), `project`. Without `project` it is Operator-only (`403`); with one, a `client` gets `403`. `503` without a metrics database. |
 | `GET /api/docs-chat/status` | `t12_session` on `t12-ui`; open on `--serve-dir` | Reports whether the Gemini 4 Hydrogen docs assistant (`docschat.Wrap`) is available. Checks `Origin` when present. |
 | `POST /api/docs-chat` | `t12_session` on `t12-ui`; open on `--serve-dir` | Streams grounded documentation answers over SSE (`T12_DOCS_CHAT_*`). Checks optional `Origin`, no `X-CSRF-Token`. Not served by the cloud function. |
@@ -190,12 +192,17 @@ A conversation that waits on a person (an unanswered question, a part that needs
 | --- | --- | --- |
 | `POST /api/teams` | `signedIn` | Form `name`, optional `slug`, `description`. The creator becomes Admin. |
 | `GET /api/t/{team}` | `signedIn` + team member | Members, projects, `availableProjects`, `teamRoles`, `contributors`, `spend`, and (for Admins) waiting `requests`. `404` otherwise. |
-| `POST /api/t/{team}` | team Admin | Form `name`, `description`. Renames the team. |
+| `POST /api/t/{team}` | team Admin | Form `name`, `description`, `auto_resolve_technical` (`true`/`false`). Updates team settings. |
 | `POST /api/t/{team}/delete` | team Admin | Deletes the team and its waiting requests. |
 | `POST /api/t/{team}/members/invite` | team Admin | Form `email` or `@handle`, `role` (`admin`, `pm`, `ba`, `developer`, `client`; default `developer`). |
 | `POST /api/t/{team}/members/role` | team Admin | Form `email`, `role`. |
 | `POST /api/t/{team}/members/remove` | team Admin | Form `email`. |
 | `POST /api/t/{team}/invites/revoke` | team Admin | Form `email`. |
+| `POST /api/t/{team}/invites/respond` | `signedIn` | Accepts or declines a pending team invitation for the caller. |
+| `GET /api/t/{team}/rules` | `signedIn` + team member | Lists the team's shared rules inherited by all projects in the team. |
+| `POST /api/t/{team}/rules` | team Admin | Creates a team rule. |
+| `PATCH /api/t/{team}/rules/{id}` | team Admin | Updates an existing team rule. |
+| `DELETE /api/t/{team}/rules/{id}` | team Admin | Deletes a team rule. |
 | `POST /api/t/{team}/projects` | team and project management permissions | Form `project`, `action` (`add` default, or `remove`). Moves a project into or out of the team. |
 | `POST /api/t/{team}/icon` | team Admin | Same form as `/api/account/avatar`, for the team's icon. |
 | `GET /api/t/{team}/activity` | `signedIn` + team member | Query `year`. The team's heat map over projects the caller may see; no feed. |
@@ -253,7 +260,7 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 | `GET /api/c/{id}/report` | `signedIn` + `requestOf` | Query `view=detailed`. Plain or detailed conversation report. |
 | `GET /api/c/{id}/acceptance` | `signedIn` + `requestOf` | Acceptance scenarios mapped to tests and source files. |
 | `GET /api/c/{id}/trace` | `signedIn` + `requestOf` | Query `lane`, `view=detailed` (omits step details when unset). |
-| `GET /api/c/{id}/quality` | `signedIn` + `operator` + `requestOf` | Catch rate, escaped bugs, and blocking questions (`404` for non-Operators). |
+| `GET /api/c/{id}/quality` | `signedIn` + `requestOf` | Catch rate, escaped bugs, and blocking questions (team roles; clients excluded). |
 | `GET /api/c/{id}/evidence/{name}` | `signedIn` + `requestOf` | Serves a `.png`, `.webp`, `.jpg` or `.jpeg` evidence file. |
 | `GET /api/c/{id}/images/{name}` | `signedIn` + `requestOf` | Serves a validated intake attachment (`png`, `webp`, `jpeg`, `gif`) with `nosniff`. |
 | `GET /api/c/{id}/mock-ui/frame` | `signedIn` + `requestOf` | Query `screen`, `device`, `design`. The Mock UI as a sandboxed HTML document with its own CSP. |
@@ -287,6 +294,8 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 | `POST /api/c/{id}/confirm` | `signedIn` + `Acceptor` | Form `name` (project slug for a new project), `autostart=1` (needs `Run`). A new project needs the caller's own GitHub (`409`). Runs `t12 confirm`. |
 | `POST /api/c/{id}/change` | `signedIn` + `Acceptor` | Form `decision`, `to`. Runs `t12 change`. |
 | `POST /api/c/{id}/build` | `signedIn` + `Run` | Optional `text` (`--answer`). Requires a bound project (`409`). Starts `t12 run`. |
+| `POST /api/c/{id}/replan` | `signedIn` + `Run` | Form `note` (required). Runs `t12 run --replan --note`, superseding unfinished lanes while keeping merged lanes on `staging` and updating the Map. |
+| `POST /api/c/{id}/explain` | `signedIn` + `requestOf` | **Ask why** chatbot for a stopped or failed conversation part; supports cheap-model selection, cloud fallback keys, and image attachments. |
 | `POST /api/c/{id}/pause` | `signedIn` + `Run` (build) or `Editor` (conversation) | Sends `SIGTERM` (`5s` grace, then `SIGKILL`) to the job's process group, or cancels the cloud job. |
 | `POST /api/c/{id}/stop` | `signedIn` + `Run` (build) or `Editor` (conversation) | Terminates the active job the same way and records the stop. |
 | `POST /api/c/{id}/resume` | `signedIn` + `Run` (build) or `Editor` (conversation) | Resumes a paused `t12 run` or `t12 ask --resume`. `409` when nothing is paused. |
@@ -332,12 +341,18 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 
 | Method and path | Guard | Parameters and behavior |
 | --- | --- | --- |
-| `POST /api/p/{project}/archive` | `signedIn` + `operator` | Form `archived=1\|0`. Archives or restores the project. |
-| `POST /api/p/{project}/delete` | `signedIn` + `operator` | Form `confirmName`, `deleteConversations=1\|0`. Removes the project record, team link, variables, Observer watches, the managed clone, and optionally conversations. `409` while working. |
+| `POST /api/p/{project}/archive` | `signedIn` + `projectAdmin` | Form `archived=1\|0`. Archives or restores the project. |
+| `POST /api/p/{project}/delete` | `signedIn` + `projectAdmin` | Form `confirmName`, `deleteConversations=1\|0`. Removes the project record, team link, variables, Observer watches, the managed clone, and optionally conversations. `409` while working. |
 | `GET /api/p/{project}/preferences` | `signedIn` + `teamOnly` | Query `view=detailed` (without it only the plain preferences). Fields, `waiting` proposals, `soleOperator`. |
-| `POST /api/p/{project}/preferences` | `signedIn` + `teamOnly` + `operator` | Form `key`, `value`, `why` (required). Runs `t12 config set`. |
-| `POST /api/p/{project}/preferences/decide` | `signedIn` + `teamOnly` + `operator` | Form `proposal`, `decision` (`approve` or `reject`), `why`, `confirm=1` (sole Operator approving their own). Runs `t12 config approve` or `reject`. |
-| `GET /api/p/{project}/access` | `signedIn` + `teamOnly` | Project `operators`, `members`, inherited `teamMembers`, `canManage`, and Operator `knownContacts`. |
+| `POST /api/p/{project}/preferences` | `signedIn` + `teamOnly` + `projectAdmin` | Form `key`, `value`, `why` (required). Runs `t12 config set`. |
+| `POST /api/p/{project}/preferences/decide` | `signedIn` + `teamOnly` + `projectAdmin` | Form `proposal`, `decision` (`approve` or `reject`), `why`, `confirm=1` (sole Operator approving their own). Runs `t12 config approve` or `reject`. |
+| `GET /api/p/{project}/rules` | `signedIn` + `teamOnly` | Lists project rules alongside inherited team rules. |
+| `POST /api/p/{project}/rules` | `signedIn` + `teamOnly` + `projectAdmin` | Creates a project rule (or promotes an accepted rule suggestion). |
+| `PATCH /api/p/{project}/rules/{id}` | `signedIn` + `teamOnly` + `projectAdmin` | Updates a project rule. |
+| `DELETE /api/p/{project}/rules/{id}` | `signedIn` + `teamOnly` + `projectAdmin` | Deletes a project rule. |
+| `POST /api/p/{project}/rule-suggestions/{name}/reject` | `signedIn` + `teamOnly` | Dismisses a project-scoped rule suggestion surfaced on Project Overview. |
+| `GET /api/p/{project}/access` | `signedIn` + `teamOnly` | Project `operators`, `members`, inherited `teamMembers`, lifecycle `visibility`, `canManage`, and `knownContacts`. |
+| `POST /api/p/{project}/access/visibility` | `signedIn` + `teamOnly` + `projectAdmin` | Updates per-stage project visibility (`Draft`, `Building`, `Review & Done`) across team roles. |
 | `POST /api/p/{project}/access/invite` | `signedIn` + project management permission | Form `email`, `level` (`pm`, `ba`, `developer`, `client`). |
 | `POST /api/p/{project}/access/level` | `signedIn` + project management permission | Form `email`, `level` (a project role, or `""` to remove). |
 
@@ -395,12 +410,13 @@ Routes live in `internal/ui/web/src/app.tsx`. `/signin`, `/link`, and `/onboardi
 | `/` | Protected | `HomePage`: the AI chat entry with `PromptBar` (project, agent, and the `ModeMenu` mode switch) and the connect-or-create project dialog. |
 | `/projects` | Protected | `ProjectsPageView` ("All projects"): what needs you, what the factory is working on, and where each project of the current team stands. |
 | `/welcome/team` | Protected | `TeamSetupPageView`. Redirects to `/` once the person is on a team. |
-| `/t/:team`, `/t/:team/people` | Protected | `TeamDetailPageView`: overview with the team heat map, and the people tab with access requests. |
+| `/t/:team`, `/t/:team/people`, `/rules`, `/permissions`, `/settings` | Protected | `TeamDetailPageView` (sidebar drill-down): team overview with heat map, people & access requests, team rules, role permissions, and team settings (including auto-resolve technical questions). |
 | `/teams`, `/access` | Protected | Redirect to the current team's page or its `/people` tab, else `/welcome/team`. |
 | `/u/:handle` | Protected | `PersonPageView`: bio, pinned projects, teams, activity heat map. `me` is the caller. |
 | `/connections`, `/observer` | Protected | `ConnectionsPageView` and `ObserverPageView` (`?tab=profile`). |
 | `/profile`, `/settings` | Protected | `ProfilePageView` and `UserSettingsPageView` (`?tab=observer` redirects to `/observer?tab=profile`). |
-| `/usage`, `/scorecard` | Protected | `ScorecardPageView` (`?days=7\|30\|90`, `?view=detailed`). |
+| `/usage`, `/scorecard` | Protected | `ScorecardPageView` (`?days=7\|30\|90`, `?view=detailed`), also reachable from the top-bar Usage popover. |
+| `/changelog`, `/feedback` | Protected | `ChangelogPageView` (public release notes linked from the version badge) and `FeedbackPageView` (Operator triage). |
 | `*` | Protected | `NotFound`. |
 
 </Tab>
@@ -414,7 +430,7 @@ Routes live in `internal/ui/web/src/app.tsx`. `/signin`, `/link`, and `/onboardi
 | `/p/:project/deployments`, `/ci`, `/logs` | Protected | `ProjectDeploymentsPage`, `ProjectCIPage`, `ProjectLogsPage`. |
 | `/p/:project/analytics` | Protected | `ProjectAnalyticsPage`. |
 | `/p/:project/env`, `/storage`, `/usage` | Protected | `ProjectEnvPage`, `ProjectStoragePage`, `ProjectUsagePage`. |
-| `/p/:project/settings`, `/p/:project/settings/:section` | Protected | `ProjectSettingsPage`, one page per section: `general`, `preferences`, `access`, and `danger` (Operators only). The bare path, and an old `?tab=` or `#` section, redirect to the section's page; `?view=detailed` carries over. |
+| `/p/:project/settings`, `/p/:project/settings/:section` | Protected | `ProjectSettingsPage`, one page per section: `general`, `preferences`, `rules`, `access` (including per-stage visibility), and `danger` (team Admin). The bare path, and an old `?tab=` or `#` section, redirect to the section's page; `?view=detailed` carries over. |
 | `/p/:project/preferences` | Protected | Redirect to `/p/:project/settings/preferences`. |
 
 Clients see overview, board, deployments, and conversations; the other project pages show the "this page is for the team" state.
@@ -428,7 +444,7 @@ Clients see overview, board, deployments, and conversations; the other project p
 | `/c/:id` | Protected | `ConversationTab`: unified chat, inline confirm, `JourneyBar`, `LiveActivityCard`, `DeliveryWorkspace`. |
 | `/c/:id/overview` | Protected | `OverviewTab` (`#flow-preview`, `#spend`). |
 | `/c/:id/evidence/questions`, `/decisions`, `/plan`, `/factory`, `/logs` | Protected | `QuestionsTab`, `DecisionsTab`, `PlanTab`, `FactoryTab`, `LogsTab`. |
-| `/c/:id/signoff` | Protected | `SignoffTab` (`?section=gate\|bugbash\|checks\|report\|quality`; `quality` is for Operators). |
+| `/c/:id/signoff` | Protected | `SignoffTab` (`?section=gate\|bugbash\|checks\|report\|quality`; `quality` is for team roles). |
 | `/c/:id/settings/:section` | Protected | `SettingsTab` with `general`, `actions`, or `preferences`. |
 | `/c/:id/bugbash` | Protected | `BugbashRoute`. |
 | `/c/:id/evidence`, `/settings`, `/conversation`, `/progress`, `/report`, `/acceptance`, `/release`, `/decisions`, `/quality`, `/trace` | Protected | Redirect shims (`Move`) to `/c/:id`, `/overview`, `/evidence/*`, `/signoff?section=*`, or `/settings/general`. `?view=detailed` carries over. |

@@ -32,6 +32,7 @@ const labels: Record<string, string> = {
   "merge_policy.rules": "Which rules apply",
   "merge_policy.approvers": "Who can approve a match",
   "autonomy.level": "How much the factory does alone",
+  "autonomy.auto_resolve_technical": "Auto-resolve technical questions",
   "strategist.rules": "Routing rules",
   "tools.docs": "Library documentation lookup",
   "qc.explorer": "Explore the running app like a user",

@@ -140,10 +140,11 @@ func carriedBy(h record.Home, repo string) ([]Carried, []ScreenChange, map[strin
 // stuck or still building is not on staging as a whole, so there is nothing to sign off yet. A lane that fixes a bug
 // reported on the release is gated on its own as an open bug and is not a part of the request.
 func allPartsMerged(events []record.Event) bool {
+	superseded := supersededLanes(events)
 	required := 0
 	for _, e := range events {
 		parent, _ := e.Detail["parent"].(string)
-		if e.Type != orchestrator.EvTaskAdded || parent != "" || e.Detail["type"] == "bug" {
+		if e.Type != orchestrator.EvTaskAdded || parent != "" || e.Detail["type"] == "bug" || superseded[e.Lane] {
 			continue
 		}
 		required++
@@ -260,18 +261,34 @@ func GateFor(h record.Home, req string) (GateResult, []Carried, Bound, error) {
 	return g, cs, b, nil
 }
 
+func supersededLanes(events []record.Event) map[string]bool {
+	out := map[string]bool{}
+	for _, e := range events {
+		if e.Type == orchestrator.EvLaneSuperseded && e.Lane != "" {
+			out[e.Lane] = true
+		}
+	}
+	return out
+}
+
 func laneMerged(events []record.Event, lane string) bool {
+	superseded := supersededLanes(events)
 	var parts []string
+	hadSupersededChild := false
 	for _, e := range events {
 		switch {
 		case e.Type == record.EvStepDone && e.Step == orchestrator.Merge && e.Lane == lane && e.Detail["by"] == "orchestrator":
 			return true
 		case e.Type == orchestrator.EvTaskAdded && e.Detail["parent"] == lane && e.Lane != lane:
-			parts = append(parts, e.Lane)
+			if superseded[e.Lane] {
+				hadSupersededChild = true
+			} else {
+				parts = append(parts, e.Lane)
+			}
 		}
 	}
 	if len(parts) == 0 {
-		return false
+		return hadSupersededChild
 	}
 	for _, p := range parts {
 		if !laneMerged(events, p) {

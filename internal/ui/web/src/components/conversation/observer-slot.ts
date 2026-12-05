@@ -1,18 +1,19 @@
 import { useSyncExternalStore } from "react"
 
-type Dock = { trigger: HTMLElement | null; drawer: HTMLElement | null; room: boolean }
+type Dock = { trigger: HTMLElement | null; explainTrigger: HTMLElement | null; drawer: HTMLElement | null; room: boolean }
 
-let dock: Dock = { trigger: null, drawer: null, room: false }
+let dock: Dock = { trigger: null, explainTrigger: null, drawer: null, room: false }
 const dockListeners = new Set<() => void>()
 
 function patchDock(next: Partial<Dock>): void {
   const merged = { ...dock, ...next }
-  if (merged.trigger === dock.trigger && merged.drawer === dock.drawer && merged.room === dock.room) return
+  if (merged.trigger === dock.trigger && merged.explainTrigger === dock.explainTrigger && merged.drawer === dock.drawer && merged.room === dock.room) return
   dock = merged
   for (const l of dockListeners) l()
 }
 
 export const setObserverSlot = (el: HTMLElement | null): void => patchDock({ trigger: el })
+export const setExplainSlot = (el: HTMLElement | null): void => patchDock({ explainTrigger: el })
 export const setObserverDrawerSlot = (el: HTMLElement | null): void => patchDock({ drawer: el })
 export const setObserverRoom = (room: boolean): void => patchDock({ room })
 

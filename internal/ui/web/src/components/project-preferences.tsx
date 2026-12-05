@@ -11,6 +11,7 @@ import { Loaded, PageSkeleton } from "@/components/page"
 import { FieldForm, fieldTip } from "@/components/project-settings/field-form"
 import { prefGroup, prefGroups, prefLabel, prefValueText, roleKey, sentence } from "@/components/project-settings/pref-labels"
 import { RoleModels } from "@/components/project-settings/role-models"
+import { useProjectRole } from "@/components/shell/project-role"
 import { Tile } from "@/components/ui-kit"
 import { useApp } from "@/lib/store"
 import { useActions, type RunAction } from "@/lib/use-actions"
@@ -62,7 +63,7 @@ function Waiting({
             <div className="flex items-center gap-2 text-sm">
               <input id={confirmId} type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="size-4 accent-current" />
               <Label htmlFor={confirmId} className="font-normal">
-                I am the only Operator and confirm my own change
+                I am the only Admin and confirm my own change
               </Label>
             </div>
           )}
@@ -144,8 +145,8 @@ function FieldRow({
               <span>{prefLabel(f.key)}</span>
             </Tip>
             {f.safety && (
-              <Tip label="An Operator approves a change first">
-                <span role="img" aria-label="An Operator approves a change first" className="text-warning grid size-5 place-items-center">
+              <Tip label="An Admin approves a change first">
+                <span role="img" aria-label="An Admin approves a change first" className="text-warning grid size-5 place-items-center">
                   <ShieldWarning className="size-4" aria-hidden />
                 </span>
               </Tip>
@@ -189,7 +190,7 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
   const page = usePage<PrefsPage>(`/api/p/${encodeURIComponent(project)}/preferences${detailed ? "?view=detailed" : ""}`)
   const { pending, run } = useActions(page.refetch)
   const session = useApp((s) => s.session)
-  const operator = session?.signedIn === true && session.operator
+  const storeRole = useProjectRole(project)
   const self = session?.signedIn ? session.email : ""
   const [editing, setEditing] = useState<string | null>(null)
 
@@ -200,17 +201,19 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
       errorTitle={embedded ? `Could not load preferences for ${project}` : undefined}
       refreshLabel={embedded ? "The preferences could not be refreshed" : undefined}
     >
-      {(d) => (
+      {(d) => {
+        const canManage = d.canManage ?? storeRole === "admin"
+        return (
         <div className="space-y-4">
           {d.busy && <BusyBanner>The factory is committing your change on staging. This page refreshes by itself.</BusyBanner>}
           <FailedBanner failed={d.failed} details={d.failedLines} lead="The last change did not go through" />
-          {!operator && <Notice>Only an Operator changes these settings; you see them as they are on staging.</Notice>}
+          {!canManage && <Notice>Only a project Admin changes these settings; you see them as they are on staging.</Notice>}
 
           {d.waiting.length > 0 && (
-            <Tile id="pref-waiting" title="Waiting for an Operator" meta={d.waiting.length}>
+            <Tile id="pref-waiting" title="Waiting for an Admin" meta={d.waiting.length}>
               <ul className="divide-y border-t">
                 {d.waiting.map((w) => (
-                  <Waiting key={w.name} w={w} d={d} project={d.project} pending={pending} run={run} self={self} operator={operator} />
+                  <Waiting key={w.name} w={w} d={d} project={d.project} pending={pending} run={run} self={self} operator={canManage} />
                 ))}
               </ul>
             </Tile>
@@ -224,14 +227,14 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
             const facts = g.id === "facts"
             return (
               <Group key={g.id} id={g.id} title={g.title} aside={facts && <LockMark label="Set by DevOps in the repository" tip="DevOps sets these in the project's repository." />}>
-                {roles.length > 0 && <RoleModels fields={roles} d={d} operator={operator} editing={editing} setEditing={setEditing} pending={pending} run={run} />}
+                {roles.length > 0 && <RoleModels fields={roles} d={d} operator={canManage} editing={editing} setEditing={setEditing} pending={pending} run={run} />}
                 {rows.length > 0 && (
                   <ul className={cn("divide-y border-t", roles.length > 0 && "mt-2")}>
                     {rows.map((f) =>
                       facts ? (
                         <FactRow key={`${f.file}:${f.key}`} f={f} detailed={d.detailed} />
                       ) : (
-                        <FieldRow key={`${f.file}:${f.key}`} f={f} d={d} operator={operator} editing={editing === f.key} setEditing={setEditing} pending={pending} run={run} />
+                        <FieldRow key={`${f.file}:${f.key}`} f={f} d={d} operator={canManage} editing={editing === f.key} setEditing={setEditing} pending={pending} run={run} />
                       ),
                     )}
                   </ul>
@@ -252,7 +255,8 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false }:
             </Group>
           )}
         </div>
-      )}
+        )
+      }}
     </Loaded>
   )
 }

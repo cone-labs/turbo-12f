@@ -31,7 +31,22 @@ export type Session =
       csrf: string
       can?: Capabilities
       version?: string
+      releaseVersion?: string
     }
+
+export type ChangelogRelease = {
+  version: string
+  date: string
+  title: string
+  summary?: string
+  changes: string[]
+}
+
+export type ChangelogPage = {
+  version: string
+  build?: string
+  releases: ChangelogRelease[]
+}
 
 export type Capability = { allowed: boolean; reason?: string }
 
@@ -268,6 +283,7 @@ export type TeamPage = {
   icon?: string
   created: number
   createdBy?: string
+  autoResolveTechnical?: boolean
   role: TeamRole
   caps: RoleCaps
   canManage: boolean
@@ -1174,6 +1190,7 @@ export type PrefsPage = Job & {
   fixed: string[]
   waiting: { name: string; key: string; value: string; by: string; why: string }[]
   soleOperator: boolean
+  canManage?: boolean
   editableFile: string
 }
 

@@ -1,4 +1,4 @@
-import { Check, Hammer, HandWaving, PauseCircle } from "@phosphor-icons/react"
+import { ChatCircleDots, Check, Hammer, HandWaving, PauseCircle } from "@phosphor-icons/react"
 import { useId, useState, type ReactNode } from "react"
 
 import { refreshLive, useLive } from "@/api/live"
@@ -6,6 +6,8 @@ import { useApprovals } from "@/api/observer"
 import type { Approval, OpenFinding, QuestionEntry, QuestionsPage, ReqAccess, Task } from "@/api/types"
 import { CommandApprovals } from "@/components/command-approvals"
 import { Confirm } from "@/components/confirm"
+import { ExplainChat } from "@/components/conversation/explain-chat"
+import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
 import { Button } from "@/components/optics/button"
 import { Badge } from "@/components/optics/badge"
 import { Label } from "@/components/optics/label"
@@ -44,16 +46,18 @@ function Hint({ children }: { children: string }) {
   return <p className="text-muted-foreground max-w-xs text-xs text-pretty">{children}</p>
 }
 
-function LaneQuestion({ id, question, working, pending, run }: { id: string; question: QuestionEntry; working: boolean; pending: boolean; run: RunAction }) {
+function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: Task; question: QuestionEntry; pending: boolean; run: RunAction }) {
   const [picked, setPicked] = useState("")
   const [text, setText] = useState("")
+  const [asking, setAsking] = useState(false)
   const fieldId = useId()
+  const askPanelId = useId()
   const answer = text.trim() || picked
   const hasOptions = question.options.length > 0
   return (
     <div className="grid w-full min-w-0 gap-4">
       <div className="grid gap-2">
-        <p className="max-w-[65ch] text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
+        <p className="text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
         {question.technical && (
           <details className="text-muted-foreground rounded-lg border bg-background/40 px-3 py-2 text-xs">
             <summary className="font-medium select-none hover:text-foreground">Technical details</summary>
@@ -108,11 +112,11 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
-          disabled={working || pending || !answer}
+          disabled={pending || !answer}
           onClick={() =>
             void run(
               `/api/c/${id}/build`,
-              question.lane ? { text: answer, lane: question.lane } : { text: answer },
+              { text: answer, lane: question.lane ?? lane.lane },
               "Answer sent. The factory is going on.",
             ).then((ok) => {
               if (ok) {
@@ -125,14 +129,20 @@ function LaneQuestion({ id, question, working, pending, run }: { id: string; que
         >
           <Hammer aria-hidden /> Send answer and go on
         </Button>
-        {working && <Hint>You can send it once the parts being built stop.</Hint>}
+        <Button size="sm" variant="ghost" aria-expanded={asking} aria-controls={askPanelId} onClick={() => setAsking((v) => !v)}>
+          <ChatCircleDots aria-hidden /> Ask AI
+        </Button>
+        <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ml-auto" />
+      </div>
+      <div id={askPanelId} hidden={!asking}>
+        {asking && <ExplainChat id={id} lane={lane.lane} laneTitle={lane.title} />}
       </div>
     </div>
   )
 }
 
-function Actions({ id, lane, question, access, working, pending, run }: Omit<Props, "lanes" | "findings"> & { lane: Task; question?: QuestionEntry }) {
-  if (question) return <LaneQuestion id={id} question={question} working={working} pending={pending} run={run} />
+function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lanes" | "findings"> & { lane: Task; question?: QuestionEntry }) {
+  if (question) return <LaneQuestion id={id} lane={lane} question={question} pending={pending} run={run} />
   if (!access.acceptor) return <Hint>{`Your role (${roleLabel(access.role)}) can't give this OK. Ask an admin for Developer.`}</Hint>
   return (
     <div className="flex flex-wrap items-center gap-2">

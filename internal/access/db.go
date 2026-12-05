@@ -60,11 +60,20 @@ type (
 		Level string `json:"level"`
 	}
 	wsDoc struct {
-		Name        string  `json:"name"`
-		Description string  `json:"description"`
-		Icon        string  `json:"icon,omitempty"`
-		Created     float64 `json:"created"`
-		CreatedBy   string  `json:"created_by"`
+		Name                 string  `json:"name"`
+		Description          string  `json:"description"`
+		Icon                 string  `json:"icon,omitempty"`
+		Created              float64 `json:"created"`
+		CreatedBy            string  `json:"created_by"`
+		AutoResolveTechnical *bool   `json:"auto_resolve_technical,omitempty"`
+	}
+	wsVal struct {
+		name        string
+		description string
+		icon        string
+		created     float64
+		createdBy   string
+		autoResolve int8
 	}
 	wsRow struct {
 		Slug string `json:"slug"`
@@ -155,9 +164,15 @@ func (s Store) load(ctx context.Context, withSecrets bool) (State, int64, error)
 		st.Teams[m.Team][m.Email] = m.Level
 	}
 	for _, w := range wss {
+		var autoResolve *bool
+		if w.Doc.AutoResolveTechnical != nil {
+			v := *w.Doc.AutoResolveTechnical
+			autoResolve = &v
+		}
 		st.Workspaces[w.Slug] = WorkspaceTeam{
 			Slug: w.Slug, Name: w.Doc.Name, Description: w.Doc.Description, Icon: w.Doc.Icon, Created: w.Doc.Created, CreatedBy: w.Doc.CreatedBy,
-			Members: map[string]string{}, Projects: []string{},
+			AutoResolveTechnical: autoResolve,
+			Members:              map[string]string{}, Projects: []string{},
 		}
 	}
 	for _, m := range wsm {
@@ -232,6 +247,10 @@ func (st State) clone() State {
 		wt.Members = maps.Clone(wt.Members)
 		wt.Projects = slices.Clone(wt.Projects)
 		wt.Invites = maps.Clone(wt.Invites)
+		if wt.AutoResolveTechnical != nil {
+			v := *wt.AutoResolveTechnical
+			wt.AutoResolveTechnical = &v
+		}
 		out.Workspaces[k] = wt
 	}
 	maps.Copy(out.Tokens, st.Tokens)
@@ -258,7 +277,7 @@ type (
 	rows struct {
 		users      map[string]User
 		teamLevel  map[pair]string
-		workspaces map[string]wsDoc
+		workspaces map[string]wsVal
 		wsMembers  map[pair]memberVal
 		wsProjects map[string]string
 		testers    map[pair]struct{}
@@ -272,7 +291,7 @@ func (st State) rows() rows {
 	r := rows{
 		users:      make(map[string]User, len(st.Users)),
 		teamLevel:  map[pair]string{},
-		workspaces: map[string]wsDoc{},
+		workspaces: map[string]wsVal{},
 		wsMembers:  map[pair]memberVal{},
 		wsProjects: map[string]string{},
 		testers:    map[pair]struct{}{},
@@ -295,7 +314,15 @@ func (st State) rows() rows {
 	slices.Sort(slugs)
 	for _, slug := range slugs {
 		wt := st.Workspaces[slug]
-		r.workspaces[slug] = wsDoc{Name: wt.Name, Description: wt.Description, Icon: wt.Icon, Created: wt.Created, CreatedBy: wt.CreatedBy}
+		var autoResolve int8
+		if wt.AutoResolveTechnical != nil {
+			if *wt.AutoResolveTechnical {
+				autoResolve = 1
+			} else {
+				autoResolve = -1
+			}
+		}
+		r.workspaces[slug] = wsVal{name: wt.Name, description: wt.Description, icon: wt.Icon, created: wt.Created, createdBy: wt.CreatedBy, autoResolve: autoResolve}
 		for email, role := range wt.Members {
 			r.wsMembers[pair{slug, email}] = memberVal{role: role}
 		}
@@ -353,9 +380,22 @@ ON CONFLICT (email) DO UPDATE SET operator = EXCLUDED.operator, password_hash = 
 		githubID, u.GitHubLogin, githubLinked, u.Avatar)
 }
 
-func putWorkspace(slug string, d wsDoc) db.Stmt {
+func wsDocFromVal(v wsVal) wsDoc {
+	d := wsDoc{Name: v.name, Description: v.description, Icon: v.icon, Created: v.created, CreatedBy: v.createdBy}
+	switch v.autoResolve {
+	case 1:
+		t := true
+		d.AutoResolveTechnical = &t
+	case -1:
+		f := false
+		d.AutoResolveTechnical = &f
+	}
+	return d
+}
+
+func putWorkspace(slug string, v wsVal) db.Stmt {
 	return db.Idem(`INSERT INTO workspaces (name, doc) VALUES ($1::text, $2::jsonb)
-ON CONFLICT (name) DO UPDATE SET doc = EXCLUDED.doc`, slug, d)
+ON CONFLICT (name) DO UPDATE SET doc = EXCLUDED.doc`, slug, wsDocFromVal(v))
 }
 
 func putWsMember(k pair, v memberVal) db.Stmt {

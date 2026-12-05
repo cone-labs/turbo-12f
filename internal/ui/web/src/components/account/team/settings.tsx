@@ -12,6 +12,7 @@ import { Button } from "@/components/optics/button"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { toast } from "@/components/optics/sonner"
+import { Switch } from "@/components/optics/switch"
 import { Tile } from "@/components/ui-kit"
 import { formatAgo, formatTime } from "@/lib/format"
 import { fetchHome } from "@/lib/home"
@@ -25,10 +26,12 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
   const setActiveTeam = useApp((s) => s.setActiveTeam)
   const [name, setName] = useState(d.name)
   const [description, setDescription] = useState(d.description ?? "")
+  const initialAutoResolve = d.autoResolveTechnical ?? true
+  const [autoResolve, setAutoResolve] = useState(initialAutoResolve)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  const dirty = name.trim() !== d.name || description.trim() !== (d.description ?? "")
+  const dirty = name.trim() !== d.name || description.trim() !== (d.description ?? "") || autoResolve !== initialAutoResolve
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
@@ -38,6 +41,7 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
       const res = await api.post<{ notice?: string }>(`/api/t/${encodeURIComponent(d.slug)}`, {
         name: name.trim(),
         description: description.trim(),
+        auto_resolve_technical: autoResolve ? "true" : "false",
       })
       toast.success(res.notice ?? "Saved team settings.")
       await syncAfterMutation()
@@ -115,6 +119,21 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
                 </div>
               </div>
             </div>
+            <div className="flex items-start justify-between gap-4 border-t pt-4">
+              <div className="grid min-w-0 gap-1">
+                <Label htmlFor="team-auto-resolve">Auto-resolve technical questions</Label>
+                <p id="team-auto-resolve-help" className="text-muted-foreground max-w-[68ch] text-xs text-pretty">
+                  When on, the factory resolves non-trivial technical questions on its own while running instead of pausing for an answer. Unrecoverable errors still pause, and individual projects can override this setting.
+                </p>
+              </div>
+              <Switch
+                id="team-auto-resolve"
+                aria-describedby="team-auto-resolve-help"
+                checked={autoResolve}
+                onCheckedChange={(checked) => setAutoResolve(Boolean(checked))}
+                disabled={saving || deleting}
+              />
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
               <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-mono">/t/{d.slug}</span>
@@ -145,6 +164,10 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
               <div className="min-w-0">
                 <dt className="text-muted-foreground text-xs">Address</dt>
                 <dd className="text-muted-foreground mt-0.5 font-mono text-xs">/t/{d.slug}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-muted-foreground text-xs">Auto-resolve technical questions</dt>
+                <dd className="mt-0.5 text-sm">{initialAutoResolve ? "On" : "Off"}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-muted-foreground text-xs">Created</dt>

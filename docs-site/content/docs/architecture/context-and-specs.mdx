@@ -20,7 +20,7 @@ mode: explanation
 
 ## How Context knows context is enough to start
 
-The Context creator LLM never decides when a project is ready ([context-creator-v2.md](https://github.com/cone-labs/turbo-12f/blob/main/assets/prompts/context-creator-v2.md)). Who accepts follows from the person's access to the request (see [Autonomy and people](/docs/fundamentals/autonomy-and-people)), so there is no acceptor must-have. Instead, `gateOf` in [state.go](https://github.com/cone-labs/turbo-12f/blob/main/internal/roles/context/state.go) enforces three ordered checks on `*st.Draft`:
+The Context creator LLM never decides when a project is ready ([context-creator-v2.md](https://github.com/cone-labs/turbo-12f/blob/main/assets/prompts/context-creator-v2.md)). Context creator and the Spec judge push clarifying questions upfront—covering product behavior, state transitions, edge boundaries, and existing-repo conventions—so execution runs without mid-run product interruptions. Confirmed project choices from earlier conversations on the same project are carried forward automatically so Context does not re-ask settled decisions. Who accepts follows from the person's access to the request (see [Autonomy and people](/docs/fundamentals/autonomy-and-people)), so there is no acceptor must-have. Instead, `gateOf` in [state.go](https://github.com/cone-labs/turbo-12f/blob/main/internal/roles/context/state.go) enforces three ordered checks on `*st.Draft`:
 
 1. **Six must-haves backed by verbatim quotes:** `st.MustHaves.Missing()` must be empty, and `said(words, given.Quote)` ([answer.go](https://github.com/cone-labs/turbo-12f/blob/main/internal/roles/context/answer.go)) verifies every quote appears in human messages (case- and whitespace-normalized). The six are `goal`, `users`, `pages`, `core_journey`, `look`, and `out_of_scope`.
 2. **Zero open points remaining:** Behavioral gaps (`open_point`) keep the plan unconfirmed (`still open with the person: ...`) and block confirmation.
@@ -86,7 +86,7 @@ Context sends a `mock_ui` with its turns once pages and look are known: the pict
 | **Screens** | At most `6` screens (`maxMockScreens`) and `8` items each; each screen `id` names a glossary screen. App templates may name a `layout`: `list`, `form`, `detail`, `calendar`, `board`, `settings`, or `chart` |
 | **Palette** | Seven `#RRGGBB` colours. Text needs `4.5:1` contrast on background and on surface, muted text `3:1` on background, or `checkMockUI` refuses the call |
 | **Style** | A `mood` (eight values), a `font` (`sans`, `serif`, `mono`, `rounded`, `display`), and a `brand` name clipped to `40` characters |
-| **Pinned comments** | The person pins change requests on the mock (up to `60`, `1000` characters each, on `desktop`, `tablet`, or `mobile`). Context must answer every pending pin with a new `mock_ui` |
+| **Pinned comments** | The person pins change requests on the mock (up to `60`, `1000` characters each, on `desktop`, `tablet`, or `mobile`). Context must answer every pending pin and any visual edit request with a freshly redrawn `mock_ui` |
 | **Viewer designs** | **Dark**, **Light**, and **Project colours** (the palette Context drew). With no choice, `dashboard` and `mobile-app` draw Dark and the other templates draw Project colours |
 
 Mock approval writes a `mock-ui-approved` event and is separate from the three readiness gates. The mock itself lives in the `context-state` document, not in `<home>`.

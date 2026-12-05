@@ -27,15 +27,15 @@ const (
 )
 
 type RouteInput struct {
-	Home         record.Home
-	Request      string
-	Repo         string
-	Staging      string
-	Change       spec.Change
-	DiffCapLines int
-	AgentSlots   int
-	Harness      string
-	Model        string
+	Home           record.Home
+	Request        string
+	Repo           string
+	Staging        string
+	Change         spec.Change
+	DiffCapLines   int
+	AgentSlots     int
+	Harness        string
+	Model          string
 	Thinking     string
 	SkipAgent    bool
 }
@@ -70,12 +70,12 @@ func tryPlan(in RouteInput) ([]Task, string) {
 	}
 	defer remove()
 	planned, err := Plan(PlanInput{
-		Home:         in.Home,
-		Request:      in.Request,
-		Worktree:     planWT,
-		Change:       in.Change,
-		DiffCapLines: in.DiffCapLines,
-		AgentSlots:   in.AgentSlots,
+		Home:           in.Home,
+		Request:        in.Request,
+		Worktree:       planWT,
+		Change:         in.Change,
+		DiffCapLines:   in.DiffCapLines,
+		AgentSlots:     in.AgentSlots,
 		Agent:        readonlysession.Options{Harness: in.Harness, Model: in.Model, Thinking: in.Thinking},
 	})
 	if err != nil {
@@ -85,13 +85,16 @@ func tryPlan(in RouteInput) ([]Task, string) {
 }
 
 type PlanInput struct {
-	Home         record.Home
-	Request      string
-	Worktree     string
-	Change       spec.Change
-	DiffCapLines int
-	AgentSlots   int
-	Agent        readonlysession.Options
+	Home           record.Home
+	Request        string
+	Worktree       string
+	Change         spec.Change
+	DiffCapLines   int
+	AgentSlots     int
+	Agent          readonlysession.Options
+	Feedback       string
+	CompletedTasks []Task
+	StartID        int
 }
 
 type plannedTask struct {
@@ -148,7 +151,7 @@ func Plan(in PlanInput) ([]Task, error) {
 			"name": cp.Name, "type": cp.TaskType(), "severity": cp.Severity, "depends_on": cp.DependsOn, "requirements": reqs,
 		})
 	}
-	ctx, err := store.Canonical(map[string]any{
+	ctxMap := map[string]any{
 		"change_id":      in.Change.ID,
 		"title":          in.Change.Title,
 		"design":         in.Change.Design,
@@ -156,7 +159,14 @@ func Plan(in PlanInput) ([]Task, error) {
 		"agent_slots":    in.AgentSlots,
 		"capabilities":   caps,
 		"default_tasks":  defaults,
-	})
+	}
+	if fb := strings.TrimSpace(in.Feedback); fb != "" {
+		ctxMap["user_feedback"] = fb
+	}
+	if len(in.CompletedTasks) > 0 {
+		ctxMap["completed_lanes"] = in.CompletedTasks
+	}
+	ctx, err := store.Canonical(ctxMap)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +206,7 @@ func Plan(in PlanInput) ([]Task, error) {
 			if err := json.Unmarshal(raw, &ans); err != nil {
 				return "wrong field type: " + err.Error()
 			}
-			tasks, problem := validatePlannedTasks(in.Change, ans)
+			tasks, problem := validatePlannedTasksWith(in.Change, ans, in.CompletedTasks, in.StartID)
 			if problem != "" {
 				return problem
 			}
@@ -239,11 +249,21 @@ func Plan(in PlanInput) ([]Task, error) {
 }
 
 func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
+	return validatePlannedTasksWith(c, ans, nil, 1)
+}
+
+func validatePlannedTasksWith(c spec.Change, ans planAnswer, completed []Task, startID int) ([]Task, string) {
 	if strings.TrimSpace(ans.Reason) == "" {
 		return nil, "reason is required"
 	}
 	if len(ans.Tasks) == 0 {
 		return nil, "tasks must not be empty"
+	}
+	completedCrits := map[string]bool{}
+	for _, ct := range completed {
+		for _, cid := range ct.Criteria {
+			completedCrits[strings.TrimSpace(cid)] = true
+		}
 	}
 	capByName := map[string]spec.Capability{}
 	reqToCap := map[string]string{}
@@ -296,6 +316,9 @@ func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
 			if !critKnown[cid] {
 				return nil, fmt.Sprintf("task %q names unknown criterion %q", lid, rawCID)
 			}
+			if completedCrits[cid] {
+				return nil, fmt.Sprintf("task %q repeats criterion %q which is already merged in a completed lane", lid, cid)
+			}
 			if prev, dup := seenCrit[cid]; dup {
 				if prev == i {
 					return nil, fmt.Sprintf("task %q lists criterion %q twice", lid, cid)
@@ -330,14 +353,23 @@ func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
 		}
 	}
 	for _, cid := range allCrits {
+		if completedCrits[cid] {
+			continue
+		}
 		if _, ok := seenCrit[cid]; !ok {
 			return nil, fmt.Sprintf("criterion %q is missing; every requirement and scenario id must appear in exactly one task", cid)
 		}
 	}
 	for _, cp := range c.Capabilities {
 		for _, r := range cp.Requirements {
+			if completedCrits[r.ID] {
+				continue
+			}
 			reqTask := seenCrit[r.ID]
 			for _, s := range r.Scenarios {
+				if completedCrits[s.ID] {
+					continue
+				}
 				if seenCrit[s.ID] != reqTask {
 					return nil, fmt.Sprintf("scenario %s must stay in the same task as requirement %s", s.ID, r.ID)
 				}
@@ -346,6 +378,7 @@ func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
 	}
 
 	deps := make([][]int, len(ans.Tasks))
+	completedDeps := make([][]string, len(ans.Tasks))
 	for i, pt := range ans.Tasks {
 		lid := strings.TrimSpace(pt.ID)
 		for _, rawDep := range pt.DependsOn {
@@ -355,6 +388,18 @@ func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
 			}
 			j, ok := localIdx[d]
 			if !ok {
+				matched := false
+				for _, ct := range completed {
+					if ct.ID == d || ct.Parent == d {
+						matched = true
+						if !slices.Contains(completedDeps[i], ct.ID) {
+							completedDeps[i] = append(completedDeps[i], ct.ID)
+						}
+					}
+				}
+				if matched {
+					continue
+				}
 				return nil, fmt.Sprintf("task %q depends_on unknown task %q", lid, d)
 			}
 			if j == i {
@@ -391,14 +436,17 @@ func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
 	if len(cyclic) > 0 {
 		return nil, "tasks depend on each other in a cycle"
 	}
+	if startID < 1 {
+		startID = 1
+	}
 	idOf := make([]string, len(ans.Tasks))
 	for n, i := range order {
-		idOf[i] = fmt.Sprintf("t%d", n+1)
+		idOf[i] = fmt.Sprintf("t%d", startID+n)
 	}
 	out := make([]Task, len(ans.Tasks))
 	for n, i := range order {
 		pt := ans.Tasks[i]
-		var mappedDeps []string
+		mappedDeps := slices.Clone(completedDeps[i])
 		for _, j := range deps[i] {
 			if !slices.Contains(mappedDeps, idOf[j]) {
 				mappedDeps = append(mappedDeps, idOf[j])

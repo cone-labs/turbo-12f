@@ -21,17 +21,17 @@ Every request moves through four stages. Each stage answers a specific question 
 
 ## What stays with people vs. what runs automatically
 
-The normal path asks for your input twice: once to confirm the specification before coding begins, and once to approve the finished release. High-risk diffs or open questions pause for you in between.
+The normal path asks for your input twice: once upfront to settle product details and confirm the specification before coding begins, and once to approve the finished release. High-risk diffs or unrecoverable errors pause for you in between, while routine technical questions can auto-resolve on your team's default setting.
 
 <CompareGrid>
   <CompareCard title="What you decide">
-    - **Project scope:** Define the goal, users, pages, core journey, visual look, and what stays out of scope.
-    - **Risky changes:** Approve lanes flagged for data loss, auth changes, new licenses, or delivery config.
+    - **Project scope:** Define the goal, users, pages, core journey, visual look, and what stays out of scope upfront before building starts.
+    - **Risky changes & replans:** Approve lanes flagged for data loss, auth changes, new licenses, or delivery config, or send unfinished lanes back to the Tech Lead to re-plan.
     - **Bug bash & release:** Walk through acceptance steps on `staging` and sign off the merge to `main`.
   </CompareCard>
   <CompareCard title="What the factory automates" tone="primary">
-    - **Task decomposition:** The Tech Lead splits large specs into dependency-ordered parallel parts.
-    - **Test-first coding:** The Developer writes failing tests on base, implements in an offline cage, and stays within size limits.
+    - **Baseline preflight & splitting:** Checks that `staging` builds, typechecks, and lints cleanly before the Tech Lead splits specs into dependency-ordered parallel parts.
+    - **Test-first coding & auto-resolve:** The Developer writes failing tests on base in an offline cage, and non-trivial technical questions auto-resolve when enabled.
     - **Multi-layer checks:** QA runs unit, mutation, browser E2E, and screenshot checks plus one review per part; the release adds security scans of the whole app.
   </CompareCard>
 </CompareGrid>

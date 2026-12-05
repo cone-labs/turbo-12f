@@ -16,8 +16,12 @@ export function formatDuration(seconds: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
+const shortDateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+const shortDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" })
+const shortDateYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" })
+
 export function formatTime(ts: number): string {
-  return new Date(ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+  return shortDateTime.format(new Date(ts * 1000))
 }
 
 export function formatAgo(ts: number, now = Date.now() / 1000): string {
@@ -26,7 +30,7 @@ export function formatAgo(ts: number, now = Date.now() / 1000): string {
   if (d < 3600) return `${Math.floor(d / 60)} min ago`
   if (d < 86400) return `${Math.floor(d / 3600)} h ago`
   if (d < 86400 * 30) return `${Math.floor(d / 86400)} d ago`
-  return new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+  return shortDateYear.format(new Date(ts * 1000))
 }
 
 export function formatAgoAt(iso: string): string {
@@ -35,7 +39,7 @@ export function formatAgoAt(iso: string): string {
 }
 
 export function formatDay(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+  return shortDate.format(new Date(`${date}T00:00:00`))
 }
 
 export function matches(query: string, ...fields: string[]): boolean {
@@ -55,7 +59,7 @@ export function formatStamp(ts: number, now = Date.now()): string {
   if (days === 0) return time
   if (days === 1) return `Yesterday ${time}`
   const sameYear = at.getFullYear() === new Date(now).getFullYear()
-  const day = at.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) })
+  const day = (sameYear ? shortDate : shortDateYear).format(at)
   return `${day}, ${time}`
 }
 

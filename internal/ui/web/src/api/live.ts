@@ -8,6 +8,7 @@ export type Live<T> = { data: T | null; error: ApiError | null }
 
 type Feed = {
   snap: Live<unknown>
+  lastJson?: string
   subs: Set<() => void>
   ms: number
   timer: ReturnType<typeof setTimeout> | undefined
@@ -51,6 +52,15 @@ function load(path: string, feed: Feed) {
   api.get<unknown>(path, ctl.signal).then(
     (data) => {
       if (ctl.signal.aborted) return
+      let nextJson: string | undefined
+      try {
+        nextJson = JSON.stringify(data)
+      } catch {}
+      if (nextJson !== undefined && feed.snap.error === null && feed.lastJson === nextJson) {
+        schedule(path, feed)
+        return
+      }
+      feed.lastJson = nextJson
       writeCache(path, data)
       publish(feed, { data, error: null })
       schedule(path, feed)

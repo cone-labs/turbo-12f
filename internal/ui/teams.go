@@ -63,13 +63,14 @@ type teamProjectRow struct {
 }
 
 type teamDetailPage struct {
-	Slug              string                   `json:"slug"`
-	Name              string                   `json:"name"`
-	Description       string                   `json:"description,omitempty"`
-	Icon              string                   `json:"icon,omitempty"`
-	Created           int64                    `json:"created"`
-	CreatedBy         string                   `json:"createdBy,omitempty"`
-	Role              string                   `json:"role"`
+	Slug                 string                   `json:"slug"`
+	Name                 string                   `json:"name"`
+	Description          string                   `json:"description,omitempty"`
+	Icon                 string                   `json:"icon,omitempty"`
+	Created              int64                    `json:"created"`
+	CreatedBy            string                   `json:"createdBy,omitempty"`
+	AutoResolveTechnical bool                     `json:"autoResolveTechnical"`
+	Role                 string                   `json:"role"`
 	Caps              access.Caps              `json:"caps"`
 	CanManage         bool                     `json:"canManage"`
 	Mail              bool                     `json:"mail"`
@@ -321,9 +322,10 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		Name:              wt.Name,
 		Description:       wt.Description,
 		Icon:              wt.Icon,
-		Created:           int64(wt.Created),
-		CreatedBy:         wt.CreatedBy,
-		Role:              viewerRole,
+		Created:              int64(wt.Created),
+		CreatedBy:            wt.CreatedBy,
+		AutoResolveTechnical: wt.AutoResolveTechnicalEnabled(),
+		Role:                 viewerRole,
 		Caps:              access.CapsOf(viewerRole),
 		CanManage:         canManage,
 		Mail:              s.Mail != nil,
@@ -343,6 +345,19 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 	})
 }
 
+func parseOptionalBool(raw string) *bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "true", "1", "on":
+		v := true
+		return &v
+	case "false", "0", "off":
+		v := false
+		return &v
+	default:
+		return nil
+	}
+}
+
 func (s *Server) updateTeam(w http.ResponseWriter, r *http.Request, v viewer) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
 	if err := r.ParseForm(); err != nil {
@@ -352,7 +367,8 @@ func (s *Server) updateTeam(w http.ResponseWriter, r *http.Request, v viewer) {
 	slug := strings.TrimSpace(r.PathValue("team"))
 	name := strings.TrimSpace(r.PostFormValue("name"))
 	desc := strings.TrimSpace(r.PostFormValue("description"))
-	wt, err := s.Access.UpdateTeam(v.User, slug, name, desc)
+	autoResolve := parseOptionalBool(r.PostFormValue("auto_resolve_technical"))
+	wt, err := s.Access.UpdateTeamSettings(v.User, slug, name, desc, autoResolve)
 	if err != nil {
 		s.denyAccessErr(w, err, "only a team admin can update a team")
 		return

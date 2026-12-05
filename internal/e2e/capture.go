@@ -138,7 +138,7 @@ AfterStep(async ({ page, $step, $testInfo }) => {
       // also freeze the app code a step is waiting on); it covers those elements with a solid box and compares the rest.
       let masked = false;
       if (!first.equals(second) && (await page.locator(MOTION).count()) > 0) {
-        const cover = { ...options, mask: [page.locator(MOTION)] } as const;
+        const cover = { ...options, mask: [page.locator(MOTION)] };
         const a = await page.screenshot(cover);
         const b = await page.screenshot(cover);
         if (a.equals(b)) {

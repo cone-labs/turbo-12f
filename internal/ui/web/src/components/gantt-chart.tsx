@@ -1,5 +1,5 @@
 import { ArrowsHorizontal, CaretRight, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react"
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { createPortal } from "react-dom"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
@@ -61,10 +61,14 @@ function useWidth(): [(el: HTMLDivElement | null) => void, number] {
   return [ref, width]
 }
 
+const clockHMS = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+const clockHM = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" })
+const clockDM = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" })
+
 function clock(ms: number, { date = false, seconds = true } = {}) {
   const local = new Date(ms)
-  const time = local.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined })
-  return date ? `${local.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}` : time
+  const time = (seconds ? clockHMS : clockHM).format(local)
+  return date ? `${clockDM.format(local)} ${time}` : time
 }
 
 const crossesLocalDay = (start: number, end: number) =>
@@ -176,7 +180,7 @@ const itemLabel = (i: LaneItem) => (i.kind === "span" ? stepLabel(i.span.role) :
 
 const HATCH = "bg-[repeating-linear-gradient(45deg,var(--muted-foreground)_0_2px,var(--muted)_2px_6px)]"
 
-function LaneStrip({ lane, hideWaits }: { lane: LaneSummary; hideWaits: boolean }) {
+const LaneStrip = memo(function LaneStrip({ lane, hideWaits }: { lane: LaneSummary; hideWaits: boolean }) {
   return (
     <details className="group rounded-lg border">
       <summary className="hover:bg-muted/40 block list-none space-y-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
@@ -226,17 +230,18 @@ function LaneStrip({ lane, hideWaits }: { lane: LaneSummary; hideWaits: boolean 
       </ol>
     </details>
   )
-}
+})
 
-export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: number }) {
+export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: number }) {
   const [showWaits, setShowWaits] = useState(true)
+  const [tableOpen, setTableOpen] = useState(false)
   const hideWaits = !showWaits && page.waits.length > 0
   const empty = hideWaits && page.spans.length === 0
   const running = page.spans.some((s) => s.endMs === null) || (!hideWaits && page.waits.some((w) => w.endMs === null))
   const [tick, setTick] = useState(() => Date.now())
   useEffect(() => {
     if (!running || nowProp !== undefined) return
-    return pollUnlessAway(() => setTick(Date.now()), 1000)
+    return pollUnlessAway(() => setTick(Date.now()), 5000)
   }, [running, nowProp])
   const now = nowProp ?? snapshotNow(page.asOfMs, tick)
   const patternId = useId()
@@ -266,6 +271,13 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
   const [tip, setTip] = useState<Tip | null>(null)
   const drag = useRef<{ x: number; win: Domain } | null>(null)
   const box = useRef<HTMLDivElement | null>(null)
+  const setBoxRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      box.current = el
+      measure(el)
+    },
+    [measure],
+  )
 
   const lanes = useMemo(() => laneSummaries(visible, now), [visible, now])
   const axisX = (t: number) => LABEL_W + ((t - view.start) / (view.end - view.start)) * plotW
@@ -423,10 +435,7 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
       ) : (
       <>
       <div
-        ref={(el) => {
-          box.current = el
-          measure(el)
-        }}
+        ref={setBoxRef}
         role="group"
         aria-label={`Agent timeline. Arrow keys pan, plus and minus zoom, zero fits everything.${compressed?.breaks.length ? " Dashed lines mark omitted waits." : ""}`}
         tabIndex={0}
@@ -588,44 +597,46 @@ export function GanttChart({ page, now: nowProp }: { page: TimelinePage; now?: n
         ))}
       </div>
 
-      <details className="text-sm">
+      <details className="text-sm" open={tableOpen} onToggle={(e) => setTableOpen(e.currentTarget.open)}>
         <summary className="text-muted-foreground hover:text-foreground select-none">Show the same numbers as a table</summary>
-        <ScrollRegion label="Agent timeline table" className="mt-2 rounded-lg border">
-          <table className="w-full text-left text-xs tabular-nums">
-            <thead className="bg-muted/50 text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-medium">Lane</th>
-                <th scope="col" className="px-3 py-2 font-medium">Role</th>
-                <th scope="col" className="px-3 py-2 font-medium">Harness and model</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Started</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Took</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Tokens</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Cost</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Tool calls</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {page.spans.map((s) => (
-                <tr key={s.id}>
-                  <td className="px-3 py-1.5">{laneLabel(s.lane)}</td>
-                  <td className="px-3 py-1.5">{stepLabel(s.role)}</td>
-                  <td className="px-3 py-1.5">{[harnessLabel(s.harness), formatModelName(s.model)].filter(Boolean).join(" · ") || "Unknown"}</td>
-                  <td className="px-3 py-1.5 text-right">{clock(s.startMs)}</td>
-                  <td className="px-3 py-1.5 text-right">{s.endMs === null ? "running" : formatDuration((s.endMs - s.startMs) / 1000)}</td>
-                  <td className="px-3 py-1.5 text-right">{formatNumber(spanTokens(s))}</td>
-                  <td className="px-3 py-1.5 text-right">{formatUsd(s.costUsd)}</td>
-                  <td className="px-3 py-1.5 text-right">
-                    {s.toolCalls}
-                    {s.toolFailures > 0 ? ` (${s.toolFailures} failed)` : ""}
-                  </td>
+        {tableOpen && (
+          <ScrollRegion label="Agent timeline table" className="mt-2 rounded-lg border">
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead className="bg-muted/50 text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-2 font-medium">Lane</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Role</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Harness and model</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Started</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Took</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Tokens</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Cost</th>
+                  <th scope="col" className="px-3 py-2 text-right font-medium">Tool calls</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
+              </thead>
+              <tbody className="divide-y">
+                {page.spans.map((s) => (
+                  <tr key={s.id}>
+                    <td className="px-3 py-1.5">{laneLabel(s.lane)}</td>
+                    <td className="px-3 py-1.5">{stepLabel(s.role)}</td>
+                    <td className="px-3 py-1.5">{[harnessLabel(s.harness), formatModelName(s.model)].filter(Boolean).join(" · ") || "Unknown"}</td>
+                    <td className="px-3 py-1.5 text-right">{clock(s.startMs)}</td>
+                    <td className="px-3 py-1.5 text-right">{s.endMs === null ? "running" : formatDuration((s.endMs - s.startMs) / 1000)}</td>
+                    <td className="px-3 py-1.5 text-right">{formatNumber(spanTokens(s))}</td>
+                    <td className="px-3 py-1.5 text-right">{formatUsd(s.costUsd)}</td>
+                    <td className="px-3 py-1.5 text-right">
+                      {s.toolCalls}
+                      {s.toolFailures > 0 ? ` (${s.toolFailures} failed)` : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
+        )}
       </details>
       </>
       )}
     </div>
   )
-}
+})

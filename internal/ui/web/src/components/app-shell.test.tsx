@@ -859,6 +859,7 @@ test("the team switcher has no All Teams option and always has a team selected",
 
 test.each([
   { path: "/c/c-9/evidence/decisions?view=detailed", route: "home-route", text: "Home" },
+  { path: "/p/shop/deployments", route: "home-route", text: "Home" },
   { path: "/t/alpha/people?view=detailed", route: "team-route", text: "/t/beta/people?view=detailed" },
 ])("switching teams from $path lands on $text", async ({ path, route, text }) => {
   localStorage.removeItem("t12:active-team")

@@ -8,6 +8,28 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## v0.3.2 (2026-12-05)
+
+### Added & Changed
+
+- **Upfront conversation questions:** Strengthened the Context creator and Spec judge to resolve product, state-transition, boundary, and existing-repo gaps before confirmation so execution runs without mid-run product interruptions.
+- **Pre-Strategist baseline preflight:** Added a baseline check (`build`, `typecheck`, `lint`) on `staging` before Strategist fans out lanes, with clean recovery once `staging` is fixed and re-run.
+- **Auto-resolve technical questions switch:** Added a Team Settings toggle (on by default) and Project Settings override (`inherit` / `on` / `off`) so the orchestrator deterministically auto-resolves non-trivial technical escalations using the recommended option (up to 3 per lane) while always pausing on unrecoverable errors and in `review` autonomy.
+- **Restricted mid-run escalations:** Updated Analyzer and Engineer prompts and schemas to classify escalations (`technical` vs `unrecoverable`) and forbid escalating minor mechanical errors such as typecheck or lint failures.
+- **E2E capture TypeScript fix:** Removed `as const` from `cover` screenshot options in `e2e/t12/capture.ts` so `mask` types as `Locator[]` under strict TypeScript.
+
+## v0.3.1 (2026-12-04)
+
+### Fixed & Changed
+
+- **Ask why:** Added a cheap-model selector, cloud fallback to factory cheap-model API keys for OAuth-connected `agy`/`omp` users, and fixed local `agy` runs missing `spec.Transcript`.
+- **Visibility & team permissions:** Added per-project visibility by lifecycle stage (`Draft`, `Building`, `Review & Done`), unified visibility across home, detail, and profile activity views, opened Usage to all signed-in members scoped to visible projects, and moved project controls (Danger zone, archived project restore, safety preferences, rule suggestions, quality view) to team-based roles.
+- **Draft & conversation deletion:** Added Delete actions for draft projects and Conversation Settings → General while blocking deletion of released conversations.
+- **`agy` image attachments:** Staged attached images as read-only temp files via `--add-dir` and `T12_ATTACHED_IMAGES_DIR`.
+- **Cloud worker & escalations:** Treated `ExitOutcome` (`exit status 4`) as a clean completion and split escalations into plain-language summaries with collapsible `Technical details`.
+
+## v0.3.0 (2026-12-03)
+
 ### Breaking
 
 - Team roles are Admin, PM, BA, Developer and Client (migration 0020 maps owner, member/editor, viewer, client);
