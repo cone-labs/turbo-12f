@@ -1,20 +1,3 @@
-// Package cage is the builder's cage. `Run` starts a builder command under
-// Landlock: the command can write the run's worktree and a private temp dir,
-// never the shared project `.git` or the state home, where a hook, a filter, a
-// replace ref or a `.pth` file would run code in the factory's later commands.
-//
-// A caged builder cannot commit, because a linked worktree's index and refs
-// live in the shared `.git`. `Commit` is the way out: the orchestrator runs it
-// outside the cage. The worktree's `.git` pointer file is writable from inside
-// the cage, so `Commit` never follows it: it finds the git dir `prepare`
-// created from the shared `.git` side, refuses a pointer that names anything
-// else, and passes that git dir to git explicitly.
-//
-// The command runs in a new PID namespace (see launch.go). The kernel kills
-// every process in that namespace when its first process dies, and that
-// process dies with t12-cage. So nothing caged outlives t12-cage to rewrite
-// the pointer after `Commit` has checked it, whether t12-cage returns or is
-// killed.
 package cage
 
 import (

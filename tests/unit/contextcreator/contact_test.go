@@ -25,7 +25,6 @@ func TestAContactOffersARecommendedAnswerAndNumberedOptionsAndANumberPicksOne(t 
 	if st.Pending == nil || st.Pending.Recommended != "Yes, drop them" || len(st.Pending.Options) != 2 || st.Pending.Move != "ask" {
 		t.Fatalf("pending contact: %+v", st.Pending)
 	}
-	// A number picks the option: the person's words are the option's text, and the event says which.
 	g.Out.Reset()
 	g.reply(id, "1")
 	turns, err := g.store().Transcript(id)
@@ -50,12 +49,10 @@ func TestAContactOffersARecommendedAnswerAndNumberedOptionsAndANumberPicksOne(t 
 	if reply.Option != 1 || reply.Text != "Yes, drop them" || reply.Channel != "terminal" {
 		t.Errorf("event %+v", reply)
 	}
-	// What the agent was offered stays in the transcript it reads.
 	last := g.S.of("-turn")[3].Prompt
 	if !strings.Contains(last, "[recommended: Yes, drop them] [options: 1. Yes, drop them | 2. No, keep them]") || !strings.Contains(last, "[turn 3] PERSON: Yes, drop them") {
 		t.Errorf("the transcript the agent reads:\n%s", last)
 	}
-	// A number out of range, or words, are just words.
 	st = g.state(id)
 	if st.Pending == nil || st.Pending.Move != "confirm" {
 		t.Fatalf("pending after the pick: %+v", st.Pending)
@@ -115,7 +112,6 @@ func TestPickingTheOtherOptionOfAConfirmGoesBackToTalkingAndFreeTextNeedsTheMode
 	if st := g.state(id); st.Accepted || st.Status != contextcreator.StatusDrafting || len(g.S.of("-spec-writer")) != 0 {
 		t.Errorf("state after the other option: %+v", st)
 	}
-	// On a free-text channel a number is words: the model reads "1" and the confirm is not accepted by the factory.
 	g2 := newRig(t, rigOptions{})
 	id2 := g2.start()
 	for _, a := range []string{"tell me more", "right", "yes, drop them"} {

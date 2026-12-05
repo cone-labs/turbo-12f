@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// A static check that outlives what is left of the run's time budget is killed at that budget and
-// fails. The check sleeps for a minute; the test leaves the run three seconds.
 func TestAStaticCheckThatOutlivesWhatIsLeftOfTheRunsTimeBudgetIsKilledAndFails(t *testing.T) {
 	t.Parallel()
 	sleeper := map[string]any{"name": "sleeper", "command": []any{"sh", "-c", "sleep 60"}}

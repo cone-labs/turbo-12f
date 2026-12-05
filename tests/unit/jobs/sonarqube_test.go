@@ -14,7 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/httpfake"
 )
 
-// fakeSonar answers each request from answer(page) and records the requests.
 type fakeSonar struct {
 	mu     sync.Mutex
 	seen   []seen

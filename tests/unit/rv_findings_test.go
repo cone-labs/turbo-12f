@@ -8,10 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// Python test_review_findings.ChangesRequestedLoop: a reviewer who blocks the candidate sends the
-// run back to the analyzer; the findings come to nobody else first; a new commit answers them.
-
-// rvBlocked is a run at the analyzer in review-fix mode: the reviewer blocked the candidate with F1.
 func rvBlocked(t *testing.T) (*actEnv, string) {
 	t.Helper()
 	a := newAct(t, actSetup{})

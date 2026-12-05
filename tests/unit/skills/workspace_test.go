@@ -29,7 +29,6 @@ func allBytes() []byte {
 	return b
 }
 
-// repoFiles is the committed repo in a fixed order.
 var repoFiles = []struct {
 	name string
 	data []byte

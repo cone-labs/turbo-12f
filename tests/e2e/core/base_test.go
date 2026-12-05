@@ -11,9 +11,6 @@ import (
 
 const appV2 = "greet() { echo v2; }\n"
 
-// Python test_a_base_on_another_runs_branch_cannot_hide_its_edits: task B starts from task A's
-// branch, where A loosened a protected file and the profile. B's rules are the trunk's, and what
-// A hid in its base is still B's change, so B's final step refuses it.
 func TestABaseOnAnotherRunsBranchCannotHideItsEdits(t *testing.T) {
 	t.Parallel()
 	a := flowRepo(t, toyrepo.Options{Profile: map[string]any{"protected_paths": []any{"guards"}}})

@@ -206,9 +206,6 @@ func runGo(ctx context.Context, dir string, args ...string) (stdout, stderr []by
 	return so.Bytes(), se.Bytes(), err
 }
 
-// workspace is one worker's private copy of the module and its private
-// temp directory. The temp directory is short because tests bind unix sockets
-// below it, and it is emptied after every mutant: a killed run leaves files.
 type workspace struct{ dir, tmp string }
 
 func runMutantTests(ctx context.Context, ws workspace, args ...string) (stdout, stderr []byte, err error) {
@@ -473,8 +470,6 @@ func importPathOf(pkgs []goPackage, module, file string) string {
 	return ""
 }
 
-// compileError matches the file:line:column that the Go compiler prints for a
-// source error. A failed `go build` without one is not a verdict on the mutant.
 var compileError = regexp.MustCompile(`\.go:\d+:\d+:`)
 
 // compileLine is a compiler diagnostic at the start of a line of `go test` output. A failing test's

@@ -14,10 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// Support for the serial TDD engine tests (prefix eng). The Python tests ran real git and real
-// `python3 -m unittest`; here the tests are a function of the files at the commit: a tiny
-// interpreter that knows `add(a, b)` in app.py and the few assertion shapes the tests use.
-
 const (
 	engApp     = "def add(a, b):\n    return 0\n"
 	engOldTest = "import unittest\n\n\nclass Old(unittest.TestCase):\n" +
@@ -34,7 +30,6 @@ var (
 	engEqAssert  = regexp.MustCompile(`assertEqual\((-?\d+), (-?\d+)\)`)
 )
 
-// engAdd is add(a, b) as app.py defines it: `return a + b`, `return a - b` or `return <number>`.
 func engAdd(app string, a, b int) int {
 	for line := range strings.SplitSeq(app, "\n") {
 		body, ok := strings.CutPrefix(line, "    return ")
@@ -54,7 +49,6 @@ func engAdd(app string, a, b int) int {
 	return 0
 }
 
-// engPython runs every tests/**/test_*.py under prefix as `python3 -m unittest` would report it.
 func engPython(prefix string) func(files map[string]string) tdd.Outcome {
 	return func(files map[string]string) tdd.Outcome {
 		paths := make([]string, 0, len(files))
@@ -127,7 +121,6 @@ func engPython(prefix string) func(files map[string]string) tdd.Outcome {
 	}
 }
 
-// engByTier runs the Python test files of each tier's directory under that tier's command.
 func engByTier(dirs map[string]string) testsFn {
 	runs := map[string]func(map[string]string) tdd.Outcome{}
 	for tier, dir := range dirs {
@@ -141,21 +134,17 @@ func engByTier(dirs map[string]string) testsFn {
 	}
 }
 
-// engCase is a serial engine over a world, set up the way the Python EngineCase was.
 type engCase struct {
-	t    *testing.T
-	w    *world
-	run  model.Run
-	tdd  map[string]any
-	eng  tdd.Engine
-	host *fakeEngineHost
-	// failTests makes every tier run fail, as the Python `force_exit` did.
+	t         *testing.T
+	w         *world
+	run       model.Run
+	tdd       map[string]any
+	eng       tdd.Engine
+	host      *fakeEngineHost
 	failTests bool
-	// override, when set and true for a tier, replaces what that tier's run observes.
-	override func(tier string) (tdd.Outcome, bool)
+	override  func(tier string) (tdd.Outcome, bool)
 }
 
-// engOpts changes the default case: files, tiers, the merged task keys, the test runner.
 type engOpts struct {
 	files map[string]string
 	tiers string
@@ -244,7 +233,6 @@ func (c *engCase) redArgs(itemID string, extra map[string]any) map[string]any {
 	return args
 }
 
-// red writes tests/test_add.py (text) as the red role would and calls red on T1.
 func (c *engCase) red(text string, extra map[string]any) (string, error) {
 	c.w.write("tests/test_add.py", text)
 	return c.eng.Red(c.redArgs("T1", extra))
@@ -284,7 +272,6 @@ func (c *engCase) toRefactor() {
 	c.mustGreen("a + b")
 }
 
-// wantRefused checks err is a refusal of the engine and last_error names the check.
 func (c *engCase) wantRefused(err error, check string) {
 	c.t.Helper()
 	if err == nil {
@@ -325,7 +312,6 @@ func (c *engCase) lastEscalation() map[string]any {
 
 func (c *engCase) lastRun() hostRun { return c.host.runs[len(c.host.runs)-1] }
 
-// tierArgv is the command of a tier as the tdd record holds it.
 func (c *engCase) tierArgv(tier string) []string {
 	return model.StringList(model.Obj(model.Obj(c.tdd["tiers"])[tier])["command"])
 }

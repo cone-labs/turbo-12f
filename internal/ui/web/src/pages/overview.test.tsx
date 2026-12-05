@@ -432,17 +432,18 @@ test("a part that stopped to ask a question is the one thing to do, with no buil
   expect(screen.getByText(/1 question for you/)).toBeTruthy()
 })
 
-test("a question asked while other parts build can be answered immediately, and offers Ask AI and Report a problem", async () => {
+test("a question asked while other parts build can be answered immediately, and offers Ask why, technical details, and Report a problem", async () => {
   resetAppStore(viewerUser)
   useFeedbackDialog.setState({ mounted: true })
   try {
     const post = vi.spyOn(api, "post").mockResolvedValue({})
     const asked = { ...lane("Stuck: needs you"), reason: "- [blocking] question for a person: How should the lockfile be updated?" }
-    laneQuestions = [{ id: "q1", asker: "engineer", lane: "L1", text: "How should the lockfile be updated?", options: [{ label: "Regenerate it outside", recommended: true }], status: "open", answer: "" }]
+    laneQuestions = [{ id: "q1", asker: "engineer", lane: "L1", text: "How should the lockfile be updated?", technical: "npm ERR! ERESOLVE unable to resolve dependency tree", options: [{ label: "Regenerate it outside", recommended: true }], status: "open", answer: "" }]
     renderOverview({ ...overview, lanes: [asked, lane("Being built")], busy: true })
 
     expect(await screen.findByText("How should the lockfile be updated?")).toBeTruthy()
-    expect(screen.getByRole("button", { name: /Ask AI/ })).toBeTruthy()
+    expect(screen.getByText(/npm ERR! ERESOLVE/)).toBeTruthy()
+    expect(screen.getByRole("button", { name: /Ask why/ })).toBeTruthy()
     expect(screen.getByRole("button", { name: /Report a problem/ })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: /Regenerate it outside/ }))
     fireEvent.change(screen.getByLabelText("Or answer in your own words"), { target: { value: "Done on staging" } })

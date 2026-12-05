@@ -156,7 +156,6 @@ func releaseMerge(e env, h record.Home, g release.GateResult, cs []release.Carri
 		return fmt.Errorf("merge %s into %s: %w", p.Branches.Staging, p.Branches.Main, err)
 	}
 	if b.GitHub != "" {
-		// gitio is the factory's offline git (GIT_ALLOW_PROTOCOL=none); publishing to GitHub is the one networked step.
 		if out, errOut, err := ghrepo.OSGitRun(context.Background(), b.Repo, "push", "origin", "--", "refs/heads/"+p.Branches.Main+":refs/heads/"+p.Branches.Main); err != nil {
 			return fmt.Errorf("push %s: %v %s", p.Branches.Main, err, strings.TrimSpace(out+"\n"+errOut))
 		}

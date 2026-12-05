@@ -23,7 +23,6 @@ func keysOf(m map[string]any) []string {
 	return keys
 }
 
-// withoutWorktree is the context as text with the worktree path taken out, since the path holds the test's name.
 func withoutWorktree(t *testing.T, context map[string]any) string {
 	t.Helper()
 	rest := map[string]any{}
@@ -228,7 +227,6 @@ func TestAFailedGreenHandsBackOnlySanitizedFailureLines(t *testing.T) {
 	if !reflect.DeepEqual(failure, model.StringList(last["tail"])) {
 		t.Errorf("failure %v differs from last_error.tail %v", failure, last["tail"])
 	}
-	// the red role sees the raw failure the engine kept; green never does
 	_, red := a.context("red")
 	if model.Obj(red["last_error"]) == nil {
 		t.Errorf("red context last_error %v", red["last_error"])

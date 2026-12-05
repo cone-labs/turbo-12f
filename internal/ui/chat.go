@@ -29,8 +29,6 @@ const (
 	chatPhotosNeedCopy = "Photos need the factory, which is unreachable right now. Send the words alone, or try again in a moment."
 )
 
-// chatRuntime is the Server's memory of what it already copied to the chat database, so a page that is polled does
-// not write the same transcript again.
 type chatRuntime struct {
 	mu       sync.Mutex
 	mirrored map[string]uint64
@@ -76,8 +74,6 @@ func entriesSum(entries []chatdb.Entry) uint64 {
 	return h.Sum64()
 }
 
-// chatAfterPage runs after the factory answered a conversation page: it remembers who may read the conversation,
-// copies the transcript into the chat database when it changed, and shows the messages still queued there.
 func (s *Server) chatAfterPage(v viewer, a reqAccess, msgs []rolecontext.Message, events []record.Event, page *conversationPage) {
 	if s.Chat == nil {
 		return
@@ -106,7 +102,6 @@ func (s *Server) chatAfterPage(v viewer, a reqAccess, msgs []rolecontext.Message
 		queued = queued || m.Delivery != chatdb.Delivered
 	}
 	if !mirrored {
-		// a message the factory took may already be among the factory's messages, so only the unsent ones are safe to add
 		unplaced = slices.DeleteFunc(unplaced, func(m chatdb.Message) bool { return m.Delivery == chatdb.Delivered })
 	}
 	appendQueued(page, unplaced, v.User.Email)
@@ -151,9 +146,6 @@ func (s *Server) forgetChatSession(session string) {
 	}
 }
 
-// submitChatAnswer is a person's message in an existing conversation when the chat database is configured: it is
-// stored there first, then handed to the factory. If the factory cannot take it now it stays queued and the person's
-// message is still accepted; if the factory refuses it, the stored copy is dropped and the refusal is returned.
 func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) error {
 	ctx, cancel := context.WithTimeout(context.Background(), chatSendTimeout)
 	defer cancel()
@@ -206,8 +198,6 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) err
 	return err
 }
 
-// classifySend marks a delivery failure that only says "not now" (the factory database is down, the conversation is
-// busy, the factory is restarting) as transient, so the message waits instead of counting against its attempts.
 func (s *Server) classifySend(err error) error {
 	if err == nil || chatdb.Down(err) {
 		return err
@@ -225,8 +215,6 @@ func (s *Server) factoryDown() bool {
 	return err != nil
 }
 
-// chatSend hands a queued message to the factory on behalf of the person who wrote it. A message whose earlier try
-// may have landed is first looked for in the factory's log, so it is never sent twice.
 func (s *Server) chatSend(ctx context.Context, m chatdb.Message) error {
 	if m.Attempts > 1 || m.LastError != "" {
 		landed, err := s.factoryHasInput(m)
@@ -291,7 +279,6 @@ func (s *Server) stopChatDrain() {
 	}
 }
 
-// drainChat delivers the queued messages, one pass at a time per process.
 func (s *Server) drainChat(ctx context.Context) {
 	if s.Chat == nil || !s.chat.draining.CompareAndSwap(false, true) {
 		return

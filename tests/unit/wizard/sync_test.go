@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// gitCalls are the git calls as "dir: args".
 func (w *world) gitCalls() []string {
 	var out []string
 	for _, c := range callsOf(w.log(), "git") {

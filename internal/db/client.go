@@ -70,9 +70,6 @@ func (c *Client) Memo(key string, mk func() any) any {
 
 func (c *Client) Calls() int64 { return c.calls.Load() }
 
-// Bytes is how many response body bytes this Client has read from the database, every attempt of every call, errors
-// included: Neon meters what it sends, and a retried read sends again. Like Calls it is shared with every WithSchema
-// Client.
 func (c *Client) Bytes() int64 { return c.bytes.Load() }
 
 func New(cfg Config) (*Client, error) {
@@ -93,7 +90,6 @@ func New(cfg Config) (*Client, error) {
 	return &Client{cfg: cfg, http: hc, calls: new(atomic.Int64), bytes: new(atomic.Int64), memo: new(sync.Map)}, nil
 }
 
-// WithObjects is this Client with new blobs going to o (nil: blob_chunks). It shares the counters and the caches.
 func (c *Client) WithObjects(o ObjectStore) *Client {
 	cp := *c
 	cp.cfg.Objects = o
@@ -343,7 +339,6 @@ func (c *Client) attempt(ctx context.Context, body []byte, label string, asBatch
 	return out, nil
 }
 
-// scrub drops the URL net/http puts in its errors, keeping the cause.
 func scrub(err error) error {
 	var ue interface{ Unwrap() error }
 	if errors.As(err, &ue) {

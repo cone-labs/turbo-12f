@@ -16,13 +16,10 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// hostAgentVars are the factory's own agent credentials in the environment: a run for a named person never gets them.
 var hostAgentVars = []string{
 	"ANTHROPIC_API_KEY", "OPENAI_API_KEY", "CLAUDE_CONFIG_DIR", "GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL", "AGY_ADC_AUTH",
 }
 
-// hostSecretVars are the factory's own GitHub and deploy credentials: a run for a named person gets them only when
-// the Operator turned shared credentials on and the person is an Operator.
 var hostSecretVars = []string{
 	"GITHUB_TOKEN", "GH_TOKEN", "T12_GH_TOKEN", "TURBO_GITHUB_TOKEN", "GIT_ASKPASS",
 	hosting.CloudflareTokenEnv, hosting.CloudflareAccountEnv, hosting.VercelTokenEnv, hosting.VercelTeamEnv,
@@ -56,11 +53,8 @@ func (s Store) Resolve(ctx context.Context, email string, app GitHubApp, withhol
 	return c, nil
 }
 
-// AgentKinds are the connections that are strictly the starting person's own: no shared fallback, no other member's.
 var AgentKinds = []string{Agy, Omp}
 
-// ResolveRun is Resolve for a run: GitHub and deploy connections come from actor (who dispatched it), agy and omp
-// only from starter (who started the conversation), so a retry by another member never runs on theirs.
 func (s Store) ResolveRun(ctx context.Context, actor, starter string, app GitHubApp, withhold ...string) (Credentials, error) {
 	actor, starter = normalize(actor), normalize(starter)
 	if starter == "" || starter == actor {
@@ -115,7 +109,6 @@ func (c Credentials) Prepare(dir string, shared bool, hostHome, ompProfile strin
 		return RunEnv{}, err
 	}
 	re := RunEnv{Dir: dir, Set: []string{credhome.Env + "=" + dir}}
-	// Only a run with no person (the factory's own, such as a docs chat) keeps the factory's agent credentials.
 	hostAgent := c.Email == ""
 	for _, v := range hostSecretVars {
 		if !shared {

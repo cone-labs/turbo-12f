@@ -9,7 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// Python test_runner_delivery.test_prepare_refuses_a_bad_delivery_key_in_the_profile.
 func TestPrepareRefusesABadDeliveryKeyInTheProfileAndLeavesNoRun(t *testing.T) {
 	t.Parallel()
 	for name, bad := range map[string]string{

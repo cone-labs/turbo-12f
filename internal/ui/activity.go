@@ -154,21 +154,24 @@ func (s *Server) seenBy(st access.State, viewer access.User, own bool) (activity
 	if err != nil {
 		return nil, err
 	}
-	byRef := map[string]*homeReqEntry{}
-	var inv projectInventory
-	if entries, herr := s.homeEntries(); herr == nil {
-		connected, _ := s.Home.ConnectedProjects()
-		inv = s.buildProjectInventory(entries, connected)
-		for _, e := range entries {
-			byRef[e.id] = e
-		}
+	entries, herr := s.homeEntries()
+	if herr != nil {
+		return nil, herr
+	}
+	byRef := make(map[string]*homeReqEntry, len(entries))
+	connected, _ := s.Home.ConnectedProjects()
+	inv := s.buildProjectInventory(entries, connected)
+	for _, e := range entries {
+		byRef[e.id] = e
 	}
 	return func(src, ref, project, opener string) bool {
-		if src == "request" {
-			if e, ok := byRef[ref]; ok {
-				proj := cmp.Or(inv.entryProject[e.id], project)
-				return st.CanSeeConversation(viewer, proj, e.meta.Team, e.opener, e.state, visMap[proj])
+		if src == "request" || src == "release" {
+			e, ok := byRef[ref]
+			if !ok {
+				return false
 			}
+			proj := cmp.Or(inv.entryProject[e.id], project)
+			return st.CanSeeConversation(viewer, proj, e.meta.Team, e.opener, e.state, visMap[proj])
 		}
 		return st.CanSee(viewer, project, opener)
 	}, nil

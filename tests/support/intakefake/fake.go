@@ -1,7 +1,3 @@
-// Package intakefake is a fake forge for the intake adapters: the issues endpoints of
-// GitHub and GitLab and the project, task and sub-task endpoints of Asana, as http.Handlers.
-// The unit tier serves them in-process (httpfake.Client), the integration and e2e tiers
-// behind httptest.NewServer.
 package intakefake
 
 import (
@@ -14,7 +10,6 @@ import (
 	"sync"
 )
 
-// Request is one call the adapter made: the decoded path and the first value of each query key.
 type Request struct {
 	Method, Path string
 	Query        map[string]string
@@ -37,7 +32,6 @@ func (r *recorder) record(req *http.Request) url.Values {
 	return query
 }
 
-// Requests are the calls made so far, in order.
 func (r *recorder) Requests() []Request {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -66,16 +60,11 @@ func window(items []any, start, size int) []any {
 	return append([]any{}, items[start:end]...)
 }
 
-// Issues is the issues endpoint of GitHub (/repos/o/r/issues, with the dependency listing of
-// each issue under it) and of GitLab (/api/v4/projects/g/sub/p/issues).
 type Issues struct {
 	recorder
-	// Items are the listed issues, as the forge would return them.
-	Items []any
-	// Status, when not zero, is the answer to every call; FailPage answers 500 for that page.
+	Items            []any
 	Status, FailPage int
-	// BlockedBy is the dependency listing of an issue number.
-	BlockedBy map[string][]any
+	BlockedBy        map[string][]any
 }
 
 var blockedByPath = regexp.MustCompile(`^/repos/o/r/issues/(\d+)/dependencies/blocked_by$`)
@@ -105,18 +94,13 @@ func (f *Issues) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	send(w, 404, map[string]any{"message": "not found"})
 }
 
-// Asana is the project task list, the sub-task lists and the task endpoints of Asana, for
-// project P1. Asana pages by offset; a call with a page parameter is refused.
 type Asana struct {
 	recorder
-	mu    sync.Mutex
-	Tasks []any
-	// Subtasks are the children of a task gid.
-	Subtasks map[string][]any
-	// FailOffset, when not nil, answers 500 for the page that starts at that offset.
+	mu         sync.Mutex
+	Tasks      []any
+	Subtasks   map[string][]any
 	FailOffset *int
-	// Status, when not zero, is the answer to every call.
-	Status int
+	Status     int
 }
 
 func (f *Asana) page(items []any, query url.Values) (int, any) {

@@ -35,8 +35,6 @@ func (s *Server) startBuild(by, id, text string, observer bool) error {
 	return s.startBuildLane(by, id, "", text, observer)
 }
 
-// startBuildLane starts the build; the text, when there is one, answers the part named by lane (the last one that
-// stopped when lane is empty).
 func (s *Server) startBuildLane(by, id, lane, text string, observer bool) error {
 	if err := s.requireAI(by); err != nil {
 		return err

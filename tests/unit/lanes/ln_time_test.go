@@ -8,9 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// lnTimeSim is two lanes over a unit tier that took 1 s at the base: room 9 s. U1 has one unit
-// item and U2 two e2e items, so U1's share is 3 s (a third of the room) and its time base 1 s.
-// The unit and e2e runs take the seconds the test sets through the returned pointers.
 func lnTimeSim(t *testing.T, options ...lnOption) (sim *lanesim.Sim, unit, e2e *float64) {
 	t.Helper()
 	unit, e2e = new(float64), new(float64)
@@ -136,7 +133,6 @@ func TestSlowRedsPauseTheLaneAtTheAttemptLimit(t *testing.T) {
 	}
 }
 
-// The serial run has no time share: the unit tier's own limit is its only time rule.
 func TestTheSerialRunHasNoTimeShare(t *testing.T) {
 	t.Parallel()
 	unit, e2e := new(float64), new(float64)

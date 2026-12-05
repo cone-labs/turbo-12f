@@ -37,8 +37,6 @@ func (a *app) acceptTeamInvitation(team, email, sender, recipient string) {
 	a.t.Fatalf("no invitation for %s", email)
 }
 
-// A person who opens a team they are not on gets a request page with a check code; the team's admin sees the same
-// code on the team page and in the notifications, and answers with a role.
 func TestAskingATeamForAccessShowsAdminsTheCodeAndTheyAnswerIt(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -136,8 +134,6 @@ func TestATeamAdminCanDenyARequestAndTheRequesterCanWithdraw(t *testing.T) {
 	}
 }
 
-// The view of a project is decided by the viewer's role in the team that owns it: the same person is a client in
-// one team and a factory member in another, and a client asks for work without running the factory.
 func TestTheViewOfAProjectFollowsTheRoleInTheOwningTeam(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -192,8 +188,6 @@ func TestTheViewOfAProjectFollowsTheRoleInTheOwningTeam(t *testing.T) {
 	}
 }
 
-// Overview, board and deployments are open to a client; the factory's own pages (CI, logs, analytics data,
-// variables, storage, usage, settings and the access list) refuse them, on the data routes behind each page.
 func TestAClientIsRefusedTheFactorysOwnProjectPages(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)

@@ -67,7 +67,7 @@ func TestAnOperatorActsOnARequestStartedFromTheCommandLine(t *testing.T) {
 func TestAnOperatorBuildsAnotherPersonsRequestAndTellsTheFactoryWhatHelps(t *testing.T) {
 	a := newApp(t)
 	op := a.operator()
-	a.member(op, "ed@example.com", "bakery-blog", "developer") // runs on a request use the credentials of whoever started it
+	a.member(op, "ed@example.com", "bakery-blog", "developer")
 	const req = "r-20261122-100000-abab"
 	a.openedBy(t, req, "person:ed@example.com")
 

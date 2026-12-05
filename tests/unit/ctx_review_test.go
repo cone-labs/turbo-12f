@@ -15,10 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The reviewer's context is read from a run record that already holds a QC record, a candidate, a
-// final run and reviews. The tdd half is made by driving the real loop through `act`; the static
-// and review records, which belong to later commands, are written by hand the way those commands save them.
-
 func (a *actEnv) toCandidate() {
 	a.t.Helper()
 	a.toFinal()
@@ -39,7 +35,6 @@ func (a *actEnv) candidate() string {
 	return model.Str(model.Obj(a.record()["candidate"])["commit"])
 }
 
-// setStatic records a static check run on the current candidate, as `qc` does.
 func (a *actEnv) setStatic(index int, status string, exit int, stdout string) evidence.Ref {
 	a.t.Helper()
 	run := a.record()
@@ -72,13 +67,11 @@ func (a *actEnv) writeReport(name, text string) evidence.Ref {
 	return ref
 }
 
-// reviewCall is a review report as the act command stores it: the worker's tool call.
 func reviewCall(t *testing.T, findings []any, verification string) string {
 	return toJSON(t, map[string]any{"tool": "review", "args": map[string]any{
 		"verdict": "blocked", "findings": findings, "verification": verification}})
 }
 
-// addReview appends a review of the current candidate, as `review` does.
 func (a *actEnv) addReview(verdict string, report evidence.Ref) {
 	a.t.Helper()
 	run := a.record()
@@ -89,8 +82,6 @@ func (a *actEnv) addReview(verdict string, report evidence.Ref) {
 	a.save(run, "reviewed", map[string]any{"role": "reviewer-bugs", "verdict": verdict})
 }
 
-// requestChanges is the state `review` leaves a run in when it asks for changes: back at the
-// analyzer in review-fix mode, with its report as the findings.
 func (a *actEnv) requestChanges(report evidence.Ref) {
 	a.t.Helper()
 	a.addReview("changes-requested", report)
@@ -103,7 +94,6 @@ func (a *actEnv) requestChanges(report evidence.Ref) {
 	a.save(run, "tdd-repair", map[string]any{"source": "review"})
 }
 
-// answerReview is the analyzer, refactor and final steps that answer a review's findings with a new candidate.
 func (a *actEnv) answerReview(directives ...string) {
 	a.t.Helper()
 	list := make([]any, len(directives))
@@ -213,7 +203,6 @@ func TestReviewerContextPassesObservedResultsNotAWorkersSummary(t *testing.T) {
 	if toJSON(t, ran["command"]) != toJSON(t, actTestCommand) || fmt.Sprint(ran["exit_code"]) != "0" || final["commit"] != candidate || ran["sha256"] != finalRef["sha256"] {
 		t.Errorf("final test run in the context: %v, record %v", ran, finalRef)
 	}
-	// the summary is on record where it was said: in the stored output of the green call
 	var stored string
 	for _, e := range a.events() {
 		detail := model.Obj(e["detail"])

@@ -64,7 +64,6 @@ func TestSecurityHeadersAndHowTheAppIsServed(t *testing.T) {
 			t.Errorf("%s = %q", header, rec.Header().Get(header))
 		}
 	}
-	// A polled page is revalidated by the browser (private, no-cache + ETag) and never shared; everything else, and every refusal, is not kept.
 	if cc := rec.Header().Get("Cache-Control"); cc != "private, no-cache" || strings.Contains(cc, "public") || rec.Header().Get("ETag") == "" || !strings.Contains(rec.Header().Get("Vary"), "Cookie") {
 		t.Errorf("polled page: Cache-Control %q, ETag %q, Vary %q", cc, rec.Header().Get("ETag"), rec.Header().Get("Vary"))
 	}
@@ -82,8 +81,6 @@ func TestSecurityHeadersAndHowTheAppIsServed(t *testing.T) {
 	if rec := a.get("/api/nothing-here", op); rec.Code != http.StatusNotFound || decode[errorBody](t, rec).Error == "" {
 		t.Errorf("an unknown API path: %d %s", rec.Code, rec.Body.String())
 	}
-	// The built app is embedded when the tests are compiled: with it, every client route is its index.html;
-	// without it, they all say how to build it.
 	root := a.get("/", "")
 	switch root.Code {
 	case http.StatusOK:

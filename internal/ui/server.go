@@ -75,37 +75,34 @@ type Server struct {
 	Metrics                *metrics.Store
 	Setup                  *setup.Manager
 	Cloud                  CloudBackend
-	// Chat, when set, is the separate chat database: the transcript is mirrored there, and a message typed while the
-	// factory database is down is kept there until the factory takes it. Nil keeps everything in the factory database.
-	Chat *chatdb.Store
-	// Feedback keeps what the Feedback button sends. Nil falls back to the factory database (Handler opens it).
-	Feedback       *feedbackdb.Store
-	chat           chatRuntime
-	Environment    string
-	StateBranch    string
-	StreamInterval time.Duration
-	NoSummaryStore bool
-	BuildCommit    string
-	BuildTime      string
-	StartedAt      time.Time
-	OnShutdown     func()
-	AfterFunc      func(time.Duration, func()) func() bool
-	jobs           jobs
-	drain          drainGate
-	signIns        sync.WaitGroup
-	pwMu           sync.Mutex
-	pwFails        map[string][]time.Time
-	pwIPFails      map[string][]time.Time
-	pwInFlight     map[string]int
-	homeCache      homeCache
-	cond           conditionalState
-	waits          waitLimits
-	gates          gateCache
-	explain        explainState
-	setupMu        sync.Mutex
-	closeMu        sync.Mutex
-	closed         chan struct{}
-	isClosed       bool
+	Chat                   *chatdb.Store
+	Feedback               *feedbackdb.Store
+	chat                   chatRuntime
+	Environment            string
+	StateBranch            string
+	StreamInterval         time.Duration
+	NoSummaryStore         bool
+	BuildCommit            string
+	BuildTime              string
+	StartedAt              time.Time
+	OnShutdown             func()
+	AfterFunc              func(time.Duration, func()) func() bool
+	jobs                   jobs
+	drain                  drainGate
+	signIns                sync.WaitGroup
+	pwMu                   sync.Mutex
+	pwFails                map[string][]time.Time
+	pwIPFails              map[string][]time.Time
+	pwInFlight             map[string]int
+	homeCache              homeCache
+	cond                   conditionalState
+	waits                  waitLimits
+	gates                  gateCache
+	explain                explainState
+	setupMu                sync.Mutex
+	closeMu                sync.Mutex
+	closed                 chan struct{}
+	isClosed               bool
 }
 
 func (s *Server) Idle() { s.signIns.Wait() }
@@ -357,7 +354,6 @@ func (s *Server) headers(next http.Handler) http.Handler {
 	})
 }
 
-// sameOrigin is true when the POST names this app as its origin: browsers send Origin on every cross-site POST.
 func (s *Server) sameOrigin(r *http.Request) bool {
 	origin := r.Header.Get("Origin")
 	if origin == "" {
@@ -387,8 +383,6 @@ func Local(baseURL string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// firstSignUp is true only on a factory run by hand on this machine: loopback address, no cloud backend. A hosted
-// factory never makes a sign-up its Operator; its Operator comes from T12_OPERATOR_EMAIL or the shell.
 func (s *Server) firstSignUp(r *http.Request) bool {
 	return s.Cloud == nil && Local(s.BaseURL) && Local("http://"+r.Host)
 }

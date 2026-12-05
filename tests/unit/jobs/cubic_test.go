@@ -18,8 +18,6 @@ type call struct {
 	env  []string
 }
 
-// fakeRunner is cubic's command runner without processes: it records every call and
-// answers from handle (nil: every command succeeds with no output).
 type fakeRunner struct {
 	calls  []call
 	handle func(c call) (int, string, string)
@@ -38,7 +36,6 @@ func (c call) is(prefix ...string) bool {
 	return len(c.argv) >= len(prefix) && reflect.DeepEqual(c.argv[:len(prefix)], prefix)
 }
 
-// branchOf is the branch the last run made for its review: named after the run's checkout.
 func branchOf(f *fakeRunner) string {
 	for _, v := range slices.Backward(f.calls) {
 		if v.is("git", "worktree", "add") {
@@ -48,8 +45,6 @@ func branchOf(f *fakeRunner) string {
 	return ""
 }
 
-// withReport answers git with success and `cubic review` with exit 1 and the report, as a
-// cubic that found issues does.
 func withReport(report any) func(call) (int, string, string) {
 	data, err := json.Marshal(report)
 	if err != nil {
@@ -379,7 +374,6 @@ func TestCubicJSONWithoutAnIssuesListFailsTheRunAndRecordsNoCommit(t *testing.T)
 	}
 }
 
-// A command that cannot start (a missing cubic) is the runner's status -1 plus the reason.
 func startFailure(c call) (int, string, string) {
 	if c.argv[0] == "git" {
 		return 0, "", ""

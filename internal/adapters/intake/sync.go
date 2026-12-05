@@ -68,10 +68,6 @@ func sourceFields(obj map[string]any) (adapter, ref any, ok bool) {
 	return source["adapter"], source["ref"], true
 }
 
-// writeIfChanged stores the task in the queue directory and says what it did: wrote,
-// unchanged, or skipped (a file intake did not write, which it never overwrites). The new
-// file is made fresh next to its target and renamed over it, so a link planted at a
-// guessable temp name or at the target itself is replaced, never followed.
 func writeIfChanged(outDir string, task map[string]any, adapter string) (verdict, detail string, err error) {
 	id := task["id"].(string)
 	path := filepath.Join(outDir, id+".json")

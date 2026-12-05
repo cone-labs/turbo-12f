@@ -8,11 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The pure rules of QC: where a repair puts the tdd loop, which static check is next, the QC
-// record of a candidate, and the keys a static check may have.
-
-// gtModelRun is a run record in the phase with a finished tdd loop and a QC record on commit c whose
-// static checks have the statuses given.
 func gtModelRun(t *testing.T, phase string, statuses ...string) model.Run {
 	t.Helper()
 	run := engineRun(t, newWorld(map[string]string{"app.py": ""}), `{"unit": {"command": ["true"], "globs": ["tests/**"]}}`, nil)
@@ -37,8 +32,6 @@ func gtSnapshot(t *testing.T, run model.Run) string {
 }
 
 func gtRef(name string) map[string]any { return map[string]any{"name": name, "sha256": "x"} }
-
-// ---- RepairOrPause ----
 
 func TestGtARepairSourceSendsTheLoopToItsStepInItsMode(t *testing.T) {
 	t.Parallel()
@@ -151,8 +144,6 @@ func TestGtAnUnknownRepairSourceIsRefusedAndChangesNothing(t *testing.T) {
 	}
 }
 
-// ---- the static ladder ----
-
 func TestGtTheNextStaticCheckIsTheFirstThatHasNotPassed(t *testing.T) {
 	t.Parallel()
 	run := gtModelRun(t, "qc", "pending", "pending", "pending")
@@ -256,8 +247,6 @@ func TestGtQCPassedNeedsThePassedStepOnTheCandidateCommit(t *testing.T) {
 		t.Error("a run without a QC record has no QC step")
 	}
 }
-
-// ---- static check keys ----
 
 func gtCheckStatic(t *testing.T, text string) error {
 	t.Helper()

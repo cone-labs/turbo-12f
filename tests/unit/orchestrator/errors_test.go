@@ -14,8 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
 )
 
-// corruptEventsLog leaves the request's event log unreadable and closed to further events: a row no event can be
-// read from at the end of the chain, and a constraint that refuses any later row (test schema only).
 func corruptEventsLog(t *testing.T, home record.Home, req string) {
 	t.Helper()
 	stream := record.RequestStream(req)

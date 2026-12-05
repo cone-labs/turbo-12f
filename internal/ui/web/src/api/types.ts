@@ -732,10 +732,8 @@ export type ConversationPage = PageBase &
       images?: ImageAttachment[]
       questions?: ContextQuestion[]
       answers?: GivenAnswer[]
-      /** Only a message the factory has not taken yet: queued waits for it, failed was refused and is not retried. */
       delivery?: "queued" | "failed"
     }[]
-    /** The factory database is unreachable: this page came from the chat database alone, so only writing in the chat works. */
     offline?: boolean
     pending: boolean
     gate: { open: boolean; reason: string }

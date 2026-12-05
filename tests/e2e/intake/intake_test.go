@@ -52,7 +52,6 @@ func TestAnIssueIsTakenKeptCurrentAndWithdrawnFromTheQueue(t *testing.T) {
 		t.Errorf("rerun: %s", res)
 	}
 
-	// The run starts: the task is left alone even when the issue goes away.
 	if err := model.SaveRun(h, model.Run{"version": model.Version, "task_id": "gh-12", "phase": "ready"}); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +153,6 @@ func TestTheProfileDecidesWhatToListByTheCommittedTrunk(t *testing.T) {
 	git(t, repo, "init", "-q", "-b", "main")
 	git(t, repo, "add", ".")
 	git(t, repo, "-c", "user.email=t@example.com", "-c", "user.name=T", "commit", "-qm", "profile")
-	// The working tree says another repo; only the committed profile counts.
 	other := `{"version": 3, "intake": {"adapter": "github-issues", "repo": "x/y", "label": "uncommitted"}}`
 	if err := os.WriteFile(profile, []byte(other), 0o644); err != nil {
 		t.Fatal(err)

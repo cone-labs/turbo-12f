@@ -8,7 +8,6 @@ import { Spinner } from "@/client/components/optics/spinner"
 import { useSceneMotion } from "@/client/lib/motion"
 import { webglAvailable } from "@/client/lib/webgl"
 
-// Tells the page the scene has drawn its first frame, so tests and screen shots wait for it instead of a timer.
 function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
   const done = useRef(false)
   useFrame(() => {
@@ -19,13 +18,6 @@ function FirstFrame({ onDrawn }: { onDrawn: () => void }) {
   return null
 }
 
-// The wrapper every 3D scene of the project goes through. Defaults that keep a phone cool:
-// - dpr is clamped to 1-2, so a 3x display does not draw 9 pixels for each one it shows;
-// - frames are drawn only while the scene animates (frameloop "always"); paused it draws on demand, when the camera
-//   moves or something changes;
-// - it pauses by itself in a background tab and under reduced motion (see lib/motion.ts).
-// `data-paused` and `data-ready` on the wrapper are the hooks for tests: wait for `data-ready="true"`, and the paused
-// scene is one fixed frame.
 export function SceneStage({ label, children }: { label: string; children: ReactNode }) {
   const { animating, toggle } = useSceneMotion()
   const [webgl] = useState(webglAvailable)

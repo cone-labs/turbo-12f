@@ -8,7 +8,6 @@ import (
 	"testing"
 )
 
-// sbxGit runs real git in dir and returns its trimmed output.
 func sbxGit(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	full := append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)
@@ -19,7 +18,6 @@ func sbxGit(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// sbxRepo is a repo on main with one commit holding README.md ("one\n").
 func sbxRepo(t *testing.T) string {
 	t.Helper()
 	repo := filepath.Join(t.TempDir(), "repo")

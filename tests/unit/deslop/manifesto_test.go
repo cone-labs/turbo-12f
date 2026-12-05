@@ -120,7 +120,6 @@ func TestAgentSessionFailureAndCorruptProposalAreExplicitlyRecorded(t *testing.T
 	if _, err := home.Create("r-fail", map[string]any{"title": "fail"}); err != nil {
 		t.Fatal(err)
 	}
-	// A proposal that is JSON but not a guardrail proposal.
 	if _, err := home.DB.PutDoc(context.Background(), project.ProposalKind, "guardrail-broken.json", []any{"not", "a proposal"}, db.Any); err != nil {
 		t.Fatal(err)
 	}
@@ -460,7 +459,6 @@ func TestApprovedAddGuardBlocksAgentPatternPreventsDuplicatesAndSurfacesEscapedG
 	}
 }
 
-// putStats replaces the deslop rule counts of the home.
 func putStats(home record.Home, stats map[string]deslop.Stats) error {
 	_, err := home.DB.PutDoc(context.Background(), deslop.StatsKind, "", stats, db.Any)
 	return err

@@ -23,22 +23,22 @@ type reducedStep struct {
 }
 
 type reducedLane struct {
-	id        string
-	title     string
-	kind      string
-	state     string
-	reason    string
-	resumable bool
-	merged    bool
+	id         string
+	title      string
+	kind       string
+	state      string
+	reason     string
+	resumable  bool
+	merged     bool
 	prepared   int64
 	split      bool
 	superseded bool
 	dependsOn  []string
-	parent    string
-	splitInto []string
-	steps     []reducedStep
-	stepIndex map[string]int
-	rework    map[reworkKey]int
+	parent     string
+	splitInto  []string
+	steps      []reducedStep
+	stepIndex  map[string]int
+	rework     map[reworkKey]int
 }
 
 func (l *reducedLane) ensureStep(id string) int {

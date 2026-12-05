@@ -16,7 +16,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/imginput"
 )
 
-// What a report is made of and how much of it is kept.
 const (
 	MaxWentWrong = 4000
 	MaxGoal      = 2000
@@ -25,31 +24,24 @@ const (
 	MaxDetail    = 1000
 	MaxImages    = imginput.MaxPerTurn
 
-	// MaxPerHour is how many reports one person may send in an hour.
 	MaxPerHour = 10
 	RateWindow = time.Hour
 )
 
-// A report's triage state: New until an Operator opens it, Seen once read, Done once dealt with.
 const (
 	StatusNew  = "new"
 	StatusSeen = "seen"
 	StatusDone = "done"
 )
 
-// Statuses are the three states in the order triage shows them.
 var Statuses = []string{StatusNew, StatusSeen, StatusDone}
 
-// ErrRateLimited: the person already sent MaxPerHour reports in the last RateWindow.
 var ErrRateLimited = errors.New("feedbackdb: too many reports in the last hour")
 
-// FieldError names the field of a report that cannot be kept and says why in words fit for the person.
 type FieldError struct{ Field, Message string }
 
 func (e *FieldError) Error() string { return "feedbackdb: " + e.Field + ": " + e.Message }
 
-// Draft is a report as the person sent it. Key makes a retry harmless: the same Key from the same Email stores one
-// report. Context fields (Team … ClientTime) are what the form showed and attached.
 type Draft struct {
 	Key          string
 	Email        string
@@ -67,7 +59,6 @@ type Draft struct {
 	Suggestion   string
 }
 
-// Picture is one stored image of a report. Store is "r2" (object feedback/<sha256>) or "db" (feedback_pictures).
 type Picture struct {
 	Name  string `json:"name"`
 	MIME  string `json:"mime"`
@@ -76,7 +67,6 @@ type Picture struct {
 	Store string `json:"store"`
 }
 
-// Item is a stored report.
 type Item struct {
 	ID           int64
 	Key          string
@@ -105,7 +95,6 @@ const (
 	storeR2 = "r2"
 )
 
-// ObjectKey is where a picture lives in the R2 bucket.
 func ObjectKey(sha string) string { return "feedback/" + sha }
 
 func clip(s string, max int) string {
@@ -179,9 +168,6 @@ func (s *Store) existing(ctx context.Context, email, key string) (Item, bool, er
 	return it, err == nil, err
 }
 
-// Post stores a report with its pictures (already validated by imginput) and returns it. Sending the same Key again
-// returns the first report without storing anything. A person over MaxPerHour gets ErrRateLimited; a report missing
-// its required words gets a *FieldError.
 func (s *Store) Post(ctx context.Context, d Draft, images []imginput.Input) (Item, error) {
 	if err := d.clean(); err != nil {
 		return Item{}, err
@@ -251,7 +237,6 @@ func (s *Store) putPicture(ctx context.Context, im imginput.Input) (Picture, err
 	return p, err
 }
 
-// Picture returns the bytes of the n-th picture (from 0) of report id, checked against the hash it is named by.
 func (s *Store) Picture(ctx context.Context, id int64, n int) (Picture, []byte, error) {
 	it, err := s.Get(ctx, id)
 	if err != nil {
@@ -294,7 +279,6 @@ func (s *Store) storedPicture(ctx context.Context, sha string) ([]byte, error) {
 	return base64.StdEncoding.DecodeString(b64)
 }
 
-// Get is one report, or db.ErrNotFound.
 func (s *Store) Get(ctx context.Context, id int64) (Item, error) {
 	if err := s.ready(ctx); err != nil {
 		return Item{}, err
@@ -306,7 +290,6 @@ func (s *Store) Get(ctx context.Context, id int64) (Item, error) {
 	return scanItem(row)
 }
 
-// List is the reports with the given status ("" for all of them), newest first, at most limit.
 func (s *Store) List(ctx context.Context, status string, limit int) ([]Item, error) {
 	if err := s.ready(ctx); err != nil {
 		return nil, err
@@ -318,7 +301,6 @@ func (s *Store) List(ctx context.Context, status string, limit int) ([]Item, err
 	return db.Collect(res, scanItem)
 }
 
-// Counts is how many reports each status holds.
 func (s *Store) Counts(ctx context.Context) (map[string]int, error) {
 	if err := s.ready(ctx); err != nil {
 		return nil, err
@@ -339,7 +321,6 @@ func (s *Store) Counts(ctx context.Context) (map[string]int, error) {
 	return out, nil
 }
 
-// SetStatus moves a report to status on behalf of by, and returns it; db.ErrNotFound when there is no such report.
 func (s *Store) SetStatus(ctx context.Context, id int64, status, by string) (Item, error) {
 	if status != StatusNew && status != StatusSeen && status != StatusDone {
 		return Item{}, &FieldError{"status", "Status is new, seen or done."}

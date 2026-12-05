@@ -143,7 +143,6 @@ func (h *rulesTestHarness) do(method, path, sess string, body any) *httptest.Res
 func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 	h := newRulesTestHarness(t)
 
-	// Create two team rules on bakery.
 	r1Rec := h.do(http.MethodPost, "/api/t/bakery/rules", h.opCookie, map[string]any{
 		"title":       "No raw SQL",
 		"description": "Always use parameterized queries.",
@@ -175,7 +174,6 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 		t.Fatalf("default severity = %q, want advisory", r2.Severity)
 	}
 
-	// Update team rule 1.
 	patchRec := h.do(http.MethodPatch, "/api/t/bakery/rules/"+r1.ID, h.opCookie, map[string]any{
 		"title":   "No raw SQL anywhere",
 		"enabled": false,
@@ -191,7 +189,6 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 		t.Fatalf("patched team rule = %+v", r1Updated)
 	}
 
-	// Create one project rule on shop.
 	p1Rec := h.do(http.MethodPost, "/api/p/shop/rules", h.opCookie, map[string]any{
 		"title":       "Check checkout latency",
 		"description": "Keep checkout handler p95 under 200ms.",
@@ -205,7 +202,6 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Non-client project member reads GET /api/p/shop/rules and sees inherited team rules + project rule.
 	getProj := h.do(http.MethodGet, "/api/p/shop/rules", h.devCookie, nil)
 	if getProj.Code != http.StatusOK {
 		t.Fatalf("GET project rules as dev: %d %s", getProj.Code, getProj.Body.String())
@@ -221,7 +217,6 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 		t.Fatalf("unexpected project rules response: %+v", projResp)
 	}
 
-	// Delete project rule and confirm it disappears.
 	delProj := h.do(http.MethodDelete, "/api/p/shop/rules/"+p1.ID, h.opCookie, nil)
 	if delProj.Code != http.StatusOK {
 		t.Fatalf("DELETE project rule: %d %s", delProj.Code, delProj.Body.String())
@@ -234,7 +229,6 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 		t.Fatalf("expected 0 project rules after delete, got %d", len(projResp.Rules))
 	}
 
-	// Delete team rule 2 and confirm 1 remains.
 	delTeam := h.do(http.MethodDelete, "/api/t/bakery/rules/"+r2.ID, h.opCookie, nil)
 	if delTeam.Code != http.StatusOK {
 		t.Fatalf("DELETE team rule: %d %s", delTeam.Code, delTeam.Body.String())
@@ -252,7 +246,6 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 	h := newRulesTestHarness(t)
 
-	// Seed one rule in bakery and one in other-team.
 	seed := h.do(http.MethodPost, "/api/t/bakery/rules", h.opCookie, map[string]any{
 		"title":       "Bakery rule",
 		"description": "Only in bakery.",
@@ -265,7 +258,6 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Permissions: dev (non-admin) cannot mutate team or project rules.
 	if rec := h.do(http.MethodPost, "/api/t/bakery/rules", h.devCookie, map[string]any{"title": "X", "description": "Y"}); rec.Code != http.StatusForbidden {
 		t.Fatalf("dev POST team rule = %d, want 403", rec.Code)
 	}
@@ -279,7 +271,6 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatalf("dev POST project rule = %d, want 403", rec.Code)
 	}
 
-	// Client cannot read GET /api/p/shop/rules or GET /api/t/bakery/rules.
 	if rec := h.do(http.MethodGet, "/api/p/shop/rules", h.cliCookie, nil); rec.Code != http.StatusForbidden {
 		t.Fatalf("client GET project rules = %d, want 403", rec.Code)
 	}
@@ -287,7 +278,6 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatalf("client GET team rules = %d, want 403", rec.Code)
 	}
 
-	// Validation: empty title, empty description, invalid severity -> 400.
 	badPayloads := []map[string]any{
 		{"title": "   ", "description": "Valid desc", "severity": "advisory"},
 		{"title": "Valid title", "description": "", "severity": "advisory"},
@@ -302,7 +292,6 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatalf("PATCH invalid severity = %d, want 400", rec.Code)
 	}
 
-	// Edge: non-existent ID or cross-scope ID returns 404 and leaves bakeryRule intact.
 	if rec := h.do(http.MethodPatch, "/api/t/bakery/rules/rule-doesnotexist", h.opCookie, map[string]any{"enabled": false}); rec.Code != http.StatusNotFound {
 		t.Fatalf("PATCH missing id = %d, want 404", rec.Code)
 	}
@@ -313,7 +302,6 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 		t.Fatalf("PATCH cross-scope (team id on project) = %d, want 404", rec.Code)
 	}
 
-	// Verify bakeryRule is still intact.
 	getTeam := h.do(http.MethodGet, "/api/t/bakery/rules", h.opCookie, nil)
 	var teamResp teamRulesPage
 	if err := json.Unmarshal(getTeam.Body.Bytes(), &teamResp); err != nil {

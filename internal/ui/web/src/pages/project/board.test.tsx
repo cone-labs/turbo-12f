@@ -425,7 +425,6 @@ test("Escape closes the ticket and the focus goes back to its card", async () =>
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add wish list" })))
 })
 
-// The N listener is attached in an effect that can run a tick after the cards render; press until the ticket opens.
 async function pressNForNewTicket() {
   await waitFor(() => {
     fireEvent.keyDown(document.body, { key: "n" })

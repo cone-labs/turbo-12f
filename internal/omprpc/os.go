@@ -50,7 +50,6 @@ func (OSStarter) Start(argv []string, dir string, env []string) (Proc, error) {
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = inR, outW, errW
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	err = cmd.Start()
-	// The child holds its own copies; ours must go so the readers see the end of output.
 	inR.Close()
 	outW.Close()
 	errW.Close()

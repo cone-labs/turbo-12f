@@ -2,14 +2,13 @@ package metrics
 
 import (
 	"context"
+	"maps"
 	"strings"
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
-// spendTTL is how long a page's spend per conversation is reused: pages ask for it on every render and spans only end
-// every few seconds at best. The maps returned are shared: callers read them, never change them.
 const spendTTL = 5 * time.Second
 
 type Spend struct {
@@ -25,7 +24,7 @@ func (s *Store) SpendOf(ctx context.Context, conversations []string) (map[string
 		out, err := s.readSpend(ctx, conversations)
 		return out, true, err
 	})
-	return out, err
+	return maps.Clone(out), err
 }
 
 func (s *Store) readSpend(ctx context.Context, conversations []string) (map[string]Spend, error) {
@@ -64,7 +63,7 @@ func (s *Store) SpendRows(ctx context.Context, conversations []string) (map[stri
 		out, err := s.readSpendRows(ctx, conversations)
 		return out, true, err
 	})
-	return out, err
+	return maps.Clone(out), err
 }
 
 func (s *Store) readSpendRows(ctx context.Context, conversations []string) (map[string][]SpendRow, error) {

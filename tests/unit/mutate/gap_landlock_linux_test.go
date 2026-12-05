@@ -7,9 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// The cage tests skip on a kernel that reports no Landlock, so a detection
-// that wrongly says "none" would let every one of them skip and pass. This
-// asks the kernel the same question in a different way.
 func TestLandlockABIIsWhatTheKernelReports(t *testing.T) {
 	t.Parallel()
 	const (

@@ -7,7 +7,10 @@ Link the originating issue under Related ("Closes #<number>") so native GitHub T
 ## Screenshots
 
 <!--
-Show the change visually with a Before / After table (drag images or recordings here; never commit PR-only assets). Remove this section if nothing visible changes.
+Show the change visually with a Before / After (or Surface / After) table. Never commit PR-only assets to the repo.
+- In the GitHub web UI: drag images or recordings here.
+- From the CLI / agents: upload PNGs to a secret GitHub Gist (`gh gist create` -> `gh gist clone` -> add PNGs -> `git push`) and embed their immutable raw URLs (`https://gist.githubusercontent.com/<user>/<gist-id>/raw/<commit-sha>/<file>.png`).
+Remove this section if nothing visible changes.
 
 | Before | After |
 | --- | --- |

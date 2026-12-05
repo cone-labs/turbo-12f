@@ -66,8 +66,6 @@ func TestLayoutWritesPlainFilesInNewFolders(t *testing.T) {
 	}
 }
 
-// Not parallel: the test sets git's own environment variables, which would point every git
-// call of a parallel test at the decoy.
 func TestGitEnvironmentVariablesDoNotRedirectTheWorktree(t *testing.T) {
 	r := newRepo(t)
 	decoy := filepath.Join(t.TempDir(), "decoy")

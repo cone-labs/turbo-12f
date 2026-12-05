@@ -330,3 +330,23 @@ func TestRunningFactoryOpensIssuesBeforeItEnds(t *testing.T) {
 		t.Fatalf("the loop should have opened the lane issue while t12 ran: creates = %d", board.creates)
 	}
 }
+
+func TestSupersededLaneClosesBoardIssue(t *testing.T) {
+	const reqID = "r-20261201-100000-aa06"
+	board := newFakeBoard(t)
+	home := newPlannedRequest(t, reqID, "t1", "t2")
+	syncOnce(t, board, home, reqID)
+
+	appendEvents(t, home, reqID,
+		record.Event{Lane: "t2", Type: orchestrator.EvLaneSuperseded, Detail: map[string]any{"reason": "re-planned"}},
+		record.Event{Lane: "t3", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t3", "title": "Replacement", "type": "feature", "sprint": 1}},
+	)
+	syncOnce(t, board, home, reqID)
+
+	iss := board.issueFor(t, "t2")
+	board.mu.Lock()
+	defer board.mu.Unlock()
+	if iss.State != "closed" || !slices.Contains(iss.Labels, kanban.StatusDone) {
+		t.Fatalf("superseded t2 issue: state = %q labels = %v, want closed + %s", iss.State, iss.Labels, kanban.StatusDone)
+	}
+}

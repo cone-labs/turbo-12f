@@ -15,7 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
 )
 
-// runJob runs t12-job in this process against the fixture's real repo and home.
 func runJob(f *jobfix.Fix, name string) (code int, stdout, stderr string) {
 	var out, errb bytes.Buffer
 	env := common.OSEnv()
@@ -25,7 +24,6 @@ func runJob(f *jobfix.Fix, name string) (code int, stdout, stderr string) {
 	return code, out.String(), errb.String()
 }
 
-// commandFix is a fixture whose command job really runs, so it skips where no sandbox exists.
 func commandFix(t testing.TB, command ...string) *jobfix.Fix {
 	jobfix.SkipWithoutSandbox(t)
 	return jobfix.New(t, map[string]any{"jobs": []any{jobfix.Job("check", command...)}})
@@ -126,7 +124,6 @@ func TestACommandJobDoesNotSeeTheFactorysForbiddenEnvironment(t *testing.T) {
 	details := f.Details("check", 1)
 	expect(t, "exit code", code, 1)
 	expect(t, "findings", len(details), 1)
-	// Secrets are stripped, and so is every host variable the job did not ask for.
 	expect(t, "detail", strings.Join(details, ""), "[][]\n")
 }
 
@@ -314,7 +311,7 @@ func TestATimeoutSThatIsNotAFinitePositiveFloatExits2WithNoFindingsFile(t *testi
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			f := jobfix.New(t, map[string]any{"jobs": []any{jobfix.Job("check", "true")}}) // exits 2 before any sandbox is needed
+			f := jobfix.New(t, map[string]any{"jobs": []any{jobfix.Job("check", "true")}})
 			f.WriteRepo(".t12/project.json", `{"version": 3, "jobs": [{"name": "check", "timeout_s": `+timeout+`, "command": ["true"]}]}`)
 			f.Git("commit", "-qam", "bad timeout")
 			code, _, stderr := runJob(f, "check")

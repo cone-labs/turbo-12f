@@ -44,9 +44,11 @@ type RepoRef struct {
 	Name  string `json:"name"`
 }
 
-func (r RepoRef) Slug() string     { return r.Owner + "/" + r.Name }
-func (r RepoRef) HTMLURL() string  { return fmt.Sprintf("https://github.com/%s/%s", r.Owner, r.Name) }
-func (r RepoRef) CloneURL() string { return fmt.Sprintf("https://github.com/%s/%s.git", r.Owner, r.Name) }
+func (r RepoRef) Slug() string    { return r.Owner + "/" + r.Name }
+func (r RepoRef) HTMLURL() string { return fmt.Sprintf("https://github.com/%s/%s", r.Owner, r.Name) }
+func (r RepoRef) CloneURL() string {
+	return fmt.Sprintf("https://github.com/%s/%s.git", r.Owner, r.Name)
+}
 
 type AuthStatus struct {
 	Authenticated bool   `json:"authenticated"`

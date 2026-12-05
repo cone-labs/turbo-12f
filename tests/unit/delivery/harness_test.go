@@ -16,9 +16,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/httpfake"
 )
 
-// harness runs the adapter in this process: the fake forge is served by httpfake (no socket)
-// and `git remote get-url origin` is a map lookup. A create that the fake says would hang
-// fails at once as a timeout does, so no test waits for a clock.
 type harness struct {
 	client  *http.Client
 	origins map[string]string

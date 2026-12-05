@@ -29,7 +29,6 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 	dev := mkMember("dev@example.com", access.TeamDeveloper)
 	client := mkMember("client@example.com", access.TeamClient)
 
-	// Register a connected project owned by the team (cloud-style: no local RepoDir on disk).
 	if err := f.srv.Home.RegisterProject(record.ConnectedProject{
 		Name:       "game-nuoi-duong",
 		Repository: "namduongvu/game-nuoi-duong",
@@ -40,7 +39,6 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 		t.Fatalf("AssignProjectToTeam: %v", err)
 	}
 
-	// 1) A project-bound conversation in "asking" state opened by dev (with repo slug in EvProjectBound/repository).
 	projDraftID := "r-20261204-042412-f6a9"
 	if _, err := f.srv.Home.Create(projDraftID, map[string]any{"title": "Game draft", "opened_by": "person:" + dev.Email}); err != nil {
 		t.Fatalf("Create project draft: %v", err)
@@ -52,7 +50,6 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 		t.Fatalf("Append EvProjectBound: %v", err)
 	}
 
-	// 2) An unbound draft project in the team opened by dev.
 	teamDraftID := "r-20261204-050000-abcd"
 	if _, err := f.srv.Home.Create(teamDraftID, map[string]any{"title": "Unbound draft", "opened_by": "person:" + dev.Email}); err != nil {
 		t.Fatalf("Create team draft: %v", err)
@@ -84,8 +81,6 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 		return err == nil
 	}
 
-	// Default policy: Admin, PM, BA, and opener (dev) see BOTH drafts in high-level AND detail.
-	// Client sees NEITHER in high-level NOR detail.
 	for _, tc := range []struct {
 		u    access.User
 		want bool
@@ -107,7 +102,6 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 		}
 	}
 
-	// Update project visibility so Client CAN see Draft on game-nuoi-duong, and PM CANNOT.
 	form := url.Values{
 		"draft":    {"admin,ba,client"},
 		"building": {"admin,pm,ba,developer,client"},
@@ -122,11 +116,51 @@ func TestDraftAndStateVisibilityMatchesHighLevelAndDetail(t *testing.T) {
 		t.Fatalf("projectSetVisibility = %d %s", rec.Code, rec.Body.String())
 	}
 
-	// Now Client sees projDraftID in both high-level and detail; PM sees it in neither.
 	if !homeIDs(client)[projDraftID] || !canDetail(client, projDraftID) {
 		t.Fatalf("client should see %s in both high-level and detail after enabling draft visibility", projDraftID)
 	}
 	if homeIDs(pm)[projDraftID] || canDetail(pm, projDraftID) {
 		t.Fatalf("pm should NOT see %s in high-level or detail after removing pm from draft visibility", projDraftID)
+	}
+
+	st, err := f.srv.Access.Read()
+	if err != nil {
+		t.Fatalf("Access.Read: %v", err)
+	}
+	pmSeen, err := f.srv.seenBy(st, pm, false)
+	if err != nil {
+		t.Fatalf("seenBy(pm): %v", err)
+	}
+	if pmSeen("release", projDraftID, "game-nuoi-duong", "person:"+dev.Email) {
+		t.Fatalf("pm should NOT see release activity for hidden conversation %s", projDraftID)
+	}
+	if pmSeen("release", "r-missing", "game-nuoi-duong", "person:"+dev.Email) {
+		t.Fatalf("seenBy should fail closed when release ref is missing")
+	}
+
+	qReq := httptest.NewRequest(http.MethodGet, "/api/c/"+projDraftID+"/quality", nil)
+	qReq.SetPathValue("id", projDraftID)
+	qRec := httptest.NewRecorder()
+	f.srv.qualityPage(qRec, qReq, viewer{User: client})
+	if qRec.Code != http.StatusForbidden {
+		t.Fatalf("qualityPage(client) = %d, want 403", qRec.Code)
+	}
+
+	if err := f.srv.replanRequest(viewer{User: client}, projDraftID, "re-plan"); actionStatusOf(err) != http.StatusForbidden {
+		t.Fatalf("replanRequest(client) status = %d (%v), want 403", actionStatusOf(err), err)
+	}
+
+	if err := f.srv.Access.RemoveProjectTeam(teamAdmin, "game-nuoi-duong"); err != nil {
+		t.Fatalf("RemoveProjectTeam by non-Operator teamAdmin failed: %v", err)
+	}
+	if err := f.srv.Access.DeleteProjectVisibility("game-nuoi-duong"); err != nil {
+		t.Fatalf("DeleteProjectVisibility failed: %v", err)
+	}
+	gotVis, err := f.srv.Access.ProjectVisibility("game-nuoi-duong")
+	if err != nil {
+		t.Fatalf("ProjectVisibility after delete: %v", err)
+	}
+	if !gotVis.Allows(access.StageDraft, access.TeamPM) {
+		t.Fatalf("visibility after delete should fall back to default (pm allowed on draft), got %+v", gotVis)
 	}
 }

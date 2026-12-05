@@ -18,10 +18,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// TestForkLoopChild is the caged half of TestCageStopsACommandThatForksWithoutEnd: the test binary,
-// run inside the cage, starts up to T12_FORK_LOOP sleeping processes, from several goroutines to
-// be quick, and says how many it got. It does nothing unless that variable is set, and it never
-// starts the test binary.
 func TestForkLoopChild(t *testing.T) {
 	limit, _ := strconv.Atoi(os.Getenv("T12_FORK_LOOP"))
 	var mu sync.Mutex

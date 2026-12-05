@@ -74,8 +74,6 @@ func (h Home) readProjects() ([]ConnectedProject, error) {
 	return db.Collect(res, scanProject)
 }
 
-// ConnectedProjects are the projects as this process read them up to projectsReadTTL ago: a page render looks projects
-// up by name or repository a dozen times. This process's own writes drop the answer at once.
 func (h Home) ConnectedProjects() ([]ConnectedProject, error) {
 	list, _, err := h.projectsCache().Load("all", projectsReadTTL, func() ([]ConnectedProject, bool, error) {
 		list, err := h.readProjects()

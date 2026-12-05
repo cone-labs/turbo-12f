@@ -2,7 +2,6 @@ package ui
 
 import "net/http"
 
-// CurrentVersion is the semantic release version shown in the factory UI and changelog.
 const CurrentVersion = "0.3.2"
 
 type changelogRelease struct {
@@ -19,7 +18,6 @@ type changelogPage struct {
 	Releases []changelogRelease `json:"releases"`
 }
 
-// factoryReleases is the user-facing release feed shown on /changelog (curated separately from CHANGELOG.md).
 var factoryReleases = []changelogRelease{
 	{
 		Version: "0.3.2",

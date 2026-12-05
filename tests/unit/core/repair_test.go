@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// repairRun is a saved run with two events; the log and the record agree.
 func repairRun(t *testing.T) (record.Home, model.Run) {
 	t.Helper()
 	home := recordtest.New(t)
@@ -45,7 +44,6 @@ func TestRepairRecordsARecordSavedBeforeItsEventWasLogged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// SaveRun landed, the kill came before AppendEvent.
 	run["phase"] = "tdd"
 	if err := model.SaveRun(home, run); err != nil {
 		t.Fatal(err)
@@ -119,15 +117,12 @@ func TestRepairRefusesABrokenPrevLinkAndASeqGap(t *testing.T) {
 	t.Parallel()
 	home, run := repairRun(t)
 	lines := eventLines(t, home)
-	// Only the second event: the first is deleted, so seq starts at 2 and prev skips a link.
 	dbtest.RewriteEvents(t, home.DB, model.RunStream("t"), lines[1:])
 	if _, err := model.Repair(home, run); err == nil || !strings.Contains(err.Error(), "seq is 2, expected 1") {
 		t.Errorf("repair of a log with a deleted event: %v; want the seq gap refused", err)
 	}
 }
 
-// The database refuses to rewrite or delete an event, the way only dbtest.Tamper can: the event log of a run is
-// append-only even for the factory itself.
 func TestTheDatabaseRefusesToEditAnEvent(t *testing.T) {
 	t.Parallel()
 	home, _ := repairRun(t)

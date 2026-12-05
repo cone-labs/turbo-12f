@@ -423,8 +423,9 @@ type StatusTracker struct {
 }
 
 const (
-	evTaskAdded = "task-added"
-	evLaneSplit = "lane-split"
+	evTaskAdded      = "task-added"
+	evLaneSplit      = "lane-split"
+	evLaneSuperseded = "lane-superseded"
 )
 
 func NewStatusTracker(req string, trackLanes bool) StatusTracker {
@@ -473,7 +474,7 @@ func (t *StatusTracker) Step(e Event) {
 		if e.Lane != "" {
 			t.open[e.Lane] = true
 		}
-	case evLaneSplit:
+	case evLaneSplit, evLaneSuperseded:
 		delete(t.open, e.Lane)
 	case EvLaneDone:
 		delete(t.open, e.Lane)

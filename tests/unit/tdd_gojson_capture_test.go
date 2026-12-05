@@ -12,13 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The runner caps an output stream at its first and last MiB. A `go test -json` run of the factory's
-// own unit tier prints 3.75 MB of events, nearly all of them output events of passing tests, so the
-// failing test's events fell into the dropped middle and red was refused. A go-json capture drops the
-// output events of passing tests as they stream; these tests feed a stream through it the way the
-// pipe does (in chunks that split lines) and give what it kept to red.
-
-// capEv is one event of a `go test -json` stream.
 type capEv struct {
 	pkg, action, test, output string
 	elapsed                   float64
@@ -43,7 +36,6 @@ func capLines(events ...capEv) string {
 	return out.String()
 }
 
-// capNoise is tests passing tests of one package, each printing lines output events of 4 KB.
 func capNoise(pkg string, tests, lines int) []capEv {
 	var events []capEv
 	chatter := "    progress:" + strings.Repeat(" step", 800) + "\n"
@@ -61,7 +53,6 @@ func capNoise(pkg string, tests, lines int) []capEv {
 	return events
 }
 
-// capFailing is one test failing at add_test.go:8.
 func capFailing(pkg, name string) []capEv {
 	return []capEv{
 		{pkg: pkg, action: "run", test: name},
@@ -80,7 +71,6 @@ func capPkgEnd(pkg string, failed bool) []capEv {
 	return []capEv{{pkg: pkg, action: "output", output: "ok  \t" + pkg + "\t0.5s\n"}, {pkg: pkg, action: "pass", elapsed: 0.5}}
 }
 
-// capBig is 25 chatty passing tests, 1.3 MB of events.
 var capBig = sync.OnceValue(func() string { return capLines(capNoise(capPackage, 25, 13)...) })
 
 func capJoin(parts ...[]capEv) []capEv {
@@ -91,7 +81,6 @@ func capJoin(parts ...[]capEv) []capEv {
 	return all
 }
 
-// capture is what the runner keeps of stream written through a pipe in 4093-byte chunks.
 func capture(goJSON bool, stream string) string {
 	c := runner.NewCapture(goJSON)
 	for len(stream) > 0 {
@@ -115,7 +104,6 @@ func capCount(output, action string) int {
 
 const capPackage = "example.com/add"
 
-// The stream of the bug: more than two MiB, one failing test in the middle of it.
 func capMiddle() string {
 	return capBig() + capLines(capJoin(capFailing(capPackage, "TestAdd"))...) + capBig() + capLines(capPkgEnd(capPackage, true)...)
 }
@@ -161,7 +149,6 @@ func TestAGoJSONCaptureKeepsAFailedTestsEventsAndOnlyTheEndOfAPassingOne(t *test
 	events := capJoin(capNoise(capPackage, 3, 5), capFailing(capPackage, "TestAdd"), capPkgEnd(capPackage, true))
 	stream := capLines(events...)
 	kept := capture(true, stream)
-	// 3 passing tests of 7 output events each, and the failing test's 3 output events and the package's 2.
 	engEqual(t, "output events in the stream", capCount(stream, "output"), 3*7+3+2)
 	engEqual(t, "output events kept", capCount(kept, "output"), 3+2)
 	engEqual(t, "run events kept: the failing test's", capCount(kept, "run"), 1)
@@ -241,7 +228,6 @@ func TestAGoJSONPackageBuildFailureInTheMiddleIsKeptAndRedRefusesIt(t *testing.T
 func TestAGoJSONPanicInTheMiddleIsKeptWhetherOrNotItsTestEnded(t *testing.T) {
 	t.Parallel()
 	const crashed = "example.com/crashed"
-	// The process died: TestBoom has no end event, only the package does.
 	panicked := []capEv{
 		{pkg: crashed, action: "run", test: "TestBoom"},
 		{pkg: crashed, action: "output", test: "TestBoom", output: "=== RUN   TestBoom\n"},
@@ -255,12 +241,10 @@ func TestAGoJSONPanicInTheMiddleIsKeptWhetherOrNotItsTestEnded(t *testing.T) {
 	kept := capture(true, stream)
 	engContains(t, "kept", kept, "panic: runtime error")
 	engContains(t, "kept", kept, "goroutine 7 [running]")
-	// The crashed package reported, so its held test was written out then, before the later events.
 	engEqual(t, "the panic comes before what ran after the package", strings.Index(kept, "panic: runtime") < strings.Index(kept, "--- FAIL: TestAdd"), true)
 	c := engGoCase(t, nil)
 	_, err := c.goRed(engGoFailing(kept), nil)
 	c.wantRefused(err, "red-not-red")
-	// A panic whose test never ended and whose package never reported is kept when the stream ends.
 	cut := capLines(capJoin(capNoise(capPackage, 2, 3), panicked[:4])...)
 	engContains(t, "a stream cut short", capture(true, cut), "panic: runtime error")
 }
@@ -286,7 +270,6 @@ func TestAGoJSONStreamOfPassingTestsIsKeptAsTheirTimesAndTheSummary(t *testing.T
 
 func TestAGoJSONFailingTestsOutputIsKeptWholeAcrossPackagesRunningTogether(t *testing.T) {
 	t.Parallel()
-	// Two packages interleave: the failing test of one is running while the other's tests pass.
 	const other = "example.com/other"
 	events := []capEv{
 		{pkg: capPackage, action: "run", test: "TestAdd"},
@@ -308,7 +291,7 @@ func TestAGoJSONOneTestPrintingWithoutEndKeepsItsStartAndItsEndAndIsBounded(t *t
 	events := []capEv{{pkg: capPackage, action: "run", test: "TestAdd"},
 		{pkg: capPackage, action: "output", test: "TestAdd", output: "=== RUN   TestAdd\n"}}
 	chatter := "    progress:" + strings.Repeat(" step", 800) + "\n"
-	for range 700 { // 2.8 MB from one test
+	for range 700 {
 		events = append(events, capEv{pkg: capPackage, action: "output", test: "TestAdd", output: chatter})
 	}
 	events = append(events, capEv{pkg: capPackage, action: "output", test: "TestAdd", output: engAssertLine("add_test.go", 8)},
@@ -332,7 +315,6 @@ func TestAGoJSONCaptureLeavesOtherOutputAlone(t *testing.T) {
 	plain := "--- PASS: TestX (0.00s)\nok  \texample.com/x\t0.01s\n{\"not\": \"an event\"}\n{broken\n\nno newline at the end"
 	engEqual(t, "plain text, filter on", capture(true, plain), plain)
 	engEqual(t, "plain text, filter off", capture(false, plain), plain)
-	// Without the go-json flag the same events are kept as they are, and capped as before.
 	stream := capMiddle()
 	engEqual(t, "events, filter off", capture(false, stream[:1<<20]), stream[:1<<20])
 	engContains(t, "events over the cap, filter off", capture(false, stream), "bytes dropped from the middle")

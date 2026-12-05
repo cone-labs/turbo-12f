@@ -12,8 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// clDepsFix is a run whose untracked deps/ folder is a declared dependency; the lanes fan out
-// after the folder exists in the integration worktree.
 func clDepsFix(t *testing.T) *clFix {
 	t.Helper()
 	f := clNew(t, clOptions{
@@ -26,8 +24,6 @@ func clDepsFix(t *testing.T) *clFix {
 	return f
 }
 
-// clAssertLinked fails unless the lane's worktree holds deps as a link to the integration
-// worktree's folder and git shows nothing.
 func (f *clFix) clAssertLinked(unit string) {
 	f.t.Helper()
 	link := filepath.Join(f.clWT(unit), "deps")
@@ -50,7 +46,6 @@ func (f *clFix) clAssertLinked(unit string) {
 	}
 }
 
-// LaneDepsTest: a lane's worktree links the declared dependencies without showing them in git.
 func TestALaneWorktreeLinksTheDeclaredDependenciesWithoutShowingThem(t *testing.T) {
 	t.Parallel()
 	f := clDepsFix(t)
@@ -81,8 +76,6 @@ func TestALaneStartedAfterAMergeGetsTheLinksToo(t *testing.T) {
 	f.clAssertLinked("U3")
 }
 
-// Semantic conflict: b.sh sources a.sh and adds one to it. U2 passes its own test next to the
-// old a.sh; merged with U1's a.sh, only U2's test fails.
 const (
 	clOwnB   = ". ./a.sh\nfb() { echo $(( $(fa) + 1 )); }\n"
 	clFixedB = ". ./a.sh\nfb() { echo \"$(fa)\"; }\n"
@@ -97,8 +90,6 @@ func (f *clFix) clSemanticPair() {
 	clMust(f.t, f.clIntegrate("U1"))
 }
 
-// A merge whose tests fail only for the merging lane reopens that lane at green; the next green
-// fixes the merge, the lane integrates, and the run moves on.
 func TestAMergeThatBreaksOnlyTheMergingLanesTestsReopensItAtGreenAndTheFixMerges(t *testing.T) {
 	t.Parallel()
 	f := clPair(t)

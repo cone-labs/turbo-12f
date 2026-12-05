@@ -16,7 +16,6 @@ const gapProfTiers = `"tiers": {"unit": {"command": ["go", "test"], "globs": ["t
 // a missing sort passes one run with probability 1/n, so 40 runs make it certain.
 const gapProfRepeat = 40
 
-// gapProfDoc is a version-2 profile document with the given members.
 func gapProfDoc(members ...string) string {
 	return "{" + strings.Join(append([]string{`"version": 3`}, members...), ",") + "}"
 }
@@ -30,7 +29,6 @@ func gapProfParse(t *testing.T, doc string) gapprofile.Profile {
 	return p
 }
 
-// gapProfRefused is the message Parse refuses doc with; no refusal fails the test.
 func gapProfRefused(t *testing.T, doc string) string {
 	t.Helper()
 	p, err := gapprofile.Parse([]byte(doc))

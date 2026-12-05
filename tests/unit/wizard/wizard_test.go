@@ -1,5 +1,3 @@
-// Package wizard holds the integration tests of t12-wizard: one real boundary each, the
-// go tool and real processes.
 package wizard_test
 
 import (
@@ -13,10 +11,6 @@ import (
 
 const module = "github.com/huyle-gradion/turbo-12f"
 
-// TestTheWizardImportsOnlyTheStandardLibraryAndTheFactoryItself replaces the Python test that
-// parsed the script's imports: `go list -deps` shows the standard library and this module's
-// internal packages, nothing else. Today it shows no internal package either: the wizard
-// stays small, and its starter profile is checked against internal/profile by the unit tier.
 func TestTheWizardImportsOnlyTheStandardLibraryAndTheFactoryItself(t *testing.T) {
 	t.Parallel()
 	cmd := exec.Command("go", "list", "-buildvcs=false", "-deps", "-f", "{{.ImportPath}} {{.Standard}}", "./cmd/t12-wizard")

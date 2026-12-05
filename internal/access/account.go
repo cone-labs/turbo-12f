@@ -177,7 +177,6 @@ func (s Store) DeleteAccount(by User) error {
 
 }
 
-
 func (s Store) RemoveTeamMember(by User, teamSlug, email string) error {
 	teamSlug = strings.TrimSpace(teamSlug)
 	email = Normalize(email)

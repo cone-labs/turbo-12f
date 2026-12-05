@@ -219,7 +219,6 @@ func TestUpdateHashesRewritesThePinsAndKeepsTheRest(t *testing.T) {
 		"    }\n" +
 		"  }\n" +
 		"}\n"
-	// the pin JSON of skillfix has sorted keys; only the sha256 line and the layout are compared
 	got := w.profileText()
 	if !strings.Contains(got, "  \"test_command\": [\"python3\", \"-m\", \"unittest\"],\n") ||
 		!strings.Contains(got, "      \"sha256\": \""+result.SHA256+"\"\n") ||
@@ -284,7 +283,6 @@ func TestTheProfileIsUntouchedWhenNothingChangesOrAPinFails(t *testing.T) {
 	if !os.SameFile(before, after) {
 		t.Error("a sync that changed nothing replaced the profile file")
 	}
-	// a second skill that fails: the first one's new pin must not be written either
 	w.serveArchive(skillfix.Archive(skillfix.Top, skillfix.Files(), skillfix.Reg(skillfix.Top+"/../evil", "x")))
 	two := skillfix.Profile([]string{"vitest", "other"}, map[string]string{
 		"vitest": skillfix.Pin(map[string]any{"sha256": w.pinned("vitest")}),
@@ -373,11 +371,11 @@ func TestAFailedDownloadOrGarbageIsASkillError(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	w.writeProfile(skillfix.Vitest(skillfix.Pin(nil)))
-	_, err := w.sync(true) // the server answers 404
+	_, err := w.sync(true)
 	wantRefusal(t, err, "cannot fetch")
 	wantRefusal(t, err, "HTTP Error 404")
 	w.server.Close()
-	_, err = w.sync(true) // nobody listens
+	_, err = w.sync(true)
 	wantRefusal(t, err, "cannot fetch")
 	w.opt.URL = "http://127.0.0.1:1/{repo}/{rev}"
 	_, err = w.sync(true)
@@ -547,7 +545,6 @@ func TestVerifyRefusesExtrasAndLinksInTheMount(t *testing.T) {
 	refuse("an extra file")
 	must(os.Remove(filepath.Join(skill, "extra.md")))
 
-	// a link to a file with the same bytes keeps the hash, so only the link check refuses it
 	api := filepath.Join(skill, "references", "api.md")
 	copyOfAPI := filepath.Join(w.dir, "api.md")
 	must(os.Rename(api, copyOfAPI))
@@ -556,7 +553,6 @@ func TestVerifyRefusesExtrasAndLinksInTheMount(t *testing.T) {
 	must(os.Remove(api))
 	must(os.Rename(copyOfAPI, api))
 
-	// a link to a folder: the mount and the skill folder themselves
 	moved := filepath.Join(w.dir, "moved-skill")
 	must(os.Rename(skill, moved))
 	must(os.Symlink(moved, skill))
@@ -608,7 +604,6 @@ func TestVerifyRefusesAFIFOInTheSkillTree(t *testing.T) {
 
 func TestVerifyRefusesADeviceInTheSkillTree(t *testing.T) {
 	t.Parallel()
-	// mknod needs privilege; without it the test is skipped, the FIFO test covers the same branch
 	wantRefusal(t, verifyAfterPlanting(t, mknodChar), "not a regular file")
 }
 

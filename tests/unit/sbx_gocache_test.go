@@ -12,9 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// A project's Go build cache is one folder of the state home that every run of the project shares.
-// Only the core's untimed build step may write it, so these tests look at who is given it.
-
 func TestSbxGoCacheIsPrivateStableAndPerProject(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
@@ -163,8 +160,6 @@ func TestSbxRunGivesAGoCacheSandboxItsGOCACHEAndOthersNone(t *testing.T) {
 	}
 }
 
-// The go env file (`go env -w`) is in HOME, which the cage's earlier commands wrote; it could set
-// GOFLAGS=-toolexec=... and run a worker's program with the writable shared cache.
 func TestSbxRunDisablesTheGoEnvFileForACommandWithTheGoCache(t *testing.T) {
 	t.Setenv("GOENV", "/home/operator/.config/go/env")
 	printEnv := []string{"sh", "-c", `printf %s "$GOENV"`}
@@ -358,8 +353,6 @@ func TestSbxABuildCommandThatRunsProjectCodeDoesNotGetTheGoCacheButTheCoresBuild
 	}
 }
 
-// `go tool -n test2json` prints a path in the build cache when Go built the tool there. The timed run
-// is denied the cache, so the core copies the tool out of it before the run.
 func TestSbxTheTest2jsonToolBuiltInTheCacheIsCopiedOutForTheTimedRun(t *testing.T) {
 	t.Parallel()
 	cache := t.TempDir()

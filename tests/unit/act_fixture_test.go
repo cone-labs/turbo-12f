@@ -19,10 +19,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The greet() task of the Python CliCase, run through `cli.Main` over fakes: a fake git (prepare),
-// an in-memory worktree (`world`), and a tier runner that answers from the files of the commit
-// it was asked to run, the way a Python unittest run would.
-
 const (
 	actApp1     = "def greet(name=\"world\"):\n    return \"Hello!\"\n"
 	actApp2     = "def greet(name=\"world\"):\n    return f\"Hello, {name}!\"\n"
@@ -46,19 +42,15 @@ const (
 
 var actTestCommand = []any{"python3", "-m", "unittest", "discover", "-s", "tests", "-q"}
 
-// actItem is the analyzer's default list item, which covers both criteria.
 func actItem() map[string]any {
 	return map[string]any{"text": "greet returns a greeting for a name and for no name", "kind": "behavior",
 		"tier": "unit", "source": actCriteria0, "needed": actNeeded, "criteria": []any{0, 1}}
 }
 
-// actGit is the fake git that remembers which commit the last detached checkout was made of, so
-// the tier runner can answer from that commit's files.
 type actGit struct {
 	*fakeGit
-	lastMu sync.Mutex
-	last   string
-	// tracked are paths every checkout holds, as files the commit tracks.
+	lastMu  sync.Mutex
+	last    string
 	tracked []string
 }
 
@@ -93,19 +85,17 @@ func (g *actGit) lastCommit() string {
 	return g.last
 }
 
-// actTierRun is one tier run the fake runner was asked for.
 type actTierRun struct {
 	Spec   runner.TierSpec
 	Commit string
 }
 
-// actTiers runs a tier as a function of the files of the commit under test.
 type actTiers struct {
 	mu        sync.Mutex
 	git       *actGit
 	w         *world
 	tests     testsFn
-	seconds   map[string]float64 // duration by tier, when the outcome sets none
+	seconds   map[string]float64
 	buildExit int
 	runs      []actTierRun
 }
@@ -147,12 +137,10 @@ func (f *actTiers) ran(tier string) []actTierRun {
 	return out
 }
 
-// actSetup is what a test changes about the default greet() task.
 type actSetup struct {
-	profile map[string]any
-	task    map[string]any
-	files   map[string]string
-	// gitFiles are files of the project repo's trunk (project prompts and skills), at every commit.
+	profile  map[string]any
+	task     map[string]any
+	files    map[string]string
 	gitFiles map[string]string
 	factory  fs.FS
 }
@@ -165,14 +153,12 @@ type actEnv struct {
 	factory  fs.FS
 	lintExit int
 	lints    []runner.Spec
-	// runFn, when set, answers every command run through Deps.Run (lint, a static check).
 	runFn    func(runner.Spec) runner.Observation
 	lintMu   sync.Mutex
 	n        int
 	worktree string
 }
 
-// newAct prepares demo-1 on the fake repo and puts the in-memory worktree under it.
 func newAct(t *testing.T, s actSetup) *actEnv {
 	t.Helper()
 	p := newPrep(t)
@@ -217,7 +203,6 @@ func (a *actEnv) live() cli.Deps {
 		}}
 }
 
-// res is what one t12 command returned.
 type res struct {
 	code     int
 	out, err string
@@ -232,7 +217,6 @@ func (a *actEnv) base(cmd string, extra ...string) []string {
 	return append([]string{cmd, "--home", a.home, "--task-id", actTaskID}, extra...)
 }
 
-// actCall is one `act`: the role, its session, the output text and the flags beyond them.
 type actCall struct {
 	role, session string
 	output        string
@@ -266,7 +250,6 @@ func toJSON(t *testing.T, v any) string {
 	return string(data)
 }
 
-// call is a tool call of a role, made in the role's own session.
 func (a *actEnv) call(role, tool string, args map[string]any, patch *string) res {
 	return a.act(actCall{role: role, session: "sess-" + role, output: toJSON(a.t, map[string]any{"tool": tool, "args": args}), patch: patch})
 }
@@ -279,7 +262,6 @@ func (r res) ok(t *testing.T) res {
 	return r
 }
 
-// refused wants exit 1 with the text on stderr.
 func (r res) refused(t *testing.T, want string) res {
 	t.Helper()
 	if r.code != 1 || !strings.Contains(r.err, want) {
@@ -299,7 +281,6 @@ func (a *actEnv) analyze(items ...map[string]any) res {
 	return a.call("analyzer", "test_list_ready", map[string]any{"items": list, "gaps": []any{}, "directives": []any{}}, nil)
 }
 
-// red writes the test file into the worktree, as the red role does, and calls red_test_ready for T1.
 func (a *actEnv) red(testFile, text string, line int) res {
 	a.w.write(testFile, text)
 	return a.call("red", "red_test_ready", map[string]any{"item_id": "T1", "test_file": testFile, "test_name": "test_default",
@@ -328,7 +309,6 @@ func (a *actEnv) noCheat() res {
 
 func (a *actEnv) tddStep() res { return a.t12(a.base("tdd-step")...) }
 
-// toFinal runs the loop through analyzer, red, green, refactor and no_cheat_left: the run waits for tdd-step.
 func (a *actEnv) toFinal() {
 	a.t.Helper()
 	a.analyze().ok(a.t)
@@ -379,7 +359,6 @@ func count(list []string, want string) int {
 	return n
 }
 
-// lastEvent is the latest event of a type; the test fails when there is none.
 func (a *actEnv) lastEvent(kind string) model.Event {
 	a.t.Helper()
 	events := a.events()
@@ -394,7 +373,6 @@ func (a *actEnv) lastEvent(kind string) model.Event {
 
 const contextMarker = "--- context (JSON) ---\n"
 
-// context runs `t12 context` and returns the prompt part and the decoded JSON part.
 func (a *actEnv) context(role string) (string, map[string]any) {
 	a.t.Helper()
 	r := a.t12(a.base("context", "--role", role, "--phase", "review")...).ok(a.t)
@@ -417,15 +395,12 @@ func toolNames(context map[string]any) []string {
 	return names
 }
 
-// ---- the fake Python test run ----
-
 var (
 	assertEqual = regexp.MustCompile(`self\.assertEqual\(greet\((?:"([^"]*)")?\), "([^"]*)"\)`)
 	raiseLine   = regexp.MustCompile(`^\s+raise (\w+)\((.*)\)\s*$`)
 	defLine     = regexp.MustCompile(`^\s*def (\w+)\(self\)`)
 )
 
-// greetOf is what the app.py of the world answers for greet(name), by which version it is.
 func greetOf(app string, name string, given bool) string {
 	if !given {
 		name = "world"
@@ -439,9 +414,6 @@ func greetOf(app string, name string, given bool) string {
 	return "Hello!"
 }
 
-// pyTests is a unittest run over the files of a commit: each test file is read line by line, an
-// assertEqual on greet is judged against app.py, a raise in setUp or a call to a missing function
-// is an error, and every failure is printed the way unittest does.
 func pyTests(files map[string]string, _ string, _ []string) tdd.Outcome {
 	var paths []string
 	for p := range files {
@@ -488,5 +460,4 @@ func pyTests(files map[string]string, _ string, _ []string) tdd.Outcome {
 	return failing(fmt.Sprintf("%s----------------------------------------------------------------------\nFAILED (failures=%d)\n", out.String(), problems))
 }
 
-// runLocked says another command holds the run's lease.
 func (a *actEnv) runLocked() bool { return a.h.LeaseHeld(model.RunLease(actTaskID)) }

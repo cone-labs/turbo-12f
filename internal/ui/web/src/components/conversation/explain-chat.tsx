@@ -142,7 +142,6 @@ function ExplainTurns({
   )
 }
 
-/** "Ask why": questions about a failed job, stopped part, or workspace error, answered by the person's own agent on a cheap model. Read-only. */
 export function ExplainChat({
   id,
   lane,
@@ -331,7 +330,7 @@ export function ExplainChat({
               <SelectTrigger
                 aria-label="Model"
                 size="sm"
-                className="min-h-7 max-w-48 gap-1 border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground"
+                className="min-h-7 max-w-48 gap-1 border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground dark:bg-transparent dark:hover:bg-muted/60"
               >
                 <SelectValue />
               </SelectTrigger>

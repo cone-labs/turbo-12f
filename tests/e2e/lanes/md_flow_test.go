@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// stepOf is the run's tdd step.
 func (f *mdFix) stepOf() string { return model.Str(f.TDD()["step"]) }
 
 func TestMdVerifyPassesInEveryPhaseOfTheLanes(t *testing.T) {
@@ -56,7 +55,6 @@ func TestMdVerifyPassesInEveryPhaseOfTheLanes(t *testing.T) {
 	f.mdVerified("after every lane merged and the run reached QC")
 }
 
-// verify holds a merge's recorded unit-tier run to its exit code, as it does a green's.
 func TestMdVerifyFailsWhenAMergeRecordsATierRunThatDidNotPass(t *testing.T) {
 	t.Parallel()
 	f := mdNewFix(t)
@@ -136,7 +134,6 @@ func TestMdStatusNamesTheLaneAndTheRunHasALaneTable(t *testing.T) {
 	}
 }
 
-// contextOf is the JSON a role's context ends with.
 func (f *mdFix) contextOf(args ...string) map[string]any {
 	f.t.Helper()
 	res := mdMust(f.t, f.mdCmd(append([]string{"context", "--phase", "tdd"}, args...)...))
@@ -214,6 +211,5 @@ func TestMdALaneRoleMustBeRedGreenOrRefactor(t *testing.T) {
 	if res := mdMust(t, f.mdCmd("tool-schema", "--role", "red", "--unit", "U1")); !strings.Contains(res.Stdout, "red_test_ready") {
 		t.Errorf("the red schema does not name red_test_ready:\n%s", res.Stdout)
 	}
-	// the same roles work for the run itself
 	mdMust(t, f.mdCmd("tool-schema", "--role", "reviewer-bugs"))
 }

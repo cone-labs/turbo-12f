@@ -13,7 +13,6 @@ func TestAllPartsMergedSkipsSupersededLanes(t *testing.T) {
 		return record.Event{Lane: lane, Step: orchestrator.Merge, Type: record.EvStepDone, Detail: map[string]any{"by": "orchestrator"}}
 	}
 
-	// Top-level lane t2 superseded and replaced by t3; both t1 and t3 merged.
 	events := []record.Event{
 		{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t1"}},
 		merged("t1"),
@@ -29,7 +28,6 @@ func TestAllPartsMergedSkipsSupersededLanes(t *testing.T) {
 		t.Fatal("allPartsMerged = false after merged t1 + superseded t2 + merged replacement t3")
 	}
 
-	// Split parent t1 whose unfinished child t1-2 was superseded and replaced by t2.
 	splitEvents := []record.Event{
 		{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t1"}},
 		{Lane: "t1", Type: orchestrator.EvLaneSplit},

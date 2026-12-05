@@ -11,10 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// What a static check leaves behind: evidence, events, the op count, and how a run that did not end
-// by itself is judged.
-
-// staticEvents are the static events of the run, as "type:check" strings, in order.
 func (a *actEnv) staticEvents() []string {
 	var out []string
 	for _, e := range a.events() {
@@ -70,7 +66,6 @@ func TestGtAFailedStaticCheckStoresItsRunAsEvidenceNamedByTheRepairCount(t *test
 	if a.gtHasEvidence("static-lint-output.txt") {
 		t.Error("a failed check wrote the passing evidence name")
 	}
-	// a tampered file no longer verifies
 	if _, err := a.h.WriteFile(model.RunScope(actTaskID), model.Str(ref["name"]), []byte("rewritten")); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +138,7 @@ func TestGtAFailedStaticChecksOutputTailInTheEventIsTheLast4000Characters(t *tes
 	t.Parallel()
 	a := newAct(t, staticTask(gtStatic("bad")))
 	head := "HEAD-MARKER\n"
-	body := strings.Repeat("é", 4000) // multi-byte: the cut counts characters, not bytes
+	body := strings.Repeat("é", 4000)
 	tail := "THE-END\n"
 	a.gtRuns(gtBehave{"bad": func(gtRun) runnerObs { return gtFail(1, head+body+tail) }})
 	a.toQC()
@@ -171,8 +166,6 @@ func TestGtAShortOutputIsKeptWholeInTheEvent(t *testing.T) {
 	}
 }
 
-// ---- the operation count ----
-
 func TestGtEveryStaticCheckRunCountsOneOperation(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, staticTask(gtStatic("pass"), gtStatic("also"), gtStatic("bad")))
@@ -184,8 +177,6 @@ func TestGtEveryStaticCheckRunCountsOneOperation(t *testing.T) {
 		t.Errorf("%d operations for three check runs, want 3", got)
 	}
 }
-
-// ---- a run that does not end by itself ----
 
 func TestGtAStaticCheckKilledByTheTimeLeftOfTheRunIsAFailureEvenWithExitZero(t *testing.T) {
 	t.Parallel()

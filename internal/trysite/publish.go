@@ -18,10 +18,8 @@ type Request struct {
 	RequestID string
 	By        string
 	Info      hosting.Project
-	// Secrets are the project's integration keys for the Preview environment, set on the site's Worker.
-	Secrets map[string]string
-	// Needs, when set, says what the person must add first (a missing integration key): nothing is built and the publish is refused with it.
-	Needs string
+	Secrets   map[string]string
+	Needs     string
 }
 
 type Build func(ctx context.Context) (dist string, err error)

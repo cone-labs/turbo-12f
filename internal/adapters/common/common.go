@@ -293,8 +293,6 @@ func (e Env) NewReport(adapter, taskID, head, outcome string, ref *string, detai
 		Detail: detail, CheckedAt: float64(now().UnixNano()) / 1e9}
 }
 
-// WriteReport stores data as Python's json.dump(indent=2, sort_keys=True) would, through a temp file made
-// fresh in the same folder, so a file planted at a guessable name cannot redirect the write.
 func WriteReport(path string, data any) error {
 	out, err := IndentASCII(data)
 	if err != nil {
@@ -359,9 +357,6 @@ func BreakIssueRefs(text string) string {
 	return issueRefRe.ReplaceAllString(text, "#\u2060$1")
 }
 
-// UntrustedBlock is markdown that shows text as written and can do nothing else: no closing
-// keyword, no HTML comment that hides what follows. The fence is longer than any backtick
-// run in the text, so no line ends it.
 func UntrustedBlock(text string) string {
 	text = BreakIssueRefs(strings.TrimRight(text, "\n"))
 	longest := 0

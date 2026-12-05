@@ -364,8 +364,6 @@ func (s *agySession) tokenCapHit() (string, bool) {
 		if *s.spec.MaxCost <= 0 {
 			limit = 0
 		}
-		// A dollar budget prices cache reads at a quarter of fresh input, as the model providers bill them; counting
-		// them in full stopped a red-team check that had re-read its context (production: 126,370 of 125,000).
 		if spent := s.costTokens(); spent > limit {
 			return fmt.Sprintf("used %d tokens (%d counting cache reads at a quarter), over the derived token cap of %d ($%s budget)",
 				total, spent, limit, strconv.FormatFloat(*s.spec.MaxCost, 'f', -1, 64)), true

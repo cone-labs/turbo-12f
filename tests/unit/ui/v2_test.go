@@ -13,7 +13,6 @@ import (
 
 const workedReq = "r-20261122-100000-abcd"
 
-// worked is a confirmed request on bakery-blog with two lanes: one sent back once and ready to try, one waiting for the OK.
 func (a *app) worked(t *testing.T, by string) {
 	t.Helper()
 	events, _ := a.home.Events(bakeryReq)

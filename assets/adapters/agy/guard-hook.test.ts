@@ -39,7 +39,6 @@ describe("decideAgyHook", () => {
 			expect(
 				decideAgyHook({ toolCall: { name: "view_file", args: { AbsolutePath: imgFile } } }, strict, worktree, roleKind, null, "", imgDir),
 			).toEqual({ decision: "allow" });
-			// Traversal outside imgDir is denied.
 			expect(
 				decideAgyHook(
 					{ toolCall: { name: "read_file", args: { Path: join(imgDir, "..", "secret.txt") } } },
@@ -51,7 +50,6 @@ describe("decideAgyHook", () => {
 					imgDir,
 				).decision,
 			).toBe("deny");
-			// Non-read tools remain denied.
 			expect(
 				decideAgyHook({ toolCall: { name: "write_file", args: { Path: imgFile } } }, strict, worktree, roleKind, null, "", imgDir).decision,
 			).toBe("deny");

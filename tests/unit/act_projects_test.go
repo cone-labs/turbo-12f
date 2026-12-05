@@ -2,7 +2,6 @@ package unit
 
 import "testing"
 
-// actProject is a profile whose one project owns paths, with the tier the act fixture uses.
 func actProject(paths ...any) map[string]any {
 	return map[string]any{"tiers": nil, "projects": map[string]any{
 		"app": map[string]any{"paths": paths, "tiers": map[string]any{"unit": map[string]any{

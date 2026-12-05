@@ -15,9 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
 )
 
-// A cage fixture: a worktree and a verify-home next to each other under a
-// temp dir. The cage grants /usr, /etc and the like read-only, never /tmp, so
-// everything else the test makes under root is outside the cage until declared.
 type sbxCage struct {
 	root, worktree, verifyHome string
 	sb                         *runner.Sandbox
@@ -39,7 +36,6 @@ func newSbxCage(t *testing.T) sbxCage {
 	return c
 }
 
-// run is the command inside the cage, in the worktree.
 func (c sbxCage) run(t *testing.T, argv ...string) runner.Observation {
 	t.Helper()
 	obs, err := runner.Run(runner.Spec{Argv: argv, Dir: c.worktree, Timeout: 10 * time.Second, Sandbox: c.sb})
@@ -52,7 +48,6 @@ func (c sbxCage) run(t *testing.T, argv ...string) runner.Observation {
 	return obs
 }
 
-// loose is the same command with no sandbox: the negative control.
 func (c sbxCage) loose(t *testing.T, argv ...string) runner.Observation {
 	t.Helper()
 	obs, err := runner.Run(runner.Spec{Argv: argv, Dir: c.worktree, Timeout: 10 * time.Second})

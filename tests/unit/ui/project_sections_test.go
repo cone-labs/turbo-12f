@@ -26,7 +26,7 @@ type envPageResp struct {
 }
 
 func TestProjectEnvEndpointsStoreSealedValuesAndNeverReturnThem(t *testing.T) {
-	projectenvtest.UseKey(t) // the master key is an environment variable, so this test cannot be parallel
+	projectenvtest.UseKey(t)
 	a := newApp(t)
 	op := a.operator()
 	viewer := a.member(op, "view@example.com", "bakery-blog", "pm")
@@ -307,7 +307,6 @@ func TestProjectCICombinesGateChecksWithWorkflowRunsAndSaysWhenThereIsNoRepo(t *
 		t.Fatalf("workflows = %+v", page.Workflows)
 	}
 
-	// A project with no GitHub repository gets an honest empty state, not an error.
 	draft := filepath.Join(a.home.Dir, "draft-only")
 	if err := os.MkdirAll(draft, 0o755); err != nil {
 		t.Fatal(err)

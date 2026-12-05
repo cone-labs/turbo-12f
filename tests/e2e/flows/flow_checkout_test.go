@@ -11,10 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// The tests of a step run in a fresh checkout of the commit under test, not in the worktree. What
-// git does not carry is absent there, unless the profile declares it a verify_dep.
-
-// override.sh is ignored by git and says v2. Were red run in the worktree, the test would pass.
 func TestRedRunsOnTheCommitWhichDoesNotCarryAnIgnoredFileThatTheWorktreeHas(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{Exclude: []string{"override.sh"}})
@@ -49,14 +45,11 @@ func TestRedCommitIsTheCommitItRanOn(t *testing.T) {
 	if r.Status()["tdd"].(map[string]any)["step"] != "green" {
 		t.Errorf("status tdd = %v", r.Status()["tdd"])
 	}
-	// the evidence is of that commit's checkout: the worktree's branch has the red test, the base does not
 	if r.WT("show", "--stat", "--format=", "HEAD") == "" || !strings.Contains(r.WT("show", "--name-only", "--format=", "HEAD"), greetTestFile) {
 		t.Errorf("the red commit does not hold the test:\n%s", r.WT("show", "--stat", "HEAD"))
 	}
 }
 
-// app.sh now sources app_fix.sh, which only the worktree has: the commit does not carry it, so
-// the tests fail there. A green is judged on the commit, not on the worktree.
 func TestGreenFailsWhenTheCommitUnderTestDoesNotCarryAnIgnoredModuleTheWorktreeHas(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{Exclude: []string{"app_fix.sh"}})
@@ -73,7 +66,6 @@ func TestGreenFailsWhenTheCommitUnderTestDoesNotCarryAnIgnoredModuleTheWorktreeH
 	}
 }
 
-// vendorFix is an ignored module the green patch sources through the declared dependency.
 const vendorHelper = "greet() { echo v2; }\n"
 
 func vendorRepo(t *testing.T) *toyrepo.Repo {
@@ -82,7 +74,6 @@ func vendorRepo(t *testing.T) *toyrepo.Repo {
 		Task: map[string]any{"refactor_skip_max_lines": 100}})
 }
 
-// finish takes no_cheat_left and the final step.
 func finish(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	if res := r.Call("red", "no_cheat_left", map[string]any{"reason": "covered"}); res.Code != 0 {
@@ -118,8 +109,6 @@ func TestVerifyDepsAreLinkedIntoTheCheckoutAndRecordedOnTheRuns(t *testing.T) {
 	r.Must(append([]string{"verify"}, r.Flags()...)...)
 }
 
-// A dependency reaches the sandbox read-only: the tests may read it but a write is denied by the
-// kernel, and the worker's own copy stays as it was.
 func TestVerifyDepsReachTheSandboxReadOnly(t *testing.T) {
 	t.Parallel()
 	if !sandbox.LandlockAvailable() {
@@ -141,8 +130,6 @@ func TestVerifyDepsReachTheSandboxReadOnly(t *testing.T) {
 	}
 }
 
-// The profile names verify_deps a/cache. The green commit makes a a committed symlink to guards,
-// so a/cache would be reached through the commit's own link: refused.
 func TestADepReachedThroughACommittedSymlinkIsRefused(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{Exclude: []string{"cache/"}, Profile: map[string]any{"verify_deps": []any{"a/cache"}},

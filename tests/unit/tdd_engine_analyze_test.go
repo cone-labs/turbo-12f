@@ -63,7 +63,6 @@ func TestEngAnalyzeReviewFixFindingIdsMatchWholeWordsOnly(t *testing.T) {
 	c.run["phase"] = "tdd"
 	c.tdd["mode"] = "review-fix"
 	c.tdd["findings"] = map[string]any{"ids": []any{"F1"}}
-	// F10 and F1-2 hold "F1" but do not answer finding F1.
 	args := map[string]any{"items": engList(engItem("handles F10 and F1-2")), "gaps": []any{}, "directives": []any{}}
 	_, err := c.eng.Analyze(args)
 	c.wantRefused(err, "finding-coverage")
@@ -132,8 +131,6 @@ func TestEngAnalyzeKeepsGapsAndDirectives(t *testing.T) {
 	engEqual(t, "directives drop blanks", c.tdd["directives"], []any{"inline the helper"})
 }
 
-// test_red_covers.py
-
 func TestEngAnalyzeRefusesAListMissingACriterion(t *testing.T) {
 	t.Parallel()
 	c := newEng(t, engOpts{})
@@ -177,8 +174,6 @@ func TestEngAnalyzeRecordsTheCriteriaEachItemCovers(t *testing.T) {
 	engEqual(t, "step", c.step(), "red")
 	engEqual(t, "phase", c.run["phase"], "tdd")
 }
-
-// Tiers.
 
 func TestEngAnalyzeRecordsTheTierOfEachItem(t *testing.T) {
 	t.Parallel()
@@ -253,8 +248,6 @@ func TestEngAnalyzeRefusesItemsThatNameAnUndeclaredUnit(t *testing.T) {
 	c.wantRefused(err, "unit-items")
 	engContains(t, "error", err.Error(), "['zeta']")
 }
-
-// tdd_suite_s
 
 func engPrepareSeconds(c *engCase, seconds string) {
 	c.run["prepare"] = map[string]any{"unit": map[string]any{"observation": map[string]any{"duration_s": json.Number(seconds)}}}
@@ -340,10 +333,8 @@ func TestEngAnalyzeE2EItemsDoNotCountAgainstTheSuite(t *testing.T) {
 	t.Parallel()
 	c := newEng(t, engOpts{tiers: engTwoTiers})
 	engPrepareSeconds(c, "9.95")
-	// One unit item over the limit is refused ...
 	_, err := c.analyze(engItemIn("unit", "u1", 0, 1))
 	c.wantRefused(err, "suite-budget")
-	// ... but any number of e2e items is not.
 	c.mustAnalyze(engItemIn("e2e", "e1", 0, 1), engItemIn("e2e", "e2", 0),
 		engItemIn("e2e", "e3", 1), engItemIn("e2e", "e4", 1))
 }

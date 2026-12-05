@@ -42,7 +42,6 @@ func built(t *testing.T, data []byte, pin string) map[string][]byte {
 	return files
 }
 
-// refused is the message of the *skills.Error that Build must return.
 func refused(t *testing.T, data []byte, pin string) string {
 	t.Helper()
 	_, err := buildWith(t, data, pin, skills.Limits{})
@@ -99,8 +98,6 @@ func TestTheRootPathAndLiteralGlobsFollowTheWorkspaceMatcher(t *testing.T) {
 
 func TestAGlobalHeaderAndTheTopDirectoryAreNotMembers(t *testing.T) {
 	t.Parallel()
-	// every archive of skillfix starts with codeload's pax global header; it must not count
-	// as a second top-level entry
 	files := built(t, skillfix.Standard(), skillfix.Pin(nil))
 	if len(files) != 3 {
 		t.Fatalf("files = %v", names(files))
@@ -236,7 +233,6 @@ func TestAControlCharacterInASelectedNameIsRefused(t *testing.T) {
 	t.Parallel()
 	data := skillfix.Standard(skillfix.Reg(skillfix.Top+"/skills/vitest/references/a\x01b.md", "x"))
 	wantContains(t, refused(t, data, skillfix.Pin(nil)), "control character in name")
-	// a control character in a name nobody selects is not read
 	data = skillfix.Standard(skillfix.Reg(skillfix.Top+"/README\x01.md", "x"))
 	built(t, data, skillfix.Pin(nil))
 }
@@ -245,7 +241,6 @@ func TestDuplicateMembersAreRefused(t *testing.T) {
 	t.Parallel()
 	data := skillfix.Standard(skillfix.Reg(skillfix.Top+"/skills/vitest/references/api.md", "again"))
 	wantContains(t, refused(t, data, skillfix.Pin(nil)), "appears twice")
-	// the same file under two spellings of one path
 	data = skillfix.Standard(skillfix.Reg(skillfix.Top+"/skills/./vitest//references/api.md", "again"))
 	wantContains(t, refused(t, data, skillfix.Pin(nil)), "appears twice")
 }
@@ -304,7 +299,6 @@ func TestTheSizeCapsAreEnforced(t *testing.T) {
 			wantContains(t, refusal(t, err), c.want)
 		})
 	}
-	// at the cap is fine
 	if _, err := buildWith(t, big, skillfix.Pin(nil), skills.Limits{File: 4000, Selected: 4000 + int64(len(skillfix.SkillMD))}); err != nil {
 		t.Errorf("a file exactly at the cap was refused: %v", err)
 	}

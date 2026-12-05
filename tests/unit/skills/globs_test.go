@@ -23,7 +23,6 @@ func TestTheDocumentedGlobRules(t *testing.T) {
 	}
 }
 
-// table is the glob table of the Python test_globs, with the answer it expects.
 var table = []struct {
 	glob, path string
 	want       bool

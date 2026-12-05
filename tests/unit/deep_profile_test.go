@@ -8,7 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// mergedEngineer is the engineer mode a task gets under a profile: its project's view, the merge.
 func mergedEngineer(t *testing.T, profileText, task string) any {
 	t.Helper()
 	p := profParse(t, profileText)

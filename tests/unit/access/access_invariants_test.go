@@ -227,7 +227,6 @@ func TestStoreUpdateWritesTheAuditLogWithTheChange(t *testing.T) {
 	}
 }
 
-// corruptEvents appends a row to a request's event stream that is not a valid event line.
 func corruptEvents(t *testing.T, h record.Home, id string) {
 	t.Helper()
 	_, err := h.DB.Exec(context.Background(),

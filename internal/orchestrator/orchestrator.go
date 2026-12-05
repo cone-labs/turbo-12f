@@ -41,9 +41,9 @@ const (
 	EvLaneSplit      = "lane-split"
 	EvLaneSuperseded = "lane-superseded"
 	EvSendBack       = "send-back"
-	EvLaneOpen  = "lane-opened"
-	EvParked    = "lane-parked"
-	EvRetried   = "step-retried"
+	EvLaneOpen       = "lane-opened"
+	EvParked         = "lane-parked"
+	EvRetried        = "step-retried"
 )
 
 type Ctx struct {
@@ -66,48 +66,47 @@ const (
 )
 
 type Outcome struct {
-	Verdict     record.Verdict
-	Findings    []record.Finding
-	Conflict    bool
-	Detail      map[string]any
-	Split       []strategist.Task
-	Parked      bool
-	Question    string
-	Options     []string
-	Recommended string
-	Technical   string
-	Category    string
-	Asker       string
-	// FixByEngineer sends the findings to the Engineer as a fix attempt whatever the routing rules say.
+	Verdict       record.Verdict
+	Findings      []record.Finding
+	Conflict      bool
+	Detail        map[string]any
+	Split         []strategist.Task
+	Parked        bool
+	Question      string
+	Options       []string
+	Recommended   string
+	Technical     string
+	Category      string
+	Asker         string
 	FixByEngineer bool
 }
 
 type StepFunc func(Ctx) (Outcome, error)
 
 type Config struct {
-	Home            record.Home
-	Request         string
-	Repo            string
-	Staging         string
-	FixAttempts     int
-	Tokens          int
-	Tasks           []strategist.Task
-	Rules           strategist.Rules
-	Capacity        Capacity
-	Overlap         string
-	QuietWindow     time.Duration
-	Strategist      func(StrategistCall) (StrategistChoice, error)
-	LiveCapacity    func() (Capacity, error)
+	Home                 record.Home
+	Request              string
+	Repo                 string
+	Staging              string
+	FixAttempts          int
+	Tokens               int
+	Tasks                []strategist.Task
+	Rules                strategist.Rules
+	Capacity             Capacity
+	Overlap              string
+	QuietWindow          time.Duration
+	Strategist           func(StrategistCall) (StrategistChoice, error)
+	LiveCapacity         func() (Capacity, error)
 	StepRetries          int
 	AnswerQuestions      int
 	AutoResolveTechnical bool
 	AutoResolveCap       int
 	Asked                func(c Ctx, asker, question string)
-	Paused          func(lane, step, reason string)
-	OnSlot          func(SlotState)
-	OnMergeQueue    func(MergeQueueState)
-	MaxSprint       int
-	ReleaseStale    func() (bool, error)
+	Paused               func(lane, step, reason string)
+	OnSlot               func(SlotState)
+	OnMergeQueue         func(MergeQueueState)
+	MaxSprint            int
+	ReleaseStale         func() (bool, error)
 }
 
 var LiveCapacityEvery = 15 * time.Second
@@ -125,8 +124,6 @@ type StrategistChoice struct {
 
 var ErrBlocked = errors.New("request blocked")
 
-// ExitOutcome is the exit status of `t12 run` when the run ended as a factory outcome: a lane blocked, paused for a
-// person, or waiting for an OK. The outcome is in the request's record; the status tells a caller it is no crash.
 const ExitOutcome = 4
 
 var ErrWaiting = errors.New("waiting for approval")

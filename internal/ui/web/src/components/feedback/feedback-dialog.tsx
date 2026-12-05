@@ -1,5 +1,5 @@
 import { Bug, CheckCircle } from "@phosphor-icons/react"
-import { useEffect, useId, useMemo, useState, type KeyboardEvent, type SyntheticEvent } from "react"
+import { useEffect, useId, useState, type KeyboardEvent, type SyntheticEvent } from "react"
 import { useLocation } from "react-router"
 
 import { api, ApiError } from "@/api/client"
@@ -18,7 +18,6 @@ import { useTeamScope } from "@/lib/team-scope"
 
 const newKey = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `f-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`)
 
-/** What the report will carry, read when the dialog opens so the person sees exactly what is sent. */
 function useFeedbackContext(open: boolean): FeedbackContext {
   const { pathname } = useLocation()
   const nav = parseNavPath(pathname)
@@ -27,13 +26,15 @@ function useFeedbackContext(open: boolean): FeedbackContext {
   const team = useTeamScope().current?.slug ?? ""
   const version = useApp((s) => (s.session?.signedIn ? (s.session.version ?? "") : ""))
   const project = nav.kind === "project" ? nav.project : owner
-  return useMemo(
-    () =>
-      feedbackContext({ pathname, conversation, project, team, version, now: new Date(), ua: navigator.userAgent, width: window.innerWidth, height: window.innerHeight }),
-    // read once per opening: a report describes the screen it was opened on, even if the page moves underneath
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [open],
-  )
+  const capture = () =>
+    feedbackContext({ pathname, conversation, project, team, version, now: new Date(), ua: navigator.userAgent, width: window.innerWidth, height: window.innerHeight })
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [snapshot, setSnapshot] = useState<FeedbackContext>(capture)
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) setSnapshot(capture())
+  }
+  return snapshot
 }
 
 const rows = (c: FeedbackContext, detail: string): [string, string, boolean][] =>
@@ -48,7 +49,6 @@ const rows = (c: FeedbackContext, detail: string): [string, string, boolean][] =
     ["Time", c.shownTime, false],
   ].filter(([, v]) => v) as [string, string, boolean][]
 
-/** The one Feedback dialog of the app, mounted in the shell and opened from the account menu, the command menu and the "Report a problem" links. */
 export function FeedbackDialog() {
   const { open, detail, hide } = useFeedbackDialog()
   useOverlayDismiss("feedback-dialog", () => {
@@ -102,7 +102,6 @@ export function FeedbackDialog() {
       shots.clearImages()
       setSent(true)
     } catch (err) {
-      // the text stays: the same key makes a retry of a report that did arrive harmless
       setError(err instanceof ApiError ? err.message : "The report was not sent. Try again.")
       if (err instanceof ApiError && err.fields) setFieldErrors(err.fields)
     } finally {
@@ -238,7 +237,6 @@ export function FeedbackDialog() {
   )
 }
 
-/** A quiet "Report a problem" button for a blocker or an error card. `detail` is what the card said, attached to the report. */
 export function ReportProblemLink({ detail = "", className }: { detail?: string; className?: string }) {
   const show = useFeedbackDialog((s) => s.show)
   const mounted = useFeedbackDialog((s) => s.mounted)

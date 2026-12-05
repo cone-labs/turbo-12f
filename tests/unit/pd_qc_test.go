@@ -9,10 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The QC phase (step 6): the static checks, then the e2e tier (the verification step) run on the
-// candidate, then the reviewers; every step must pass on the candidate before check.
-
-// pdE2ESetup is the greet() task with an e2e tier next to the unit tier.
 func pdE2ESetup(task map[string]any) actSetup {
 	return actSetup{task: task, profile: map[string]any{
 		"qc_timeout_s":       900,
@@ -23,7 +19,6 @@ func pdE2ESetup(task map[string]any) actSetup {
 		}}}
 }
 
-// pdE2E is what the fake e2e run answers; the other tiers keep answering as unittest would.
 type pdE2E struct{ out tdd.Outcome }
 
 func (a *actEnv) pdWithE2E() *pdE2E {
@@ -46,7 +41,6 @@ func (a *actEnv) pdQCRecord() map[string]any { return model.Obj(a.record()["qc"]
 
 func (a *actEnv) pdVerification() map[string]any { return model.Obj(a.pdQCRecord()["verification"]) }
 
-// pdToVerification runs the static step, so the verification step is next.
 func (a *actEnv) pdToVerification() {
 	a.t.Helper()
 	a.toQC()
@@ -56,7 +50,6 @@ func (a *actEnv) pdToVerification() {
 	}
 }
 
-// pdEdit changes the saved record and re-saves it with a fresh event, so the event chain still verifies.
 func (a *actEnv) pdEdit(change func(run model.Run)) {
 	a.t.Helper()
 	run := a.record()
@@ -380,7 +373,6 @@ func TestPdCheckNeedsEveryQCStepPassedOnTheCandidate(t *testing.T) {
 	a.verifierCall("pass").ok(t)
 	a.check().refused(t, "QC is at 'review'")
 	a.approveAll()
-	// the result is for another commit
 	a.pdEdit(func(run model.Run) { model.Obj(run["qc"])["commit"] = strings.Repeat("b", 40) })
 	a.check().refused(t, "check requires every QC step passed on the candidate "+a.candidate()[:12])
 	if a.phase() != "qc" {
@@ -471,7 +463,6 @@ func TestPdStopInPhaseQC(t *testing.T) {
 	}
 }
 
-// The whole state machine, command by command: the phase and QC step after each.
 func TestPdTheFlowPhaseAfterEachCommand(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, pdE2ESetup(map[string]any{"static": []any{cmdStatic("lint", "true")}}))

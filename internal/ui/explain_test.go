@@ -164,14 +164,12 @@ func TestFailedJobsForOrdersLatestAndIncludesPreview(t *testing.T) {
 		t.Fatalf("got[2] = %+v", got[2])
 	}
 
-	// Running jobs must be skipped.
 	s.jobs.byID[runJob(explainReq)].running = true
 	gotRunning := s.failedJobsFor(reqAccess{ID: explainReq, Project: "shop"})
 	if len(gotRunning) != 2 || gotRunning[1].Action != "confirm" {
 		t.Fatalf("running job should be excluded: %+v", gotRunning)
 	}
 
-	// Oversized job facts must be bounded so lane digests remain visible.
 	hugeLines := make([]string, explainMaxJobLines)
 	for i := range hugeLines {
 		hugeLines[i] = strings.Repeat("x", explainMaxJobLineRunes)
@@ -391,12 +389,10 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "host-anthropic-key")
 	t.Setenv("T12_CLOUD_LLM_MODEL", "gemini-2.5-pro")
 
-	// Unconnected user must fail even when host env keys are set.
 	if _, err := cloudExplainRoute(connections.Credentials{Email: "u@example.com"}, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false); err == nil {
 		t.Fatal("expected error when user has no AI connection")
 	}
 
-	// Agy connected via Google sign-in (OAuth, no personal API key) falls back to factory cheap-model key on Vercel.
 	agyOAuthCreds := connections.Credentials{
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}},
@@ -409,7 +405,6 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 		t.Fatalf("cloudExplainRoute(agy oauth fallback) = (%q, %q), want (agy, gemini-2.5-flash)", rOAuth.harness, rOAuth.model)
 	}
 
-	// Agy with user token downgrades gemini-4-neon -> gemini-2.5-flash on cloud Gemini API.
 	agyCreds := connections.Credentials{
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Agy: {connections.FieldGeminiKey: "user-gem-token"}},
@@ -422,7 +417,6 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-2.5-flash", rAgy.model)
 	}
 
-	// Omp with user token downgrades opus -> claude-sonnet-4-5.
 	ompCreds := connections.Credentials{
 		Email:  "u@example.com",
 		Fields: map[string]map[string]string{connections.Omp: {connections.FieldAnthropicKey: "user-ant-token"}},
@@ -435,7 +429,6 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 		t.Fatalf("cloudExplainRoute(omp).model = %q, want claude-sonnet-4-5", rOmp.model)
 	}
 
-	// Luna passes through cleanly on user token.
 	rLuna, err := cloudExplainRoute(ompCreds, project.RoleModel{Harness: "omp", Model: "luna"}, true)
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(luna) error = %v", err)
@@ -532,7 +525,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		return req
 	}
 
-	// Valid PNG with question.
 	in, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(
 		map[string]string{"question": "What does this error screenshot show?"},
 		map[string][]byte{"error.png": pngBytes},
@@ -549,7 +541,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		t.Fatalf("explainSpec did not forward images: %+v", spec.Images)
 	}
 
-	// Valid PNG without text defaults the question.
 	in2, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(
 		map[string]string{},
 		map[string][]byte{"shot.png": pngBytes},
@@ -561,7 +552,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		t.Fatalf("got image-only input = %+v", in2)
 	}
 
-	// SVG upload is rejected.
 	if _, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(
 		map[string]string{"question": "Check this"},
 		map[string][]byte{"evil.svg": []byte(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`)},
@@ -569,7 +559,6 @@ func TestReadExplainInputMultipartImagesAndValidation(t *testing.T) {
 		t.Fatal("expected error for SVG upload")
 	}
 
-	// Empty question with no images is rejected.
 	if _, err := readExplainInput(httptest.NewRecorder(), newMultipartReq(map[string]string{}, nil)); err == nil {
 		t.Fatal("expected error for empty question with no images")
 	}
@@ -669,7 +658,6 @@ func TestAskWhyAcceptsMultipartImagesAndRejectsInvalid(t *testing.T) {
 		t.Fatalf("spec.Images = %+v, want 1 PNG", seen.Images)
 	}
 
-	// Image-only submission defaults the prompt question cleanly.
 	seen = omprpc.Spec{}
 	rec2 := postMultipartExplain(
 		f.srv.explainGeneral,
@@ -686,7 +674,6 @@ func TestAskWhyAcceptsMultipartImagesAndRejectsInvalid(t *testing.T) {
 		t.Fatalf("expected default image question and 1 image; got prompt=%s images=%d", seen.Prompt, len(seen.Images))
 	}
 
-	// SVG uploads are rejected.
 	rec3 := postMultipartExplain(
 		f.srv.explainGeneral,
 		"/api/explain",
@@ -707,7 +694,6 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 	connectAI(t, f, "op@example.com")
 	f.srv.explain.session = answeringWith("Short answer.", nil)
 
-	// Valid cheap model selection succeeds and reports the chosen harness/model.
 	rec := postMultipartExplain(
 		f.srv.explainGeneral,
 		"/api/explain",
@@ -727,7 +713,6 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 		t.Fatalf("reply = %+v, want harness=agy model=gemini-2.5-flash", got)
 	}
 
-	// Expensive models are rejected with 400.
 	recExp := postMultipartExplain(
 		f.srv.explainGeneral,
 		"/api/explain",
@@ -740,7 +725,6 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 		t.Fatalf("expensive model explain = %d %s, want 400", recExp.Code, recExp.Body.String())
 	}
 
-	// Invalid harness is rejected with 400.
 	recBadH := postMultipartExplain(
 		f.srv.explainGeneral,
 		"/api/explain",
@@ -753,7 +737,6 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 		t.Fatalf("invalid harness explain = %d %s, want 400", recBadH.Code, recBadH.Body.String())
 	}
 
-	// Cloud fallback crosses over to Anthropic factory key when Gemini factory key is unset.
 	t.Setenv("GEMINI_API_KEY", "")
 	t.Setenv("ANTHROPIC_API_KEY", "factory-ant-key")
 	agyOAuth := connections.Credentials{

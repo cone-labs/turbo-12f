@@ -10,8 +10,6 @@ const asanaProjectsProfile = `{"version": 3,
  "projects": {"factory": {"paths": ["factory/**"]}, "chatbridge": {"paths": ["chatbridge/**"]}},
  "intake": {"adapter": "asana-tasks", "project": "P1", "tag": "factory"}}`
 
-// withProjects is an Asana case whose intake reads a profile that declares the projects
-// factory and chatbridge.
 func withProjects(t *testing.T) (*asanaCase, []string) {
 	t.Helper()
 	c := newAsana(t)

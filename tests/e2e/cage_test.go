@@ -21,7 +21,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// cageWorld is a prepared run and the built t12-cage binary.
 type cageWorld struct {
 	*cagefix.Fixture
 	bin, binDir, probe, probeDir string
@@ -46,7 +45,6 @@ func (w *cageWorld) command(args ...string) *exec.Cmd {
 	return cmd
 }
 
-// cage runs t12-cage with the run's home and task id and returns its exit code.
 func (w *cageWorld) cage(args ...string) (code int, stdout, stderr string) {
 	w.T.Helper()
 	full := append([]string{"--home", w.Home, "--task-id", cagefix.TaskID}, args...)
@@ -147,7 +145,6 @@ func TestCageCLICommitLandsWorktreeChangesOnTheRunBranch(t *testing.T) {
 	t.Parallel()
 	w := newCageWorld(t)
 	before := cagefix.Git(t, w.Repo, "rev-parse", cagefix.Branch)
-	// A builder edits inside the cage; the orchestrator commits outside it.
 	if code, _, stderr := w.cage("--", "sh", "-c", "echo BUILDER_EDIT = True > app.py"); code != 0 {
 		t.Fatalf("edit exited %d: %s", code, stderr)
 	}
@@ -190,8 +187,6 @@ func TestCageCLIRefusesACageThatLivesInsideTheStateHome(t *testing.T) {
 	}
 }
 
-// The factory's own gates run in an outer Landlock cage with a read-only
-// /proc, where the user namespace's uid map cannot be written.
 func TestCageCLIRunsInsideAnOuterCageWithAReadOnlyProc(t *testing.T) {
 	t.Parallel()
 	w := newCageWorld(t)
@@ -199,8 +194,6 @@ func TestCageCLIRunsInsideAnOuterCageWithAReadOnlyProc(t *testing.T) {
 	if err := os.Mkdir(verifyHome, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// The inner t12-cage reads the run from the database, so the outer cage is the same Landlock cage the
-	// runner builds, with TCP let through (the runner itself runs a networked command only in docker).
 	toolchain, err := sandbox.HostToolchainDirs()
 	if err != nil {
 		t.Fatal(err)
@@ -254,8 +247,6 @@ func TestCageCLIRunsInsideAnOuterCageWithAReadOnlyProc(t *testing.T) {
 	}
 }
 
-// resolverDirs are the folders the host's resolver configuration lives in beyond /etc: where /etc/resolv.conf
-// points when it is a link into /run, which a cage cannot read.
 func resolverDirs() []string {
 	target, err := filepath.EvalSymlinks("/etc/resolv.conf")
 	if err != nil || strings.HasPrefix(target, "/etc/") {
@@ -274,10 +265,6 @@ while [ ! -s "$beat.pid" ]; do sleep 0.01; done
 while [ ! -s "$beat" ]; do sleep 0.01; done
 cat "$beat.pid"`
 
-// rewriter detaches a process that, after a delay, rewrites the worktree's
-// .git pointer. With an attack it first zeroes that resource limit on the
-// command's parent, the namespace init; with "none" its own parent stays alive
-// past the delay.
 const cageRewriter = `
 attack=$1; delay=$2; pidfile=$3
 parent=$PPID
@@ -379,8 +366,6 @@ func TestCageCLIADetachedProcessIsDeadWhenTheCageIsTerminated(t *testing.T) {
 	w.assertSilent(pid, beat)
 }
 
-// waitRewriter starts cmd and waits until the rewriter's detached process is
-// running; cmd must have been built by rewriterArgs.
 func (w *cageWorld) waitRewriter(cmd *exec.Cmd) int {
 	w.T.Helper()
 	if err := cmd.Start(); err != nil {
@@ -402,7 +387,6 @@ func (w *cageWorld) waitRewriter(cmd *exec.Cmd) int {
 	}
 }
 
-// caged is the rewriter run by t12-cage.
 func (w *cageWorld) caged(attack string) *exec.Cmd {
 	pidFile := filepath.Join(w.Worktree, "rewriter.pid")
 	return w.command("--home", w.Home, "--task-id", cagefix.TaskID, "--", "sh", "-c", cageRewriter, "sh", attack, "1", pidFile)
@@ -451,9 +435,6 @@ func TestCageCLIKillingTheCageLeavesNoSurvivor(t *testing.T) {
 
 func TestCageCLIRewriterRewritesThePointerWhenNothingKillsIt(t *testing.T) {
 	t.Parallel()
-	// The control for the survivor tests: without the cage the detached process
-	// outlives its parent and rewrites the pointer, so those tests would fail
-	// for a cage that let it live.
 	w := newCageWorld(t)
 	pidFile := filepath.Join(w.Worktree, "rewriter.pid")
 	cmd := exec.Command("sh", "-c", cageRewriter, "sh", "none", "1", pidFile)

@@ -18,26 +18,19 @@ const (
 	FromFactory = "factory"
 )
 
-// Delivery is where a person's message stands on its way into the factory.
 type Delivery string
 
 const (
-	// Delivered: the factory has it (or it came from the factory). The zero value, so a reply needs no state.
 	Delivered Delivery = ""
-	// Queued: stored here, not yet handed to the factory.
-	Queued Delivery = "queued"
-	// Failed: the factory refused it MaxAttempts times; it stays in the transcript and is no longer retried.
-	Failed Delivery = "failed"
+	Queued    Delivery = "queued"
+	Failed    Delivery = "failed"
 )
 
 const (
-	// MaxAttempts counts only attempts the factory answered with a refusal; a factory that is down costs none.
 	MaxAttempts = 8
-	// ClaimLease is how long a delivery attempt owns a message before another process may take it over.
-	ClaimLease = 2 * time.Minute
+	ClaimLease  = 2 * time.Minute
 )
 
-// Image is a picture attached to a message. The bytes stay in the factory; File names the evidence file.
 type Image struct {
 	Name     string `json:"name"`
 	MIMEType string `json:"mimeType"`
@@ -45,7 +38,6 @@ type Image struct {
 	File     string `json:"file"`
 }
 
-// Message is one line of the transcript.
 type Message struct {
 	Pos       int64
 	Request   string
@@ -65,14 +57,12 @@ type Message struct {
 	LastError string
 }
 
-// Draft is a message a person just wrote.
 type Draft struct {
 	Request string
-	// Key makes posting idempotent: the same key in the same conversation stores one message. Empty gets a fresh one.
-	Key    string
-	Writer string
-	Text   string
-	At     time.Time
+	Key     string
+	Writer  string
+	Text    string
+	At      time.Time
 }
 
 const messageCols = `pos, request_id, key, author, coalesce(turn, 0), writer, body, sent_at, took_s, images, questions, answers,
@@ -104,7 +94,6 @@ func newKey() string {
 	return "m-" + hex.EncodeToString(b[:])
 }
 
-// Post stores a person's message, not yet delivered. Posting the same Key twice returns the first message.
 func (s *Store) Post(ctx context.Context, d Draft) (Message, error) {
 	if err := s.ready(ctx); err != nil {
 		return Message{}, err
@@ -131,8 +120,6 @@ ON CONFLICT (request_id, key) DO NOTHING`, d.Request, d.Key, d.Writer, d.Text, d
 	return scanMessage(res[1].Row(0))
 }
 
-// Transcript is the conversation in reading order: by turn, the person before the factory's reply, and messages the
-// factory has not numbered yet (queued ones) last, in the order they were written.
 func (s *Store) Transcript(ctx context.Context, request string) ([]Message, error) {
 	if err := s.ready(ctx); err != nil {
 		return nil, err
@@ -145,7 +132,6 @@ ORDER BY turn NULLS LAST, CASE author WHEN 'person' THEN 0 ELSE 1 END, pos`, req
 	return db.Collect(res, scanMessage)
 }
 
-// Queued lists a conversation's messages that the factory has not taken yet, oldest first, failed ones included.
 func (s *Store) Queued(ctx context.Context, request string) ([]Message, error) {
 	if err := s.ready(ctx); err != nil {
 		return nil, err
@@ -158,11 +144,8 @@ WHERE request_id = $1::text AND author = 'person' AND delivered_at IS NULL AND d
 	return db.Collect(res, scanMessage)
 }
 
-// AdoptWindow is how long a message the factory took may wait for its turn number before Unplaced stops showing it.
 const AdoptWindow = time.Hour
 
-// Unplaced lists, oldest first, a conversation's messages the factory's own transcript does not hold yet: the queued
-// and failed ones, and the ones it took that Mirror has not matched with a turn (a worker may still be running).
 func (s *Store) Unplaced(ctx context.Context, request string) ([]Message, error) {
 	if err := s.ready(ctx); err != nil {
 		return nil, err
@@ -176,7 +159,6 @@ WHERE request_id = $1::text AND author = 'person' AND turn IS NULL AND discarded
 	return db.Collect(res, scanMessage)
 }
 
-// Has reports whether the chat database holds any message of the conversation.
 func (s *Store) Has(ctx context.Context, request string) (bool, error) {
 	if err := s.ready(ctx); err != nil {
 		return false, err
@@ -188,7 +170,6 @@ func (s *Store) Has(ctx context.Context, request string) (bool, error) {
 	return res.Len() > 0, nil
 }
 
-// Entry is one message as the factory records it: a turn of the person, or of the factory.
 type Entry struct {
 	From      string
 	Turn      int
@@ -201,9 +182,6 @@ type Entry struct {
 	Answers   json.RawMessage
 }
 
-// Mirror copies the factory's transcript of one conversation into the chat database, in one transaction. It is
-// idempotent: a turn already here is updated only when it changed, and changed counts the rows written. A person's entry first adopts the message that was
-// queued here with the same words and whose delivery was tried, so a message typed offline is not shown twice.
 func (s *Store) Mirror(ctx context.Context, request string, entries []Entry) (changed int, err error) {
 	if len(entries) == 0 {
 		return 0, nil
@@ -218,7 +196,6 @@ func (s *Store) Mirror(ctx context.Context, request string, entries []Entry) (ch
 		}
 		at := e.At
 		if at.IsZero() {
-			// the factory did not time it (the page shows 0 too); a fixed value keeps a re-run from rewriting the row
 			at = time.Unix(0, 0)
 		}
 		if e.From == FromPerson {
@@ -250,7 +227,6 @@ WHERE chat_messages.body IS DISTINCT FROM EXCLUDED.body OR chat_messages.took_s 
 	return changed, err
 }
 
-// Pending lists, oldest first, the messages waiting to be handed to the factory and not owned by a running attempt.
 func (s *Store) Pending(ctx context.Context, limit int) ([]Message, error) {
 	if err := s.ready(ctx); err != nil {
 		return nil, err
@@ -265,8 +241,6 @@ ORDER BY pos LIMIT $3::int`, MaxAttempts, int(ClaimLease/time.Second), limit)
 	return db.Collect(res, scanMessage)
 }
 
-// Claim takes ownership of delivering m. ok is false when it is already delivered, discarded, or owned by another
-// attempt; the returned message carries the attempt count and the time of the first try.
 func (s *Store) Claim(ctx context.Context, m Message) (claimed Message, ok bool, err error) {
 	res, err := s.db.Exec(ctx, `UPDATE chat_messages SET claimed_at = now(), first_try_at = coalesce(first_try_at, now()), attempts = attempts + 1
 WHERE request_id = $1::text AND key = $2::text AND author = 'person' AND delivered_at IS NULL AND discarded_at IS NULL
@@ -288,7 +262,6 @@ WHERE request_id = $1::text AND key = $2::text`, m.Request, m.Key)
 	return err
 }
 
-// release gives a message back. A failure that only says the factory is down does not count as an attempt.
 func (s *Store) release(ctx context.Context, m Message, cause error) error {
 	_, err := s.db.Exec(ctx, `UPDATE chat_messages SET claimed_at = NULL, last_error = $3::text,
   attempts = CASE WHEN $4::boolean THEN greatest(attempts - 1, 0) ELSE attempts END
@@ -296,20 +269,14 @@ WHERE request_id = $1::text AND key = $2::text AND delivered_at IS NULL`, m.Requ
 	return err
 }
 
-// Discard removes a queued message that the factory will never take, so it stops showing in the transcript.
 func (s *Store) Discard(ctx context.Context, m Message, cause error) error {
 	_, err := s.db.ExecIdem(ctx, `UPDATE chat_messages SET discarded_at = now(), claimed_at = NULL, last_error = $3::text
 WHERE request_id = $1::text AND key = $2::text AND delivered_at IS NULL`, m.Request, m.Key, cause.Error())
 	return err
 }
 
-// Sender hands one message to the factory. It must be safe to call again for a message whose earlier call died
-// half-way: Message.Attempts > 1 and Message.FirstTry say that a try may already have landed.
 type Sender func(ctx context.Context, m Message) error
 
-// Deliver hands m to the factory exactly once at a time: it claims the message, calls send, and marks it delivered
-// when send succeeds or gives the claim back when it fails. delivered is false, with a nil error, when another
-// attempt owns the message or it is already delivered.
 func (s *Store) Deliver(ctx context.Context, m Message, send Sender) (delivered bool, err error) {
 	cm, ok, err := s.Claim(ctx, m)
 	if err != nil || !ok {
@@ -326,9 +293,6 @@ func (s *Store) Deliver(ctx context.Context, m Message, send Sender) (delivered 
 	return true, s.markDelivered(mark, cm)
 }
 
-// Drain delivers every queued message, oldest first. A conversation whose message fails is skipped for the rest of
-// the pass so its messages arrive in order, and a pass stops at the first error that says the factory is down. It
-// returns how many were delivered.
 func (s *Store) Drain(ctx context.Context, send Sender) (int, error) {
 	queued, err := s.Pending(ctx, 50)
 	if err != nil {

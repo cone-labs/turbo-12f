@@ -15,9 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
 )
 
-// harness runs the adapter in this process with one real boundary at a time: the fake forge
-// behind a real listener (a timeout is a real timeout) and the origin remote in a real git
-// checkout.
 type harnessIO struct{}
 
 func newHarnessIO(t *testing.T) forgecontract.Harness { return harnessIO{} }

@@ -31,7 +31,6 @@ func TestSbxTimedLockIsReleasedWhenTheHolderFails(t *testing.T) {
 }
 
 func TestSbxTimedDefaultLockPath(t *testing.T) {
-	// Not parallel: it reads the process environment.
 	t.Setenv("T12_TIMED_LOCK", "")
 	if got := runner.DefaultLock().Path; got != "/tmp/t12-timed-run.lock" {
 		t.Errorf("default lock = %q", got)

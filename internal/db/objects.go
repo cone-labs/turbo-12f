@@ -18,30 +18,19 @@ import (
 	"time"
 )
 
-// Neon's free plan allows 5 GB of network transfer a month, and stored files (pictures above all) were about 40% of
-// what the factory read: every process starts cold, so a picture left the database once per process that showed or
-// sent it. With a bucket configured, a new blob's bytes go to Cloudflare R2 instead of blob_chunks (R2 charges
-// nothing for what is read out of it) and the database keeps only its row in blobs, with store = 'r2'. Blobs written
-// before stay in blob_chunks until `t12 db move-blobs` moves them. A blob is named by its sha256, so the object never
-// changes once written and every reader checks the bytes against the name.
-
-// The variables that name the bucket. All four of account, bucket, key id and secret, or none.
 const (
-	EnvR2Account = "T12_R2_ACCOUNT_ID"
-	EnvR2Bucket  = "T12_R2_BUCKET"
-	EnvR2KeyID   = "T12_R2_ACCESS_KEY_ID"
-	EnvR2Secret  = "T12_R2_SECRET_ACCESS_KEY"
-	// EnvR2Endpoint replaces https://<account>.r2.cloudflarestorage.com, for tests (https, or http to a loopback host).
+	EnvR2Account  = "T12_R2_ACCOUNT_ID"
+	EnvR2Bucket   = "T12_R2_BUCKET"
+	EnvR2KeyID    = "T12_R2_ACCESS_KEY_ID"
+	EnvR2Secret   = "T12_R2_SECRET_ACCESS_KEY"
 	EnvR2Endpoint = "T12_R2_ENDPOINT"
 )
 
-// Where a blob's bytes are: the store column of blobs.
 const (
 	storeDB = "db"
 	storeR2 = "r2"
 )
 
-// ObjectStore keeps whole blobs by key. Get returns ErrNotFound for a key that was never put.
 type ObjectStore interface {
 	Get(ctx context.Context, key string) ([]byte, error)
 	Put(ctx context.Context, key string, data []byte) error
@@ -51,7 +40,6 @@ func blobObjectKey(sha string) string { return "blobs/" + sha }
 
 var blobSHA = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-// ObjectsFromEnv is the bucket the T12_R2_* variables name, or nil when none is set.
 func ObjectsFromEnv() (ObjectStore, error) {
 	vals := map[string]string{}
 	var missing []string
@@ -76,7 +64,6 @@ func ObjectsFromEnv() (ObjectStore, error) {
 	return NewBucket(endpoint, vals[EnvR2Bucket], vals[EnvR2KeyID], vals[EnvR2Secret])
 }
 
-// Bucket is an S3-compatible bucket (Cloudflare R2) reached with an access key, signed with AWS Signature Version 4.
 type Bucket struct {
 	base   *url.URL
 	keyID  string
@@ -85,7 +72,6 @@ type Bucket struct {
 	now    func() time.Time
 }
 
-// NewBucket addresses bucket at endpoint path-style (<endpoint>/<bucket>/<key>).
 func NewBucket(endpoint, bucket, keyID, secret string) (*Bucket, error) {
 	if err := checkEndpoint(endpoint); err != nil {
 		return nil, fmt.Errorf("db: R2 endpoint: %w", err)
@@ -97,7 +83,6 @@ func NewBucket(endpoint, bucket, keyID, secret string) (*Bucket, error) {
 	return &Bucket{base: u, keyID: keyID, secret: secret, http: &http.Client{Timeout: 2 * time.Minute}, now: time.Now}, nil
 }
 
-// emptySHA256 is the payload hash of a request without a body.
 const emptySHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 func (b *Bucket) do(ctx context.Context, method, key string, body []byte) (*http.Response, error) {
@@ -162,7 +147,6 @@ func (b *Bucket) Put(ctx context.Context, key string, data []byte) error {
 
 var s3Code = regexp.MustCompile(`<Code>([^<]{1,64})</Code>`)
 
-// bucketError keeps S3's error code (an XML <Code>) and nothing else of the answer.
 func bucketError(method, key string, status int, body []byte) error {
 	code := ""
 	if m := s3Code.FindSubmatch(body); m != nil {
@@ -171,8 +155,6 @@ func bucketError(method, key string, status int, body []byte) error {
 	return fmt.Errorf("db: R2 %s %s: HTTP %d%s", method, key, status, code)
 }
 
-// signV4 adds x-amz-date, x-amz-content-sha256 and an Authorization header that signs every header the request has
-// (AWS Signature Version 4, service s3).
 func signV4(req *http.Request, payloadSHA, keyID, secret, region string, at time.Time) {
 	at = at.UTC()
 	stamp, day := at.Format("20060102T150405Z"), at.Format("20060102")
@@ -214,8 +196,6 @@ func hmacSHA256(key []byte, msg string) []byte {
 	return m.Sum(nil)
 }
 
-// brokerObjects is the bucket of a process without a network: its host's broker reads and writes the objects for it
-// (GET and PUT /blob/<sha256>), so the bucket's key never enters the container.
 type brokerObjects struct{ http *http.Client }
 
 func (o brokerObjects) url(key string) (string, error) {
@@ -274,7 +254,6 @@ func (o brokerObjects) Put(ctx context.Context, key string, data []byte) error {
 	return nil
 }
 
-// serveBlob answers the broker's GET and PUT /blob/<sha256> from the host's bucket.
 func (b *Broker) serveBlob(w http.ResponseWriter, r *http.Request, sha string) {
 	if !blobSHA.MatchString(sha) || (r.Method != http.MethodGet && r.Method != http.MethodPut) {
 		http.Error(w, "the database broker serves GET and PUT /blob/<sha256> only", http.StatusNotFound)

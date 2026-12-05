@@ -24,8 +24,6 @@ func turnArgs(extra map[string]any) map[string]any {
 	return args
 }
 
-// tctx is what a call is judged against: three turns in, a map with one said bullet, one open must-settle gap,
-// and a person who has said two things.
 func tctx(mod func(*contextcreator.TurnContext)) contextcreator.TurnContext {
 	c := contextcreator.TurnContext{TurnsLeft: 5, FirstRun: true, Turns: 3,
 		Bullets: []contextcreator.Bullet{{ID: "b1", Section: "Actors", Text: "A rep.", Tag: "said", Quote: "Reps want", Turn: 0},
@@ -91,7 +89,6 @@ func TestATurnCallIsRefusedForEverythingThatIsWrongWithIt(t *testing.T) {
 			t.Errorf("%s: %v, want %q", name, err, c.wantError)
 		}
 	}
-	// A call refused for everything at once names every reason once.
 	_, err := contextcreator.CheckTurn(turnArgs(map[string]any{"move": "confirm", "map_delta": map[string]any{"remove": []any{"b7"}}, "confirm_accepted": true}), tctx(nil))
 	if err == nil || !strings.Contains(err.Error(), `there is no bullet "b7"`) || !strings.Contains(err.Error(), "no confirm while a must-settle gap is open") ||
 		!strings.Contains(err.Error(), "the move they answered is mirror") {
@@ -110,14 +107,11 @@ func TestAGoodTurnCallIsAccepted(t *testing.T) {
 	if err != nil || !r.Handover || !r.ConfirmAccepted {
 		t.Errorf("an accepted confirm: %+v %v", r, err)
 	}
-	// With no turns left the factory hands over what it has: no accepted confirm is needed, and a confirm move is
-	// not held back by an open gap (there is no turn left to settle it).
 	last := tctx(func(c *contextcreator.TurnContext) { c.TurnsLeft = 0 })
 	r, err = contextcreator.CheckTurn(turnArgs(map[string]any{"move": "confirm", "message": "Goodbye."}), last)
 	if err != nil || !r.Handover || r.ConfirmAccepted {
 		t.Errorf("the last turn: %+v %v", r, err)
 	}
-	// A confirm is allowed once its gap is settled in the same call.
 	r, err = contextcreator.CheckTurn(turnArgs(map[string]any{"move": "confirm", "stage": "confirm",
 		"gaps": []any{map[string]any{"id": "g1", "status": "settled", "resolution": "dropped"}}}), tctx(nil))
 	if err != nil || r.Move != "confirm" || r.Handover {
@@ -137,7 +131,6 @@ func TestTheSpecWritersFolderIsCheckedByGatesOneToThreeAndMapMdIsTheFactorys(t *
 		}
 		return out
 	}
-	// map.md the writer sends is replaced by the factory's.
 	args := map[string]any{"files": append(files("map.md"), map[string]any{"path": "map.md", "content": "invented"})}
 	r, err := contextcreator.CheckChange(args, true, mapMD)
 	if err != nil || !r.Gates.Passed() || len(r.Files) != 6 {
@@ -148,7 +141,6 @@ func TestTheSpecWritersFolderIsCheckedByGatesOneToThreeAndMapMdIsTheFactorys(t *
 			t.Errorf("map.md is %q", f.Content)
 		}
 	}
-	// A folder that fails gates 1 to 3 lists every failure, one per line, and the same failures are structured.
 	_, err = contextcreator.CheckChange(map[string]any{"files": files("proposal.md", "decisions.md", "map.md")}, true, mapMD)
 	if err == nil || !strings.Contains(err.Error(), "- gate 2: required file proposal.md is missing\n- gate 2: required file decisions.md is missing") ||
 		!strings.Contains(err.Error(), "call change again with the whole folder") {
@@ -182,7 +174,6 @@ func TestACallChangesTheMapAndTheGapsAndTheResultIsWhatTheStateKeeps(t *testing.
 	r, err := contextcreator.CheckTurn(turnArgs(map[string]any{
 		"map_delta": map[string]any{
 			"add": []any{
-				// Case and white space do not matter to the quote check; the quote may come from any of the person's words.
 				map[string]any{"section": "Rules", "text": "Waiting messages are dropped.", "tag": "said", "quote": "drop THEM and work   offline", "turn": 2},
 				map[string]any{"section": "Data", "text": "Counts are kept.", "tag": "assumed", "quote": "ignored for a tag that is not said", "turn": 7},
 				map[string]any{"section": "Actors", "text": "From the brief.", "tag": "said", "quote": "they stop reaching the crm", "turn": 0},
@@ -233,7 +224,6 @@ func TestARefusedHandOverIsRepairedInTheSameSession(t *testing.T) {
 	if st.Status != contextcreator.StatusReady || st.Turns != 5 || st.RetryTokensLeft != 3 {
 		t.Fatalf("state %+v", st)
 	}
-	// Five turn sessions and one spec-writer session: it was refused once (decisions.md missing) and repaired in place.
 	if n := len(g.S.of("-turn")); n != 5 {
 		t.Fatalf("%d turn sessions, want 5", n)
 	}
@@ -299,11 +289,9 @@ func TestACallThatBreaksARuleOfTheCodeIsRefusedInTheSessionAndTheStateIsUntouche
 		bullet := map[string]any{"section": "Rules", "text": "Photos are never sent.", "tag": "said", "quote": "no photos ever", "turn": 0}
 		switch attempts {
 		case 1:
-			// The person never said this: refused, and nothing of the call is kept.
 			return ccfake.Step{Tool: "contact_person", Args: map[string]any{"move": "mirror", "message": "So no photos?", "stage": "shape",
 				"map_delta": map[string]any{"add": []any{bullet}}, "gaps": []any{map[string]any{"text": "Photos?", "tier": "must-settle"}}}}
 		case 2:
-			// A confirm with a must-settle gap open.
 			return ccfake.Step{Tool: "contact_person", Args: map[string]any{"move": "confirm", "message": "Hand over?", "stage": "confirm",
 				"gaps": []any{map[string]any{"text": "Photos?", "tier": "must-settle"}}}}
 		}
@@ -317,7 +305,6 @@ func TestACallThatBreaksARuleOfTheCodeIsRefusedInTheSessionAndTheStateIsUntouche
 		t.Fatalf("refusals: %q", refusals)
 	}
 	st := g.state(id)
-	// Only the accepted call is in the state: one bullet, and the gaps of the refused calls are gone.
 	if len(st.Map) != 1 || st.Map[0].ID != "b1" || st.Map[0].Quote != "Reps want to untick chats" || len(st.Gaps) != 0 || st.Stage != "explore" || len(st.Errors) != 0 {
 		t.Errorf("state: map %+v gaps %+v stage %q errors %+v", st.Map, st.Gaps, st.Stage, st.Errors)
 	}

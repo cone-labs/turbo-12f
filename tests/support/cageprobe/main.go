@@ -1,9 +1,3 @@
-// Command cageprobe is what the cage tests run inside the cage: it tries one
-// forbidden thing and reports what the kernel said, as JSON on stdout.
-//
-//	cageprobe write JSON   JSON is [[name, path, "w"|"a", payload], ...]
-//	cageprobe tcp ADDR     connect to a TCP address
-//	cageprobe unix PATH    connect to a unix socket
 package main
 
 import (

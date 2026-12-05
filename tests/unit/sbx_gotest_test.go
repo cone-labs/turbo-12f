@@ -17,21 +17,14 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// goTierFake stands in for every command of a tier run: the go command (list, tool, test -c) and the test
-// binaries. It keeps each Spec, in start order, and answers from the maps; nothing is started.
 type goTierFake struct {
-	mu    sync.Mutex
-	specs []runner.Spec
-	// list is what `go list` prints; tool what `go tool -n test2json` prints.
+	mu         sync.Mutex
+	specs      []runner.Spec
 	list, tool string
-	// compile maps an import path to the observation of its `go test -c` (default: success).
-	compile map[string]runner.Observation
-	// run maps a test binary's import path (read from its `-o` file name or -p) to its observation.
-	run map[string]runner.Observation
-	// onRun is called when a binary starts, before it answers.
-	onRun func(runner.Spec)
-	// files maps the base name of the `-o` file of a compile to its import path (the directory moves after the build).
-	files map[string]string
+	compile    map[string]runner.Observation
+	run        map[string]runner.Observation
+	onRun      func(runner.Spec)
+	files      map[string]string
 }
 
 func newGoTierFake(list string) *goTierFake {
@@ -47,7 +40,6 @@ func goList(rows ...string) string {
 	return b.String()
 }
 
-// pkg is a row of `go list`: import path, directory, "test" for a package that has test files.
 func pkg(importPath, dir string, tests bool) string {
 	if tests {
 		return importPath + "\t" + dir + "\ttest"
@@ -120,7 +112,6 @@ func (f *goTierFake) commands() []string {
 	return out
 }
 
-// binaries are the specs of the timed run: everything that is not the go command.
 func (f *goTierFake) binaries() []runner.Spec {
 	var out []runner.Spec
 	for _, s := range f.specs {
@@ -369,7 +360,6 @@ func TestTheBinariesOfAPlainTierPrintWhatGoTestPrints(t *testing.T) {
 	if res.Test.Stdout != want || res.Test.ExitCode != 1 || res.Test.TimedOut {
 		t.Errorf("stdout:\n%s\nwant:\n%s\nexit %d", res.Test.Stdout, want, res.Test.ExitCode)
 	}
-	// -v keeps the output of a passing package.
 	f = newGoTierFake(goList(pkg("ex/a", "/c/a", true)))
 	f.run["ex/a"] = runner.Observation{Stdout: "=== RUN   TestA\n--- PASS: TestA (0.00s)\nPASS\n", DurationS: 0.25}
 	res, err = goTier(t, f, "go", "test", "-v", "./...")

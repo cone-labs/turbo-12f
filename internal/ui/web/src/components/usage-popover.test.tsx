@@ -105,7 +105,6 @@ test("does not fetch /api/scorecard while closed, opens on click, switches range
   expect(getSpy).toHaveBeenCalledWith("/api/scorecard?days=30", expect.anything())
   expect(trigger.className).toContain("bg-primary/15")
 
-  // All core monitoring sections are visible inside the popover
   expect(screen.getByRole("heading", { name: "Database" })).toBeTruthy()
   const meter = screen.getByRole("progressbar", { name: "Monthly database transfer" }) as HTMLProgressElement
   expect(meter.tagName).toBe("PROGRESS")
@@ -120,13 +119,11 @@ test("does not fetch /api/scorecard while closed, opens on click, switches range
   expect(screen.getByRole("heading", { name: "Models" })).toBeTruthy()
   expect(screen.getByRole("heading", { name: "Runs" })).toBeTruthy()
 
-  // Popover allows scrolling only as a viewport-height fallback (never clips with overflow-hidden)
   const pop = document.querySelector("[data-slot=popover-content]") as HTMLElement
   expect(pop.className).not.toContain("overflow-hidden")
   expect(pop.className).toContain("max-h-[calc(100dvh-4.5rem)]")
   expect(pop.className).toContain("overflow-y-auto")
 
-  // Switching range uses local state without mutating the project route
   const rangeGroup = screen.getByRole("group", { name: "Time window" })
   fireEvent.click(within(rangeGroup).getByRole("button", { name: "7d" }))
   await act(async () => {})
@@ -134,7 +131,6 @@ test("does not fetch /api/scorecard while closed, opens on click, switches range
   expect(screen.getByRole("heading", { name: "This week" })).toBeTruthy()
   expect(screen.getByTestId("current-location").textContent).toBe("/p/shop")
 
-  // Full view link tracks selected days and closes popover on navigation
   const fullView = screen.getByRole("link", { name: "Full view" })
   expect(fullView.getAttribute("href")).toBe("/usage?days=7")
   fireEvent.click(fullView)
@@ -175,13 +171,11 @@ test("auto-refreshes while open and visible, pauses when hidden, and stops polli
   renderPopover("/p/shop")
   const trigger = screen.getByRole("button", { name: "Usage" })
 
-  // Closed: no polling even if timers advance
   await act(async () => {
     await vi.advanceTimersByTimeAsync(USAGE_POPOVER_POLL_MS * 3)
   })
   expect(getSpy).not.toHaveBeenCalled()
 
-  // Open: fetches immediately and polls on interval
   fireEvent.click(trigger)
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
@@ -193,7 +187,6 @@ test("auto-refreshes while open and visible, pauses when hidden, and stops polli
   })
   expect(getSpy).toHaveBeenCalledTimes(2)
 
-  // Hidden: pauses polling, refreshes on return to visible
   visibility = "hidden"
   document.dispatchEvent(new Event("visibilitychange"))
   await act(async () => {
@@ -207,7 +200,6 @@ test("auto-refreshes while open and visible, pauses when hidden, and stops polli
   })
   expect(getSpy).toHaveBeenCalledTimes(3)
 
-  // Close: stops polling completely
   fireEvent.click(trigger)
   await act(async () => {})
   await act(async () => {
@@ -240,7 +232,6 @@ test("renders loading skeleton while pending and recovers cleanly from fetch err
   })
   expect(await screen.findByRole("heading", { name: "Last 30 days" })).toBeTruthy()
 
-  // Switch to 7d -> fails -> shows clean error UI with Try again
   fireEvent.click(screen.getByRole("button", { name: "7d" }))
   await act(async () => {})
   const retry = await screen.findByRole("button", { name: "Try again" })
@@ -278,7 +269,6 @@ test("caps Models and Runs rows to top 3 each without overflow footer and render
   fireEvent.click(screen.getByRole("button", { name: "Usage" }))
   expect(await screen.findByRole("heading", { name: "Models" })).toBeTruthy()
 
-  // Only top 3 models and top 3 roles rendered, with no extra "+N more in Full view" footer line
   expect(screen.getByText(/Gemini 1/i)).toBeTruthy()
   expect(screen.getByText(/Gemini 3/i)).toBeTruthy()
   expect(screen.queryByText(/Gemini 4/i)).toBeNull()
@@ -288,7 +278,6 @@ test("caps Models and Runs rows to top 3 each without overflow footer and render
   expect(lists[0]?.querySelectorAll("li")).toHaveLength(3)
   expect(lists[1]?.querySelectorAll("li")).toHaveLength(3)
 
-  // Switch to 7d (empty models & roles)
   fireEvent.click(screen.getByRole("button", { name: "7d" }))
   expect(await screen.findByText("No models or runs in this window")).toBeTruthy()
 })
@@ -330,7 +319,6 @@ test("renders kerb-danger refresh error banner with concise wording and Technica
   })
   expect(screen.getByRole("heading", { name: "Database" })).toBeTruthy()
 
-  // Trigger a refresh failure while data is already displayed
   await act(async () => {
     await vi.advanceTimersByTimeAsync(USAGE_POPOVER_POLL_MS)
   })

@@ -32,7 +32,6 @@ func TestReplanPartitionAndAtomicity(t *testing.T) {
 		t.Fatalf("unfinished = %+v, want [t2, t3] (excluding split parent t0)", unfinished)
 	}
 
-	// 1. All lanes already merged returns conflict error without calling planner.
 	called := false
 	_, err := replanWith(active, nil, 4, func([]strategist.Task, int) ([]strategist.Task, error) {
 		called = true
@@ -45,7 +44,6 @@ func TestReplanPartitionAndAtomicity(t *testing.T) {
 		t.Fatalf("all-merged: err=%v called=%v", err, called)
 	}
 
-	// 2. Planner failure never commits supersede events.
 	committed := false
 	_, err = replanWith(merged, unfinished, 4, func([]strategist.Task, int) ([]strategist.Task, error) {
 		return nil, errors.New("model timeout")
@@ -57,7 +55,6 @@ func TestReplanPartitionAndAtomicity(t *testing.T) {
 		t.Fatalf("planner-fail: err=%v committed=%v, want error and committed=false", err, committed)
 	}
 
-	// 3. Planner success passes completed=[t1], startID=4, and commits superseded=[t2,t3] + planned=[t4].
 	var gotSuperseded []string
 	var gotPlanned []strategist.Task
 	out, err := replanWith(merged, unfinished, 4, func(comp []strategist.Task, startID int) ([]strategist.Task, error) {

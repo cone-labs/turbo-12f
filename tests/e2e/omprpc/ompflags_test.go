@@ -16,11 +16,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/fakeomp"
 )
 
-// helpFlag is a flag line of `omp --help`: "  -e, --extension=<value>   Load ...".
 var helpFlag = regexp.MustCompile(`(?m)^\s+(?:(-\w), )?(--[\w-]+)(=<value>)?\s`)
 
-// realOmp is the installed omp, or the test is skipped: these tests compare the factory and the
-// fake with it, and a machine without omp has nothing to compare with.
 func realOmp(t *testing.T) string {
 	t.Helper()
 	cagehost.SkipInside(t, "the installed omp lives in the user's home, which a cage empties")
@@ -31,7 +28,6 @@ func realOmp(t *testing.T) string {
 	return path
 }
 
-// runOmp runs omp with stdin closed and returns its exit code, stdout and stderr.
 func runOmp(t *testing.T, omp, dir string, args ...string) (int, string, string) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

@@ -7,25 +7,17 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
 )
 
-// Forge describes one forge to the shared cases.
 type Forge struct {
-	Name, Adapter, Command, TokenEnv string
-	// URLEnv or URLFlag carries the API base (one of them); URLSuffix is appended to it.
-	URLEnv, URLFlag, URLSuffix string
-	// TargetFlag is the explicit repo or project flag; TaskField the run record's field for it.
+	Name, Adapter, Command, TokenEnv  string
+	URLEnv, URLFlag, URLSuffix        string
 	TargetFlag, TaskField, TaskTarget string
-	// BodyKey is the key of the change request body in the create payload.
-	BodyKey string
-	// RefPrefix is the prefix of every ref the fake answers with.
-	RefPrefix string
-	// SameHead is the head the forge shows for the candidate (Bitbucket abbreviates it).
-	SameHead string
-	New      func(forgefake.Scenario) forgefake.Fake
-	// Specific are the cases only this forge has.
-	Specific []Case
+	BodyKey                           string
+	RefPrefix                         string
+	SameHead                          string
+	New                               func(forgefake.Scenario) forgefake.Fake
+	Specific                          []Case
 }
 
-// Forges are GitHub, GitLab and Bitbucket.
 var Forges = []Forge{githubForge, gitlabForge, bitbucketForge}
 
 var (
@@ -35,7 +27,6 @@ var (
 	issueNumber   = regexp.MustCompile(`#\d+`)
 )
 
-// existing is a change request on the forge with the head the forge shows for the candidate.
 func (c *Ctx) existing(number int) *forgefake.Existing {
 	return &forgefake.Existing{Number: number, Head: c.F.SameHead}
 }
@@ -163,7 +154,6 @@ var shared = []Case{
 		c.Outcome(report, "confirmed")
 	}},
 
-	// Not in the Python tests: contracts the Go adapters pin.
 	{Name: "stdout_names_the_outcome_the_ref_and_the_report", Program: true, Run: func(c *Ctx) {
 		res, out := c.Run(c.Home(nil), forgefake.Scenario{})
 		c.Equal("exit code", res.Code, 0)

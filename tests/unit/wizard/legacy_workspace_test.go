@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// A workspace made before the project rename keeps working: its `product_repo` key is renamed in the file and the
-// clone folder <work dir>/product becomes <work dir>/project.
 func TestAWorkspaceFromBeforeTheProjectRenameIsMigratedOnFirstUse(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)

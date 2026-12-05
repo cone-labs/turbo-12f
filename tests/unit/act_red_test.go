@@ -7,7 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// redRefused calls red and wants exit 1 with the check recorded and the run still in the tdd phase.
 func (a *actEnv) redRefused(check, want string, testFile, text string, line int) {
 	a.t.Helper()
 	a.red(testFile, text, line).refused(a.t, want)

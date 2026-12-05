@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// sbxStamped is the command that appends "<tag> start|end <ns>" lines to file around a pause.
 func sbxStamped(file, tag string) []string {
 	return []string{"sh", "-c",
 		`echo "$1 start $(date +%s%N)" >> "$2"; sleep 0.3; echo "$1 end $(date +%s%N)" >> "$2"`, "sh", tag, file}

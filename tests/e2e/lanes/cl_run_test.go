@@ -13,8 +13,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// LaneRunTest: a lane's lock is per lane; a command on a locked lane is refused, a command on a
-// sibling goes through.
 func TestALaneRunsWhileASiblingHoldsItsLockAndTheLockedLaneRefusesActs(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
@@ -44,7 +42,6 @@ func TestALaneRunsWhileASiblingHoldsItsLockAndTheLockedLaneRefusesActs(t *testin
 	}
 }
 
-// clInterval is the START and END nanosecond marks a timing test script printed.
 func clInterval(t *testing.T, output string) (start, end int64) {
 	t.Helper()
 	for line := range strings.SplitSeq(output, "\n") {
@@ -66,16 +63,12 @@ func clInterval(t *testing.T, output string) (start, end int64) {
 	return start, end
 }
 
-// clTimedTest is a module test that marks when its process starts and ends and holds for half a second.
 func clTimedTest(name string) string {
 	return ". ./" + name + ".sh; echo \"START $(date +%s%N)\"; sleep 0.5\n" +
 		"[ \"$(f" + name + ")\" = 1 ] && exit 0\n" +
 		"echo \"FAIL " + name + ".sh:3: f" + name + " is not 1\" >&2; echo \"END $(date +%s%N)\"; exit 1\n"
 }
 
-// Two lanes run at the same time: neither blocks the other, the run record stays chained, and the
-// machine-wide lock lets only one timed test process run at a time, so the two red runs' processes
-// never overlap.
 func TestTwoLanesRunAtTheSameTimeAndTheirTimedProcessesNeverOverlap(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
@@ -229,7 +222,6 @@ func itemIDs(v any) []string {
 	return ids
 }
 
-// Only red, green and refactor work in a lane; a unit the run does not have is refused.
 func TestOnlyRedGreenAndRefactorWorkInALaneAndTheUnitMustExist(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})

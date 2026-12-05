@@ -129,7 +129,6 @@ func TestRunPicksUpLaneAnsweredDuringRelease(t *testing.T) {
 				}
 			}
 			if stepName == Release && releaseCalls.Add(1) == 1 {
-				// Simulate the user answering t1 while Release is running for t2.
 				if err := AnswerLane(home, "r-rel", "t1", "Go ahead", "ada@example.com"); err != nil {
 					return Outcome{}, err
 				}
@@ -179,7 +178,6 @@ func TestRunResumesAnsweredLaneWhenSiblingIsParked(t *testing.T) {
 				}
 			}
 			if stepName == Policy && c.Lane == "t2" {
-				// Answer t1 right as t2 parks so t1 is ready when r.lanes() returns.
 				if err := AnswerLane(home, "r-park", "t1", "Go ahead", "ada@example.com"); err != nil {
 					return Outcome{}, err
 				}

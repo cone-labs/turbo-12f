@@ -1,9 +1,3 @@
-// Command lanemodel is the delegate of the fake omp for the lane tests: a port of MODEL in the Python
-// tests/test_runner.py. The analyzer cuts the work into two units, U1 owning a.go and U2 owning
-// b.go; each lane's red writes its own test, its green its own file. Every session sleeps
-// FAKE_LANE_SLEEP seconds (default 0.6), so two lanes that run at the same time overlap, and logs
-// one record to FAKE_LANE_LOG: role, unit, start, end (seconds), cwd and whether the working
-// directory holds anything of the other lane.
 package main
 
 import (

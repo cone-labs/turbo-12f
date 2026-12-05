@@ -158,7 +158,7 @@ func TestAFailingBuildRefusesTheProfileAndTheTestsAreNotTimed(t *testing.T) {
 	e := newPrep(t)
 	e.setProfile(map[string]any{"test_build_command": []any{"go", "build"}})
 	e.tiers.build = failedBuild()
-	e.tiers.duration["unit"] = 50 // would be refused as slow if the tests had been timed
+	e.tiers.duration["unit"] = 50
 	e.refuses("profile refused: test_build_command failed on the base commit (exit 2, timed_out false), so the unit tier cannot be timed; see the run's evidence prepare-unit-build-")
 	e.untouched("demo-1")
 	files := evidenceGlob(t, e.h, "demo-1", "prepare-*")

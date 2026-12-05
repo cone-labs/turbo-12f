@@ -51,7 +51,6 @@ type PromptBarSharedProps = {
   placeholder?: string
   disabled?: boolean
   disabledReason?: string
-  /** Why adding pictures, files and issues is off (the factory they go to is unreachable); the words still send. */
   attachmentsOff?: string
   locked?: boolean
   lockedReason?: string

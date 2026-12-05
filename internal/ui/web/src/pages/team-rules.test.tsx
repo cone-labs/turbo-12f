@@ -104,7 +104,6 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
   renderTeamRules()
   expect(await screen.findByText("No raw SQL")).toBeTruthy()
 
-  // Create
   fireEvent.click(screen.getByRole("button", { name: /Add rule/i }))
   fireEvent.change(screen.getByRole("textbox", { name: "Title" }), { target: { value: "Small PRs" } })
   fireEvent.change(screen.getByRole("textbox", { name: "Description" }), { target: { value: "Keep PRs focused." } })
@@ -116,12 +115,10 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
     severity: "advisory",
   })
 
-  // Toggle
   const toggle = screen.getByRole("switch", { name: "Toggle Small PRs" })
   fireEvent.click(toggle)
   await waitFor(() => expect(patchSpy).toHaveBeenCalledWith("/api/t/bakery/rules/rule-2", { enabled: false }))
 
-  // Edit
   const edit = screen.getByRole("button", { name: "Edit Small PRs" })
   fireEvent.click(edit)
   const title = screen.getByRole("textbox", { name: "Title" })
@@ -132,7 +129,6 @@ test("Team Rules page lets an admin create, edit, toggle, and delete a team rule
   expect(patchSpy).toHaveBeenLastCalledWith("/api/t/bakery/rules/rule-2", { title: "Keep PRs small" })
   expect(document.activeElement).toBe(edit)
 
-  // Delete
   fireEvent.click(screen.getByRole("button", { name: "Delete Keep PRs small" }))
   const confirm = await screen.findByRole("alertdialog", { name: "Delete Keep PRs small?" })
   fireEvent.click(within(confirm).getByRole("button", { name: "Delete rule" }))

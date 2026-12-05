@@ -14,16 +14,6 @@ type JSONValue struct{ V any }
 
 type TextArray []string
 
-// Arg encodes one parameter as the text the HTTP API takes; nil is SQL NULL.
-//
-//	nil, nil pointer, nil []byte, nil json.RawMessage  NULL
-//	string                                             itself
-//	[]byte                                             bytea, "\x" + hex
-//	bool, ints, floats                                 decimal text
-//	time.Time                                          RFC 3339, UTC
-//	json.RawMessage                                    itself
-//	TextArray                                          Postgres array literal
-//	JSONValue, maps, slices, structs                   JSON text
 func Arg(v any) (*string, error) {
 	switch x := v.(type) {
 	case nil:

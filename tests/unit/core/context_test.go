@@ -38,7 +38,6 @@ func skillNames(t *testing.T, context map[string]any) []string {
 	return names
 }
 
-// Python test_context_lists_the_pinned_skills_the_role_gets_at_the_base_commit.
 func TestContextListsThePinnedSkillsTheRoleGets(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, skillsProfile(), nil)
@@ -55,7 +54,6 @@ func TestContextListsThePinnedSkillsTheRoleGets(t *testing.T) {
 	}
 }
 
-// The role's kind does not matter: a green or refactor context lists its pins too.
 func TestEveryKindOfRoleListsItsSkills(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, profileDoc(`"skills": {`+pin("go", `["green", "refactor"]`, "")+`}`), nil)
@@ -66,7 +64,6 @@ func TestEveryKindOfRoleListsItsSkills(t *testing.T) {
 	}
 }
 
-// A pin's `when` is judged on the base commit's package.json and tracked files, never the trunk's.
 func TestAPinsWhenIsJudgedAtTheBaseCommit(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, skillsProfile(), map[string]string{
@@ -93,8 +90,6 @@ func TestABrokenPackageJSONAtTheBaseRefusesTheContext(t *testing.T) {
 	}
 }
 
-// carry gives the run what `prepare --supersede --carry` records: the old run's answers, its
-// unanswered questions and, when it left work, the patch as evidence.
 func (w *world) carry(patch string, answers []any, open []any) {
 	w.t.Helper()
 	carried := map[string]any{"from": "demo-1.superseded-1", "answers": answers, "open_questions": open, "patch": nil}
@@ -111,7 +106,6 @@ func (w *world) carry(patch string, answers []any, open []any) {
 
 var roles = []string{"analyzer", "red", "green", "refactor", "reviewer-bugs", "reviewer-quality"}
 
-// Python test_supersede_carry_gives_the_analyzer_the_old_patch_and_everyone_the_answers.
 func TestACarriedPatchGoesToTheAnalyzerAndTheAnswersToEveryRole(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, profileDoc(""), nil)
@@ -145,7 +139,6 @@ func TestACarriedPatchPastTheLimitIsCutAndSaysSo(t *testing.T) {
 	}
 }
 
-// Python test_supersede_carry_passes_the_unanswered_question_to_the_roles_that_read_the_task.
 func TestACarriedOpenQuestionGoesToTheRolesThatReadTheTask(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, profileDoc(""), nil)
@@ -168,7 +161,6 @@ func TestACarriedOpenQuestionGoesToTheRolesThatReadTheTask(t *testing.T) {
 	}
 }
 
-// A run that was not carried starts clean: the old answers and patch do not leak in.
 func TestARunThatWasNotCarriedHasNoCarriedKeys(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, profileDoc(""), nil)

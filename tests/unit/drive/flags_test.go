@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/drive"
 )
 
-// The "start nothing" half of Python's test (no omp session, no call) is an end-to-end property:
-// Parse fails before Main takes the lock or starts anything; the e2e tier checks the built binary.
 func TestMalformedOrDuplicateFlagsAreUsageErrorsNamingTheFlag(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

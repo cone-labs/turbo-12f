@@ -170,10 +170,6 @@ func inspectTarget(dir string, want project.Project) (*bootstrapped, error) {
 	return &bootstrapped{commit: commit, project: have, preferences: prefs}, nil
 }
 
-// isEmptyClone is a clone of a repository that has no commits yet: a bare .git
-// and nothing else. GitHub hands that out for every repository the factory
-// creates for a new project before its first push, so it counts as an empty
-// directory (the remotes are kept by create).
 func isEmptyClone(dir string, entries []os.DirEntry) bool {
 	if len(entries) != 1 || entries[0].Name() != ".git" || !entries[0].IsDir() || !gitio.Exec.IsRepo(dir) {
 		return false

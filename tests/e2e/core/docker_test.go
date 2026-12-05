@@ -19,8 +19,6 @@ import (
 
 const canary = "canary-secret-value"
 
-// fakeDockerRepo is a shell toy whose task asks for the docker sandbox, with the fake docker
-// client first on PATH and a host credential in the environment that must never reach a container.
 func fakeDockerRepo(t *testing.T, task map[string]any) (r *toyrepo.Repo, dockerLog string) {
 	t.Helper()
 	dockerLog = filepath.Join(t.TempDir(), "docker.log")
@@ -29,7 +27,6 @@ func fakeDockerRepo(t *testing.T, task map[string]any) (r *toyrepo.Repo, dockerL
 	return r, dockerLog
 }
 
-// dockerCalls are the argv of every call the fake docker logged.
 func dockerCalls(t *testing.T, path string) [][]string {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -51,9 +48,6 @@ func contains(argv []string, want string) bool {
 	return slices.Contains(argv, want)
 }
 
-// Python DockerCase.test_docker_end_to_end: a run under the docker adapter reaches local-verified;
-// every container has no network, mounts only the worktree or the candidate's checkout read-write,
-// carries the image, and sees no host credential; the candidate's checkout is gone afterwards.
 func TestDockerEndToEnd(t *testing.T) {
 	t.Parallel()
 	if !sandbox.LandlockAvailable() {
@@ -136,8 +130,6 @@ func TestDockerEndToEnd(t *testing.T) {
 	r.Must(append([]string{"verify"}, r.Flags()...)...)
 }
 
-// Python DockerCase.test_docker_image_defaults: a task that asks for docker and names no image
-// gets the default image, and the run record says so.
 func TestDockerImageDefaults(t *testing.T) {
 	t.Parallel()
 	r, _ := fakeDockerRepo(t, map[string]any{"sandbox_adapter": "docker"})
@@ -153,8 +145,6 @@ func TestDockerImageDefaults(t *testing.T) {
 	}
 }
 
-// realDockerImage is the image the real-docker test runs the toy in; it needs `sh` and a glibc
-// that runs the static t12 the test builds. T12_REAL_DOCKER_IMAGE names another.
 func realDockerImage() string {
 	if image := os.Getenv("T12_REAL_DOCKER_IMAGE"); image != "" {
 		return image
@@ -162,9 +152,6 @@ func realDockerImage() string {
 	return "debian:stable-slim"
 }
 
-// Python RealDockerCase.test_real_docker_end_to_end: with a Docker daemon and the image present, a
-// run under the docker adapter reaches local-verified, its probes pass, and every file the
-// container made in the worktree belongs to the host user.
 func TestRealDockerEndToEnd(t *testing.T) {
 	t.Parallel()
 	image := realDockerImage()
@@ -206,9 +193,6 @@ func TestRealDockerEndToEnd(t *testing.T) {
 	}
 }
 
-// The fake's two switches, through the real `prepare`: a daemon that does not answer and an image
-// that is not present each refuse the docker adapter at admission (Python
-// test_docker_daemon_down_refuses_prepare and test_docker_missing_image_refuses_prepare).
 func TestPrepareRefusesDockerWhenTheDaemonIsDownOrTheImageIsMissing(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {

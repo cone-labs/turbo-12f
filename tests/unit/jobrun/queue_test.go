@@ -15,9 +15,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// fakeHost answers git and prepare from tables and records what it was asked.
 type fakeHost struct {
-	merged   map[string]bool // "candidate base" -> ancestor
+	merged   map[string]bool
 	refuse   map[string]string
 	launch   error
 	asked    []string
@@ -49,7 +48,6 @@ func run(id, phase string, touches ...string) queue.Run {
 	return queue.Run{TaskID: id, Phase: phase, Base: "main", Candidate: "cand-" + id, Touches: touches}
 }
 
-// pass runs one admission pass and returns its output lines.
 func pass(t *testing.T, h *fakeHost, runs []queue.Run, tasks []queue.Task, max int) []string {
 	t.Helper()
 	var out bytes.Buffer
@@ -208,7 +206,6 @@ func TestATaskWithMalformedTouchesWaitsForEveryRunAndClaimsEverything(t *testing
 	h := &fakeHost{}
 	expectLines(t, pass(t, h, []queue.Run{run("a", "prepared", "app.py"), run("b", "prepared", "lib")},
 		[]queue.Task{task("bad", nil)}, 9), "waiting bad: touches overlap a, b")
-	// Nothing is running: the malformed task goes on to prepare, which refuses it. A refused task claims nothing.
 	h = &fakeHost{refuse: map[string]string{"bad": "touches must be a list"}}
 	expectLines(t, pass(t, h, nil, []queue.Task{task("bad", nil), task("good", []string{"x"})}, 9),
 		"failed bad: touches must be a list", "started good")
@@ -294,8 +291,6 @@ func writeFile(t *testing.T, path, text string) {
 	}
 }
 
-// putRun stores doc as the run record id, whatever its shape: the record is open JSON, so a test can plant one
-// the factory itself would never write.
 func putRun(t *testing.T, h record.Home, id, doc string) {
 	t.Helper()
 	if _, err := h.DB.Exec(context.Background(), `INSERT INTO runs (id, doc) VALUES ($1, $2::jsonb)`, id, doc); err != nil {

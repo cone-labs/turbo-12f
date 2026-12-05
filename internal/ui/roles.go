@@ -18,8 +18,6 @@ func lacks(role, does, needs string) string {
 
 func (a reqAccess) cannot(does, needs string) string { return lacks(a.Role, does, needs) }
 
-// mayWrite is why a person may not write into a conversation, or "" when they may: running the factory takes the
-// Run permission; answering what the factory itself asked takes only the Answer permission.
 func (s *Server) mayWrite(a reqAccess) string {
 	if a.Caps.Run {
 		return ""
@@ -32,8 +30,6 @@ func (s *Server) mayWrite(a reqAccess) string {
 	return a.cannot("send to the factory", "Developer")
 }
 
-// projectAdmin lets through only a person who manages the project's team: archiving and deleting a project are its
-// admin's, never the Operator flag's.
 func (s *Server) projectAdmin(next handler) handler {
 	return func(w http.ResponseWriter, r *http.Request, v viewer) {
 		name := strings.TrimSpace(r.PathValue("project"))

@@ -12,10 +12,6 @@ import (
 
 const vendorHelper = "greet() { echo v2; }\n"
 
-// Python test_verify_deps_reach_the_sandbox_read_only: a declared dependency the worker kept out
-// of git is linked into the candidate's checkout for the final tests and for a static check, both
-// record it, and cleaning up never deletes the worker's own copy. (The kernel's read-only is
-// integration/TestVerifyDepsReachTheSandboxReadOnly.)
 func TestVerifyDepsReachTheFinalTestsAndTheStaticCheckAndTheWorkersCopyStays(t *testing.T) {
 	t.Parallel()
 	check := []any{"sh", "-c", `. ./app.sh && [ "$(greet)" = v2 ]`}

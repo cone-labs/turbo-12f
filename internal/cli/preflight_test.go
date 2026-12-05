@@ -9,6 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
@@ -92,8 +93,8 @@ func TestBaselinePreflight(t *testing.T) {
 			},
 		}
 		err := runBaselinePreflight(in)
-		if err == nil || !strings.Contains(err.Error(), "typecheck") || !strings.Contains(strings.ToLower(err.Error()), "staging") {
-			t.Fatalf("expected error naming typecheck and staging, got %v", err)
+		if !errors.Is(err, orchestrator.ErrBlocked) || !strings.Contains(err.Error(), "typecheck") || !strings.Contains(strings.ToLower(err.Error()), "staging") {
+			t.Fatalf("expected ErrBlocked naming typecheck and staging, got %v", err)
 		}
 		if len(evs) != 1 || evs[0].Type != record.EvRequestBlocked || evs[0].Step != preflightStep {
 			t.Fatalf("events after failure = %+v, want preflight EvRequestBlocked", evs)
@@ -131,8 +132,8 @@ func TestBaselinePreflight(t *testing.T) {
 				return nil
 			},
 		})
-		if err == nil || !strings.Contains(err.Error(), "baseline install failed") {
-			t.Fatalf("expected install failure error, got %v", err)
+		if !errors.Is(err, orchestrator.ErrBlocked) || !strings.Contains(err.Error(), "baseline install failed") {
+			t.Fatalf("expected ErrBlocked install failure error, got %v", err)
 		}
 		if strings.Join(order, ",") != "install" {
 			t.Fatalf("order = %v, want [install]", order)

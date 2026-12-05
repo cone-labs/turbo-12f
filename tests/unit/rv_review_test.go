@@ -7,10 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The review command and what a review does to the run: the last required approval passes QC (the
-// run stays in phase qc, check next), changes-requested sends it back, human-gated pauses it, and
-// a new candidate voids what was said about the old one.
-
 func TestRvTheLastRequiredApprovalPassesQC(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, actSetup{})
@@ -206,7 +202,6 @@ func TestRvEachReviewOfARoleIsItsOwnNumberedReport(t *testing.T) {
 	}
 }
 
-// rvRefused makes a review at the point a test has set up and wants it refused with nothing recorded.
 func (a *actEnv) rvRefused(want string, args ...string) {
 	a.t.Helper()
 	ops, reviews, events := a.budget("ops_used"), len(a.rvReviews()), count(a.eventTypes(), "reviewed")

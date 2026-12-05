@@ -11,11 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// A merge that leaves the unit tier over its limit (plan change 2): the merge is recorded and the
-// run goes to the analyzer in tier-fix mode.
-
-// igOverflowSim is the pair of units over the semantic rules, both lanes finished and nothing
-// merged. sw is the switch the test turns on for the merge that is slow.
 func igOverflowSim(t *testing.T, sw *igSwitch, mutate ...func(*lanesim.Options)) *lanesim.Sim {
 	t.Helper()
 	sim := newSim(t, append([]func(*lanesim.Options){igTestsOf(sw.wrap(igTests))}, mutate...)...)
@@ -25,14 +20,12 @@ func igOverflowSim(t *testing.T, sw *igSwitch, mutate ...func(*lanesim.Options))
 	return sim
 }
 
-// igSlowMerge is integrate with the unit tier slow on the merge only.
 func igSlowMerge(sim *lanesim.Sim, sw *igSwitch, unit string) (string, error) {
 	msg, err := igMerge(sim, unit, func() { sw.on = true })
 	sw.on = false
 	return msg, err
 }
 
-// igEvidence decodes the evidence a test of the run wrote.
 func igEvidence(t *testing.T, sim *lanesim.Sim, name string) map[string]any {
 	t.Helper()
 	data, ok := sim.Evidence[name]
@@ -173,7 +166,7 @@ func TestASlowMergeThatAlsoFailsRoutesTheFailureFirst(t *testing.T) {
 		name, route string
 		finish      func(t *testing.T, sim *lanesim.Sim)
 		failed      string
-		laneStatus  string // of U2 after the failed merge
+		laneStatus  string
 	}{
 		{"the merging lane's tests", "own-tests", func(t *testing.T, sim *lanesim.Sim) {
 			igFinish(t, sim, "U1", "a", "", "")
@@ -215,7 +208,7 @@ func TestTheStepTheRunResumesAtIsWhereTheMergeSentIt(t *testing.T) {
 	tests := []struct {
 		name   string
 		mutate func(*lanesim.Options)
-		first  string // the lane merged normally before the slow one, "" for none
+		first  string
 		slow   string
 		step   string
 	}{

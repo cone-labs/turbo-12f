@@ -597,7 +597,7 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
         ))}
       </div>
 
-      <details className="text-sm" open={tableOpen} onToggle={(e) => setTableOpen(e.currentTarget.open)}>
+      <details className="text-sm" onToggle={(e) => setTableOpen(e.currentTarget.open)}>
         <summary className="text-muted-foreground hover:text-foreground select-none">Show the same numbers as a table</summary>
         {tableOpen && (
           <ScrollRegion label="Agent timeline table" className="mt-2 rounded-lg border">

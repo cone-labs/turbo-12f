@@ -16,9 +16,6 @@ const (
 	StageDone     = "done"
 )
 
-// ProjectVisibility controls which roles can see conversations in a project for each lifecycle stage.
-// Admin is always allowed in every stage so a project can never lock out its administrators.
-// The conversation opener can always see their own conversation within a project or team they belong to.
 type ProjectVisibility struct {
 	Draft    []string `json:"draft"`
 	Building []string `json:"building"`
@@ -33,8 +30,6 @@ func DefaultProjectVisibility() ProjectVisibility {
 	}
 }
 
-// StageOf maps a raw conversation status string (e.g. "asking", "building", "done: on staging")
-// into one of the three visibility stages: draft, building, or done.
 func StageOf(state string) string {
 	s := strings.ToLower(strings.TrimSpace(state))
 	switch {
@@ -97,9 +92,6 @@ func (v ProjectVisibility) Allows(stage, role string) bool {
 	}
 }
 
-// CanSeeDraftInTeam reports whether u can see an unbound draft conversation or draft project
-// belonging to teamSlug. The opener can always see their own draft; Admin, PM, and BA can see
-// any draft in their team.
 func (st State) CanSeeDraftInTeam(u User, teamSlug, opener string) bool {
 	if IsAcceptor(u, opener) {
 		return teamSlug == "" || st.CanSeeTeam(u, teamSlug)
@@ -113,8 +105,6 @@ func (st State) CanSeeDraftInTeam(u User, teamSlug, opener string) bool {
 	return false
 }
 
-// CanSeeConversation is the single source of truth for both high-level listings and detail views.
-// If this returns false, the conversation must be hidden from both high-level lists and detail endpoints.
 func (st State) CanSeeConversation(u User, project, teamSlug, opener, state string, vis ProjectVisibility) bool {
 	if project != "" {
 		role := st.RoleIn(u, project)
@@ -180,4 +170,12 @@ func (s Store) SetProjectVisibility(project string, vis ProjectVisibility) (Proj
 		return DefaultProjectVisibility(), err
 	}
 	return norm, nil
+}
+
+func (s Store) DeleteProjectVisibility(project string) error {
+	project = strings.TrimSpace(project)
+	if project == "" || s.DB == nil {
+		return nil
+	}
+	return s.DB.DeleteDoc(bg(), docProjectVisibility, project)
 }

@@ -25,9 +25,7 @@ type Config struct {
 	Retries  int
 	Backoff  time.Duration
 	Logger   *slog.Logger
-	// Objects is the bucket new blobs go to (objects.go); nil keeps them in blob_chunks. A unix:// endpoint (a
-	// broker) always gets the broker's.
-	Objects ObjectStore
+	Objects  ObjectStore
 }
 
 var schemaName = regexp.MustCompile(`^[a-z_][a-z0-9_]{0,62}$`)

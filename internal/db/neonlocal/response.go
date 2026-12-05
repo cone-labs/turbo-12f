@@ -151,7 +151,7 @@ func writeTyped(b *bytes.Buffer, s string, oid uint32) error {
 	case oidFloat4, oidFloat8:
 		f, err := strconv.ParseFloat(s, 64)
 		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
-			writeString(b, s) // NaN and Infinity are not JSON numbers
+			writeString(b, s)
 		} else {
 			b.WriteString(strconv.FormatFloat(f, 'g', -1, 64))
 		}
@@ -194,8 +194,6 @@ func writeArrayValue(b *bytes.Buffer, v arrayVal, elem uint32) error {
 	return nil
 }
 
-// parseArray reads Postgres's array text ({a,"b c",NULL,{x,y}}). It refuses (false) the optional dimension prefix
-// ([0:1]={…}) and anything malformed.
 func parseArray(s string) (arrayVal, bool) {
 	p := &arrayParser{s: s}
 	v, ok := p.array()

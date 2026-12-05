@@ -172,7 +172,6 @@ func parseAddedLines(diff string) map[string][]LineRange {
 		case strings.HasPrefix(line, "+++ "):
 			path = DiffPath(strings.TrimPrefix(line, "+++ "))
 		case strings.HasPrefix(line, "@@ ") && path != "":
-			// @@ -from[,count] +from[,count] @@
 			fields := strings.Fields(line)
 			if len(fields) < 3 || !strings.HasPrefix(fields[2], "+") {
 				continue

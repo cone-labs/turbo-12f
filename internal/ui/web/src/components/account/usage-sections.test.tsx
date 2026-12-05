@@ -34,10 +34,9 @@ test("a month in the amber band is amber and says the factory counted it when Ne
   expect(screen.getByText("64% of 5.0 GB, counted by the factory")).toBeTruthy()
 })
 
-test("nothing measured yet is a dash, never a zero", () => {
-  render(<DatabaseUsage d={page(undefined)} />)
-  expect(screen.getAllByText("—")).toHaveLength(3)
-  expect(screen.queryByText(/\b0 B\b/)).toBeNull()
+test("hides the database tile when no database usage is returned", () => {
+  const { container } = render(<DatabaseUsage d={page(undefined)} />)
+  expect(container.firstChild).toBeNull()
 })
 
 test("transfer is counted in thousands, like the plan", () => {

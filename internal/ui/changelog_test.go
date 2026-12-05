@@ -38,14 +38,12 @@ func TestChangelogAndSessionReturnCurrentVersion(t *testing.T) {
 	cookie := &http.Cookie{Name: CookieName, Value: sid}
 	h := f.srv.Handler()
 
-	// Unauthenticated request to /api/changelog is rejected.
 	unauth := httptest.NewRecorder()
 	h.ServeHTTP(unauth, httptest.NewRequest(http.MethodGet, "/api/changelog", nil))
 	if unauth.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated /api/changelog: got %d, want 401", unauth.Code)
 	}
 
-	// Signed-in request returns CurrentVersion and a matching top release entry.
 	req := httptest.NewRequest(http.MethodGet, "/api/changelog", nil)
 	req.AddCookie(cookie)
 	rec := httptest.NewRecorder()
@@ -64,7 +62,6 @@ func TestChangelogAndSessionReturnCurrentVersion(t *testing.T) {
 		t.Fatalf("top release version = %+v, want %q", page.Releases, CurrentVersion)
 	}
 
-	// Signed-in /api/session exposes matching releaseVersion.
 	sreq := httptest.NewRequest(http.MethodGet, "/api/session", nil)
 	sreq.AddCookie(cookie)
 	srec := httptest.NewRecorder()

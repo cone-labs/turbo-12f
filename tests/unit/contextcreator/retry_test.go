@@ -42,7 +42,6 @@ func TestRetryTokensRunOutAProblemIsFiledTheConversationPausesAndTheNextRunShows
 	for _, a := range []string{"a", "b", "c"} {
 		g.reply(id, a)
 	}
-	// The spec writer's folder is refused by gates 1 to 3 in every session: three sessions, one token each, then the problem.
 	if err := g.engine().Reply(id, "d"); err != nil {
 		t.Fatalf("a conversation that pauses for a problem is not an error: %v", err)
 	}
@@ -76,7 +75,6 @@ func TestRetryTokensRunOutAProblemIsFiledTheConversationPausesAndTheNextRunShows
 	if !strings.Contains(g.Out.String(), "The conversation is paused") {
 		t.Errorf("output:\n%s", g.Out)
 	}
-	// `resume` runs the spec writer again with the errors, and the person is told the problem first.
 	g.Out.Reset()
 	broken = false
 	if err := g.engine().Resume(id); err != nil {
@@ -97,7 +95,6 @@ func TestRetryTokensRunOutAProblemIsFiledTheConversationPausesAndTheNextRunShows
 		!strings.Contains(g.Out.String(), "Handing this over to be built.") {
 		t.Errorf("the person was not told the problem:\n%s", g.Out)
 	}
-	// A problem is shown once.
 	if got := g.state(id).Problems; len(got) != 1 {
 		t.Errorf("problems %+v", got)
 	}
@@ -166,7 +163,6 @@ func TestARateLimitPausesTheConversationWithoutCostingATokenAndTheEventIsLogged(
 	if st := g.state(entries[0]); st.PausedFor != contextcreator.PausedPerson {
 		t.Errorf("state after the resume: %+v", st)
 	}
-	// Resume says no when the conversation waits for the person.
 	if err := g.engine().Resume(entries[0]); err == nil || !strings.Contains(err.Error(), "waits for the person's answer") {
 		t.Errorf("resume while the person is to answer: %v", err)
 	}

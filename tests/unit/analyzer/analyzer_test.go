@@ -156,8 +156,6 @@ func TestAValidPlanIsAcceptedStoredAndRecordedAsTheApproach(t *testing.T) {
 	}
 }
 
-// The Analyzer lists the tests a change adds next to the ones it edits; a new test file is not a mistake to refuse,
-// while a protected path still is.
 func TestAPlanMayListANewTestFileInTestChanges(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

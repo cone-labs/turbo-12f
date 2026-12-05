@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// qcToy is a Go module with one test per tier. Add is wrong; Greet is right.
 func qcToy(e2eAssertion string) map[string]string {
 	return map[string]string{
 		"go.mod":   "module toy\n\ngo 1.27\n",
@@ -26,7 +25,6 @@ const (
 	e2eNeverAssertion = "\tif toy.Greet() != \"goodbye\" {\n\t\tt.Fatal(\"Greet is not goodbye\")\n\t}\n"
 )
 
-// qcRepo is a toy repo with a unit and an e2e tier and one static check, a build.
 func qcRepo(t *testing.T, e2eAssertion string) *toyrepo.Repo {
 	t.Helper()
 	return flowRepo(t, toyrepo.Options{
@@ -42,7 +40,6 @@ func qcRepo(t *testing.T, e2eAssertion string) *toyrepo.Repo {
 	})
 }
 
-// toQC takes the toy run through the TDD loop to phase qc with the fixed Add as its candidate.
 func toQC(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	toRed(t, r)
@@ -60,7 +57,6 @@ func toQC(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// review writes the report file and records the role's verdict.
 func review(t *testing.T, r *toyrepo.Repo, role, verdict string) toyrepo.Result {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "review.md")
@@ -71,7 +67,6 @@ func review(t *testing.T, r *toyrepo.Repo, role, verdict string) toyrepo.Result 
 		"--verdict", verdict, "--report", path)...)...)
 }
 
-// reviewAll records an approval from both review roles.
 func reviewAll(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	for _, role := range []string{"reviewer-bugs", "reviewer-quality"} {
@@ -81,7 +76,6 @@ func reviewAll(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// toVerification runs the static step of a run at phase qc.
 func toVerification(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	res := r.Must(append([]string{"qc"}, r.Flags()...)...)
@@ -93,15 +87,11 @@ func toVerification(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// THE ACCEPTANCE: a toy task goes from prepare through red, green, refactor and final, QC (the
-// static checks, then the e2e tier as the verification), both reviews, check to local-verified and
-// a delivery of a fake report; verify passes.
 func TestAToyTaskGoesThroughQCAndCheckToDeliveryAndVerifies(t *testing.T) {
 	t.Parallel()
 	r := qcRepo(t, e2eAddAssertion)
 	toQC(t, r)
 
-	// check, review and deliver refuse before their turn
 	for _, c := range []struct {
 		args []string
 		want string
@@ -123,12 +113,10 @@ func TestAToyTaskGoesThroughQCAndCheckToDeliveryAndVerifies(t *testing.T) {
 		t.Errorf("deliver before check: exit %d, %q", res.Code, res.Stderr)
 	}
 
-	// static: the build, in a fresh checkout of the candidate
 	res := r.Must(append([]string{"qc"}, r.Flags()...)...)
 	if !strings.Contains(res.Stdout, "static build: passed") || !strings.Contains(res.Stdout, "static: every check passed on "+candidate[:12]+"; verification next") {
 		t.Errorf("the static step said %q", res.Stdout)
 	}
-	// verification: the e2e tier on the candidate
 	res = r.Must(append([]string{"qc"}, r.Flags()...)...)
 	if !strings.Contains(res.Stdout, "verification: passed on "+candidate[:12]) {
 		t.Errorf("the verification step said %q", res.Stdout)
@@ -139,7 +127,6 @@ func TestAToyTaskGoesThroughQCAndCheckToDeliveryAndVerifies(t *testing.T) {
 	if res := r.T12(append([]string{"qc"}, r.Flags()...)...); res.Code != 1 || !strings.Contains(res.Stderr, "QC is at its verifier step") {
 		t.Errorf("qc at the verifier step: exit %d, %q", res.Code, res.Stderr)
 	}
-	// the verifier drives the project and passes; only then do the reviews open
 	if res := review(t, r, "reviewer-bugs", "approve"); res.Code != 1 || !strings.Contains(res.Stderr, "review requires the QC step 'review'") {
 		t.Errorf("a review at the verifier step: exit %d, %q", res.Code, res.Stderr)
 	}
@@ -148,7 +135,6 @@ func TestAToyTaskGoesThroughQCAndCheckToDeliveryAndVerifies(t *testing.T) {
 		t.Errorf("qc at the review step: exit %d, %q", res.Code, res.Stderr)
 	}
 
-	// both reviews approve, then check certifies
 	reviewAll(t, r)
 	if phase, step := r.Status()["phase"], model.QCStepOf(r.Run()); phase != "qc" || step != "passed" {
 		t.Fatalf("after both reviews the phase is %v, QC step %s", phase, step)
@@ -161,7 +147,6 @@ func TestAToyTaskGoesThroughQCAndCheckToDeliveryAndVerifies(t *testing.T) {
 		t.Fatalf("after check the phase is %v", phase)
 	}
 
-	// deliver records the fake report
 	res = r.Must(deliver...)
 	if !strings.Contains(res.Stdout, "deliver: github confirmed ref=pr-7") {
 		t.Errorf("deliver said %q", res.Stdout)
@@ -181,8 +166,6 @@ func TestAToyTaskGoesThroughQCAndCheckToDeliveryAndVerifies(t *testing.T) {
 	}
 }
 
-// A failing verification sends the run back to green in repair mode and spends one repair; nothing
-// is delivered while QC has not passed.
 func TestAFailingVerificationSendsTheRunBackToGreenAndSpendsARepair(t *testing.T) {
 	t.Parallel()
 	r := qcRepo(t, e2eNeverAssertion)

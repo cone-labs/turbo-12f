@@ -79,11 +79,11 @@ func TestReachingNamesTheProfilesThatHitTheCode(t *testing.T) {
 		line, col int
 		want      []int
 	}{
-		{5, 10, []int{0}},   // first column of a block only the first profile hit
-		{6, 1, []int{0}},    // inside it
-		{8, 2, []int{1}},    // a block only the second profile hit
-		{9, 2, []int{1}},    // still inside it
-		{7, 2, []int{0, 1}}, // the end column is outside the block, no block describes it: run everything
+		{5, 10, []int{0}},
+		{6, 1, []int{0}},
+		{8, 2, []int{1}},
+		{9, 2, []int{1}},
+		{7, 2, []int{0, 1}},
 		{20, 1, []int{0, 1}},
 	} {
 		if got := mutate.Reaching(profiles, f, c.line, c.col); !slices.Equal(got, c.want) {

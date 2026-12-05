@@ -25,8 +25,6 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// cubicWorld is a repo of three commits, a state home and a fake cubic: a script that logs
-// where and against what it ran and answers with one issue (exit 1, as cubic does with issues).
 type cubicWorld struct {
 	t       *testing.T
 	repo    string
@@ -95,7 +93,6 @@ func (w *cubicWorld) logLines() []string {
 	return strings.Split(strings.TrimSpace(string(data)), "\n")
 }
 
-// leftovers is what a run must not leave in the repo: extra worktrees and the base branch.
 func (w *cubicWorld) leftovers() []string {
 	var left []string
 	if list := git(w.t, w.repo, "worktree", "list", "--porcelain"); strings.Count(list, "worktree ") != 1 {
@@ -220,9 +217,6 @@ func TestUnknownSinceFailsAndRemovesTheCheckout(t *testing.T) {
 	}
 }
 
-// A link planted where the adapter writes must not redirect the write: the findings file
-// and the commit record are replaced, never followed (a dangling link included, which
-// opening for writing would have created the target of).
 func TestPlantedSymlinksAtTheOutputAndTheRecordAreReplacedNotFollowed(t *testing.T) {
 	w := newCubicWorld(t, "")
 	victim := filepath.Join(t.TempDir(), "victim.txt")

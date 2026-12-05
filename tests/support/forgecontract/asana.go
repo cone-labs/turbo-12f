@@ -8,15 +8,12 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
 )
 
-// asanaForge is the Asana adapter in the shape the cases above share; it has no
-// create-request flow, so its cases are the list below, not the forge table.
 var asanaForge = Forge{
 	Name: "Asana", Adapter: "asana", Command: "complete", TokenEnv: "ASANA_TOKEN",
 	URLFlag: "--api-base", TargetFlag: "task", TaskField: "asana_task_gid", TaskTarget: "123",
 	RefPrefix: "https://asana.example/123",
 }
 
-// RunAsana runs the Asana cases as parallel subtests: Asana/case_name.
 func RunAsana(t *testing.T, newHarness NewHarness, programOnly bool) {
 	t.Helper()
 	t.Run("Asana", func(t *testing.T) {
@@ -32,8 +29,6 @@ func RunAsana(t *testing.T, newHarness NewHarness, programOnly bool) {
 	})
 }
 
-// complete runs the adapter against a fake Asana in the scenario. The task GID is passed
-// with --task 123 unless viaFlag is false.
 func (c *Ctx) complete(home record.Home, s forgefake.AsanaScenario, viaFlag bool, extra ...string) (Result, string) {
 	c.T.Helper()
 	c.start(forgefake.Asana(s))
@@ -43,7 +38,6 @@ func (c *Ctx) complete(home record.Home, s forgefake.AsanaScenario, viaFlag bool
 	return c.Run(home, forgefake.Scenario{}, extra...)
 }
 
-// completed is complete for a case that expects a report.
 func (c *Ctx) completed(home record.Home, s forgefake.AsanaScenario, extra ...string) map[string]any {
 	c.T.Helper()
 	res, out := c.complete(home, s, true, extra...)
@@ -70,7 +64,6 @@ func (c *Ctx) noMutation() {
 	}
 }
 
-// commentText is the text of the comment the adapter posted.
 func (c *Ctx) commentText() string {
 	c.T.Helper()
 	for _, r := range c.Fake.Requests() {
@@ -127,7 +120,6 @@ var asanaCases = []Case{
 		c.Equal("ref", report["ref"], "https://asana.example/123")
 	}},
 
-	// Not in the Python tests.
 	{Name: "the_comment_carries_title_candidate_criteria_and_manifest", Run: func(c *Ctx) {
 		c.completed(c.Home(nil), forgefake.AsanaScenario{})
 		want := "Delivered by turbo-12f: Add greet()\n" +

@@ -150,7 +150,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 	cat := loadedCatalogue{}
 	words := "build a calm planner app; switch to dark mode"
 
-	// Explicit redraw request from CommentsPanel must require mock_ui regardless of message text.
 	panelReason := mockRedrawReason(st, "make it feel friendlier", 0, 0, true, false)
 	if panelReason == "" {
 		t.Fatal("expected redraw reason for explicit mock preview panel request")
@@ -159,7 +158,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		t.Fatalf("expected missing mock_ui rejection on whole-mock change, got %v", err)
 	}
 
-	// Genuine visual/layout chat edits without pins must require mock_ui.
 	for _, edit := range []string{
 		"Make it more minimal",
 		"Switch to blue tones",
@@ -174,7 +172,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		}
 	}
 
-	// Reference image attachment must require mock_ui when a MockUI exists, but not before one exists.
 	if reason := mockRedrawReason(st, "Use this as inspiration", 1, 0, false, false); !strings.Contains(reason, "reference image") {
 		t.Fatalf("expected reference image redraw reason, got %q", reason)
 	}
@@ -182,7 +179,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		t.Fatalf("must not require redraw when no MockUI exists yet, got %q", reason)
 	}
 
-	// Non-visual business requirements must NOT trigger false-positive redraws.
 	for _, nonVisual := range []string{
 		"yes, looks good",
 		"support credit card payments",
@@ -195,7 +191,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		}
 	}
 
-	// Already-approved mock should not force heuristic redraws on casual adjectives, only explicit mock requests.
 	if reason := mockRedrawReason(st, "make it more minimal", 0, 0, false, true); reason != "" {
 		t.Fatalf("approved mock should ignore heuristic visual edit, got %q", reason)
 	}
@@ -203,7 +198,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		t.Fatal("approved mock should still allow explicit mock redraw")
 	}
 
-	// PendingMockRedraw tracks request -> addressed lifecycle.
 	events := []record.Event{
 		{Type: EvMockRedraw},
 	}
@@ -215,7 +209,6 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		t.Fatal("expected PendingMockRedraw false after EvMockAddressed")
 	}
 
-	// Main path: providing a fresh mock_ui passes check and returns the new MockUI.
 	m, err := check(cat, turnCheckInput{State: st, Words: words, Request: "planner", RedrawReason: panelReason}, validTurnArgs(true))
 	if err != nil {
 		t.Fatalf("expected valid mock_ui edit to pass, got %v", err)

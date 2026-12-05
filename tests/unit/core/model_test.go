@@ -19,7 +19,6 @@ func newLoop(t *testing.T) map[string]any {
 	return loop
 }
 
-// Python NewTddTest.test_items_get_ids_that_are_never_reused.
 func TestItemsGetIdsThatAreNeverReused(t *testing.T) {
 	t.Parallel()
 	loop := newLoop(t)
@@ -43,7 +42,6 @@ func TestItemsGetIdsThatAreNeverReused(t *testing.T) {
 	}
 }
 
-// Python NewTddTest.test_attempts_count_and_remember_their_peak.
 func TestAttemptsCountAndRememberTheirPeak(t *testing.T) {
 	t.Parallel()
 	loop := newLoop(t)
@@ -62,7 +60,6 @@ func TestAttemptsCountAndRememberTheirPeak(t *testing.T) {
 	}
 }
 
-// Python IntegrationStateTest.test_a_run_counts_its_merge_attempts_and_failures_in_its_measurements.
 func TestARunCountsItsMergeAttemptsAndFailuresInItsMeasurements(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, profileDoc(""), nil)
@@ -83,7 +80,6 @@ func intakeOf(t *testing.T, text string) (profile.Profile, error) {
 	return profile.Parse([]byte(profileDoc(`"intake": ` + text)))
 }
 
-// Python ProfileTest.test_intake_is_validated_and_only_the_profile_may_set_it.
 func TestIntakeIsValidatedAndOnlyTheProfileMaySetIt(t *testing.T) {
 	t.Parallel()
 	good := `{"adapter": "github-issues", "repo": "o/r", "label": "factory"}`
@@ -119,8 +115,6 @@ func TestIntakeIsValidatedAndOnlyTheProfileMaySetIt(t *testing.T) {
 	}
 }
 
-// Python ProfileTest.test_the_example_task_is_a_valid_task: the shipped example task is
-// accepted by a profile and builds a run.
 func TestTheExampleTaskIsAValidTask(t *testing.T) {
 	t.Parallel()
 	data, err := os.ReadFile("../../../examples/task.json")

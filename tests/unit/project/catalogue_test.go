@@ -82,11 +82,8 @@ var fontName = regexp.MustCompile(`[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)*`)
 // dependency the template must not install, so the template ships the woff2 itself under src/client/fonts.
 var geistPackageFonts = map[string]string{"geist-serif": "src/client/fonts/GeistSerifVF.woff2"}
 
-// Names the catalogue uses for a font whose fontsource package is named differently.
 var fontsourceSlug = map[string]string{"geist-sans": "geist"}
 
-// The Context creator offers only the fonts the catalogue lists, and the Engineer has no network: every one of them
-// must be a @fontsource package the template installs or a Geist file the template ships.
 func TestEveryCatalogueFontShipsWithTheTemplate(t *testing.T) {
 	for _, typ := range project.ProjectTypes {
 		c, err := project.Embedded(typ)
@@ -354,9 +351,6 @@ func TestBuildableTemplatesHaveNoUnreferencedClientModules(t *testing.T) {
 	}
 }
 
-// Both kinds below build in the same cage as the web templates, so their templates must carry what the factory's gates
-// run: install from a lock file, the scripts the catalogue's commands call, the BDD e2e setup with a /healthz to wait
-// for, a unit test, and the Playwright version the cage image holds.
 func TestNewKindTemplatesCarryTheFactoryScaffolding(t *testing.T) {
 	web, err := project.Embedded("web-app")
 	if err != nil {

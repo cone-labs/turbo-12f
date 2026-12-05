@@ -23,8 +23,6 @@ type seededRuleDoc struct {
 	UpdatedAt   string `json:"updatedAt"`
 }
 
-// seedScopedRules seeds team rules for Cone Studio (leaving Sandbox Labs empty so the empty state can be exercised)
-// plus one project rule on bakery-blog.
 func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 	existing, err := cfg.Home.DB.ListDocs(ctx, "rule", "team/"+TeamConeStudio+"/")
 	if err != nil {

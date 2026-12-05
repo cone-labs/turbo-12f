@@ -49,8 +49,6 @@ func TestParallelLanesWritingTheSameRoleAndStepKeepEveryReport(t *testing.T) {
 	}
 }
 
-// A write killed after its blob and before its event leaves a file no event names; the next write for the same
-// role and step takes that name over, and a blob an event does name is never rewritten.
 func TestAReportBlobLeftByAKilledWriteIsReplacedAndAHashedOneIsNot(t *testing.T) {
 	t.Parallel()
 	home := newHome(t)
@@ -77,7 +75,6 @@ func TestAReportBlobLeftByAKilledWriteIsReplacedAndAHashedOneIsNot(t *testing.T)
 	}
 }
 
-// Two writers appending at once never fork the chain: every event lands, once, in one unbroken chain.
 func TestConcurrentAppendsKeepOneUnbrokenChain(t *testing.T) {
 	t.Parallel()
 	home := newHome(t)
@@ -128,8 +125,6 @@ func TestAppendNeedsAnOpenRequestAndCreateRefusesADuplicate(t *testing.T) {
 	}
 }
 
-// An evidence file takes its name from the event's seq, so two writes of one name never collide, and the ref it
-// returns verifies and reads back until someone changes what the database holds.
 func TestEvidenceRefsVerifyReadBackAndDetectATamperedFile(t *testing.T) {
 	t.Parallel()
 	home := newHome(t)
@@ -151,7 +146,6 @@ func TestEvidenceRefsVerifyReadBackAndDetectATamperedFile(t *testing.T) {
 	if p := home.Verify(req); len(p) > 0 {
 		t.Fatalf("verify: %v", p)
 	}
-	// someone points the file at other bytes: the event still names the old hash
 	if _, err := home.Blob(req, a.Path, []byte("forged")); err != nil {
 		t.Fatal(err)
 	}
@@ -171,8 +165,6 @@ func TestEvidenceRefsVerifyReadBackAndDetectATamperedFile(t *testing.T) {
 	}
 }
 
-// The web server checks a log on every page and reads only what it has not checked yet; it must still find a file
-// pointed at other bytes, the last checked event edited behind the trigger's back, and a log that was cut.
 func TestTheWebServersVerifyStillFindsTamperingAfterAPrefixChecksOut(t *testing.T) {
 	t.Parallel()
 	home := newHome(t)

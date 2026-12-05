@@ -17,7 +17,6 @@ const (
 	gapProfSHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 )
 
-// gapProfPin is a valid skill pin for the green role; over replaces or adds members, a nil value drops one.
 func gapProfPin(over map[string]any) map[string]any {
 	pin := map[string]any{"repo": "o/r", "rev": gapProfRev, "path": "skills/x", "include": []any{"SKILL.md"},
 		"roles": []any{"green"}, "sha256": gapProfSHA}
@@ -40,7 +39,6 @@ func gapProfSkillsDoc(t *testing.T, skills map[string]any) string {
 	return gapProfDoc(`"skills": ` + string(text))
 }
 
-// gapProfSource is a repo in memory whose reads can fail.
 type gapProfSource struct {
 	files    map[string]string
 	paths    []string

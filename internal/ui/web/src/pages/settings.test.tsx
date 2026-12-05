@@ -385,3 +385,21 @@ test("a rejected preference edit keeps the draft and describes only the rejected
   fireEvent.change(value, { target: { value: "6000" } })
   expect(screen.queryByRole("alert")).toBeNull()
 })
+
+test("Danger zone delete button respects canDelete, busy, and delivered states", async () => {
+  const cases = [
+    { name: "disabled without canDelete", patch: { canDelete: false }, disabled: true },
+    { name: "disabled while busy", patch: { canDelete: true, busy: true }, disabled: true },
+    { name: "disabled when delivered", patch: { canDelete: true, delivered: true }, disabled: true },
+    { name: "enabled when deletable", patch: { canDelete: true, busy: false, delivered: false }, disabled: false },
+  ]
+  for (const tc of cases) {
+    vi.spyOn(api, "get").mockResolvedValue({ ...baseSettings, ...tc.patch } as never)
+    const { unmount } = mountSettings("/c/r-20261126-100000-aaaa/settings/general")
+    await screen.findByRole("heading", { name: "Conversation" })
+    const btn = screen.getByRole("button", { name: "Delete conversation" })
+    const isDisabled = btn.hasAttribute("disabled") || btn.getAttribute("aria-disabled") === "true"
+    expect(isDisabled, tc.name).toBe(tc.disabled)
+    unmount()
+  }
+})

@@ -13,7 +13,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
 )
 
-// The fixtures are one good change folder and its bad variants; gates 1 to 3 must give each its verdict.
 const fixtures = "testdata/changes"
 
 type expect struct {
@@ -29,9 +28,6 @@ type variant struct {
 	expect expect
 }
 
-// loadVariants builds the fixture folders: base/ is a good change folder, and every variants/<name>/ holds
-// expect.json, an optional overlay/ (files that replace or add to the base) and an optional delete.txt (one
-// base path per line to remove).
 func loadVariants(t *testing.T) []variant {
 	t.Helper()
 	ents, err := os.ReadDir(filepath.Join(fixtures, "variants"))
@@ -450,7 +446,6 @@ func TestFoldKeepsAHeadingThatIsNoRequirementWhereItIsWhenTheRequirementBeforeIt
 	if got != want {
 		t.Errorf("folded spec:\n%q\nwant\n%q", got, want)
 	}
-	// The same goes for the last requirement: a MODIFIED one keeps the heading after it.
 	got, err = change.Fold(spec, "chat-picker", delta(t, "## MODIFIED Requirements\n\n### Requirement: Second one\nThe app SHALL do two, differently.\n"))
 	if err != nil || !strings.Contains(got, "### Notes\n\nKeep this.") || strings.Contains(got, "#### Scenario: s\n- **WHEN** c") {
 		t.Errorf("modify before a heading: %v\n%s", err, got)

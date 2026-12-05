@@ -11,9 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 )
 
-// startDBMeter saves this run's database transfer to db_usage once a minute while it works, and once more when stop
-// is called. A run the workflow cancels gets SIGINT/SIGTERM and is gone after a few seconds: the transfer is saved
-// first, then the signal does what it would have done.
 func startDBMeter(c *db.Client) (stop func()) {
 	m := db.NewMeter(c, db.SourceWorker)
 	ctx, cancel := context.WithCancel(context.Background())

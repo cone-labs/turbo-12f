@@ -1,4 +1,3 @@
-// Command fakeomp is the fake `omp --mode rpc` as a program; the behaviour is in tests/support/fakeomp.
 package main
 
 import (

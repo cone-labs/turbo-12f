@@ -17,9 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// tinyModule is a Go module with one package for each way a package ends: passing, a failing
-// subtest in an external test package of a name another package has, a package with no test files,
-// a panic, and a failing test that prints to both of its standard streams.
 func tinyModule(t *testing.T) string {
 	t.Helper()
 	if _, err := exec.LookPath("go"); err != nil {
@@ -51,7 +48,6 @@ func tinyModule(t *testing.T) string {
 	return dir
 }
 
-// recorder is Tiers.Exec over the real Run that remembers every command, in start order.
 type recorder struct {
 	mu    sync.Mutex
 	specs []runner.Spec
@@ -75,13 +71,10 @@ var (
 	gorRe   = regexp.MustCompile(`goroutine \d+`)
 )
 
-// redact removes what differs between two runs of the same tests: times, addresses, goroutine numbers.
 func redact(s string) string {
 	return gorRe.ReplaceAllString(hexRe.ReplaceAllString(timesRe.ReplaceAllString(s, "Ts"), "0x?"), "goroutine N")
 }
 
-// events groups a `go test -json` stream by package: the events of one package in order, without their
-// times (the packages interleave in go test's own stream, which is no part of the contract).
 func events(t *testing.T, stream string) map[string][]string {
 	t.Helper()
 	out := map[string][]string{}
@@ -130,8 +123,6 @@ func goTestOutput(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-// Run as prebuilt binaries, a go-json tier prints the events `go test -json` prints, for a pass, a
-// failing subtest, a panic, a package with no tests and two packages of one name.
 func TestAGoJSONTierRunAsBinariesPrintsTheEventsOfGoTestJSON(t *testing.T) {
 	t.Parallel()
 	dir := tinyModule(t)
@@ -155,7 +146,6 @@ func TestAGoJSONTierRunAsBinariesPrintsTheEventsOfGoTestJSON(t *testing.T) {
 			t.Errorf("no events for %s", p)
 		}
 	}
-	// The go-json capture filter and the readers of the stream see the same failures in both.
 	filtered, err := tierOf(t, &recorder{}).RunTier(runner.TierSpec{Tier: "unit", Dir: dir, BuildTimeoutS: 300, GoJSON: true, Command: command})
 	if err != nil {
 		t.Fatal(err)
@@ -169,12 +159,10 @@ func TestAGoJSONTierRunAsBinariesPrintsTheEventsOfGoTestJSON(t *testing.T) {
 	}
 }
 
-// The plain output is what `go test` prints: the ok and FAIL lines of the packages in order, the output of a
-// failing package with its two streams in the order they were written, and the closing FAIL.
 func TestAPlainTierRunAsBinariesPrintsTheOutputOfGoTest(t *testing.T) {
 	t.Parallel()
 	dir := tinyModule(t)
-	want := redact(goTestOutput(t, dir, "./...")) // stderr of the go tool (build lines) is not part of it
+	want := redact(goTestOutput(t, dir, "./..."))
 	rec := &recorder{}
 	res, err := tierOf(t, rec).RunTier(runner.TierSpec{Tier: "unit", Dir: dir, BuildTimeoutS: 300,
 		Command: []string{"go", "test", "-count=1", "./..."}})
@@ -192,8 +180,6 @@ func TestAPlainTierRunAsBinariesPrintsTheOutputOfGoTest(t *testing.T) {
 	}
 }
 
-// The timed run does not link: the go command runs in the untimed build only, and the timed run starts the test
-// binaries one by one (not `go test`), each in its package's directory.
 func TestTheTimedRunOfAGoTestTierStartsNoGoCommand(t *testing.T) {
 	t.Parallel()
 	dir := tinyModule(t)
@@ -232,7 +218,6 @@ func TestTheTimedRunOfAGoTestTierStartsNoGoCommand(t *testing.T) {
 	}
 }
 
-// A package that does not compile is a failure of the untimed build: nothing is timed or run.
 func TestAGoTestTierThatDoesNotCompileIsABuildFailure(t *testing.T) {
 	t.Parallel()
 	dir := tinyModule(t)
@@ -262,8 +247,6 @@ func TestAGoTestTierThatDoesNotCompileIsABuildFailure(t *testing.T) {
 	}
 }
 
-// A project with a main package builds in a checkout whose git metadata go cannot read, as in the
-// cage's fresh checkout: listing the tier's packages must not ask go to stamp version control.
 func TestAGoTestTierWithAMainPackageBuildsWhereGitMetadataIsUnreadable(t *testing.T) {
 	t.Parallel()
 	dir := tinyModule(t)

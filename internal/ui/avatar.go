@@ -52,9 +52,6 @@ func squarePNG(data []byte) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// downscaleSquare box-averages the centered side×side crop of src into an opaque avatarSize×avatarSize NRGBA
-// composited over white. It reuses one horizontal RGBA strip per output row via image/draw fast paths so every
-// image format (YCbCr, NRGBA, RGBA, Paletted, Gray, 16-bit, sub-images) avoids per-pixel interface boxing.
 func downscaleSquare(src image.Image, x0, y0, side int) *image.NRGBA {
 	dst := image.NewNRGBA(image.Rect(0, 0, avatarSize, avatarSize))
 	maxStripH := max(1, (side+avatarSize-1)/avatarSize)

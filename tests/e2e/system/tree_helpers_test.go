@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/gitio"
 )
 
-// treeRepo is sbxRepo (main, one commit holding README.md) with an identity of its own, because
-// Tree.CommitAll runs plain git and git will not make a commit without one.
 func treeRepo(t *testing.T) (string, gitio.Tree) {
 	t.Helper()
 	repo := sbxRepo(t)
@@ -20,7 +18,6 @@ func treeRepo(t *testing.T) (string, gitio.Tree) {
 	return repo, gitio.Tree{Dir: repo}
 }
 
-// treeRaw is git's stdout untouched (sbxGit trims it, which would eat the first column of status).
 func treeRaw(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).Output()
@@ -30,7 +27,6 @@ func treeRaw(t *testing.T, dir string, args ...string) string {
 	return string(out)
 }
 
-// treeCommit commits everything and returns the new HEAD.
 func treeCommit(t *testing.T, dir, message string) string {
 	t.Helper()
 	sbxGit(t, dir, "add", "-A")
@@ -63,8 +59,6 @@ func treeNoPrivateIndex(t *testing.T, repo string) {
 	}
 }
 
-// treePatchOf records what change does to the repo as a real `git diff` against HEAD (new files, deletions,
-// renames and symlinks included), then puts the repo back the way it was.
 func treePatchOf(t *testing.T, repo string, change func(), diffArgs ...string) string {
 	t.Helper()
 	change()

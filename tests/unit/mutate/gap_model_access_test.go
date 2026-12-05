@@ -8,7 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// gapModelABudgetRun is a paused run, so the time it has used is fixed: pausedAt - startedAt.
 func gapModelABudgetRun(startedAt, pausedAt float64, limit int) model.Run {
 	return model.Run{
 		"phase":     "paused",

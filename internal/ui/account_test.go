@@ -224,7 +224,9 @@ func TestTeamPeopleEndpointsRemoveRevokeAndInviteByHandle(t *testing.T) {
 		t.Fatalf("accepted membership or receipt missing: %v, %v", err, stateErr)
 	}
 	sent := teamNotifications(state, v.User, notes)
-	if !slices.ContainsFunc(sent, func(n notificationItem) bool { return n.Kind == "team-invite-accepted" && n.Team == other.Slug && !n.Read }) {
+	if !slices.ContainsFunc(sent, func(n notificationItem) bool {
+		return n.Kind == "team-invite-accepted" && n.Team == other.Slug && !n.Read
+	}) {
 		t.Fatalf("sender's notifications: %+v", sent)
 	}
 	rec = postForm(f.srv.revokeTeamInvite, "/api/t/other/invites/revoke", v, url.Values{"email": {"new@example.com"}, "invite": {invites["new@example.com"]}}, slug)

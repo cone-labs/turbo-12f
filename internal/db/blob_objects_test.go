@@ -56,7 +56,6 @@ func count(t *testing.T, c *db.Client, sql string, args ...any) int {
 	return n
 }
 
-// cold is a Client on the same schema with nothing cached, as another process would be.
 func cold(t *testing.T, c *db.Client, b db.ObjectStore) *db.Client {
 	t.Helper()
 	fresh, err := c.WithSchema(c.Schema())

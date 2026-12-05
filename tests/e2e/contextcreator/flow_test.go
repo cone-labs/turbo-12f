@@ -10,11 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// THE PROOF: a request goes through the whole of version 0 with the real binaries and the fake omp: start,
-// replies (one on stdin), the moves capture, mirror, ask and confirm, a hand-over the factory refuses once and
-// the model repairs in the same session, gate 4 that sends the draft back with the builders' gap, the answer,
-// a second hand-over that the builders agree on, confirm, the task files `t12 prepare` accepts, the merge, and
-// the archive.
 func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) {
 	t.Parallel()
 	p := newProject(t, "CCFAKE_BAD_FIRST=1", "CCFAKE_DISAGREE_ONCE=1")
@@ -37,7 +32,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 	if r := reply("Yes, and they should work offline."); !strings.Contains(r.Stdout, "So unticking a chat stops its new messages. Right?") {
 		t.Errorf("mirror:\n%s", r.Stdout)
 	}
-	// The second answer comes on stdin.
 	if r := p.cc("Right.\n", "reply", "--id", id); !strings.Contains(r.Stdout, "should messages that are already waiting be dropped?") {
 		t.Errorf("ask:\n%s", r.Stdout)
 	}
@@ -45,7 +39,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		t.Errorf("confirm:\n%s", r.Stdout)
 	}
 
-	// "Yes": the hand-over is refused once and repaired, the builders disagree, and the next turn is the question.
 	r = reply("Yes, hand it over.")
 	for _, want := range []string{"Gate 4: the builders disagree on 1 of 2 requirements", `R2 (specs/outbox/spec.md, "Dropped messages are counted")`,
 		"One thing is still unclear", "[turn 6 of 12, ask;"} {
@@ -61,7 +54,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		t.Fatalf("state after the send-back: %v", st)
 	}
 
-	// The gap is settled, then the Context creator confirms once more: a send-back needs a new accepted confirm.
 	if r := reply("Exactly 3 messages."); !strings.Contains(r.Stdout, "Shall I hand this over to be built?") || strings.Contains(r.Stdout, "Ready:") {
 		t.Errorf("confirm after the send-back:\n%s", r.Stdout)
 	}
@@ -77,8 +69,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		t.Fatalf("state %v", st)
 	}
 
-	// Every session is in the state with its cost: 8 turns, 2 spec writers, 4 builders (two rounds), 2 comparisons. A
-	// the factory refused once and the model repaired in the same session was billed for two model calls.
 	counts := map[string]int{}
 	var total float64
 	for _, u := range st["usage"].([]any) {
@@ -102,7 +92,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		}
 	}
 
-	// What the sessions were: no built-in tools, one host tool each, the right system prompts.
 	log := read(t, p.Log)
 	for _, want := range []string{`"--no-tools"`, `"--profile","t12-worker"`, `"--system-prompt"`, `"name":"contact_person"`, `"name":"change"`, `"name":"tests"`, `"name":"verdicts"`} {
 		if !strings.Contains(log, want) {
@@ -113,7 +102,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		t.Error("a session got built-in tools")
 	}
 
-	// Confirm: the opener only.
 	other := p.exec(bins.cc, "", p.ccArgs([]string{"confirm", "--id", id, "--queue", p.Queue})...)
 	if other.Code != 0 {
 		t.Fatalf("the opener could not confirm:\n%s", other.out())
@@ -138,7 +126,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		t.Errorf("state %v", st)
 	}
 
-	// The task files: one per capability in proposal order, and `t12 prepare` takes each.
 	var ids []string
 	entries, _ := os.ReadDir(p.Queue)
 	for _, e := range entries {
@@ -170,7 +157,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 		}
 	}
 
-	// Archive needs the merge first.
 	early := p.exec(bins.cc, "", "archive", "--home", p.Home, "--id", id, "--repo", p.Repo)
 	if early.Code != 1 || !strings.Contains(early.Stderr, "is not in the history of main yet") {
 		t.Errorf("archive before the merge: %d\n%s", early.Code, early.out())
@@ -195,7 +181,6 @@ func TestARequestGoesFromStartToArchiveAndItsTaskFilesArePrepared(t *testing.T) 
 func TestChatRunsAConversationFromTheTerminalAndLeavesItResumable(t *testing.T) {
 	t.Parallel()
 	p := newProject(t)
-	// Three answers, the second over two lines; then the input ends.
 	r := p.cc("Tell me more.\n.\nIt matters\nfor the reps.\n.\nYes.\n", "chat", "--repo", p.Repo, "--project", "chatbridge", "--request", "Reps want to untick chats")
 	id := p.conversation()
 	for _, want := range []string{"Thanks, I read your request", "So unticking a chat stops its new messages.", "should messages that are already waiting be dropped?",
@@ -216,7 +201,6 @@ func TestChatRunsAConversationFromTheTerminalAndLeavesItResumable(t *testing.T) 
 	if st := p.state(id); st["status"] != "ready" {
 		t.Errorf("state %v", st)
 	}
-	// Someone else cannot confirm; the override can.
 	git(t, p.Repo, "config", "user.email", "other@example.com")
 	denied := p.exec(bins.cc, "", p.ccArgs([]string{"confirm", "--id", id})...)
 	if denied.Code != 1 || !strings.Contains(denied.Stderr, "only the person who opened conversation") {

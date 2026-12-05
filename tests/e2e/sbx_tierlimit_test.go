@@ -8,10 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// The time limits are real: a tier whose tests outlast the limit is killed at
-// the limit, the result says it overran, and the build before it is untimed.
-// This runs the real runner for the full 10 s and 20 s, so it lives in e2e.
-
 func sbxTier(t *testing.T, tier string, spec runner.TierSpec) (runner.TierResult, time.Duration) {
 	t.Helper()
 	spec.Tier, spec.Dir = tier, t.TempDir()

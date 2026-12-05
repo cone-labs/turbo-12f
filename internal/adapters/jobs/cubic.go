@@ -75,7 +75,6 @@ func Cubic(args []string, env common.Env, run Runner) int {
 		}
 	}
 
-	// The checkout is of worker-merged content: its hooks and nested repos' fsmonitor must not run on the host.
 	procEnv := append(os.Environ(), "CUBIC_DISABLE_AUTOUPDATE=1", "CUBIC_DISABLE_LSP_DOWNLOAD=1")
 	for k, v := range gitio.HardenedEnv {
 		procEnv = append(procEnv, k+"="+v)

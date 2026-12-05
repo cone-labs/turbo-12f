@@ -473,8 +473,12 @@ export function ProjectAccessPanel({
 
   const toggleVisibility = async (stage: ProjectVisibilityStage, role: TeamRole) => {
     if (!data?.canManage || role === "admin" || busy) return
-    const cur = data.visibility ?? defaultVisibility
-    const existing = cur[stage] ?? defaultVisibility[stage]
+    const cur: ProjectVisibility = {
+      draft: data.visibility?.draft ?? defaultVisibility.draft,
+      building: data.visibility?.building ?? defaultVisibility.building,
+      done: data.visibility?.done ?? defaultVisibility.done,
+    }
+    const existing = cur[stage]
     const nextStage = existing.includes(role) ? existing.filter((r) => r !== role) : [...existing, role]
     const next: ProjectVisibility = { ...cur, [stage]: nextStage }
     await runMutation(async () => {
@@ -516,6 +520,7 @@ export function ProjectAccessPanel({
                     aria-label={`${st.label}: ${r.label}`}
                     focusableWhenDisabled
                     disabled={Boolean(lockReason) || busy}
+                    aria-busy={busy || undefined}
                     onClick={() => void toggleVisibility(st.key, r.value)}
                     className={cn(
                       "min-h-7 gap-1 px-2.5 py-1 text-xs font-medium",

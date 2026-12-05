@@ -170,19 +170,16 @@ func TestAccessSetPasswordStdinPromptDoesNotHoldActivityLockWhileReading(t *test
 	}
 }
 
-// realDeps is cli.Real over the home's database.
 func realDeps(h record.Home) cli.Deps {
 	deps := cli.Real()
 	deps.DB = h.DB
 	return deps
 }
 
-// requestLease is the lease a request lock of the kind is held under.
 func requestLease(kind record.RequestLock, req string) string {
 	return "req:" + string(kind) + ":" + req
 }
 
-// holdLease takes the lease as another command would hold it, until release (or the end of the test).
 func holdLease(t *testing.T, h record.Home, name string) func() {
 	t.Helper()
 	l, err := h.DB.AcquireLease(context.Background(), name, db.NewOwner("other"), time.Minute)

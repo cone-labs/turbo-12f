@@ -7,8 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
 )
 
-// seedRuleSuggestions writes guardrail proposals scoped to the bakery project, so Project Overview
-// shows Rule suggestions in every status.
 func seedRuleSuggestions(cfg Config) (int, error) {
 	specs := []struct {
 		rule, propose, status, why string

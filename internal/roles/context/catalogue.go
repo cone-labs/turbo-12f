@@ -62,7 +62,6 @@ func loadCatalogue(opts Options) (loadedCatalogue, error) {
 	return c, nil
 }
 
-// kindsPrompt lists every project kind with the rule that says when to choose it, in the order the rules are tried.
 func kindsPrompt(opts Options) string {
 	var b strings.Builder
 	for _, kind := range project.ProjectTypes {

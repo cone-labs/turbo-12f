@@ -29,7 +29,6 @@ export function setDetailedPreference(on: boolean) {
     if (on) localStorage.setItem(storageKey, "detailed")
     else localStorage.removeItem(storageKey)
   } catch {
-    // Storage can be off (private mode); the choice then lasts for this tab only.
   }
   for (const l of listeners) l()
 }

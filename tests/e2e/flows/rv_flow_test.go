@@ -12,15 +12,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// Review, QC, check and verify over a real git worktree: the commit the final step pinned is the
-// commit the static checks, the verification, the reviews and check all look at, and a real commit
-// on the branch is noticed by `verify` and refused by `check`.
-
-// reviewRoles are the two built-in review roles, in the order the run asks for them.
 var reviewRoles = []string{"reviewer-bugs", "reviewer-quality"}
 
-// rvToReview runs the shell toy through red, green, the final step and the QC steps before review
-// (static, verification, the verifier): a run that waits for its reviewers.
 func rvToReview(t *testing.T) *toyrepo.Repo {
 	t.Helper()
 	r := flowRepo(t, toyrepo.Options{})
@@ -48,7 +41,6 @@ func rvReview(r *toyrepo.Repo, role, verdict string) toyrepo.Result {
 		"--verdict", verdict, "--report", report)...)...)
 }
 
-// rvApproveAll approves with every review role.
 func rvApproveAll(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	for _, role := range reviewRoles {
@@ -58,7 +50,6 @@ func rvApproveAll(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// boardNext is the toy's row of `board --json`: its next step and the reviews it could run together.
 func boardNext(t *testing.T, r *toyrepo.Repo) (next string, parallel []string) {
 	t.Helper()
 	var rows []struct {
@@ -156,7 +147,6 @@ func TestRvARealCommitOnTheBranchIsNoticedByVerifyAndRefusedByCheck(t *testing.T
 	rvApproveAll(t, r)
 	candidate := r.WT("rev-parse", "HEAD")
 
-	// the locked red test is deleted in a real commit
 	r.WT("rm", "-q", greetTestFile)
 	r.WT("commit", "-qm", "test: drop the red test")
 	res := rvVerify(r)
@@ -170,7 +160,6 @@ func TestRvARealCommitOnTheBranchIsNoticedByVerifyAndRefusedByCheck(t *testing.T
 		t.Errorf("a refused check left the phase at %s", phase)
 	}
 
-	// a dirty worktree on the right commit is refused by check but not by verify's pinned commit
 	r.WT("reset", "-q", "--hard", candidate)
 	r.Write("scratch.txt", "dirty\n")
 	if res := r.T12(append([]string{"check"}, r.Flags()...)...); res.Code != 1 || !strings.Contains(res.Stderr, "refusing check: worktree has uncommitted changes") {

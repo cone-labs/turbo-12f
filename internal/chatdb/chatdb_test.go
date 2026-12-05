@@ -15,7 +15,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// newStore is a chat database in a schema of its own, the way production has a project of its own.
 func newStore(t *testing.T) *chatdb.Store {
 	t.Helper()
 	return chatdb.New(dbtest.Scratch(t))

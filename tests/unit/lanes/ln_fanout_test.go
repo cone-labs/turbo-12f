@@ -145,7 +145,6 @@ func TestAnItemNamingAUnitNobodyDeclaredIsRefused(t *testing.T) {
 	}
 }
 
-// max_lanes of the record is the limit: one lane means the units are ignored, two or more fan out.
 func TestMaxLanesDecidesWhetherTheUnitsFanOut(t *testing.T) {
 	t.Parallel()
 	rows := []struct {
@@ -177,7 +176,6 @@ func TestMaxLanesDecidesWhetherTheUnitsFanOut(t *testing.T) {
 	}
 }
 
-// The Python SerialWhenOneLaneTest: a task of max_lanes 1 through the task option of the Sim.
 func TestMaxLanesOneIgnoresTheUnits(t *testing.T) {
 	t.Parallel()
 	sim := lnSim(t, lnTask("max_lanes", 1))
@@ -232,17 +230,14 @@ func TestAUnitIDAnEarlierListUsedIsRefused(t *testing.T) {
 	}
 }
 
-// Time shares: the room under the unit tier's limit is split by item count at fan-out, and the
-// event says how much room there was.
 func TestFanOutSplitsTheTimeRoomByItemCount(t *testing.T) {
 	t.Parallel()
 	limit := float64(tdd.TDDLimitS)
 	cases := []struct {
-		name  string
-		suite float64
-		items []any
-		room  float64
-		// share by unit, in seconds
+		name   string
+		suite  float64
+		items  []any
+		room   float64
 		shares map[string]float64
 	}{
 		{"no measured suite: the whole limit", 0,
@@ -295,7 +290,6 @@ func TestFanOutSplitsTheTimeRoomByItemCount(t *testing.T) {
 	}
 }
 
-// The shares never add up to more than the room, whatever the split of the items.
 func TestTimeSharesNeverAddUpToMoreThanTheRoom(t *testing.T) {
 	t.Parallel()
 	for _, counts := range [][3]int{{1, 1, 1}, {1, 2, 3}, {4, 1, 1}, {1, 1, 7}} {
@@ -323,8 +317,6 @@ func TestTimeSharesNeverAddUpToMoreThanTheRoom(t *testing.T) {
 	}
 }
 
-// TimeRoom is what is left under the limit after the unit tier's latest measured time: never
-// negative, and a later unit-tier run on the integration branch wins over prepare's measure.
 func TestTimeRoomIsTheLimitLessTheLatestSuiteTime(t *testing.T) {
 	t.Parallel()
 	limit := float64(tdd.TDDLimitS)

@@ -9,11 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
 )
 
-// Mode "mutant-equivalent" of the fake model writes a Greet with a guard no test reaches, so the
-// mutation check of final finds a survivor; red (tdd) or the engineer (deep) answers it with
-// mutant_equivalent. The claim is recorded, the next final skips the mutant and pins the candidate,
-// and the run goes on to local-verified without a pause.
-
 func wantClaim(t *testing.T, f *runnerfix.Fixture, role string) {
 	t.Helper()
 	run := f.Run("demo-1")

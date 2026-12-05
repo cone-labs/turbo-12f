@@ -11,7 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
-// coldHome is a process that has just started: the same database, nothing in memory.
 func coldHome(t *testing.T, h record.Home) record.Home {
 	t.Helper()
 	c, err := h.DB.WithSchema(h.DB.Schema())
@@ -41,8 +40,6 @@ func qualityFixture(t *testing.T) record.Home {
 	return h
 }
 
-// The quality of a conversation built from what each conversation of its repository stored equals the one built from
-// their logs, before and after a log moves on, and a stored fact of another build or of a log that has moved is not used.
 func TestQualityFromStoredFactsEqualsQualityFromTheLogs(t *testing.T) {
 	t.Parallel()
 	h := qualityFixture(t)
@@ -68,7 +65,6 @@ func TestQualityFromStoredFactsEqualsQualityFromTheLogs(t *testing.T) {
 	}
 	check("after another conversation of the repository moved on")
 
-	// Poison what is stored for r-1: it is used for the log it was stamped for...
 	stamps, err := h.LogStamps()
 	if err != nil {
 		t.Fatal(err)
@@ -83,7 +79,6 @@ func TestQualityFromStoredFactsEqualsQualityFromTheLogs(t *testing.T) {
 	if q, err := rollup.QualityCached(coldHome(t, h), "r-2", "b1"); err != nil || q.Found < 50 {
 		t.Fatalf("a stored fact for the current log and build was not used: %+v %v", q, err)
 	}
-	// ...and not for another build, or when the log has more events than it was stamped for.
 	if q, err := rollup.QualityCached(coldHome(t, h), "r-2", "b2"); err != nil || q.Found >= 50 {
 		t.Fatalf("a stored fact of another build was used: %+v %v", q, err)
 	}
@@ -127,7 +122,6 @@ func TestAStoredValueIsUsedOnlyForTheLogAndBuildItWasComputedFor(t *testing.T) {
 	}
 }
 
-// The page values built from a stored copy equal the ones built from the log, cold and warm, and after events are appended.
 func TestProgressAndGraphFromStoredValuesEqualThoseFromTheLog(t *testing.T) {
 	t.Parallel()
 	h := qualityFixture(t)
@@ -155,7 +149,7 @@ func TestProgressAndGraphFromStoredValuesEqualThoseFromTheLog(t *testing.T) {
 		}
 		want, _ := json.Marshal([]any{wantP, wantG})
 		for name, home := range map[string]record.Home{"cold": coldHome(t, h), "warm": h.WithEventCache()} {
-			for range 2 { // the second is read from what the first stored
+			for range 2 {
 				p, err := rollup.ProgressCached(home, "r-2", "b1")
 				if err != nil {
 					t.Fatal(err)

@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// treeDirty puts a worktree in a state with every kind of change: an edit, a deletion, a staged deletion, a
-// staged new file, new files in new folders, a symlink, an executable and an ignored file.
 func treeDirty(t *testing.T, repo string) {
 	t.Helper()
 	sbxWrite(t, repo, "edit.txt", "b\n")
@@ -57,7 +55,6 @@ func TestTreeCommitAllIsHeadPlusEveryChangeAndMovesNothing(t *testing.T) {
 	}
 	treeSameSet(t, "files in the commit", treeLines(sbxGit(t, repo, "ls-tree", "-r", "--name-only", commit)), []string{
 		".gitignore", "README.md", "keep.txt", "edit.txt", "staged-new.txt", "new/deep/file.txt", "link", "run.sh",
-		// gone.txt and dir/old.txt are deleted; x.log is ignored
 	})
 	if got := sbxGit(t, repo, "show", commit+":edit.txt"); got != "b" {
 		t.Errorf("edit.txt in the commit = %q", got)
@@ -192,7 +189,6 @@ func TestTreeDiffNumstatCountsAddedLinesAndABinaryFileAsUnbounded(t *testing.T) 
 		}
 		got[f.Path] = f.Added
 	}
-	// A rename is its old path (nothing added) and its new path (all its lines added): no rename detection.
 	want := map[string]int{
 		"text.txt": 3, "gone.txt": 0, "with space.txt": 1, "tab\tname.txt": 2, "d/n.txt": 4,
 		"old.txt": 0, "renamed.txt": 6,
@@ -225,11 +221,11 @@ func TestTreeChangedLinesCountsAddedAndDeletedInTheKeptFiles(t *testing.T) {
 	sbxWrite(t, repo, "bin.dat", "\x00\x01\x02")
 	a := treeCommit(t, repo, "a")
 
-	sbxWrite(t, repo, "text.txt", "a\nb\nc\nd\ne\n")             // +3
-	sbxWrite(t, repo, "edit.txt", "1\nX\n3\n")                   // +1 -1
-	treeRemove(t, repo, "gone.txt")                              // -3
-	sbxWrite(t, repo, "docs/skip.md", strings.Repeat("y\n", 11)) // +10 -0 (one line kept)
-	sbxWrite(t, repo, "new.txt", "1\n2\n3\n4\n")                 // +4
+	sbxWrite(t, repo, "text.txt", "a\nb\nc\nd\ne\n")
+	sbxWrite(t, repo, "edit.txt", "1\nX\n3\n")
+	treeRemove(t, repo, "gone.txt")
+	sbxWrite(t, repo, "docs/skip.md", strings.Repeat("y\n", 11))
+	sbxWrite(t, repo, "new.txt", "1\n2\n3\n4\n")
 	sbxWrite(t, repo, "bin.dat", "\x00\x01\x02\x03")
 	b := treeCommit(t, repo, "b")
 
@@ -307,7 +303,7 @@ func TestTreeBlobMapIsPathToBlobOfTheKeptFiles(t *testing.T) {
 		t.Errorf("the later commit's blobs: %v", later)
 	}
 	everything, _ := tree.BlobMap(second, func(string) bool { return true })
-	if _, ok := everything["notes.txt"]; !ok || len(everything) != len(later)+2 { // + notes.txt and README.md
+	if _, ok := everything["notes.txt"]; !ok || len(everything) != len(later)+2 {
 		t.Errorf("a keep that accepts all: %v", everything)
 	}
 	if _, err := tree.BlobMap("no-such-commit", isGo); err == nil {

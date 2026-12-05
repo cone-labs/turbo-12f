@@ -56,7 +56,6 @@ The app SHALL send only ticked chats.
 - **THEN** only those 2 chats are sent
 `
 
-// modifying hands over a change folder that modifies, removes and adds in the capability chat-picker.
 func modifying(delta string) func(prompt, toolError string) ccfake.Step {
 	return func(prompt, toolError string) ccfake.Step {
 		step := ccfake.Decide(prompt, toolError, ccfake.Options{})
@@ -80,7 +79,6 @@ func modifying(delta string) func(prompt, toolError string) ccfake.Step {
 	}
 }
 
-// merged is a rig whose conversation was handed over, confirmed and merged into main.
 func merged(t *testing.T, delta string) (*rig, string) {
 	t.Helper()
 	g := newRig(t, rigOptions{files: map[string]string{
@@ -125,7 +123,6 @@ func TestArchiveFoldsAddedModifiedAndRemovedRequirementsIntoTheLivingSpec(t *tes
 	if !strings.Contains(g.Out.String(), "folded into chatbridge/specs/chat-picker/spec.md") || !strings.Contains(g.Out.String(), "Merge archive/"+id+" into main like any change.") {
 		t.Errorf("output:\n%s", g.Out)
 	}
-	// The archive is a commit on its own branch from trunk; main is where it was, and the folder moved.
 	if g.Repo.git("rev-parse", "main") == g.Repo.git("rev-parse", "archive/"+id) || g.Repo.git("rev-list", "--count", "main..archive/"+id) != "1" {
 		t.Error("the archive branch is not one commit on top of main")
 	}
@@ -175,7 +172,6 @@ func TestArchiveNeedsTheChangeFolderCommitInTheTrunkHistoryNotJustTheFolder(t *t
 		t.Fatal(err)
 	}
 	branch := "changes/" + id
-	// A squash merge puts the same files on main with a new commit: not the commit the conversation made.
 	g.Repo.git("merge", "--squash", branch)
 	g.Repo.git("commit", "-qm", "squashed")
 	err := g.engine().Archive(id, g.Repo.Dir, "main")

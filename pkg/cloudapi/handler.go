@@ -339,7 +339,6 @@ func serveWithRuntime(c *cloudRuntime, w http.ResponseWriter, r *http.Request) {
 	c.handler.ServeHTTP(w, r)
 }
 
-// quotaError is the factory database being over its plan; it still says db.ErrQuota to errors.Is.
 type quotaError struct{ cause error }
 
 func (e *quotaError) Error() string {
@@ -355,9 +354,6 @@ var (
 	offlineOpened bool
 )
 
-// sharedOffline is the chat database when T12_CHAT_DATABASE_URL is set, and the feedback database when
-// T12_FEEDBACK_DATABASE_URL is: with the factory database unreachable they are all that can still answer a
-// conversation or take a report.
 func sharedOffline() (*chatdb.Store, *feedbackdb.Store) {
 	offlineMu.Lock()
 	defer offlineMu.Unlock()

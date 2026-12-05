@@ -18,20 +18,15 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// world is a board with a few runs and the commands that move them along a fixed flow.
 type world struct {
-	r     *rig
-	mu    sync.Mutex
-	tasks []string
-	next  map[string]string
-	phase map[string]string
-	// flow is where a step that moves a run leaves it: next, phase.
-	flow map[string][2]string
-	// stays makes the named step leave its run where it was.
-	stays map[string]bool
-	// queue is what each call of t12-queue prints; started adds demo-1.
-	queue []string
-	// boardErr makes the board fail.
+	r        *rig
+	mu       sync.Mutex
+	tasks    []string
+	next     map[string]string
+	phase    map[string]string
+	flow     map[string][2]string
+	stays    map[string]bool
+	queue    []string
 	boardErr string
 }
 
@@ -294,7 +289,6 @@ func TestARateLimitedWorkerIsRunAgainAfterTheBackoffWithTheSleepInjected(t *test
 	}
 }
 
-// logEvent appends an event to the run's log the way t12 does, one JSON object per line.
 func (r *rig) logEvent(task, kind string, detail obj) {
 	r.t.Helper()
 	line, err := json.Marshal(obj{"type": kind, "ts": 1700000000.5, "task_id": task, "detail": detail})
@@ -309,8 +303,6 @@ func (r *rig) logEvent(task, kind string, detail obj) {
 	}
 }
 
-// A run at QC step review is stepped by the two built-in review roles one after the other; once both
-// approved, the next step is the deterministic check.
 func TestBothReviewRolesStepTheRunInOrderAndThenCheckRunsIt(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)

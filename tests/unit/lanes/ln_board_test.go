@@ -10,8 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// A run the analyzer has fanned out, written to a state home the way the factory saves it, is
-// read by `board` as one row for the run and one per lane.
 func TestTheBoardHasARowPerLane(t *testing.T) {
 	t.Parallel()
 	sim := lnStart(t)

@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// lnShares are a fan-out's lane budgets by unit, and the reserve the run keeps.
 func lnShares(sim *lanesim.Sim, key string) (shares map[string]int, reserve int) {
 	fanout := sim.Detail("tdd-fanout")
 	shares = map[string]int{}
@@ -46,8 +45,6 @@ func TestTheRemainingLimitsAreCarvedIntoSharesWithARemainderForIntegration(t *te
 	}
 }
 
-// Whatever the limits and the item counts, the shares and the reserve never add up to more than
-// what was left of the serial caps.
 func TestSharesAndReserveNeverExceedWhatWasLeft(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -134,8 +131,6 @@ func TestShareFollowsTheItemCountsOfTheFanOut(t *testing.T) {
 	}
 }
 
-// lnSpend spends n operations of a lane the cheap way: a red whose test passes (a tautology) is
-// refused, and its test run is an operation.
 func lnSpend(t *testing.T, sim *lanesim.Sim, unit string, n int) {
 	t.Helper()
 	world := sim.Worlds[unit]
@@ -184,7 +179,6 @@ func TestALaneThatSpendsItsShareLaterPausesAloneAndNamesItsUnit(t *testing.T) {
 	}
 }
 
-// What does not pause a lane at its share.
 func TestALaneBudgetPauseIsOnlyForAnActiveLaneWithWorkLeftAtItsShare(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -244,7 +238,6 @@ func TestALaneThatSpendsItsCyclesPausesAloneNamingTheCycles(t *testing.T) {
 	}
 }
 
-// The lane's cycle limit is its own share; the run's limit is not the lane's.
 func TestALanesCycleLimitIsItsOwnShareNotTheRuns(t *testing.T) {
 	t.Parallel()
 	sim := lnStart(t)
@@ -264,7 +257,6 @@ func TestALanesCycleLimitIsItsOwnShareNotTheRuns(t *testing.T) {
 	}
 }
 
-// A serial run has no lane share: at the run's cycle limit it pauses the whole run, as before.
 func TestTheSerialRunPausesAtTheRunsCycleLimit(t *testing.T) {
 	t.Parallel()
 	sim := lnSim(t, lnBudget("cycle_limit", 1))

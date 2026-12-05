@@ -79,13 +79,11 @@ test("custom avatar upload shows aria-busy Uploading… state until saved and cl
   const valueSetter = vi.spyOn(input, "value", "set")
   const pic = new File([new Uint8Array([137, 80, 78, 71])], "me.png", { type: "image/png" })
 
-  // First attempt fails: input value setter must be reset to "" so retrying the same file fires cleanly.
   fireEvent.change(input, { target: { files: [pic] } })
   expect(valueSetter).toHaveBeenCalledWith("")
   expect(await screen.findByRole("alert")).toBeTruthy()
   expect(screen.getByRole("button", { name: "Upload a picture" }).getAttribute("aria-busy")).toBe("false")
 
-  // Second attempt stays in flight: upload button stays focusable with aria-busy="true", "Uploading…", and blocks concurrent picks.
   fireEvent.change(input, { target: { files: [pic] } })
   const uploadingBtn = await screen.findByRole("button", { name: "Uploading…" })
   expect(uploadingBtn.getAttribute("aria-busy")).toBe("true")

@@ -1,7 +1,3 @@
-// Package forgefake is a fake GitHub, GitLab, Bitbucket and Asana API, one http.Handler each,
-// that records the requests it gets. The delivery tests serve the same handlers three ways:
-// in-process through httpfake (unit), behind httptest.NewServer (integration) and behind a
-// real listener for the built binary (e2e).
 package forgefake
 
 import (
@@ -14,63 +10,42 @@ import (
 	"time"
 )
 
-// Candidate is the commit the run staged; OtherHead is another commit.
 var (
 	Candidate = strings.Repeat("a", 40)
 	OtherHead = strings.Repeat("b", 40)
 )
 
-// Request is one call the fake got. Payload is the decoded JSON body, nil when it had none.
 type Request struct {
 	Method, Path string
-	// Query is the raw query string; Auth the Authorization header.
-	Query, Auth string
-	Payload     map[string]any
+	Query, Auth  string
+	Payload      map[string]any
 }
 
-// Fake is a handler that remembers its requests.
 type Fake interface {
 	http.Handler
-	// Requests are the calls so far, in order.
 	Requests() []Request
-	// Hangs reports whether the fake would answer r only after Scenario.CreateDelay, so a
-	// harness with no real clock can fail the call as a timeout would.
 	Hangs(r *http.Request) bool
 }
 
-// Existing is a change request the forge already has for the branch. Target is the base
-// the forge lists it under (default main).
 type Existing struct {
 	Number int
 	Head   string
 	Target string
 }
 
-// Scenario shapes a GitHub, GitLab or Bitbucket fake. The zero value is a forge where the
-// branch is pushed and no change request exists.
 type Scenario struct {
 	BranchMissing  bool
 	ProjectMissing bool
-	// BranchStatus is the status reading the branch answers with instead of 200 or 404.
-	BranchStatus int
-	// ListGarbage makes the list of change requests answer 200 with a JSON string.
-	ListGarbage bool
-	// ListStatus is the status the list of change requests answers with instead of 200.
-	ListStatus int
-	Existing   *Existing
-	// Target is the base branch the forge shows on a change request (default main).
-	Target string
-	// ReadbackStatus is the status reading a change request answers with instead of 200.
+	BranchStatus   int
+	ListGarbage    bool
+	ListStatus     int
+	Existing       *Existing
+	Target         string
 	ReadbackStatus int
-	// ReadbackHead is the head the forge shows on a new change request (default the candidate;
-	// Bitbucket shows its first 12 characters).
-	ReadbackHead string
-	// CreateStatus is the status of creating a change request (default 201).
-	CreateStatus int
-	// CreateDelay is how long creating takes.
-	CreateDelay time.Duration
-	// BranchTip is the head Bitbucket shows on the branch (default the candidate).
-	BranchTip string
+	ReadbackHead   string
+	CreateStatus   int
+	CreateDelay    time.Duration
+	BranchTip      string
 }
 
 func (s Scenario) target() string {
@@ -98,7 +73,6 @@ func (r *recorder) Requests() []Request {
 	return append([]Request(nil), r.requests...)
 }
 
-// record stores the call and returns its decoded body.
 func (r *recorder) record(req *http.Request, path string) map[string]any {
 	var payload map[string]any
 	if req.Body != nil {
@@ -118,7 +92,6 @@ func send(w http.ResponseWriter, status int, body any) {
 	_, _ = w.Write(data)
 }
 
-// wait is the create call taking its time; it ends early when the client gives up.
 func wait(ctx context.Context, d time.Duration) bool {
 	if d <= 0 {
 		return true
@@ -135,7 +108,6 @@ func (s Scenario) hangs(r *http.Request) bool {
 	return r.Method == http.MethodPost && s.CreateDelay > 0
 }
 
-// number is the id at the end of a path.
 func number(path string) int {
 	n, _ := strconv.Atoi(path[strings.LastIndex(path, "/")+1:])
 	return n
@@ -151,7 +123,6 @@ func (s Scenario) readbackHead(def string) string {
 	return def
 }
 
-// GitHubURL is the prefix of the html_url the GitHub fake answers with.
 const GitHubURL = "https://github.example/pr"
 
 type gitHub struct {
@@ -159,7 +130,6 @@ type gitHub struct {
 	s Scenario
 }
 
-// GitHub is a fake of the repository o/r.
 func GitHub(s Scenario) Fake { return &gitHub{s: s} }
 
 func (g *gitHub) Hangs(r *http.Request) bool { return g.s.hangs(r) }
@@ -222,7 +192,6 @@ func (g *gitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GitLabURL is the prefix of the web_url the GitLab fake answers with.
 const GitLabURL = "https://gitlab.example/g/sub/n/-/merge_requests"
 
 const gitLabProject = "/api/v4/projects/g%2Fsub%2Fn"
@@ -232,7 +201,6 @@ type gitLab struct {
 	s Scenario
 }
 
-// GitLab is a fake of the project g/sub/n.
 func GitLab(s Scenario) Fake { return &gitLab{s: s} }
 
 func (g *gitLab) Hangs(r *http.Request) bool { return g.s.hangs(r) }
@@ -295,7 +263,6 @@ func (g *gitLab) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// BitbucketURL is the prefix of the html link the Bitbucket fake answers with.
 const BitbucketURL = "https://bitbucket.example/ws/slug/pull-requests"
 
 const bitbucketRepo = "/2.0/repositories/ws/slug"
@@ -305,7 +272,6 @@ type bitbucket struct {
 	s Scenario
 }
 
-// Bitbucket is a fake of the repository ws/slug, API base /2.0.
 func Bitbucket(s Scenario) Fake { return &bitbucket{s: s} }
 
 func (b *bitbucket) Hangs(r *http.Request) bool { return b.s.hangs(r) }
@@ -383,15 +349,11 @@ func (b *bitbucket) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// AsanaScenario shapes the Asana fake: the task 123, open unless Completed.
 type AsanaScenario struct {
-	TaskMissing bool
-	// ReadStatus is the status reading the task answers with instead of 200.
-	ReadStatus int
-	Completed  bool
-	// ReadbackIncomplete makes the task read incomplete even after a PUT completed it.
-	ReadbackIncomplete bool
-	// CommentStatus and CompleteStatus replace the 201 of the comment and the 200 of the PUT.
+	TaskMissing                   bool
+	ReadStatus                    int
+	Completed                     bool
+	ReadbackIncomplete            bool
 	CommentStatus, CompleteStatus int
 }
 
@@ -402,8 +364,6 @@ type asana struct {
 	completed bool
 }
 
-// Asana is a fake of the task 123. A PUT that completes it makes it read complete
-// afterwards, unless the scenario says the read-back stays incomplete.
 func Asana(s AsanaScenario) Fake { return &asana{s: s, completed: s.Completed} }
 
 func (a *asana) Hangs(*http.Request) bool { return false }

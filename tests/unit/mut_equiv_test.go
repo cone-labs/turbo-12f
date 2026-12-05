@@ -8,13 +8,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// A surviving mutant that no input can tell from the original: red (tdd) or the engineer (deep)
-// answers mutant_equivalent instead of writing a test. The claim is recorded, the mutant is cleared,
-// no repair and no attempt is counted, and the next final skips the claimed mutant.
-
 func equivArgs(reason string) map[string]any { return map[string]any{"reason": reason} }
 
-// mutSurvivorNamed is mutSurvivor under another fingerprint.
 func mutSurvivorNamed(fingerprint string) tdd.MutationResult {
 	res := mutSurvivor()
 	res.Survivor["fingerprint"] = fingerprint
@@ -22,7 +17,6 @@ func mutSurvivorNamed(fingerprint string) tdd.MutationResult {
 	return res
 }
 
-// toSurvivor drives the case to the state a survivor leaves: red, in mutant mode.
 func toSurvivor(t *testing.T, result tdd.MutationResult) (*engCase, *mutHost) {
 	t.Helper()
 	c, h := mutFinalCase(t, result)
@@ -36,7 +30,6 @@ func TestMutEquivalentClaimIsRecordedAndSendsTheRunBackToFinalWithoutARepair(t *
 	t.Parallel()
 	c, h := toSurvivor(t, mutSurvivor())
 	engEqual(t, "repairs after the survivor", model.Int(model.Obj(c.run["budgets"])["repairs_used"]), 1)
-	// a test the red worker tried and gave up on is not kept
 	c.w.write("tests/test_try.py", "# scratch\n")
 	msg, err := c.eng.MutantEquivalent(equivArgs("add is only called with a pair the caller has already summed"))
 	if err != nil {
@@ -67,7 +60,6 @@ func TestMutEquivalentClaimIsRecordedAndSendsTheRunBackToFinalWithoutARepair(t *
 	engEqual(t, "event fingerprint", detail["fingerprint"], "fp-1")
 	engEqual(t, "event role", detail["role"], "red")
 
-	// the next final skips the claimed mutant and pins the candidate
 	h.result = tdd.MutationResult{Record: map[string]any{"outcome": tdd.MutationAllKilled, "equivalent": 1,
 		"summary": "killed 0 of 0 mutants (0%); 0 unviable, 0 not run; 1 claimed equivalent: every mutant was killed"}}
 	msg, err = c.eng.Final()
@@ -130,14 +122,12 @@ func TestMutEquivalentFourthClaimOfARunIsRefusedAndTheWorkerIsToldToTestOrEscala
 	engEqual(t, "claims", len(tdd.EquivalentClaims(c.tdd)), 3)
 	engEqual(t, "mutant still pending", model.Obj(c.tdd["mutant"])["fingerprint"], "fp-4")
 	engEqual(t, "claimed", tdd.ClaimedFingerprints(c.tdd), []string{"fp-1", "fp-2", "fp-3"})
-	// the refused claim cost an attempt, not a repair beyond the survivor's own
 	engEqual(t, "attempts", model.Int(model.Obj(c.tdd["attempts"])["red"]), 1)
 }
 
 func TestMutEquivalentSecondClaimOnTheSameMutantIsRefused(t *testing.T) {
 	t.Parallel()
 	c, _ := toSurvivor(t, mutSurvivor())
-	// after a claim the run is at final; a second survivor of another mutant is a fresh task for red
 	if _, err := c.eng.MutantEquivalent(equivArgs("one")); err != nil {
 		t.Fatal(err)
 	}

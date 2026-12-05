@@ -5,27 +5,17 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// Helpers of the static-check tests. A static check runs through Deps.Run; the tests name each
-// check's command by its first word and say what the fake run does, as a function of how many times
-// that command ran and of the commit it ran on.
-
 type runnerObs = runner.Observation
 
-// gtRun is one run of a static command the fake was asked for.
 type gtRun struct {
-	// N counts the runs of this command, from 1.
-	N int
-	// Commit is the commit of the checkout the run is in.
+	N      int
 	Commit string
-	// Files are the files of that commit.
-	Files map[string]string
-	Spec  runner.Spec
+	Files  map[string]string
+	Spec   runner.Spec
 }
 
-// gtBehave maps the first word of a command to what its run does.
 type gtBehave map[string]func(gtRun) runner.Observation
 
-// gtRuns makes Deps.Run play the behaviours; a command that is not named exits 0.
 func (a *actEnv) gtRuns(b gtBehave) {
 	counts := map[string]int{}
 	a.runFn = func(spec runner.Spec) runner.Observation {
@@ -45,15 +35,12 @@ func gtFail(code int, output string) runner.Observation {
 	return runner.Observation{ExitCode: code, Stdout: output}
 }
 
-// gtAlways is a command that exits with the code on every run.
 func gtAlways(code int) func(gtRun) runner.Observation {
 	return func(gtRun) runner.Observation { return runner.Observation{ExitCode: code} }
 }
 
-// gtStatic is a static check whose command is one word, so a test can name it in gtRuns.
 func gtStatic(name string) map[string]any { return cmdStatic(name, name) }
 
-// gtCalls counts how many times the command ran.
 func (a *actEnv) gtCalls(command string) int {
 	n := 0
 	for _, argv := range a.ranArgv() {
@@ -66,7 +53,6 @@ func (a *actEnv) gtCalls(command string) int {
 
 func gtDetail(e model.Event) map[string]any { return model.Obj(e["detail"]) }
 
-// gtStatuses are the statuses of the QC record's static checks, in order.
 func (a *actEnv) gtStatuses() []string {
 	var out []string
 	for _, g := range model.List(model.Obj(a.record()["qc"])["static"]) {
@@ -77,7 +63,6 @@ func (a *actEnv) gtStatuses() []string {
 
 func (a *actEnv) gtRepairs() int { return a.budget("repairs_used") }
 
-// gtLastEscalation is the run's latest escalation.
 func (a *actEnv) gtLastEscalation() map[string]any {
 	a.t.Helper()
 	list := model.List(a.record()["escalations"])
@@ -87,7 +72,6 @@ func (a *actEnv) gtLastEscalation() map[string]any {
 	return model.Obj(list[len(list)-1])
 }
 
-// gtEvidence is the text of an evidence file of the run.
 func (a *actEnv) gtEvidence(name string) string {
 	a.t.Helper()
 	data, ok := evidenceFile(a.t, a.h, actTaskID, name)
@@ -101,8 +85,6 @@ func (a *actEnv) gtHasEvidence(name string) bool {
 	return hasEvidence(a.t, a.h, actTaskID, name)
 }
 
-// gtEdit saves a hand-edited run record and appends an event, so the state digest of the event
-// chain matches the edit and a command meets the edited record, not a chain error.
 func (a *actEnv) gtEdit(run model.Run) {
 	a.t.Helper()
 	if err := model.SaveRun(a.h, run); err != nil {

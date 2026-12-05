@@ -70,9 +70,9 @@ func TestRunPrintsProgressWhileAStepRunsAndRestartsTheCountWhenTheStepChanges(t 
 		t.Fatal(r.all())
 	}
 	want := []string{
-		"gh-7: red: red, running for 1s", // tick 1: gh-8 is not busy and never shown
+		"gh-7: red: red, running for 1s",
 		"gh-9: qc, running for 1s",
-		"gh-7: green: green, running for 1s", // tick 2: a new step counts from the start
+		"gh-7: green: green, running for 1s",
 		"gh-9: qc, running for 2s",
 		"gh-7: green: green, running for 2s",
 		"gh-9: qc, running for 3s",

@@ -10,7 +10,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// Every turn logs a session event under the step of the report it serves.
 func TestEveryContextSessionLogsASessionEvent(t *testing.T) {
 	h := newHome(t)
 	completeConversation(t, h, "r-1")
@@ -46,8 +45,6 @@ func TestEveryContextSessionLogsASessionEvent(t *testing.T) {
 	}
 }
 
-// A claude turn is a Claude Code session with no built-in tool (so no guard hook) and the one host tool, and its
-// session event names the claude harness.
 func TestAClaudeTurnRunsClaudeCodeWithOnlyTheHostTool(t *testing.T) {
 	h := newHome(t)
 	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1)}}}
@@ -75,8 +72,6 @@ func TestAClaudeTurnRunsClaudeCodeWithOnlyTheHostTool(t *testing.T) {
 	}
 }
 
-// The worker shows a conversation's progress lines while a turn runs: the sink in Options reaches the session's
-// spec, so the harness driver can report from its first step.
 func TestATurnsSessionGetsTheProgressSink(t *testing.T) {
 	h := newHome(t)
 	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1)}}}

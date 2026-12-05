@@ -20,8 +20,6 @@ func envFor(stdout, stderr *bytes.Buffer) drive.Env {
 		Files: fstest.MapFS{"adapters/omp/guard.ts": {Data: []byte("//")}, "prompts/omp-worker.md": {Data: []byte("#")}}}
 }
 
-// useHome points the runner this process starts at h's database schema: drive.Main opens the database named by
-// the environment, as the installed t12-runner does. Tests that call it cannot run in parallel.
 func useHome(t *testing.T, h record.Home) {
 	t.Helper()
 	for _, kv := range recordtest.Env(h) {
@@ -30,8 +28,6 @@ func useHome(t *testing.T, h record.Home) {
 	}
 }
 
-// A second runner on one host is refused while the first holds its runner lease, and the lease is the database's:
-// it is free again the moment its holder lets go.
 func TestASecondRunnerOnTheSameHomeIsRefused(t *testing.T) {
 	h := recordtest.New(t)
 	useHome(t, h)

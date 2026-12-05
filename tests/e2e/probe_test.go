@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
 )
 
-// Port of test_t12.CliCase.test_probe_command_passes: the built binary starts
-// itself as the probe inside the cage, and the run record keeps the result.
 func TestProbeCommandPassesUnderLandlock(t *testing.T) {
 	t.Parallel()
 	if !sandbox.LandlockAvailable() {

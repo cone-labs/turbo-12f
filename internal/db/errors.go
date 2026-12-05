@@ -12,9 +12,7 @@ var (
 	ErrForeignKey    = errors.New("db: foreign key violation")
 	ErrSerialization = errors.New("db: serialization failure")
 	ErrTransient     = errors.New("db: transient failure")
-	// ErrQuota: Neon refuses the project because its plan's monthly limits are spent; nothing succeeds until they
-	// reset or the plan is upgraded, so it is never retried.
-	ErrQuota = errors.New("db: plan quota exceeded")
+	ErrQuota         = errors.New("db: plan quota exceeded")
 )
 
 type Error struct {
@@ -79,7 +77,6 @@ func (e *Error) transient() bool {
 	return strings.HasPrefix(e.Code, "08")
 }
 
-// quota is Neon refusing every connection because the plan's monthly limits are spent. Retrying cannot help.
 func (e *Error) quota() bool {
 	return strings.Contains(e.Message, "exceeded the quota")
 }

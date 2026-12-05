@@ -41,7 +41,6 @@ function WorkspaceSidebar({ onThreadAction }: { onThreadAction?: () => void }) {
 
   const isReady = backendStatus.kind === "ready";
   const activeThread = threads.find((thread) => thread.id === activeThreadId);
-  // The empty conversation already shows these topics as cards; repeat them here only once it has started.
   const showTopics = (activeThread?.turns.length ?? 0) > 0 || requestState.kind !== "idle";
 
   return (

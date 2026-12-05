@@ -23,8 +23,6 @@ func description(task map[string]any) string {
 	return common.Str(task["notes"])
 }
 
-// asanaList is every task of a paged Asana list. Asana pages by offset, so the listing
-// ends when a page names no next offset.
 func asanaList(env common.Env, listURL, token string) ([]map[string]any, error) {
 	var items []map[string]any
 	offset := ""
@@ -130,10 +128,6 @@ const projectTagPrefix = "project:"
 
 const legacyProjectTagPrefix = "product:"
 
-// projectFromTags is the project an Asana task belongs to: the name in its one
-// `project:<name>` tag (matched without regard to case, as Asana's own tag filter is),
-// which must be one of the projects the profile declares. Otherwise reason says why the
-// task is skipped.
 func projectFromTags(tags, declared []string) (project, reason string) {
 	var named []string
 	for _, t := range tags {

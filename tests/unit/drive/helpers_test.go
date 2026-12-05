@@ -24,7 +24,6 @@ const bin = "/install/bin"
 
 type obj = map[string]any
 
-// lockedBuf is a writer steps and the loop may both print to.
 type lockedBuf struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -42,7 +41,6 @@ func (b *lockedBuf) String() string {
 	return b.buf.String()
 }
 
-// fakeCmd answers every command through handle and remembers what it was asked.
 type fakeCmd struct {
 	mu     sync.Mutex
 	calls  []cmdCall
@@ -65,7 +63,6 @@ func (f *fakeCmd) Run(argv []string, dir string, _ time.Duration) (drive.Result,
 	return f.handle(argv, dir)
 }
 
-// of is the arguments of every call of the program, in order.
 func (f *fakeCmd) of(program string) [][]string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -78,7 +75,6 @@ func (f *fakeCmd) of(program string) [][]string {
 	return out
 }
 
-// fakeTrees is a Worktrees that only remembers.
 type fakeTrees struct {
 	mu                   sync.Mutex
 	blind, exports, gone []string
@@ -136,10 +132,9 @@ func (f *fakeTrees) Remove(dest string) error {
 	return f.removeErr
 }
 
-// rig is a Driver wired to fakes: no process, no git, no clock.
 type rig struct {
 	t        *testing.T
-	home     string // the scratch root of h
+	home     string
 	h        record.Home
 	worktree string
 	d        *drive.Driver
@@ -148,10 +143,8 @@ type rig struct {
 	out, err *lockedBuf
 	env      map[string]string
 
-	// ctx is the context JSON `t12 context` prints; act answers `t12 act`.
-	ctx map[string]any
-	act func(args []string) drive.Result
-	// session answers an omp session; the specs it was given are kept.
+	ctx     map[string]any
+	act     func(args []string) drive.Result
 	session func(spec omprpc.Spec) omprpc.Outcome
 	mu      sync.Mutex
 	specs   []omprpc.Spec
@@ -217,7 +210,6 @@ func (r *rig) defaultHandle(argv []string, _ string) (drive.Result, error) {
 	return drive.Result{Stdout: "ok\n"}, nil
 }
 
-// writeRun stores a run record with the usual fields; extra replaces or adds keys.
 func (r *rig) writeRun(task string, extra obj) {
 	r.t.Helper()
 	run := obj{"task_id": task, "run_id": "RID", "repo": "/repo", "phase": "tdd", "worktree": r.worktree,
@@ -266,7 +258,6 @@ func envOf(spec omprpc.Spec) map[string]string {
 	return out
 }
 
-// flagValue is the argument after name in an omp argv; ok is false if name is absent.
 func flagValue(argv []string, name string) (string, bool) {
 	for i, a := range argv {
 		if a == name && i+1 < len(argv) {
@@ -285,7 +276,6 @@ func has(argv []string, name string) bool {
 	return false
 }
 
-// row is a run row with time left.
 func row(nxt string) drive.Row {
 	return drive.Row{TaskID: "demo-1", Phase: "tdd", Next: nxt, TimeLeftS: new(100.0)}
 }

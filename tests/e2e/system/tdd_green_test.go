@@ -85,7 +85,6 @@ func TestEngineGitACleanRefactorMovesHeadAndASkipKeepsIt(t *testing.T) {
 	}
 	c.rolledBackTo(refactored)
 
-	// A second cycle that says nothing changed leaves HEAD where it is.
 	c2 := newEng(t)
 	c2.toRefactor()
 	green2 := c2.head()

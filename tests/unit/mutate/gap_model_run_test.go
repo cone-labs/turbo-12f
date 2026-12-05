@@ -104,8 +104,6 @@ func TestTransitionFromARunningPhaseIgnoresAStalePauseStamp(t *testing.T) {
 	}
 }
 
-// gapModelBBlockArchiveTargets makes every archive name the next few seconds could pick a run that already
-// exists, so the archive's rename of the run record collides and its transaction fails.
 func gapModelBBlockArchiveTargets(t *testing.T, h record.Home, taskID string) {
 	t.Helper()
 	now := time.Now().Unix()

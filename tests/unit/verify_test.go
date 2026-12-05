@@ -13,12 +13,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// verifyAllPass is what `verify` prints for a run whose five checks pass and that issued no manifest.
 const verifyAllPass = "PASS event-chain\nPASS evidence-refs\nPASS exit-codes\nPASS worktree\nPASS manifest (not issued yet)\n"
 
-// runWithEvidence saves a run whose record holds an evidence ref nested the
-// way later steps will store them, then logs one event. The run waits in phase
-// ready on its branch, at its base commit, in a fake worktree the deps return.
 func runWithEvidence(t *testing.T) (record.Home, evidence.Ref, cli.Deps) {
 	t.Helper()
 	home, run := newRun(t)

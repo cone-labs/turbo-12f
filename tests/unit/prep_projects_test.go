@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// prepProjects is a profile with three projects: the factory (go-json, its own build and
-// timeouts), web (vitest-json), and chatbridge, declared and not started.
 func prepProjects(e *prepEnv) {
 	e.setProfile(map[string]any{"tiers": nil, "projects": map[string]any{
 		"factory": map[string]any{
@@ -46,7 +44,6 @@ func TestPrepareARunOfAProjectUsesThatProjectsSettingsEverywhere(t *testing.T) {
 	if run["project"] != "factory" || !slices.Equal(prepStrings(run["project_paths"]), []string{"factory/**"}) {
 		t.Errorf("project %v paths %v", run["project"], run["project_paths"])
 	}
-	// The prepare timing runs the factory's unit command only, with its build and timeout.
 	if len(e.tiers.runs) != 1 {
 		t.Fatalf("%d tier runs, want 1", len(e.tiers.runs))
 	}
@@ -54,7 +51,6 @@ func TestPrepareARunOfAProjectUsesThatProjectsSettingsEverywhere(t *testing.T) {
 		!slices.Equal(spec.BuildCommand, []string{"go", "-C", "factory", "build"}) || spec.BuildTimeoutS != 111 {
 		t.Errorf("unit run: %+v", spec)
 	}
-	// Red, green, refactor, final and QC read the run's tdd record.
 	tdd := model.Obj(run["tdd"])
 	if tdd["test_report"] != "go-json" || tdd["assertion_pattern"] != `_test\.go:\d+` ||
 		model.Int(tdd["build_timeout_s"]) != 111 || model.Int(tdd["qc_timeout_s"]) != 222 ||
@@ -64,7 +60,6 @@ func TestPrepareARunOfAProjectUsesThatProjectsSettingsEverywhere(t *testing.T) {
 	if got := model.StringList(model.Obj(model.Obj(tdd["tiers"])["unit"])["command"]); !slices.Equal(got, []string{"go", "-C", "factory", "test", "./u"}) {
 		t.Errorf("tdd unit command %v", got)
 	}
-	// The project's static checks are the run's static checks (the task adds the unit check of the fixture).
 	static := model.List(run["static"])
 	if len(static) != 2 || model.Obj(static[0])["name"] != "guard" {
 		t.Errorf("static %v", static)
