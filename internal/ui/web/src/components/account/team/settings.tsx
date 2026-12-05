@@ -120,14 +120,15 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
               </div>
             </div>
             <div className="flex items-start justify-between gap-4 border-t pt-4">
-              <div className="grid gap-1">
+              <div className="grid min-w-0 gap-1">
                 <Label htmlFor="team-auto-resolve">Auto-resolve technical questions</Label>
-                <p className="text-muted-foreground text-xs text-pretty">
+                <p id="team-auto-resolve-help" className="text-muted-foreground max-w-[68ch] text-xs text-pretty">
                   When on, the factory resolves non-trivial technical questions on its own while running instead of pausing for an answer. Unrecoverable errors still pause, and individual projects can override this setting.
                 </p>
               </div>
               <Switch
                 id="team-auto-resolve"
+                aria-describedby="team-auto-resolve-help"
                 checked={autoResolve}
                 onCheckedChange={(checked) => setAutoResolve(Boolean(checked))}
                 disabled={saving || deleting}

@@ -5,11 +5,13 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/huyle-gradion/turbo-12f/internal/gitio"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
@@ -24,6 +26,7 @@ type preflightInput struct {
 	Commands project.Commands
 	Sandbox  *runner.Sandbox
 	Env      map[string]string
+	Install  func() error
 	Exec     func(runner.Spec) (runner.Observation, error)
 	Append   func(record.Event) error
 }
@@ -61,6 +64,20 @@ func runBaselinePreflight(in preflightInput) error {
 			return err
 		}
 	}
+	if in.Install != nil {
+		if err := in.Install(); err != nil {
+			reason := fmt.Sprintf("baseline install failed on staging: %v\nFix the staging branch baseline before running the factory.", err)
+			_ = appendEv(record.Event{
+				Step: preflightStep,
+				Type: record.EvRequestBlocked,
+				Detail: map[string]any{
+					"check":  "install",
+					"reason": reason,
+				},
+			})
+			return fmt.Errorf("preflight: %s", reason)
+		}
+	}
 	for _, c := range checks {
 		if len(c.argv) == 0 {
 			continue
@@ -78,6 +95,9 @@ func runBaselinePreflight(in preflightInput) error {
 			out := strings.TrimSpace(obs.Stdout + "\n" + obs.Stderr)
 			if len(out) > 1500 {
 				out = out[len(out)-1500:]
+				for len(out) > 0 && !utf8.RuneStart(out[0]) {
+					out = out[1:]
+				}
 			}
 			detail := fmt.Sprintf("baseline %s failed on staging (%s)", c.name, cmdText)
 			if err != nil {
@@ -123,10 +143,16 @@ func (s *runSession) runPreflight(req, repo string) error {
 		return err
 	}
 	defer remove()
-	cenv, err := sandbox.VerificationEnv(s.h.Dir, "preflight-"+req)
+	if wt, err = filepath.EvalSymlinks(wt); err != nil {
+		return err
+	}
+	tempID := "preflight-" + req
+	cenv, err := sandbox.VerificationEnv(s.h.Dir, tempID)
 	if err != nil {
 		return err
 	}
+	defer func() { _ = sandbox.RemoveTempDir(s.h.Dir, tempID) }()
+	cenv["CI"] = "true"
 	if err := projectenv.Open(s.h).Inject(cenv, s.p.Name, projectenv.Development); err != nil {
 		return err
 	}
@@ -136,6 +162,19 @@ func (s *runSession) runPreflight(req, repo string) error {
 		Dir:      wt,
 		Commands: s.cmds,
 		Env:      cenv,
+		Install: func() error {
+			inst, err := devops.Install(s.h, devops.InstallSpec{Request: req, Lane: preflightStep, Dir: wt, Image: s.p.CageImage})
+			if err != nil {
+				return err
+			}
+			if inst.Verdict != record.Pass {
+				if inst.Command.TimedOut {
+					return fmt.Errorf("%s timed out after %.0fs", strings.Join(inst.Command.Argv, " "), inst.Command.DurationS)
+				}
+				return fmt.Errorf("%s exited %d", strings.Join(inst.Command.Argv, " "), inst.Command.ExitCode)
+			}
+			return nil
+		},
 		Sandbox: &runner.Sandbox{
 			Worktree:   wt,
 			VerifyHome: cenv["HOME"],

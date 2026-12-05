@@ -491,6 +491,7 @@ test("TeamSettings toggles auto-resolve technical questions and submits explicit
 
   const toggle = screen.getByRole("switch", { name: /Auto-resolve technical questions/i })
   expect(toggle.getAttribute("aria-checked")).toBe("true")
+  expect(toggle.getAttribute("aria-describedby")).toBe("team-auto-resolve-help")
   const saveBtn = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement
   expect(saveBtn.disabled).toBe(true)
 

@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
@@ -103,6 +105,56 @@ func TestBaselinePreflight(t *testing.T) {
 		}
 		if len(evs) != 2 || evs[1].Type != record.EvStepDone || evs[1].Step != preflightStep {
 			t.Fatalf("events after recovery = %+v, want EvStepDone on preflight", evs)
+		}
+	})
+
+	t.Run("runs install before checks and blocks on install failure", func(t *testing.T) {
+		var order []string
+		var evs []record.Event
+		err := runBaselinePreflight(preflightInput{
+			Request:  "req-4",
+			Dir:      t.TempDir(),
+			Commands: project.Commands{Typecheck: []string{"npm", "run", "typecheck"}},
+			Install: func() error {
+				order = append(order, "install")
+				return errors.New("npm ci exited 1")
+			},
+			Exec: func(spec runner.Spec) (runner.Observation, error) {
+				order = append(order, "exec")
+				return runner.Observation{ExitCode: 0}, nil
+			},
+			Append: func(ev record.Event) error {
+				evs = append(evs, ev)
+				return nil
+			},
+		})
+		if err == nil || !strings.Contains(err.Error(), "baseline install failed") {
+			t.Fatalf("expected install failure error, got %v", err)
+		}
+		if strings.Join(order, ",") != "install" {
+			t.Fatalf("order = %v, want [install]", order)
+		}
+		if len(evs) != 1 || evs[0].Type != record.EvRequestBlocked || evs[0].Detail["check"] != "install" {
+			t.Fatalf("events = %+v, want install EvRequestBlocked", evs)
+		}
+	})
+
+	t.Run("truncating long output keeps valid UTF-8", func(t *testing.T) {
+		longOut := "x" + strings.Repeat("✖", 700)
+		err := runBaselinePreflight(preflightInput{
+			Request:  "req-5",
+			Dir:      t.TempDir(),
+			Commands: project.Commands{Lint: []string{"npm", "run", "lint"}},
+			Exec: func(runner.Spec) (runner.Observation, error) {
+				return runner.Observation{ExitCode: 1, Stdout: longOut}, nil
+			},
+			Append: func(record.Event) error { return nil },
+		})
+		if err == nil {
+			t.Fatalf("expected error")
+		}
+		if !utf8.ValidString(err.Error()) {
+			t.Fatalf("truncated preflight error contains invalid UTF-8")
 		}
 	})
 }

@@ -455,6 +455,9 @@ func (t *StatusTracker) Step(e Event) {
 		if t.trackLanes && e.Lane != "" {
 			t.Status.Lanes[e.Lane] = e.Step + " done"
 		}
+		if e.Step == "preflight" && t.Status.State == "blocked" {
+			t.Status.State = "building"
+		}
 		if e.Step == "release" {
 			t.Status.State = "done: release ready for review"
 			if t.prOpen {

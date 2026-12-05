@@ -158,7 +158,7 @@ func SummarizeEvents(req string, events []record.Event) EventSummary {
 	sum.State = st.Status.State
 	sum.Updated = int64(st.Status.LastEvent.TS)
 	sum.Tasks = lr.tasks()
-	sum.Now = nowFrom(confirmed, sum.Tasks)
+	sum.Now = nowFrom(confirmed, isPreflightBlocked(events), sum.Tasks)
 	return sum
 }
 
@@ -172,14 +172,33 @@ func Now(h record.Home, req string) (string, error) {
 
 func NowFromEvents(events []record.Event) string {
 	confirmed := slices.ContainsFunc(events, func(e record.Event) bool { return e.Type == record.EvConfirmed })
-	return nowFrom(confirmed, TasksFromEvents(events))
+	return nowFrom(confirmed, isPreflightBlocked(events), TasksFromEvents(events))
 }
 
-func nowFrom(confirmed bool, tasks []Task) string {
+func isPreflightBlocked(events []record.Event) bool {
+	blocked := false
+	for _, e := range events {
+		if e.Step != "preflight" {
+			continue
+		}
+		switch e.Type {
+		case record.EvRequestBlocked:
+			blocked = true
+		case record.EvStepDone:
+			blocked = false
+		}
+	}
+	return blocked
+}
+
+func nowFrom(confirmed, preflightBlocked bool, tasks []Task) string {
 	if !confirmed {
 		return "We are writing down what you asked for; answer the open questions so we can start."
 	}
 	if len(tasks) == 0 {
+		if preflightBlocked {
+			return "Baseline checks failed on staging; fix staging and run again."
+		}
 		return "We are planning the work."
 	}
 	by := map[string][]string{}
@@ -218,7 +237,7 @@ func Status(h record.Home, req string, detailed bool) (string, error) {
 	tasks := lr.tasks()
 	confirmed := slices.ContainsFunc(d.events, func(e record.Event) bool { return e.Type == record.EvConfirmed })
 	var b strings.Builder
-	fmt.Fprintf(&b, "## %s\n\nNow: %s\n\n", cmp.Or(d.status.Title, "Your request"), nowFrom(confirmed, tasks))
+	fmt.Fprintf(&b, "## %s\n\nNow: %s\n\n", cmp.Or(d.status.Title, "Your request"), nowFrom(confirmed, isPreflightBlocked(d.events), tasks))
 	used, _ := d.tries()
 	if !detailed {
 		for _, t := range tasks {
