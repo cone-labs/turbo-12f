@@ -8,6 +8,16 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## v0.3.2 (2026-12-05)
+
+### Added & Changed
+
+- **Upfront conversation questions:** Strengthened the Context creator and Spec judge to resolve product, state-transition, boundary, and existing-repo gaps before confirmation so execution runs without mid-run product interruptions.
+- **Pre-Strategist baseline preflight:** Added a baseline check (`build`, `typecheck`, `lint`) on `staging` before Strategist fans out lanes, with clean recovery once `staging` is fixed and re-run.
+- **Auto-resolve technical questions switch:** Added a Team Settings toggle (on by default) and Project Settings override (`inherit` / `on` / `off`) so the orchestrator deterministically auto-resolves non-trivial technical escalations using the recommended option (up to 3 per lane) while always pausing on unrecoverable errors and in `review` autonomy.
+- **Restricted mid-run escalations:** Updated Analyzer and Engineer prompts and schemas to classify escalations (`technical` vs `unrecoverable`) and forbid escalating minor mechanical errors such as typecheck or lint failures.
+- **E2E capture TypeScript fix:** Removed `as const` from `cover` screenshot options in `e2e/t12/capture.ts` so `mask` types as `Locator[]` under strict TypeScript.
+
 ## v0.3.1 (2026-12-04)
 
 ### Fixed & Changed

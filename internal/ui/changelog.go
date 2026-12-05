@@ -3,7 +3,7 @@ package ui
 import "net/http"
 
 // CurrentVersion is the semantic release version shown in the factory UI and changelog.
-const CurrentVersion = "0.3.1"
+const CurrentVersion = "0.3.2"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -21,6 +21,19 @@ type changelogPage struct {
 
 // factoryReleases is the user-facing release feed shown on /changelog (curated separately from CHANGELOG.md).
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.2",
+		Date:    "2026-12-05",
+		Title:   "Upfront questions, baseline preflight, and auto-resolved technical decisions",
+		Summary: "Pushes clarifying questions into the conversation phase, validates repository baselines before building starts, and adds a Team and Project toggle to auto-resolve technical questions while running.",
+		Changes: []string{
+			"Pushed product, edge-case, boundary, and existing-repo clarifying questions into the conversation phase before confirmation so runs execute with complete context.",
+			"Added a pre-Strategist baseline preflight check (build, typecheck, lint on staging) that catches broken base commits upfront and recovers cleanly once fixed.",
+			"Added an Auto-resolve technical questions switch in Team Settings (on by default) and Project Settings (inherit, on, or off) so the factory resolves non-trivial technical choices automatically while always pausing for unrecoverable errors.",
+			"Prevented Analyzer and Engineer from pausing runs for minor mechanical errors like typecheck or lint failures, classifying remaining escalations as technical or unrecoverable.",
+			"Fixed strict TypeScript typecheck errors in generated e2e/t12/capture.ts screenshot mask options.",
+		},
+	},
 	{
 		Version: "0.3.1",
 		Date:    "2026-12-04",
