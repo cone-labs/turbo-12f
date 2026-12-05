@@ -282,6 +282,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		}
 		s.h.Preferences = store.SHA256(prefsJSON)
 		s.p, s.prefs, s.cmds = pc.Project, pc.Preferences, pc.Project.Commands
+		s.prefs.Roles.Default = applyHostRoleModelOverride(s.prefs.Roles.Default)
 		teamAutoResolve := true
 		if s.h.DB != nil {
 			if st, serr := access.Open(s.h.DB).Read(); serr == nil {
@@ -566,4 +567,23 @@ func replanWith(
 		return nil, err
 	}
 	return planned, nil
+}
+
+func applyHostRoleModelOverride(rm project.RoleModel) project.RoleModel {
+	h := strings.TrimSpace(os.Getenv("T12_HARNESS"))
+	m := strings.TrimSpace(os.Getenv("T12_MODEL"))
+	th := strings.TrimSpace(os.Getenv("T12_THINKING"))
+	if h == "" && m == "" && th == "" {
+		return rm
+	}
+	if h != "" && slices.Contains(project.Harnesses, h) {
+		rm.Harness = h
+	}
+	if m != "" {
+		rm.Model = m
+	}
+	if th != "" && project.ValidThinkingFor(rm.Harness, th) {
+		rm.Thinking = th
+	}
+	return project.NormalizeRoleModel(rm)
 }
