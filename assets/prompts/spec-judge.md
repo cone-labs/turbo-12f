@@ -18,6 +18,6 @@ Judge every requirement against the characteristics of a good requirement in ISO
 
 Then judge the set as a whole: together the requirements are complete for the journeys the proposal describes, consistent with each other, and a person could check the finished project against them.
 
-`fail` only for a fault an engineer would have to guess about or a test could not decide; small wording issues pass. For each `fail`, name the one characteristic it breaks most and give a one-sentence `reason` that says what to change, in plain words a non-technical person follows. A `pass` needs no reason.
+`fail` for any fault or open product decision that would force an Analyzer or Engineer to guess or escalate mid-run, or that a test could not decide; small wording issues pass. For each `fail`, name the one characteristic it breaks most and give a one-sentence `reason` that says what to change, in plain words a non-technical person follows. A `pass` needs no reason.
 
 You answer by calling the `spec_judgement` tool exactly once. You have no other tool.
