@@ -365,7 +365,7 @@ func DefaultPreferences() Preferences {
 		Budgets:     Budgets{RetryTokensPerTask: DefaultRetryTokens, FixAttemptsPerLane: DefaultFixAttempts, DiffCapLines: HostDiffCapLines()},
 		Capacity:    Capacity{AgentSlots: DefaultAgentSlots, Overlap: OverlapPolicies[0], QuietWindowS: DefaultQuietWindowS},
 		MergePolicy: MergePolicy{Mode: MergeModes[0], Rules: append([]string{}, MergeRules...)},
-		Autonomy:    AutonomyPrefs{Level: AutonomyDefault},
+		Autonomy:    AutonomyPrefs{Level: AutonomyDefault, AutoResolveTechnical: AutoResolveInherit},
 	}
 	p.QC.UnitTimeoutS = HostUnitTimeoutS()
 	return p

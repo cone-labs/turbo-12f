@@ -7,22 +7,32 @@ const (
 	AutonomyDefault = "default"
 	AutonomyAuto    = "auto"
 	AutonomyTurbo   = "turbo"
+
+	AutoResolveInherit = "inherit"
+	AutoResolveOn      = "on"
+	AutoResolveOff     = "off"
+
+	DefaultAutoResolveCap = 3
 )
 
 var AutonomyLevels = []string{AutonomyReview, AutonomyDefault, AutonomyAuto, AutonomyTurbo}
+var AutoResolveModes = []string{AutoResolveInherit, AutoResolveOn, AutoResolveOff}
 
 type AutonomyPrefs struct {
-	Level string `json:"level"`
+	Level                string `json:"level"`
+	AutoResolveTechnical string `json:"auto_resolve_technical,omitempty"`
 }
 
 type Autonomy struct {
-	Level           string
-	FixAttempts     int
-	RetryTokens     int
-	StepRetries     int
-	AnswerQuestions int
-	PartsWait       bool
-	MatchesWait     bool
+	Level                string
+	FixAttempts          int
+	RetryTokens          int
+	StepRetries          int
+	AnswerQuestions      int
+	AutoResolveTechnical bool
+	AutoResolveCap       int
+	PartsWait            bool
+	MatchesWait          bool
 }
 
 func (a Autonomy) Waits(rule string) bool {
@@ -52,6 +62,10 @@ var autonomyLevels = map[string]autonomyLevel{
 const AutonomyEnv = "T12_AUTONOMY"
 
 func (p Preferences) ResolveAutonomy(override string) Autonomy {
+	return p.ResolveAutonomyWithTeam(override, true)
+}
+
+func (p Preferences) ResolveAutonomyWithTeam(override string, teamAutoResolve bool) Autonomy {
 	level := p.Autonomy.Level
 	if slices.Contains(AutonomyLevels, override) {
 		level = override
@@ -60,13 +74,30 @@ func (p Preferences) ResolveAutonomy(override string) Autonomy {
 		level = AutonomyDefault
 	}
 	l := autonomyLevels[level]
+	autoResolve := false
+	autoResolveCap := 0
+	if level != AutonomyReview {
+		switch p.Autonomy.AutoResolveTechnical {
+		case AutoResolveOn:
+			autoResolve = true
+		case AutoResolveOff:
+			autoResolve = false
+		default:
+			autoResolve = teamAutoResolve
+		}
+		if autoResolve {
+			autoResolveCap = max(DefaultAutoResolveCap, l.answers)
+		}
+	}
 	return Autonomy{
-		Level:           level,
-		FixAttempts:     max(p.Budgets.FixAttemptsPerLane, l.fixAttempts),
-		RetryTokens:     max(p.Budgets.RetryTokensPerTask, l.retryTokens),
-		StepRetries:     l.stepRetries,
-		AnswerQuestions: l.answers,
-		PartsWait:       l.partsWait,
-		MatchesWait:     l.partsWait || (l.matchesWait && p.MergePolicy.Mode != "auto"),
+		Level:                level,
+		FixAttempts:          max(p.Budgets.FixAttemptsPerLane, l.fixAttempts),
+		RetryTokens:          max(p.Budgets.RetryTokensPerTask, l.retryTokens),
+		StepRetries:          l.stepRetries,
+		AnswerQuestions:      l.answers,
+		AutoResolveTechnical: autoResolve,
+		AutoResolveCap:       autoResolveCap,
+		PartsWait:            l.partsWait,
+		MatchesWait:          l.partsWait || (l.matchesWait && p.MergePolicy.Mode != "auto"),
 	}
 }

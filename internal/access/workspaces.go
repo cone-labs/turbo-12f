@@ -10,15 +10,20 @@ import (
 )
 
 type WorkspaceTeam struct {
-	Slug        string                `json:"slug"`
-	Name        string                `json:"name"`
-	Description string                `json:"description,omitempty"`
-	Icon        string                `json:"icon,omitempty"`
-	Created     float64               `json:"created"`
-	CreatedBy   string                `json:"created_by,omitempty"`
-	Members     map[string]string     `json:"members"`
-	Projects    []string              `json:"projects,omitempty"`
-	Invites     map[string]TeamInvite `json:"invites,omitempty"`
+	Slug                 string                `json:"slug"`
+	Name                 string                `json:"name"`
+	Description          string                `json:"description,omitempty"`
+	Icon                 string                `json:"icon,omitempty"`
+	Created              float64               `json:"created"`
+	CreatedBy            string                `json:"created_by,omitempty"`
+	AutoResolveTechnical *bool                 `json:"auto_resolve_technical,omitempty"`
+	Members              map[string]string     `json:"members"`
+	Projects             []string              `json:"projects,omitempty"`
+	Invites              map[string]TeamInvite `json:"invites,omitempty"`
+}
+
+func (wt WorkspaceTeam) AutoResolveTechnicalEnabled() bool {
+	return wt.AutoResolveTechnical == nil || *wt.AutoResolveTechnical
 }
 
 type TeamInvite struct {
@@ -151,6 +156,10 @@ func (s Store) CreateTeam(by User, slug, name, description string) (WorkspaceTea
 }
 
 func (s Store) UpdateTeam(by User, slug, name, description string) (WorkspaceTeam, error) {
+	return s.UpdateTeamSettings(by, slug, name, description, nil)
+}
+
+func (s Store) UpdateTeamSettings(by User, slug, name, description string, autoResolveTechnical *bool) (WorkspaceTeam, error) {
 	slug = strings.TrimSpace(slug)
 	name = strings.TrimSpace(name)
 	description = strings.TrimSpace(description)
@@ -168,6 +177,10 @@ func (s Store) UpdateTeam(by User, slug, name, description string) (WorkspaceTea
 		}
 		wt.Name = name
 		wt.Description = description
+		if autoResolveTechnical != nil {
+			v := *autoResolveTechnical
+			wt.AutoResolveTechnical = &v
+		}
 		st.Workspaces[slug] = wt
 		updated = wt
 		return []map[string]any{{"by": by.Email, "action": "update-team", "team": slug}}, nil

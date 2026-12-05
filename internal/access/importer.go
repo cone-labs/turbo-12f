@@ -71,7 +71,7 @@ func importStmts(e *importer.Env, st State) []db.Stmt {
 	var stmts []db.Stmt
 	collect := func(_, puts []db.Stmt) { stmts = append(stmts, puts...) }
 	collect(diffRows(map[string]User{}, r.users, nil, func(_ string, u User) db.Stmt { return putUser(u) }))
-	collect(diffRows(map[string]wsDoc{}, r.workspaces, nil, putWorkspace))
+	collect(diffRows(map[string]wsVal{}, r.workspaces, nil, putWorkspace))
 	collect(diffRows(map[pair]memberVal{}, r.wsMembers, nil, putWsMember))
 	collect(diffRows(map[string]string{}, r.wsProjects, nil, putWsProject))
 	collect(diffRows(map[pair]string{}, r.teamLevel, nil, putTeamLevel))
