@@ -139,6 +139,18 @@ func stageImages(images []omprpc.Image) (dir string, note string, cleanup func()
 	return dir, b.String(), cleanup, nil
 }
 
+// agy reads each stream-json input line into a buffer of about 64 KB and fails a longer one with a misleading startup error.
+const maxInlinePromptBytes = 40 << 10
+
+func stagePrompt(dir, prompt string) (note string, err error) {
+	path := filepath.Join(dir, "prompt.md")
+	if err := os.WriteFile(path, []byte(prompt), 0o400); err != nil {
+		return "", fmt.Errorf("stage prompt for agy: %w", err)
+	}
+	return fmt.Sprintf("Your full instructions are in %s (%d bytes, too long to send inline). "+
+		"Call `read_file` on it, reading every part if the tool returns it in pieces, and follow it exactly before doing anything else.", path, len(prompt)), nil
+}
+
 func withEnvVar(base []string, key, val string) []string {
 	src := base
 	if len(src) == 0 {
@@ -195,20 +207,37 @@ func runWorkerOnce(spec omprpc.Spec) omprpc.Outcome {
 }
 
 func RunWorker(spec omprpc.Spec) omprpc.Outcome {
+	fail := func(err error) omprpc.Outcome {
+		return omprpc.Outcome{Status: omprpc.StatusError, Detail: err.Error(), Calls: []omprpc.Call{}, ToolCalls: []omprpc.ToolCall{}}
+	}
+	attached := ""
 	if len(spec.Images) > 0 {
 		imgDir, note, cleanupImages, err := stageImages(spec.Images)
 		if err != nil {
-			return omprpc.Outcome{
-				Status:    omprpc.StatusError,
-				Detail:    err.Error(),
-				Calls:     []omprpc.Call{},
-				ToolCalls: []omprpc.ToolCall{},
-			}
+			return fail(err)
 		}
 		defer cleanupImages()
 		spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", imgDir)
 		spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, imgDir)
 		spec.Prompt += note
+		attached = imgDir
+	}
+	if raw, _ := json.Marshal(spec.Prompt); len(raw) > maxInlinePromptBytes {
+		if attached == "" {
+			dir, err := os.MkdirTemp("", "t12-agy-prompt-")
+			if err != nil {
+				return fail(fmt.Errorf("stage prompt for agy: %w", err))
+			}
+			defer os.RemoveAll(dir)
+			spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", dir)
+			spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, dir) // the guard hook lets read_file into this one dir
+			attached = dir
+		}
+		note, err := stagePrompt(attached, spec.Prompt)
+		if err != nil {
+			return fail(err)
+		}
+		spec.Prompt = note
 	}
 	if spec.Nudge == "" {
 		spec.Nudge = defaultAgyNudge

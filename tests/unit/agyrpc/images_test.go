@@ -115,6 +115,43 @@ func TestRunWorkerStagesImagesForAgyReadFile(t *testing.T) {
 	}
 }
 
+func TestRunWorkerHandsAgyAPromptTooLongForOneInputLineAsAFile(t *testing.T) {
+	t.Parallel()
+	prompt := strings.Repeat("Review <this> & that line.\n", 3000)
+	var sent, staged string
+	var st *capturingStarter
+	st = &capturingStarter{inner: &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
+		msg := <-in
+		if m, ok := msg["message"].(map[string]any); ok {
+			sent, _ = m["content"].(string)
+		}
+		for i := 0; i+1 < len(st.argv); i++ {
+			if st.argv[i] == "--add-dir" {
+				if b, err := os.ReadFile(filepath.Join(st.argv[i+1], "prompt.md")); err == nil {
+					staged = string(b)
+				}
+			}
+		}
+		emit(p, map[string]any{"event": "result", "result": map[string]any{
+			"status": "SUCCESS", "structured_output": map[string]any{"tool": "done", "args": map[string]any{}},
+		}})
+	}}}
+	out := agyrpc.RunWorker(omprpc.Spec{
+		Argv: []string{"agy"}, Dir: t.TempDir(), Prompt: prompt, Timeout: 10 * time.Second,
+		Transcript: filepath.Join(t.TempDir(), "transcript.jsonl"), Starter: st, Clock: fakeomp.NewClock(),
+		OnCall: func(string, map[string]any) (bool, string, bool) { return true, "ok", true },
+	})
+	if out.Status != omprpc.StatusAccepted {
+		t.Fatalf("status = %s (%s), want accepted", out.Status, out.Detail)
+	}
+	if staged != prompt {
+		t.Fatalf("the --add-dir prompt file holds %d bytes, want the %d-byte prompt", len(staged), len(prompt))
+	}
+	if len(sent) > 1000 || !strings.Contains(sent, "prompt.md") || !strings.Contains(sent, "read_file") {
+		t.Fatalf("inline message = %q, want a short pointer to prompt.md", sent)
+	}
+}
+
 func TestRunWorkerRejectsInvalidImageAttachment(t *testing.T) {
 	t.Parallel()
 	out := agyrpc.RunWorker(omprpc.Spec{
