@@ -276,6 +276,31 @@ func TestActionGameRendersGameScreensInsteadOfWebSPA(t *testing.T) {
 	}
 }
 
+func TestActionGameScreensRouteByTheirRole(t *testing.T) {
+	spec := actionGameSpec()
+	for _, s := range []struct{ id, name, layout string }{
+		{"stage", "Stage", "game-stage"}, {"stage-1", "Stage 1", "game-stage"}, {"boss-fight", "Boss Fight", "game-stage"},
+		{"boss-select", "Boss Select", "game-select"}, {"character-select", "Character Select", "game-select"},
+		{"game-over", "Game Over", "list"}, {"high-scores", "High Scores", "list"}, {"main-menu", "Main Menu", "game-title"},
+	} {
+		spec.Screens = append(spec.Screens, rolecontext.MockScreen{ID: s.id, Name: s.name, Headline: s.name, Items: []rolecontext.MockItem{{Title: "A", Meta: "1"}}})
+		doc := renderMockUI(spec, s.id, "desktop", designBrand, "n", mockNow)
+		if !strings.Contains(doc, `data-layout="`+s.layout+`"`) {
+			t.Errorf("%s is not drawn as %s", s.name, s.layout)
+		}
+		if strings.Contains(doc, `class="tb"`) {
+			t.Errorf("%s draws the website top bar", s.name)
+		}
+	}
+	for _, brand := range []string{"Snake", "Block Drop", "Neon Racer", "Tile Runner"} {
+		g := gameSpec()
+		g.Brand = brand
+		if isActionGame(g) {
+			t.Errorf("%s is drawn as a side-scrolling action game", brand)
+		}
+	}
+}
+
 func TestRacingCuesAppearOnlyWithTheirMeanings(t *testing.T) {
 	for _, f := range []struct {
 		name string

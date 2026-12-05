@@ -49,6 +49,7 @@
         "vitest",
         "--reporters",
         "json",
+        "--disableBail",
         "--force",
         "--concurrency",
         "3",

@@ -434,54 +434,43 @@ const gameCSS = `
 .gcard{display:flex;flex-direction:column;gap:var(--s2);padding:var(--s4);border-radius:var(--r);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
 .gcard-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 .gcard p{color:var(--muted);font-size:var(--t-sm)}
-.gemblem{width:100%;aspect-ratio:16/9;border-radius:var(--r-sm);background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.gemblem svg{width:100%;height:100%}
+.gcard .plate{aspect-ratio:16/9}
 @container (max-width:52rem){.gm{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
 `
 
-func isGridGame(spec rolecontext.MockUISpec) bool {
+func isActionGame(spec rolecontext.MockUISpec) bool {
 	if len(spec.Screens) == 0 {
-		return true
+		return false
 	}
 	s0 := spec.Screens[0]
-	w := words(spec.Brand + " " + s0.Headline + " " + s0.Tagline)
-	return hasAny(w, "tap", "square", "tile", "grid", "puzzle", "match", "memory", "sudoku", "chess", "checker", "minesweeper", "2048", "wordle", "bingo", "tic")
+	w := words(spec.Brand + " " + s0.Eyebrow + " " + s0.Headline + " " + s0.Tagline)
+	return hasAny(w, "action", "platformer", "scroller", "shooter", "shmup", "metroidvania", "brawler")
+}
+
+// gameFrame draws a screen without the site's top bar: a game has no page nav, and the viewer's screen switcher moves between screens.
+func gameFrame(main string) (css, body string) {
+	return layoutsCSS + plateCSS + gameCSS, `<div class="app"><main class="mn">` + main + `</main></div>`
 }
 
 func (c *mockCtx) gameTemplate(layout string) (string, string) {
-	if isGridGame(c.spec) {
+	if !isActionGame(c.spec) {
 		if c.idx == 0 && (layout == layoutList || layout == layoutChart || layout == layoutBoard) {
 			return c.frame("", c.gameMain(), gameCSS)
 		}
 		return c.appPage()
 	}
 	sw := screenWords(c.scr)
-	isPlay := hasAny(sw, "play", "gameplay", "arena", "battle", "combat", "run")
+	isPlay := hasAny(sw, "play", "gameplay", "stage", "level", "arena", "battle", "combat", "fight")
 	switch {
 	case !isPlay && hasAny(sw, "title", "start", "home", "menu", "intro", "landing"):
-		return c.frame("", c.gameTitleMain(), gameCSS)
-	case !isPlay && hasAny(sw, "select", "stage", "boss", "character", "hunter", "roster", "weapon", "loadout", "armory", "upgrade", "mission"):
-		return c.frame("", c.gameSelectMain(), gameCSS)
-	case layout == layoutForm || layout == layoutSettings || hasAny(sw, "control", "keybinding", "setting", "option", "audio", "pause"):
-		return c.frame("", c.composeScreen(), gameCSS)
+		return gameFrame(c.gameTitleMain())
+	case hasAny(sw, "select", "roster", "character", "weapon", "loadout", "armory", "upgrade", "mission"):
+		return gameFrame(c.gameSelectMain())
+	case layout == layoutForm || layout == layoutSettings || hasAny(sw, "score", "leaderboard", "over", "result", "rank", "control", "keybinding", "setting", "option", "audio", "pause"):
+		return gameFrame(c.composeScreen())
 	default:
-		return c.frame("", c.gameStageMain(), gameCSS)
+		return gameFrame(c.gameStageMain())
 	}
-}
-
-func gameEmblem(i int) string {
-	var shapes string
-	switch i % 4 {
-	case 0:
-		shapes = `<polygon points="80,14 108,45 80,76 52,45" style="fill:var(--primary);opacity:.85"/><circle cx="80" cy="45" r="12" style="fill:var(--accent)"/>`
-	case 1:
-		shapes = `<polygon points="80,12 116,74 44,74" style="fill:var(--secondary);opacity:.85"/><rect x="68" y="42" width="24" height="24" style="fill:var(--accent);opacity:.9"/>`
-	case 2:
-		shapes = `<rect x="46" y="18" width="68" height="54" rx="8" style="fill:var(--primary);opacity:.8"/><circle cx="68" cy="45" r="10" style="fill:var(--bg)"/><circle cx="92" cy="45" r="10" style="fill:var(--accent)"/>`
-	default:
-		shapes = `<path d="M36 68 L80 18 L124 68 L98 68 L80 46 L62 68Z" style="fill:var(--primary);opacity:.85"/><rect x="52" y="72" width="56" height="6" rx="3" style="fill:var(--secondary)"/>`
-	}
-	return `<div class="gemblem"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` + shapes + `</svg></div>`
 }
 
 func (c *mockCtx) gameCards(items []rolecontext.MockItem, k string, emblems bool) string {
@@ -493,7 +482,7 @@ func (c *mockCtx) gameCards(items []rolecontext.MockItem, k string, emblems bool
 	for i, it := range items {
 		b.WriteString(`<article class="gcard row-toggle">`)
 		if emblems {
-			b.WriteString(gameEmblem(i))
+			b.WriteString(plate(i))
 		}
 		fmt.Fprintf(&b, `<div class="gcard-head"><h3>%s</h3>%s</div>`, esc(it.Title), meta("", it.Meta))
 		if it.Text != "" {
