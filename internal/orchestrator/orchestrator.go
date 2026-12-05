@@ -60,6 +60,11 @@ type Ctx struct {
 	Resume   string
 }
 
+const (
+	EscalationTechnical     = "technical"
+	EscalationUnrecoverable = "unrecoverable"
+)
+
 type Outcome struct {
 	Verdict     record.Verdict
 	Findings    []record.Finding
@@ -71,6 +76,7 @@ type Outcome struct {
 	Options     []string
 	Recommended string
 	Technical   string
+	Category    string
 	Asker       string
 	// FixByEngineer sends the findings to the Engineer as a fix attempt whatever the routing rules say.
 	FixByEngineer bool

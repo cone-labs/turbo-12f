@@ -29,6 +29,7 @@ type sessionResult struct {
 	options     []string
 	recommended string
 	technical   string
+	category    string
 	checked     bool
 	candidate   string
 	failures    []Failure
@@ -94,7 +95,15 @@ func (r *run) onCall(sess *sessionResult) omprpc.OnCall {
 			if strings.TrimSpace(q) == "" {
 				return false, "escalate needs a question naming one concrete decision", false
 			}
+			cat := strings.TrimSpace(fmt.Sprint(args["category"]))
+			if args["category"] == nil || cat == "" {
+				cat = "technical"
+			}
+			if cat != "technical" && cat != "unrecoverable" {
+				return false, `escalate category must be "technical" or "unrecoverable"`, false
+			}
 			sess.escalation = strings.TrimSpace(q)
+			sess.category = cat
 			sess.options = stringSliceArg(args["options"])
 			if rec, _ := args["recommended"].(string); strings.TrimSpace(rec) != "" {
 				sess.recommended = strings.TrimSpace(rec)

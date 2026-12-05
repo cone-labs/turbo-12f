@@ -88,6 +88,7 @@ type Result struct {
 	QuestionOptions     []string
 	QuestionRecommended string
 	QuestionTechnical   string
+	QuestionCategory    string
 	Findings            []record.Finding
 	Cost                record.Cost
 	Report              record.Ref
@@ -106,6 +107,7 @@ type run struct {
 	escalOptions     []string
 	escalRecommended string
 	escalTechnical   string
+	escalCategory    string
 	context          []record.ContextItem
 	docs             []string
 }
@@ -208,7 +210,7 @@ func Run(in Input) (Result, error) {
 		}
 	case r.escal != "":
 		res.Verdict, res.Question = record.Blocked, r.escal
-		res.QuestionOptions, res.QuestionRecommended, res.QuestionTechnical = r.escalOptions, r.escalRecommended, r.escalTechnical
+		res.QuestionOptions, res.QuestionRecommended, res.QuestionTechnical, res.QuestionCategory = r.escalOptions, r.escalRecommended, r.escalTechnical, r.escalCategory
 		res.Findings = []record.Finding{{ID: "analyzer-question", Severity: record.Blocking, Message: "question for a person: " + r.escal}}
 	default:
 		res.Verdict = record.Blocked
@@ -284,7 +286,15 @@ func (r *run) onCall(name string, args map[string]any) (bool, string, bool) {
 		if strings.TrimSpace(q) == "" {
 			return false, "escalate needs a question naming one concrete decision", false
 		}
+		cat := strings.TrimSpace(fmt.Sprint(args["category"]))
+		if args["category"] == nil || cat == "" {
+			cat = "technical"
+		}
+		if cat != "technical" && cat != "unrecoverable" {
+			return false, `escalate category must be "technical" or "unrecoverable"`, false
+		}
 		r.escal = strings.TrimSpace(q)
+		r.escalCategory = cat
 		if rawOpts, ok := args["options"].([]any); ok {
 			for _, item := range rawOpts {
 				if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
@@ -525,12 +535,13 @@ func planArgs() map[string]any {
 }
 
 func escalateArgs() map[string]any {
-	return map[string]any{"type": "object", "additionalProperties": false, "required": []string{"question"},
+	return map[string]any{"type": "object", "additionalProperties": false, "required": []string{"question", "category"},
 		"properties": map[string]any{
 			"question":    map[string]any{"type": "string", "minLength": 1},
 			"options":     map[string]any{"type": "array", "items": map[string]any{"type": "string", "minLength": 1}},
 			"recommended": map[string]any{"type": "string"},
 			"technical":   map[string]any{"type": "string"},
+			"category":    map[string]any{"type": "string", "enum": []string{"technical", "unrecoverable"}},
 		}}
 }
 

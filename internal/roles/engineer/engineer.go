@@ -121,6 +121,7 @@ type Result struct {
 	QuestionOptions     []string
 	QuestionRecommended string
 	QuestionTechnical   string
+	QuestionCategory    string
 	DiffCap             bool
 	TurnCap             bool
 	Backend             string
@@ -320,7 +321,7 @@ func (r *run) loop() error {
 		}
 		if sess.escalation != "" {
 			r.res.Verdict, r.res.Question = record.Blocked, sess.escalation
-			r.res.QuestionOptions, r.res.QuestionRecommended, r.res.QuestionTechnical = sess.options, sess.recommended, sess.technical
+			r.res.QuestionOptions, r.res.QuestionRecommended, r.res.QuestionTechnical, r.res.QuestionCategory = sess.options, sess.recommended, sess.technical, sess.category
 			return nil
 		}
 		if sess.checked {
