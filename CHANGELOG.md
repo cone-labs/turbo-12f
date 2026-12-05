@@ -8,27 +8,52 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
-## v0.3.2 (2026-12-05)
+## 0.3.2 (2026-12-05)
 
-### Added & Changed
+### Added
 
-- **Upfront conversation questions:** Strengthened the Context creator and Spec judge to resolve product, state-transition, boundary, and existing-repo gaps before confirmation so execution runs without mid-run product interruptions.
-- **Pre-Strategist baseline preflight:** Added a baseline check (`build`, `typecheck`, `lint`) on `staging` before Strategist fans out lanes, with clean recovery once `staging` is fixed and re-run.
-- **Auto-resolve technical questions switch:** Added a Team Settings toggle (on by default) and Project Settings override (`inherit` / `on` / `off`) so the orchestrator deterministically auto-resolves non-trivial technical escalations using the recommended option (up to 3 per lane) while always pausing on unrecoverable errors and in `review` autonomy.
-- **Restricted mid-run escalations:** Updated Analyzer and Engineer prompts and schemas to classify escalations (`technical` vs `unrecoverable`) and forbid escalating minor mechanical errors such as typecheck or lint failures.
-- **E2E capture TypeScript fix:** Removed `as const` from `cover` screenshot options in `e2e/t12/capture.ts` so `mask` types as `Locator[]` under strict TypeScript.
+- Factory version badge, `/changelog` page (`GET /api/changelog`), and non-blocking sidebar "What's new" notice. (#90)
+- Re-plan unfinished lanes with Strategist via Map tile (`POST /api/c/{id}/replan`) or `t12 run --replan`,
+  keeping already-merged lanes intact via append-only `EvLaneSuperseded`. (#91)
+- Pre-Strategist baseline preflight (`build`, `typecheck`, `lint`) on `staging` with dependency install and
+  clean recovery once fixed. (#93)
+- Team Settings (`on` by default) and Project Settings (`inherit` / `on` / `off`) `auto_resolve_technical` switch
+  to auto-resolve technical escalations (up to 3 per lane) while always pausing on unrecoverable errors. (#93)
 
-## v0.3.1 (2026-12-04)
+### Changed
 
-### Fixed & Changed
+- Pushed product, state-transition, boundary, and existing-repo clarifying questions upfront in Context creator
+  and Spec judge before confirmation. (#93)
+- Classified Analyzer and Engineer escalations as `technical` or `unrecoverable` and stopped pausing on minor
+  typecheck or lint errors. (#93)
+- Synced `docs-site/` pages, diagrams, and `llms.txt` with v0.3.0–v0.3.2 factory changes. (#95)
 
-- **Ask why:** Added a cheap-model selector, cloud fallback to factory cheap-model API keys for OAuth-connected `agy`/`omp` users, and fixed local `agy` runs missing `spec.Transcript`.
-- **Visibility & team permissions:** Added per-project visibility by lifecycle stage (`Draft`, `Building`, `Review & Done`), unified visibility across home, detail, and profile activity views, opened Usage to all signed-in members scoped to visible projects, and moved project controls (Danger zone, archived project restore, safety preferences, rule suggestions, quality view) to team-based roles.
-- **Draft & conversation deletion:** Added Delete actions for draft projects and Conversation Settings → General while blocking deletion of released conversations.
-- **`agy` image attachments:** Staged attached images as read-only temp files via `--add-dir` and `T12_ATTACHED_IMAGES_DIR`.
-- **Cloud worker & escalations:** Treated `ExitOutcome` (`exit status 4`) as a clean completion and split escalations into plain-language summaries with collapsible `Technical details`.
+### Fixed
 
-## v0.3.0 (2026-12-03)
+- Allowed answering blocked lanes while parallel lanes run, kept approved/pre-deploy steps in Running state,
+  and fixed team-switch redirect, Observer/Ask why rail order, and Overview main-thread stalls. (#90)
+- Removed `as const` from `e2e/t12/capture.ts` screenshot mask options so `mask` types as `Locator[]`. (#93)
+- Fixed non-Operator Team Admin project deletion, stage-visibility leaks in activity/inbox, replanned lane
+  status and Kanban cleanup, preflight exit code `4`, and UI dark-mode/disclosure regressions. (#99)
+
+## 0.3.1 (2026-12-04)
+
+### Added
+
+- Cheap-model selector for Ask why with cloud fallback to factory API keys for OAuth `agy`/`omp` users. (#88)
+- Per-project visibility by lifecycle stage (`Draft`, `Building`, `Review & Done`) unified across home,
+  detail, and activity views; Usage opened to all signed-in members scoped to visible projects. (#88)
+- Delete actions for draft projects and Conversation Settings → General while blocking released deletion. (#88)
+- Read-only staged image attachments for `agy` via `--add-dir` and `T12_ATTACHED_IMAGES_DIR`. (#88)
+
+### Fixed
+
+- Fixed local `agy` Ask why runs missing `spec.Transcript` and moved project controls (Danger zone, archive
+  restore, safety preferences, rule suggestions, quality view) to team-based roles. (#88)
+- Treated cloud worker `ExitOutcome` (`exit status 4`) as a clean pause and split escalation questions into
+  plain-language summaries with collapsible Technical details. (#88)
+
+## 0.3.0 (2026-12-03)
 
 ### Breaking
 

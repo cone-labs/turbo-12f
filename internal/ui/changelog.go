@@ -22,14 +22,17 @@ var factoryReleases = []changelogRelease{
 	{
 		Version: "0.3.2",
 		Date:    "2026-12-05",
-		Title:   "Upfront questions, baseline preflight, and auto-resolved technical decisions",
-		Summary: "Pushes clarifying questions into the conversation phase, validates repository baselines before building starts, and adds a Team and Project toggle to auto-resolve technical questions while running.",
+		Title:   "Re-plan lanes, upfront questions, baseline preflight, and auto-resolve",
+		Summary: "Adds Strategist lane re-planning, an in-app changelog and version badge, upfront clarifying questions, pre-build baseline preflight, and a toggle to auto-resolve technical questions.",
 		Changes: []string{
+			"Added a factory version badge, /changelog page, and non-blocking What's new sidebar indicator for each new release.",
+			"Added Re-plan lanes on the Map tile (and t12 run --replan) to send unfinished lanes back to the Strategist while keeping already-merged lanes intact.",
+			"Allowed answering blocked lanes while parallel sibling lanes are still running, kept approved and pre-deploy steps in Running state, and eliminated Overview main-thread stalls.",
 			"Pushed product, edge-case, boundary, and existing-repo clarifying questions into the conversation phase before confirmation so runs execute with complete context.",
 			"Added a pre-Strategist baseline preflight check (build, typecheck, lint on staging) that catches broken base commits upfront and recovers cleanly once fixed.",
 			"Added an Auto-resolve technical questions switch in Team Settings (on by default) and Project Settings (inherit, on, or off) so the factory resolves non-trivial technical choices automatically while always pausing for unrecoverable errors.",
 			"Prevented Analyzer and Engineer from pausing runs for minor mechanical errors like typecheck or lint failures, classifying remaining escalations as technical or unrecoverable.",
-			"Fixed strict TypeScript typecheck errors in generated e2e/t12/capture.ts screenshot mask options.",
+			"Fixed non-Operator Team Admin project deletion, stage-visibility filtering in activity and inbox feeds, replanned lane status and Kanban cleanup, and strict TypeScript mask types in e2e/t12/capture.ts.",
 		},
 	},
 	{
