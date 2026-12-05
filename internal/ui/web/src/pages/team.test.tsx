@@ -390,7 +390,7 @@ test("Settings page lets an admin edit and delete the team, and stays read-only 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }))
   })
-  expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform", { name: "Platform", description: "Internal platform repos" })
+  expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform", { name: "Platform", description: "Internal platform repos", auto_resolve_technical: "true" })
   expect(screen.getByRole("button", { name: "Delete team" })).toBeTruthy()
   adminView.unmount()
 
@@ -474,4 +474,36 @@ test("renders STAGING SANDBOX banner inside AppShell when environment is staging
 
   expect(await screen.findByText("Staging sandbox")).toBeTruthy()
   expect(screen.getByText(/production projects are isolated/i)).toBeTruthy()
+})
+
+test("TeamSettings toggles auto-resolve technical questions and submits explicit false", async () => {
+  const { TeamSettings } = await import("@/components/account/team/settings")
+  const { prefLabel } = await import("@/components/project-settings/pref-labels")
+  expect(prefLabel("autonomy.auto_resolve_technical")).toBe("Auto-resolve technical questions")
+
+  const postSpy = vi.spyOn(api, "post").mockResolvedValue({ notice: "Updated team Core Platform." })
+  const sync = vi.fn().mockResolvedValue(undefined)
+  render(
+    <MemoryRouter>
+      <TeamSettings d={{ ...sampleTeamPage, autoResolveTechnical: true }} syncAfterMutation={sync} />
+    </MemoryRouter>,
+  )
+
+  const toggle = screen.getByRole("switch", { name: /Auto-resolve technical questions/i })
+  expect(toggle.getAttribute("aria-checked")).toBe("true")
+  const saveBtn = screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement
+  expect(saveBtn.disabled).toBe(true)
+
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute("aria-checked")).toBe("false")
+  expect(saveBtn.disabled).toBe(false)
+
+  await act(async () => {
+    fireEvent.click(saveBtn)
+  })
+  expect(postSpy).toHaveBeenCalledWith("/api/t/core-platform", {
+    name: "Core Platform",
+    description: "Internal platform repos",
+    auto_resolve_technical: "false",
+  })
 })

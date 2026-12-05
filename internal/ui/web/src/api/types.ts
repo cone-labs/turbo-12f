@@ -283,6 +283,7 @@ export type TeamPage = {
   icon?: string
   created: number
   createdBy?: string
+  autoResolveTechnical?: boolean
   role: TeamRole
   caps: RoleCaps
   canManage: boolean
