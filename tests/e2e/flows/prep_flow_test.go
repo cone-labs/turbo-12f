@@ -14,7 +14,6 @@ import (
 
 func TestPrepareCreatesTheBranchAndWorktreeAndTimesTheBaseInTheCage(t *testing.T) {
 	t.Parallel()
-	// the tier passes only inside a clean checkout of the base, under the verify home
 	p := preptoy.New(t, preptoy.UnitTier("sh", "-c", `test -f app.txt && test ! -e .git/index.lock && case "$PWD" in */verify/demo-1) exit 0;; *) exit 1;; esac`), nil)
 	code, out, stderr := p.Prepare()
 	if code != 0 || !strings.Contains(out, "ready: task=demo-1") || strings.Contains(out, "warning") {

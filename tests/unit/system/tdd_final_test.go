@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// tamper is a commit the engine did not make, as a role that reached git would: it commits on the branch and
-// tells the record the new HEAD is the last good commit, so the "HEAD is where the engine left it" check passes.
 func (c *engCase) tamper(change func()) string {
 	c.t.Helper()
 	change()
@@ -86,8 +84,6 @@ func TestEngineGitFinalRefusesChangesOutsideTouchesAndInProtectedPaths(t *testin
 	}
 }
 
-// A protected change made on the branch before the run's base commit is still the branch's change: only the
-// merge base with trunk says so. A change trunk made after the fork is not the branch's.
 func TestEngineGitFinalJudgesProtectedPathsFromTheMergeBaseWithTrunk(t *testing.T) {
 	t.Parallel()
 	over := func(trunk string) map[string]any {
@@ -100,7 +96,7 @@ func TestEngineGitFinalJudgesProtectedPathsFromTheMergeBaseWithTrunk(t *testing.
 		sbxGit(t, repo, "checkout", "-q", "-b", "work")
 		sbxWrite(t, repo, "lib/secret.txt", "slipped in\n")
 		treeCommit(t, repo, "before the run's base")
-		c := newEngCase(t, repo, tree, over(fork), nil) // base_commit is the commit above; trunk is the fork
+		c := newEngCase(t, repo, tree, over(fork), nil)
 		c.toFinal()
 		sbxGit(t, repo, "rev-parse", "HEAD")
 		_, err := c.eng.Final()

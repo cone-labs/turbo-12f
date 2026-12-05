@@ -13,22 +13,16 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/drive"
 )
 
-// board is an in-memory board and the step that works on it, like Python's SchedulerCase: a step
-// that is not rate limited moves its row to `human: done`.
 type board struct {
-	mu      sync.Mutex
-	rows    []*drive.Row
-	script  map[drive.Key][]drive.StepResult
-	started []drive.Key
-	gate    chan struct{}
-	// block holds the steps of one row until its channel closes.
-	block map[drive.Key]chan struct{}
-	// events hears of every step as it starts.
-	events chan drive.Key
-	// nextAfter is the `next` a row's steps leave it at, one per step; then `human: done`.
+	mu        sync.Mutex
+	rows      []*drive.Row
+	script    map[drive.Key][]drive.StepResult
+	started   []drive.Key
+	gate      chan struct{}
+	block     map[drive.Key]chan struct{}
+	events    chan drive.Key
 	nextAfter map[drive.Key][]string
-	// refuse makes every step leave its row where it was.
-	refuse bool
+	refuse    bool
 }
 
 func (b *board) Rows() ([]drive.Row, error) {
@@ -112,14 +106,12 @@ func newBoard(t *testing.T) *board {
 	return b
 }
 
-// hold makes every step wait until the test ends (or release is called).
 func (b *board) hold() {
 	b.mu.Lock()
 	b.gate = make(chan struct{})
 	b.mu.Unlock()
 }
 
-// row adds a row with Python's defaults.
 func (b *board) row(unit, nxt string, edit func(*drive.Row)) *drive.Row {
 	r := &drive.Row{TaskID: "t", Unit: unit, Phase: "tdd", TDDStep: "red", TimeLeftS: new(100.0), OpsLeft: new(50),
 		RepairsLeft: new(2), Next: nxt}

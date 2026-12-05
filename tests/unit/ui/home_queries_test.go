@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/uistate"
 )
 
-// addConversations opens n more conversations on the bakery's project, each with a few events.
 func (a *app) addConversations(t *testing.T, first, n int) {
 	t.Helper()
 	events, err := a.home.Events(bakeryReq)
@@ -34,7 +33,6 @@ func (a *app) addConversations(t *testing.T, first, n int) {
 	}
 }
 
-// homeCalls is how many requests to the database one GET /api/home makes.
 func (a *app) homeCalls(session string) int64 {
 	a.t.Helper()
 	before := a.home.DB.Calls()
@@ -44,12 +42,10 @@ func (a *app) homeCalls(session string) int64 {
 	return a.home.DB.Calls() - before
 }
 
-// The home page costs a small, constant number of requests to the database however many conversations there are: every
-// request over the wire is a round trip, and a page that makes one per conversation is slow where the database is far.
 func TestHomePageRequestsToTheDatabaseDoNotGrowWithTheConversations(t *testing.T) {
 	a := newApp(t)
 	op := a.operator()
-	a.homeCalls(op) // the first look fills the caches
+	a.homeCalls(op)
 	time.Sleep(1100 * time.Millisecond)
 	small := a.homeCalls(op)
 
@@ -66,8 +62,6 @@ func TestHomePageRequestsToTheDatabaseDoNotGrowWithTheConversations(t *testing.T
 		t.Fatalf("requests grew with the conversations: %d with 2, %d with 26", small, large)
 	}
 
-	// A page that has to look at conversations nobody has looked at yet (a server that was just started) still costs
-	// a handful of requests, not one per conversation.
 	fresh := &ui.Server{Home: a.home, Access: a.acc, BaseURL: base, Log: a.log, T12: "missing", NoSummaryStore: true}
 	a.srv = fresh.Handler()
 	t.Cleanup(fresh.Close)
@@ -76,20 +70,17 @@ func TestHomePageRequestsToTheDatabaseDoNotGrowWithTheConversations(t *testing.T
 	}
 }
 
-// A summary kept in the database is used by a server that has just started, and is never used once the conversation
-// has moved on: the stamp decides, not the age.
 func TestStoredHomeSummariesAreUsedOnlyWhileTheirStampIsCurrent(t *testing.T) {
 	a := newApp(t)
 	op := a.operator()
 	a.addConversations(t, 1, 6)
-	a.get("/api/home", op) // computes and stores the summaries
+	a.get("/api/home", op)
 	st := uistate.Open(a.home.DB)
 	waitFor(t, "the summaries to be stored", func() bool {
 		saved, err := st.Summaries(t.Context())
 		return err == nil && len(saved) >= 8
 	})
 
-	// A new server, as after a restart, shows the page from what is stored.
 	fresh := &ui.Server{Home: a.home, Access: a.acc, BaseURL: base, Log: a.log, T12: "missing"}
 	a.srv = fresh.Handler()
 	t.Cleanup(fresh.Close)
@@ -105,7 +96,6 @@ func TestStoredHomeSummariesAreUsedOnlyWhileTheirStampIsCurrent(t *testing.T) {
 		t.Fatalf("a server with stored summaries made %d requests, one without made %d: the stored summaries were not used", stored, computed)
 	}
 
-	// The conversation moves on: a server that holds the old summary must show the new state.
 	type rows struct {
 		Requests []struct {
 			ID      string
@@ -134,7 +124,6 @@ func TestStoredHomeSummariesAreUsedOnlyWhileTheirStampIsCurrent(t *testing.T) {
 		t.Fatalf("the home page served a stored summary of a conversation that has changed since: updated %d, was %d", after, before)
 	}
 
-	// Deleting every summary is safe: the page builds them again.
 	if err := st.DropSummaries(t.Context()); err != nil {
 		t.Fatal(err)
 	}

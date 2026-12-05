@@ -103,7 +103,6 @@ func TestStoppedFailedJobRetainsBoundedFailureLines(t *testing.T) {
 		}
 	}
 
-	// Zero captured lines -> nil FailedLines while preserving Failed.
 	s.Cloud = jobsCloud{jobs: map[string]CloudJobStatus{
 		id: {Action: "ask", Running: false, Failed: "exit status 1", StartedAt: 101},
 	}}

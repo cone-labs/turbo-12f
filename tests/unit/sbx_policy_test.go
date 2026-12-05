@@ -15,8 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// ---- bypass flags (test_sandbox.FlagTest) ----
-
 func TestSbxForbiddenFlagsAreBlocked(t *testing.T) {
 	t.Parallel()
 	for _, argv := range [][]string{
@@ -41,7 +39,6 @@ func TestSbxLegitimateCommandsPass(t *testing.T) {
 		{"python3", "-m", "unittest", "discover", "-s", "tests", "-q"},
 		{"python3", "-c", "print('hello')"},
 		{"npm", "test"},
-		// A flag inside another token (a path, a code string) is not the flag.
 		{"ls", "/tmp/--no-sandbox/dir"},
 		{"python3", "-c", "print('--no-sandbox')"},
 		{"agy", "--no-sandbox-extra"},
@@ -54,8 +51,6 @@ func TestSbxLegitimateCommandsPass(t *testing.T) {
 
 func TestSbxRunnerRefusesForbiddenCommandBeforeLaunch(t *testing.T) {
 	t.Parallel()
-	// The binary does not exist: if the flag check ran after the launch, the
-	// error would be "cannot launch", not the policy refusal.
 	obs, err := runner.Run(runner.Spec{Argv: []string{"/nonexistent/t12-tool", "--no-sandbox"}, Dir: t.TempDir()})
 	if err == nil || !strings.Contains(err.Error(), "forbidden") {
 		t.Fatalf("err = %v, want the bypass-flag refusal", err)
@@ -83,8 +78,6 @@ func TestSbxRunnerReportsAMissingBinaryAsAnErrorNotAnObservation(t *testing.T) {
 	}
 }
 
-// ---- environment (test_sandbox.EnvTest) ----
-
 func TestSbxForbiddenEnvKeys(t *testing.T) {
 	t.Parallel()
 	for _, key := range []string{
@@ -93,7 +86,6 @@ func TestSbxForbiddenEnvKeys(t *testing.T) {
 		"GIT_DIR", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS", "DOCKER_HOST",
 		"GEMINI_API_KEY", "GOOGLE_GEMINI_BASE_URL", "AGY_ADC_AUTH",
 		"GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_QUOTA_PROJECT", "GOOGLE_CLOUD_LOCATION",
-		// the pattern rules, not only the exact list
 		"MY_API_KEY", "db_password", "PROD_REGION", "REGION_PROD", "TURBO_REDIS_URL",
 		"SLACK_WEBHOOK", "GIT_CONFIG_KEY_0", "service_pat", "T12_PROBE_SECRET", "ld_preload",
 	} {
@@ -103,9 +95,7 @@ func TestSbxForbiddenEnvKeys(t *testing.T) {
 	}
 	for _, key := range []string{
 		"PATH", "HOME", "USER", "LANG", "MY_SETTING",
-		// a word inside a longer word is not the word
 		"PATHOLOGY", "PRODUCT_NAME", "TOKENIZER", "SECRETARY", "TURBO_MODE",
-		// the word must stand alone between underscores, as in the Python factory
 		"TOPSECRET", "MYTOKEN", "HOMEPROD",
 	} {
 		if sandbox.IsForbiddenEnvKey(key) {
@@ -189,8 +179,6 @@ func TestSbxContainerEnvIsOnlyTheVerificationEnvAndTwoFixedVariables(t *testing.
 	}
 }
 
-// ---- verify home (test_sandbox.VerifyHomeTest) ----
-
 func TestSbxVerifyHomeIsEmptyAndPrivate(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
@@ -232,8 +220,6 @@ func TestSbxVerifyHomeIsEmptyAndPrivate(t *testing.T) {
 		t.Error("two tasks share one verify-home")
 	}
 }
-
-// ---- toolchain dirs (test_sandbox.LandlockTest.test_toolchain_dirs_refuse_home_and_relative_paths) ----
 
 func sbxGetenv(value string) func(string) string {
 	return func(key string) string {
@@ -290,8 +276,6 @@ func TestSbxToolchainDirsAcceptDeclaredDirectoriesAsRealPaths(t *testing.T) {
 		t.Errorf("nothing declared gave %v, %v", dirs, err)
 	}
 }
-
-// ---- docker (test_sandbox.DockerTest) ----
 
 type sbxHost struct {
 	env              map[string]string
@@ -353,7 +337,6 @@ func TestSbxDockerRunArgv(t *testing.T) {
 	if tail := argv[len(argv)-6:]; !slices.Equal(tail, append([]string{"python:3.12-slim"}, command...)) {
 		t.Errorf("argv ends %v", tail)
 	}
-	// every -e carries exactly one env pair
 	envPairs := 0
 	for i, a := range argv {
 		if a == "-e" {
@@ -424,14 +407,11 @@ func TestSbxResolveAdapterFailsClosed(t *testing.T) {
 	if _, _, err := sandbox.ResolveAdapter(&sbxHost{}, "landlock", ""); err == nil {
 		t.Error("landlock requested on a kernel without it did not fail")
 	}
-	// an unknown adapter named by the environment fails the same way
 	if _, _, err := sandbox.ResolveAdapter(&sbxHost{env: map[string]string{"T12_SANDBOX_ADAPTER": "bogus"}}, "", ""); err == nil {
 		t.Error("an unknown T12_SANDBOX_ADAPTER was accepted")
 	}
 }
 
-// macOS has no Landlock: `auto` must pick Docker or refuse, never run a worker unwrapped, and a macOS
-// older than the supported one is refused whatever adapter was asked for.
 func TestSbxResolveAdapterOnMacOSNeedsDockerAndAModernMacOS(t *testing.T) {
 	t.Parallel()
 	ready := map[string]bool{"golang:1.27": true}
@@ -449,7 +429,6 @@ func TestSbxResolveAdapterOnMacOSNeedsDockerAndAModernMacOS(t *testing.T) {
 			t.Errorf("macOS 15 (request %q) was not refused: %v", request, err)
 		}
 	}
-	// Linux without Landlock still gets `none`: the old behaviour, recorded by the probes.
 	if adapter, _, err := sandbox.ResolveAdapter(&sbxHost{}, "", ""); err != nil || adapter != "none" {
 		t.Errorf("Linux without Landlock: %q %v", adapter, err)
 	}

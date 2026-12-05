@@ -18,7 +18,6 @@ const sentryBase = "https://sentry.io/api/0/organizations/acme/issues/"
 
 type seen struct{ method, url, auth string }
 
-// fakeSentry answers the nth request (1-based; the last answer repeats) and records each.
 type fakeSentry struct {
 	mu      sync.Mutex
 	seen    []seen
@@ -247,8 +246,6 @@ func TestResponseThatIsNotAListOfIssuesFailsTheRun(t *testing.T) {
 	}
 }
 
-// The bearer token goes only to the host of the first request: a next link on another host,
-// scheme or port (or with no host) fails the run, and that page is never requested.
 func TestNextLinkOnAnotherHostSchemeOrPortFailsTheRunAndIsNeverRequested(t *testing.T) {
 	t.Parallel()
 	for _, next := range []string{

@@ -15,7 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
 )
 
-// sbxGone is true once pid no longer runs: reaped, or a zombie waiting for init.
 func sbxGone(pid int) bool {
 	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	if err != nil {
@@ -87,7 +86,6 @@ func TestSbxRunWithSandboxAdapterNoneIsNotCagedAndSaysSo(t *testing.T) {
 }
 
 func TestSbxRunStripsSecretsFromTheCommandEnvironment(t *testing.T) {
-	// Not parallel: the host environment is the process environment.
 	t.Setenv("GITHUB_TOKEN", "ghp_canary")
 	t.Setenv("MY_API_KEY", "canary")
 	t.Setenv("SSH_AUTH_SOCK", "/run/canary")
@@ -101,7 +99,6 @@ func TestSbxRunStripsSecretsFromTheCommandEnvironment(t *testing.T) {
 	}
 }
 
-// A fake `docker` on PATH records its argv, one argument per line, and prints a line.
 func sbxFakeDocker(t *testing.T) (record string) {
 	t.Helper()
 	bin := t.TempDir()
@@ -115,7 +112,6 @@ func sbxFakeDocker(t *testing.T) (record string) {
 }
 
 func TestSbxRunDockerAdapterBuildsADockerRunArgvWithOnlyTheVerificationEnv(t *testing.T) {
-	// Not parallel: the fake docker is found through the process PATH.
 	record := sbxFakeDocker(t)
 	t.Setenv("GITHUB_TOKEN", "ghp_canary")
 	t.Setenv("MY_API_KEY", "canary")
@@ -166,7 +162,6 @@ func TestSbxRunDockerAdapterBuildsADockerRunArgvWithOnlyTheVerificationEnv(t *te
 }
 
 func TestSbxRunDockerAdapterDefaultsTheImage(t *testing.T) {
-	// Not parallel: the fake docker is found through the process PATH.
 	record := sbxFakeDocker(t)
 	root := t.TempDir()
 	if _, err := runner.Run(runner.Spec{Argv: []string{"true"}, Dir: root, Sandbox: &runner.Sandbox{Worktree: root, VerifyHome: root, Adapter: "docker"}}); err != nil {
@@ -179,7 +174,6 @@ func TestSbxRunDockerAdapterDefaultsTheImage(t *testing.T) {
 }
 
 func TestSbxRunDockerAdapterUsesSubdirectoryUnderWorktreeAsContainerWorkingDir(t *testing.T) {
-	// Not parallel: the fake docker is found through the process PATH.
 	record := sbxFakeDocker(t)
 	worktree := t.TempDir()
 	pkgDir := filepath.Join(worktree, "factory", "tests", "unit", "core")

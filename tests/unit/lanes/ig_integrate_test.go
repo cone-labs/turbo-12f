@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// IntegrateTest of the Python lane tests, on the in-memory repository.
-
 func TestACleanMergeRecordsTheLaneOnTheIntegrationBranch(t *testing.T) {
 	t.Parallel()
 	sim := newSim(t)
@@ -109,7 +107,6 @@ func TestAWaitingLaneStartsOnceEveryUnitItFollowsIsMerged(t *testing.T) {
 	igEq(t, "U3's next", igNext(sim, "U3"), "red: red")
 	igEq(t, "lane table", igRows(sim), "U1:merged U2:merged U3:active")
 	igEq(t, "started", sim.Detail("tdd-integrated")["started"], "[U3]")
-	// the lane forks on the time the unit tier takes on the merged branch: its base for the time share
 	igEq(t, "U3's time base", model.Obj(lane["budget"])["time_base_s"], 5)
 }
 
@@ -197,8 +194,6 @@ func TestATextualConflictAbortsTheMergeAndPausesTheRun(t *testing.T) {
 	igRefused(t, err, "phase")
 }
 
-// A worktree that drifted from the last good commit (a crashed step left it so) is put back
-// before the lane merges: the merge is made on the last good commit.
 func TestAMergeOntoAnIntegrationBranchThatMovedIsDoneFromTheLastGoodCommit(t *testing.T) {
 	t.Parallel()
 	sim := newSim(t)

@@ -232,7 +232,6 @@ var errUsage = errors.New("usage")
 
 func parse(set *flag.FlagSet, args []string, required ...string) error {
 	if err := set.Parse(args); err != nil {
-		// the flag package has already printed the problem and the usage line
 		return errUsage
 	}
 	if err := requireArgs(set, required...); err != nil {

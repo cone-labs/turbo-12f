@@ -12,8 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanestate"
 )
 
-// gapModelBLog fills the run log called name with hand-made event rows: line is the row's bytes as stored,
-// whatever they are (a log is rows now, so what a torn or edited file was is a row whose line is not an event).
 func gapModelBLog(t *testing.T, h record.Home, name string, lines ...string) {
 	t.Helper()
 	for i, line := range lines {

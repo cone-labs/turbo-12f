@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/ccrpc"
 )
 
-// Install replaces ccrpc.Cmd until the test ends; the returned func reads what the last session started with.
 func Install(t *testing.T) func() (argv []string, env map[string]string) {
 	t.Helper()
 	dir := t.TempDir()

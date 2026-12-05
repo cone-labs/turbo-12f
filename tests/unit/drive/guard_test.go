@@ -22,13 +22,10 @@ type guardCase struct {
 	blocked            bool
 }
 
-// The guard contract: the policy file the Go runner writes for each role kind, loaded by the real
-// guard.ts extension (through bun), has the effect the Python runner's tests relied on.
 func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *testing.T) {
 	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun is not on PATH")
 	}
-	// the factory's own cage reads only the dirs T12_TOOLCHAIN_DIRS names; without bun's, bun is on PATH but cannot run
 	if cagehost.Inside() {
 		if err := exec.Command("bun", "--version").Run(); err != nil {
 			t.Skip("inside a Landlock cage that cannot run bun: " + err.Error())
@@ -91,7 +88,6 @@ func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *tes
 		guardCase{name: "green allowed host tool", policy: withAllowed, tool: "green_ready", input: obj{}, blocked: false},
 		guardCase{name: "green unlisted unknown tool", policy: withAllowed, tool: "todo", input: obj{}, blocked: true},
 	)
-	// red writes tests but never the protected paths, whatever is under them.
 	add("red", nil, "",
 		guardCase{name: "write .t12/x.json", tool: "write", input: write(".t12/x.json"), blocked: true},
 		guardCase{name: "write .t12/deep/x.json", tool: "write", input: write(".t12/deep/x.json"), blocked: true},
@@ -107,7 +103,6 @@ func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *tes
 		guardCase{name: "bash time vitest", tool: "bash", input: obj{"command": "cd web && time vitest run"}, blocked: true},
 		guardCase{name: "write xd://bash go test", tool: "write",
 			input: obj{"path": "xd://bash", "content": `{"command":"npm test"}`}, blocked: true})
-	// green and refactor are blind: no test file written, no shell, nothing outside the worktree.
 	for _, kind := range []string{"green", "refactor"} {
 		add(kind, nil, "",
 			guardCase{name: "write tests/x.go", tool: "write", input: write("tests/x.go"), blocked: true},
@@ -129,8 +124,6 @@ func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *tes
 			guardCase{name: "read /etc/hosts", tool: "read", input: read("/etc/hosts"), blocked: true},
 			guardCase{name: "bash", tool: "bash", input: bash, blocked: true})
 	}
-	// the analyzer and the reviewer write nothing; the analyzer has no shell, the reviewer a shell
-	// that refuses a test run (the core runs and records every tier).
 	add("analyzer", nil, "",
 		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), blocked: true},
 		guardCase{name: "write docs/x.md", tool: "write", input: write("docs/x.md"), blocked: true},

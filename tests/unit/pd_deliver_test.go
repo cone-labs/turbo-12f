@@ -10,15 +10,11 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// deliver over the greet() task: the core records an adapter's report; it never talks to a forge.
-
-// pdReportWith writes a delivery report with these fields.
 func (a *actEnv) pdReportWith(fields map[string]any) string {
 	a.t.Helper()
 	return a.actFile(toJSON(a.t, fields), ".json")
 }
 
-// pdReport writes a report of an outcome for the head (and the adapter, and a ref when given).
 func (a *actEnv) pdReport(outcome, head, adapter, ref string) string {
 	fields := map[string]any{"adapter": adapter, "task_id": actTaskID, "head": head, "outcome": outcome, "detail": "test report"}
 	if ref != "" {
@@ -161,7 +157,6 @@ func TestPdUncertainBlocksAndResolves(t *testing.T) {
 	if len(a.pdDeliveries()) != 1 {
 		t.Fatalf("a blocked delivery was recorded: %v", a.pdDeliveries())
 	}
-	// the block is per adapter
 	a.deliver("asana", a.pdReport("confirmed", candidate, "asana", "")).ok(t)
 	out := a.deliver("github", confirmed, "--resolves").ok(t).out
 	if !strings.Contains(out, "github confirmed") {
@@ -173,7 +168,6 @@ func TestPdUncertainBlocksAndResolves(t *testing.T) {
 	if len(a.pdDeliveries()) != 3 {
 		t.Errorf("deliveries %v", a.pdDeliveries())
 	}
-	// after a resolved one, the lane is clear again
 	a.deliver("github", a.pdReport("confirmed", candidate, "github", "")).ok(t)
 	for _, name := range []string{"delivery-github-1.json", "delivery-github-2.json", "delivery-github-3.json", "delivery-asana-1.json"} {
 		if !hasEvidence(t, a.h, actTaskID, name) {

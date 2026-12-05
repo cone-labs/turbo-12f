@@ -97,7 +97,6 @@ func TestVitestTheReportIsFoundAmongOtherOutput(t *testing.T) {
 	}
 }
 
-// Vitest reports an assertion's `location` when includeTaskLocation is on; it wins over the stack.
 func TestVitestAReportedLocationWinsOverTheStack(t *testing.T) {
 	t.Parallel()
 	doc := `{"numTotalTestSuites":1,"testResults":[{"name":"/p/a.test.ts","status":"failed","message":"","assertionResults":[` +
@@ -136,8 +135,6 @@ func TestVitestCommandsGetTheReporterFlagsOnlyWhereTheyAreMissing(t *testing.T) 
 	}
 }
 
-// Red in vitest-json mode.
-
 const (
 	engVitestAssertion = `AssertionError`
 	engVitestTier      = `{"unit":{"command":["vp","test","run"],"globs":["**/*.test.ts"]}}`
@@ -157,8 +154,6 @@ func engVitestCase(t *testing.T, over map[string]any) *engCase {
 	return c
 }
 
-// vitestRed writes the test file and calls red with the unit run observing out. The failing
-// assertion is at line `line` of file (src/<file>).
 func (c *engCase) vitestRed(out tdd.Outcome, file string, line int, extra map[string]any) (string, error) {
 	c.override = engOutcomeFor("unit", out)
 	c.w.write("src/"+file, "import { test } from \"vitest\";\n")

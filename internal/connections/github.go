@@ -111,10 +111,6 @@ func (a GitHubApp) refresh(ctx context.Context, refreshToken string) (GitHubToke
 	return GitHubToken{AccessToken: out.AccessToken, RefreshToken: out.RefreshToken, ExpiresIn: out.ExpiresIn, RefreshExpiresIn: out.RefreshExpiresIn}, nil
 }
 
-// GitHubToken is the person's GitHub access token, refreshed first when it expires within RefreshMargin. A person
-// with no GitHub connection gets a *NotConnectedError; one whose refresh token no longer works gets ErrReconnect.
-// Two callers refreshing at once is safe: the replace only succeeds on the row both read, and the loser takes the
-// winner's token (a refresh token works once).
 func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (string, error) {
 	email = normalize(email)
 	for range 3 {

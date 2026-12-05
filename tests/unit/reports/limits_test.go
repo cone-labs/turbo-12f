@@ -362,10 +362,6 @@ func TestACalibratedMaxLanesIsSavedAndLoaded(t *testing.T) {
 	}
 }
 
-// The tier times of the report: what the unit tier took per run, against its fixed limit.
-
-// timedRun is a run record with the time the factory keeps: the unit tier's latest in the tdd loop
-// (nil: none, so the base measure of prepare counts).
 func timedRun(name string, unit, base *float64) map[string]any {
 	rec := budgetRun(name, "local-verified", measurements(10, 5, 0, 1, 1))
 	tdd := map[string]any{}

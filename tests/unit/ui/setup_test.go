@@ -212,7 +212,6 @@ func TestOperatorSetupEndpointsPermissionsMaskingAndLiveJobEnv(t *testing.T) {
 	for time.Now().Before(deadline) {
 		if raw, err := os.ReadFile(seenFile); err == nil && len(raw) > 0 {
 			got := strings.TrimSpace(string(raw))
-			// agy is personal: a conversation runs on the key its starter connected, not on the factory's setup key.
 			if personal := "AIza-fake-" + strings.Repeat("k", 20); got != personal {
 				t.Fatalf("child t12 saw env %q, want the Operator's own %q", got, personal)
 			}

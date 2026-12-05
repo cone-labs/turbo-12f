@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/uistate"
 )
 
-// rowCount counts the rows of an identity table; the store hides sessions and link tokens from State.
 func rowCount(t *testing.T, acc access.Store, table string) int {
 	t.Helper()
 	res, err := acc.DB.Query(t.Context(), fmt.Sprintf(`SELECT count(*) FROM %s`, table))
@@ -26,7 +25,6 @@ func rowCount(t *testing.T, acc access.Store, table string) int {
 	return n
 }
 
-// corruptEvents appends a row to a request's event stream that is not a valid event line.
 func corruptEvents(t *testing.T, h record.Home, id string) {
 	t.Helper()
 	_, err := h.DB.Exec(t.Context(),
@@ -37,7 +35,6 @@ func corruptEvents(t *testing.T, h record.Home, id string) {
 	}
 }
 
-// putAgent stores the agent setting exactly as given, valid or not.
 func (a *app) putAgent(raw string) {
 	a.t.Helper()
 	if _, err := a.home.DB.PutDoc(a.t.Context(), uistate.KindAgent, "", json.RawMessage(raw), db.Any); err != nil {
@@ -45,7 +42,6 @@ func (a *app) putAgent(raw string) {
 	}
 }
 
-// clearAgent removes the agent setting, as before anyone chose.
 func (a *app) clearAgent() {
 	a.t.Helper()
 	if err := a.home.DB.DeleteDoc(a.t.Context(), uistate.KindAgent, ""); err != nil {
@@ -53,7 +49,6 @@ func (a *app) clearAgent() {
 	}
 }
 
-// putState stores a conversation's role-context state as given.
 func putState(t testing.TB, h record.Home, req string, raw []byte) {
 	t.Helper()
 	if _, err := h.DB.PutDoc(t.Context(), rolecontext.StateKind, req, json.RawMessage(raw), db.Any); err != nil {
@@ -61,7 +56,6 @@ func putState(t testing.TB, h record.Home, req string, raw []byte) {
 	}
 }
 
-// dropState removes a conversation's role-context state.
 func dropState(t testing.TB, h record.Home, req string) {
 	t.Helper()
 	if err := h.DB.DeleteDoc(t.Context(), rolecontext.StateKind, req); err != nil {
@@ -69,7 +63,6 @@ func dropState(t testing.TB, h record.Home, req string) {
 	}
 }
 
-// repairEvents removes the row corruptEvents added (events refuse DELETE except through a purge transaction).
 func repairEvents(t *testing.T, h record.Home, id string) {
 	t.Helper()
 	if _, err := h.DB.Batch(t.Context(),
@@ -79,7 +72,6 @@ func repairEvents(t *testing.T, h record.Home, id string) {
 	}
 }
 
-// operatorOf is the first Operator of the state; users come back in the database's order, not the order they signed up.
 func operatorOf(st access.State) access.User {
 	for _, u := range st.Users {
 		if u.Operator {

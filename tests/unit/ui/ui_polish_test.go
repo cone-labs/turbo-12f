@@ -76,7 +76,6 @@ func TestNotificationsStatePersistsPerUserAcrossHomeRequests(t *testing.T) {
 		t.Fatalf("expected read=true after mark read, got %+v", home2.Notifications)
 	}
 
-	// Editor has separate notification state from Operator.
 	edHome := decode[struct {
 		Notifications []struct {
 			ID   string `json:"id"`
@@ -120,14 +119,12 @@ func TestArchiveRestoreAndDeleteProjectLifecycle(t *testing.T) {
 	op := a.operator()
 	editor := a.member(op, "ed@example.com", "bakery-blog", "developer")
 
-	// Create a local project strictly inside Home.Dir so delete cleans its repo clone.
 	initRes, err := devops.InitLocalProject(a.home, devops.InitOptions{Slug: "temp-blog", ProjectType: "web-blog"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = a.member(op, "ed2@example.com", "temp-blog", "developer")
 
-	// Non-operator cannot archive or delete.
 	if rec := a.post("/api/p/bakery-blog/archive", url.Values{"archived": {"1"}}, editor); rec.Code != http.StatusForbidden {
 		t.Fatalf("editor archive = %d, want 403", rec.Code)
 	}
@@ -135,7 +132,6 @@ func TestArchiveRestoreAndDeleteProjectLifecycle(t *testing.T) {
 		t.Fatalf("a developer of another project deleting temp-blog = %d, want 404", rec.Code)
 	}
 
-	// Archive hides from /api/projects, moves to archivedProjects on /api/home, blocks starting conversations.
 	if rec := a.post("/api/p/temp-blog/archive", url.Values{"archived": {"1"}}, op); rec.Code != http.StatusOK {
 		t.Fatalf("archive = %d %s", rec.Code, rec.Body.String())
 	}
@@ -158,7 +154,6 @@ func TestArchiveRestoreAndDeleteProjectLifecycle(t *testing.T) {
 		t.Fatalf("start on archived = %d %s, want 409", rec.Code, rec.Body.String())
 	}
 
-	// Restore brings it back.
 	if rec := a.post("/api/p/temp-blog/archive", url.Values{"archived": {"0"}}, op); rec.Code != http.StatusOK {
 		t.Fatalf("restore = %d %s", rec.Code, rec.Body.String())
 	}
@@ -173,12 +168,10 @@ func TestArchiveRestoreAndDeleteProjectLifecycle(t *testing.T) {
 		t.Fatalf("restored temp-blog missing from /api/projects: %v", prodsAfter.Seen)
 	}
 
-	// Wrong confirmation name rejected.
 	if rec := a.post("/api/p/temp-blog/delete", url.Values{"confirmName": {"wrong"}}, op); rec.Code != http.StatusBadRequest {
 		t.Fatalf("wrong confirmName = %d %s, want 400", rec.Code, rec.Body.String())
 	}
 
-	// Delete removes project entry, team, and local clone inside Home.Dir.
 	if rec := a.post("/api/p/temp-blog/delete", url.Values{"confirmName": {"temp-blog"}}, op); rec.Code != http.StatusOK {
 		t.Fatalf("delete = %d %s", rec.Code, rec.Body.String())
 	}
@@ -208,7 +201,6 @@ func TestAccessKnownContactsProjectInviteTailscaleAndSelfUnlink(t *testing.T) {
 	op := a.operator()
 	_ = a.member(op, "ed@example.com", "bakery-blog", "developer")
 
-	// Operator invites with Tailscale handle from /api/p/{project}/access/invite.
 	if rec := a.post("/api/p/bakery-blog/access/invite", url.Values{
 		"email":     {"mate@example.com"},
 		"level":     {"pm"},
@@ -233,7 +225,6 @@ func TestAccessKnownContactsProjectInviteTailscaleAndSelfUnlink(t *testing.T) {
 		t.Fatalf("expected mate@example.com with tailscale in knownContacts: %+v", accessResp.KnownContacts)
 	}
 
-	// Link and unlink own Tailscale on operator.
 	if err := a.acc.SetTailscale(access.User{Email: "lan@example.com", Operator: true}, "lan@example.com", "lan@github"); err != nil {
 		t.Fatal(err)
 	}

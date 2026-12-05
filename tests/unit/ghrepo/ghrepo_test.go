@@ -16,15 +16,15 @@ import (
 func TestParseRepoRefAcceptsValidInputsAndRejectsNonRepoURLs(t *testing.T) {
 	t.Parallel()
 	valid := map[string]struct{ owner, name, slug, url string }{
-		"acme/shop":                                 {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"  org-1/my.repo_v2/  ":                     {"org-1", "my.repo_v2", "org-1/my.repo_v2", "https://github.com/org-1/my.repo_v2"},
-		"acme/shop.git":                             {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"https://github.com/acme/shop":              {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"https://www.github.com/acme/shop/":         {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"https://github.com/acme/shop.git":          {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"github.com/acme/shop":                      {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"git@github.com:acme/shop.git":              {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
-		"git@github.com:org-1/my.repo_v2":           {"org-1", "my.repo_v2", "org-1/my.repo_v2", "https://github.com/org-1/my.repo_v2"},
+		"acme/shop":                         {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"  org-1/my.repo_v2/  ":             {"org-1", "my.repo_v2", "org-1/my.repo_v2", "https://github.com/org-1/my.repo_v2"},
+		"acme/shop.git":                     {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"https://github.com/acme/shop":      {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"https://www.github.com/acme/shop/": {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"https://github.com/acme/shop.git":  {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"github.com/acme/shop":              {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"git@github.com:acme/shop.git":      {"acme", "shop", "acme/shop", "https://github.com/acme/shop"},
+		"git@github.com:org-1/my.repo_v2":   {"org-1", "my.repo_v2", "org-1/my.repo_v2", "https://github.com/org-1/my.repo_v2"},
 	}
 	for raw, want := range valid {
 		got, err := ghrepo.ParseRepoRef(raw)

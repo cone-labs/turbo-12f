@@ -33,7 +33,7 @@ func loadPrices() []priceTable {
 		panic(fmt.Sprintf("metrics: no price tables: %v", err))
 	}
 	var out []priceTable
-	for _, e := range entries { // ReadDir sorts by name, and the names are dates
+	for _, e := range entries {
 		raw, err := priceFiles.ReadFile(path.Join("prices", e.Name()))
 		if err != nil {
 			panic("metrics: " + err.Error())

@@ -25,7 +25,6 @@ func TestStartBuildLaneAnswersPausedLaneWhileBuildIsBusy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Simulate another parallel lane (t3) still running inside the active build job.
 	f.srv.jobs.mu.Lock()
 	f.srv.jobs.byID[runJob(reqID)] = &job{running: true}
 	f.srv.jobs.mu.Unlock()

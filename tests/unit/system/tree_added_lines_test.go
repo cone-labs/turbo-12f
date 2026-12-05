@@ -16,7 +16,6 @@ func TestTreeAddedLinesNamesTheLinesAChangeAddedOrRewrote(t *testing.T) {
 	sbxWrite(t, repo, "notes.md", "x\n")
 	a := treeCommit(t, repo, "a")
 
-	// line 2 rewritten, line 4 deleted, two lines added after the last one
 	sbxWrite(t, repo, "a.go", "one\nTWO\nthree\nfive\nsix\nseven\neight\n")
 	sbxWrite(t, repo, "new/dir/b.go", "x\ny\nz\n")
 	sbxWrite(t, repo, "notes.md", "y\n")

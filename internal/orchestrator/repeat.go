@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
 
-// blockFingerprint names one block: the step, the lane's tree and the blocking finding IDs. Running a step again on
-// the same tree gives the same answer, so a second block with the same fingerprint is not worth another run.
 func blockFingerprint(step, tree string, fs []record.Finding) string {
 	ids := make([]string, 0, len(fs))
 	for _, f := range fs {
@@ -34,7 +32,6 @@ func laneTree(worktree string) string {
 	return tree
 }
 
-// repeatedBlocks counts the blocks of the lane in a row that carry the fingerprint, newest first.
 func repeatedBlocks(events []record.Event, lane, fingerprint string) int {
 	n := 0
 	for _, e := range slices.Backward(events) {
@@ -53,9 +50,6 @@ func fixableByEngineer(step string) bool {
 	return !slices.Contains([]string{Analyze, Engineer, Policy, Merge, Release, SRE}, step)
 }
 
-// blockedStep ends a step that came back Blocked. The first block of a tree stops the request as before. The same
-// block again on the same tree means running the step again cannot help: a check's findings go to the Engineer as a
-// fix attempt, and anything else (or a lane out of fix attempts) pauses the lane with what has to change.
 func (r *run) blockedStep(ctx *Ctx, state *lane, step string, out Outcome, queued, holding *bool) (int, error) {
 	cfg := r.cfg
 	id := ctx.Lane

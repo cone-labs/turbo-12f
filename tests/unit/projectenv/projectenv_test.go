@@ -14,7 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// openHome is a home on its own database schema, with a master key in the environment.
 func openHome(t *testing.T) record.Home {
 	t.Helper()
 	projectenvtest.UseKey(t)
@@ -35,7 +34,6 @@ func TestSetSealsValueAndListNeverReturnsIt(t *testing.T) {
 	if e := entries[0]; e.Name != "STRIPE_KEY" || len(e.Environments) != 1 || e.Environments[0] != "production" || e.UpdatedBy != "ada@example.com" {
 		t.Fatalf("entry = %+v", e)
 	}
-	// What the database holds is the ciphertext: no column of the row carries the plaintext.
 	res, err := h.DB.Query(context.Background(), `SELECT row_to_json(v)::text FROM project_env_vars v`)
 	if err != nil || res.Len() != 1 {
 		t.Fatalf("rows = %v, %v", res, err)

@@ -10,8 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// Every t12 command the cloud worker starts is a process that holds nothing. Reading the conversation's log whole, once
-// for each thing the command asks of it (a report reads it five times), cost the worker more than its model sessions.
 func TestACommandReadsTheLogOnceAndAColdOneStartsFromTheSnapshot(t *testing.T) {
 	t.Parallel()
 	home := recordtest.New(t)
@@ -31,7 +29,6 @@ func TestACommandReadsTheLogOnceAndAColdOneStartsFromTheSnapshot(t *testing.T) {
 	}
 	whole = home.DB.Bytes() - whole
 
-	// A process of its own: its own client, so nothing in memory.
 	process := func() (out string, bytes int64) {
 		t.Helper()
 		c, err := home.DB.WithSchema(home.DB.Schema())
@@ -44,7 +41,6 @@ func TestACommandReadsTheLogOnceAndAColdOneStartsFromTheSnapshot(t *testing.T) {
 	if first > 2*whole {
 		t.Fatalf("a cold command with no snapshot read %d bytes; the log is %d", first, whole)
 	}
-	// The first command stored a snapshot of the log as it read it; the next cold command starts from it.
 	out2, second := process()
 	if second > whole/3 {
 		t.Fatalf("a cold command with a snapshot read %d bytes; the log is %d", second, whole)

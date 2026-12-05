@@ -39,7 +39,6 @@ func TestAnIssueBecomesATaskOverARealSocket(t *testing.T) {
 	if got := q.read(filepath.Join(q.out, "gh-12.json")); got != want {
 		t.Errorf("task file:\n%s", got)
 	}
-	// The query is Python's urlencode order, and every call carries the bearer token.
 	equal(t, q.uris[0], "/repos/o/r/issues?state=open&labels=factory&per_page=100&page=1", "first request")
 }
 

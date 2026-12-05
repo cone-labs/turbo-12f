@@ -210,7 +210,6 @@ func TestConversationsRequireValidRepoAndSupportMultiplePerProject(t *testing.T)
 		t.Fatalf("rejected conversation starts created conversations: before=%d after=%d", beforeCount, len(after))
 	}
 
-	// A member may start a new project of their own: an empty project and repo is a draft.
 	if rec := a.post("/api/conversations", url.Values{"text": {"Create something"}}, editor); rec.Code != http.StatusOK {
 		t.Fatalf("member empty project+repo = %d %s, want 200", rec.Code, rec.Body.String())
 	}

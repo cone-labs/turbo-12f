@@ -1,5 +1,3 @@
-// Package core holds the end-to-end tests of the core: the built t12 binary, real git, a toy Go
-// module, the real sandbox and a fake docker client on PATH.
 package core
 
 import (
@@ -15,7 +13,7 @@ import (
 
 var (
 	t12Bin  string
-	fakeBin string // the folder whose `docker` is the fake client
+	fakeBin string
 )
 
 func TestMain(m *testing.M) {

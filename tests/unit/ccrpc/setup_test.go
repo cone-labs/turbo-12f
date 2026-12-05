@@ -41,7 +41,6 @@ func needBun(t *testing.T) {
 	}
 }
 
-// setup is a Claude Code session of a role with the omp tools tools, in a worktree reached through a symlink.
 func setup(t *testing.T, tools []string, extra ...string) (omprpc.Spec, string) {
 	t.Helper()
 	worktree := t.TempDir()
@@ -151,7 +150,6 @@ func TestSetupSupportsAPIKeyModeWithIsolatedConfigAndValidation(t *testing.T) {
 	}
 }
 
-// A session without built-in tools answers only through the host tool: no hook, so no bun, is needed.
 func TestASessionWithoutToolsHasNoGuardHook(t *testing.T) {
 	t.Parallel()
 	spec, _ := setup(t, nil)
@@ -160,7 +158,6 @@ func TestASessionWithoutToolsHasNoGuardHook(t *testing.T) {
 	}
 }
 
-// hook runs the guard hook command of spec's settings as Claude Code does, in the worktree, with call on stdin.
 func hook(t *testing.T, spec omprpc.Spec, env []string, call string) (string, error) {
 	t.Helper()
 	return runHook(hookCommand(t, spec), spec, env, call)
@@ -201,9 +198,6 @@ func runHook(command string, spec omprpc.Spec, env []string, call string) (strin
 	return string(out), err
 }
 
-// The hook asks the omp guard's decide() under the role's policy and puts an allowed Bash call in the lane cage,
-// as the omp guard does, at the worktree path the lane container mounts (T12_WORKTREE as given, not the
-// symlink-resolved cwd Claude Code reports); an unreadable policy or cage refuses every call.
 func TestTheGuardHookAppliesTheOmpPolicyAndTheLaneCage(t *testing.T) {
 	t.Parallel()
 	needBun(t)
@@ -310,7 +304,6 @@ func TestInReviewModeTheGuardHookWaitsForADecisionOnEachCommandItsRulesAllow(t *
 	if err := approvals.WriteMode(home, approvals.Review, "op@example.com"); err != nil {
 		t.Fatal(err)
 	}
-	// The session's bridge copies the mode to the file the hook reads every couple of seconds.
 	for deadline := time.Now().Add(20 * time.Second); ; {
 		if data, _ := os.ReadFile(guard.ModeFile); strings.Contains(string(data), string(approvals.Review)) {
 			break

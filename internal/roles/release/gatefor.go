@@ -136,9 +136,6 @@ func carriedBy(h record.Home, repo string) ([]Carried, []ScreenChange, map[strin
 	return out, changes, byID, nil
 }
 
-// allPartsMerged is true once every part of the request is merged: a request with one part merged and another blocked,
-// stuck or still building is not on staging as a whole, so there is nothing to sign off yet. A lane that fixes a bug
-// reported on the release is gated on its own as an open bug and is not a part of the request.
 func allPartsMerged(events []record.Event) bool {
 	superseded := supersededLanes(events)
 	required := 0

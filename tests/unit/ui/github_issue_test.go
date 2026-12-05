@@ -95,7 +95,6 @@ func TestStartingRequestFromGitHubIssueEnforcesPermissionsAndPassesSnapshot(t *t
 		t.Fatalf("expected extra text after --, got: %s", calls[1])
 	}
 
-	// Anyone may start a project of their own from an issue; only now is the issue read.
 	called = false
 	if rec := a.post("/api/requests", url.Values{"issue": {"acme/shop#42"}}, editor); rec.Code != http.StatusOK || !called {
 		t.Fatalf("editor starts a new project from an issue: %d %s (issue read: %v)", rec.Code, rec.Body.String(), called)

@@ -7,8 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// mdOverflowRun is a run in phase tdd, at the lanes step, after a merge: the state a tier overflow
-// starts from. Its attempts are not zero, as a repair must reset them.
 func mdOverflowRun(repairsUsed int) model.Run {
 	return model.Run{
 		"task_id": "demo-1", "phase": "tdd", "prior_phase": nil, "escalations": []any{},

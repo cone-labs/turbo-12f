@@ -29,8 +29,6 @@ func TestAnHTMLDescriptionBecomesTheMarkdownSpecCheckReads(t *testing.T) {
 
 func TestAnHTMLCommentInADescriptionIsRefused(t *testing.T) {
 	t.Parallel()
-	// A comment would hide text from the page; the converter writes it out as a marker the
-	// body check refuses. Every kind of comment HTMLParser reports counts.
 	for _, html := range []string{"<!-- x -->", "<!-->", "<!x>", "</ x>", "<!-- never closed"} {
 		body := adapter.HTMLToMarkdown("<h2>Acceptance criteria</h2><ul><li>a</li></ul>Touches: a.py" + html)
 		_, refusals, _ := adapter.SpecCheck(body, "as", true)

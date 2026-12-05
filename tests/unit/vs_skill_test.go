@@ -11,9 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// A project commits its verify skill before the factory runs on it (D13): prepare and profile-check
-// refuse a project without one, and a run records where the skill is and whether a formal skill exists.
-
 func TestVsPrepareRefusesARepoWithoutAVerifySkillAndNamesTheFix(t *testing.T) {
 	t.Parallel()
 	e := newPrep(t)
@@ -130,8 +127,6 @@ func TestVsTheVerifySkillKeyMustStayInsideTheProject(t *testing.T) {
 	}
 }
 
-// ---- profile-check ----
-
 func writeRepoFile(t *testing.T, repo, name, text string) {
 	t.Helper()
 	path := filepath.Join(repo, filepath.FromSlash(name))
@@ -147,7 +142,6 @@ const vsProjects = `{"version": 3, "projects": {
   "web": {"paths": ["web/**"], "tiers": {"unit": {"command": ["true"], "globs": ["web/t/**"]}}},
   "later": {"paths": ["later/**"]}}}`
 
-// committedSkills is a git that holds exactly these files at HEAD.
 func committedSkills(files map[string]string) cli.Deps {
 	g := newFakeGit("")
 	g.files = files

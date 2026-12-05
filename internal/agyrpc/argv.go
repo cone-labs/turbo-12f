@@ -14,9 +14,7 @@ type Options struct {
 	Thinking   string
 	SchemaPath string
 	Settings   string
-	// LogFile is where agy writes its own log (--log-file). The driver reads the model API errors agy retries
-	// silently from it; "" leaves agy's default log.
-	LogFile string
+	LogFile    string
 }
 
 // Settings is a session's `--settings` JSON. agy runs a shell command only when the guard hook
@@ -46,9 +44,6 @@ const DocsTimeoutSeconds = 20
 
 const DocsEnv = "T12_DOCS"
 
-// WithDocs readies a session's settings (Settings' output) and env for the docs forwarder at socket: the docs
-// tools are allowed (agy asks before an MCP tool no rule covers, and a headless session cannot answer) and the
-// guard is told to let them through. With no socket nothing changes.
 func WithDocs(socket, settings string, env map[string]string) (string, error) {
 	if socket == "" {
 		return settings, nil

@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// pause, resume, stop and escalate over the greet() task: a fake git, an in-memory worktree.
-
 func (a *actEnv) pause(reason string) res {
 	return a.t12(a.base("pause", "--reason", reason)...)
 }
@@ -24,14 +22,12 @@ func (a *actEnv) escalate(question string) res {
 	return a.t12(a.base("escalate", "--question", question)...)
 }
 
-// pdToRedVerified is the Python to_red_verified: the analyzer and the red role are done.
 func (a *actEnv) pdToRedVerified() {
 	a.t.Helper()
 	a.analyze().ok(a.t)
 	a.redOK().ok(a.t)
 }
 
-// pdMoveHead is a commit of the worktree's own that the run did not make.
 func (a *actEnv) pdMoveHead(files map[string]string) {
 	for path, text := range files {
 		if text == deleted {
@@ -370,12 +366,8 @@ func TestPdResumeRaisesTheCycleLimitWithoutAQuestion(t *testing.T) {
 	}
 }
 
-// Paused time is not charged to the run (test_escalate_resume.PausedTimeCase). A pause that began
-// 100000 s ago is made by moving the run's clock and its pause mark back by that much.
-
 const pdAway = 100000.0
 
-// pdAwayFor pauses (or escalates) and resumes a day later; the run itself used a moment.
 func (a *actEnv) pdAwayFor(command ...string) {
 	a.t.Helper()
 	a.t12(a.base(command[0], command[1:]...)...).ok(a.t)

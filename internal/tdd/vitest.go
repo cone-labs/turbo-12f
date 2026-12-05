@@ -100,8 +100,6 @@ type vitestJSON struct {
 	} `json:"testResults"`
 }
 
-// vitestStart finds the report in the run's output: Vitest's report is the one JSON object
-// that begins with its first counter.
 var vitestStart = regexp.MustCompile(`\{\s*"numTotalTestSuites"`)
 
 var ansiRe = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
@@ -147,8 +145,6 @@ func ParseVitestJSON(output string) vitestReport {
 	return report
 }
 
-// stackLine is the line of the first stack frame inside the test file, 0 when there is none.
-// Vitest maps frames back to the source, so the line is the one in the .ts file.
 func stackLine(file string, messages []string) int {
 	frame := regexp.MustCompile(`(?:^|[\s(/\\])` + regexp.QuoteMeta(path.Base(file)) + `:(\d+):\d+`)
 	for _, m := range messages {

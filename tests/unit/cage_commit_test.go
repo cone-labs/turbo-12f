@@ -12,8 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/cage"
 )
 
-// register links the world's worktree from the shared git dir the way
-// `git worktree add` does, and returns the per-worktree git dir.
 func (w *cageWorld) register() string {
 	w.t.Helper()
 	admin := filepath.Join(w.gitDir, "worktrees", "demo-1")
@@ -113,7 +111,6 @@ func TestCageCheckPointerRefusesEveryWayThePointerCanDiffer(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	// A symlink in place of the file is never followed.
 	_ = os.Remove(pointer)
 	real := filepath.Join(dir, "real")
 	if err := os.WriteFile(real, []byte("gitdir: "+gitDir+"\n"), 0o644); err != nil {
@@ -125,7 +122,6 @@ func TestCageCheckPointerRefusesEveryWayThePointerCanDiffer(t *testing.T) {
 	if err := cage.CheckPointer(filepath.Dir(pointer), gitDir); err == nil || !strings.Contains(err.Error(), "cannot read the worktree's .git pointer") {
 		t.Errorf("a symlinked pointer: %v", err)
 	}
-	// A folder, or no .git at all.
 	_ = os.Remove(pointer)
 	if err := cage.CheckPointer(filepath.Dir(pointer), gitDir); err == nil {
 		t.Error("a missing pointer was accepted")
@@ -195,7 +191,6 @@ func TestCageNestedRepoFindsOnlyReposBelowTheRoot(t *testing.T) {
 	if got := cage.NestedRepo(root); got != filepath.Join(root, "src", "deep") {
 		t.Errorf("nested repo %q", got)
 	}
-	// A .git folder at the root is never descended into: what is inside it is git's own.
 	if err := os.Remove(filepath.Join(root, "src", "deep", ".git")); err != nil {
 		t.Fatal(err)
 	}

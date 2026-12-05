@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// The map and the gaps live in the state, not in the messages: a call that quotes words the person never said
-// and a confirm with a must-settle gap open are refused in the session and repaired there, and what stays is the
-// accepted call's map, gaps and stage, with the event of every reply.
 func TestTheMapAndTheGapsAreKeptInTheStateAndTwoRuleBreakingCallsAreRepairedInTheirSessions(t *testing.T) {
 	t.Parallel()
 	p := newProject(t, "CCFAKE_BAD_CALLS=1")
@@ -35,7 +32,6 @@ func TestTheMapAndTheGapsAreKeptInTheStateAndTwoRuleBreakingCallsAreRepairedInTh
 	if len(st["gaps"].([]any)) != 1 || gap["id"] != "g1" || gap["tier"] != "must-settle" || gap["status"] != "settled" || gap["resolution"] == "" {
 		t.Errorf("gaps %v", st["gaps"])
 	}
-	// Turns 1 and 3 each took two model calls (the refused one and the repair): 0.02, the others 0.01.
 	var costs []float64
 	for _, u := range st["usage"].([]any) {
 		if u := u.(map[string]any); u["kind"] == "turn" {
@@ -66,8 +62,6 @@ func TestTheMapAndTheGapsAreKeptInTheStateAndTwoRuleBreakingCallsAreRepairedInTh
 	}
 }
 
-// Retry tokens: a hand-over the gates refuse in every session spends a token each time; the last one files a
-// problem and pauses the conversation; the next run tells the person first.
 func TestRetryTokensRunOutThenTheConversationPausesAndTheNextResumeShowsTheProblem(t *testing.T) {
 	t.Parallel()
 	p := newProject(t, "CCFAKE_BROKEN=1")
@@ -109,8 +103,6 @@ func TestRetryTokensRunOutThenTheConversationPausesAndTheNextResumeShowsTheProbl
 	}
 }
 
-// read_file is a tool that is not an answer: the fake omp follows its result with the model's real answer in
-// the same session, and the turn input shows only the last turns.
 func TestReadFileBringsInAnAttachmentInTheSameSessionAndOnlyTheLastTurnsAreInTheInput(t *testing.T) {
 	t.Parallel()
 	p := newProject(t, "CCFAKE_READ_FILE=1", "FAKE_OMP_DELEGATE_RESULTS=1")

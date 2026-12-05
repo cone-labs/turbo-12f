@@ -134,7 +134,6 @@ func TestTreeDiffStatNamesPathsLiterally(t *testing.T) {
 	}
 	b := treeCommit(t, repo, "b")
 
-	// The engine hands DiffStat the paths of the production files it found; a name with glob characters is a name.
 	got, err := tree.DiffStat(a, b, []string{"a[1].txt", "star*.txt"})
 	if err != nil {
 		t.Fatal(err)

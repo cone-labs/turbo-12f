@@ -125,20 +125,6 @@ type Tiers struct {
 	Exec func(Spec) (Observation, error)
 }
 
-// RunTier runs the build untimed (build_timeout_s), then the tier's test process
-// alone under its limit: 10 s for unit, spec.Timeout for e2e.
-// Any other tier, or an e2e run without a timeout, is refused.
-//
-// A `go test` tier command whose flags the binary run reproduces is not timed as `go test`: `go test`
-// links each package's test binary inside the timed run (Go does not cache linked test binaries), so
-// the untimed build also builds those binaries (`go test -c`, one per package, in the verify home, then moved beside it, read-only to the timed run) and
-// the timed run only runs them, in each package's directory and in the cage, as `go test` would. The
-// observation reads like the output of the command; the build observation holds what the extra steps
-// printed when one failed. Any other command is run as it is.
-//
-// With spec.GoCache the build steps share the project's Go build cache and the timed run does not
-// see it: the core's build is the only writer, so a cold cache (the first task of a project) costs
-// a full build once and the next task starts warm.
 func (t Tiers) RunTier(spec TierSpec) (TierResult, error) {
 	limit, ok := Limit(spec.Tier)
 	if spec.Tier == "e2e" && spec.Timeout > 0 {

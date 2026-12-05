@@ -65,9 +65,6 @@ type teamSpendView struct {
 	} `json:"projects"`
 }
 
-// Every cost figure is the priced total of the recorded agent spans, the same number as the agent timeline.
-// Role reports carry no cost for harnesses that do not report it, so they must not be what the pages show. The
-// timeline, the overview, the project page and its row, the scorecard and the team page all show one figure.
 func TestOverviewAndProjectShowThePricedSpanTotal(t *testing.T) { // not parallel: it owns the default recorder
 	a := newApp(t)
 	rec := metrics.New(a.home.DB, metrics.Options{Warn: func(msg string, n int64) { t.Logf("%s (%d)", msg, n) }})

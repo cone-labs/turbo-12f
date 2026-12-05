@@ -11,7 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/wizard"
 )
 
-// Clock is a clock that only moves when told to.
 type Clock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -31,17 +30,11 @@ func (c *Clock) Advance(d time.Duration) {
 	c.now = c.now.Add(d)
 }
 
-// Exec runs the fake programs in this process. A program that is not one of Programs is
-// not found, as on a machine without it.
 type Exec struct {
-	// State is FAKE_STATE; Env is the rest of the fakes' environment (FAKE_FAIL and so on).
-	State string
-	Env   map[string]string
-	// Ticks is how many times Wait(timeout) on a started process times out before it exits;
-	// each timeout moves Clock forward by the timeout.
-	Ticks int
-	Clock *Clock
-	// OnTick runs after the n-th timeout (1 first), before the wizard looks at the board again.
+	State  string
+	Env    map[string]string
+	Ticks  int
+	Clock  *Clock
 	OnTick func(n int)
 }
 

@@ -28,10 +28,8 @@ type HomeSpec struct {
 	BunBin        string
 	GuardHookPath string
 	Skills        []SkillMount
-	// DocsSocket, when set, is the session's context7 forwarder (internal/docs): the session's only MCP server,
-	// with its two tools eager so the guard sees them by name and no schema file is read.
-	DocsSocket string
-	Warn       io.Writer
+	DocsSocket    string
+	Warn          io.Writer
 }
 
 var safeHomeDirs = []string{
@@ -252,9 +250,6 @@ func buildHomeWithSettings(spec HomeSpec, settingsBytes []byte, settingsExists, 
 	return nil
 }
 
-// BuildDockerContext creates a credential-free DOCKER_CONFIG directory pointing at the host's
-// local Docker Desktop context (`desktop-linux`) when ~/.docker/contexts exists on the host.
-// Registry credentials from ~/.docker/config.json are never copied or linked.
 func BuildDockerContext(ctxDir, realHome string) (string, error) {
 	if ctxDir == "" || realHome == "" {
 		return "", nil

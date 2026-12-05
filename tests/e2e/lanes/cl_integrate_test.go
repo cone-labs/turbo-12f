@@ -11,10 +11,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// clTwoUnits is two units with no dependency: U1 owns a.sh, U2 owns b.sh.
 func clTwoUnits() []any { return []any{clUnit("U1", "a"), clUnit("U2", "b")} }
 
-// clPair is a fixture of the two units, both started. U1's item covers criteria 0 and 2.
 func clPair(t *testing.T) *clFix {
 	t.Helper()
 	f := clNew(t, clOptions{})
@@ -30,7 +28,6 @@ func (f *clFix) clMergeOrder() []string {
 	return model.StringList(model.Obj(f.Run()["tdd"])["merge_order"])
 }
 
-// IntegrateTest: a clean merge is a real merge commit on the integration branch.
 func TestACleanMergeRecordsTheLaneOnTheIntegrationBranch(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
@@ -122,7 +119,6 @@ func TestAWaitingLaneStartsOnceEveryUnitItFollowsIsMerged(t *testing.T) {
 	}
 }
 
-// Lanes merge in the order they finished; lanes that finished at the same moment merge in unit id order.
 func TestLanesMergeInFinishOrderAndTiesByUnitID(t *testing.T) {
 	t.Parallel()
 	t.Run("tie", func(t *testing.T) {
@@ -168,8 +164,6 @@ func TestLanesMergeInFinishOrderAndTiesByUnitID(t *testing.T) {
 	})
 }
 
-// A textual conflict is aborted: the integration worktree is clean and mid-merge no more, and the run
-// waits for a human.
 func TestATextualConflictAbortsTheMergeAndPausesTheRun(t *testing.T) {
 	t.Parallel()
 	f := clPair(t)
@@ -212,7 +206,6 @@ func TestATextualConflictAbortsTheMergeAndPausesTheRun(t *testing.T) {
 	clRefused(t, f.clAct("", "green", "green_ready", map[string]any{"summary": "x"}, new("")), "paused")
 }
 
-// The integration lock serializes merges; lane commands do not take it.
 func TestTheIntegrationLockSerializesMergesAndLaneCommandsDoNotTakeIt(t *testing.T) {
 	t.Parallel()
 	f := clPair(t)
@@ -234,7 +227,6 @@ func TestTheIntegrationLockSerializesMergesAndLaneCommandsDoNotTakeIt(t *testing
 	}
 }
 
-// A lane integrates only once it reached its final.
 func TestALaneThatHasNotFinishedCannotIntegrate(t *testing.T) {
 	t.Parallel()
 	f := clPair(t)
@@ -246,8 +238,6 @@ func TestALaneThatHasNotFinishedCannotIntegrate(t *testing.T) {
 	}
 }
 
-// A lane whose tip has a test that differs from the red commit's is refused tests-touched, and
-// reopens at green.
 func TestALaneWhoseTipChangedATestSinceRedIsRefusedAndReopensAtGreen(t *testing.T) {
 	t.Parallel()
 	f := clPair(t)

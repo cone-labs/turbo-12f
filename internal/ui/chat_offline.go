@@ -18,10 +18,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
-// While the factory database is down or over its quota nothing in it can say who is signed in, so the chat database
-// answers for the three requests a conversation needs: the session, the transcript, and a new message. It trusts only
-// what the factory database confirmed in the last chatdb.GrantTTL, and nothing else works until the factory is back.
-
 var offlineRoute = regexp.MustCompile(`^/api/[cr]/([A-Za-z0-9][A-Za-z0-9_-]*)/(conversation|answer)$`)
 
 const maxOfflineBody = 1 << 20
@@ -32,9 +28,6 @@ type offlineChat struct {
 	log      io.Writer
 }
 
-// ChatOnly serves what the chat database can serve alone, for a process that cannot reach the factory database at
-// all; everything it cannot serve is a 503. With a feedback database of its own (feedback, may be nil) a signed-in
-// person can still send a report: the Feedback button is how they tell us the factory is down.
 func ChatOnly(chat *chatdb.Store, feedback *feedbackdb.Store, log io.Writer) http.Handler {
 	off := &offlineChat{chat: chat, feedback: feedback, log: log}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -188,8 +181,6 @@ func offlineTitle(msgs []chatdb.Message) string {
 	return "Conversation"
 }
 
-// chatMessage is how a stored message reaches the page. turn is the number to show when the factory has not
-// numbered the message yet.
 func chatMessage(m chatdb.Message, turn int, email string) message {
 	out := message{From: m.From, Text: m.Text, Turn: turn, Took: m.Took, TS: m.At.Unix(), Delivery: string(m.Delivery)}
 	out.Writer = "The factory"
@@ -250,9 +241,6 @@ func (c *capturedResponse) replay(w http.ResponseWriter) {
 	_, _ = w.Write(c.body.Bytes())
 }
 
-// chatFailover lets the three requests of offlineRoute fall back to the chat database when the factory's handler
-// failed with a 5xx (or a 404) and the factory database does not answer a trivial query. Every other request, and every answer
-// the factory gave, passes through untouched.
 func (s *Server) chatFailover(next http.Handler) http.Handler {
 	if s.Chat == nil {
 		return next

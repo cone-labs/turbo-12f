@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
 )
 
-// The cloud creates a new project's repository, registers it, then asks a runner to initialise it: the runner's init
-// must take that registration as its own, and still refuse a name registered to another repository.
 func TestInitTakesTheCloudsRegistrationOfTheSameRepositoryAsItsOwn(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)

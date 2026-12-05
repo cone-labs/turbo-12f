@@ -62,7 +62,6 @@ func (c *workerConfig) resolveCredentials(ctx context.Context, home record.Home,
 		}
 	}
 	for _, v := range creds.Secrets() {
-		// GitHub Actions masks one line per command.
 		fmt.Fprintf(masks, "::add-mask::%s\n", v)
 	}
 	realHome := credhome.Dir()

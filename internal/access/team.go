@@ -198,7 +198,7 @@ func (s Store) RemoveProjectTeam(by User, project string) error {
 		return nil
 	}
 	return s.update(func(st *State) ([]map[string]any, error) {
-		if !s.stillOperator(st, by) {
+		if !s.canManageProject(st, by, project) {
 			return nil, ErrDenied
 		}
 		removed := false
@@ -390,7 +390,6 @@ func ProjectOf(h record.Home, req string) (string, error) {
 	return ProjectFromEvents(h, req, events)
 }
 
-// ProjectFromEvents resolves the project name from already-loaded conversation events.
 func ProjectFromEvents(h record.Home, req string, events []record.Event) (string, error) {
 	return projectFromEvents(h, req, events)
 }

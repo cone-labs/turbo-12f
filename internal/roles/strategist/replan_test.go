@@ -30,7 +30,6 @@ func TestValidatePlannedTasksWithReplanScope(t *testing.T) {
 	}
 	completed := []Task{{ID: "t1", Title: "Auth", Type: "feature", Criteria: []string{"R1", "S1"}}}
 
-	// Valid partial plan covering only remaining criteria with StartID=5 and depending on already-completed t1.
 	ans := planAnswer{
 		Reason: "Plan remaining cart work after auth merged",
 		Tasks: []plannedTask{
@@ -45,7 +44,6 @@ func TestValidatePlannedTasksWithReplanScope(t *testing.T) {
 		t.Fatalf("got = %+v, want single task t5 depending on [t1]", got)
 	}
 
-	// Rejects duplicating already-completed criterion R1.
 	dupAns := planAnswer{
 		Reason: "Overlap",
 		Tasks: []plannedTask{
@@ -56,7 +54,6 @@ func TestValidatePlannedTasksWithReplanScope(t *testing.T) {
 		t.Fatalf("expected error mentioning already-merged R1, got %q", problem)
 	}
 
-	// Rejects omitting remaining criterion R2.
 	missAns := planAnswer{
 		Reason: "Missing",
 		Tasks: []plannedTask{

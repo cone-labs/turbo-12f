@@ -148,7 +148,7 @@ func TestLiveCapacityRaisesTheAgentSlotsOfARunningRequest(t *testing.T) {
 	both := barrier(t, 2)
 	analyze := steps[orchestrator.Analyze]
 	steps[orchestrator.Analyze] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
-		both() // with one agent slot this waits forever; the live capacity's second slot lets the other lane in
+		both()
 		return analyze(c)
 	}
 	if err := orchestrator.Run(cfg, steps); err != nil {

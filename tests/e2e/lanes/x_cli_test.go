@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The lane forms of the commands through the binary: status, escalate, resume, context and
-// tool-schema each speak for one lane; a paused lane stops alone.
 func TestX_LaneCommandsSpeakForOneLaneThroughTheBinary(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)
@@ -36,7 +34,6 @@ func TestX_LaneCommandsSpeakForOneLaneThroughTheBinary(t *testing.T) {
 		t.Errorf("status of a lane nobody declared exited %d:\n%s", res.Code, res.Out())
 	}
 
-	// the lane's context is the lane's
 	red := f.T12(flags("context", "--role", "red", "--phase", "tdd", "--unit", "U2")...)
 	context := xContext(t, must(t, red))
 	if context["unit"] != "U2" || strings.Join(model.StringList(context["writable"]), ",") != "b.go,b_test.go" {
@@ -59,7 +56,6 @@ func TestX_LaneCommandsSpeakForOneLaneThroughTheBinary(t *testing.T) {
 		t.Errorf("the red schema of a lane:\n%s", schema.Stdout)
 	}
 
-	// escalate pauses U1 alone
 	res := must(t, f.T12(flags("escalate", "--unit", "U1", "--question", "which module?")...))
 	if !strings.Contains(res.Stdout, "lane U1 paused") {
 		t.Errorf("escalate said:\n%s", res.Out())
@@ -79,7 +75,6 @@ func TestX_LaneCommandsSpeakForOneLaneThroughTheBinary(t *testing.T) {
 		t.Errorf("a paused lane took an act:\n%s", res.Out())
 	}
 
-	// resume needs the answer; the lane then goes on
 	if res := f.T12(flags("resume", "--unit", "U1")...); res.Code != 1 {
 		t.Errorf("resume --unit without an answer exited %d:\n%s", res.Code, res.Out())
 	}
@@ -102,8 +97,6 @@ func TestX_LaneCommandsSpeakForOneLaneThroughTheBinary(t *testing.T) {
 	must(t, f.T12(flags("verify")...))
 }
 
-// Each lane has a share of the room under the 10 s unit tier; the share a merged lane did not
-// use goes to the lanes still to merge, and status shows it.
 func TestX_StatusShowsEachLanesTimeShareAndAMergeReturnsTheUnusedPart(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)

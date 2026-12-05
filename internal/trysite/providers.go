@@ -11,7 +11,6 @@ import (
 
 type Provider interface {
 	Name() string
-	// ServesServer says whether the provider can run a project's Worker; Vercel serves static files only.
 	ServesServer() bool
 	Publish(ctx context.Context, s Site) (Published, error)
 	Delete(ctx context.Context, resource string, databases []string) error

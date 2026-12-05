@@ -17,7 +17,6 @@ var doneTool = map[string]any{
 	"parameters": map[string]any{"type": "object", "properties": map[string]any{"x": map[string]any{"type": "integer"}}},
 }
 
-// checker refuses a call that carries "wrong" and accepts anything else as final.
 func checker(_ string, arguments map[string]any) (bool, string, bool) {
 	if _, bad := arguments["wrong"]; bad {
 		return false, "unexpected argument: wrong", false
@@ -27,7 +26,6 @@ func checker(_ string, arguments map[string]any) (bool, string, bool) {
 
 func step(args map[string]any) map[string]any { return map[string]any{"tool": "done", "args": args} }
 
-// opts are the knobs of one session; defaults() gives the usual ones.
 type opts struct {
 	mode          string
 	steps         []map[string]any
@@ -41,10 +39,8 @@ type opts struct {
 	argv          []string
 	hostTools     []map[string]any
 	maxCost       *float64
-	// tick, when set, moves the session's clock forward by it on every Now, so tool durations count reads.
-	tick time.Duration
-	// progress receives the session's progress lines.
-	progress func(string)
+	tick          time.Duration
+	progress      func(string)
 }
 
 func defaults() opts {
@@ -55,7 +51,6 @@ func defaults() opts {
 	}
 }
 
-// rig is one session against the in-process fake; its clock moves only when the fake spins.
 type rig struct {
 	t          *testing.T
 	dir        string
@@ -100,7 +95,6 @@ func (r *rig) run(o opts) omprpc.Outcome {
 	})
 }
 
-// tickClock is a fake clock that advances by tick each time it is read.
 type tickClock struct {
 	*fakeomp.Clock
 	tick time.Duration
@@ -111,7 +105,6 @@ func (c tickClock) Now() time.Time {
 	return c.Clock.Now()
 }
 
-// records are the fake's log: {"argv", "pid"} once and {"frame"} per frame it received.
 func (r *rig) records() []map[string]any {
 	r.t.Helper()
 	return readJSONLines(r.t, r.log)
@@ -134,7 +127,6 @@ func readJSONLines(t *testing.T, path string) []map[string]any {
 	return lines
 }
 
-// frames are the frames the fake received, all or of one type.
 func (r *rig) frames(kind string) []map[string]any {
 	r.t.Helper()
 	var found []map[string]any

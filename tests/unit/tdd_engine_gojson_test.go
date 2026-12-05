@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// go test -json, in the shape the go tool prints it: one JSON object per line.
-
 type goEv struct {
 	Action  string
 	Test    string
@@ -52,7 +50,6 @@ func engAssertLine(file string, n int) string {
 	return "    " + file + ":" + strconv.Itoa(n) + ": Add(1, 2) = 0, want 3\n"
 }
 
-// engOneFailing is a run of one top-level test failing at add_test.go:8.
 func engOneFailing() string {
 	return engGoLines(
 		engRun("TestAdd"), engOut("TestAdd", "=== RUN   TestAdd\n"),
@@ -103,7 +100,6 @@ func TestEngGoJSONPackageLevelFailEventsAreNotCounted(t *testing.T) {
 func TestEngGoJSONATestNamePrefixIsNotAParent(t *testing.T) {
 	t.Parallel()
 	report := tdd.ParseGoJSON(engGoLines(engFail("TestAdd"), engFail("TestAddMore"), engFail("TestAdd/sub"), engFail("TestAdd/sub/deep")))
-	// TestAdd has a failing subtest; TestAdd/sub has one; TestAddMore is no subtest of TestAdd.
 	engEqual(t, "failed", report.Failed, []string{"TestAdd/sub/deep", "TestAddMore"})
 }
 
@@ -196,8 +192,6 @@ func stringsEqual(a, b []string) bool {
 	return true
 }
 
-// Red and green in go-json mode.
-
 const engGoAssertion = `^\s+\S+_test\.go:\d+: `
 
 func engGoCase(t *testing.T, over map[string]any) *engCase {
@@ -214,7 +208,6 @@ func engGoCase(t *testing.T, over map[string]any) *engCase {
 	return c
 }
 
-// goRed writes add_test.go and calls red with the unit run observing out.
 func (c *engCase) goRed(out tdd.Outcome, extra map[string]any) (string, error) {
 	c.override = engOutcomeFor("unit", out)
 	c.w.write("add_test.go", "package add\n")
@@ -289,7 +282,6 @@ func TestEngGoRedAFailingParentWithNoFailingSubtestIsOneFailure(t *testing.T) {
 func TestEngGoRedAPackageLevelFailureAloneIsNotAFailingTest(t *testing.T) {
 	t.Parallel()
 	c := engGoCase(t, nil)
-	// The assertion line is printed outside any test (a helper goroutine) and no test event fails.
 	out := engGoLines(engPkgOut(engAssertLine("add_test.go", 8)), engPkgOut("FAIL\n"), engPkgFail())
 	_, err := c.goRed(engGoFailing(out), nil)
 	c.wantRefused(err, "red-count")
@@ -321,7 +313,6 @@ func TestEngGoRedABuildFailureInTheEventsIsNotRed(t *testing.T) {
 func TestEngGoRedNotRedPatternIsMatchedPerLine(t *testing.T) {
 	t.Parallel()
 	c := engGoCase(t, nil)
-	// `^panic:` holds only on a line that starts so; the word in the middle of a line is no panic.
 	out := engGoLines(
 		engRun("TestAdd"), engOut("TestAdd", engAssertLine("add_test.go", 8)),
 		engOut("TestAdd", "    a message that mentions panic: but does not start so\n"), engFail("TestAdd"), engPkgFail())
@@ -340,7 +331,6 @@ func TestEngGoRedOutputWithNoEventsIsAReportError(t *testing.T) {
 
 func TestEngGoRedTheAssertionPatternReadsTheReconstructedText(t *testing.T) {
 	t.Parallel()
-	// ^\s+\S+_test\.go:\d+:  can only match the reconstructed text, never a raw JSON line.
 	c := engGoCase(t, nil)
 	if _, err := c.goRed(engGoFailing(engOneFailing()), nil); err != nil {
 		t.Fatal(err)

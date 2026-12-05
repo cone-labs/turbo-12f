@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// prepGet follows keys down a decoded record.
 func prepGet(v any, keys ...string) any {
 	for _, k := range keys {
 		m, _ := v.(map[string]any)
@@ -60,7 +59,6 @@ func TestPrepareRefusesAProjectPromptThatNamesAFolderOrIsMissing(t *testing.T) {
 	e.untouched("demo-1")
 }
 
-// A commit the fake names apart from the trunk: the task's base, which a task author picks.
 func prepSplitBase(e *prepEnv, baseFiles map[string]string) (trunk, base string) {
 	trunk, base = strings.Repeat("b", 40), strings.Repeat("c", 40)
 	e.git.refs["refs/heads/main"], e.git.refs["old-base"] = trunk, base

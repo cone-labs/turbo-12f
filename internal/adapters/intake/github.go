@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
 )
 
-// listGitHub is the open issues of a repo that carry the label. The issues endpoint also
-// lists pull requests; they are not tasks.
 func listGitHub(env common.Env, apiBase, repo, label, token string) ([]issue, error) {
 	base := strings.TrimRight(apiBase, "/")
 	items, err := getPages(env, func(page int) string {

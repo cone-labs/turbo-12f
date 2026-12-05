@@ -35,28 +35,22 @@ func toolchainDir(t *testing.T) string {
 	return goRoot
 }
 
-// warmTest imports what the lane tests import, so the untimed build at prepare fills the task's
-// build cache with it: a red must not pay for compiling those packages inside the timed run.
 const warmTest = "package toy\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWarm(t *testing.T) {\n\t_ = time.Second\n}\n"
 
-// moduleFile is the file of one unit: Fx returns zero until its lane makes it return one.
 func moduleFile(name string) string {
 	return fmt.Sprintf("package toy\n\nfunc F%s() int {\n\treturn 0\n}\n", name)
 }
 
-// moduleTest is the red test of a unit; the failing assertion is on line 8.
 func moduleTest(name string) string {
 	return fmt.Sprintf("package toy\n\nimport \"testing\"\n\nfunc TestF%[1]s(t *testing.T) {\n\tgot := F%[1]s()\n\tif got != 1 {\n\t\tt.Errorf(\"F%[1]s() = %%d, want 1\", got)\n\t}\n}\n", name)
 }
 
 const testLine = 8
 
-// makeGreen is the green patch of a unit's file.
 func makeGreen(name string) string {
 	return fmt.Sprintf("diff --git a/%[1]s.go b/%[1]s.go\n--- a/%[1]s.go\n+++ b/%[1]s.go\n@@ -1,5 +1,5 @@\n package toy\n \n func F%[2]s() int {\n-\treturn 0\n+\treturn 1\n }\n", strings.ToLower(name), name)
 }
 
-// fixture is a toy repo of three modules A, B and C with a prepared run.
 type fixture struct {
 	*toyrepo.Repo
 	t       *testing.T
@@ -117,7 +111,6 @@ func unitItem(id string, criterion int) map[string]any {
 	return item
 }
 
-// units is the three units of the usual run: C follows A and B.
 func units() []any {
 	return []any{unitSpec("U1", "A"), unitSpec("U2", "B"), unitSpec("U3", "C", "U1", "U2")}
 }
@@ -133,7 +126,6 @@ func (f *fixture) laneWT(unit string) string {
 	return filepath.Join(f.Home, "worktrees", f.ID+"@"+unit)
 }
 
-// act is an act call of a lane (unit "" is the run's).
 func (f *fixture) act(unit, role, tool string, args map[string]any, patch *string) toyrepo.Result {
 	f.t.Helper()
 	f.counter++
@@ -180,7 +172,6 @@ func (f *fixture) noCheat(unit string) toyrepo.Result {
 	return f.act(unit, "red", "no_cheat_left", map[string]any{"reason": "every case is covered"}, nil)
 }
 
-// finish takes a lane through red, green and no_cheat_left.
 func (f *fixture) finish(unit, name string) {
 	f.t.Helper()
 	must(f.t, f.red(unit, name, moduleTest(name)))

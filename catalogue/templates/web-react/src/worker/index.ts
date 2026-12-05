@@ -21,8 +21,6 @@ const app = new Hono<{ Bindings: Bindings }>()
 
 app.onError(handleError)
 
-// Every API write must come from this site: a page on another site can make a browser send a POST here. Checking it
-// once here covers each route mounted below, so a new route cannot forget it.
 export const sameOriginWrites: MiddlewareHandler = async (c, next) => {
   const origin = c.req.header("origin")
   if (origin && !["GET", "HEAD", "OPTIONS"].includes(c.req.method) && origin !== new URL(c.req.url).origin) {

@@ -31,8 +31,6 @@ func gitInit(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// A session is told every file it can open, new ones included and ignored ones left out, so it neither guesses names
-// nor lists folders.
 func TestTheFileMapNamesTrackedAndNewFilesButNotIgnoredOnes(t *testing.T) {
 	t.Parallel()
 	dir := gitInit(t, map[string]string{"src/a.ts": "a", ".gitignore": "node_modules/\n", "test/new.test.ts": "n", "node_modules/x/index.js": "x"})

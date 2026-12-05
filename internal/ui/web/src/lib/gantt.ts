@@ -133,7 +133,6 @@ export function fitDomain(page: TimelineInput, now: number): Domain {
   return padDomain(timelineBounds(page, now))
 }
 
-/** Project wall time onto an axis that skips waits only when no agent is working. */
 export function compressWaits(page: TimelineInput, now: number) {
   const events: { time: number; waits: number; spans: number }[] = []
   let firstSpan = Infinity

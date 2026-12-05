@@ -14,9 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// goRoot is the install dir of the go that runs the tests. Real `go` runs inside the Landlock cage,
-// which can read only the system dirs and what T12_TOOLCHAIN_DIRS names (the fake docker reads it
-// too: its container has the toolchain the way a real image has).
 func goRoot(t testing.TB) string {
 	t.Helper()
 	out, err := exec.Command("go", "env", "GOROOT").Output()
@@ -26,23 +23,19 @@ func goRoot(t testing.TB) string {
 	return strings.TrimSpace(string(out))
 }
 
-// A scenario is a toy project and the one change that takes it from red to green.
 type scenario struct {
 	options  toyrepo.Options
-	item     string // the analyzer's one test-list item
+	item     string
 	testFile string
 	testName string
 	testText string
-	testLine int // the line of the failing assertion
+	testLine int
 	fixFile  string
 	fixText  string
 }
 
-// warmTest imports what the Go toy's test imports, so the untimed build at prepare fills the
-// task's build cache with it.
 const warmTest = "package toy\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWarm(t *testing.T) {\n\t_, _ = os.Stat(filepath.Join(\"a\", \"b\"))\n\t_ = time.Second\n}\n"
 
-// goAdd is a Go module whose Add is wrong, tested by real `go test`.
 var goAdd = scenario{
 	options:  toyrepo.Options{Extra: map[string]string{"warm_test.go": warmTest}},
 	item:     "Add sums two numbers",
@@ -54,7 +47,6 @@ var goAdd = scenario{
 	fixText:  "package toy\n\n// Add returns the sum of a and b.\nfunc Add(a, b int) int {\n\treturn a + b\n}\n",
 }
 
-// shGreet is a shell project whose greet says v1, tested by a script: it needs nothing but `sh`.
 var shGreet = scenario{
 	options: toyrepo.Options{
 		Files:   map[string]string{"app.sh": "greet() { echo v1; }\n"},
@@ -70,15 +62,11 @@ var shGreet = scenario{
 	fixText:  "greet() { echo v2; }\n",
 }
 
-// newRepo is the scenario's repo; its commands run the built t12 with a timed-run lock of its own
-// and the toolchain the cage may read. task is merged over the task file, env added to the
-// environment of every command.
 func newRepo(t *testing.T, sc scenario, task map[string]any, env ...string) *toyrepo.Repo {
 	t.Helper()
 	return newRepoWith(t, t12Bin, sc, task, env...)
 }
 
-// newRepoWith is newRepo with another t12 binary.
 func newRepoWith(t *testing.T, bin string, sc scenario, task map[string]any, env ...string) *toyrepo.Repo {
 	t.Helper()
 	o := sc.options
@@ -106,9 +94,6 @@ func newRepoWith(t *testing.T, bin string, sc scenario, task map[string]any, env
 	return toyrepo.New(t, run, o)
 }
 
-// toVerified drives a prepared task through red, green, refactor, final, QC (static, verification),
-// both approving reviews and check to local-verified, then writes its manifest. It never stops the test, so
-// two tasks can be driven from two goroutines; the error names the step that refused.
 func toVerified(r *toyrepo.Repo, sc scenario) error {
 	step := func(name string, res toyrepo.Result) error {
 		if res.Code != 0 {
@@ -171,7 +156,6 @@ func toVerified(r *toyrepo.Repo, sc scenario) error {
 	return nil
 }
 
-// leftNoRun fails the test when the repo's task has a run record in the home's database.
 func leftNoRun(t *testing.T, r *toyrepo.Repo, msg string) {
 	t.Helper()
 	if _, err := model.ReadRun(r.H, r.ID); err == nil {

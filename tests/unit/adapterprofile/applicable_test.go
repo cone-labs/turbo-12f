@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/profile"
 )
 
-// repoAt is a repo in memory: the tracked files at each commit.
 type repoAt map[string]map[string]string
 
 func (r repoAt) FileAt(commit, path string) ([]byte, error) {
@@ -89,7 +88,6 @@ func TestADependencyIsReadFromPackageJSONAtTheCommit(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
-	// A later commit that adds the dependency does not change what an earlier commit says.
 	if got := names(t, p, "red", src, "other"); len(got) != 0 {
 		t.Errorf("other = %v after a later commit added vitest", got)
 	}

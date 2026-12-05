@@ -1,5 +1,3 @@
-// Package skillfix builds the tarballs and profiles the skills tests share: the layout of a
-// GitHub codeload archive with a skill in it, and the members an attacker would add.
 package skillfix
 
 import (
@@ -13,19 +11,16 @@ import (
 )
 
 const (
-	Rev      = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	OtherRev = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-	Top      = "owner-name-" + Rev
-	SkillMD  = "---\nname: vitest\ndescription: Vitest helpers\n---\n\n# Vitest\nbody\n"
-	// CommandMD is a command file with a frontmatter description and a heading.
+	Rev       = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	OtherRev  = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	Top       = "owner-name-" + Rev
+	SkillMD   = "---\nname: vitest\ndescription: Vitest helpers\n---\n\n# Vitest\nbody\n"
 	CommandMD = "---\nallowed-tools: Bash(git:*)\ndescription: old words\n---\n\n" +
 		"You are a reviewer.\n\n# Security Review\n\nLook for bugs.\n"
 )
 
-// File is one regular file of the repo.
 type File struct{ Name, Data string }
 
-// Files is the repo every test starts from.
 func Files() []File {
 	return []File{
 		{"skills/vitest/SKILL.md", SkillMD},
@@ -39,7 +34,6 @@ func Files() []File {
 	}
 }
 
-// Without is files minus the ones whose name starts with prefix.
 func Without(files []File, prefix string) []File {
 	var out []File
 	for _, f := range files {
@@ -50,7 +44,6 @@ func Without(files []File, prefix string) []File {
 	return out
 }
 
-// Reversed is files in the opposite order.
 func Reversed(files []File) []File {
 	out := make([]File, len(files))
 	for i, f := range files {
@@ -59,7 +52,6 @@ func Reversed(files []File) []File {
 	return out
 }
 
-// Entry is a raw tar member for the cases a regular file cannot express.
 type Entry struct {
 	Name string
 	Type byte
@@ -67,17 +59,12 @@ type Entry struct {
 	Data string
 }
 
-// Reg is a regular member with an arbitrary name.
 func Reg(name, data string) Entry { return Entry{Name: name, Type: tar.TypeReg, Data: data} }
 
-// Special is a member of the given type (a link, device or FIFO) with no data.
 func Special(name string, typeflag byte, link string) Entry {
 	return Entry{Name: name, Type: typeflag, Link: link}
 }
 
-// Archive is a tar.gz as codeload writes it: a pax global header, the top directory
-// `prefix`, then files in the order given (each with a different modification time), then
-// the extra members.
 func Archive(prefix string, files []File, extra ...Entry) []byte {
 	var raw bytes.Buffer
 	tw := tar.NewWriter(&raw)
@@ -105,10 +92,8 @@ func Archive(prefix string, files []File, extra ...Entry) []byte {
 	return Gzip(raw.Bytes())
 }
 
-// Standard is the repo's archive under its usual top directory.
 func Standard(extra ...Entry) []byte { return Archive(Top, Files(), extra...) }
 
-// Gzip compresses data.
 func Gzip(data []byte) []byte {
 	var out bytes.Buffer
 	zw := gzip.NewWriter(&out)
@@ -124,8 +109,6 @@ func must(err error) {
 	}
 }
 
-// Pin is the usual pin of the vitest skill with the given keys replaced; a nil value drops
-// the key. The result is JSON text.
 func Pin(change map[string]any) string {
 	pin := map[string]any{"repo": "owner/name", "rev": Rev, "path": "skills/vitest",
 		"include": []string{"SKILL.md", "references/**"}, "roles": []string{"red"}}
@@ -139,13 +122,11 @@ func Pin(change map[string]any) string {
 	return mustJSON(pin)
 }
 
-// WrapPin is the pin of a wrapped command file.
 func WrapPin(path string) string {
 	return mustJSON(map[string]any{"repo": "owner/name", "rev": Rev, "path": path, "wrap": true,
 		"roles": []string{"reviewer-bugs"}})
 }
 
-// Profile is a profile file with the given skills (name to pin JSON), in the order given.
 func Profile(names []string, pins map[string]string) string {
 	var out strings.Builder
 	out.WriteString(`{"version": 1, "name": "p", "skills": {`)
@@ -158,7 +139,6 @@ func Profile(names []string, pins map[string]string) string {
 	return out.String() + "}}"
 }
 
-// Vitest is a profile with one pin, the usual vitest one.
 func Vitest(pin string) string { return Profile([]string{"vitest"}, map[string]string{"vitest": pin}) }
 
 func mustJSON(v any) string {

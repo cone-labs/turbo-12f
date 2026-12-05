@@ -14,17 +14,12 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
 )
 
-// The unit tier of the lane tests is `go test` with a test-binary wrapper that keeps the tests of
-// lane U1 running for 2.5 s, longer than the 2 s a command waits for a lock another command holds.
-// Tests of the run's own worktree and of U2 are not slowed.
 const slowU1 = "#!/bin/sh\ncase \"$PWD\" in *@U1*) sleep 2.5;; esac\nexec \"$@\"\n"
 
-// laneFile is the file of one unit: F<name> returns zero until its lane makes it return one.
 func laneFile(name string) string {
 	return "package toy\n\nfunc F" + name + "() int {\n\treturn 0\n}\n"
 }
 
-// laneRecord is one record of the lane model's log.
 type laneRecord struct {
 	Role      string   `json:"role"`
 	Unit      string   `json:"unit"`
@@ -37,8 +32,6 @@ type laneRecord struct {
 
 func overlap(a, b laneRecord) bool { return a.Start < b.End && b.Start < a.End }
 
-// laneFixture is a project with two modules, a task with two criteria that max_lanes 2 splits into
-// units U1 (a.go) and U2 (b.go), and the lane model as the fake omp's delegate.
 type laneFixture struct {
 	*runnerfix.Fixture
 	log string
@@ -70,7 +63,6 @@ func (l laneFixture) drive(t runnerfix.T, env map[string]string, ompMode string)
 		Args: []string{"--backoff-base", "0.1", "--backoff-max", "0.2"}, Env: env})
 }
 
-// modelLog is the lane model's records, of one unit when unit is not empty.
 func (l laneFixture) modelLog(t runnerfix.T, unit string) []laneRecord {
 	t.Helper()
 	var records []laneRecord
@@ -97,7 +89,6 @@ func (l laneFixture) lane(t runnerfix.T, unit string) map[string]any {
 
 var lanesRun runnerfix.Shared
 
-// theLanesRun is one drive of the two-lane task; the tests that read how it went share it.
 func theLanesRun(t *testing.T) laneFixture {
 	t.Helper()
 	var l laneFixture

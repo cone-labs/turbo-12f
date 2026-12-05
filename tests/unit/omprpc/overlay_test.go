@@ -12,7 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// providersLine is the overlay's list as the line `disabledProviders: [...]`.
 func providersLine(t *testing.T, overlay string) []string {
 	t.Helper()
 	for line := range strings.SplitSeq(overlay, "\n") {
@@ -37,19 +36,19 @@ func TestTheOverlayAlwaysSwitchesOffEveryProviderThatCanInjectInstructionsRulesM
 	}
 	got := providersLine(t, string(text))
 	for _, id := range []string{
-		"native",                      // ~/.omp/agent and .omp/: AGENTS.md, RULES.md, SYSTEM.md, mcp.json, hooks, tools
-		"agents-md",                   // ./AGENTS.md up to the repository root
-		"claude-md",                   // ./CLAUDE.md
-		"claude",                      // .claude/CLAUDE.md, ~/.claude
-		"gemini",                      // .gemini/GEMINI.md
-		"codex",                       // ~/.codex/AGENTS.md
-		"opencode",                    // ~/.config/opencode/AGENTS.md
-		"github",                      // .github/copilot-instructions.md, .github/instructions
-		"agents",                      // .agent/ and .agents/
-		"custom-context",              // contextFiles.extra
-		"cursor", "windsurf", "cline", // rules
-		"mcp-json", "vscode", // MCP servers
-		"omp-plugins", "claude-plugins", "agent-plugins", // plugins
+		"native",
+		"agents-md",
+		"claude-md",
+		"claude",
+		"gemini",
+		"codex",
+		"opencode",
+		"github",
+		"agents",
+		"custom-context",
+		"cursor", "windsurf", "cline",
+		"mcp-json", "vscode",
+		"omp-plugins", "claude-plugins", "agent-plugins",
 	} {
 		if !slices.Contains(got, id) {
 			t.Errorf("the overlay does not disable %q: %q", id, got)

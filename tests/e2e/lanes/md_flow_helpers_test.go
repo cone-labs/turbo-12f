@@ -19,13 +19,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// The flow project is the modules a.sh, b.sh and c.sh, each with a function fa, fb, fc that
-// prints 0, and the base test tests/unit/z_pair.sh, which passes unless a.sh and b.sh both carry
-// the marker "tag=same". A unit's red test is tests/unit/<name>.sh: it wants the function to
-// print 1 and fails with "FAIL <name>.sh:3: ..." on its third line. A green that keeps the
-// marker passes in its own lane; two such greens together fail z_pair on the merge, and no lane's
-// test names it, so the failure goes to the integration green.
-
 const mdUnitCommand = `for f in tests/unit/*.sh; do [ -e "$f" ] || continue; sh "$f" || exit 1; done`
 
 const mdPairTest = "n=$(cat a.sh b.sh | grep -c 'tag=same')\n[ \"$n\" -lt 2 ] && exit 0\necho \"FAIL z_pair.sh:3: the tags clash\" >&2\nexit 1\n"
@@ -35,7 +28,6 @@ func mdDeps(lock string, h record.Home) cli.Deps {
 		Run: runner.Run, Trees: cli.TreeOf}
 }
 
-// mdFix is a prepared run of the three modules, ready for the analyzer.
 type mdFix struct {
 	*toyrepo.Repo
 	t *testing.T
@@ -80,8 +72,6 @@ func mdItem(unit string, criterion int) map[string]any {
 	return item
 }
 
-// mdFanOut is the analyzer's list of units and items; the run fans out. With three units U3
-// follows U1 and U2.
 func (f *mdFix) mdFanOut(units int) {
 	f.t.Helper()
 	list := []any{mdUnit("U1", "a"), mdUnit("U2", "b")}
@@ -108,7 +98,6 @@ func mdMust(t *testing.T, res toyrepo.Result) toyrepo.Result {
 
 func (f *mdFix) mdWT(unit string) string { return filepath.Join(f.Home, "worktrees", f.ID+"@"+unit) }
 
-// mdAct is an act call of a lane; unit "" is the run's.
 func (f *mdFix) mdAct(unit, role, tool string, args map[string]any, patch string) toyrepo.Result {
 	f.t.Helper()
 	dir := f.t.TempDir()
@@ -129,7 +118,6 @@ func (f *mdFix) mdAct(unit, role, tool string, args map[string]any, patch string
 	return f.T12(argv...)
 }
 
-// mdPatch is the real `git diff` of one tracked file of a worktree changed to text; the file is put back.
 func (f *mdFix) mdPatch(dir, file, text string) string {
 	f.t.Helper()
 	toyrepo.WriteFile(f.t, dir, file, text)
@@ -151,7 +139,6 @@ func (f *mdFix) mdRed(unit, name string) toyrepo.Result {
 	return f.mdAct(unit, "red", "red_test_ready", toyrepo.RedArgs(unit+"-T1", file, name+".sh", 3), "")
 }
 
-// mdGreen makes the module print one; tagged keeps the marker z_pair looks for.
 func (f *mdFix) mdGreen(unit, name string, tagged bool) toyrepo.Result {
 	f.t.Helper()
 	text := fmt.Sprintf("f%s() { echo 1; }", name)
@@ -167,7 +154,6 @@ func (f *mdFix) mdNoCheat(unit string) toyrepo.Result {
 	return f.mdAct(unit, "red", "no_cheat_left", map[string]any{"reason": "every case is covered"}, "")
 }
 
-// mdFinish takes a lane through red, green and no_cheat_left.
 func (f *mdFix) mdFinish(unit, name string, tagged bool) {
 	f.t.Helper()
 	mdMust(f.t, f.mdRed(unit, name))
@@ -189,13 +175,11 @@ func (f *mdFix) mdLane(unit string) map[string]any {
 	return lane
 }
 
-// mdCmd runs a t12 command with the run's --home and --task-id after its name.
 func (f *mdFix) mdCmd(args ...string) toyrepo.Result {
 	f.t.Helper()
 	return f.T12(append([]string{args[0]}, append(f.Flags(), args[1:]...)...)...)
 }
 
-// mdJSONOf decodes a command's stdout.
 func (f *mdFix) mdJSONOf(res toyrepo.Result) map[string]any {
 	f.t.Helper()
 	var out map[string]any
@@ -205,7 +189,6 @@ func (f *mdFix) mdJSONOf(res toyrepo.Result) map[string]any {
 	return out
 }
 
-// mdVerified runs `verify` and fails the test unless every check passes.
 func (f *mdFix) mdVerified(when string) {
 	f.t.Helper()
 	res := f.mdCmd("verify")

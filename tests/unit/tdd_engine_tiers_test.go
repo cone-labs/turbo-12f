@@ -9,9 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// Tier tests: a run with unit and e2e tiers. Each tier runs the Python test files of
-// its own directory, so an e2e test fails only when the e2e command runs it.
-
 var engTierDirs = map[string]string{"unit": "tests/unit/", "e2e": "tests/e2e/"}
 
 func engTierCase(t *testing.T) *engCase {
@@ -23,7 +20,6 @@ func engTierCase(t *testing.T) *engCase {
 	})
 }
 
-// engTierItemCase is a case whose list is one item of the tier.
 func engTierItemCase(t *testing.T, tier string) *engCase {
 	t.Helper()
 	c := engTierCase(t)
@@ -72,7 +68,6 @@ func TestEngTiersAUnitItemIsProvenRedByTheUnitCommandOnly(t *testing.T) {
 
 func TestEngTiersTheItemsTierDecidesWhichRunMustFail(t *testing.T) {
 	t.Parallel()
-	// Only the e2e tier sees the failing file; the unit tier (not run) would pass it.
 	c := engTierItemCase(t, "e2e")
 	c.override = func(tier string) (tdd.Outcome, bool) {
 		if tier == "unit" {
@@ -88,7 +83,6 @@ func TestEngTiersTheItemsTierDecidesWhichRunMustFail(t *testing.T) {
 func TestEngTiersATestThatPassesInItsOwnTierIsATautology(t *testing.T) {
 	t.Parallel()
 	c := engTierItemCase(t, "e2e")
-	// The unit tier would fail this file, the e2e tier passes it: the item is not red.
 	c.override = func(tier string) (tdd.Outcome, bool) {
 		if tier == "e2e" {
 			return passing(), true
@@ -213,7 +207,6 @@ func TestEngTiersAFailingE2ERunRefusesGreen(t *testing.T) {
 	}
 	red := model.Str(c.tdd["red_commit"])
 	before := len(c.host.runs)
-	// a - b passes the unit tier (no unit test) and fails the e2e test.
 	_, err := c.eng.Green(c.greenPatch("a - b"))
 	c.wantRefused(err, "tests")
 	engEqual(t, "tiers", c.tiersRun()[before:], []string{"unit", "e2e"})
@@ -308,8 +301,6 @@ func TestEngTiersAUnitItemAfterAnE2EOneRunsTheUnitTierOnly(t *testing.T) {
 	engEqual(t, "tiers", c.tiersRun()[before:], []string{"unit"})
 }
 
-// Slow, timed out and failed builds.
-
 func engOutcomeFor(tier string, out tdd.Outcome) func(string) (tdd.Outcome, bool) {
 	return func(got string) (tdd.Outcome, bool) { return out, got == tier }
 }
@@ -335,7 +326,6 @@ func TestEngSlowRedIsRefusedAndCostsAnAttempt(t *testing.T) {
 func TestEngSlowRedCheckComesBeforeTheOutputChecks(t *testing.T) {
 	t.Parallel()
 	c := engRedCase(t)
-	// A run past the limit that also failed with an exception: slow is the verdict.
 	c.override = engOutcomeFor("unit", tdd.Outcome{ExitCode: 1, Slow: true, Output: "ValueError: x\n", DurationS: 12})
 	_, err := c.red(engAddTest, nil)
 	c.wantRefused(err, "red-slow")
@@ -492,7 +482,6 @@ func TestEngSlowFinalAttemptLimitPausesTheRun(t *testing.T) {
 
 func TestEngSlowAFinishedRunPastTheLimitIsNotAPass(t *testing.T) {
 	t.Parallel()
-	// Exit code 0 but Slow: the unit tier ran too long, so the run must not pass.
 	c, _ := engGreenCase(t)
 	c.override = engOutcomeFor("unit", tdd.Outcome{ExitCode: 0, Slow: true, DurationS: 10.01})
 	_, err := c.eng.Green(c.greenPatch("a + b"))
@@ -581,14 +570,11 @@ func TestEngTimeoutWithoutSlowInGreenIsATestFailure(t *testing.T) {
 	engEqual(t, "head", c.head(), c.tdd["red_commit"])
 }
 
-// tdd_suite_s: the latest unit run's time.
-
 func TestEngSuiteSecondsIsTheLatestUnitRunsTime(t *testing.T) {
 	t.Parallel()
 	c := engRedCase(t)
 	c.run["prepare"] = map[string]any{"unit": map[string]any{"observation": map[string]any{"duration_s": json.Number("1.5")}}}
 	engEqual(t, "from prepare", tdd.SuiteSeconds(c.run), 1.5)
-	// Even a refused red run is the latest measure of the unit tier.
 	c.override = engOutcomeFor("unit", tdd.Outcome{DurationS: 6.25})
 	_, err := c.red(engAddTest, nil)
 	c.wantRefused(err, "red-tautology")

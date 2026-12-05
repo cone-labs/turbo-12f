@@ -44,7 +44,6 @@ func TestContextPrintsThePromptThenEachSkillThenTheContextAsJSON(t *testing.T) {
 		t.Fatalf("output starts:\n%q\nwant\n%q", r.out[:min(len(r.out), len(head)+40)], head)
 	}
 	printed := strings.TrimPrefix(r.out, strings.TrimSuffix(head, "{\n"))
-	// keys sorted, two-space indent, no HTML escaping, one trailing newline
 	dec := json.NewDecoder(strings.NewReader(printed))
 	dec.UseNumber()
 	var context map[string]any

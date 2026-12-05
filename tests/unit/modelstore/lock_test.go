@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// Two commands on one run: the second is refused busy after its two-second wait, as it was with the lock file.
 func TestASecondCommandOnABusyRunIsRefusedAfterTwoSeconds(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)
@@ -43,7 +42,6 @@ func TestASecondCommandOnABusyRunIsRefusedAfterTwoSeconds(t *testing.T) {
 	}
 }
 
-// The run record, its hash chain and the evidence round-trip through the database; a superseded run keeps all three.
 func TestRunRecordChainAndEvidenceSurviveSupersession(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)

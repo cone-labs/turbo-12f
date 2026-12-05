@@ -4,7 +4,6 @@ type DismissListener = (except?: string) => void
 
 const listeners = new Set<DismissListener>()
 
-/** Closes every open drawer, sheet, popover, dropdown menu, and global dialog except the one matching `except`. */
 export function dismissOverlays(except?: string): void {
   for (const listener of [...listeners]) {
     listener(except)

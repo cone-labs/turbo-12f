@@ -134,10 +134,6 @@ func TestPrepareAgyCleansScratchHomeOnFinish(t *testing.T) {
 	}
 }
 
-// A person's agy connection holds a Gemini API key. The run must start agy non-interactively on that key: the
-// settings file names the gemini provider, the key is in agy's environment, stdin is a pipe, agy's own log is
-// where the driver can read it, and the run's first progress line says which sign-in it uses. A stand-in agy
-// records what it saw and fails the way agy fails on a bad key.
 func TestAPersonsGeminiKeyStartsAgyNonInteractivelyAndAFailureIsReadable(t *testing.T) {
 	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun not installed")
@@ -218,8 +214,6 @@ printf '%s\n' '{"event":"result","result":{"status":"ERROR","error":"API key not
 	}
 }
 
-// A process that never says anything does not hold the session until its whole timeout: the harness config gives
-// the session a startup limit.
 func TestAgyAndOmpSessionsGetAStartupLimit(t *testing.T) {
 	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun not installed")

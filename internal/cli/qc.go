@@ -175,10 +175,6 @@ func runStatic(host stepHost, repo tdd.Repo) error {
 
 var pathLike = regexp.MustCompile(`[A-Za-z0-9_@+./-]+\.[A-Za-z0-9]+`)
 
-// routeStatic says where a static failure goes: a failure whose output names a tracked test file (one
-// that matches a tier's test globs) goes back to the analyzer's tier-fix mode, where red edits the test,
-// because green cannot see tests; any other goes to green. Paths in the output may be relative to a subfolder (`go vet` prints `./x_test.go`), so a
-// word that is the tail of a test file's path names it. It returns the repair source and the step.
 func routeStatic(repo tdd.Repo, record map[string]any, output string) (source, where string, err error) {
 	patterns := tdd.TestGlobs(record)
 	if len(patterns) == 0 {

@@ -12,11 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// Review, check and verify over the greet() task: the helpers here drive the reviewer through
-// its `review` tool call (the way a run does) and edit a run record by hand the way a forger would.
-
-// rvEdit rewrites the saved run and logs an event, so the log's state digest agrees with the edit
-// and the check meant to refuse it is reached, not the event-chain one.
 func (a *actEnv) rvEdit(edit func(run model.Run)) {
 	a.t.Helper()
 	run := a.record()
@@ -24,19 +19,16 @@ func (a *actEnv) rvEdit(edit func(run model.Run)) {
 	a.save(run, "probed", map[string]any{})
 }
 
-// rvReviewCall is the reviewer's `review` tool call with no findings and a verdict of the tool.
 func (a *actEnv) rvReviewCall(verdict string, findings []any) res {
 	return a.call("reviewer-bugs", "review", map[string]any{"verdict": verdict, "findings": findings,
 		"verification": "re-ran the unit gate"}, nil)
 }
 
-// rvRoleReview records a review of any review role through the review command.
 func (a *actEnv) rvRoleReview(role, verdict string) res {
 	return a.t12(a.base("review", "--role", role, "--session", "sess-"+role, "--verdict", verdict,
 		"--report", a.actFile("reviewed the candidate\n", ".md"))...)
 }
 
-// rvReviews are the reviews of the saved run.
 func (a *actEnv) rvReviews() []map[string]any {
 	var out []map[string]any
 	for _, r := range model.List(a.record()["reviews"]) {
@@ -45,7 +37,6 @@ func (a *actEnv) rvReviews() []map[string]any {
 	return out
 }
 
-// rvRunQC runs the deterministic QC steps of the candidate so the run waits for the reviewers.
 func (a *actEnv) rvRunQC() {
 	a.t.Helper()
 	a.qcUntilReview()
@@ -54,7 +45,6 @@ func (a *actEnv) rvRunQC() {
 	}
 }
 
-// rvUXReviewer is a run whose merge needs the built-in bug reviewer and a project role, ux-copy.
 var rvUXReviewer = actSetup{profile: map[string]any{
 	"roles":            map[string]any{"ux-copy": map[string]any{"kind": "review"}},
 	"required_reviews": []any{"reviewer-bugs", "ux-copy"}}}
@@ -71,8 +61,6 @@ var rvFindings = []any{map[string]any{"id": "F1", "class": "Contract", "severity
 
 var rvEmptyLine = regexp.MustCompile(`self\.assertEqual\(greet\(""\), "Hello, world!"\)`)
 
-// rvTests is the fake unittest run of pyTests plus one more behaviour: greet("") answers
-// 'Hello, !' until app.py says it falls back to the default name.
 func rvTests(files map[string]string, tier string, argv []string) tdd.Outcome {
 	if out := pyTests(files, tier, argv); out.ExitCode != 0 {
 		return out
@@ -93,7 +81,6 @@ func rvTests(files map[string]string, tier string, argv []string) tdd.Outcome {
 	return passing()
 }
 
-// rvReadEvidence is the text of an evidence ref of the record.
 func rvReadEvidence(t *testing.T, h record.Home, ref any) string {
 	t.Helper()
 	data, err := evidence.Read(h, actTaskID, model.Obj(ref))

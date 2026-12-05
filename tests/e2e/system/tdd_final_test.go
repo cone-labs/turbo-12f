@@ -33,7 +33,6 @@ func TestEngineGitFinalPinsTheRealHeadAsTheCandidate(t *testing.T) {
 		t.Errorf("last event = %s", got)
 	}
 	c.rolledBackTo(head)
-	// The unit tier ran on the tip commit itself.
 	last := c.host.runs[len(c.host.runs)-1]
 	if last.Commit != head || last.Tier != "unit" {
 		t.Errorf("last run = %+v", last)

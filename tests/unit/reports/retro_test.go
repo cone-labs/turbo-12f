@@ -74,8 +74,6 @@ func TestRetroWithoutLaneMergesHasNoIntegrationSection(t *testing.T) {
 	}
 }
 
-// reviewEvents are the events of a submitted review with these findings, its output stored as
-// evidence under the hash the event names.
 func reviewEvents(t *testing.T, home record.Home, task string, findings ...any) []event {
 	t.Helper()
 	output, _ := json.Marshal(map[string]any{"tool": "review", "args": map[string]any{"verdict": "blocked",
@@ -90,7 +88,6 @@ func reviewEvents(t *testing.T, home record.Home, task string, findings ...any) 
 	}
 }
 
-// lessons writes the event logs of two runs that made the same mistakes.
 func lessons(t *testing.T, home record.Home) {
 	t.Helper()
 	for _, task := range []string{"lesson-1", "lesson-2"} {
@@ -104,7 +101,6 @@ func lessons(t *testing.T, home record.Home) {
 	}
 }
 
-// snapshot is the content of every table of the home's schema (but its leases, which every command takes and frees).
 func snapshot(t *testing.T, home record.Home) map[string]string {
 	t.Helper()
 	ctx := context.Background()
@@ -241,8 +237,6 @@ func TestAReviewWhoseStoredOutputChangedIsCountedUnreadable(t *testing.T) {
 	}
 }
 
-// A log with a line that is no JSON object (the database refuses to make one, so it is written around the writer) is
-// unreadable and skipped as a whole; the other logs are still counted.
 func TestALogWithADamagedEventLineIsSkipped(t *testing.T) {
 	t.Parallel()
 	home := newHome(t)

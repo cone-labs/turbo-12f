@@ -7,8 +7,6 @@ import (
 	"testing"
 )
 
-// A person who signed up starts a project of their own: it joins their team (a personal one when they have none),
-// nobody else sees it, and the Operator is not needed.
 func TestAnyoneStartsAProjectInTheirOwnTeamAndOthersDoNotSeeIt(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -47,7 +45,6 @@ func TestAnyoneStartsAProjectInTheirOwnTeamAndOthersDoNotSeeIt(t *testing.T) {
 		t.Fatalf("lee took kim's project name: %d", rec.Code)
 	}
 
-	// With a team already, the project goes there, not into a second personal team.
 	a.connectGitHub(lee)
 	a.post("/api/teams", url.Values{"name": {"Lee's studio"}}, lee)
 	if rec := a.post("/api/projects", url.Values{"name": {"lees-site"}, "type": {"web-app"}}, lee); rec.Code != http.StatusOK {
@@ -62,7 +59,6 @@ func TestAnyoneStartsAProjectInTheirOwnTeamAndOthersDoNotSeeIt(t *testing.T) {
 	if len(lh.Teams) != 1 || !slices.Contains(lh.Teams[0].Projects, "lees-site") {
 		t.Fatalf("lee's project did not join their team: %+v", lh.Teams)
 	}
-	// A team they are not a member of is refused.
 	if rec := a.post("/api/projects", url.Values{"name": {"sneaky"}, "type": {"web-app"}, "team": {lh.Teams[0].Slug}}, kim); rec.Code != http.StatusForbidden {
 		t.Fatalf("kim put a project into lee's team: %d %s", rec.Code, rec.Body.String())
 	}

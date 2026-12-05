@@ -186,8 +186,6 @@ func (p goTestPlan) compileArgv(importPath, file string) []string {
 	return p.argv(append(append([]string{"test", "-c", "-o", file}, p.build...), importPath)...)
 }
 
-// binaryArgv runs a package's test binary. With -json it runs under `go tool test2json`, which turns
-// the binary's `-test.v=test2json` output into the events `go test -json` prints.
 func (p goTestPlan) binaryArgv(test2json, importPath, binary string) []string {
 	var out []string
 	switch {

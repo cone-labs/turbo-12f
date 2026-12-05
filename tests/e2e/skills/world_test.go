@@ -14,7 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
 )
 
-// world is a cache folder, a profile file and a codeload stand-in on a real socket.
 type world struct {
 	t       *testing.T
 	dir     string
@@ -24,9 +23,9 @@ type world struct {
 	opt     skills.Options
 
 	mu       sync.Mutex
-	archive  []byte // served with 200; nil answers 404
+	archive  []byte
 	delay    time.Duration
-	gap      time.Duration // between the five pieces of the body, when not zero
+	gap      time.Duration
 	requests atomic.Int32
 	lastPath string
 	lastUA   string
@@ -88,7 +87,6 @@ func (w *world) serveArchive(data []byte) {
 	w.archive = data
 }
 
-// trickle makes the server send the body in five pieces, gap apart.
 func (w *world) trickle(gap time.Duration) {
 	w.mu.Lock()
 	defer w.mu.Unlock()

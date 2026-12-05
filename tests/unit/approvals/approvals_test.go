@@ -27,7 +27,6 @@ func ask(t *testing.T, h record.Home, command string) string {
 	return id
 }
 
-// insertAsk puts an ask in the table as an older process would have left it; decision "" leaves it open.
 func insertAsk(t *testing.T, h record.Home, id string, asked time.Time, doc, decision string) {
 	t.Helper()
 	var err error
@@ -260,7 +259,6 @@ func TestTheGuardPolicyPointsTheHooksAtTheSpoolAndEndsWithTheSession(t *testing.
 	}
 }
 
-// hookAsk writes an ask into the spool the way the guard hook does: <dir>/<hour>/<id>.json, via a temp file.
 func hookAsk(t *testing.T, g approvals.Guard, session, command string) (id, hourDir string) {
 	t.Helper()
 	now := time.Now()

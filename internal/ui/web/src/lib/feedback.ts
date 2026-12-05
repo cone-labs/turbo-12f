@@ -12,7 +12,6 @@ export const feedbackStatuses: { value: FeedbackStatus; label: string; tone: Ton
 
 export const feedbackStatusInfo = (status: FeedbackStatus) => feedbackStatuses.find((s) => s.value === status) ?? feedbackStatuses[0]!
 
-/** What the form attaches and shows before sending. `clientTime` is what the server stores, `shownTime` what the person reads. */
 export type FeedbackContext = {
   page: string
   conversation: string
@@ -41,7 +40,6 @@ const systems: [RegExp, string][] = [
   [/Linux|X11/, "Linux"],
 ]
 
-/** "Chrome 150 · Linux · 1440×900": enough to reproduce a layout problem, without the user-agent string's noise. */
 export function browserLabel(ua: string, width: number, height: number): string {
   const name = browsers.map(([re, label]) => ({ m: re.exec(ua), label })).find((b) => b.m)
   const system = systems.find(([re]) => re.test(ua))?.[1]
@@ -72,7 +70,6 @@ export function feedbackContext(input: {
   }
 }
 
-/** The report as multipart fields, in the names POST /api/feedback reads. */
 export function feedbackFields(
   text: { wentWrong: string; goal: string; suggestion: string },
   context: FeedbackContext,
@@ -101,7 +98,6 @@ const oneLine = (s: string, max: number) => {
 
 export const feedbackTitle = (item: Pick<FeedbackItem, "wentWrong">) => oneLine(item.wentWrong, 80)
 
-/** The report as a GitHub issue: the title is the first heading, the rest is the body. Picture links need a signed-in Operator. */
 export function feedbackIssueMarkdown(item: FeedbackItem, origin: string): string {
   const who = item.name && item.name !== item.email ? `${item.name} (${item.email})` : item.email
   const context: [string, string][] = [

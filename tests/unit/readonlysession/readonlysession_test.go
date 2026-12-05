@@ -49,8 +49,6 @@ func run(t *testing.T, dir string, session func(omprpc.Spec) omprpc.Outcome) err
 	return err
 }
 
-// A read-only session that changes the worktree through its shell (the cage mounts it read-write) is an error
-// that names the paths, and the tree is back as it was.
 func TestASessionThatWritesTheWorktreeIsAnErrorAndTheTreeIsRestored(t *testing.T) {
 	t.Parallel()
 	dir := repo(t)

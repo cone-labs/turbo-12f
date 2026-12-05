@@ -15,7 +15,6 @@ type sessionPayload struct {
 	Email                                 string
 }
 
-// signUp posts the sign-up form and reports the session cookie it set, if any.
 func (a *app) signUp(email string) (string, bool) {
 	a.t.Helper()
 	rec := a.post("/api/signup", url.Values{"email": {email}}, "")
@@ -31,8 +30,6 @@ func (a *app) signUp(email string) (string, bool) {
 	return "", signedIn
 }
 
-// A factory that cannot mail and is not on the person's own machine cannot prove an email address, so it offers
-// GitHub sign-up only; the page hides the email form.
 func TestAFactoryThatCannotProveAnAddressRefusesEmailSignUp(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -48,8 +45,6 @@ func TestAFactoryThatCannotProveAnAddressRefusesEmailSignUp(t *testing.T) {
 	}
 }
 
-// With mail the address is proved before the account exists, and the page answers the same for an address that
-// already has an account.
 func TestSignUpWithMailMakesTheAccountWhenTheLinkIsUsed(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)

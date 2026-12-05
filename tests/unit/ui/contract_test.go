@@ -529,7 +529,6 @@ func compareGoAndTS(t *testing.T, ctx string, goTyp reflect.Type, ts *tsSchema) 
 	for goTyp.Kind() == reflect.Pointer {
 		goTyp = goTyp.Elem()
 	}
-	// time.Time marshals itself as an RFC 3339 string.
 	if goTyp == reflect.TypeFor[time.Time]() {
 		if !isTSPrimKind(ts, "string") {
 			t.Errorf("%s: Go time.Time mapped to non-string TS schema %+v", ctx, ts)
@@ -854,9 +853,9 @@ func TestUIContractsMatchTypeScriptAndLiveHandlers(t *testing.T) {
 			"GET /api/r/{id}/evidence/{name}":                      true,
 			"GET /api/r/{id}/images/{name}":                        true,
 			"GET /api/p/{project}/board/issues/{issue}/images/{n}": true,
-			"GET /api/signin/github":                               true, // a browser navigation that redirects to GitHub
-			"GET /api/avatar/{sha}":                                true, // a PNG picture
-			"GET /api/feedback/{id}/images/{n}":                    true, // a picture of a report
+			"GET /api/signin/github":                               true,
+			"GET /api/avatar/{sha}":                                true,
+			"GET /api/feedback/{id}/images/{n}":                    true,
 		}
 		var serverRoutes []string
 		for _, m := range re.FindAllStringSubmatch(string(serverSrc), -1) {

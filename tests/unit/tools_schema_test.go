@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tools"
 )
 
-// toolsArgSchemas returns the anyOf branches of a kind's JSON schema.
 func toolsArgSchemas(kind string) []toolsObj {
 	return tools.JSONSchema(kind)["properties"].(toolsObj)["args"].(toolsObj)["anyOf"].([]toolsObj)
 }

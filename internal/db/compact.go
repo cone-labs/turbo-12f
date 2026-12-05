@@ -10,11 +10,8 @@ import (
 type CompactOptions struct {
 	Chunks      int
 	VacuumEvery int
-	// Full ends with VACUUM (FULL) instead of VACUUM: it rewrites the table, returning the freed space to Neon's
-	// storage meter, but takes an exclusive lock on blob_chunks (readers and writers of blobs wait) and needs
-	// room for the compacted copy.
-	Full     bool
-	Progress func(CompactStats)
+	Full        bool
+	Progress    func(CompactStats)
 }
 
 type CompactStats struct {
@@ -106,9 +103,6 @@ func (c *Client) vacuumInto(ctx context.Context, st *CompactStats) {
 	st.Vacuumed++
 }
 
-// VacuumBlobs runs VACUUM on blob_chunks. VACUUM cannot run inside a transaction block, so on a client scoped to a
-// schema (which wraps every call in one) it fails; that is reported, not hidden. A plain VACUUM makes dead space
-// reusable and trims empty pages at the end of the table; it does not return a table's interior to the OS.
 func (c *Client) VacuumBlobs(ctx context.Context) error { return c.vacuum(ctx, "VACUUM blob_chunks") }
 
 func (c *Client) vacuum(ctx context.Context, stmt string) error {

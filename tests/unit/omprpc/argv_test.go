@@ -7,7 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// after is the word following flag in argv, or "" when the flag is absent.
 func after(argv []string, flag string) string {
 	if i := slices.Index(argv, flag); i >= 0 && i+1 < len(argv) {
 		return argv[i+1]

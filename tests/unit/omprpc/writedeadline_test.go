@@ -8,9 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// An omp that answers the setup and then stops reading its stdin must not hold the session past
-// its timeout: a prompt bigger than the pipe buffer blocks the write, and the loop that would
-// notice the timeout is the one writing.
 func TestAnOmpThatStopsReadingStdinEndsTheSessionAtTheTimeoutNotNever(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

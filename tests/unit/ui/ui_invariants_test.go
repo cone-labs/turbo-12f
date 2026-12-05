@@ -175,7 +175,6 @@ func TestStartingARequestAnswersOnlyOnceTheFactoryHasMadeItsFolder(t *testing.T)
 		t.Fatal(err)
 	}
 	a.srv = (&ui.Server{Home: a.home, Access: a.acc, BaseURL: base, Log: a.log, T12: slow}).Handler()
-	// The fake factory names the request it was told to open, then takes its time making it.
 	go func() {
 		for range 200 {
 			if raw, err := os.ReadFile(marker); err == nil {

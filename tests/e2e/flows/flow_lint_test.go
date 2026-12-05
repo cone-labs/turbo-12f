@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// The lint command runs on the commit of each step (green, refactor, final) in the same checkout
-// and sandbox as the tests, and its observation is evidence of that step.
 func TestLintRunsAfterEachStep(t *testing.T) {
 	t.Parallel()
 	lint := []any{"sh", "-c", "test -f app.sh"}
@@ -31,7 +29,6 @@ func TestLintRunsAfterEachStep(t *testing.T) {
 	if entry["green_lint"] == nil || entry["refactor_lint"] == nil || model.Obj(loop["final"])["lint"] == nil {
 		t.Errorf("lint refs: green %v, refactor %v, final %v", entry["green_lint"], entry["refactor_lint"], model.Obj(loop["final"])["lint"])
 	}
-	// evidence numbers run in order: red 1, green tests 2 and lint 3, refactor 4 and 5, final 6 and 7
 	for name, step := range map[string]string{"tdd-003-green-lint.txt": "green", "tdd-005-refactor-lint.txt": "refactor", "tdd-007-final-lint.txt": "final"} {
 		if text := r.Evidence(name); !strings.Contains(text, "$ sh -c test -f app.sh") || !strings.Contains(text, "exit=0") {
 			t.Errorf("%s (%s lint evidence):\n%s", name, step, text)
@@ -40,8 +37,6 @@ func TestLintRunsAfterEachStep(t *testing.T) {
 	r.Must(append([]string{"verify"}, r.Flags()...)...)
 }
 
-// A lint that fails refuses the step like a failing test, and the blind green sees the lint's own
-// words, not the tests'.
 func TestAFailingLintRefusesTheGreenWithTheLintsOwnOutput(t *testing.T) {
 	t.Parallel()
 	lint := []any{"sh", "-c", `if grep -q BAD app.sh; then echo "app.sh: BAD word" >&2; exit 1; fi`}

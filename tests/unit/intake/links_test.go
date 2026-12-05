@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// A link planted in the queue directory must never make intake write, or remove, a file
-// outside it.
-
 func victim(t *testing.T, q *queue) string {
 	t.Helper()
 	path := filepath.Join(q.tmp, "victim.txt")
@@ -30,7 +27,6 @@ func TestAPlantedTmpSymlinkDoesNotRedirectTheWrite(t *testing.T) {
 	t.Parallel()
 	q := newQueue(t)
 	v := victim(t, q)
-	// The name the Python adapter's temp file had, and the prefix store.AtomicWrite uses.
 	plant(t, v, filepath.Join(q.out, ".gh-1.json.tmp"))
 	plant(t, v, filepath.Join(q.out, ".t12-tmp-"))
 	q.forge.Items = list(issueIO(1, goodBodyIO))
@@ -47,9 +43,7 @@ func TestAPlantedTmpSymlinkDoesNotRedirectTheWrite(t *testing.T) {
 func TestALinkPlantedAtTheTaskPathIsReplacedNotFollowed(t *testing.T) {
 	t.Parallel()
 	for name, content := range map[string]string{
-		"the target holds somebody else's file": "keep me\n",
-		// The link resolves to a file that names this issue as its source but differs:
-		// the write replaces the link, the file it pointed at stays as it was.
+		"the target holds somebody else's file":        "keep me\n",
 		"the target holds an older task of this issue": `{"id": "gh-1", "title": "old", "source": {"adapter": "github-issues", "ref": "o/r#1"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -69,7 +63,6 @@ func TestALinkPlantedAtTheTaskPathIsReplacedNotFollowed(t *testing.T) {
 				t.Fatal(err)
 			}
 			if content == "keep me\n" {
-				// Not a task of this adapter: skipped, and the link left in place.
 				mustContain(t, res.stdout, "skipped gh-1")
 				if info.Mode().IsRegular() {
 					t.Error("the link was replaced")
@@ -105,7 +98,6 @@ func TestWithdrawalNeverRemovesALinkOrWhatItPointsAt(t *testing.T) {
 	staleText := `{"id": "gh-9", "title": "gone", "source": {"adapter": "github-issues", "ref": "o/r#9"}}`
 	q.write(stale, staleText)
 	plant(t, stale, filepath.Join(q.out, "gh-9.json"))
-	// The same stale task as a plain file is withdrawn.
 	q.write(filepath.Join(q.out, "gh-8.json"), `{"id": "gh-8", "title": "gone", "source": {"adapter": "github-issues", "ref": "o/r#8"}}`)
 	q.forge.Items = list(issueIO(1, goodBodyIO))
 	res := q.github()

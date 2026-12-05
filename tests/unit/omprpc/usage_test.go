@@ -24,7 +24,6 @@ func TestASessionSumsWhatEachModelBilledOverItsMessages(t *testing.T) {
 	got := out.Usage[0]
 	cost := got.CostUSD
 	got.CostUSD = 0
-	// per message: input 10, output 5 (4 reasoning), cache read 3 + 1 orchestration, cache write 2
 	want := omprpc.ModelUsage{Model: "fake-model", Input: 30, Output: 15, CacheRead: 12, CacheWrite: 6, Reasoning: 12}
 	if got != want || math.Abs(cost-0.75) > 1e-9 {
 		t.Errorf("usage = %+v cost %v, want %+v cost 0.75", got, cost, want)

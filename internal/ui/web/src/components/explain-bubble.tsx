@@ -157,7 +157,6 @@ function DockedDrawer({
   )
 }
 
-/** Floating and docked Ask why chatbot sitting beside the Observer. Opening it closes Observer and every other open drawer or popover. */
 export function ExplainBubble() {
   const isMobile = useIsMobile()
   const { pathname } = useLocation()

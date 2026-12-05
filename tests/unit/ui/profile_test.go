@@ -152,7 +152,6 @@ func TestLearnedSuggestionsAreConfirmedEditedAndDismissedByThePerson(t *testing.
 		t.Fatalf("unknown action = %d, want 400", rec.Code)
 	}
 
-	// Saving the profile form keeps what was learned.
 	if rec := a.post("/api/account/profile", url.Values{"riskTolerance": {"balanced"}}, op); rec.Code != http.StatusOK {
 		t.Fatalf("profile save = %d %s", rec.Code, rec.Body.String())
 	}

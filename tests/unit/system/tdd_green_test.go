@@ -10,8 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// greenRefusals are patches a blind role might send; each must be refused with the named check and leave the
-// worktree exactly at the red commit: no edited file, no stray file or folder, no staged change.
 func TestEngineGitARefusedGreenRollsTheWorktreeBackToTheRedCommit(t *testing.T) {
 	t.Parallel()
 	type refusal struct {
@@ -19,7 +17,7 @@ func TestEngineGitARefusedGreenRollsTheWorktreeBackToTheRedCommit(t *testing.T) 
 		lint   bool
 		change func(c *engCase)
 		check  string
-		names  []string // the message names these paths
+		names  []string
 	}
 	for name, r := range map[string]refusal{
 		"a test edited": {check: "tests-touched", names: []string{engNewPath},

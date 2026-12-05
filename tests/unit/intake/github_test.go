@@ -31,8 +31,6 @@ func TestAnIssueWithCriteriaBecomesATask(t *testing.T) {
 
 func TestTheTaskFileIsTheBytesPythonWrote(t *testing.T) {
 	t.Parallel()
-	// json.dumps(task, indent=2, sort_keys=True) + "\n": sorted keys, ASCII only (DEL,
-	// U+2028 and astral characters escaped), a final newline.
 	c := newGitHub(t)
 	body := "### Acceptance criteria\n- say \"hi\" \\ <b>&amp; ünï\u007f\u2028 😀 \u0001\nTouches: a.py\n"
 	c.factory(list(issue(3, body, map[string]any{"title": "Grüße \t 😀 ", "html_url": "https://x.test/é"})))
@@ -239,7 +237,6 @@ func TestARerunIsIdempotentAndAnEditIsPickedUp(t *testing.T) {
 	c := newGitHub(t)
 	c.factory(list(goodIssue(1), goodIssue(2)))
 	path := filepath.Join(c.out, "gh-1.json")
-	// A rewrite would move the modification time off this one.
 	past := time.Now().Add(-time.Hour).Truncate(time.Second)
 	if err := os.Chtimes(path, past, past); err != nil {
 		t.Fatal(err)
@@ -308,7 +305,6 @@ func TestAnIssueNoLongerListedIsWithdrawnFromTheQueue(t *testing.T) {
 	c.put("hand-1.json", map[string]any{"id": "hand-1", "title": "by hand"})
 	before := c.files()
 
-	// A listing that fails withdraws nothing.
 	c.forge.FailPage = 1
 	c.intake(1, list(goodIssue(1)), "--label", "factory", "--home", home)
 	equal(t, c.files(), before, "files after a failed listing")

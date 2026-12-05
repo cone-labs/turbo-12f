@@ -526,7 +526,7 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 		res, err = rolecontext.Start(h, newID, text, rolecontext.Options{
 			ProjectDir: startProjectDir, Repository: startRepository, ProjectType: *projectType,
 			DraftTeam: *draftTeam,
-			Person: *by, Source: sourceRef, Issue: issueInput, Issues: startIssues, MaxIssues: maxCap,
+			Person:    *by, Source: sourceRef, Issue: issueInput, Issues: startIssues, MaxIssues: maxCap,
 			Images: images, Session: e.AskSession,
 		})
 	case hasIssueUpdate || *issuesFile != "":

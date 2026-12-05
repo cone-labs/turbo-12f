@@ -43,8 +43,6 @@ func TestTheAnalyzerSessionLogsASessionEvent(t *testing.T) {
 	}
 }
 
-// A claude Analyzer session is Claude Code with the role's tools under the guard hook, the guard policy and the
-// lane cage in its environment, and its session event names the claude harness.
 func TestAClaudeAnalyzerSessionRunsClaudeCodeUnderTheGuardHookAndTheCage(t *testing.T) {
 	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun not installed")

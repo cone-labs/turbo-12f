@@ -62,7 +62,6 @@ func TestTaskFilesHoldOneTaskPerCapabilityInProposalOrder(t *testing.T) {
 	if tasks[1].AcceptanceCriteria[0] != `Given the requirement "Dropped messages are counted", when the user unticks a chat with 3 messages waiting, then the outbox shows "3 dropped"` {
 		t.Errorf("outbox criteria %q", tasks[1].AcceptanceCriteria)
 	}
-	// The queue runs a pass in file-name order, which is not the proposal's: each task waits for the one before it.
 	if len(tasks[0].DependsOn) != 0 || len(tasks[1].DependsOn) != 1 || tasks[1].DependsOn[0] != tasks[0].ID {
 		t.Errorf("depends_on of the tasks: %v, %v", tasks[0].DependsOn, tasks[1].DependsOn)
 	}
@@ -398,8 +397,6 @@ func TestACommandLineRunsAConversationFromRequestFileToConfirm(t *testing.T) {
 	if !strings.Contains(c.stdout.String(), "Ready: the change folder passes the four gates (3 builders agree on all 2 requirements)") {
 		t.Errorf("reply output:\n%s", c.stdout.String())
 	}
-	// A conversation that is ready and gets an answer goes back to drafting: the answer is no acceptance, so the
-	// model confirms again, and the person's "yes" hands it over once more.
 	if code := c.run("", "reply", "--home", g.Repo.Home, "--id", id, "--text", "more"); code != 0 {
 		t.Fatalf("reply to a ready conversation: %d %s", code, c.stderr.String())
 	}
@@ -427,7 +424,6 @@ func TestChatReadsAnswersUntilADotAndALeftOverConversationResumes(t *testing.T) 
 	g := newRig(t, rigOptions{})
 	c := &cli{t: t, g: g}
 	args := []string{"chat", "--home", g.Repo.Home, "--repo", g.Repo.Dir, "--project", "chatbridge", "--request", "Reps want to untick chats"}
-	// Two answers (the first over two lines), then the end of the input in the middle of a third.
 	if code := c.run("first line\nsecond line\n.\nright\n.\nhalf an ans", args...); code != 0 {
 		t.Fatalf("chat: %d %s", code, c.stderr.String())
 	}
@@ -447,7 +443,6 @@ func TestChatReadsAnswersUntilADotAndALeftOverConversationResumes(t *testing.T) 
 	if st.Turns != 4 || st.PausedFor != contextcreator.PausedPerson {
 		t.Fatalf("state after the chat: %+v", st)
 	}
-	// "half an ans" was the end of the input: it is sent as the answer, and the chat stops.
 	turns, _ := g.store().Transcript(id)
 	answers := map[int]string{}
 	for _, tn := range turns {
@@ -458,7 +453,6 @@ func TestChatReadsAnswersUntilADotAndALeftOverConversationResumes(t *testing.T) 
 	if answers[1] != "first line\nsecond line" || answers[2] != "right" || answers[3] != "half an ans" {
 		t.Errorf("answers by turn: %v", answers)
 	}
-	// Resume: the last Context creator message is shown again, and the answers carry on to the hand-over.
 	if code := c.run("yes\n.\nyes\n.\n", "chat", "--home", g.Repo.Home, "--id", id); code != 0 {
 		t.Fatalf("resume: %d %s", code, c.stderr.String())
 	}

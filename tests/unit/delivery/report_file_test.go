@@ -9,13 +9,9 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
 )
 
-// The report is written through a temp file made fresh in the report's folder, so a link
-// planted at a guessable name cannot send the write somewhere else.
-
 func runInto(t *testing.T, forge forgecontract.Forge, out string) {
 	t.Helper()
 	c := &forgecontract.Ctx{T: t, H: newHarnessIO(t), F: forge, Dir: t.TempDir()}
-	// a later --out wins over the one Run passes
 	res, _ := c.Run(c.Home(nil), forgefake.Scenario{}, "--out", out)
 	if res.Code != 0 {
 		t.Fatalf("exit %d: %s", res.Code, res.Stderr)

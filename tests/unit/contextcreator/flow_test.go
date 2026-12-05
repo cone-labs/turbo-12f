@@ -153,7 +153,6 @@ func TestAConversationGoesFromDraftingToReadyToConfirmedToArchived(t *testing.T)
 		t.Errorf("task %+v", task)
 	}
 
-	// The change is merged like any change, then archived.
 	g.Repo.git("merge", "--no-ff", "-qm", "merge change", branch)
 	if err := g.engine().Archive(id, g.Repo.Dir, "main"); err != nil {
 		t.Fatalf("archive: %v", err)
@@ -183,7 +182,6 @@ func TestTheBuildersSendTheConversationBackToDraftingWithTheirGaps(t *testing.T)
 		g.reply(id, answer)
 	}
 	st := g.state(id)
-	// The hand-over was sent back, and the factory ran the next turn at once: it asks about the gap.
 	if st.Status != contextcreator.StatusDrafting || st.PausedFor != contextcreator.PausedPerson || st.Turns != 6 ||
 		st.Gates.Gate4 != "disagree" || len(st.BuilderGaps) != 1 || st.BuilderGaps[0].Requirement != "R2" || st.BuilderGaps[0].Name != "Dropped messages are counted" ||
 		!strings.Contains(st.BuilderGaps[0].Reason, "how many is") {
@@ -209,7 +207,6 @@ func TestTheBuildersSendTheConversationBackToDraftingWithTheirGaps(t *testing.T)
 	}
 
 	g.reply(id, "exactly 3 messages")
-	// The gap is settled, but a send-back needs a new accepted confirm before the next hand-over.
 	if st := g.state(id); st.Status != contextcreator.StatusDrafting || st.Turns != 7 || st.Gates.Gate4 != "disagree" {
 		t.Fatalf("state after the answer to the gap: %+v gates %+v", st, st.Gates)
 	}
@@ -337,8 +334,6 @@ func TestTheLastTurnForcesTheHandOver(t *testing.T) {
 func TestADisagreementAfterTheLastTurnWaitsForMoreTurnsInsteadOfLooping(t *testing.T) {
 	t.Parallel()
 	g := newRig(t, rigOptions{model: ccfake.Options{DisagreeOnce: true}, opts: func(o *contextcreator.Options) { o.MaxTurns = 2 }})
-	// Turn 2 is the last: the factory hands over what it has, the spec writer's first folder is the vague one, and
-	// the builders disagree on it.
 	id := g.start()
 	g.reply(id, "tell me more")
 	st := g.state(id)
@@ -413,7 +408,6 @@ func TestAKillWhileASessionRunsLeavesAStateThatResumeRuns(t *testing.T) {
 	}
 }
 
-// sentBackAtTheCap is a conversation whose last turn handed over and the builders disagreed: no turns are left.
 func sentBackAtTheCap(t *testing.T, maxTurns int, answers ...string) (*rig, string) {
 	t.Helper()
 	g := newRig(t, rigOptions{model: ccfake.Options{DisagreeOnce: true}, opts: func(o *contextcreator.Options) { o.MaxTurns = maxTurns }})
@@ -455,8 +449,6 @@ func TestAReplyAfterASendBackWithNoTurnsLeftIsRefusedUnlessItRaisesTheCap(t *tes
 
 func TestAnOldAcceptedConfirmIsNotTheAnswerToTheReplyAfterAWithheldHandOver(t *testing.T) {
 	t.Parallel()
-	// Turn 4 is a confirm the person accepted; turn 5 is the hand-over the builders sent back; the person then answers
-	// the gap. A model that calls that answer an accepted confirm is refused: nothing was confirmed since.
 	g, id := sentBackAtTheCap(t, 5, "tell me more", "right", "drop them", "hand it over")
 	var refusals []string
 	g.S.inner = ccfake.Session(func(prompt, toolError string) ccfake.Step {
@@ -510,7 +502,6 @@ func TestAConfirmThatCouldNotSaveItsStateReusesItsBranchOnTheNextTry(t *testing.
 	}
 	branch := contextcreator.BranchOf(id)
 	tip := g.Repo.git("rev-parse", branch)
-	// The confirm made the branch but its state never got saved: the state is the one before it.
 	if err := g.store().Save(&ready, g.Clock); err != nil {
 		t.Fatal(err)
 	}

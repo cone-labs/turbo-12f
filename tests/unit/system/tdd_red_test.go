@@ -58,7 +58,6 @@ func TestEngineGitAProperRedIsCommittedAndLocksTheRealBlobs(t *testing.T) {
 	if c.step() != "green" || model.Obj(model.List(rec["items"])[0])["status"] != "red" {
 		t.Errorf("step %s, item %v", c.step(), model.List(rec["items"])[0])
 	}
-	// The test ran on the snapshot while HEAD was still the base: HEAD moves only once red is proven.
 	if len(c.host.runs) != 1 || c.host.runs[0].Commit != red || c.host.runs[0].Head != c.base {
 		t.Errorf("host runs = %+v, want one run of %.12s with HEAD at %.12s", c.host.runs, red, c.base)
 	}
@@ -68,7 +67,7 @@ func TestEngineGitARefusedRedChangesNoBranchAndNoRealIndex(t *testing.T) {
 	t.Parallel()
 	c := newEng(t)
 	c.analyze()
-	c.write(engNewPath, "# passes\nexpect=0\n") // value is 0: a tautology
+	c.write(engNewPath, "# passes\nexpect=0\n")
 	c.write("lib/helper.txt", "one line\n")
 	sbxWrite(t, c.repo, "staged.txt", "staged\n")
 	sbxGit(t, c.repo, "add", "staged.txt")
@@ -130,14 +129,14 @@ func TestEngineGitRedCountsTheRealLinesAddedToProductionCode(t *testing.T) {
 	comments := func(n int) string { return strings.Repeat("# stub\n", n) }
 	for name, c := range map[string]struct {
 		change func(c *engCase)
-		check  string // "" is an accepted red
+		check  string
 		said   string
 	}{
 		"ten added lines are the limit": {change: func(c *engCase) { c.write("app.txt", engApp+comments(10)) }},
 		"eleven are one too many": {change: func(c *engCase) { c.write("app.txt", engApp+comments(11)) }, check: "red-stub",
 			said: "red added 11 lines to non-test files; the limit is 10"},
 		"a rewrite counts the lines it adds, not the ones it removes": {change: func(c *engCase) {
-			c.write("app.txt", comments(10)) // +10 -1
+			c.write("app.txt", comments(10))
 		}},
 		"a new file in a new folder counts": {change: func(c *engCase) { c.write("lib/deep/extra.txt", comments(11)) },
 			check: "red-stub", said: "red added 11 lines"},

@@ -10,8 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// projectsProject is a toy repo with two projects: alpha, which has a unit tier, and beta,
-// which is declared and not started (no tiers).
 func projectsProject(t *testing.T) *prepProject {
 	t.Helper()
 	p := newPrepProject(t, map[string]any{"unit": prepTier("true")})
@@ -112,7 +110,6 @@ func TestARunOfAnOlderVersionIsRefusedAndSupersededByPrepare(t *testing.T) {
 	if !strings.Contains(out, "unsupported run version: 4; supersede the run (prepare --supersede)") {
 		t.Errorf("status said:\n%s", out)
 	}
-	// The branch and worktree of the old run are the new run's to reuse.
 	out, _ = p.prepare(0, "--supersede")
 	if !strings.Contains(out, "ready: task=demo-1") {
 		t.Fatalf("supersede:\n%s", out)

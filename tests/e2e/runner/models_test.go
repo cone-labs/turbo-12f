@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
 )
 
-// modelsRun is one drive with a base model, a reviewer model and a reviewer thinking level; the
-// tests of the model flags that all read the same run share it.
 var modelsRun runnerfix.Shared
 
 func theModelsRun(t *testing.T) *runnerfix.Fixture {
@@ -67,7 +65,6 @@ func TestEveryTranscriptStartsWithAMetaLineRecordingModelAndThinking(t *testing.
 	if len(metas) != len(f.Sessions()) {
 		t.Fatalf("%d transcripts for %d sessions", len(metas), len(f.Sessions()))
 	}
-	// the two reviewers' transcripts come in either order: one meta line is the reviewer-bugs one
 	bugs := 0
 	for _, meta := range metas {
 		skills, _ := meta["skills"].([]any)
@@ -127,9 +124,6 @@ func TestARoleModelWithoutOmpModelLeavesTheOtherRolesOnTheProfileDefault(t *test
 	}
 }
 
-// The runner refuses a bad flag with exit 2 before it takes the lock, makes anything or starts a
-// session: no omp ran and the model was never called. The messages themselves are the unit tier's
-// (unit/drive).
 func TestMalformedOrDuplicateFlagsExit2NamingTheFlagAndStartNothing(t *testing.T) {
 	t.Parallel()
 	f := fixture(t, runnerfix.Options{})

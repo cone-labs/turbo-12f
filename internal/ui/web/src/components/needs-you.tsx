@@ -7,6 +7,7 @@ import type { Approval, OpenFinding, QuestionEntry, QuestionsPage, ReqAccess, Ta
 import { CommandApprovals } from "@/components/command-approvals"
 import { Confirm } from "@/components/confirm"
 import { ExplainChat } from "@/components/conversation/explain-chat"
+import { TechnicalDetails } from "@/components/conversation/technical-details"
 import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
 import { Button } from "@/components/optics/button"
 import { Badge } from "@/components/optics/badge"
@@ -58,12 +59,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
     <div className="grid w-full min-w-0 gap-4">
       <div className="grid gap-2">
         <p className="text-sm leading-relaxed font-medium text-pretty break-words">{question.text}</p>
-        {question.technical && (
-          <details className="text-muted-foreground rounded-lg border bg-background/40 px-3 py-2 text-xs">
-            <summary className="font-medium select-none hover:text-foreground">Technical details</summary>
-            <p className="mt-2 font-mono leading-relaxed whitespace-pre-wrap break-words">{question.technical}</p>
-          </details>
-        )}
+        {question.technical && <TechnicalDetails rawText={question.technical} />}
       </div>
       {hasOptions && (
         <div role="group" aria-label="Options" className="grid gap-2.5 sm:grid-cols-2">
@@ -130,7 +126,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
           <Hammer aria-hidden /> Send answer and go on
         </Button>
         <Button size="sm" variant="ghost" aria-expanded={asking} aria-controls={askPanelId} onClick={() => setAsking((v) => !v)}>
-          <ChatCircleDots aria-hidden /> Ask AI
+          <ChatCircleDots aria-hidden /> Ask why
         </Button>
         <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ml-auto" />
       </div>
@@ -142,7 +138,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
 }
 
 function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lanes" | "findings"> & { lane: Task; question?: QuestionEntry }) {
-  if (question) return <LaneQuestion id={id} lane={lane} question={question} pending={pending} run={run} />
+  if (question) return <LaneQuestion key={question.id} id={id} lane={lane} question={question} pending={pending} run={run} />
   if (!access.acceptor) return <Hint>{`Your role (${roleLabel(access.role)}) can't give this OK. Ask an admin for Developer.`}</Hint>
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -195,7 +191,7 @@ function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { la
           )}
         </div>
       </div>
-      <div className={cn(asking && "bg-muted/25 min-w-0 rounded-lg border p-3")}>
+      <div className="min-w-0">
         <Actions {...props} lane={lane} question={question} />
       </div>
     </li>

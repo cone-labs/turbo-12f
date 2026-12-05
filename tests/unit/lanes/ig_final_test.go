@@ -7,9 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// CrossUnitRefactorTest and EndToEndTest of the Python lane tests: what follows the last merge.
-
-// igMergeAll merges the lanes in the order given, each after its own work.
 func igMergeAll(t *testing.T, sim *lanesim.Sim, names map[string]string, order ...string) {
 	t.Helper()
 	for _, unit := range order {
@@ -103,8 +100,6 @@ func TestThreeUnitsRunFromFanOutThroughIntegrationToFinal(t *testing.T) {
 	igEq(t, "final event", len(sim.Details("tdd-final")), 1)
 }
 
-// igFinishOrder is the lanes ready to integrate, the one that finished first first (finish time,
-// then unit id).
 func igFinishOrder(sim *lanesim.Sim) []string {
 	var units []string
 	for _, unit := range sim.Units() {

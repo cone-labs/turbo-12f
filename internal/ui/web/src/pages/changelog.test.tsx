@@ -73,7 +73,6 @@ test("ChangelogPageView renders version header, highlighted latest release, date
     expect(unseenBefore.result.current).toBe(false)
   })
 
-  // A subsequent release becomes unseen again.
   const nextRelease = renderHook(() => useUnseenRelease(signedInUser.email, "0.3.2"))
   expect(nextRelease.result.current).toBe(true)
 })

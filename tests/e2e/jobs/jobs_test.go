@@ -16,7 +16,6 @@ import (
 
 var adapterBin string
 
-// TestMain builds the program the tests run: t12-adapter, called `<adapter> job --job JSON ...`.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "t12-jobs-e2e-")
 	if err != nil {
@@ -31,8 +30,6 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// run starts the built adapter. extraEnv entries replace the same names of the test's own
-// environment; PATH is prepended to when given as "PATH+=dir".
 func run(t *testing.T, extraEnv []string, args ...string) (code int, stdout, stderr string) {
 	t.Helper()
 	cmd := exec.Command(adapterBin, args...)

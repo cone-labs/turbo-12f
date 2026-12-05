@@ -12,9 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// Ten commands at once on one run: each either takes the lock and rejects the bad output, or finds
-// the run busy. The log holds one rejection event per rejection, each cost one operation, and the
-// chain verifies.
 func TestConcurrentCommandsOnOneRunKeepTheLogIntact(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})
@@ -60,11 +57,8 @@ func TestConcurrentCommandsOnOneRunKeepTheLogIntact(t *testing.T) {
 	}
 }
 
-// slowGreetTest is greetTest with 0.6 s of work before the assertion; the assertion is on line 4.
 const slowGreetTest = ". ./app.sh\nsleep 0.6\n[ \"$(greet)\" = v2 ] && exit 0\necho \"FAIL t.sh:4: greet is not v2\" >&2\nexit 1\n"
 
-// Two tasks in one state home prove their reds at the same time. The machine-wide lock lets one
-// timed run use the machine at a time: the second waits, and the wait is not counted in its time.
 func TestTwoTasksRunAtTheSameTimeAndTheSecondTimedRunWaitsForTheFirst(t *testing.T) {
 	t.Parallel()
 	first := flowRepo(t, toyrepo.Options{})

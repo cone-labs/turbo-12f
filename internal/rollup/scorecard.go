@@ -530,8 +530,6 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 	return proposals, outcomes, propErrs
 }
 
-// ProjectProposals returns rule proposals scoped to a project's request IDs
-// without running the full scorecard (pricing, reports, contributors, coverage).
 func ProjectProposals(h record.Home, window time.Duration, now time.Time, ids []string, includeGlobalErrors bool) ([]ProposalRow, []string) {
 	if len(ids) == 0 {
 		return []ProposalRow{}, nil

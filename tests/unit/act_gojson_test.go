@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// The tier host tells the runner which runs hold `go test -json` events, so that it can drop the
-// output events of passing tests while they stream: a red run of a go-json profile, and nothing else.
 func TestTheRedRunOfAGoJSONProfileIsMarkedForTheRunnersEventFilter(t *testing.T) {
 	t.Parallel()
 	goTier := map[string]any{"unit": map[string]any{"command": []any{"go", "test", "./..."}, "globs": []any{"tests/**"}}}
@@ -38,7 +36,6 @@ func TestOtherRunsAreNotMarkedForTheRunnersEventFilter(t *testing.T) {
 			t.Errorf("%s: nothing ran", name)
 		}
 	}
-	// Green runs the plain command: no flag, no filter.
 	a := newAct(t, actSetup{profile: map[string]any{"tiers": goTier, "test_report": "go-json"}})
 	a.analyze().ok(t)
 	a.redOK()

@@ -44,8 +44,6 @@ var (
 	goRoot     string
 )
 
-// toolchainDir is the install dir of the go that runs the tests. Real `go` runs inside the
-// Landlock cage, which can read only the system dirs and what T12_TOOLCHAIN_DIRS names.
 func toolchainDir(t *testing.T) string {
 	t.Helper()
 	goRootOnce.Do(func() {
@@ -58,12 +56,8 @@ func toolchainDir(t *testing.T) string {
 	return goRoot
 }
 
-// warmTest imports what the red test imports, so the untimed build at prepare fills the build
-// cache with it and the first timed red does not pay for compiling it.
 const warmTest = "package toy\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWarm(t *testing.T) {\n\t_, _ = os.Stat(filepath.Join(\"a\", \"b\"))\n\t_ = time.Second\n}\n"
 
-// flowRepo is a toy repo whose commands run the built t12 with this repo's own timed-run lock
-// and the toolchain the cage may read.
 func flowRepo(t *testing.T, o toyrepo.Options) *toyrepo.Repo {
 	t.Helper()
 	lock := filepath.Join(t.TempDir(), "timed.lock")
@@ -121,7 +115,6 @@ func TestAddIsSlow(t *testing.T) {
 }
 `
 
-// toRed prepares the run and takes the analyzer's one-item list.
 func toRed(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	if res := r.Prepare(); res.Code != 0 {
@@ -139,8 +132,6 @@ func mustAct(t *testing.T, res toyrepo.Result) {
 	}
 }
 
-// toVerified takes a prepared-from-scratch task through red, green, refactor and final, the
-// QC (the static checks, a skipped verification: no e2e tier), both approving reviews and check.
 func toVerified(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	toRed(t, r)
@@ -169,7 +160,6 @@ func toVerified(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// unitRepo has a unit tier and the toy's one static check.
 func unitRepo(t *testing.T) *toyrepo.Repo {
 	t.Helper()
 	return flowRepo(t, toyrepo.Options{
@@ -180,7 +170,6 @@ func unitRepo(t *testing.T) *toyrepo.Repo {
 	})
 }
 
-// withoutBudgets writes the task file again without the three budgets a task may set.
 func withoutBudgets(t *testing.T, r *toyrepo.Repo, extra map[string]any) {
 	t.Helper()
 	var task map[string]any
@@ -197,9 +186,6 @@ func withoutBudgets(t *testing.T, r *toyrepo.Repo, extra map[string]any) {
 	}
 }
 
-// THE STEP-9 ACCEPTANCE (the Python test_report_and_calibrate_end_to_end, with the tier times of
-// the plan): three real runs finish; report, retro and calibrate read them; calibrate --apply
-// writes the home's defaults; the next run prepared without budgets gets them.
 func TestReportAndCalibrateEndToEndAndRetroShowsTheTierTimes(t *testing.T) {
 	t.Parallel()
 	base := unitRepo(t)
@@ -219,7 +205,6 @@ func TestReportAndCalibrateEndToEndAndRetroShowsTheTierTimes(t *testing.T) {
 		t.Errorf("report lacks the tier times:\n%s", res.Stdout)
 	}
 
-	// retro on a home with finished runs: tier times and the -slow count
 	res = base.Must("retro", "--home", home)
 	tiers = regexp.MustCompile(`Tiers:\n  unit tier: median \d+\.\ds, max \d+\.\ds over 3 runs \(limit 10s\)\n  -slow refusals: none`)
 	if !tiers.MatchString(res.Stdout) || !strings.Contains(res.Stdout, "unit: failed in 0 of 3 runs") {
@@ -256,7 +241,6 @@ func TestReportAndCalibrateEndToEndAndRetroShowsTheTierTimes(t *testing.T) {
 		t.Errorf("limits document = %v", saved)
 	}
 
-	// a task without budgets gets the calibrated ones; a task that sets its own keeps it
 	r4 := base.Another("r4")
 	withoutBudgets(t, r4, nil)
 	if res := r4.Prepare(); res.Code != 0 {
@@ -278,8 +262,6 @@ func TestReportAndCalibrateEndToEndAndRetroShowsTheTierTimes(t *testing.T) {
 	}
 }
 
-// A red whose test outlasts the unit limit is refused red-slow: retro and report count it, and the
-// unit tier's time of that run is the time it was killed at.
 func TestRetroAndReportCountASlowRefusalAndShowTheTimeItWasKilledAt(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})

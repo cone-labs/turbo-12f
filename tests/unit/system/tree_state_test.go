@@ -47,9 +47,9 @@ func TestTreeDirtyPathsNamesEveryKindOfChange(t *testing.T) {
 	}
 	treeSameSet(t, "dirty paths", dirty, []string{
 		"modified.txt", "staged.txt", "deleted.txt", "staged-deleted.txt", "mixed.txt",
-		"renamed-new.txt", "renamed-old.txt", // a rename names both its paths
+		"renamed-new.txt", "renamed-old.txt",
 		"with space.txt", "ünï.txt", "added.txt",
-		"fresh/deep/one.txt", "fresh/deep/two.txt", "fresh/three.txt", // one by one, not as `fresh/`
+		"fresh/deep/one.txt", "fresh/deep/two.txt", "fresh/three.txt",
 		"new space.txt", "odd \"quote\"\tand tab.txt",
 	})
 }
@@ -148,7 +148,7 @@ func TestTreeFileExistsAnswersForTheDiskNotForGit(t *testing.T) {
 	}
 	for path, want := range map[string]bool{
 		"README.md": true, "untracked/new.txt": true, "untracked": true,
-		"dangling":    true, // a symlink is a file even when its target is gone
+		"dangling":    true,
 		"missing.txt": false, "untracked/missing.txt": false,
 	} {
 		if got := tree.FileExists(path); got != want {
@@ -174,7 +174,7 @@ func TestTreeExistsAtAnswersForTheCommitNotTheDisk(t *testing.T) {
 		want         bool
 	}{
 		{first, "README.md", true}, {first, "later/file.txt", false},
-		{second, "later/file.txt", true}, {second, "README.md", true}, // gone from disk, still in the commit
+		{second, "later/file.txt", true}, {second, "README.md", true},
 		{second, "untracked.txt", false}, {second, "missing.txt", false},
 		{"0000000000000000000000000000000000000000", "README.md", false},
 	} {
@@ -195,7 +195,7 @@ func TestTreeTrackedFilesAreTheIndexNotTheDisk(t *testing.T) {
 	sbxWrite(t, repo, "ignored.log", "x")
 	sbxWrite(t, repo, "staged.txt", "x")
 	sbxGit(t, repo, "add", "staged.txt")
-	treeRemove(t, repo, "README.md") // deleted on disk, still tracked
+	treeRemove(t, repo, "README.md")
 	got, err := tree.TrackedFiles()
 	if err != nil {
 		t.Fatal(err)

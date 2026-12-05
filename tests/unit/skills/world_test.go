@@ -15,7 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/skillfix"
 )
 
-// world is a cache folder, a profile file and a codeload stand-in on a real socket.
 type world struct {
 	t       *testing.T
 	dir     string
@@ -25,9 +24,9 @@ type world struct {
 	opt     skills.Options
 
 	mu       sync.Mutex
-	archive  []byte // served with 200; nil answers 404
+	archive  []byte
 	delay    time.Duration
-	gap      time.Duration // between the five pieces of the body, when not zero
+	gap      time.Duration
 	requests atomic.Int32
 	lastPath string
 	lastUA   string
@@ -105,7 +104,6 @@ func (w *world) profileText() string {
 	return string(data)
 }
 
-// pinned is the sha256 the profile holds for the skill, "" when it has none.
 func (w *world) pinned(name string) string {
 	w.t.Helper()
 	doc, err := skills.DecodeJSON([]byte(w.profileText()))

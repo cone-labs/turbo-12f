@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// setTask rewrites the toy task file with one key set.
 func setTask(t *testing.T, r *toyrepo.Repo, key string, value any) {
 	t.Helper()
 	data, err := os.ReadFile(r.TaskFile)
@@ -30,7 +29,6 @@ func setTask(t *testing.T, r *toyrepo.Repo, key string, value any) {
 	}
 }
 
-// Python test_touches_and_depends_on_are_checked_at_admission, through the real `prepare`.
 func TestTouchesAndDependsOnAreCheckedAtAdmission(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -55,8 +53,6 @@ func TestTouchesAndDependsOnAreCheckedAtAdmission(t *testing.T) {
 	}
 }
 
-// Python test_runner_delivery.test_prepare_refuses_a_bad_delivery_key_in_the_profile, and the
-// admitted half: a profile that names a forge puts it on the run record for the runner to read.
 func TestPrepareRecordsTheProfilesDeliveryAdapterOnTheRun(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{Profile: map[string]any{"delivery": map[string]any{"adapter": "gitlab"}}})

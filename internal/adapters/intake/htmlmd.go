@@ -8,18 +8,6 @@ import (
 	"unicode/utf8"
 )
 
-// HTMLToMarkdown is an Asana rich-text description (`html_notes`) as the markdown an issue
-// body would be: a list item is "- ", a heading "## ", a block starts a line, every end
-// tag but an inline one ends one, `<code>` becomes backticks, a comment becomes a line of its
-// own that spec_check then refuses.
-//
-// The Python adapter fed the text to html.parser.HTMLParser (convert_charrefs=True) and
-// then closed it. Go's standard library has no HTML tokenizer, so this one repeats what
-// that parser does, on the whole text with the end of input known: tag and attribute
-// scanning with its regular expressions, the end tag of a RAWTEXT or RCDATA element, comments,
-// declarations and processing instructions, a construct left open at the end, and
-// html.unescape for the text. Attributes are scanned (they decide where a tag ends) and
-// dropped.
 func HTMLToMarkdown(src string) string {
 	p := htmlParser{src: src}
 	p.run()
@@ -90,9 +78,6 @@ func skipBlanks(s string, p int) int {
 	return p
 }
 
-// attrValue is the optional `[ws]*=[ws]*value` after an attribute name that ends at p, and
-// the end of what it matched. A quoted value needs its closing quote; when it has none the
-// regular expression gives back a blank before the value and matches an empty bare value.
 func attrValue(s string, p int) (int, bool) {
 	for p < len(s) && isSpace(s[p]) {
 		p++
@@ -239,8 +224,6 @@ func (p *htmlParser) parseBogusComment(i int) int {
 	return i + 2 + pos + 1
 }
 
-// parseComment is `<!--` ... `-->`: a ">" or "->" right after the opener closes an empty
-// comment; otherwise the first "-->" or "--!>" does.
 func (p *htmlParser) parseComment(i int) int {
 	s := p.src
 	at := i + 4

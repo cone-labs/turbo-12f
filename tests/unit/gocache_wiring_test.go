@@ -6,9 +6,6 @@ import (
 	"testing"
 )
 
-// The core gives a tier's untimed build the project's shared Go build cache, and only a tier that
-// runs the go tool: a pytest or vitest project never sees one.
-
 func TestPrepareTimesTheUnitTierOfAGoProjectWithThatProjectsBuildCache(t *testing.T) {
 	t.Parallel()
 	e := newPrep(t)

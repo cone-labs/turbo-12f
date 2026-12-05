@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// tableTest has three cases against the stub `a - b`: only "positive" fails. The failing
-// assertion is the one t.Errorf line, shared by every case.
 const tableTest = `package toy
 
 import "testing"
@@ -38,8 +36,6 @@ func redArgsFor(t *testing.T, source, name string) map[string]any {
 	return toyrepo.RedArgs("T1", "add_test.go", name, lineOf(t, source, "t.Errorf"))
 }
 
-// With go-json the count is the failing tests that have no failing subtest: a table test with one
-// failing case is one failure, though `go test` also marks the parent failed.
 func TestAGoTableTestWithOneFailingCaseIsAcceptedAsRed(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})
@@ -58,7 +54,6 @@ func TestAGoTableTestWithOneFailingCaseIsAcceptedAsRed(t *testing.T) {
 	}
 }
 
-// Two failing cases are two failing tests: the red is refused red-count.
 func TestAGoTableTestWithTwoFailingCasesIsRefusedRedCount(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})
@@ -74,8 +69,6 @@ func TestAGoTableTestWithTwoFailingCasesIsRefusedRedCount(t *testing.T) {
 	}
 }
 
-// A panic is not a failed assertion: the code under test crashes, the output matches not_red_pattern
-// and the red is refused red-not-red.
 func TestAPanicInTheCodeUnderTestIsRefusedRedNotRed(t *testing.T) {
 	t.Parallel()
 	panicking := "package toy\n\n// Add is not written yet.\nfunc Add(a, b int) int {\n\tpanic(\"not implemented\")\n}\n"
@@ -94,7 +87,6 @@ func TestAPanicInTheCodeUnderTestIsRefusedRedNotRed(t *testing.T) {
 	}
 }
 
-// brokenTest calls a function the module does not have.
 const brokenTest = `package toy
 
 import "testing"
@@ -106,8 +98,6 @@ func TestAddSumsTwoNumbers(t *testing.T) {
 }
 `
 
-// A test that does not compile never reached its assertion. When test_build_command catches it
-// (go vet type-checks the test files), the red is refused red-build.
 func TestATestThatDoesNotCompileIsRefusedRedBuildWhenTheBuildStepCatchesIt(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})
@@ -125,13 +115,8 @@ func TestATestThatDoesNotCompileIsRefusedRedBuildWhenTheBuildStepCatchesIt(t *te
 	}
 }
 
-// When test_build_command does not compile the tests (go build skips _test.go files), the untimed build of
-// the tier's test binaries (`go test -c`) does, so the red is refused red-build and never reaches the timed
-// run, where `go test` would have reported `[build failed]` (red-not-red) and counted the compile as test time.
 func TestATestThatDoesNotCompileIsRefusedRedBuildWhenOnlyTheTestBinaryBuildSeesIt(t *testing.T) {
 	t.Parallel()
-	// the build step warms the cache with the test dependencies (output dropped) and then builds
-	// without the test files, so it cannot see a compile error in one
 	build := []any{"sh", "-c", "go test -count=1 -run NONE ./... >/dev/null 2>&1; go build ./..."}
 	r := flowRepo(t, toyrepo.Options{Profile: map[string]any{"test_build_command": build}})
 	toRed(t, r)

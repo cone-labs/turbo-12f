@@ -83,7 +83,6 @@ function whoCanAct(lane: Task, access: ReqAccess): string {
   return ""
 }
 
-/** A part that stopped: one plain sentence and the button to press first, then the way to ask why, then the details for a developer. */
 export function StuckPart({ id, lane, findings, access, working, pending, run, paused }: Props) {
   const [asking, setAsking] = useState(false)
   const panelId = useId()

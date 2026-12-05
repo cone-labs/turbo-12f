@@ -16,7 +16,6 @@ import (
 
 const skillRev = "1111111111111111111111111111111111111111"
 
-// pin is where the skill `ponytail` is in a fixture's cache, and its sha256.
 type pin struct{ cache, mount, sha string }
 
 func pinOf(t *testing.T, f *runnerfix.Fixture) pin {
@@ -30,8 +29,6 @@ func pinOf(t *testing.T, f *runnerfix.Fixture) pin {
 	return pin{cache, mount, sha}
 }
 
-// pinnedFixture is a fixture whose profile pins `ponytail` for green, with the skill in a cache
-// folder of the fixture's root.
 func pinnedFixture(t runnerfix.T, root string, h record.Home) *runnerfix.Fixture {
 	t.Helper()
 	skill := filepath.Join(root, "skills-cache", "ponytail@"+skillRev, "ponytail")
@@ -47,8 +44,6 @@ func pinnedFixture(t runnerfix.T, root string, h record.Home) *runnerfix.Fixture
 
 var skillsRun runnerfix.Shared
 
-// theSkillsRun is one drive with the pinned skill in the cache; the tests of what a session mounts and
-// records share it.
 func theSkillsRun(t *testing.T) *runnerfix.Fixture {
 	t.Helper()
 	sh := sharedHomeOf(t, &skillsRun)

@@ -190,7 +190,6 @@ test("poll='visible' polls an idle page even past the away timeout, pauses when 
   expect(result.current.data?.n).toBe(1)
   expect(get).toHaveBeenCalledTimes(1)
 
-  // Advance past AWAY_AFTER_MS (10 min) with no user input, then verify visible polling keeps firing.
   await act(async () => {
     await vi.advanceTimersByTimeAsync(11 * 60_000)
   })

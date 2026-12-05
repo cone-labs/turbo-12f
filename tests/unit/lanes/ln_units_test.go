@@ -7,8 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// Every rule of the unit list: the list is refused under the rule's check, on record as
-// tdd-list-failed, with no lane, no worktree and the analyzer still to act.
 func TestEachUnitRuleRefusesTheList(t *testing.T) {
 	t.Parallel()
 	list := func(first map[string]any, second map[string]any) []any {
@@ -48,7 +46,6 @@ func TestEachUnitRuleRefusesTheList(t *testing.T) {
 	}
 }
 
-// A tests directory that holds no test at the base is fine, and a test path that does not exist yet.
 func TestUnitTestPathsThatAreNewAreAccepted(t *testing.T) {
 	t.Parallel()
 	sim := lnSim(t)
@@ -106,8 +103,6 @@ func TestTheFirstUnitNeedsNoNeeded(t *testing.T) {
 	}
 }
 
-// A tests directory is refused for the existing test it holds, not for another reason: the other
-// unit's tests path is a valid one here.
 func TestATestsDirectoryHoldingAnExistingTestIsRefusedForThatTest(t *testing.T) {
 	t.Parallel()
 	sim := lnSim(t, lnPkgTests)

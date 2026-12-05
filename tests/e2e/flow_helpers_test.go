@@ -18,8 +18,6 @@ var (
 	goRoot     string
 )
 
-// toolchainDir is the install dir of the go that runs the tests. Real `go` runs inside the
-// Landlock cage, which can read only the system dirs and what T12_TOOLCHAIN_DIRS names.
 func toolchainDir(t *testing.T) string {
 	t.Helper()
 	goRootOnce.Do(func() {
@@ -32,13 +30,8 @@ func toolchainDir(t *testing.T) string {
 	return goRoot
 }
 
-// warmTest imports what the test files of these tests import, so the untimed build at prepare
-// fills the task's build cache with it. Without it the first red pays for compiling those
-// packages in its build step, and the time a killed tier took could not be told from the build's.
 const warmTest = "package toy\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWarm(t *testing.T) {\n\t_, _ = os.Stat(filepath.Join(\"a\", \"b\"))\n\t_ = time.Second\n}\n"
 
-// flowRepo is a toy repo whose commands run the built t12 with this repo's own timed-run
-// lock and the toolchain the cage may read. The default Go toy also carries warmTest.
 func flowRepo(t *testing.T, o toyrepo.Options) *toyrepo.Repo {
 	t.Helper()
 	lock := filepath.Join(t.TempDir(), "timed.lock")
@@ -68,7 +61,6 @@ func flowRepo(t *testing.T, o toyrepo.Options) *toyrepo.Repo {
 	return toyrepo.New(t, run, o)
 }
 
-// addTest is a Go test file of the toy module; the failing assertion is on line 8.
 const addTest = `package toy
 
 import "testing"
@@ -85,7 +77,6 @@ const addTestLine = 8
 
 const addFixed = "package toy\n\n// Add returns the sum of a and b.\nfunc Add(a, b int) int {\n\treturn a + b\n}\n"
 
-// toRed prepares the run and takes the analyzer's one-item list.
 func toRed(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	if res := r.Prepare(); res.Code != 0 {
@@ -96,7 +87,6 @@ func toRed(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// mustAct fails the test unless the result is a success.
 func mustAct(t *testing.T, res toyrepo.Result) toyrepo.Result {
 	t.Helper()
 	if res.Code != 0 {

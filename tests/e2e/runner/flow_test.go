@@ -15,8 +15,6 @@ import (
 
 var tddRoles = []string{"analyzer", "red", "green", "refactor", "red", "verifier", "reviewer-bugs", "reviewer-quality"}
 
-// reviewersTogether sorts each run of consecutive reviewer roles: both reviewers start at once, so
-// which of them reaches the model's log first is no order.
 func reviewersTogether(roles []string) []string {
 	out := slices.Clone(roles)
 	for i := 0; i < len(out); {
@@ -30,7 +28,6 @@ func reviewersTogether(roles []string) []string {
 	return out
 }
 
-// defaultRun is one drive of the default task. The tests that only read its outcome share it.
 var defaultRun runnerfix.Shared
 
 func theDefaultRun(t *testing.T) *runnerfix.Fixture {
@@ -40,8 +37,6 @@ func theDefaultRun(t *testing.T) *runnerfix.Fixture {
 
 func contains(list []string, want string) bool { return slices.Contains(list, want) }
 
-// freshRoles are the roles of the sessions' first calls: a reviewer that is still working when the other
-// asks for changes finds the run out of QC, and its refused call is retried in its session.
 func freshRoles(f *runnerfix.Fixture) []string {
 	var roles []string
 	for _, c := range f.Calls() {
@@ -319,8 +314,6 @@ func TestGreenAndRefactorChangeReachesTheRunThroughThePatchOnly(t *testing.T) {
 	}
 }
 
-// smallGreenRun is one drive of a task with two static checks and no refactor_skip_max_lines of its own, so a
-// small green skips the refactor; the tests of the skip and of the static checks share it.
 var smallGreenRun runnerfix.Shared
 
 func theSmallGreenRun(t *testing.T) *runnerfix.Fixture {
@@ -396,7 +389,6 @@ func TestARejectedCallIsFixedInTheSameSession(t *testing.T) {
 	for range tddRoles {
 		want = append(want, "worker-output-rejected", "worker-output")
 	}
-	// the two reviewers run at once, so their rejections and outputs interleave: compare as a multiset
 	got := workerEvents(f)
 	slices.Sort(got)
 	slices.Sort(want)

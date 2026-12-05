@@ -9,9 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// The one test that runs a real Vitest: the core's reporter flags must make Vitest print a
-// report that ParseVitestJSON reads, and the line it finds must be the assertion's. It needs a
-// `vitest` binary on PATH (npm i -g vitest, or node_modules/.bin on PATH) and no network.
 func TestRealVitestPrintsAReportTheCoreReadsWithTheFailingLine(t *testing.T) {
 	t.Parallel()
 	bin, err := exec.LookPath("vitest")
@@ -29,7 +26,7 @@ func TestRealVitestPrintsAReportTheCoreReadsWithTheFailingLine(t *testing.T) {
 	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
-	out, _ := cmd.CombinedOutput() // exit 1: a test failed
+	out, _ := cmd.CombinedOutput()
 	report := tdd.ParseVitestJSON(string(out))
 	if !report.Found || len(report.Unloaded) != 0 || len(report.Failed) != 1 {
 		t.Fatalf("report %+v from:\n%s", report, out)

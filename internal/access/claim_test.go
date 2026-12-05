@@ -142,7 +142,6 @@ func TestTheMigrationMovesProjectsInNoTeamIntoTheirCreatorsTeamAndRunsOnce(t *te
 	if sql == "" {
 		t.Fatal("no projects_in_teams migration")
 	}
-	// Migration 0020 renamed the team roles after this one ran; replay it in the words the schema holds today.
 	sql = strings.NewReplacer("'owner'", "'admin'", "'member'", "'developer'").Replace(sql)
 	run := func() {
 		t.Helper()

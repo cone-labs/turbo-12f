@@ -18,11 +18,10 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// cageGit is a git that answers from a script and records what it was asked.
 type cageGit struct {
 	mu        sync.Mutex
 	commonDir string
-	answers   map[string]string // first git argument -> stdout
+	answers   map[string]string
 	failures  map[string]error
 	calls     [][]string
 }
@@ -49,13 +48,12 @@ func (g *cageGit) asked() []string {
 	return out
 }
 
-// cageLauncher records the plan it is asked to run and returns a fixed code.
 type cageLauncher struct {
 	mu    sync.Mutex
 	plans []cage.Plan
 	code  int
 	err   error
-	seen  func(cage.Plan) // looks at the plan while its temp dir still exists
+	seen  func(cage.Plan)
 }
 
 func (l *cageLauncher) Launch(p cage.Plan) (int, error) {
@@ -68,8 +66,6 @@ func (l *cageLauncher) Launch(p cage.Plan) (int, error) {
 	return l.code, l.err
 }
 
-// cageWorld is a state home with a prepared run, a shared git dir and a worktree,
-// all plain folders; git is a fake.
 type cageWorld struct {
 	t                                  *testing.T
 	root, repo, home, gitDir, worktree string
@@ -321,7 +317,6 @@ func TestCageRefusesATool12CageThatLivesInsideTheStateHome(t *testing.T) {
 	if err := cage.CheckInstall(filepath.Join(home, "bin", "t12-cage"), home); err == nil || !strings.Contains(err.Error(), "runs from inside the state home") {
 		t.Errorf("inside the home: %v", err)
 	}
-	// A sibling that merely shares the home's name as a prefix is outside it.
 	if err := cage.CheckInstall(home+"-bin/t12-cage", home); err != nil {
 		t.Errorf("sibling folder: %v", err)
 	}

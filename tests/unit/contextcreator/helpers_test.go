@@ -17,7 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/ccfake"
 )
 
-// git runs git in dir with the test's own identity and returns its trimmed output; a failure fails the test.
 func git(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", append([]string{"-c", "commit.gpgsign=false"}, args...)...)
@@ -51,15 +50,12 @@ func read(t *testing.T, dir, rel string) string {
 
 const profileJSON = `{"version": 3, "name": "toy", "projects": {"chatbridge": {"paths": ["chatbridge/**"]}, "factory": {"paths": ["factory/**"]}}}`
 
-// repo is a project repo whose main carries .t12/project.json with the project chatbridge. Home is the scratch
-// folder of the state home (the conversations themselves are in the test database).
 type repo struct {
 	t    *testing.T
 	Dir  string
 	Home string
 }
 
-// newRepo makes the repo; files (path to text) are committed on main with the profile.
 func newRepo(t *testing.T, home string, files map[string]string) *repo {
 	t.Helper()
 	root := t.TempDir()
@@ -79,7 +75,6 @@ func newRepo(t *testing.T, home string, files map[string]string) *repo {
 
 func (r *repo) git(args ...string) string { return git(r.t, r.Dir, args...) }
 
-// session records what the fake omp was asked and answers through inner.
 type session struct {
 	mu    sync.Mutex
 	specs []omprpc.Spec
@@ -93,7 +88,6 @@ func (s *session) run(spec omprpc.Spec) omprpc.Outcome {
 	return s.inner(spec)
 }
 
-// of is the specs whose system prompt file name ends with suffix (-turn, -builder, -comparison).
 func (s *session) of(suffix string) []omprpc.Spec {
 	var out []omprpc.Spec
 	for _, spec := range s.specs {
@@ -104,25 +98,22 @@ func (s *session) of(suffix string) []omprpc.Spec {
 	return out
 }
 
-// rig is an engine with a recording fake model, its output and the repo.
 type rig struct {
-	t     *testing.T
-	H     record.Home
-	Repo  *repo
-	Out   *bytes.Buffer
-	Err   *bytes.Buffer
-	S     *session
-	Opts  contextcreator.Options
-	Env   contextcreator.Env
-	Clock time.Time
-	// clockMu guards Clock: the builders of gate 4 read the time side by side.
+	t       *testing.T
+	H       record.Home
+	Repo    *repo
+	Out     *bytes.Buffer
+	Err     *bytes.Buffer
+	S       *session
+	Opts    contextcreator.Options
+	Env     contextcreator.Env
+	Clock   time.Time
 	clockMu sync.Mutex
 }
 
 type rigOptions struct {
-	files map[string]string
-	model ccfake.Options
-	// decide replaces the fake model's decisions.
+	files  map[string]string
+	model  ccfake.Options
 	decide func(prompt, toolError string) ccfake.Step
 	opts   func(*contextcreator.Options)
 }
@@ -157,7 +148,6 @@ func newRig(t *testing.T, ro rigOptions) *rig {
 
 func (g *rig) engine() *contextcreator.Engine { return contextcreator.NewEngine(g.Opts, g.Env) }
 
-// start opens a conversation about the chat picker and returns its id.
 func (g *rig) start(files ...string) string {
 	g.t.Helper()
 	id, err := g.engine().Start(contextcreator.StartArgs{Repo: g.Repo.Dir, Project: "chatbridge",
@@ -175,11 +165,8 @@ func (g *rig) reply(id, text string) {
 	}
 }
 
-// store is the conversations of the rig's state home.
 func (g *rig) store() contextcreator.Store { return contextcreator.Store{DB: g.H.DB, Home: g.H.Dir} }
 
-// useDB points the t12-cc commands run in this process (Main opens the database from the environment) at the
-// rig's schema. A test that calls it cannot run in parallel.
 func (g *rig) useDB() {
 	g.t.Helper()
 	for _, kv := range recordtest.Env(g.H) {
@@ -188,7 +175,6 @@ func (g *rig) useDB() {
 	}
 }
 
-// state reads the state of a conversation.
 func (g *rig) state(id string) contextcreator.State {
 	g.t.Helper()
 	st, err := g.store().Load(id)
@@ -198,7 +184,6 @@ func (g *rig) state(id string) contextcreator.State {
 	return *st
 }
 
-// toReady walks the fake conversation to the end: capture, mirror, ask, confirm, then the hand-over.
 func (g *rig) toReady(id string) {
 	g.t.Helper()
 	for _, answer := range []string{"yes, tell me more", "right", "yes, drop them", "yes, hand it over"} {
@@ -215,7 +200,6 @@ func startArgs(g *rig) contextcreator.StartArgs {
 	return contextcreator.StartArgs{Repo: g.Repo.Dir, Project: "chatbridge", Request: "Reps want to untick chats"}
 }
 
-// conversations are the ids of the conversations in the state home.
 func (g *rig) conversations() []string {
 	g.t.Helper()
 	states, errs := g.store().List()
@@ -229,7 +213,6 @@ func (g *rig) conversations() []string {
 	return ids
 }
 
-// withoutPath is a folder (as the turn tool's files) without one file.
 func withoutPath(files []any, path string) []any {
 	var out []any
 	for _, f := range files {

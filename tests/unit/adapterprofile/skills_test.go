@@ -16,7 +16,6 @@ const (
 
 type obj = map[string]any
 
-// pin is a valid skill pin; with replaces or (with nil) removes keys.
 func pin(with obj) obj {
 	p := obj{"repo": "antfu/skills", "rev": rev, "path": "skills/vitest",
 		"include": []any{"SKILL.md", "references/**"}, "roles": []any{"red"},

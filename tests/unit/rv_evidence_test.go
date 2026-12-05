@@ -11,9 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// evidence.VerifyTDD and VerifyCheck re-read the whole chain before a run is certified: hashes
-// alone do not prove a test passed, so the recorded exit codes must agree with the statuses.
-
 type rvChain struct {
 	t    *testing.T
 	home record.Home
@@ -32,8 +29,6 @@ func (c *rvChain) ref(name string, code int, timedOut bool) evidence.Ref {
 
 var rvC = strings.Repeat("c", 40)
 
-// rvChainOf is a consistent run waiting in phase qc: one cycle whose red failed and whose green
-// passed, a final run on the candidate, no static checks, verification skipped and a verifier run that passed on the candidate.
 func rvChainOf(t *testing.T) *rvChain {
 	t.Helper()
 	c := &rvChain{t: t, home: recordtest.New(t)}
@@ -53,14 +48,12 @@ func (c *rvChain) entry() map[string]any { return model.Obj(model.List(c.tdd()["
 func (c *rvChain) final() map[string]any { return model.Obj(c.tdd()["final"]) }
 func (c *rvChain) qc() map[string]any    { return model.Obj(c.run["qc"]) }
 
-// static sets the one static check of the QC record.
 func (c *rvChain) static(status string, commit string, code int) {
 	c.t.Helper()
 	c.qc()["static"] = []any{map[string]any{"name": "unit", "command": []any{"true"}, "status": status, "commit": commit,
 		"observation": c.ref("static-unit-output.txt", code, false)}}
 }
 
-// verification sets the QC record's verification to a passed run with the given observation.
 func (c *rvChain) verification(ref evidence.Ref) {
 	c.qc()["verification"] = map[string]any{"status": "passed", "observation": ref}
 }

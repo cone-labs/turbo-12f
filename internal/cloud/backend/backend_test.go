@@ -422,7 +422,6 @@ func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *test
 		Environment:  "staging",
 	}
 
-	// 1. Confirmed conversation: spawns a real follow-up request and dispatches "ask".
 	const confirmedID = "r-20261203-100000-aa01"
 	const followUpID = "r-20261203-100100-bb02"
 	if _, err := home.Create(confirmedID, map[string]any{"title": "Shop"}); err != nil {
@@ -467,7 +466,6 @@ func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *test
 		}
 	}
 
-	// 2. Unconfirmed conversation: updates active draft directly via "answer" without creating a new request.
 	const draftID = "r-20261203-100200-cc03"
 	const unusedID = "r-20261203-100300-dd04"
 	if _, err := home.Create(draftID, map[string]any{"title": "Draft shop"}); err != nil {

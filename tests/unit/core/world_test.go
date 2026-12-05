@@ -1,6 +1,3 @@
-// Package core holds the unit tests of the core's own behaviour that the other areas do not own:
-// the context a role is given, the shape of the run record and the profile. A run record is built
-// by hand, git is a map of files per commit, nothing starts a process.
 package core
 
 import (
@@ -25,11 +22,9 @@ const (
 	trunkCommit = "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2"
 )
 
-// fakeGit answers the few git questions `prepare` and `context` ask: the trunk and the base are
-// two fixed commits, and a file is whatever the test put at that commit.
 type fakeGit struct {
 	gitio.Git
-	files map[string]string // "commit:path" -> text
+	files map[string]string
 }
 
 func (g fakeGit) IsClean(string) (bool, error) { return true, nil }
@@ -51,7 +46,6 @@ func (g fakeGit) FileAt(_, commit, path string) ([]byte, error) {
 	return []byte(text), nil
 }
 
-// fakeTree is the tree of a commit, for the paths a skill's `when.files` is matched against.
 type fakeTree struct {
 	tdd.Repo
 	files map[string]string
@@ -71,7 +65,6 @@ func (t fakeTree) BlobMap(commit string, keep func(string) bool) (map[string]str
 	return out, nil
 }
 
-// world is a state home with one prepared run and the git that answers for its repo.
 type world struct {
 	t    *testing.T
 	h    record.Home
@@ -80,7 +73,6 @@ type world struct {
 	deps cli.Deps
 }
 
-// profileDoc is a version 2 profile with a unit tier and the extra members given.
 func profileDoc(extra string) string {
 	doc := `{"version": 3, "tiers": {"unit": {"command": ["go", "test", "./..."], "globs": ["**/*_test.go"]}}`
 	if extra != "" {
@@ -92,8 +84,6 @@ func profileDoc(extra string) string {
 const taskDoc = `{"id": "demo-1", "title": "Add greet()", "acceptance_criteria": ["greet returns Hello"],
  "base": "main", "static": [{"name": "unit", "command": ["go", "test", "./..."]}]}`
 
-// bareHome is a state home bound to a repo whose trunk commit carries the profile, with no run.
-// files are extra files of the base commit (keyed by path).
 func bareHome(t *testing.T, profileText string, files map[string]string) *world {
 	t.Helper()
 	w := &world{t: t, h: recordtest.New(t)}
@@ -106,7 +96,6 @@ func bareHome(t *testing.T, profileText string, files map[string]string) *world 
 	return w
 }
 
-// newWorld builds the run the way `prepare` does, up to phase ready.
 func newWorld(t *testing.T, profileText string, files map[string]string) *world {
 	t.Helper()
 	w := bareHome(t, profileText, files)
@@ -146,7 +135,6 @@ func (w *world) writeConfig() {
 	}
 }
 
-// save writes the run record and one event, so the chain matches the record.
 func (w *world) save() {
 	w.t.Helper()
 	if err := model.SaveRun(w.h, w.run); err != nil {
@@ -157,11 +145,10 @@ func (w *world) save() {
 	}
 }
 
-// t12 runs one command in this process.
 func (w *world) t12(args ...string) (code int, stdout, stderr string) {
 	var out, errOut bytes.Buffer
 	defer func() {
-		if p := recover(); p != nil { // a command that went on into code the fake git does not answer
+		if p := recover(); p != nil {
 			code, stdout, stderr = -1, out.String(), fmt.Sprint("panic: ", p)
 		}
 	}()
@@ -169,7 +156,6 @@ func (w *world) t12(args ...string) (code int, stdout, stderr string) {
 	return code, out.String(), errOut.String()
 }
 
-// context is the JSON half of `t12 context` for a role.
 func (w *world) context(role string) map[string]any {
 	w.t.Helper()
 	code, out, stderr := w.t12("context", "--home", w.h.Dir, "--task-id", "demo-1", "--role", role, "--phase", "ready")

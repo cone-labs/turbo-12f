@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// One request whose record cannot be read is skipped for a Member, not turned into a 500 for the whole list.
 func TestACorruptRequestDoesNotBreakAMembersList(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)

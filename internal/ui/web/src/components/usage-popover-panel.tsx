@@ -71,7 +71,6 @@ function PopoverSummary({
 
   return (
     <div className="divide-y divide-border">
-      {/* Window KPIs */}
       <section className="px-3.5 py-2.5">
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
           <h3 className="text-xs font-medium text-foreground">{windowLabel(days)}</h3>
@@ -106,7 +105,6 @@ function PopoverSummary({
         </div>
       </section>
 
-      {/* Database */}
       <section className="px-3.5 py-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <h3 className="text-xs font-medium text-foreground">Database</h3>
@@ -143,7 +141,6 @@ function PopoverSummary({
         </div>
       </section>
 
-      {/* Daily */}
       <section className="px-3.5 py-2.5">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h3 className="text-xs font-medium text-foreground">Daily</h3>
@@ -173,7 +170,6 @@ function PopoverSummary({
         />
       </section>
 
-      {/* Models & Runs */}
       <section className="px-3.5 py-2.5">
         {shownModels.length === 0 && shownRoles.length === 0 ? (
           <div className="flex items-baseline justify-between gap-2">

@@ -21,7 +21,6 @@ func TestProjectVisibilityDefaultsAndOverrides(t *testing.T) {
 		}
 	}
 
-	// Custom override: allow developer on draft, hide client on building, always keep admin.
 	custom := (ProjectVisibility{
 		Draft:    []string{TeamDeveloper},
 		Building: []string{TeamPM, TeamDeveloper},
@@ -60,7 +59,6 @@ func TestCanSeeConversationMatchesDraftAndProjectRules(t *testing.T) {
 	stranger := User{Email: "stranger@x"}
 	def := DefaultProjectVisibility()
 
-	// Project draft opened by dev: Admin, PM, BA, and opener (dev) can see; client and stranger cannot.
 	for _, tc := range []struct {
 		u    User
 		want bool
@@ -68,7 +66,7 @@ func TestCanSeeConversationMatchesDraftAndProjectRules(t *testing.T) {
 		{admin, true},
 		{pm, true},
 		{ba, true},
-		{dev, true}, // opener
+		{dev, true},
 		{client, false},
 		{stranger, false},
 	} {
@@ -77,7 +75,6 @@ func TestCanSeeConversationMatchesDraftAndProjectRules(t *testing.T) {
 		}
 	}
 
-	// Project draft opened by admin: dev cannot see by default, until enabled in visibility settings.
 	if st.CanSeeConversation(dev, "game", "studio", "person:admin@x", "asking", def) {
 		t.Fatal("dev should not see another member's project draft by default")
 	}
@@ -86,7 +83,6 @@ func TestCanSeeConversationMatchesDraftAndProjectRules(t *testing.T) {
 		t.Fatal("dev should see project draft when enabled in project visibility")
 	}
 
-	// Unbound draft project in team studio opened by dev: Admin, PM, BA, and opener (dev) can see; client & stranger cannot.
 	for _, tc := range []struct {
 		u    User
 		want bool

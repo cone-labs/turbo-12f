@@ -158,9 +158,6 @@ func TestANewTestFileMustKillAMutantAndSurvivorsAreShouldFix(t *testing.T) {
 	}
 }
 
-// SproutDo: a new test of server-rendered markup had only an unkillable route-path mutant in reach (covered by no
-// test). A test file that reaches no mutant has nothing to kill: should-fix. One that reaches a mutant and kills
-// none still blocks.
 func TestANewTestFileThatReachesNoMutantIsShouldFixButOneThatReachesAndKillsNoneBlocks(t *testing.T) {
 	report := func(coveredBy string) string {
 		return `{"files":{"src/app.ts":{"mutants":[` +

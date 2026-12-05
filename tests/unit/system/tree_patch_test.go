@@ -9,7 +9,6 @@ import (
 
 const treeNoApply = "patch does not apply:"
 
-// treeAppliedRepo is a repo whose HEAD holds the files the patch tests change.
 func treeAppliedRepo(t *testing.T) string {
 	t.Helper()
 	repo, _ := treeRepo(t)
@@ -145,7 +144,6 @@ func TestTreeApplyPatchThatDoesNotApplyFailsAndChangesNothing(t *testing.T) {
 	exists := treePatchOf(t, repo, func() { sbxWrite(t, repo, "fresh.txt", "x\n") })
 	deletion := treePatchOf(t, repo, func() { treeRemove(t, repo, "gone.txt") })
 
-	// The repo moves on: app.txt changes where the stale patch edits, fresh.txt appears, gone.txt is edited.
 	sbxWrite(t, repo, "app.txt", "one\ntwo\nthree-changed\nfour\nfive\n")
 	sbxWrite(t, repo, "fresh.txt", "already here\n")
 	sbxWrite(t, repo, "gone.txt", "edited\n")

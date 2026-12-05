@@ -14,8 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/codereview"
 )
 
-// The read-only session path (Code review, Deslop, Strategist, Red team, Explorer, SRE triage) logs one session
-// event per session under the role and step of the role's report, and a re-review of the same commit gets its own id.
 func TestEveryReviewSessionLogsASessionEvent(t *testing.T) {
 	in := newInput(t, nil)
 	var spec omprpc.Spec
@@ -65,8 +63,6 @@ func TestEveryReviewSessionLogsASessionEvent(t *testing.T) {
 	}
 }
 
-// A claude review is a Claude Code session with the read-only tools under the guard hook, the review host tool
-// and the cost cap as --max-budget-usd; its session event names the claude harness.
 func TestAClaudeReviewRunsClaudeCodeUnderTheGuardHook(t *testing.T) {
 	if _, err := exec.LookPath("bun"); err != nil {
 		t.Skip("bun not installed")

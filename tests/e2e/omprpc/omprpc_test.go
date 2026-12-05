@@ -18,7 +18,6 @@ import (
 
 var fakeompBin string
 
-// TestMain builds the fake omp once; every test starts it as a real process.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "fakeomp-")
 	if err != nil {
@@ -56,7 +55,7 @@ func checker(_ string, arguments map[string]any) (bool, string, bool) {
 
 type rig struct {
 	t   *testing.T
-	dir string // the process's working directory, symlinks resolved
+	dir string
 	log string
 }
 
@@ -68,7 +67,6 @@ func newRig(t *testing.T) *rig {
 	return &rig{t: t, dir: dir, log: filepath.Join(dir, "fake.log")}
 }
 
-// run starts the real fake with the environment of this process plus env.
 func (r *rig) run(mode string, env map[string]string, adjust func(*omprpc.Spec)) omprpc.Outcome {
 	r.t.Helper()
 	full := append(os.Environ(), "FAKE_OMP_MODE="+mode, "FAKE_OMP_LOG="+r.log)
@@ -119,7 +117,6 @@ func (r *rig) records() []map[string]any {
 	return out
 }
 
-// pid is the process id the fake logged for itself.
 func (r *rig) pid() int {
 	r.t.Helper()
 	return int(r.records()[0]["pid"].(float64))
@@ -176,8 +173,6 @@ func TestASilentOmpIsKilledAtTheDeadlineWithEverythingItStarted(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	pidFile := filepath.Join(r.dir, "sleeper.pid")
-	// The fake runs this before its first call and says nothing meanwhile; the sleeper is a
-	// grandchild that only a kill of the whole process group reaches.
 	before := "sleep 300 >/dev/null 2>&1 & echo $! > " + pidFile + "; sleep 60"
 	env := r.script(done(nil))
 	env["FAKE_OMP_STATE"] = r.dir

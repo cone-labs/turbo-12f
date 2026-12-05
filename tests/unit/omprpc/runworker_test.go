@@ -387,8 +387,6 @@ func TestARetryThatSucceededClearsTheRefusal(t *testing.T) {
 	o.env = map[string]string{"FAKE_OMP_RATE_STYLE": "recovered"}
 	o.steps = []map[string]any{step(map[string]any{})}
 	out := r.run(o)
-	// omp refused, retried to success and ended the prompt without a call: the refusal is over,
-	// so the worker gets its nudge instead of being sent away as rate-limited.
 	if out.Status != omprpc.StatusAccepted {
 		t.Fatalf("status = %s (%s), want accepted", out.Status, out.Detail)
 	}
@@ -484,7 +482,6 @@ func TestTheStderrTailIsTheLast50Lines(t *testing.T) {
 	o.mode = "crash"
 	o.env = map[string]string{"FAKE_OMP_STDERR_NOISE": "60x0"}
 	out := r.run(o)
-	// 60 noise lines and the last words: the tail keeps the last 50, noise 011 onward.
 	if strings.Contains(out.Detail, "noise 010") || !strings.Contains(out.Detail, "noise 011") ||
 		!strings.Contains(out.Detail, "fake omp crashed: no model configured") {
 		t.Errorf("detail = %q, want the last 50 stderr lines", out.Detail)
@@ -504,8 +501,6 @@ func TestTheStderrTailIsAtMost2000Characters(t *testing.T) {
 	}
 }
 
-// graceClock fires the one grace timer it is told to at once and leaves every other timer to the
-// clock, so a test sees which grace ends the wait.
 type graceClock struct {
 	*fakeomp.Clock
 	fire time.Duration
@@ -539,7 +534,6 @@ func TestAnOmpThatKeepsTalkingPastTheDrainGraceIsKilled(t *testing.T) {
 	}
 }
 
-// lingering is an omp that closed its output and then does not exit.
 type lingering struct {
 	killed chan struct{}
 	once   sync.Once

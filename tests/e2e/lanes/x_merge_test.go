@@ -10,16 +10,12 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// Units own disjoint files, so a textual conflict means something edited the integration branch
-// behind the lanes' backs. The merge is aborted, the branch stays where it was, and the run
-// pauses for a person; the answer takes it back to tdd.
 func TestX_ATextualConflictAbortsTheMergeAndPausesTheRun(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)
 	must(t, f.analyzeUnits(pairUnits(), pairItems()...))
 	f.finish("U2", "B")
 
-	// an edit of U2's file on the integration branch that the lane never saw
 	toyrepo.WriteFile(t, f.Worktree, "b.go", "package toy\n\nfunc FB() int {\n\treturn 2\n}\n")
 	toyrepo.Git(t, f.Worktree, "commit", "-qam", "an edit the lanes did not see")
 	injected := f.WT("rev-parse", "HEAD")
@@ -70,7 +66,6 @@ func TestX_ATextualConflictAbortsTheMergeAndPausesTheRun(t *testing.T) {
 		t.Errorf("verify:\n%s", verified.Stdout)
 	}
 
-	// the question needs an answer; the answer takes the run back to tdd
 	if res := f.T12(append([]string{"resume"}, f.Flags()...)...); res.Code == 0 {
 		t.Errorf("resume without an answer was accepted:\n%s", res.Out())
 	}
@@ -80,10 +75,6 @@ func TestX_ATextualConflictAbortsTheMergeAndPausesTheRun(t *testing.T) {
 	}
 }
 
-// A lane whose code only passes next to the old state of another unit: U2's FB is FA()+1, right
-// while FA returns 0 in its own worktree and wrong once U1 has merged. Only U2's own test fails
-// on the merge, so the merge is undone and U2 reopens at green; a green that stops depending on
-// FA lets it merge, and the run reaches its final.
 func TestX_AMergeThatBreaksTheMergingLanesOwnTestReopensItAtGreenAndTheFixMerges(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)
@@ -127,7 +118,6 @@ func TestX_AMergeThatBreaksTheMergingLanesOwnTestReopensItAtGreenAndTheFixMerges
 		t.Errorf("phase %q, want tdd", got)
 	}
 
-	// the lane's green may not go on depending on FA
 	must(t, f.green("U2", xPatch("b.go", "B", "return FA() + 1", "return 1")))
 	must(t, f.integrate("U2"))
 	run = f.Run()

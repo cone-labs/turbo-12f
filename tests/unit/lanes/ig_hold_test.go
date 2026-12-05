@@ -9,11 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// A waiting lane is not started by a merge that left the unit tier over its limit: it would fork
-// from the slow tip and never see the repair. It starts from the repaired tip when tier-fix ends.
-
-// igHeldSim is the three units where U1 merged, then U2's merge was slow: the run is at the analyzer
-// in tier-fix mode and U3, which follows both, is still waiting.
 func igHeldSim(t *testing.T) *lanesim.Sim {
 	t.Helper()
 	sw := &igSwitch{output: igSlowOutput}
@@ -75,7 +70,6 @@ func TestTheHeldLaneStartsFromTheRepairedTipWhenTheLastItemIsDone(t *testing.T) 
 	igEq(t, "U3's time base", model.Obj(lane["budget"])["time_base_s"], tdd.SuiteSeconds(sim.Run))
 	igEq(t, "U3 saved with the event", sim.Lanes["U3"]["status"], "active")
 
-	// and it works on the fast tip
 	if msg, err := red(sim, "U3", "c"); err != nil {
 		t.Fatal(err, msg)
 	}

@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// pdReport writes a delivery report of the toy run for its candidate.
 func pdReport(t *testing.T, r *toyrepo.Repo, outcome, detail string) string {
 	t.Helper()
 	candidate := model.Str(model.Obj(r.Run()["candidate"])["commit"])
@@ -23,15 +22,11 @@ func pdReport(t *testing.T, r *toyrepo.Repo, outcome, detail string) string {
 	return path
 }
 
-// A run paused while it is in QC resumes to QC and passes it; the certified run is delivered
-// through an uncertain outcome that blocks the next delivery until a read-back resolves it.
-// One run of the toy flow serves both, to keep the e2e tier short.
 func TestPdAPauseInPhaseQCResumesAndAnUncertainDeliveryNeedsItsReadBack(t *testing.T) {
 	t.Parallel()
 	r := qcRepo(t, e2eAddAssertion)
 	toQC(t, r)
 
-	// pause at the static step; QC refuses until resume, which returns the run to QC
 	r.Must(append([]string{"pause", "--reason", "lunch"}, r.Flags()...)...)
 	if phase := r.Status()["phase"]; phase != "paused" {
 		t.Fatalf("after pause the phase is %v", phase)
@@ -55,7 +50,6 @@ func TestPdAPauseInPhaseQCResumesAndAnUncertainDeliveryNeedsItsReadBack(t *testi
 		t.Fatalf("after check the phase is %v", phase)
 	}
 
-	// an uncertain delivery blocks the next one until --resolves
 	deliver := func(report string, extra ...string) toyrepo.Result {
 		return r.T12(append([]string{"deliver"}, append(r.Flags(), append([]string{"--adapter", "github", "--report", report}, extra...)...)...)...)
 	}

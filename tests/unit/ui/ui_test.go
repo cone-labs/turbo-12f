@@ -123,7 +123,6 @@ func newApp(t *testing.T, with ...func(*ui.Server)) *app {
 	return &app{t: t, srv: srv, acc: acc, home: h, log: log, clk: clk, calls: calls, origin: base}
 }
 
-// raw sends exactly the headers it is given: tests of what the server refuses build their request with it.
 func (a *app) raw(method, path string, form url.Values, session string, header map[string]string) *httptest.ResponseRecorder {
 	a.t.Helper()
 	req := httptest.NewRequest(method, a.origin+path, strings.NewReader(form.Encode()))
@@ -141,7 +140,6 @@ func (a *app) raw(method, path string, form url.Values, session string, header m
 	return rec
 }
 
-// do is a browser of this app: a POST names the app as its origin and carries the session's CSRF token.
 func (a *app) do(method, path string, form url.Values, session string) *httptest.ResponseRecorder {
 	a.t.Helper()
 	header := map[string]string{}
@@ -208,7 +206,6 @@ func (a *app) signIn(token, email string) string {
 
 var linkRe = regexp.MustCompile(`/link\?t=([A-Za-z0-9_-]+)`)
 
-// operator signs the first account in: the bootstrap link, as the Operator.
 func (a *app) operator() string {
 	a.t.Helper()
 	boot, err := a.acc.Bootstrap()
@@ -218,7 +215,6 @@ func (a *app) operator() string {
 	return a.signIn(boot, "lan@example.com")
 }
 
-// member is an account the Operator invites onto project at level, signed in through its mailed link.
 func (a *app) member(op, email, project, level string) string {
 	a.t.Helper()
 	a.ensureTeam(op, project)
@@ -234,8 +230,6 @@ func (a *app) member(op, email, project, level string) string {
 	return a.signIn(m[1], "")
 }
 
-// ensureTeam puts a project in a team its Operator administers. The Operator flag grants nothing inside a team, so once
-// a project has people the Operator must be a member of its team to keep acting on it.
 func (a *app) ensureTeam(session, project string) {
 	a.t.Helper()
 	u, ok, err := a.acc.User(session)
@@ -258,7 +252,6 @@ func (a *app) ensureTeam(session, project string) {
 	}
 }
 
-// admin is a team admin of the project's team: the one role besides Operator-on-unclaimed that manages people.
 func (a *app) admin(op, email, project string) string {
 	a.t.Helper()
 	session := a.member(op, email, project, "developer")
@@ -439,16 +432,12 @@ func TestTheAccessPageAndItsActionsAreForOperators(t *testing.T) {
 	}
 }
 
-// signInAs mails a fresh link to an existing account and signs in with it.
-// t12 actions run in the background, one per request at a time: callsAfter waits for want calls and for the page
-// at path to stop being busy.
 func (a *app) callsAfter(want int, session, path string) []string {
 	a.t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	var lines []string
 	for {
 		raw, _ := os.ReadFile(a.calls)
-		// The fake writes a call one argument at a time; a call is complete at its newline.
 		done := string(raw)
 		if i := strings.LastIndexByte(done, '\n'); i >= 0 {
 			done = done[:i]

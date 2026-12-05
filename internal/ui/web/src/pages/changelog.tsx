@@ -57,13 +57,13 @@ export function ChangelogPageView() {
                   <div className="space-y-3 border-t pt-3">
                     <div className="space-y-1">
                       <h3 className="text-sm font-semibold">{release.title}</h3>
-                      {release.summary && <p className="text-muted-foreground text-sm text-pretty">{release.summary}</p>}
+                      {release.summary && <p className="text-muted-foreground max-w-[68ch] text-sm text-pretty">{release.summary}</p>}
                     </div>
                     <ul className="text-foreground/90 divide-y border-t pt-3 text-sm leading-relaxed">
                       {release.changes.map((item) => (
                         <li key={item} className="flex items-start gap-2 py-3 first:pt-0 last:pb-0 text-pretty">
                           <span aria-hidden className="bg-primary mt-2 size-1.5 shrink-0 rounded-full" />
-                          <span>{item}</span>
+                          <span className="max-w-[68ch]">{item}</span>
                         </li>
                       ))}
                     </ul>

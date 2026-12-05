@@ -14,8 +14,6 @@ func (f *clFix) clPhase() string { return model.Str(f.Run()["phase"]) }
 
 func (f *clFix) clLaneStatus(unit string) string { return model.Str(f.clLane(unit)["status"]) }
 
-// LanePauseTest: a lane that asks a question pauses alone; its sibling goes on, and the lane
-// continues once a human answers.
 func TestAnEscalatingLanePausesAloneAndResumesWithTheAnswer(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
@@ -53,8 +51,6 @@ func (f *clFix) clTypes() []string {
 	return types
 }
 
-// `escalate --unit` pauses that lane and nothing else. It takes the lane's lock, so it is refused
-// while another command holds it.
 func TestEscalateUnitTakesTheLaneLockAndPausesOnlyThatLane(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
@@ -85,8 +81,6 @@ func TestEscalateUnitTakesTheLaneLockAndPausesOnlyThatLane(t *testing.T) {
 	f.clVerifyChain()
 }
 
-// resume --unit is the lane's: it refuses the run's flags, a lane that is not paused, and a lane
-// whose worktree is not where the pause left it.
 func TestResumeUnitRefusals(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
@@ -121,7 +115,6 @@ func TestResumeUnitRefusals(t *testing.T) {
 	}
 }
 
-// LaneAttemptLimitTest: at the attempt limit only the lane pauses; an answer gives it its attempts back.
 func TestTheAttemptLimitPausesOnlyTheLane(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{task: map[string]any{"attempt_limit": 1}})
@@ -149,8 +142,6 @@ func TestTheAttemptLimitPausesOnlyTheLane(t *testing.T) {
 	}
 }
 
-// LaneBudgetTest: a lane that spends its share of operations pauses alone and names its unit; a
-// human raises the share to let it go on.
 func TestALaneThatSpendsItsOperationSharePausesAloneAndTheShareCanBeRaised(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{task: map[string]any{"op_limit": 24}})

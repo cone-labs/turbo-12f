@@ -362,6 +362,10 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		} else if !*releaseOnly {
 			if !*skipReview {
 				if err := s.runPreflight(*req, b.repo); err != nil {
+					if errors.Is(err, orchestrator.ErrBlocked) {
+						fmt.Fprintf(e.stdout, "\nblocked: %v\nsee `t12 request report --home %s --request %s`\n", err, s.h.Dir, *req)
+						return errFailed
+					}
 					return err
 				}
 			}

@@ -8,8 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 )
 
-// toolCalls runs one session whose first turn streams the given built-in tool frames, then calls
-// done; the clock moves 1s on every read, so a duration is the number of reads in between.
 func toolCalls(t *testing.T, mode, tools string) omprpc.Outcome {
 	t.Helper()
 	o := defaults()
@@ -24,7 +22,7 @@ func toolCalls(t *testing.T, mode, tools string) omprpc.Outcome {
 type call struct {
 	name     string
 	failed   bool
-	at, secs int64 // start after the first call and duration, in seconds
+	at, secs int64
 }
 
 func calls(out omprpc.Outcome) []call {
@@ -42,7 +40,6 @@ func calls(out omprpc.Outcome) []call {
 func TestToolCallsKeepStartOrderDurationAndFailure(t *testing.T) {
 	t.Parallel()
 	out := toolCalls(t, "", `[{"start":"a","tool":"read"},{"end":"a"},{"start":"b","tool":"bash"},{"end":"b","error":true}]`)
-	// reads: start a 1, end a 2, start b 3, end b 4, the host call's start 5 and its answer 6
 	want := []call{{"read", false, 0, 1}, {"bash", true, 2, 1}, {"done", false, 4, 1}}
 	if got := calls(out); out.Status != omprpc.StatusAccepted || !reflect.DeepEqual(got, want) {
 		t.Errorf("outcome %s, tool calls %+v, want %+v", out.Status, got, want)
@@ -69,10 +66,7 @@ func TestInterleavedToolCallsAreMatchedByID(t *testing.T) {
 
 func TestAHostToolCallIsCountedOnceThoughOmpAlsoStreamsIt(t *testing.T) {
 	t.Parallel()
-	// bad-then-good: the first done is refused; like omp, each host call's tool_execution_start comes
-	// before its host_tool_call and its end after the answer (same toolCallId); the second is accepted.
 	out := toolCalls(t, "bad-then-good", "")
-	// reads: call 1's start 0, its answer 1, its end 2; call 2's start 3, its answer 4
 	want := []call{{"done", true, 0, 2}, {"done", false, 3, 1}}
 	if got := calls(out); out.Status != omprpc.StatusAccepted || !reflect.DeepEqual(got, want) {
 		t.Errorf("outcome %s, tool calls %+v, want %+v", out.Status, got, want)

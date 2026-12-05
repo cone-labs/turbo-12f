@@ -27,14 +27,11 @@ type controlPayload struct {
 	Stopped *halted
 }
 
-// workingT12 swaps the app's t12 for one that writes its call and then works until a signal ends it.
 func (a *app) workingT12(t *testing.T) {
 	t.Helper()
 	a.scriptedT12(t, "")
 }
 
-// scriptedT12 is workingT12 with shell lines run before the work starts (a trap, say). The fake writes its
-// pid to the file pid next to calls.
 func (a *app) scriptedT12(t *testing.T, before string) *ui.Server {
 	t.Helper()
 	dir := t.TempDir()
@@ -81,8 +78,6 @@ func (a *app) lastCall(t *testing.T, want int) string {
 	}
 }
 
-// Pause ends the work without calling it a failure and Resume starts it again; Stop ends it for good. The build
-// answers to the person who runs it, the conversation to its Editors.
 func TestPauseResumeAndStopTheFactorysWork(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -157,7 +152,6 @@ func TestPauseResumeAndStopTheFactorysWork(t *testing.T) {
 	}
 }
 
-// A pause that lands as the job ends on its own leaves nothing paused: the work finished.
 func TestAPauseAsTheJobEndsOnItsOwnLeavesNothingPaused(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -179,7 +173,6 @@ func TestAPauseAsTheJobEndsOnItsOwnLeavesNothingPaused(t *testing.T) {
 	}
 }
 
-// After a restart the server remembers no job, but the turn is still unanswered: Resume starts the answer again.
 func TestResumeRestartsAnAnswerTheFactoryNeverFinished(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)
@@ -204,7 +197,6 @@ func TestResumeRestartsAnAnswerTheFactoryNeverFinished(t *testing.T) {
 	}
 }
 
-// Close returns only once every job has ended, and a job that ignores SIGTERM gets SIGKILL.
 func TestCloseEndsAJobThatIgnoresSIGTERM(t *testing.T) {
 	t.Parallel()
 	a := newApp(t)

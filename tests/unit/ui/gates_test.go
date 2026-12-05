@@ -37,12 +37,10 @@ func TestAPersonWithNoAIConnectedCannotStartOrContinueAConversation(t *testing.T
 	if _, err := os.Stat(a.calls); !os.IsNotExist(err) {
 		t.Fatal("a refused start still ran t12")
 	}
-	// Reading stays open.
 	if rec := a.get("/api/c/"+bakeryReq+"/conversation", ed); rec.Code != http.StatusOK {
 		t.Fatalf("reading a conversation without an AI = %d", rec.Code)
 	}
 
-	// With an AI connected the same start goes through, for an Operator as for anyone: agy and omp are personal.
 	a.connectFake(ed)
 	if rec := a.post("/api/conversations", url.Values{"text": {"Compact nav"}, "project": {"bakery-blog"}}, ed); rec.Code != http.StatusOK {
 		t.Fatalf("start with an AI = %d %s", rec.Code, rec.Body.String())
@@ -53,7 +51,7 @@ func TestAPersonWithNoAIConnectedCannotStartOrContinueAConversation(t *testing.T
 }
 
 func TestSharedCredentialsDoNotLetARegularUserStartOnTheOperatorsAI(t *testing.T) {
-	a := newApp(t) // T12_SHARED_CREDENTIALS=1 for the whole package
+	a := newApp(t)
 	op := a.operator()
 	ed := a.member(op, "ed2@example.com", "bakery-blog", "developer")
 	a.disconnectAI("ed2@example.com")
@@ -65,9 +63,8 @@ func TestSharedCredentialsDoNotLetARegularUserStartOnTheOperatorsAI(t *testing.T
 func TestANewProjectIsConfirmedOnlyWithTheirOwnGitHubButAnExistingProjectIsNot(t *testing.T) {
 	a := newApp(t)
 	op := a.operator()
-	ed := a.member(op, "ed3@example.com", "bakery-blog", "developer") // has an AI, no GitHub
+	ed := a.member(op, "ed3@example.com", "bakery-blog", "developer")
 
-	// A new project (no project in the conversation's state): the repository would be created for them.
 	const newReq = "r-20261130-100000-aaaa"
 	if _, err := a.home.Create(newReq, map[string]any{"title": "To-do app", "opened_by": "person:ed3@example.com"}); err != nil {
 		t.Fatal(err)
@@ -79,7 +76,6 @@ func TestANewProjectIsConfirmedOnlyWithTheirOwnGitHubButAnExistingProjectIsNot(t
 		t.Fatalf("create a project without GitHub = %d %s", rec.Code, rec.Body.String())
 	}
 
-	// A change in an existing project is not about creating a repository: the conversation's state names its project.
 	const oldReq = "r-20261130-100000-bbbb"
 	if _, err := a.home.Create(oldReq, map[string]any{"title": "Compact nav", "opened_by": "person:ed3@example.com"}); err != nil {
 		t.Fatal(err)
@@ -101,7 +97,6 @@ func TestANewProjectIsConfirmedOnlyWithTheirOwnGitHubButAnExistingProjectIsNot(t
 		t.Fatalf("confirming a change in an existing project asked for GitHub: %d %s", rec.Code, rec.Body.String())
 	}
 
-	// With their own GitHub the new project passes the gate (what follows is the ordinary confirm).
 	a.connectGitHub(ed)
 	rec = a.post("/api/c/"+newReq+"/confirm", url.Values{"name": {"todo-app"}}, ed)
 	if strings.Contains(rec.Body.String(), noGitHub) {
@@ -136,7 +131,6 @@ func TestTheSessionSaysWhatThePersonMayStart(t *testing.T) {
 	}
 }
 
-// postCode posts and checks a refusal carries the gate's words.
 func (a *app) postCode(path string, form url.Values, session, reason string, t *testing.T) int {
 	t.Helper()
 	rec := a.post(path, form, session)

@@ -99,8 +99,6 @@ func TestTddStepPinsTheTipAsTheCandidateAndMovesToQC(t *testing.T) {
 	a.tddStep().refused(t, "needs tdd step final")
 }
 
-// ---- the host that runs a tier on a commit: stepHost ----
-
 func TestATierRunsOnACleanCheckoutOfTheCommitUnderTestInTheRunsSandbox(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, actSetup{profile: map[string]any{
@@ -130,7 +128,6 @@ func TestATierRunsOnACleanCheckoutOfTheCommitUnderTestInTheRunsSandbox(t *testin
 		t.Errorf("build %v timeout %d, qc timeout %v", spec.BuildCommand, spec.BuildTimeoutS, spec.Timeout)
 	}
 	if len(a.ag.checkouts) != 2 || a.ag.unchecked != 2 {
-		// one checkout for prepare's timing, one for red; both are given back
 		t.Errorf("checkouts %v, removed again %d", a.ag.checkouts, a.ag.unchecked)
 	}
 	if _, err := os.Stat(checkout); err == nil {
@@ -287,8 +284,6 @@ func TestADeclaredDependencyTheWorktreeLacksOrTheCommitTracksIsAnError(t *testin
 	}
 }
 
-// A worker can leave an ignored symlink in the worktree; naming it in verify_deps would open its
-// target, outside the worktree, to the tests.
 func TestADeclaredDependencyThatLeavesTheWorktreeThroughASymlinkIsRefused(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, actSetup{profile: map[string]any{"verify_deps": []any{".venv"}}})

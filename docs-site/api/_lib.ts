@@ -366,7 +366,6 @@ export async function loadCorpus(reqUrl?: string): Promise<Corpus> {
         }
       }
     } catch {
-      // Fall through to empty corpus error below.
     }
   }
 

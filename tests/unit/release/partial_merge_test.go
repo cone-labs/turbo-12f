@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
 )
 
-// Production r-20261202-074418-705f: three of five parts merged and one blocked, yet the page said "Waiting for your
-// sign-off". A request is carried by the release, and so waits for a sign-off, only once every part is merged.
 func TestARequestWaitsForSignOffOnlyOnceEveryPartIsMerged(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)

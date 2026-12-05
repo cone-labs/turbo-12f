@@ -1,15 +1,3 @@
-// Command fakeadapter stands in for `t12-adapter` in the delivery tests: a port of FAKE_ADAPTER in
-// the Python tests/test_runner_delivery.py. It is called `NAME create-pr|create-mr --home H
-// --task-id T --out FILE`, logs the call and writes the delivery report the real adapters write.
-//
-// Environment:
-//
-//	FAKE_ADAPTER_LOG  file that gets one JSON line per call: adapter, argv (after the adapter
-//	                  name), task_id, branch_was_pushed (a push of the run's branch is in FAKE_PUSH_LOG)
-//	FAKE_PUSH_LOG     the fake git's log
-//	FAKE_OUTCOME      the report's outcome (default confirmed)
-//	FAKE_FAIL         adapter: exit 1 for demo-1; deliver: report a head that is not the candidate
-//	GITHUB_TOKEN, GITLAB_TOKEN, BITBUCKET_TOKEN   the adapter refuses with exit 2 without its own
 package main
 
 import (
@@ -36,8 +24,6 @@ func fail(code int, format string, args ...any) {
 	os.Exit(code)
 }
 
-// readRun is the task's run record, from the database the process reaches through its environment; nil when the
-// task has no run.
 func readRun(h record.Home, taskID string) map[string]any {
 	exists, err := model.RunExists(h, taskID)
 	if err != nil {

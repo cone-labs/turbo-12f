@@ -17,17 +17,12 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// TestsFn decides what a run of a tier over the files of a commit looks like.
 type TestsFn func(files map[string]string, tier string, argv []string) tdd.Outcome
 
-// Passing is a run that passed in no time.
 func Passing() tdd.Outcome { return tdd.Outcome{} }
 
-// Failing is a run that failed with output.
 func Failing(output string) tdd.Outcome { return tdd.Outcome{ExitCode: 1, Output: output} }
 
-// Save is one event the engine saved, with the unit it was saved for ("" for the run's) and the
-// tdd step of that record when it was saved.
 type Save struct {
 	Event  string
 	Detail map[string]any
@@ -35,30 +30,21 @@ type Save struct {
 	Step   string
 }
 
-// HostRun is one tier or lint run the host was asked for.
 type HostRun struct {
 	Commit, Tier, Name, Unit string
 	Argv                     []string
 	Lint                     bool
 }
 
-// Options shape a Sim; the zero value is a repo with a tests/ folder and one unit tier.
 type Options struct {
-	Files map[string]string
-	// Tiers is the JSON of the tiers object.
-	Tiers string
-	// Task is merged over the keys the tdd record is built from (max_lanes, refactor_skip_max_lines,
-	// test_report, ...); Run over the run record; Budgets over its budgets.
+	Files              map[string]string
+	Tiers              string
 	Task, Run, Budgets map[string]any
 	Criteria           []any
 	Tests, Lint        TestsFn
-	// SuiteS is the unit tier's duration prepare measured on the base commit.
-	SuiteS float64
+	SuiteS             float64
 }
 
-// Sim is a run record, its repository (an in-memory worktree for the run and one for each lane)
-// and a host that records what the engine saved. Engine(unit) is a TDD engine for a lane, or for
-// the run (integration included) when unit is "".
 type Sim struct {
 	T        *testing.T
 	Run      model.Run
@@ -75,10 +61,8 @@ type Sim struct {
 	home     *record.Home
 }
 
-// DefaultFiles is a repo with an app and a tests folder.
 var DefaultFiles = map[string]string{"app.py": "x = 0\n", "tests/__init__.py": ""}
 
-// New is a run at the `ready` phase built the way prepare builds it.
 func New(t *testing.T, o Options) *Sim {
 	t.Helper()
 	files := o.Files
@@ -127,9 +111,6 @@ func New(t *testing.T, o Options) *Sim {
 		Tests: o.Tests, Lint: o.Lint, Evidence: map[string][]byte{}}
 }
 
-// Home is a state home (its own database schema, made on first use) holding the evidence the engine has written so
-// far as the evidence of run demo-1, for the calls that read evidence back from the database. The sim itself keeps
-// evidence in memory; this copies it, so call it after the evidence exists.
 func (s *Sim) Home() record.Home {
 	s.T.Helper()
 	s.mu.Lock()
@@ -146,13 +127,10 @@ func (s *Sim) Home() record.Home {
 	return *s.home
 }
 
-// TDD is the run's tdd record.
 func (s *Sim) TDD() map[string]any { return model.Obj(s.Run["tdd"]) }
 
-// Lane is a lane's record.
 func (s *Sim) Lane(unit string) map[string]any { return s.Lanes[unit] }
 
-// Engine is a TDD engine for the lane `unit`, or for the run when unit is "".
 func (s *Sim) Engine(unit string) tdd.Engine {
 	if unit == "" {
 		return tdd.Engine{Run: s.Run, Host: &Host{sim: s}, Repo: s.Main}
@@ -160,7 +138,6 @@ func (s *Sim) Engine(unit string) tdd.Engine {
 	return tdd.Engine{Run: s.Run, Host: &Host{sim: s, unit: unit}, Repo: s.Worlds[unit], Lane: s.Lanes[unit]}
 }
 
-// Events are the saved event types, in order.
 func (s *Sim) Events() []string {
 	var out []string
 	for _, save := range s.Saves {
@@ -169,7 +146,6 @@ func (s *Sim) Events() []string {
 	return out
 }
 
-// Details are the details of every saved event of a type, in order.
 func (s *Sim) Details(event string) []map[string]any {
 	var out []map[string]any
 	for _, save := range s.Saves {
@@ -180,7 +156,6 @@ func (s *Sim) Details(event string) []map[string]any {
 	return out
 }
 
-// Detail is the detail of the last saved event of a type (nil when none).
 func (s *Sim) Detail(event string) map[string]any {
 	all := s.Details(event)
 	if len(all) == 0 {
@@ -189,7 +164,6 @@ func (s *Sim) Detail(event string) map[string]any {
 	return all[len(all)-1]
 }
 
-// Units are the lanes' unit ids, sorted.
 func (s *Sim) Units() []string {
 	var units []string
 	for u := range s.Lanes {
@@ -199,7 +173,6 @@ func (s *Sim) Units() []string {
 	return units
 }
 
-// Host is the engine's Host and LaneHost over a Sim; unit says whose saves they are.
 type Host struct {
 	sim  *Sim
 	unit string
@@ -279,7 +252,6 @@ func (h *Host) WriteEvidence(name string, data []byte) (map[string]any, error) {
 		"provenance": evidence.Provenance}, nil
 }
 
-// String is a one-line description of the sim's lanes, for failure messages.
 func (s *Sim) String() string {
 	var out strings.Builder
 	for _, u := range s.Units() {

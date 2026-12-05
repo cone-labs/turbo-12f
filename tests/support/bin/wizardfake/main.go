@@ -1,5 +1,3 @@
-// Command wizardfake acts as git, gh, t12, t12-runner or t12-adapter, whichever name it is run as.
-// The e2e tests copy it under those names. See tests/support/wizardfake.
 package main
 
 import (

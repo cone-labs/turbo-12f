@@ -187,8 +187,6 @@ func (s *Server) run(ctx context.Context, spec connSpec, req *request, opts batc
 	return results, nil
 }
 
-// failure maps an error onto Neon's status and body: a Postgres error is a 400 with its fields; anything else
-// (Postgres unreachable, a broken connection) is a retryable 503.
 func (s *Server) failure(err error) (int, []byte) {
 	var pe *pgwire.Error
 	if errors.As(err, &pe) {

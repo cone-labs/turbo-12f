@@ -22,8 +22,6 @@ func decodeJSON[T any](t *testing.T, body []byte) T {
 	return v
 }
 
-// A conversation that runs through the real recording path (sessions finishing, questions asked and answered, a plan
-// written and confirmed) leaves spans, waits and samples that the three metrics endpoints return.
 func TestMetricsEndpointsReturnWhatTheRecordingPathWrote(t *testing.T) { // not parallel: it owns the default recorder
 	a := newApp(t)
 	rec := metrics.New(a.home.DB, metrics.Options{Warn: func(msg string, n int64) { t.Logf("%s (%d)", msg, n) }})
@@ -148,9 +146,6 @@ func TestMetricsEndpointsReturnWhatTheRecordingPathWrote(t *testing.T) { // not 
 	}
 }
 
-// seedMetrics fills the metrics tables of a's database through a recorder of its own (not the default one) and
-// returns the store that reads them: a finished span, a running one, an answered and an open wait, and a sample of
-// each scope, all for the bakery project's conversation.
 func seedMetrics(t *testing.T, a *app) *metrics.Store {
 	t.Helper()
 	rec := metrics.New(a.home.DB, metrics.Options{})
@@ -178,7 +173,6 @@ func seedMetrics(t *testing.T, a *app) *metrics.Store {
 	return rec.Store()
 }
 
-// A team agent that has started but not returned is a running span on the timeline; its finished span replaces it.
 func TestTimelineShowsAWorkingAgentFromItsStepStartedEventUntilItsSpanArrives(t *testing.T) { // not parallel: it owns the default recorder
 	a := newApp(t)
 	rec := metrics.New(a.home.DB, metrics.Options{Warn: func(msg string, n int64) { t.Logf("%s (%d)", msg, n) }})

@@ -1,6 +1,3 @@
-// Package wizard tests t12-wizard in this process: the programs it runs are the in-memory
-// fakes of tests/support/wizardfake behind the wizard's Exec, the clock is a fake one, and
-// stdin, stdout, stderr and the environment are values the test passes.
 package wizard_test
 
 import (
@@ -29,11 +26,9 @@ type world struct {
 	env                       map[string]string
 	exec                      *wizardfake.Exec
 	clock                     *wizardfake.Clock
-	// h is the state home's database, made by the first test step that stores a run.
-	h record.Home
+	h                         record.Home
 }
 
-// home is the state home on its own test schema, made on first use.
 func (w *world) home() record.Home {
 	w.t.Helper()
 	if w.h.DB == nil {
@@ -42,7 +37,6 @@ func (w *world) home() record.Home {
 	return w.h
 }
 
-// loadRun is the wizard's way to read a run: from the database, nil when this test stored none.
 func (w *world) loadRun(_, taskID string) (map[string]any, error) {
 	if w.h.DB == nil {
 		return nil, nil
@@ -58,11 +52,8 @@ type result struct {
 	out, errOut string
 }
 
-// all is both streams, as a person sees them.
 func (r result) all() string { return r.out + r.errOut }
 
-// newWorld is a machine with an empty install folder (bin), an empty folder to run setup in
-// (cwd), a work folder (wd) and the folder the fake programs keep their state in.
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	root := t.TempDir()
@@ -77,7 +68,6 @@ func newWorld(t *testing.T) *world {
 	return w
 }
 
-// wizard runs one command in dir with the given stdin.
 func (w *world) wizardIn(dir, stdin string, args ...string) result {
 	w.t.Helper()
 	var out, errOut bytes.Buffer
@@ -89,10 +79,8 @@ func (w *world) wizardIn(dir, stdin string, args ...string) result {
 	return result{code, out.String(), errOut.String()}
 }
 
-// wizard runs a command in the work folder, where a set-up workspace is.
 func (w *world) wizard(args ...string) result { return w.wizardIn(w.wd, "", args...) }
 
-// setupFlags are all five answers as flags, so setup never asks.
 func (w *world) setupFlags(name, rules string) []string {
 	return []string{"setup", "--project-repo", projectURL, "--work-dir", w.wd, "--commit-name", name,
 		"--commit-email", "ada@example.com", "--rules-branch", rules, "--factory-repo", factoryURL}
@@ -103,7 +91,6 @@ func (w *world) setup(extra ...string) result {
 	return w.wizardIn(w.cwd, "", append(w.setupFlags("Ada Dev", "local"), extra...)...)
 }
 
-// workspace writes t12-workspace.json as a finished setup leaves it.
 func (w *world) workspace(rules string, extra map[string]any) {
 	w.t.Helper()
 	ws := map[string]any{"project_repo": "https://github.com/acme/shop.git", "work_dir": w.wd,
@@ -117,7 +104,6 @@ func (w *world) workspace(rules string, extra map[string]any) {
 	}
 }
 
-// run stores a run record of issue 7 in the state home.
 func (w *world) run(phase string, extra map[string]any) {
 	w.t.Helper()
 	rec := map[string]any{"task_id": "gh-7", "phase": phase, "branch": "task/gh-7", "delivery_adapter": "github",
@@ -130,7 +116,6 @@ func (w *world) run(phase string, extra map[string]any) {
 	}
 }
 
-// board sets what `t12 board --json` prints.
 func (w *world) board(rows ...map[string]any) {
 	w.t.Helper()
 	if rows == nil {
@@ -144,10 +129,8 @@ func (w *world) board(rows ...map[string]any) {
 
 func (w *world) log() []wizardfake.Call { return wizardfake.Log(w.state) }
 
-// tool is the path of a factory program in the install folder.
 func (w *world) tool(name string) string { return filepath.Join(w.bin, name) }
 
-// flagValue is the argument after flag, "" when there is none.
 func flagValue(args []string, flag string) string {
 	for i, a := range args {
 		if a == flag && i+1 < len(args) {
@@ -157,7 +140,6 @@ func flagValue(args []string, flag string) string {
 	return ""
 }
 
-// callsOf are the logged calls of one program whose arguments start with the given words.
 func callsOf(calls []wizardfake.Call, tool string, prefix ...string) []wizardfake.Call {
 	var found []wizardfake.Call
 	for _, c := range calls {
@@ -168,7 +150,6 @@ func callsOf(calls []wizardfake.Call, tool string, prefix ...string) []wizardfak
 	return found
 }
 
-// lines are the non-blank lines of text.
 func lines(text string) []string {
 	var out []string
 	for _, l := range strings.Split(text, "\n") {

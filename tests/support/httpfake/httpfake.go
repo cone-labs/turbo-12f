@@ -1,6 +1,3 @@
-// Package httpfake answers HTTP calls from a handler inside the test process, with no
-// socket, so the unit tier can run an adapter against a fake forge. The integration tier
-// runs the same handlers behind httptest.NewServer.
 package httpfake
 
 import (
@@ -11,9 +8,6 @@ import (
 
 type transport struct{ handler http.Handler }
 
-// Client is an *http.Client whose every request is served by handler. A request whose
-// context ends (a timeout) before the handler answers fails with the context's error, as
-// a real connection would.
 func Client(handler http.Handler) *http.Client {
 	return &http.Client{Transport: transport{handler}}
 }

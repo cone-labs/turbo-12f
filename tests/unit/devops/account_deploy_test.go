@@ -51,7 +51,6 @@ func (f *fakeAPI) count(method, path string) int {
 	return n
 }
 
-// answers200 is a health check that reaches no network: every address "answers", and the requested ones are recorded.
 type answers200 struct {
 	mu   sync.Mutex
 	hits []string
@@ -64,8 +63,6 @@ func (a *answers200) RoundTrip(r *http.Request) (*http.Response, error) {
 	return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok")), Header: http.Header{}, Request: r}, nil
 }
 
-// stagedProject is a repository whose staging and main branches hold the given files, with the artifact of that tree
-// kept for the promotion and its built files (dist) on this host.
 func stagedProject(t *testing.T, home record.Home, req string, repoFiles, dist map[string]string) (repo string) {
 	t.Helper()
 	repo, tree, git := releaseRepo(t)
@@ -120,7 +117,6 @@ func TestNoAccountKeepsTheDryRunAndProductionPointsToConnections(t *testing.T) {
 		t.Fatalf("dry run: %+v %v", res, err)
 	}
 
-	// On a host with no built files (a fresh worker job) and nothing connected, production is refused and says what to do.
 	home2, req2 := newHome(t)
 	repo2 := stagedProject(t, home2, req2, nil, map[string]string{"index.html": "x"})
 	arts, _ := devops.Artifacts(home2, "sproutdo")

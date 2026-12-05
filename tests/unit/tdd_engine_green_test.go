@@ -203,8 +203,6 @@ func TestEngGreenIsRefusedOutsideTheGreenStep(t *testing.T) {
 	}
 }
 
-// LintTest
-
 func engLintCase(t *testing.T, lint testsFn) *engCase {
 	t.Helper()
 	return newEng(t, engOpts{
@@ -267,8 +265,6 @@ func TestEngLintATestFailureStopsBeforeLint(t *testing.T) {
 		}
 	}
 }
-
-// RefactorTest
 
 func engRefactorCase(t *testing.T) (*engCase, string) {
 	t.Helper()
@@ -405,8 +401,6 @@ func TestEngRefactorTheAttemptLimitPausesTheRun(t *testing.T) {
 	engEqual(t, "kind", c.lastEscalation()["kind"], "attempt-limit")
 }
 
-// RefactorSkipTest
-
 const engSecondTest = "import unittest\n\nfrom app import add\n\n\nclass AddTest(unittest.TestCase):\n" +
 	"    def test_add2(self):\n        self.assertEqual(add(2, 2), 4)\n"
 
@@ -534,11 +528,8 @@ func TestEngRefactorSkipTestEditsDoNotCountAsDebt(t *testing.T) {
 	c := engSkipCase(t, 5)
 	c.mustRed(engAddTest, nil)
 	c.mustGreen("3")
-	// The red commit changed tests/test_add.py, but only the green's own change counts.
 	engEqual(t, "lines_since_refactor", c.tdd["lines_since_refactor"], 2)
 }
-
-// FinalTest
 
 func engFinishCycle(c *engCase) {
 	c.t.Helper()

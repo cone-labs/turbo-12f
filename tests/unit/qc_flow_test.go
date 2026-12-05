@@ -7,11 +7,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 )
 
-// The QC flow end to end: where a static failure goes, which calls of `qc` are refused, and the
-// whole way static -> verification -> both reviews -> check. The verification step has its own
-// tests in pd_qc_test.go (skipped without an e2e tier, failing with one goes back to green).
-
-// qcFails is a static command that always fails with the output.
 func qcFails(output string) gtBehave {
 	return gtBehave{"bad": func(gtRun) runnerObs { return gtFail(1, output) }}
 }

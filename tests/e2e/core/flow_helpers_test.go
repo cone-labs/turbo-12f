@@ -1,7 +1,3 @@
-// The flow tests of this package drive the core in this process (cli.Main) over real git, the
-// real sandbox and the real timed runner. The project is a few shell files so a test tier costs
-// milliseconds; the built binary and real `go test` are the other files of this package.
-
 package core
 
 import (
@@ -19,17 +15,14 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// appV1 is the production file: greet says v1.
 const appV1 = "greet() { echo v1; }\n"
 
-// greetTest is the red test; its failing assertion is on line 3.
 const greetTest = ". ./app.sh\n[ \"$(greet)\" = v2 ] && exit 0\necho \"FAIL t.sh:3: greet is not v2\" >&2\nexit 1\n"
 
 const greetTestFile = "tests/unit/t.sh"
 
 const unitCommand = `for f in tests/unit/*.sh; do [ -e "$f" ] || continue; sh "$f" || exit 1; done`
 
-// flowRepo is a shell toy: app.sh and a unit tier that runs tests/unit/*.sh.
 func flowRepo(t *testing.T, o toyrepo.Options) *toyrepo.Repo {
 	t.Helper()
 	if o.Home.DB == nil {
@@ -58,7 +51,6 @@ func flowRepo(t *testing.T, o toyrepo.Options) *toyrepo.Repo {
 	return toyrepo.New(t, run, o)
 }
 
-// toRed prepares the run and takes the analyzer's one-item list.
 func toRed(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	if res := r.Prepare(); res.Code != 0 {
@@ -69,7 +61,6 @@ func toRed(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// redOK writes the greet test and takes it as the red.
 func redOK(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	r.Write(greetTestFile, greetTest)
@@ -78,7 +69,6 @@ func redOK(t *testing.T, r *toyrepo.Repo) {
 	}
 }
 
-// contextOf is the JSON half of `t12 context` for a role of the toy run.
 func contextOf(t *testing.T, r *toyrepo.Repo, role string) map[string]any {
 	t.Helper()
 	res := r.T12(append([]string{"context"}, append(r.Flags(), "--role", role, "--phase", "ready")...)...)

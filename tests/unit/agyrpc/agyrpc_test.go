@@ -121,8 +121,6 @@ func TestArgv(t *testing.T) {
 	}
 }
 
-// A session runs a command only through the cage program: the one allow rule matches the hook's
-// quoted cage command line and nothing else, and file-tool writes to the denied paths are refused.
 func TestSettingsAllowOnlyTheCageProgram(t *testing.T) {
 	t.Parallel()
 	var s struct {
@@ -148,9 +146,6 @@ func TestSettingsAllowOnlyTheCageProgram(t *testing.T) {
 	}
 }
 
-// A session with docs has context7 as its only MCP server, at the forwarder's socket with a timeout and both tools
-// eager (the guard sees them by name); its settings allow the server's tools and the guard is told so. A session
-// without a socket gets neither.
 func TestADocsSessionHasOnlyTheForwarderAsItsMCPServer(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
@@ -197,8 +192,6 @@ func TestADocsSessionHasOnlyTheForwarderAsItsMCPServer(t *testing.T) {
 	}
 }
 
-// t12 run keeps lane worktrees inside the state home: the session may write its worktree, never the
-// request records next to it.
 func TestCageSessionDeniesTheRecordsButNotAWorktreeInsideTheStateHome(t *testing.T) {
 	t.Parallel()
 	home := t.TempDir()
@@ -397,7 +390,6 @@ func TestMaxRejectionsAndFinalRejection(t *testing.T) {
 		t.Fatalf("zero max rejections outcome = %+v, want StatusRejected after 1 call", outZero)
 	}
 
-	// Final rejection (e.g. superseded run) stops after 1 call even when MaxRejections is 3.
 	stFinal := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		emit(p, map[string]any{
@@ -535,7 +527,6 @@ func TestTurnCapTimeoutAndRateLimit(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 
-	// Turn cap via live step_update frames before result arrives.
 	stCap := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		for range 4 {
@@ -580,7 +571,6 @@ func TestTurnCapTimeoutAndRateLimit(t *testing.T) {
 		t.Fatalf("exact turn cap outcome = %+v, want StatusAccepted", outExact)
 	}
 
-	// Rate limit in ERROR result.
 	stRate := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		emit(p, map[string]any{
@@ -597,7 +587,6 @@ func TestTurnCapTimeoutAndRateLimit(t *testing.T) {
 		t.Fatalf("rate limit outcome = %+v, want StatusRateLimited", outRate)
 	}
 
-	// Timeout via fake clock.
 	clock := fakeomp.NewClock()
 	stTimeout := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
@@ -684,7 +673,6 @@ func TestTokenCapEnforcementAndMaxCostFallback(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 
-	// Explicit MaxTokens stops on step_update once cumulative tokens exceed the cap.
 	stStep := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		for range 2 {
@@ -707,8 +695,7 @@ func TestTokenCapEnforcementAndMaxCostFallback(t *testing.T) {
 		t.Fatalf("step token cap outcome = %+v, want StatusCostCap", outStep)
 	}
 
-	// Fallback cap derived from MaxCost triggers on result.usage when MaxTokens == 0.
-	cost := 0.01 // 5000 tokens at 500k tokens/USD fallback
+	cost := 0.01
 	stDerived := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		emit(p, map[string]any{
@@ -729,8 +716,6 @@ func TestTokenCapEnforcementAndMaxCostFallback(t *testing.T) {
 		t.Fatalf("derived MaxCost token cap outcome = %+v, want StatusCostCap", outDerived)
 	}
 
-	// Cache reads count a quarter against a dollar budget: 3000 fresh + 6000 cached is 9000 at face value, over the
-	// 5000-token cap, but costs 3000 + 1500 = 4500, under it.
 	stCached := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		emit(p, map[string]any{
@@ -751,7 +736,6 @@ func TestTokenCapEnforcementAndMaxCostFallback(t *testing.T) {
 		t.Fatalf("9000 tokens of which 6000 cached on a 5000-token budget = %+v, want StatusAccepted", outCached)
 	}
 
-	// Explicit MaxTokens overrides the MaxCost-derived fallback.
 	stOverride := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		<-in
 		emit(p, map[string]any{
@@ -868,8 +852,6 @@ func TestToolCallsTrackActiveDoneErrorAndDuration(t *testing.T) {
 	}
 }
 
-// The Strategist's read-only session passes no Clock. A tool step must still be recorded on the wall clock, not crash
-// the worker (production confirm run 46420549214 panicked in recordToolStep).
 func TestToolStepsWithoutAClockUseTheWallClock(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()

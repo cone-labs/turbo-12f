@@ -73,7 +73,6 @@ func TestSignOfANegative(t *testing.T) {
 }
 `
 
-// toy writes a one-package module whose tests leave exactly known gaps.
 func toy(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -142,7 +141,6 @@ func TestARunKillsWhatTheTestsCatchAndReportsTheGaps(t *testing.T) {
 		t.Errorf("summary lacks the package score or the survivor:\n%s", out)
 	}
 
-	// A second run on the same code updates every entry in place.
 	run(t, root, reportFile, "2026-11-02")
 	second, _ := mutate.LoadReport(reportFile)
 	if len(first.Entries) == 0 || len(first.Entries) != len(second.Entries) {
@@ -154,7 +152,6 @@ func TestARunKillsWhatTheTestsCatchAndReportsTheGaps(t *testing.T) {
 		}
 	}
 
-	// A test that checks Sign(4) kills the survivor; the old kills keep their date.
 	extra := "\nfunc TestSignOfAPositive(t *testing.T) {\n\tif calc.Sign(4) != 1 {\n\t\tt.Fatal(\"wrong sign\")\n\t}\n}\n"
 	if err := os.WriteFile(filepath.Join(root, "tests/unit/calc_test.go"), []byte(calcTests+extra), 0o644); err != nil {
 		t.Fatal(err)
@@ -197,9 +194,6 @@ func TestPruneListsTwinTestsButNeverTheProtectedOne(t *testing.T) {
 			listed = append(listed, strings.Fields(line)[0])
 		}
 	}
-	// The three Max tests cover the same blocks. The one with "Refuses" in its name is
-	// never listed, so it can stand in for the other two, which are. Sign's test reaches
-	// code no other test reaches.
 	if !slices.Equal(listed, []string{"tests/unit.TestMaxPicksTheLarger", "tests/unit.TestMaxPicksTheLargerAgain"}) {
 		t.Errorf("want the two plain Max twins, got %v\n%s", listed, out.String())
 	}

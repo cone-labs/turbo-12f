@@ -9,13 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// The unit tier repair (plan change 2): the analyzer in tier-fix mode, red that edits the tests
-// this run created, and the way out.
-
-// igTierFixSim is the pair of units where the merge of U2 (after U1) left the unit tier slow: the
-// run is at the analyzer in tier-fix mode, it resumes at `final`, and the tests this run created
-// are tests/test_a.py and tests/test_b.py. The unit tier is fast again from here on; sw is the
-// switch for a test that wants a slow snapshot.
 func igTierFixSim(t *testing.T, mutate ...func(*lanesim.Options)) (*lanesim.Sim, *igSwitch) {
 	t.Helper()
 	sw := &igSwitch{output: igSlowOutput}
@@ -27,7 +20,6 @@ func igTierFixSim(t *testing.T, mutate ...func(*lanesim.Options)) (*lanesim.Sim,
 	return sim, sw
 }
 
-// igFixItem is a list item of the unit tier repair that names source.
 func igFixItem(source string) map[string]any {
 	return map[string]any{"text": "speed up a created test", "kind": "behavior", "tier": "unit", "source": source,
 		"needed": "the unit tier is over its limit", "criteria": []any{}}
@@ -37,7 +29,6 @@ func igFixList(sim *lanesim.Sim, units []any, items ...any) (string, error) {
 	return sim.Engine("").Analyze(map[string]any{"units": units, "items": items, "gaps": []any{}, "directives": []any{}})
 }
 
-// igFixReady is the sim with an accepted list of one item; it returns the item's id.
 func igFixReady(t *testing.T, sim *lanesim.Sim, items ...any) string {
 	t.Helper()
 	if items == nil {
@@ -98,7 +89,6 @@ func TestTheAnalyzerInTierFixRefusesWhatIsNotAnEditOfCreatedTests(t *testing.T) 
 func TestTheAnalyzerInTierFixAcceptsItemsThatNameACreatedTest(t *testing.T) {
 	t.Parallel()
 	sim, _ := igTierFixSim(t)
-	// the unit tier takes 12 s now: a list of unit items would be refused for the time they add
 	if problem := tdd.SuiteBudgetProblem(tdd.SuiteSeconds(sim.Run), 1); problem == "" {
 		t.Fatal("the unit tier is not over its limit")
 	}
@@ -122,7 +112,6 @@ func TestTheAnalyzerInTierFixAcceptsItemsThatNameACreatedTest(t *testing.T) {
 	igEq(t, "phase", sim.Run["phase"], "tdd")
 }
 
-// speedUp, remove and move are the edits a unit tier repair may make.
 func igSpeedUp(sim *lanesim.Sim) {
 	sim.Main.Write("tests/test_b.py", moduleTest("b")+"# a faster test\n")
 }
@@ -227,7 +216,7 @@ func TestRedInTierFixRefusesAnEditThatIsNotAnEditOfCreatedTests(t *testing.T) {
 	tests := []struct {
 		name, check, message string
 		edit                 func(*lanesim.Sim, *igSwitch)
-		item                 string // "" for the item the list made
+		item                 string
 		add                  []any
 	}{
 		{"a production file changed", "tier-fix-scope", "changes outside them: a.py", func(s *lanesim.Sim, _ *igSwitch) {
@@ -415,7 +404,6 @@ func TestNoCheatLeftInTierFixGoesToTheStepTheRunResumesAt(t *testing.T) {
 			igEq(t, "step", sim.TDD()["step"], "red")
 			igEq(t, "mode", sim.TDD()["mode"], tdd.TierFixMode)
 
-			// the last item is checked off some other way: no cheat is left
 			for _, i := range model.List(sim.TDD()["items"]) {
 				if item := model.Obj(i); item["id"] == id {
 					item["status"] = "done"

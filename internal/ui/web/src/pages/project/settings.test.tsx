@@ -39,6 +39,7 @@ test("ProjectSettingsPage lets an Operator change a setting, showing Harness def
     fixed: [],
     waiting: [],
     soleOperator: true,
+    canManage: true,
     editableFile: ".t12/preferences.json",
     fields: [
       {

@@ -1,9 +1,5 @@
 package intake
 
-// htmlCases come from Python's html.parser.HTMLParser driven by the factory's _Markdown
-// handlers (Python 3.14): input, and the text it produced. Deliberate differences from
-// Python: an inline end tag (code, strong, em, a…) no longer ends the line, and code is
-// written in backticks; the cases that show it say so.
 var htmlCases = []struct{ name, in, want string }{
 	{"a list", "<body>Greeting is wrong.<h2>Acceptance criteria</h2><ul><li>greet('Ana') returns 'Hello, Ana!'</li><li>greet() returns 'Hello, world!'</li></ul>Touches: greet.py</body>", "\nGreeting is wrong.\n## Acceptance criteria\n\n\n- greet('Ana') returns 'Hello, Ana!'\n\n- greet() returns 'Hello, world!'\n\nTouches: greet.py\n"},
 	{"tag names are case-insensitive", "<BODY><H2>T</H2><UL><LI>x</LI ></UL></BODY>", "\n\n## T\n\n\n- x\n\n\n"},

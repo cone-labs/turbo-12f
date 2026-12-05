@@ -11,10 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// THE STEP-4 ACCEPTANCE: a toy Go task goes analyzer, red, green, refactor, final through real
-// `t12 act` calls (the test plays the model: tool-call JSON, a test file, two real `git diff`
-// patches), runs the real `go test` in the sandbox, ends in phase qc with the worktree's HEAD as
-// its candidate, and verify passes.
 func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, toyrepo.Options{})
@@ -23,7 +19,6 @@ func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *
 		t.Fatalf("after the analyzer: phase %v, tdd %v", status["phase"], status["tdd"])
 	}
 
-	// red: a new test file, failing at its assertion, proven on a commit of exactly that snapshot
 	r.Write("add_test.go", addTest)
 	res := mustAct(t, r.Call("red", "red_test_ready", toyrepo.RedArgs("T1", "add_test.go", "TestAddSumsTwoNumbers", addTestLine)))
 	if !strings.Contains(res.Stdout, "red verified for T1") {
@@ -34,14 +29,12 @@ func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *
 		t.Errorf("after red: HEAD %s, red_commit %s, status %q", head, redCommit, r.WT("status", "--porcelain"))
 	}
 
-	// green: a real diff of the production change
 	green := r.Diff(map[string]*string{"add.go": new(addFixed)})
 	res = mustAct(t, r.CallPatch("green", "green_ready", map[string]any{"summary": "add instead of subtract"}, green))
 	if !strings.Contains(res.Stdout, "green accepted") || r.Status()["tdd"].(map[string]any)["step"] != "refactor" {
 		t.Errorf("green said %q", res.Stdout)
 	}
 
-	// refactor: a real diff that keeps the tests green
 	refactored := strings.Replace(addFixed, "// Add returns the sum of a and b.", "// Add returns a plus b.", 1)
 	refactor := r.Diff(map[string]*string{"add.go": new(refactored)})
 	res = mustAct(t, r.CallPatch("refactor", "refactor_done", map[string]any{"summary": "reword the comment", "changed": true}, refactor))
@@ -58,7 +51,6 @@ func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *
 		t.Errorf("tdd-step said %q", res.Stdout)
 	}
 
-	// the run is at QC with the worktree's tip as the candidate
 	status := r.Status()
 	tip := r.WT("rev-parse", "HEAD")
 	if status["phase"] != "qc" || status["candidate"] != tip {
@@ -73,7 +65,6 @@ func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *
 		t.Error("the worktree is not clean at the end")
 	}
 
-	// the evidence: the red run is `go test -json`, and every run was in the sandbox
 	redOut := r.Evidence("tdd-001-red.txt")
 	if !strings.Contains(redOut, "$ go test -json ") || !strings.Contains(redOut, `"Action":"fail"`) {
 		t.Errorf("red evidence is not go test -json output:\n%s", redOut)
@@ -107,7 +98,6 @@ func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *
 		}
 	}
 
-	// verify: the event chain and every evidence ref hold
 	out := r.Must(append([]string{"verify"}, r.Flags()...)...).Stdout
 	for _, want := range []string{"PASS event-chain", "PASS evidence-refs"} {
 		if !strings.Contains(out, want) {

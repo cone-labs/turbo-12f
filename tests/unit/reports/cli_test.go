@@ -150,7 +150,6 @@ func TestTheBoardShowsEveryRunAndWhatItWaitsOn(t *testing.T) {
 		t.Errorf("demo-1 = %v", rows["demo-1"])
 	}
 
-	// the analyzer's list is in: red is next; demo-2 asks a human
 	demo1["phase"], demo1["tdd"] = "tdd", map[string]any{"step": "red", "cycle": 0}
 	saveRun(t, home, demo1)
 	if got := boardRows(t, home)["demo-1"]["next"]; got != "red: red" {
@@ -174,7 +173,6 @@ func TestTheBoardShowsEveryRunAndWhatItWaitsOn(t *testing.T) {
 		t.Errorf("demo-2 = %v", rows["demo-2"])
 	}
 
-	// QC, static step: the candidate has one static check passed and two pending
 	cand := strings.Repeat("c", 40)
 	demo1["phase"], demo1["tdd"] = "qc", map[string]any{"step": "done", "cycle": 1}
 	demo1["candidate"] = map[string]any{"commit": cand}
@@ -194,7 +192,6 @@ func TestTheBoardShowsEveryRunAndWhatItWaitsOn(t *testing.T) {
 		t.Errorf("the PHASE column does not show the QC step:\n%s", text)
 	}
 
-	// every static check passed: verification is next
 	statics := model.Obj(demo1["qc"])["static"].([]any)
 	for _, s := range statics {
 		s.(map[string]any)["status"] = "passed"
@@ -206,7 +203,6 @@ func TestTheBoardShowsEveryRunAndWhatItWaitsOn(t *testing.T) {
 		t.Errorf("at the verification step demo-1 = %v", d1)
 	}
 
-	// review: both roles, one after the other
 	model.Obj(demo1["qc"])["step"] = model.QCReview
 	saveRun(t, home, demo1)
 	d1 = boardRows(t, home)["demo-1"]
@@ -219,7 +215,6 @@ func TestTheBoardShowsEveryRunAndWhatItWaitsOn(t *testing.T) {
 		t.Errorf("after reviewer-bugs next = %q", got)
 	}
 
-	// both approved: QC passed, check is next
 	demo1["reviews"] = []any{approval("reviewer-bugs", cand), approval("reviewer-quality", cand)}
 	model.Obj(demo1["qc"])["step"] = model.QCPassedStep
 	saveRun(t, home, demo1)
@@ -228,7 +223,6 @@ func TestTheBoardShowsEveryRunAndWhatItWaitsOn(t *testing.T) {
 		t.Errorf("at passed QC demo-1 = %v", d1)
 	}
 
-	// outside phase qc the row has no qc step
 	demo1["phase"] = "local-verified"
 	saveRun(t, home, demo1)
 	if got := boardRows(t, home)["demo-1"]["qc_step"]; got != nil {
@@ -329,7 +323,6 @@ func TestTheJSONReportNamesTheLanesTheMergesSupport(t *testing.T) {
 	}
 }
 
-// laneFile writes the record of one lane of a run.
 func laneFile(t *testing.T, home record.Home, task, unit string, lane map[string]any) {
 	t.Helper()
 	lane["unit"] = unit
@@ -362,7 +355,6 @@ func TestTheBoardHasARowPerUnmergedLaneAndTakesTheirOpsFromTheRun(t *testing.T) 
 	if len(rows) != 3 || byUnit["U3"] != nil {
 		t.Fatalf("want the run and two lanes (the merged lane is gone), got %d rows:\n%s", len(rows), stdout)
 	}
-	// 50 ops allowed, 2 used by the run, 3 and 4 by the unmerged lanes: 41 left; a merged lane's are in the run's count
 	if got := model.Int(byUnit[""]["ops_left"]); got != 41 || byUnit[""]["next"] != "lanes: in flight" || model.Int(byUnit[""]["max_lanes"]) != 3 {
 		t.Errorf("run row = %v", byUnit[""])
 	}

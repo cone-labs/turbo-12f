@@ -98,7 +98,6 @@ const STATUS_WORD: Record<BackendStatusState["kind"], string> = {
   unavailable: "Offline",
 };
 
-/** Backend status as a dot and a word; the word is what screen readers and forced colours get. */
 export function BackendStatusMark({ status }: { status: BackendStatusState }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -545,7 +544,6 @@ export function DocsChatPanel({
   const contextualPrompts = useMemo(() => getStarterPrompts(pathname), [pathname]);
 
   useEffect(() => {
-    // field-sizing: content grows the composer natively; this measures it where that is unsupported.
     const element = textareaRef.current;
     if (!element || CSS.supports("field-sizing", "content")) {
       return;

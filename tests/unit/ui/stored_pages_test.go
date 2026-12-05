@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/ui"
 )
 
-// coldServer is a server over the same database as a.home that holds nothing in memory, as one that has just started.
 func (a *app) coldServer(t *testing.T, noStore bool) http.Handler {
 	t.Helper()
 	c, err := a.home.DB.WithSchema(a.home.DB.Schema())
@@ -26,8 +25,6 @@ func (a *app) coldServer(t *testing.T, noStore bool) http.Handler {
 	return srv.Handler()
 }
 
-// The overview, conversation and map pages of a server that starts from what is stored (the rollups, the quality facts,
-// the release gate) are the pages a server that reads the logs shows, and stay so as the conversation moves on.
 func TestPagesBuiltFromStoredSummariesEqualPagesBuiltFromTheLog(t *testing.T) {
 	a := newApp(t)
 	op := a.operator()
@@ -64,7 +61,6 @@ func TestPagesBuiltFromStoredSummariesEqualPagesBuiltFromTheLog(t *testing.T) {
 		reference := a.coldServer(t, true)
 		for _, page := range pages {
 			want := body(reference, page)
-			// Twice: the first computes and stores, the second is a new process that reads what was stored.
 			for _, round := range []string{"computing", "from storage"} {
 				if got := body(a.coldServer(t, false), page); got != want {
 					t.Fatalf("%s, %s, %s:\n got %.600s\nwant %.600s", label, page, round, got, want)

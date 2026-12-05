@@ -97,17 +97,14 @@ test("escalating Ask why from FailedBanner opens the side chatbot, closes Observ
   })
   expect(await screen.findByRole("button", { name: "Close the Observer" })).toBeTruthy()
 
-  // Open a popover while Observer is open.
   fireEvent.click(screen.getByRole("button", { name: "Open popover" }))
   expect(await screen.findByText("Popover body")).toBeTruthy()
 
-  // Escalate from FailedBanner: Observer drawer and popover must close, Ask why drawer opens.
   fireEvent.click(screen.getByRole("button", { name: "Ask why" }))
   expect(await screen.findByRole("button", { name: "Close Ask why" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Close the Observer" })).toBeNull()
   expect(screen.queryByText("Popover body")).toBeNull()
 
-  // Ask a question and verify it hits /api/c/r1/explain and displays the formatted cheap model header.
   fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
   expect(await screen.findByText("Tests failed in CheckoutSpec because of a 1-cent rounding diff.")).toBeTruthy()
   expect(screen.getByText("Gemini 4 Hydrogen")).toBeTruthy()
@@ -117,7 +114,6 @@ test("escalating Ask why from FailedBanner opens the side chatbot, closes Observ
     history: "[]",
   })
 
-  // Opening a dropdown then re-triggering via Close + trigger closes the dropdown too.
   fireEvent.click(screen.getByRole("button", { name: "Close Ask why" }))
   fireEvent.click(screen.getByRole("button", { name: "Open menu" }))
   expect(await screen.findByText("Menu action")).toBeTruthy()
@@ -142,7 +138,6 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
     </MemoryRouter>,
   )
 
-  // Open Observer sheet first, then trigger Ask why -> Observer sheet closes and Ask why sheet opens.
   fireEvent.click(screen.getByRole("button", { name: /Observer:/ }))
   expect(await screen.findByText("Observer")).toBeTruthy()
   act(() => {
@@ -161,7 +156,6 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
     page: "/p/bakery-blog",
   })
 
-  // Closing Ask why exposes the floating trigger beside Observer again and re-clicking opens it.
   fireEvent.click(screen.getByRole("button", { name: "Close" }))
   const floatingTrigger = await screen.findByRole("button", { name: "Ask why" })
   fireEvent.click(floatingTrigger)

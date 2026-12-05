@@ -23,12 +23,12 @@ type Config struct {
 }
 
 type providerResponse struct {
-	toolName  string
-	toolArgs  map[string]any
-	toolID    string
-	text      string
-	usage     omprpc.ModelUsage
-	rawFrame  any
+	toolName string
+	toolArgs map[string]any
+	toolID   string
+	text     string
+	usage    omprpc.ModelUsage
+	rawFrame any
 }
 
 type turnFeedback struct {

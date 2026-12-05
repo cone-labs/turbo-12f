@@ -8,7 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
 )
 
-// dbMigrateSides brings the schemas of the side databases (chat, feedback) current, each only when it is configured.
 func dbMigrateSides(ctx context.Context, e env) error {
 	if err := dbMigrateChat(ctx, e); err != nil {
 		return err
@@ -16,7 +15,6 @@ func dbMigrateSides(ctx context.Context, e env) error {
 	return dbMigrateFeedback(ctx, e)
 }
 
-// dbStatusSides prints the schema version of each configured side database.
 func dbStatusSides(ctx context.Context, e env) error {
 	if err := dbStatusChat(ctx, e); err != nil {
 		return err
@@ -24,8 +22,6 @@ func dbStatusSides(ctx context.Context, e env) error {
 	return dbStatusFeedback(ctx, e)
 }
 
-// dbMigrateFeedback brings the feedback database's schema current when T12_FEEDBACK_DATABASE_URL is set; without it
-// the feedback tables live in the factory database and are created on first use.
 func dbMigrateFeedback(ctx context.Context, e env) error {
 	fb, err := feedbackdb.Open(os.Getenv, nil)
 	if err != nil || fb == nil {

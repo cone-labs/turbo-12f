@@ -14,8 +14,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 )
 
-// A test that leaves a background process behind does not make the run wait for it: the group
-// is killed when the command exits, and the duration is the command's own.
 func TestRunKillsBackgroundChildrenWhenTheCommandExits(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -49,8 +47,6 @@ func TestRunKillsBackgroundChildrenWhenTheCommandExits(t *testing.T) {
 	}
 }
 
-// A command that prints without end inside its time limit keeps memory bounded: the first and the
-// last MiB of each stream are kept, with a marker for what was dropped between.
 func TestRunKeepsTheStartAndTheEndOfAnOversizedStream(t *testing.T) {
 	t.Parallel()
 	const mib = 1 << 20
@@ -84,8 +80,6 @@ func TestRunKeepsAShortStreamWhole(t *testing.T) {
 	}
 }
 
-// goJSONStream is the events `go test -json` prints for 40 chatty passing tests (about 2.4 MiB) and,
-// in the middle of them, one test failing at add_test.go:8.
 func goJSONStream(t *testing.T) string {
 	t.Helper()
 	var out strings.Builder
@@ -115,9 +109,6 @@ func goJSONStream(t *testing.T) string {
 	return out.String()
 }
 
-// The runner drops the output events of passing tests of a go-json run as they stream, so the
-// failing test sitting in the middle of megabytes of events is still kept. Standard error and a run
-// that is not go-json keep the head-and-tail cap alone.
 func TestRunKeepsTheFailingTestOfAGoJSONStreamLargerThanTheCap(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -152,7 +143,6 @@ func TestRunKeepsTheFailingTestOfAGoJSONStreamLargerThanTheCap(t *testing.T) {
 	}
 }
 
-// A tier run marked go-json filters its test process the same way (and not its build).
 func TestRunTierFiltersTheTestProcessOfAGoJSONTierAndNotItsBuild(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -176,9 +166,6 @@ func TestRunTierFiltersTheTestProcessOfAGoJSONTierAndNotItsBuild(t *testing.T) {
 	}
 }
 
-// A timed docker command is timed inside its container: the limit judges the command, not the container
-// starting and stopping; a command past the limit still runs to its end within the allowance, so QC sees how
-// slow it was; and the clock's own line never reaches the output.
 func TestATimedDockerCommandIsTimedInsideItsCage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs docker")
@@ -207,8 +194,6 @@ func TestATimedDockerCommandIsTimedInsideItsCage(t *testing.T) {
 	}
 }
 
-// The unit limit is 10 s unless the host's Operator sets T12_UNIT_LIMIT_S (1 to 300 s); anything else keeps the
-// default, and the source of the limit is named for the reports.
 func TestTheUnitLimitIsTheDefaultUnlessTheHostSetsAValidOne(t *testing.T) {
 	for value, want := range map[string]time.Duration{"": 10 * time.Second, "30": 30 * time.Second, "0": 10 * time.Second,
 		"301": 10 * time.Second, "ten": 10 * time.Second, "300": 300 * time.Second} {

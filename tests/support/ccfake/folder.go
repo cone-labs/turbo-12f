@@ -2,9 +2,6 @@ package ccfake
 
 import "slices"
 
-// Folder is a change folder that passes gates 1 to 3, as the `change.files` argument of the turn tool: two
-// capabilities (chat-picker and outbox), one ADDED requirement each. A first run adds project.md. vague
-// makes the outbox requirement say "a few messages" where it otherwise says 3.
 func Folder(firstRun, vague bool) []any {
 	count := "3"
 	if vague {

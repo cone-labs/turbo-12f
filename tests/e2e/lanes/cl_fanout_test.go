@@ -9,8 +9,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// FanOutTest: the units without a dependency get a real branch and a real worktree at the
-// integration tip; the waiting unit gets neither until it starts.
 func TestFanOutMakesRealBranchesAndWorktreesForTheStartedLanes(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})

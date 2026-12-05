@@ -1,7 +1,3 @@
-/**
- * Canonical Obsidian + Plum + Electric Orchid tokens for turbo-12f TS/React surfaces.
- */
-
 export const turboTokens = {
   brand: {
     name: 'turbo-12f',

@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// redCase is a case after the analyzer's one-item list (the Python RedTest.setUp).
 func engRedCase(t *testing.T) *engCase {
 	t.Helper()
 	c := newEng(t, engOpts{})
@@ -113,7 +112,6 @@ func TestEngRedThePythonTracebackLocationFormIsRecognised(t *testing.T) {
 
 func TestEngRedTheLocationNeedsTheWholeLineNumber(t *testing.T) {
 	t.Parallel()
-	// The failure is at line 8: line 80 or 18 is not a match, and neither is a different file.
 	for _, line := range []int{80, 18, 0} {
 		c := engRedCase(t)
 		_, err := c.red(engAddTest, map[string]any{"last_assertion_line": line})
@@ -142,7 +140,6 @@ func TestEngRedDeletingAnExistingTestIsRefused(t *testing.T) {
 	c.wantRefused(err, "red-existing-test")
 }
 
-// engStub is n distinct lines of stub code.
 func engStub(n int) string {
 	var b strings.Builder
 	for i := range n {
@@ -408,7 +405,6 @@ func TestEngRedProtectedAndOutsideTouchesAreRefused(t *testing.T) {
 	}
 }
 
-// touches limit the production change; the tests red writes are part of every task.
 func TestEngRedAcceptsATestOutsideTouches(t *testing.T) {
 	t.Parallel()
 	c := engRedCase(t)
@@ -443,7 +439,6 @@ func TestEngRedTextModeCountsFailuresWithTheFailureCountPattern(t *testing.T) {
 	c.wantRefused(err, "red-count")
 	engContains(t, "message", c.message(), "failure_count_pattern gave 2")
 
-	// With no pattern in the profile the count is not checked.
 	d := newEng(t, engOpts{over: map[string]any{"failure_count_pattern": nil}})
 	d.mustAnalyze()
 	d.mustRed(two, nil)
@@ -461,7 +456,6 @@ func TestEngRedTextModeAFailureCountNoPatternMatchIsRefused(t *testing.T) {
 
 func TestEngRedTextModePatternsAreMatchedPerLine(t *testing.T) {
 	t.Parallel()
-	// `^AssertionError` holds only because (?m) lets ^ match at a line start.
 	c := newEng(t, engOpts{over: map[string]any{"assertion_pattern": `^AssertionError: 0 != 3$`}})
 	c.mustAnalyze()
 	c.mustRed(engAddTest, nil)
@@ -472,7 +466,6 @@ func TestEngRedNotRedPatternRefusesAPanicInTextMode(t *testing.T) {
 	t.Parallel()
 	c := newEng(t, engOpts{over: map[string]any{"test_report": "text", "not_red_pattern": `^ValueError`}})
 	c.mustAnalyze()
-	// The ValueError output also holds an assertion line from the second test.
 	text := engAddTest + "\n    def test_boom(self):\n        raise ValueError('x')\n"
 	_, err := c.red(text, nil)
 	c.wantRefused(err, "red-not-red")

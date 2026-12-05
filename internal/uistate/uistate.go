@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -209,9 +210,6 @@ func (s Store) summaries() *db.ReadCache[map[string]json.RawMessage] {
 	return db.CacheOf[map[string]json.RawMessage](s.DB, "uistate.summaries")
 }
 
-// Summaries are the stored home summaries, as read up to summariesTTL ago: they are KBs per conversation and a page
-// asks for them more than once. A summary carries the stamp it was built for, so an older one is never taken for a newer.
-// The map is shared: callers read it, never change it.
 func (s Store) Summaries(ctx context.Context) (map[string]json.RawMessage, error) {
 	out, _, err := s.summaries().Load("all", summariesTTL, func() (map[string]json.RawMessage, bool, error) {
 		docs, err := s.DB.ListDocs(ctx, KindSummary, "")
@@ -224,7 +222,7 @@ func (s Store) Summaries(ctx context.Context) (map[string]json.RawMessage, error
 		}
 		return out, true, nil
 	})
-	return out, err
+	return maps.Clone(out), err
 }
 
 func (s Store) Summary(ctx context.Context, key string) (raw json.RawMessage, ok bool, err error) {

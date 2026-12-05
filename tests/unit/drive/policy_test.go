@@ -17,7 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// golden is what the Python runner's policy table produced (testdata/guard-policies.json).
 type golden struct {
 	Context            obj            `json:"context"`
 	EmptyContextGuards map[string]obj `json:"empty_context_guards"`
@@ -44,7 +43,6 @@ func loadGolden(t *testing.T) golden {
 	return g
 }
 
-// decoded is v as JSON read back, so a guard built in Go compares with one read from a file.
 func decoded(t *testing.T, v any) obj {
 	t.Helper()
 	data, err := store.Canonical(v)
@@ -70,7 +68,6 @@ func TestEachRoleKindHasItsToolsAndTurnCap(t *testing.T) {
 		"green":    {[]string{"read", "grep", "glob", "edit", "write"}, 20},
 		"refactor": {[]string{"read", "grep", "glob", "edit", "write"}, 15},
 		"review":   {[]string{"read", "grep", "glob", "bash"}, 30},
-		// the verifier and the engineer are newer than the Python runner's golden: their policies are tested on their own
 		"verifier": {[]string{"read", "grep", "glob", "edit", "write", "bash"}, 40},
 		"engineer": {[]string{"read", "grep", "glob", "edit", "write", "bash"}, 60},
 	}
@@ -183,8 +180,6 @@ func TestEveryRoleWithAShellCarriesTheNoTestsRule(t *testing.T) {
 		guard := decoded(t, p.Guard(ctx))
 		_, noTests := guard["no_tests"]
 		_, commands := guard["test_commands"]
-		// the core runs and records every tier, so no role with a shell runs the suite itself; the deep
-		// engineer is the exception: it runs the project's tests as part of its work
 		want := guard["bash"] != "deny" && contains(p.Tools, "bash") && kind != "engineer"
 		if noTests != want || commands != want {
 			t.Errorf("%s: no_tests %v, test_commands %v, want both %v", kind, noTests, commands, want)
@@ -201,7 +196,6 @@ func contains(list []string, want string) bool {
 	return false
 }
 
-// makeSkill puts a skill in a cache the way the sync does and returns its pin.
 func makeSkill(t *testing.T, cache string) obj {
 	t.Helper()
 	rev := strings.Repeat("1", 40)
@@ -219,8 +213,6 @@ func makeSkill(t *testing.T, cache string) obj {
 	return obj{"name": "ponytail", "rev": rev, "sha256": sha}
 }
 
-// guardWritten runs one step of role under the rig and returns the guard policy file bytes the
-// session was pointed at.
 func guardWritten(t *testing.T, r *rig, role string) []byte {
 	t.Helper()
 	r.session = func(spec omprpc.Spec) omprpc.Outcome {

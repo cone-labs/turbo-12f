@@ -10,9 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// The run lock is a database lease and the check is about time: a waiter
-// must sleep between tries, not spin. That is one real boundary, so it lives
-// in the integration tier (it waits 400 ms).
 func TestWithRunLockWaitsForTheHolderWithoutBurningCPU(t *testing.T) {
 	home := recordtest.New(t)
 	held, release := make(chan struct{}), make(chan struct{})

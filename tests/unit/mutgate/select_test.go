@@ -1,5 +1,3 @@
-// Package mutgate holds the unit tests of the mutation gate's pieces: which mutants a candidate
-// gets and how long the gate keeps trying. Nothing here runs a process.
 package mutgate
 
 import (
@@ -12,8 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/mutate"
 )
 
-// grade has two mutable lines: the `if` on line 6 (a negated condition and a comparison turned
-// into a strict one) and the `if` on line 12.
 const grade = `package toy
 
 // Grade says whether a score passes.
@@ -142,7 +138,6 @@ func TestExcludedKeepsTestsAndUncompiledFilesOut(t *testing.T) {
 	}
 }
 
-// clock is a CPU meter the test advances by hand.
 type clock struct{ spent time.Duration }
 
 func (c *clock) cpu() time.Duration { return c.spent }

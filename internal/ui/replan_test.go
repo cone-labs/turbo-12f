@@ -21,23 +21,19 @@ func TestValidateReplanEvents(t *testing.T) {
 		{Lane: "t1", Type: record.EvLaneDone},
 	}
 
-	// Blank note -> 400
 	if err := validateReplanEvents(bound, tasks, "   ", false); actionStatusOf(err) != http.StatusBadRequest {
 		t.Fatalf("blank note: got status %d (%v), want 400", actionStatusOf(err), err)
 	}
 
-	// Busy -> 409
 	if err := validateReplanEvents(bound, tasks, "Split t2", true); actionStatusOf(err) != http.StatusConflict {
 		t.Fatalf("busy: got status %d (%v), want 409", actionStatusOf(err), err)
 	}
 
-	// Already delivered -> 409
 	delivered := append(append([]record.Event{}, bound...), record.Event{Type: record.EvDelivered})
 	if err := validateReplanEvents(delivered, tasks, "Split t2", false); actionStatusOf(err) != http.StatusConflict {
 		t.Fatalf("delivered: got status %d (%v), want 409", actionStatusOf(err), err)
 	}
 
-	// All lanes merged or split -> 409
 	allMerged := append(append([]record.Event{}, bound...), record.Event{Lane: "t2", Type: record.EvLaneDone})
 	if err := validateReplanEvents(allMerged, tasks, "Split t2", false); actionStatusOf(err) != http.StatusConflict {
 		t.Fatalf("all merged: got status %d (%v), want 409", actionStatusOf(err), err)
@@ -47,7 +43,6 @@ func TestValidateReplanEvents(t *testing.T) {
 		t.Fatalf("all split/merged: got status %d (%v), want 409", actionStatusOf(err), err)
 	}
 
-	// Valid -> nil
 	if err := validateReplanEvents(bound, tasks, "Split t2 into API and UI", false); err != nil {
 		t.Fatalf("valid replan: unexpected error %v", err)
 	}

@@ -27,15 +27,15 @@ const (
 )
 
 type RouteInput struct {
-	Home           record.Home
-	Request        string
-	Repo           string
-	Staging        string
-	Change         spec.Change
-	DiffCapLines   int
-	AgentSlots     int
-	Harness        string
-	Model          string
+	Home         record.Home
+	Request      string
+	Repo         string
+	Staging      string
+	Change       spec.Change
+	DiffCapLines int
+	AgentSlots   int
+	Harness      string
+	Model        string
 	Thinking     string
 	SkipAgent    bool
 }
@@ -70,12 +70,12 @@ func tryPlan(in RouteInput) ([]Task, string) {
 	}
 	defer remove()
 	planned, err := Plan(PlanInput{
-		Home:           in.Home,
-		Request:        in.Request,
-		Worktree:       planWT,
-		Change:         in.Change,
-		DiffCapLines:   in.DiffCapLines,
-		AgentSlots:     in.AgentSlots,
+		Home:         in.Home,
+		Request:      in.Request,
+		Worktree:     planWT,
+		Change:       in.Change,
+		DiffCapLines: in.DiffCapLines,
+		AgentSlots:   in.AgentSlots,
 		Agent:        readonlysession.Options{Harness: in.Harness, Model: in.Model, Thinking: in.Thinking},
 	})
 	if err != nil {

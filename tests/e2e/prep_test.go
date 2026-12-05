@@ -17,8 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/verifyskill"
 )
 
-// prepProject is a toy git repo whose main carries .t12/project.json, a state home
-// bound to it with `t12 init`, and a task file. The timed-run lock is the project's own.
 type prepProject struct {
 	t        *testing.T
 	h        record.Home
@@ -74,8 +72,6 @@ func (p *prepProject) commitProfile(tiers map[string]any) {
 	prepGitIn(p.t, p.repo, "commit", "-qm", "profile")
 }
 
-// commitVerifySkills writes the verify skill prepare demands where the profile needs one: at the
-// repo's root, and at the root of every project that has tiers (a project not started needs none).
 func (p *prepProject) commitVerifySkills(data []byte) {
 	p.t.Helper()
 	prepWriteIn(p.t, filepath.Join(p.repo, filepath.FromSlash(verifyskill.Path)), verifyskill.Text)
@@ -90,7 +86,6 @@ func (p *prepProject) commitVerifySkills(data []byte) {
 	}
 }
 
-// t12 runs the built binary with this project's lock and returns its output and how long it took.
 func (p *prepProject) t12(want int, args ...string) string {
 	out, _ := p.timedT12(want, args...)
 	return out
@@ -101,7 +96,6 @@ func (p *prepProject) timedT12(want int, args ...string) (string, time.Duration)
 	return p.timedT12In(p.h, want, args...)
 }
 
-// timedT12In is timedT12 against the database of h, which is another home than the project's.
 func (p *prepProject) timedT12In(h record.Home, want int, args ...string) (string, time.Duration) {
 	p.t.Helper()
 	cmd := exec.Command(t12Bin, args...)
@@ -154,8 +148,6 @@ func prepTier(argv ...string) map[string]any {
 	return map[string]any{"command": command, "globs": []any{"tests/**"}}
 }
 
-// THE PLAN PROOF: a profile whose unit tier takes longer than 10 s is refused at prepare,
-// and the same repo with a fast tier is accepted and verifies.
 func TestAUnitTierOverTenSecondsIsRefusedAtPrepareAndAFastOneAccepted(t *testing.T) {
 	t.Parallel()
 	p := newPrepProject(t, map[string]any{"unit": prepTier("sleep", "12")})
@@ -202,7 +194,6 @@ func TestPrepareUsageErrorsExitTwoAndRefusalsExitOneFromTheBinary(t *testing.T) 
 	if out := p.t12(1, "prepare", "--home", p.home, "--task", p.taskPath, "--carry"); !strings.Contains(out, "--carry only applies with --supersede") {
 		t.Errorf("carry alone:\n%s", out)
 	}
-	// a home whose database never saw `init`
 	bare := recordtest.New(t)
 	if out, _ := p.timedT12In(bare, 1, "prepare", "--home", bare.Dir, "--task", p.taskPath); !strings.Contains(out, "run `init` first") {
 		t.Errorf("uninitialised home:\n%s", out)

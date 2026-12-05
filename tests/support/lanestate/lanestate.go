@@ -1,6 +1,3 @@
-// Package lanestate builds the state-layer fixtures of the lane tests: a state home, a run at the
-// lanes step, lane records and a lock another holder takes. They live in a test schema of the database, driven
-// through internal/model.
 package lanestate
 
 import (
@@ -17,29 +14,23 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// Task is the id of the run Run makes.
 const Task = "demo-1"
 
-// Spec is the unit spec of the Python state tests.
 func Spec(unit string) map[string]any {
 	return map[string]any{"id": unit, "owns": []any{"src/a.py"}, "tests": []any{"tests/test_a.py"},
 		"after": []any{}, "needed": ""}
 }
 
-// ItemSpec is the spec of a test-list item.
 func ItemSpec() map[string]any {
 	return map[string]any{"text": "greets", "kind": "behavior", "tier": "unit", "source": "AC 1", "needed": "",
 		"criteria": []any{0}}
 }
 
-// Home is a state home on a fresh test schema.
 func Home(t *testing.T) record.Home {
 	t.Helper()
 	return recordtest.New(t)
 }
 
-// Run is a run in phase tdd at the lanes step, its tdd record built by model.NewTDD from a
-// profile and a task decoded as the factory decodes them (numbers are json.Number).
 func Run(t *testing.T) model.Run {
 	t.Helper()
 	p, err := profile.Parse([]byte(`{"version": 3, "tiers": {"unit": {"command": ["go", "test"], "globs": ["tests/unit/**"]}}}`))
@@ -67,14 +58,12 @@ func Run(t *testing.T) model.Run {
 	}
 }
 
-// Lane is a lane record of the run with the fields set.
 func Lane(home record.Home, run model.Run, unit, status string, fields map[string]any) map[string]any {
 	lane := model.NewLane(home.Dir, run, Spec(unit), status)
 	maps.Copy(lane, fields)
 	return lane
 }
 
-// Save writes the lane record of the Task run.
 func Save(t *testing.T, home record.Home, lane map[string]any) {
 	t.Helper()
 	if err := model.SaveLane(home, Task, lane); err != nil {
@@ -82,7 +71,6 @@ func Save(t *testing.T, home record.Home, lane map[string]any) {
 	}
 }
 
-// Hold takes the lease name as another command would hold it, and frees it when the test ends.
 func Hold(t *testing.T, home record.Home, name string) {
 	t.Helper()
 	l, err := home.DB.AcquireLease(context.Background(), name, db.NewOwner("other"), time.Minute)

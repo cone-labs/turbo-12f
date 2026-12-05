@@ -10,10 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// A static check runs a real command in the real sandbox, in a detached checkout of the candidate,
-// with the verification home that persists across the runs of a task. The unit tier plays the same
-// flow over fakes; these tests are what a fake cannot say: the process, its environment, its files.
-
 func gtStatic(checks ...map[string]any) toyrepo.Options {
 	list := make([]any, len(checks))
 	for i, c := range checks {
@@ -26,7 +22,6 @@ func gtShell(name, script string) map[string]any {
 	return map[string]any{"name": name, "command": []any{"sh", "-c", script}}
 }
 
-// gtToQC runs the whole tdd loop for real up to phase qc, the candidate pinned.
 func gtToQC(t *testing.T, r *toyrepo.Repo) {
 	t.Helper()
 	toRed(t, r)
@@ -63,9 +58,6 @@ func gtRepairs(r *toyrepo.Repo) int { return model.Int(model.Obj(r.Run()["budget
 
 func gtEvents(r *toyrepo.Repo) string { return strings.Join(r.Events(), ",") }
 
-// The host's XDG_CONFIG_HOME must not reach git inside the sandbox: the cage denies the operator's
-// config, and git takes an unreadable config as fatal. The verification environment moves the XDG
-// folders under its own HOME.
 func TestGtStaticChecksRunGitWhenTheHostSetsXDGConfigHome(t *testing.T) {
 	hostConfig := filepath.Join(t.TempDir(), "host-config")
 	if err := os.MkdirAll(filepath.Join(hostConfig, "git"), 0o755); err != nil {
@@ -87,8 +79,6 @@ func TestGtStaticChecksRunGitWhenTheHostSetsXDGConfigHome(t *testing.T) {
 	}
 }
 
-// Every pending static check runs in order, each a real process in a fresh checkout; the step ends
-// when the last one passes.
 func TestGtEveryStaticCheckRunsInOrderAndTheStepMovesToVerification(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, gtStatic(gtShell("first", `echo one >> "$HOME/order"`), gtShell("second", `echo two >> "$HOME/order"`)))
@@ -111,8 +101,6 @@ func TestGtEveryStaticCheckRunsInOrderAndTheStepMovesToVerification(t *testing.T
 	}
 }
 
-// A failing static check ends the step, sends the run back to green in repair mode and spends one
-// repair; the checks after it are not run.
 func TestGtAFailingStaticCheckSendsTheRunBackToGreenAndSpendsOneRepair(t *testing.T) {
 	t.Parallel()
 	script := `echo x >> "$HOME/runs"; echo "failing run" >&2; exit 1`
@@ -139,8 +127,6 @@ func TestGtAFailingStaticCheckSendsTheRunBackToGreenAndSpendsOneRepair(t *testin
 	}
 }
 
-// A static failure whose output names a tracked test file is the test's fault, not green's: the
-// analyzer plans a tier fix.
 func TestGtAStaticFailureNamingATestFileGoesBackToTheAnalyzer(t *testing.T) {
 	t.Parallel()
 	r := flowRepo(t, gtStatic(gtShell("style", `echo "`+greetTestFile+`:3: style problem" >&2; exit 1`)))
@@ -157,8 +143,6 @@ func TestGtAStaticFailureNamingATestFileGoesBackToTheAnalyzer(t *testing.T) {
 	}
 }
 
-// The static check runs on the committed candidate in a fresh checkout. A file the worktree has
-// but git does not carry is not there.
 func TestGtAStaticCheckSeesTheCommittedCandidateNotTheWorktreesIgnoredFiles(t *testing.T) {
 	t.Parallel()
 	o := gtStatic(gtShell("clean-checkout", `test ! -e override.sh && grep -q "echo v2" app.sh`))

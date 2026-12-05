@@ -11,8 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
 
-// xActArgv is the argv of an act call of a lane, for a call that runs in a goroutine: the call
-// file is written now, so nothing in the fixture is touched while the commands run.
 func xActArgv(f *fixture, unit, role, tool string, args map[string]any) []string {
 	f.t.Helper()
 	dir := f.t.TempDir()
@@ -21,9 +19,6 @@ func xActArgv(f *fixture, unit, role, tool string, args map[string]any) []string
 	return append(argv, "--role", role, "--session", role+"-session-"+unit, "--input", filepath.Join(dir, "call.json"), "--unit", unit)
 }
 
-// Two lanes whose reds each run a 2 s test go through the machine-wide lock one after the other:
-// each timed run measures its own 2 s (the wait is not inside it) and the two commands together
-// take at least the 4 s of both runs.
 func TestX_TwoLaneRedsAtTheSameTimeTakeTheMachineLockOneAfterTheOther(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t, nil)

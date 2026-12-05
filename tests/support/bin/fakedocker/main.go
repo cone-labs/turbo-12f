@@ -1,11 +1,3 @@
-// Command fakedocker stands in for the docker client in tests. It logs its argv, answers `info` and
-// `image inspect`, and runs `docker run` the way the real container would confine the command:
-// the command sees only the system folders, the read-only mounts and the toolchain, may write
-// only the read-write mounts, and has no network. Landlock does the confining.
-//
-//	FAKE_DOCKER_LOG            file that gets the argv of every call, one JSON array per line
-//	FAKE_DOCKER_INFO_OK        "0" makes `docker info` fail (default "1")
-//	FAKE_DOCKER_IMAGE_MISSING  the one image `docker image inspect` does not find
 package main
 
 import (
@@ -41,14 +33,13 @@ func run(argv []string) int {
 		return 0
 	case len(argv) >= 1 && argv[0] == "run":
 		return runCommand(argv[1:])
-	case len(argv) >= 1 && argv[0] == "rm": // removing a container: the fake has none left
+	case len(argv) >= 1 && argv[0] == "rm":
 		return 0
 	}
 	fmt.Fprintf(os.Stderr, "fake-docker: unsupported invocation: %s\n", strings.Join(argv, " "))
 	return 1
 }
 
-// runCommand parses `docker run`'s flags (the ones the factory passes) and runs the command caged.
 func runCommand(tokens []string) int {
 	var worktree string
 	var writable, readOnly []string
@@ -89,7 +80,6 @@ func runCommand(tokens []string) int {
 	return 125
 }
 
-// confined runs the command with the container's environment: PATH and the -e pairs, nothing else.
 func confined(worktree string, writable, readOnly []string, env map[string]string, command []string, stdin bool) int {
 	spec := runner.Spec{Argv: command, Dir: worktree, Env: env, OnlyEnv: []string{"PATH"},
 		Sandbox: &runner.Sandbox{Adapter: "landlock", Worktree: worktree, VerifyHome: worktree, ReadOnly: readOnly}}

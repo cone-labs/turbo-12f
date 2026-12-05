@@ -1,20 +1,3 @@
-// Package wizardfake is the stand-in for every program t12-wizard runs: git, gh, t12,
-// t12-runner and t12-adapter. One behaviour serves two tiers: the unit tier runs it in this
-// process behind Exec (a wizard.Exec), the e2e tier builds it as one binary
-// (tests/support/bin/wizardfake) that acts as the program it is called as.
-//
-// State lives in the folder FAKE_STATE names: log.jsonl (one Call per run), flag files for
-// git's branch state, and board.json (what `t12 board --json` prints). Environment:
-//
-//	FAKE_STATE        folder for log and state (required)
-//	FAKE_FAIL         a program whose "name arg arg..." contains this text exits 1, "boom from <text>"
-//	FAKE_NO_AUTH      gh has no login
-//	FAKE_CONFLICT     git rebase conflicts
-//	FAKE_RUNNER_FAIL  t12-runner exits 2 with a message
-//	FAKE_RUNNER_SLEEP seconds t12-runner takes (the caller's sleep decides what that means); the
-//	flag file runner-done exists once it has slept
-//	FAKE_INTAKE_FAIL  intake exits 1 with this text and prints nothing
-//	FAKE_OUTCOME      the outcome of a delivery report (default confirmed)
 package wizardfake
 
 import (
@@ -30,10 +13,8 @@ import (
 	"time"
 )
 
-// PR is the reference a confirmed delivery reports.
 const PR = "https://example.invalid/acme/shop/pull/7"
 
-// Call is one logged run of a fake program.
 type Call struct {
 	Tool  string   `json:"tool"`
 	Exe   string   `json:"exe"`
@@ -42,10 +23,8 @@ type Call struct {
 	Token string   `json:"token"`
 }
 
-// Programs are the names the wizard may run.
 var Programs = []string{"git", "gh", "t12", "t12-runner", "t12-adapter"}
 
-// Log reads the calls made so far.
 func Log(state string) []Call {
 	f, err := os.Open(filepath.Join(state, "log.jsonl"))
 	if err != nil {
@@ -63,8 +42,6 @@ func Log(state string) []Call {
 	return calls
 }
 
-// Main acts as program name (git, gh, t12, ...) called with args from dir. exe is argv[0]
-// as the caller wrote it. sleep waits for FAKE_RUNNER_SLEEP.
 func Main(exe string, args []string, dir string, getenv func(string) string, stdout, stderr io.Writer, sleep func(time.Duration)) int {
 	name := filepath.Base(exe)
 	state := getenv("FAKE_STATE")
@@ -153,8 +130,6 @@ func (s *fake) gh() int {
 	return 0
 }
 
-// git is the branch state the wizard cares about: whether the trunk branch exists, and
-// whether a commit has anything staged.
 func (s *fake) git() int {
 	verb := ""
 	if len(s.args) > 0 {

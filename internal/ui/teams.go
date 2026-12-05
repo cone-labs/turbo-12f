@@ -71,22 +71,22 @@ type teamDetailPage struct {
 	CreatedBy            string                   `json:"createdBy,omitempty"`
 	AutoResolveTechnical bool                     `json:"autoResolveTechnical"`
 	Role                 string                   `json:"role"`
-	Caps              access.Caps              `json:"caps"`
-	CanManage         bool                     `json:"canManage"`
-	Mail              bool                     `json:"mail"`
-	Members           []teamMemberView         `json:"members"`
-	Invites           []teamInviteView         `json:"invites,omitempty"`
-	Projects          []teamProjectRow         `json:"projects"`
-	AvailableProjects []string                 `json:"availableProjects"`
-	TeamRoles         []rollup.TeamRoleStat    `json:"teamRoles"`
-	Contributors      []rollup.ContributorStat `json:"contributors"`
-	Spend             rollup.Spend             `json:"spend"`
-	TotalRequests     int                      `json:"totalRequests"`
-	Released          int                      `json:"released"`
-	CriteriaMet       int                      `json:"criteriaMet"`
-	CriteriaTotal     int                      `json:"criteriaTotal"`
-	KnownContacts     []knownContact           `json:"knownContacts,omitempty"`
-	Requests          []teamRequestView        `json:"requests,omitempty"`
+	Caps                 access.Caps              `json:"caps"`
+	CanManage            bool                     `json:"canManage"`
+	Mail                 bool                     `json:"mail"`
+	Members              []teamMemberView         `json:"members"`
+	Invites              []teamInviteView         `json:"invites,omitempty"`
+	Projects             []teamProjectRow         `json:"projects"`
+	AvailableProjects    []string                 `json:"availableProjects"`
+	TeamRoles            []rollup.TeamRoleStat    `json:"teamRoles"`
+	Contributors         []rollup.ContributorStat `json:"contributors"`
+	Spend                rollup.Spend             `json:"spend"`
+	TotalRequests        int                      `json:"totalRequests"`
+	Released             int                      `json:"released"`
+	CriteriaMet          int                      `json:"criteriaMet"`
+	CriteriaTotal        int                      `json:"criteriaTotal"`
+	KnownContacts        []knownContact           `json:"knownContacts,omitempty"`
+	Requests             []teamRequestView        `json:"requests,omitempty"`
 }
 
 func (s *Server) teamSummariesForViewer(st access.State, v viewer, inv projectInventory) ([]teamSummaryView, map[string]string) {
@@ -318,30 +318,30 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		}
 	}
 	writeJSON(w, http.StatusOK, teamDetailPage{
-		Slug:              wt.Slug,
-		Name:              wt.Name,
-		Description:       wt.Description,
-		Icon:              wt.Icon,
+		Slug:                 wt.Slug,
+		Name:                 wt.Name,
+		Description:          wt.Description,
+		Icon:                 wt.Icon,
 		Created:              int64(wt.Created),
 		CreatedBy:            wt.CreatedBy,
 		AutoResolveTechnical: wt.AutoResolveTechnicalEnabled(),
 		Role:                 viewerRole,
-		Caps:              access.CapsOf(viewerRole),
-		CanManage:         canManage,
-		Mail:              s.Mail != nil,
-		Members:           members,
-		Invites:           invites,
-		Projects:          projectRows,
-		AvailableProjects: available,
-		TeamRoles:         rollup.AggregateTeamRoles(allReports),
-		Contributors:      rollup.AggregateContributors(s.Home, allTeamReqIDs),
-		Spend:             totalSpend,
-		TotalRequests:     totalReqs,
-		Released:          totalReleased,
-		CriteriaMet:       totalCMet,
-		CriteriaTotal:     totalCTotal,
-		KnownContacts:     knownContacts,
-		Requests:          requests,
+		Caps:                 access.CapsOf(viewerRole),
+		CanManage:            canManage,
+		Mail:                 s.Mail != nil,
+		Members:              members,
+		Invites:              invites,
+		Projects:             projectRows,
+		AvailableProjects:    available,
+		TeamRoles:            rollup.AggregateTeamRoles(allReports),
+		Contributors:         rollup.AggregateContributors(s.Home, allTeamReqIDs),
+		Spend:                totalSpend,
+		TotalRequests:        totalReqs,
+		Released:             totalReleased,
+		CriteriaMet:          totalCMet,
+		CriteriaTotal:        totalCTotal,
+		KnownContacts:        knownContacts,
+		Requests:             requests,
 	})
 }
 

@@ -1,5 +1,3 @@
-// Package lanes holds the end-to-end tests of parallel lanes: the built t12 binary, a toy Go
-// module, real git and the real timed runner.
 package lanes
 
 import (

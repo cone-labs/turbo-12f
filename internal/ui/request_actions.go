@@ -551,6 +551,11 @@ func (s *Server) buildRequestLane(v viewer, id, lane, hint string, isObserver bo
 }
 
 func (s *Server) replan(w http.ResponseWriter, r *http.Request, v viewer) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
+	if err := r.ParseForm(); err != nil {
+		deny(w, http.StatusBadRequest, "could not read form data")
+		return
+	}
 	s.writeActionResult(w, s.replanRequest(v, r.PathValue("id"), r.PostFormValue("note")))
 }
 
@@ -854,14 +859,14 @@ func (s *Server) updateRequestIssues(w http.ResponseWriter, r *http.Request, v v
 const maxMultipartBody = int64(imginput.MaxPerTurn*imginput.MaxBytes) + (1 << 20)
 
 type turnSubmission struct {
-	text     string
-	issues   []string
-	project  string
-	team     string
-	repo     string
-	harness  string
-	model    string
-	thinking string
+	text       string
+	issues     []string
+	project    string
+	team       string
+	repo       string
+	harness    string
+	model      string
+	thinking   string
 	decide     bool
 	redrawMock bool
 	images     []imginput.Input

@@ -227,8 +227,6 @@ func TestRoundTripKeepsMissingMustHavesAndNoDesign(t *testing.T) {
 	}
 }
 
-// A project confirmed before pages and look were must-haves wrote its proposal under the old heading, with an
-// acceptor line; building on it still reads the must-haves it has.
 func TestLoadReadsAProposalWrittenUnderTheOldHeading(t *testing.T) {
 	dir := t.TempDir()
 	c := bakery()

@@ -17,7 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
 )
 
-// adapterBin is the built cmd/t12-adapter, shared by every test of this package.
 var adapterBin string
 
 func TestMain(m *testing.M) {
@@ -47,8 +46,6 @@ func (r result) String() string {
 	return fmt.Sprintf("exit %d\nstdout:\n%s\nstderr:\n%s", r.code, r.stdout, r.stderr)
 }
 
-// adapter runs `t12-adapter args...` with exactly the environment given, so no token of
-// the machine reaches it.
 func adapter(t *testing.T, stdin string, env []string, args ...string) result {
 	t.Helper()
 	cmd := exec.Command(adapterBin, args...)

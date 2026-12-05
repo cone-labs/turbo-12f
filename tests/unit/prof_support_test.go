@@ -17,8 +17,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// ---- globs ----
-
 var profGlobTable = []struct {
 	glob, path string
 	want       bool
@@ -110,9 +108,6 @@ func TestProfAStarAndAQuestionMarkMatchANewlineInAPath(t *testing.T) {
 	}
 }
 
-// ---- limits ----
-
-// profLimitsHome is a home whose limits document holds content: JSON text when it is a string, else its encoding.
 func profLimitsHome(t *testing.T, content any) record.Home {
 	t.Helper()
 	home := recordtest.New(t)
@@ -217,8 +212,6 @@ func TestProfTheBuiltinLimitsAreTheDocumentedDefaults(t *testing.T) {
 		}
 	}
 }
-
-// ---- evidence.WriteObservation ----
 
 func TestProfAnObservationIsStoredAsReadableTextWithItsNumbersInTheRef(t *testing.T) {
 	t.Parallel()

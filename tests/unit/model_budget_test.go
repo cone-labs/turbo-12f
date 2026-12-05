@@ -36,7 +36,6 @@ func TestCheckBudgetsRefusesEachExhaustedBudget(t *testing.T) {
 	}
 }
 
-// Paused time does not count against the time budget (test_escalate_resume.PausedTimeCase, the budget half).
 func TestPausedTimeDoesNotCountAgainstTheTimeBudget(t *testing.T) {
 	t.Parallel()
 	now := model.NowS()
@@ -49,7 +48,6 @@ func TestPausedTimeDoesNotCountAgainstTheTimeBudget(t *testing.T) {
 	}
 	run["phase"], run["paused_at"] = "paused", now-100
 	run["budgets"].(map[string]any)["paused_s"] = 400.0
-	// wall used = (paused_at - started_at) - paused_s = 900 - 400 = 500: the clock stopped at paused_at
 	if left := model.TimeLeftS(run); left < 80 || left > 120 {
 		t.Errorf("time left while paused = %.0f; the clock stops at paused_at", left)
 	}

@@ -1,5 +1,3 @@
-// Package contextcreator holds the end-to-end tests of t12-cc: the built binaries (t12-cc, t12, the fake omp
-// and the fake model that answers it), a real git repo with a .t12/project.json, and no network.
 package contextcreator
 
 import (
@@ -24,7 +22,6 @@ import (
 var bins struct{ cc, t12, fakeomp, delegate string }
 
 func TestMain(m *testing.M) {
-	// The state homes of the tests are made under the private temp folder; the binaries are not.
 	dir, err := os.MkdirTemp("", "t12-e2e-cc-")
 	if err != nil {
 		panic(err)
@@ -72,8 +69,6 @@ func read(t *testing.T, path string) string {
 	return string(b)
 }
 
-// project is a project repo of the project chatbridge (paths chatbridge/**), a state home bound to it with
-// `t12 init`, and a fake omp whose model is tests/support/ccfake.
 type project struct {
 	t     *testing.T
 	Root  string
@@ -123,7 +118,6 @@ func newProject(t *testing.T, knobs ...string) *project {
 	return p
 }
 
-// result is one command's outcome.
 type result struct {
 	Code           int
 	Stdout, Stderr string
@@ -149,7 +143,6 @@ func (p *project) exec(program, stdin string, args ...string) result {
 	return result{code, stdout.String(), stderr.String()}
 }
 
-// run runs a program and fails the test when it does not exit 0.
 func (p *project) run(program, stdin string, args ...string) result {
 	p.t.Helper()
 	r := p.exec(program, stdin, args...)
@@ -159,7 +152,6 @@ func (p *project) run(program, stdin string, args ...string) result {
 	return r
 }
 
-// cc runs t12-cc with the shared flags: the state home and the fake omp.
 func (p *project) cc(stdin string, args ...string) result {
 	p.t.Helper()
 	return p.run(bins.cc, stdin, p.ccArgs(args)...)
@@ -178,7 +170,6 @@ func (p *project) conversation() string {
 	return docs[0].Key
 }
 
-// state is the conversation's state document.
 func (p *project) state(id string) map[string]any {
 	p.t.Helper()
 	doc, err := p.H.DB.GetDoc(context.Background(), ccstate.StateKind, id)
@@ -192,12 +183,10 @@ func (p *project) state(id string) map[string]any {
 	return st
 }
 
-// setenv sets (or, with "", clears) one variable for the commands that follow.
 func (p *project) setenv(key, value string) {
 	p.env = append(p.env, key+"="+value)
 }
 
-// events reads the conversation's event log.
 func (p *project) events(id string) []map[string]any {
 	p.t.Helper()
 	lines, err := p.H.DB.ReadLog(context.Background(), "context:"+id+":events", 0, 0)

@@ -238,8 +238,6 @@ func (c Cloudflare) DeleteD1ByName(ctx context.Context, name string) error {
 	return nil
 }
 
-// Verify asks Cloudflare for the account, which needs the token's "Account read" permission, costs nothing and
-// changes nothing.
 func (c Cloudflare) Verify(ctx context.Context) error {
 	return c.api().do(ctx, http.MethodGet, c.acct(""), nil, nil, nil, nil)
 }

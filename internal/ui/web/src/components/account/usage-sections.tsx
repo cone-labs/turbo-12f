@@ -62,8 +62,6 @@ export function transferTone(level: "ok" | "warn" | "critical"): string | undefi
 
 const transferSource = { neon: "Neon's count", measured: "counted by the factory" }
 
-const unknown = "—"
-
 export function DatabaseUsage({ d }: { d: ScorecardPage }) {
   const u = d.database
   if (!u) return null

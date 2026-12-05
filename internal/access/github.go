@@ -68,8 +68,6 @@ RETURNING intent, email, verifier`, githubStateKey(state), unix(s.now()))
 	return g, true, nil
 }
 
-// usableEmails keeps the valid, distinct addresses in the order given, without the placeholder addresses GitHub
-// hands out to hide a real one: nobody signs in with those.
 func usableEmails(in []string) []string {
 	var out []string
 	for _, e := range in {

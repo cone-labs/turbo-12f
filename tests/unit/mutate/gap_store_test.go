@@ -15,7 +15,6 @@ func TestCanonicalDoesNotEscapeHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Every hash is taken over these bytes: an escaped form would change them.
 	if want := `{"cmd":"a<b && c>d"}`; string(got) != want {
 		t.Errorf("got %s, want %s", got, want)
 	}

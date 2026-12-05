@@ -12,10 +12,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/tdd"
 )
 
-// check certifies local-verified from the record and the evidence alone, and only in phase qc
-// with QC passed on the candidate. manifest writes what was certified.
-
-// rvE2E is a profile with an e2e tier, so QC runs a real tier run instead of being skipped.
 var rvE2E = actSetup{profile: map[string]any{"tiers": map[string]any{
 	"unit": map[string]any{"command": actTestCommand, "globs": []any{"tests/**"}},
 	"e2e":  map[string]any{"command": []any{"python3", "-m", "unittest", "discover", "-s", "e2e", "-q"}, "globs": []any{"e2e/**"}}}}}
@@ -109,7 +105,6 @@ func TestRvCheckRefusesStaticEvidenceThatWasEdited(t *testing.T) {
 	}
 }
 
-// rvAppend appends text to the stored evidence the ref names, so its hash no longer matches the ref.
 func rvAppend(t *testing.T, h record.Home, task string, ref map[string]any, text string) {
 	t.Helper()
 	rvAppendNamed(t, h, task, model.Str(ref["name"]), text)
@@ -209,7 +204,6 @@ func TestRvCheckRefusesADirtyWorktreeAndAMovedHead(t *testing.T) {
 	a.check().ok(t)
 }
 
-// A run in QC step passed got there by approvals; a record edited since must not be certified on them.
 func TestRvCheckRefusesAQCRunWhoseApprovalWasEditedAway(t *testing.T) {
 	t.Parallel()
 	a := newAct(t, actSetup{})

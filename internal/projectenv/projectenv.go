@@ -286,8 +286,6 @@ func open(g cipher.AEAD, project string, v sealed) (string, error) {
 	return string(plain), nil
 }
 
-// Inject hands the project's variables to the factory's own runs: building, testing and verifying. Integration keys
-// (see integrations.go) are left out: those runs use fakes, so an agent in the cage never sees a real key.
 func (s Store) Inject(env map[string]string, project, environment string) error {
 	skip, err := s.integrationVars(project)
 	if err != nil {
@@ -296,7 +294,6 @@ func (s Store) Inject(env map[string]string, project, environment string) error 
 	return s.inject(env, project, environment, skip)
 }
 
-// InjectWithKeys is Inject for a run that serves the project to a person (the local preview): integration keys included.
 func (s Store) InjectWithKeys(env map[string]string, project, environment string) error {
 	return s.inject(env, project, environment, nil)
 }

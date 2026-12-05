@@ -185,7 +185,6 @@ func TestConfigSetAndExplainValidateDiffCapRange(t *testing.T) {
 	}
 }
 
-// Setting a preference to the value staging already holds is done, not a failed empty commit.
 func TestSettingAPreferenceToItsCurrentValueSucceedsWithoutACommit(t *testing.T) {
 	repo := projectRepo(t)
 	home := recordtest.New(t)

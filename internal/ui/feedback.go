@@ -22,8 +22,6 @@ const (
 	feedbackPerPage = 100
 )
 
-// openFeedback gives the server a feedback store when none was set: the factory database, with the pictures in the R2
-// bucket when one is configured.
 func (s *Server) openFeedback() {
 	if s.Feedback != nil || s.Home.DB == nil {
 		return
@@ -38,7 +36,6 @@ func (s *Server) openFeedback() {
 	s.Feedback = st
 }
 
-// appVersion is the build the person is using: this server's commit, or the one Vercel deployed.
 func (s *Server) appVersion() string {
 	if c := strings.TrimSpace(s.BuildCommit); c != "" {
 		return shortVersion(c)
@@ -54,7 +51,6 @@ func shortVersion(commit string) string {
 	return commit
 }
 
-// samePath keeps a page path only when it is a path of this app: the Operator opens it from the triage page.
 func samePath(p string) string {
 	p = strings.TrimSpace(p)
 	if !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") || strings.ContainsAny(p, "\r\n\t") {
@@ -71,8 +67,6 @@ func (s *Server) postFeedback(w http.ResponseWriter, r *http.Request, v viewer) 
 	receiveFeedback(w, r, s.Feedback, v.User.Email, name, s.appVersion(), s.Log)
 }
 
-// receiveFeedback reads one report from a signed-in person's POST and stores it in st. The offline handler
-// (ChatOnly) calls it too, with a person the chat database vouched for.
 func receiveFeedback(w http.ResponseWriter, r *http.Request, st *feedbackdb.Store, email, name, version string, log io.Writer) {
 	if st == nil {
 		deny(w, http.StatusServiceUnavailable, "feedback is not available on this factory")
@@ -254,8 +248,6 @@ func (s *Server) feedbackSetStatus(w http.ResponseWriter, r *http.Request, v vie
 	}
 }
 
-// feedbackImage serves a picture of a report to the person who sent it and to Operators, nobody else (a report of
-// someone else answers "not found", as if it were not there).
 func (s *Server) feedbackImage(w http.ResponseWriter, r *http.Request, v viewer) {
 	if s.Feedback == nil {
 		notFound(w)

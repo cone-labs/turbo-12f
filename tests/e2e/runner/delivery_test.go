@@ -15,9 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
 )
 
-// forge is a fixture that delivers: the project has an origin that does not exist, the profile says
-// `delivery: gitlab`, `t12-adapter` is the fake adapter and `git` on PATH is the fake git, which
-// records pushes and runs the real git for everything else.
 type forge struct {
 	*runnerfix.Fixture
 	fakebin, pushLog, adapterLog string
@@ -42,7 +39,6 @@ func newForge(t *testing.T, delivers bool) forge {
 	return forge{f, fakebin, filepath.Join(f.Root, "push.log"), filepath.Join(f.Root, "adapter.log")}
 }
 
-// prepare prepares the tasks, each of them a copy of demo-1 under its own id.
 func (g forge) prepare(t *testing.T, ids ...string) {
 	t.Helper()
 	for _, id := range ids {
@@ -53,7 +49,6 @@ func (g forge) prepare(t *testing.T, ids ...string) {
 	}
 }
 
-// drive runs the runner over the prepared tasks with the given forge tokens set.
 func (g forge) drive(t *testing.T, tokens []string, env map[string]string) string {
 	t.Helper()
 	real, err := exec.LookPath("git")
@@ -99,7 +94,6 @@ func (g forge) pushes(t *testing.T) []push { return jsonl[push](t, g.pushLog) }
 
 func (g forge) calls(t *testing.T) []adapterCall { return jsonl[adapterCall](t, g.adapterLog) }
 
-// outcomes are the outcomes of a run's recorded deliveries.
 func outcomes(run model.Run) []string {
 	var out []string
 	for _, d := range model.List(run["deliveries"]) {

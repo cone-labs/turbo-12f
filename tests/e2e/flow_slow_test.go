@@ -15,10 +15,6 @@ import (
 // of a package finish before its parallel ones start, so these run alone on the machine. In parallel with
 // the rest of the package they were killed late (14 to 27 s) at a load of 20.
 
-// The unit tier is killed at 10 s of the test process. The act that runs it adds a checkout, the untimed
-// `go vet` build and the untimed build of the test binaries, so the whole call lands some seconds after 10 s.
-// The upper bound only catches a hang: each test proves the kill by the refusal ("ran past its limit") and
-// the recorded last_error, and a loaded machine stretches the untimed builds (17.7 s once, beside a benchmark run).
 const (
 	killedAtLeast = 9500 * time.Millisecond
 	killedAtMost  = 30 * time.Second
@@ -31,7 +27,6 @@ func killedNearTenSeconds(t *testing.T, what string, took time.Duration) {
 	}
 }
 
-// lineOf is the 1-based line of the first line of src that contains text.
 func lineOf(t *testing.T, src, text string) int {
 	t.Helper()
 	for i, line := range strings.Split(src, "\n") {
@@ -58,8 +53,6 @@ func TestAddIsSlow(t *testing.T) {
 }
 `
 
-// A red whose test sleeps past the unit limit is killed at 10 s and refused red-slow. The refusal
-// costs an attempt and leaves the branch where it was; at the attempt limit the run pauses.
 func TestARedTestThatOutlastsTheUnitLimitIsRefusedRedSlowAndTheAttemptLimitPauses(t *testing.T) {
 	r := flowRepo(t, toyrepo.Options{Task: map[string]any{"attempt_limit": 1}})
 	toRed(t, r)
@@ -83,7 +76,6 @@ func TestARedTestThatOutlastsTheUnitLimitIsRefusedRedSlowAndTheAttemptLimitPause
 	if !strings.Contains(text, "timed_out=True") || !strings.Contains(text, "exit=-9") {
 		t.Errorf("the observation does not say it was killed:\n%s", text)
 	}
-	// Only the test process is timed: the kill lands at 10 s of that process, however long the untimed build took.
 	if m := regexp.MustCompile(`duration_s=([0-9.]+)`).FindStringSubmatch(text); m == nil {
 		t.Errorf("the observation has no duration:\n%s", text)
 	} else if d, _ := strconv.ParseFloat(m[1], 64); d < 9.9 || d > 10.6 {
@@ -93,7 +85,6 @@ func TestARedTestThatOutlastsTheUnitLimitIsRefusedRedSlowAndTheAttemptLimitPause
 		t.Errorf("a refused red moved the branch: HEAD %s, base %s", head, base)
 	}
 
-	// the second refusal passes the limit: the run pauses for a person instead of refusing again
 	res = r.Call("red", "red_test_ready", args)
 	if res.Code != 0 || !strings.HasPrefix(res.Stdout, "paused: red was refused 2 times (last check: red-slow); the attempt limit is 1") {
 		t.Fatalf("exit %d:\n%s", res.Code, res.Out())
@@ -108,7 +99,6 @@ func TestARedTestThatOutlastsTheUnitLimitIsRefusedRedSlowAndTheAttemptLimitPause
 	r.Must(append([]string{"verify"}, r.Flags()...)...)
 }
 
-// slowAdd sleeps past the unit limit whenever it is called.
 const slowAdd = `package toy
 
 import "time"
@@ -120,8 +110,6 @@ func Add(a, b int) int {
 }
 `
 
-// A green patch that makes the tests outlast the unit limit is killed at 10 s and refused
-// green-slow. The worktree is rolled back to the red commit and the step stays green.
 func TestAGreenPatchThatMakesTheTestsOutlastTheUnitLimitIsRefusedGreenSlow(t *testing.T) {
 	r := flowRepo(t, toyrepo.Options{})
 	toRed(t, r)
@@ -151,8 +139,6 @@ func TestAGreenPatchThatMakesTheTestsOutlastTheUnitLimitIsRefusedGreenSlow(t *te
 	}
 }
 
-// markerAdd is fast the first time the tests run and sleeps past the unit limit on every later
-// run: the marker lives in the cache dir of the task's verification home, which persists between runs.
 const markerAdd = `package toy
 
 import (
@@ -173,8 +159,6 @@ func Add(a, b int) int {
 }
 `
 
-// The final run is the unit tier on the tip commit again. When it runs past the limit, the
-// candidate is not pinned and the loop goes back to green.
 func TestAFinalRunThatOutlastsTheUnitLimitIsRefusedFinalSlowAndSendsTheRunBackToGreen(t *testing.T) {
 	r := flowRepo(t, toyrepo.Options{Task: map[string]any{"refactor_skip_max_lines": 100}})
 	toRed(t, r)

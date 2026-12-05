@@ -13,7 +13,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
-// gapModelBArchive stores the archived run record called name (a superseded run keeps its task_id and its run_id).
 func gapModelBArchive(t *testing.T, h record.Home, name, runID string) {
 	t.Helper()
 	gapModelBArchiveDoc(t, h, name, model.Run{"task_id": "t", "run_id": runID, "phase": "stopped"})

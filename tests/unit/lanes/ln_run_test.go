@@ -10,7 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
 )
 
-// lnStart is a run of the three modules that has fanned out: U1 and U2 active, U3 waiting.
 func lnStart(t *testing.T, options ...lnOption) *lanesim.Sim {
 	t.Helper()
 	sim := lnSim(t, options...)
@@ -18,7 +17,6 @@ func lnStart(t *testing.T, options ...lnOption) *lanesim.Sim {
 	return sim
 }
 
-// lnLaneIs says a refused call left the lane at step/status with the last error under check.
 func lnLaneIs(t *testing.T, sim *lanesim.Sim, unit, check string) {
 	t.Helper()
 	if got := lnLast(sim.Lane(unit)); got != check {
@@ -399,8 +397,6 @@ func TestLanesDoNotShareCommitsOrTheRunWorktree(t *testing.T) {
 	}
 }
 
-// A lane's refusals count against the lane's attempts only; at the limit the lane pauses and the
-// run keeps going.
 func TestTheAttemptLimitPausesOnlyTheLane(t *testing.T) {
 	t.Parallel()
 	sim := lnStart(t, lnBudget("attempt_limit", 1))
@@ -439,7 +435,6 @@ func TestTheAttemptLimitPausesOnlyTheLane(t *testing.T) {
 	}
 }
 
-// A lane's own start: forked from the integration tip, on its own branch.
 func TestAWaitingLaneStartsFromTheIntegrationTipAfterTheMerges(t *testing.T) {
 	t.Parallel()
 	sim := lnStart(t)
@@ -469,7 +464,6 @@ func TestAWaitingLaneStartsFromTheIntegrationTipAfterTheMerges(t *testing.T) {
 	}
 }
 
-// The unit tier time on the integration branch when the lane forks is the base its red is measured from.
 func TestALaneStartedAfterAMergeTakesTheLatestSuiteTimeAsItsBase(t *testing.T) {
 	t.Parallel()
 	one, two := 0.5, 0.0
