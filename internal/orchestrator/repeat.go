@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/huyle-gradion/turbo-12f/internal/gitio"
+	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
 
@@ -60,7 +61,9 @@ func (r *run) blockedStep(ctx *Ctx, state *lane, step string, out Outcome, queue
 	}
 	prior := repeatedBlocks(events, id, fingerprint)
 	reason := summary(out.Findings, "the step could not run")
-	if prior == 0 || len(out.Findings) == 0 {
+	// The agent harness failing to start (its sign-in timing out) is an outage, not the code stopping the step: a run
+	// paused t2 and t3 as Problems after two sign-in timeouts and released without them.
+	if prior == 0 || len(out.Findings) == 0 || slices.ContainsFunc(out.Findings, func(f record.Finding) bool { return omprpc.TransientStartup(f.Message) }) {
 		return 0, blockedWith(cfg, id, step, reason, map[string]any{"fingerprint": fingerprint})
 	}
 	if fixableByEngineer(step) && state.fixes < cfg.FixAttempts {

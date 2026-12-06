@@ -254,7 +254,7 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 	}
 	// The backoff covers about five minutes: agy's sign-in timed out for that long on a slow network in the SproutDo run.
 	for _, wait := range []time.Duration{10 * time.Second, 30 * time.Second, 90 * time.Second, 180 * time.Second} {
-		if !failedAtStartup(out) || !transientStartupError(out.Detail) {
+		if !failedAtStartup(out) || !omprpc.TransientStartup(out.Detail) {
 			break
 		}
 		if spec.Progress != nil {
@@ -270,17 +270,6 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 
 func failedAtStartup(out omprpc.Outcome) bool {
 	return out.Status == omprpc.StatusError && len(out.ToolCalls) == 0 && len(out.Calls) == 0
-}
-
-// transientStartupError is agy failing before the model saw the prompt on a hiccup of its own backend (its admin config
-// fetch timing out, a sign-in refresh). A used-up quota is not transient: it resets in hours, so retrying only burns time.
-func transientStartupError(detail string) bool {
-	d := strings.ToLower(detail)
-	if strings.Contains(d, "quota") {
-		return false
-	}
-	return strings.Contains(d, "failed to construct executor") || strings.Contains(d, "context deadline exceeded") ||
-		strings.Contains(d, "authentication failed or timed out") || strings.Contains(d, "--effort is not supported")
 }
 
 func asInt(v any) int {

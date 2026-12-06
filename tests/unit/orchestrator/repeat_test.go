@@ -118,3 +118,20 @@ func TestAnIdenticalRepeatOfAStepAnEngineerCannotFixPausesTheLaneWithTheReason(t
 		t.Fatalf("paused: %v", paused)
 	}
 }
+
+// Two agy sign-in timeouts at analyze paused t2 and t3 as Problems, and the release went out without them.
+func TestAHarnessOutageTwiceStaysABlockNotAProblem(t *testing.T) {
+	cfg, home := setup(t)
+	s := &script{}
+	steps := s.steps()
+	steps[orchestrator.Merge] = blockingStep(record.Finding{ID: "merge-no-session", Severity: record.Blocking,
+		Message: "the session ended (error) without a valid plan: authentication failed or timed out"})
+	for range 2 {
+		if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+			t.Fatal(err)
+		}
+	}
+	if paused, _ := orchestrator.Paused(home, "r-1"); paused["t1"] != "" {
+		t.Fatalf("an outage paused the lane as a Problem: %v", paused)
+	}
+}
