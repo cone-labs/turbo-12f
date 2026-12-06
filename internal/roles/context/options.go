@@ -118,6 +118,7 @@ type Question struct {
 	Kind        string           `json:"kind,omitempty"`
 	Options     []QuestionOption `json:"options,omitempty"`
 	AllowCustom *bool            `json:"allow_custom,omitempty"`
+	Topic       string           `json:"topic,omitempty"`
 }
 
 type Result struct {

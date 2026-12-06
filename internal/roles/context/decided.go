@@ -138,6 +138,71 @@ func mergeDecided(cat loadedCatalogue, earlier []contextDecision, asked []askedD
 
 func (st *state) mode() Mode { return cmp.Or(st.Mode, ModeDaily) }
 
+// Topics are what each non-daily mode asks beyond the must-haves; a question names its topic.
+var modeTopics = map[Mode][]string{
+	ModeTechnical: {"architecture", "stack", "performance", "scale", "deploy", "testing", "maintainability", "security", "observability", "data"},
+	ModeBusiness:  {"kpi", "stakeholders", "measurement", "risk", "process", "rollout", "compliance"},
+}
+
+// minModeTopics is how many distinct topics the first round of a technical or business conversation asks.
+const minModeTopics = 3
+
+func allTopics() []string {
+	return slices.Concat(modeTopics[ModeTechnical], modeTopics[ModeBusiness])
+}
+
+func maxQuestionsIn(m Mode) int {
+	if m == ModeDaily {
+		return maxDailyQuestions
+	}
+	return maxQuestions
+}
+
+// modeNotAsked names what a mode leaves to the Context creator to decide and announce.
+var modeNotAsked = map[Mode]string{
+	ModeTechnical: "the product and business defaults the person is not asked: empty, loading and error screens, list order and paging, wording on buttons and messages, limits, and what success looks like",
+	ModeBusiness:  "the technical choices the person is not asked: where data is kept and for how long, sign-in, speed and page-size targets, hosting, backups and testing",
+}
+
+// checkModeRound enforces the first round of a technical or business conversation:
+// at least minModeTopics distinct topics of the mode when it asks anything, and at least one decided entry.
+func checkModeRound(st *state, qs []Question, decided int, handBack string) error {
+	m := st.mode()
+	if m == ModeDaily || st.ModeAsked {
+		return nil
+	}
+	topics := modeTopics[m]
+	if len(qs) > 0 && handBack == "" {
+		var got []string
+		for _, q := range qs {
+			if q.Topic != "" && !slices.Contains(got, q.Topic) {
+				got = append(got, q.Topic)
+			}
+		}
+		if len(got) < minModeTopics {
+			return fmt.Errorf("this is the first round in %s mode: besides the must-haves, ask at least %d questions on different %s topics, each an open_point with `topic` set to one of: %s. "+
+				"You sent %d (%s). Up to %d questions fit in the batch", m, minModeTopics, m, strings.Join(topics, ", "), len(got), strings.Join(got, ", "), maxQuestionsIn(m))
+		}
+	}
+	if decided == 0 {
+		return fmt.Errorf("in %s mode you decide %s: send at least one such choice in `decided` (area, concern, decision, why) and name it in message", m, modeNotAsked[m])
+	}
+	return nil
+}
+
+// checkTopic refuses a topic the conversation's mode does not ask.
+func checkTopic(m Mode, q askedQuestion) error {
+	if q.Topic == "" {
+		return nil
+	}
+	if slices.Contains(modeTopics[m], q.Topic) {
+		return nil
+	}
+	if m == ModeDaily {
+		return fmt.Errorf("question %q: daily mode has no topics; leave `topic` out", q.Text)
+	}
+	return fmt.Errorf("question %q: topic %q is not a %s topic; %s mode asks: %s", q.Text, q.Topic, m, m, strings.Join(modeTopics[m], ", "))
+}
 func modePromptFile(m Mode) string { return "prompts/context-modes/" + string(m) + ".md" }
 
 // RequestMode records a mode switch for the next turn of req, for an answer that waits in a queue.

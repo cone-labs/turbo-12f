@@ -32,15 +32,38 @@ func modeTurn(t *testing.T, args map[string]any, prompt *string) func(omprpc.Spe
 	}
 }
 
+// modeArgs is a valid first turn in mode m: in technical and business it carries
+// one question per given topic and one decided entry.
+func modeArgs(m Mode, decided bool, topics ...string) map[string]any {
+	args := validTurnArgs(false)
+	var qs []any
+	for _, topic := range topics {
+		q := map[string]any{"must_have": OpenPoint, "text": "Which target fits for " + topic + "?", "kind": "text", "recommended": "The usual target for " + topic}
+		if topic != "" {
+			q["topic"] = topic
+		}
+		qs = append(qs, q)
+	}
+	args["questions"] = qs
+	if decided {
+		args["decided"] = []any{map[string]any{"area": "ui", "concern": "How is the list ordered in " + string(m) + " mode?", "decision": "Newest first", "why": "New tasks matter most."}}
+	}
+	return args
+}
+
 func TestModeIsKeptSwitchedAndShapesThePrompt(t *testing.T) {
 	home := recordtest.New(t)
 	const req = "r-20261206-090000-mode"
 	var prompt string
-	if _, err := Start(home, req, "build a calm planner app", Options{Mode: ModeTechnical, DirectSession: true, Session: modeTurn(t, validTurnArgs(false), &prompt)}); err != nil {
+	technical := modeArgs(ModeTechnical, true, "architecture", "performance", "testing")
+	if _, err := Start(home, req, "build a calm planner app", Options{Mode: ModeTechnical, DirectSession: true, Session: modeTurn(t, technical, &prompt)}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(prompt, "## Mode: technical") || !strings.Contains(prompt, "p95") {
 		t.Fatalf("first turn prompt lacks the technical mode section:\n%s", prompt)
+	}
+	if mode, rounds := strings.Index(prompt, "## Mode: technical"), strings.Index(prompt, "## Asking in rounds"); mode < 0 || rounds < 0 || mode > rounds {
+		t.Fatalf("the mode section (at %d) must come before the asking rounds (at %d)", mode, rounds)
 	}
 	steps := []struct {
 		name      string
@@ -48,9 +71,11 @@ func TestModeIsKeptSwitchedAndShapesThePrompt(t *testing.T) {
 		requested Mode
 		want      Mode
 		section   string
+		args      map[string]any
 	}{
 		{name: "an answer without a mode keeps it", want: ModeTechnical, section: "p95"},
-		{name: "a queued switch applies on the next turn", requested: ModeBusiness, want: ModeBusiness, section: "KPIs with targets"},
+		{name: "a queued switch applies on the next turn", requested: ModeBusiness, want: ModeBusiness, section: "KPIs with targets",
+			args: modeArgs(ModeBusiness, true, "kpi", "stakeholders", "measurement")},
 		{name: "an answer with a mode switches it", mode: ModeDaily, want: ModeDaily, section: "fewest questions"},
 		{name: "a queued switch is used once", want: ModeDaily, section: "fewest questions"},
 	}
@@ -60,7 +85,11 @@ func TestModeIsKeptSwitchedAndShapesThePrompt(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if _, err := Answer(home, req, "yes", Options{Mode: step.mode, DirectSession: true, Session: modeTurn(t, validTurnArgs(false), &prompt)}); err != nil {
+		args := step.args
+		if args == nil {
+			args = validTurnArgs(false)
+		}
+		if _, err := Answer(home, req, "yes", Options{Mode: step.mode, DirectSession: true, Session: modeTurn(t, args, &prompt)}); err != nil {
 			t.Fatalf("%s: %v", step.name, err)
 		}
 		view, err := View(home, req)
@@ -90,7 +119,7 @@ func TestCheckAcceptsToolNamesInQuestionsOnlyInTechnicalMode(t *testing.T) {
 		},
 	}}
 	for _, mode := range []Mode{"", ModeDaily, ModeBusiness, ModeTechnical} {
-		st := &state{Mode: mode, Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "build a calm planner app"}}}
+		st := &state{Mode: mode, ModeAsked: true, Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "build a calm planner app"}}}
 		_, err := check(loadedCatalogue{}, turnCheckInput{State: st, Words: "build a calm planner app", Request: "planner"}, args)
 		if mode == ModeTechnical && err != nil {
 			t.Fatalf("technical mode refused a tool name: %v", err)
@@ -98,6 +127,81 @@ func TestCheckAcceptsToolNamesInQuestionsOnlyInTechnicalMode(t *testing.T) {
 		if mode != ModeTechnical && (err == nil || !strings.Contains(err.Error(), "technical tool")) {
 			t.Fatalf("mode %q: want the tool-name refusal, got %v", mode, err)
 		}
+	}
+}
+
+func TestTechnicalAndBusinessFirstRoundsAskTheirTopicsAndDecide(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		mode     Mode
+		asked    bool
+		args     map[string]any
+		handBack string
+		want     string
+	}{
+		{name: "technical with three topics and a decision", mode: ModeTechnical, args: modeArgs(ModeTechnical, true, "architecture", "performance", "testing")},
+		{name: "business with three topics and a decision", mode: ModeBusiness, args: modeArgs(ModeBusiness, true, "kpi", "risk", "rollout")},
+		{name: "two distinct topics are too few", mode: ModeTechnical, args: modeArgs(ModeTechnical, true, "architecture", "architecture", "testing"), want: "at least 3 questions on different technical topics"},
+		{name: "only stock questions are too few", mode: ModeBusiness, args: modeArgs(ModeBusiness, true), want: "kpi, stakeholders, measurement"},
+		{name: "a topic of the other mode", mode: ModeBusiness, args: modeArgs(ModeBusiness, true, "kpi", "risk", "stack"), want: `topic "stack" is not a business topic`},
+		{name: "a topic in daily mode", mode: ModeDaily, args: modeArgs(ModeDaily, false, "kpi"), want: "daily mode has no topics"},
+		{name: "technical without a decision", mode: ModeTechnical, args: modeArgs(ModeTechnical, false, "architecture", "performance", "testing"), want: "product and business defaults"},
+		{name: "business without a decision", mode: ModeBusiness, args: modeArgs(ModeBusiness, false, "kpi", "risk", "rollout"), want: "the technical choices"},
+		{name: "a hand-back still needs a decision", mode: ModeBusiness, args: modeArgs(ModeBusiness, false), handBack: "you decide", want: "`decided`"},
+		{name: "later rounds are free", mode: ModeTechnical, asked: true, args: modeArgs(ModeTechnical, false)},
+		{name: "daily asks nothing extra", mode: ModeDaily, args: modeArgs(ModeDaily, false)},
+		{name: "ten questions fit in business", mode: ModeBusiness, args: modeArgs(ModeBusiness, true, "kpi", "stakeholders", "measurement", "risk", "process", "rollout", "compliance", "kpi", "risk", "process")},
+		{name: "nine questions do not fit in daily", mode: ModeDaily, args: modeArgs(ModeDaily, false, make([]string, 9)...), want: "more than the 8"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			st := &state{Mode: tc.mode, ModeAsked: tc.asked, Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "build a calm planner app"}}}
+			m, err := check(loadedCatalogue{}, turnCheckInput{State: st, Words: "build a calm planner app", Request: "planner", HandBack: tc.handBack}, tc.args)
+			if tc.want == "" {
+				if err != nil {
+					t.Fatalf("refused: %v", err)
+				}
+				for _, q := range m.Questions {
+					if q.MustHave == OpenPoint && q.Topic == "" && tc.mode != ModeDaily {
+						t.Fatalf("topic lost on %+v", q)
+					}
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("want a refusal with %q, got %v", tc.want, err)
+			}
+		})
+	}
+}
+
+func TestModeSwitchAsksTheNewModesTopicsAgain(t *testing.T) {
+	home := recordtest.New(t)
+	const req = "r-20261206-090000-swch"
+	var prompt string
+	if _, err := Start(home, req, "build a calm planner app", Options{Mode: ModeTechnical, DirectSession: true, Session: modeTurn(t, modeArgs(ModeTechnical, true, "architecture", "scale", "security"), &prompt)}); err != nil {
+		t.Fatal(err)
+	}
+	refused := ""
+	_, err := Answer(home, req, "yes", Options{Mode: ModeBusiness, DirectSession: true, Session: func(model omprpc.Spec) omprpc.Outcome {
+		ok, reason, _ := model.OnCall(ToolName, validTurnArgs(false))
+		if ok {
+			t.Fatal("the first business round was accepted without business topics")
+		}
+		refused = reason
+		if ok, reason, _ := model.OnCall(ToolName, modeArgs(ModeBusiness, true, "kpi", "process", "compliance")); !ok {
+			t.Fatalf("business round rejected: %s", reason)
+		}
+		return omprpc.Outcome{Status: omprpc.StatusAccepted}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(refused, "first round in business mode") {
+		t.Fatalf("refusal %q does not name the business round", refused)
+	}
+	st, err := loadState(home, req)
+	if err != nil || st.Mode != ModeBusiness || !st.ModeAsked {
+		t.Fatalf("state mode %q asked %v (%v)", st.Mode, st.ModeAsked, err)
 	}
 }
 

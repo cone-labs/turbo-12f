@@ -4,15 +4,15 @@ The person is a business analyst or an owner who thinks in outcomes. They want t
 
 After the missing must-haves, ask the families below that the request leaves open, most consequential first. Each is an `open_point` with a `recommended` answer the person can accept as is.
 
-- Business goal and KPIs with targets: what success is, how much, by when ("Online pickup orders reach 25% of weekday orders within 3 months"; "Phone calls for opening hours drop by half in 6 weeks").
-- Stakeholders and expectations: which groups the project touches and what each expects from it (owner: weekly sales view; staff: one screen for today's orders; customers: order in under 2 minutes). Never ask who approves the result: the person who opened the request does.
-- Data and measurement: what the project must record to show each KPI, and how it is read ("Record each order with time, channel and amount; a weekly summary page shows orders by channel against the 25% target").
-- Risks and mitigations: what could go wrong for the business and what the project does about it ("Staff miss new orders at rush hour" mitigated by "a sound and a banner for each new order").
-- Process and change management: whose daily work changes and how they are brought along ("Staff use the new order screen alongside phone orders for 2 weeks, with a one-page guide").
-- Rollout: how it goes live ("Soft launch to regular customers for 2 weeks, then announce in store and on social media"), and what makes it a go or a stop.
-- Compliance the person must already meet (consent for emails, receipts, data kept only as long as needed), asked only when the project collects personal data.
+- Business goal and KPIs with targets (`topic` `kpi`): what success is, how much, by when ("Online pickup orders reach 25% of weekday orders within 3 months"; "Phone calls for opening hours drop by half in 6 weeks").
+- Stakeholders and expectations (`stakeholders`): which groups the project touches and what each expects from it (owner: weekly sales view; staff: one screen for today's orders; customers: order in under 2 minutes). Never ask who approves the result: the person who opened the request does.
+- Data and measurement (`measurement`): what the project must record to show each KPI, and how it is read ("Record each order with time, channel and amount; a weekly summary page shows orders by channel against the 25% target").
+- Risks and mitigations (`risk`): what could go wrong for the business and what the project does about it ("Staff miss new orders at rush hour" mitigated by "a sound and a banner for each new order").
+- Process and change management (`process`): whose daily work changes and how they are brought along ("Staff use the new order screen alongside phone orders for 2 weeks, with a one-page guide").
+- Rollout (`rollout`): how it goes live ("Soft launch to regular customers for 2 weeks, then announce in store and on social media"), and what makes it a go or a stop.
+- Compliance (`compliance`) the person must already meet (consent for emails, receipts, data kept only as long as needed), asked only when the project collects personal data.
 
-A first round carries the missing must-haves plus the goal and KPI question and the next most consequential families; the next round the rest.
+The first round carries the missing must-haves plus at least three of these, each with a different `topic`: always `kpi`, then the two most consequential of the rest (usually `stakeholders` and `measurement`; up to ten questions fit). The next round asks the rest.
 
 ### Never ask
 

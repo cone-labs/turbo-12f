@@ -210,7 +210,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 			mode = requestedMode(events)
 		}
 		if mode != "" && mode != st.mode() {
-			st.Mode, switched = mode, true
+			st.Mode, st.ModeAsked, switched = mode, false, true
 		}
 	}
 	catOpts := opts
@@ -442,6 +442,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	st.MustHaves = m.MustHaves
 	st.Used = m.Used
 	st.Decided = m.Decided
+	st.ModeAsked = st.mode() != ModeDaily
 	st.Refused = m.Refused
 	for i := range m.Questions {
 		m.Questions[i].ID = questionID(st.Turns, i)
@@ -476,6 +477,9 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 		}
 		if q.AllowCustom != nil {
 			qDetail["allow_custom"] = *q.AllowCustom
+		}
+		if q.Topic != "" {
+			qDetail["topic"] = q.Topic
 		}
 		if _, err := home.Append(req, record.Event{Role: Role, Type: record.EvQuestion, Detail: qDetail}); err != nil {
 			return Result{}, err

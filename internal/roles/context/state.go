@@ -43,6 +43,7 @@ type state struct {
 
 	Version          int               `json:"version"`
 	Mode             Mode              `json:"mode,omitempty"`
+	ModeAsked        bool              `json:"mode_asked,omitempty"`
 	ProjectType      string            `json:"project_type"`
 	TypeGiven        bool              `json:"type_given,omitempty"`
 	CatalogueVersion int               `json:"catalogue_version"`

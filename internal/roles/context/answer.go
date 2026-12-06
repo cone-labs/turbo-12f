@@ -16,7 +16,10 @@ import (
 
 const ToolName = "context_turn"
 
-const maxQuestions = 8
+const (
+	maxQuestions      = 10
+	maxDailyQuestions = 8
+)
 
 var (
 	mustHaveSchema = schema.Object(map[string]any{
@@ -90,7 +93,7 @@ func argsSchema() schema.S {
 		}), "the whole current state: every must-have the person has given so far"),
 		"refused": schema.Array(schema.Enum(spec.MustHaveKeys...), 0),
 		"questions": schema.Described(schema.Array(questionSchema, maxQuestions),
-			"this round's batch of questions, in the order the person answers them: one per must-have still missing and one per open_point their words leave open, up to eight; the person sees them one at a time and sends all the answers together; several may ask about pages or look, one per page"),
+			"this round's batch of questions, in the order the person answers them: one per must-have still missing, one per open_point their words leave open, and in technical or business mode the mode's topic questions; up to eight in daily mode, ten in technical and business; the person sees them one at a time and sends all the answers together; several may ask about pages or look, one per page"),
 		"defaults_used": schema.Described(schema.Array(schema.Text(), 0), "ids of the catalogue entries used"),
 		"decided": schema.Described(schema.Array(decidedSchema, maxDecided),
 			"what you decided yourself because the person's mode does not ask about it (the catalogue does not cover it): one entry per concern; the message names each new or changed one, what you chose and why"),
@@ -120,6 +123,8 @@ var questionSchema = schema.Object(map[string]any{
 	"kind":         schema.Described(schema.Enum("single_choice", "multi_select", "style_palette", "yes_no", "text"), "how the UI should render this question for easy interaction"),
 	"options":      schema.Described(schema.Array(questionOptionSchema, 4), "3 or 4 distinct project-specific choices for single_choice, multi_select and style_palette; one or two for yes_no, none for text"),
 	"allow_custom": schema.Described(schema.Bool(), "true (the default) lets the person type their own answer next to the options; false only when the options are the whole answer space"),
+	"topic": schema.Described(schema.Enum(allTopics()...),
+		"technical or business mode only: the mode topic the question covers (technical: architecture, stack, performance, scale, deploy, testing, maintainability, security, observability, data; business: kpi, stakeholders, measurement, risk, process, rollout, compliance); leave out in daily mode"),
 }, "must_have", "text")
 
 func choiceKey(value string) string {
@@ -224,6 +229,7 @@ type askedQuestion struct {
 	Kind        string        `json:"kind"`
 	Options     []askedOption `json:"options"`
 	AllowCustom *bool         `json:"allow_custom"`
+	Topic       string        `json:"topic"`
 }
 
 type draftChange struct {
@@ -419,8 +425,14 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		out.Refused = append(out.Refused, k)
 	}
 
+	if n, most := len(a.Questions), maxQuestionsIn(st.mode()); n > most {
+		return merged{}, fmt.Errorf("questions: %d is more than the %d a round holds in %s mode; keep the ones that matter most", n, most, st.mode())
+	}
 	whyGiven := map[string]bool{}
 	for _, aq := range a.Questions {
+		if err := checkTopic(st.mode(), aq); err != nil {
+			return merged{}, err
+		}
 		options, err := checkQuestionOptions(aq.Kind, aq.Recommended, aq.Options)
 		if err != nil {
 			return merged{}, fmt.Errorf("question %q: %w", aq.Text, err)
@@ -437,7 +449,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			if r == "" {
 				return merged{}, fmt.Errorf("the open point %q has no recommended answer; give one the person can accept by saying yes", aq.Text)
 			}
-			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: options, AllowCustom: aq.AllowCustom})
+			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: options, AllowCustom: aq.AllowCustom, Topic: aq.Topic})
 			continue
 		}
 		if mh.Get(k).Given() {
@@ -448,6 +460,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		q.Kind = aq.Kind
 		q.Options = options
 		q.AllowCustom = aq.AllowCustom
+		q.Topic = aq.Topic
 		if r := strings.TrimSpace(aq.Recommended); r != "" {
 			q.Recommended = r
 		} else if handBack != "" {
@@ -467,6 +480,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			}
 			out.Questions = append(out.Questions, q)
 		}
+	}
+	if err := checkModeRound(st, out.Questions, len(a.Decided), handBack); err != nil {
+		return merged{}, err
 	}
 
 	used := map[string]bool{}
