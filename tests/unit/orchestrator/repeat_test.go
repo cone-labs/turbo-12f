@@ -23,7 +23,7 @@ func TestTryingAgainOnTheSameTreeWithTheSameBlockingFindingNeverRerunsForever(t 
 	cfg, home := setup(t)
 	s := &script{}
 	steps := s.steps()
-	steps[orchestrator.QC] = blockingStep(record.Finding{ID: "qc-ui-capture-unstable-x", Severity: record.Blocking, Rule: "qc-ui-capture", Message: "shots are not byte-identical"})
+	steps[orchestrator.QA] = blockingStep(record.Finding{ID: "qa-ui-capture-unstable-x", Severity: record.Blocking, Rule: "qa-ui-capture", Message: "shots are not byte-identical"})
 
 	var ends []error
 	for range 12 {
@@ -46,8 +46,8 @@ func TestTryingAgainOnTheSameTreeWithTheSameBlockingFindingNeverRerunsForever(t 
 	if blocks != 1 {
 		t.Fatalf("%d request-blocked events after 12 tries, want the one the first block wrote", blocks)
 	}
-	if got := count(s.calls, "t1/qc"); got > 1+cfg.FixAttempts+1 {
-		t.Fatalf("QC ran %d times on one tree: %v", got, s.calls)
+	if got := count(s.calls, "t1/qa"); got > 1+cfg.FixAttempts+1 {
+		t.Fatalf("QA ran %d times on one tree: %v", got, s.calls)
 	}
 	if got := count(s.calls, "t1/engineer"); got != 1+cfg.FixAttempts {
 		t.Fatalf("the Engineer ran %d times, want its first pass and %d fix attempts with the findings", got, cfg.FixAttempts)
@@ -69,7 +69,7 @@ func TestABlockOnANewTreeIsNotAnIdenticalRepeat(t *testing.T) {
 	s := &script{}
 	steps := s.steps()
 	finding := record.Finding{ID: "same-finding", Severity: record.Blocking, Message: "the page is not deterministic"}
-	steps[orchestrator.QC] = blockingStep(finding)
+	steps[orchestrator.QA] = blockingStep(finding)
 	engineer := steps[orchestrator.Engineer]
 	runs := 0
 	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {

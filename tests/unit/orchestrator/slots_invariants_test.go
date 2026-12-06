@@ -12,7 +12,7 @@ import (
 )
 
 func agentSteps() []string {
-	return []string{orchestrator.Analyze, orchestrator.Engineer, orchestrator.CodeReview}
+	return []string{orchestrator.Analyze, orchestrator.Engineer, orchestrator.QA}
 }
 
 type slotLog struct {

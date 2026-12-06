@@ -84,7 +84,7 @@ func TestCorruptEventsLogPropagatesFromRunAndDependencyChecks(t *testing.T) {
 		cfg, home := setup(t, t1, t2)
 		cfg.FixAttempts = 0
 		cfg.Tokens = 0
-		s := &script{fail: map[string][]record.Verdict{"t1/qc": {record.Fail}}}
+		s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
 		err := orchestrator.Run(cfg, s.steps())
 		if !errors.Is(err, orchestrator.ErrBlocked) {
 			t.Fatalf("expected ErrBlocked when all tasks pause, got %v", err)

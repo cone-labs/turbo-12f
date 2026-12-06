@@ -98,23 +98,6 @@ func count(calls []string, call string) int {
 	return n
 }
 
-func TestAQCFailureSendsTheFindingBackToTheEngineerAsAFixAttempt(t *testing.T) {
-	cfg, home := setup(t)
-	s := &script{fail: map[string][]record.Verdict{"t1/qc": {record.Fail}}}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
-		t.Fatal(err)
-	}
-	if count(s.calls, "t1/engineer") != 2 || count(s.calls, "t1/analyze") != 1 {
-		t.Fatalf("calls %v: want the Engineer twice and the Analyzer once", s.calls)
-	}
-	if s.resumes[orchestrator.Engineer][1] == "" {
-		t.Fatal("second engineer pass got no findings to fix")
-	}
-	if p := home.Verify("r-1"); len(p) > 0 {
-		t.Fatal(p)
-	}
-}
-
 func TestTheTeamFlowRunsItsStepsAndSendsQAFindingsToTheDeveloper(t *testing.T) {
 	cfg, home := setup(t)
 	if _, err := orchestrator.ChooseFlow(home, "r-1", orchestrator.Team.Name); err != nil {
@@ -133,6 +116,9 @@ func TestTheTeamFlowRunsItsStepsAndSendsQAFindingsToTheDeveloper(t *testing.T) {
 	}
 	if f, err := orchestrator.ChooseFlow(home, "r-1", "team"); err != nil || f.Name != orchestrator.Team.Name {
 		t.Fatalf("a request keeps the flow it chose: %v (%v)", f.Name, err)
+	}
+	if p := home.Verify("r-1"); len(p) > 0 {
+		t.Fatal(p)
 	}
 }
 
@@ -181,29 +167,32 @@ func TestAnEngineerSessionOutOfTurnsResumesTheEngineerToContinueItsWork(t *testi
 	}
 }
 
-func TestABlockingReviewFindingRestartsTheLaneAtTheAnalyzerWithTheFinding(t *testing.T) {
+func TestAnEngineerThatCannotBuildThePlanRestartsTheLaneAtTheAnalyzerWithTheFinding(t *testing.T) {
 	cfg, _ := setup(t)
-	s := &script{fail: map[string][]record.Verdict{"t1/code-review": {record.Fail}}}
+	s := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Fail}}}
 	if err := orchestrator.Run(cfg, s.steps()); err != nil {
 		t.Fatal(err)
 	}
-	if count(s.calls, "t1/analyze") != 2 || count(s.calls, "t1/code-review") != 2 {
-		t.Fatalf("calls %v: want the lane rerun from the Analyzer and reviewed again", s.calls)
+	if count(s.calls, "t1/analyze") != 2 || count(s.calls, "t1/engineer") != 2 {
+		t.Fatalf("calls %v: want the lane rerun from the Analyzer and built again", s.calls)
 	}
-	if r := s.resumes[orchestrator.Analyze]; r[0] != "" || !strings.Contains(r[1], "code-review broke") {
+	if r := s.resumes[orchestrator.Analyze]; r[0] != "" || !strings.Contains(r[1], "engineer broke") {
 		t.Fatalf("the Analyzer's second pass must get the finding: %q", r)
 	}
 }
 
 func TestTheRequestBlocksWithAProblemWhenRetryTokensRunOut(t *testing.T) {
 	cfg, home := setup(t)
-	s := &script{fail: map[string][]record.Verdict{"t1/code-review": {record.Fail, record.Fail, record.Fail}}}
+	s := &script{distinct: true, fail: map[string][]record.Verdict{"t1/engineer": {record.Fail, record.Fail, record.Fail}}}
 	err := orchestrator.Run(cfg, s.steps())
 	if !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked, got %v", err)
 	}
-	if got := count(s.calls, "t1/code-review"); got != 3 {
-		t.Fatalf("code review ran %d times, want 3 (two tokens spent)", got)
+	if got := count(s.calls, "t1/engineer"); got != 3 {
+		t.Fatalf("the Engineer ran %d times, want 3 (two tokens spent)", got)
+	}
+	if paused, _ := orchestrator.Paused(home, "r-1"); !strings.Contains(paused["t1"], "retry tokens are used up") {
+		t.Fatalf("paused %v: want the lane stopped because the tokens ran out", paused)
 	}
 	st, _ := home.Status("r-1")
 	if st.State != "blocked" {
@@ -301,7 +290,7 @@ func TestAParkedLaneWaitsForItsOKWhileTheOthersMergeAndTheReleaseWaits(t *testin
 	if err := orchestrator.Run(cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
-	if second.calls[0] != "a/merge-policy" || slices.Contains(second.calls, "a/code-review") || second.calls[len(second.calls)-1] != "release/release" {
+	if second.calls[0] != "a/merge-policy" || slices.Contains(second.calls, "a/qa") || second.calls[len(second.calls)-1] != "release/release" {
 		t.Fatalf("calls %v: a resumes at its merge policy, then the release", second.calls)
 	}
 	events, _ := home.Events("r-1")
@@ -349,7 +338,7 @@ func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 		strategist.Task{ID: "t1", Type: "feature", Criteria: []string{"R1"}},
 		strategist.Task{ID: "t2", Type: "feature", Criteria: []string{"R2"}, DependsOn: []string{"t1"}})
 	cfg.FixAttempts = 1
-	first := &script{distinct: true, fail: map[string][]record.Verdict{"t1/qc": {record.Fail, record.Fail}}}
+	first := &script{distinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail, record.Fail}}}
 	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want every task paused, got %v", err)
 	}
@@ -363,7 +352,7 @@ func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 	if paused, err := orchestrator.Paused(home, "r-1"); err != nil || len(paused) != 0 {
 		t.Fatalf("paused after the answer: %v %v", paused, err)
 	}
-	second := &script{distinct: true, fail: map[string][]record.Verdict{"t1/qc": {record.Fail}}}
+	second := &script{distinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
 	if err := orchestrator.Run(cfg, second.steps()); err != nil {
 		t.Fatalf("after the answer the lanes must finish (one fresh fix attempt), got %v", err)
 	}
@@ -410,7 +399,7 @@ func TestAnAnswerToTheEngineersQuestionReachesTheNextEngineerPass(t *testing.T) 
 
 func TestAnAnswerToAFindingReachesTheLaneThatWasSentBack(t *testing.T) {
 	cfg, home := setup(t)
-	s := &script{fail: map[string][]record.Verdict{"t1/qc": {record.Fail}}}
+	s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
 	steps := s.steps()
 	pass := steps[orchestrator.Engineer]
 	engineerRuns := 0
@@ -500,9 +489,9 @@ func TestALaneThatRebasesOnAMergeConflictIsMeasuredFromNewStaging(t *testing.T) 
 	}
 	opened := git(cfg.Repo, "rev-parse", "staging")
 	var newStaging string
-	var qcBases []string
+	var qaBases []string
 	steps := (&script{}).steps()
-	engineer, qc, merge := steps[orchestrator.Engineer], steps[orchestrator.QC], steps[orchestrator.Merge]
+	engineer, qa, merge := steps[orchestrator.Engineer], steps[orchestrator.QA], steps[orchestrator.Merge]
 	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
 		if c.Resume == "" {
 			git(c.Worktree, "commit", "-q", "--allow-empty", "-m", "lane work")
@@ -511,9 +500,9 @@ func TestALaneThatRebasesOnAMergeConflictIsMeasuredFromNewStaging(t *testing.T) 
 		}
 		return engineer(c)
 	}
-	steps[orchestrator.QC] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
-		qcBases = append(qcBases, c.Base)
-		return qc(c)
+	steps[orchestrator.QA] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		qaBases = append(qaBases, c.Base)
+		return qa(c)
 	}
 	steps[orchestrator.Merge] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
 		if newStaging == "" {
@@ -528,8 +517,8 @@ func TestALaneThatRebasesOnAMergeConflictIsMeasuredFromNewStaging(t *testing.T) 
 	if err := orchestrator.Run(cfg, steps); err != nil {
 		t.Fatal(err)
 	}
-	if len(qcBases) != 2 || qcBases[0] != opened || qcBases[1] != newStaging {
-		t.Fatalf("qc bases = %v, want [%s, %s]", qcBases, opened, newStaging)
+	if len(qaBases) != 2 || qaBases[0] != opened || qaBases[1] != newStaging {
+		t.Fatalf("qa bases = %v, want [%s, %s]", qaBases, opened, newStaging)
 	}
 }
 
@@ -550,7 +539,7 @@ func sendBacks(t *testing.T, home record.Home) []record.Event {
 
 func TestTheSameFindingTwiceCostsNoSecondTokenAndAsksForADifferentApproach(t *testing.T) {
 	cfg, home := setup(t)
-	s := &script{fail: map[string][]record.Verdict{"t1/code-review": {record.Fail, record.Fail}}}
+	s := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Fail, record.Fail}}}
 	if err := orchestrator.Run(cfg, s.steps()); err != nil {
 		t.Fatal(err)
 	}
@@ -570,8 +559,8 @@ func TestTokensArePooledAndOnlyTheTaskThatEmptiesThePoolPauses(t *testing.T) {
 		strategist.Task{ID: "t3", Type: "bug", Criteria: []string{"B2"}, DependsOn: []string{"t2"}})
 	cfg.Tokens = 1
 	s := &script{distinct: true, fail: map[string][]record.Verdict{
-		"t1/code-review": {record.Fail, record.Fail, record.Fail},
-		"t2/code-review": {record.Fail},
+		"t1/engineer": {record.Fail, record.Fail, record.Fail},
+		"t2/engineer": {record.Fail},
 	}}
 	if err := orchestrator.Run(cfg, s.steps()); err != nil {
 		t.Fatalf("the request must release the task that finished: %v", err)
@@ -614,7 +603,7 @@ func TestASizeCapSplitCostsNoRetryToken(t *testing.T) {
 func TestTheStrategistAgentRoutesAFindingNoRuleCoversAndARepeat(t *testing.T) {
 	cfg, home := setup(t)
 	var routed []orchestrator.StrategistCall
-	cfg.Rules.Rules = slices.DeleteFunc(slices.Clone(cfg.Rules.Rules), func(r strategist.Rule) bool { return r.FoundBy == "red-team" })
+	cfg.Rules.Rules = slices.DeleteFunc(slices.Clone(cfg.Rules.Rules), func(r strategist.Rule) bool { return r.FoundBy == orchestrator.QA })
 	cfg.Strategist = func(call orchestrator.StrategistCall) (orchestrator.StrategistChoice, error) {
 		routed = append(routed, call)
 		if call.Repeat {
@@ -622,12 +611,21 @@ func TestTheStrategistAgentRoutesAFindingNoRuleCoversAndARepeat(t *testing.T) {
 		}
 		return orchestrator.StrategistChoice{Route: strategist.ToEngineer, Guidance: "Escape the comment body before it is stored.", Reason: "a missed case on a sound plan"}, nil
 	}
-	s := &script{fail: map[string][]record.Verdict{"t1/red-team": {record.Fail}, "t1/code-review": {record.Fail, record.Fail}}}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
+	steps := s.steps()
+	engineer, runs := steps[orchestrator.Engineer], 0
+	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		out, err := engineer(c)
+		if runs++; runs == 2 || runs == 3 {
+			return orchestrator.Outcome{Verdict: record.Fail, Findings: []record.Finding{{ID: "engineer-x", Severity: record.Blocking, Message: "engineer broke"}}}, err
+		}
+		return out, err
+	}
+	if err := orchestrator.Run(cfg, steps); err != nil {
 		t.Fatal(err)
 	}
-	if len(routed) != 2 || routed[0].Step != orchestrator.RedTeam || routed[0].Repeat || routed[1].Step != orchestrator.CodeReview || !routed[1].Repeat {
-		t.Fatalf("the agent was asked %+v: want the unmatched red-team finding, then the review finding that came back", routed)
+	if len(routed) != 2 || routed[0].Step != orchestrator.QA || routed[0].Repeat || routed[1].Step != orchestrator.Engineer || !routed[1].Repeat {
+		t.Fatalf("the agent was asked %+v: want the unmatched QA finding, then the Engineer finding that came back", routed)
 	}
 	backs := sendBacks(t, home)
 	if len(backs) != 3 || backs[0].Detail["kind"] != "fix-attempt" || backs[0].Detail["strategist"] != "a missed case on a sound plan" ||

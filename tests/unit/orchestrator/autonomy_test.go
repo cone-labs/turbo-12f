@@ -42,9 +42,9 @@ func TestAStepThatCouldNotRunRunsAgainWhenTheProjectAllowsRetriesAndStopsTheLane
 			cfg.StepRetries = tc.retries
 			s := &script{}
 			steps := s.steps()
-			inner := steps[orchestrator.QC]
+			inner := steps[orchestrator.QA]
 			var failed atomic.Int32
-			steps[orchestrator.QC] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+			steps[orchestrator.QA] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
 				if int(failed.Add(1)) <= tc.fails {
 					if failed.Load()%2 == 0 {
 						return orchestrator.Outcome{Verdict: record.Blocked, Findings: []record.Finding{{ID: "q", Severity: record.Blocking, Message: "timed out"}}}, nil
