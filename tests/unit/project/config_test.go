@@ -260,6 +260,38 @@ func TestWriteRoundTripsAndRefusesInvalid(t *testing.T) {
 	}
 }
 
+func TestANewProjectFollowsTheHostAgentButKeepsOneItChose(t *testing.T) {
+	t.Setenv("T12_HARNESS", "agy")
+	t.Setenv("T12_MODEL", "gemini-4-hydrogen")
+	t.Setenv("T12_THINKING", "medium")
+	cfg := mustParse(t, validProject, nil)
+	read := func(dir string) project.RoleModel {
+		prefs, err := os.ReadFile(filepath.Join(dir, project.PreferencesPath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mustParse(t, validProject, new(string(prefs))).Preferences.Roles.Default
+	}
+	hostDefault := t.TempDir()
+	if err := project.Write(hostDefault, cfg.Project, project.DefaultPreferences()); err != nil {
+		t.Fatal(err)
+	}
+	chosen := project.DefaultPreferences()
+	chosen.Roles.Default = project.RoleModel{Harness: "omp", Model: "anthropic/claude-sonnet-4-6", Thinking: "medium"}
+	pinned := t.TempDir()
+	if err := project.Write(pinned, cfg.Project, chosen); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("T12_HARNESS", "omp")
+	t.Setenv("T12_MODEL", "openai-codex/gpt-5.6-luna")
+	if got := read(hostDefault); got.Harness != "omp" || got.Model != "openai-codex/gpt-5.6-luna" {
+		t.Fatalf("a project bootstrapped on the host's agent should follow the host after it switches, got %+v", got)
+	}
+	if got := read(pinned); got != chosen.Roles.Default {
+		t.Fatalf("a project that chose its agent should keep it, got %+v", got)
+	}
+}
+
 func TestPreferencesHash(t *testing.T) {
 	a, b := project.DefaultPreferences(), project.DefaultPreferences()
 	if a.Hash() != b.Hash() || len(a.Hash()) != 64 {

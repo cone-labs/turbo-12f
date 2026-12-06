@@ -106,7 +106,7 @@ type RoleModel struct {
 }
 
 type Roles struct {
-	Default  RoleModel `json:"default"`
+	Default  RoleModel `json:"default,omitzero"`
 	Review   RoleModel `json:"review,omitzero"`
 	Judge    RoleModel `json:"judge,omitzero"`
 	Explorer RoleModel `json:"explorer,omitzero"`
@@ -828,6 +828,11 @@ func Write(repoDir string, p Project, prefs Preferences) error {
 	projectData, err := Marshal(p)
 	if err != nil {
 		return err
+	}
+	// The host's agent is a default, not the project's choice: writing it would pin the project to whatever harness the
+	// host ran at bootstrap, so a used-up quota or a person's own connection could never switch it.
+	if prefs.Roles.Default == HostRoleModel() {
+		prefs.Roles.Default = RoleModel{}
 	}
 	prefsData, err := Marshal(prefs)
 	if err != nil {
