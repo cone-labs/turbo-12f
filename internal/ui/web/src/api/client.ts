@@ -103,6 +103,14 @@ async function send<T>(method: HttpMethod, path: string, init: RequestInit): Pro
 
 export type Form = Record<string, string | string[]>
 
+// JsonBody marks an action body that goes out as JSON (api.postJson), for actions whose body is nested.
+export class JsonBody {
+  readonly value: unknown
+  constructor(value: unknown) {
+    this.value = value
+  }
+}
+
 export const api = {
   get<T>(path: string, signal?: AbortSignal): Promise<T> {
     return send<T>("GET", path, signal ? { signal } : {})

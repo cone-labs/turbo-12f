@@ -126,7 +126,7 @@ func snippet(s string, max int) string {
 	return string(r)
 }
 
-func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack bool, kinds string, pinned []MockComment, redrawNeeded bool, learned []string) string {
+func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack bool, kinds string, pinned []MockComment, redrawNeeded bool, learned []string, rulesBriefText string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Turn %d of the conversation. Answer by calling %s once.\n", st.Turns, ToolName)
 	lastFactory := -1
@@ -152,12 +152,25 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 					}
 				}
 			}
+			if m.From == "person" && m.Mode != "" && m.Turn > 1 {
+				line = fmt.Sprintf("[switched to %s mode] %s", m.Mode, line)
+			}
 			fmt.Fprintf(&b, "%s (turn %d): %s\n", who, m.Turn, line)
 		}
 	}
 	fmt.Fprintf(&b, "\n## What the person said this turn\n\n%s\n", thisTurn)
 	if handedBack {
-		b.WriteString("\nThey handed a decision back to the factory (\"you decide\"). Use the catalogue entry for anything that is not a must-have, and your recommended answer for pages and look; refuse for the other must-haves (and keep asking them with your recommended answer so the person can still say yes to take it). For each open point of the last round, keep the person's answer where they gave one and take your recommended answer as accepted where they did not. Ask no new open point.\n")
+		b.WriteString("\nThey handed a decision back to the factory (\"you decide\"). Use the catalogue entry for anything that is not a must-have (where none exists, decide it and announce it in decided), and your recommended answer for pages and look; refuse for the other must-haves (and keep asking them with your recommended answer so the person can still say yes to take it). For each open point of the last round, keep the person's answer where they gave one and take your recommended answer as accepted where they did not. Ask no new open point.\n")
+	}
+	fmt.Fprintf(&b, "\n## Mode: %s\n\nAsk and decide as the %s mode section of your instructions says.\n", st.mode(), st.mode())
+	if n := len(st.Messages); n > 0 && st.Turns > 1 && st.Messages[n-1].From == "person" && st.Messages[n-1].Mode != "" {
+		fmt.Fprintf(&b, "The person switched to %s mode this turn. Keep every answer they gave; ask now what this mode asks that earlier rounds did not, and stop asking what it does not.\n", st.mode())
+	}
+	if len(st.Decided) > 0 {
+		b.WriteString("\n## What you decided yourself and announced earlier (in decided)\n\nThese stay decided. Re-send one, with its concern in the same words, only to change it (for example when the person's answer settles it differently); never ask about them again unless the person raises them.\n\n")
+		for _, d := range st.Decided {
+			fmt.Fprintf(&b, "- [%s] %s → %s (%s)\n", d.Area, d.Concern, d.Decision, d.Why)
+		}
 	}
 	if st.Project != nil {
 		b.WriteString(st.Project.prompt())
@@ -169,6 +182,7 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 			fmt.Fprintf(&b, "- %q\n", preference)
 		}
 	}
+	b.WriteString(rulesBriefText)
 	if len(st.Issues) > 0 {
 		b.WriteString(issuesPromptSection(st))
 	}

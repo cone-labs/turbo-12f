@@ -43,7 +43,7 @@ shared card-vs-hairline rules in `design/mock-templates.md`. Read them before a 
 
 - **Scale & rhythm (`DESIGN.md` §9):** `0.25 / 0.5 / 0.75 / 1 / 1.5 / 2 / 3 / 4.5rem`. `PageHeader` leaves `mb-6` after `.turbo-plum-divider`; sibling tiles use `gap-4` (`space-y-4`); major page bands (`People`, `Settings`) use `gap-6` (`space-y-6`); `Tile` uses `p-4 gap-3` with `-mx-4` for full-bleed `MetricRow` or `divide-y` lists.
 - **Arrangement:** Default to **one tile per row**. Use a 2-column grid (`@4xl/main:` / `@5xl/main:`) or a main-list + side-rail split (`grid-cols-[minmax(0,1fr)_16rem|18rem|22rem]`) only for peer summaries or a compact reference rail beside a list (`Members | Roles`). Never nest a card inside a card; use `divide-y` hairlines for rows inside a `Tile` or `SettingsGroup`.
-- **Overview order:** Keep one order in both Simple and Detailed views: `Progress → Map → Needs you → Parts → Release (| Activity) → Tool errors → Blockers → Timeline → Models`. `Blockers` and `Needs you` never share a row.
+- **Overview order:** Keep one order in both Simple and Detailed views: `Progress → Map → Needs you → Parts → Release (| Activity) → Closure → Tool errors → Blockers → Timeline → Models`. `Blockers` and `Needs you` never share a row.
 - **Text controls:** Use `min-h-*` (`min-block-size`) + padding, never a fixed `h-*`, on buttons, chips, tabs and badges so WCAG 1.4.12 text spacing never clips. Use `dvh`, never `vh`, for viewport-height offsets.
 
 ## Copy and colour

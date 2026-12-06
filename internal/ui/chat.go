@@ -162,16 +162,20 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) err
 		}
 		return s.deliverAnswer(a, v, sub, false)
 	}
-	recordQueuedRedraw := func() {
-		if !sub.redrawMock {
-			return
+	recordQueued := func() {
+		if sub.redrawMock {
+			if rerr := rolecontext.RequestMockRedraw(s.Home, a.ID, email); rerr != nil {
+				fmt.Fprintf(s.Log, "t12 ui: record mock redraw for %s: %v\n", a.ID, rerr)
+			}
 		}
-		if rerr := rolecontext.RequestMockRedraw(s.Home, a.ID, email); rerr != nil {
-			fmt.Fprintf(s.Log, "t12 ui: record mock redraw for %s: %v\n", a.ID, rerr)
+		if sub.mode != "" {
+			if rerr := rolecontext.RequestMode(s.Home, a.ID, sub.mode, email); rerr != nil {
+				fmt.Fprintf(s.Log, "t12 ui: record mode switch for %s: %v\n", a.ID, rerr)
+			}
 		}
 	}
 	if aiErr != nil {
-		recordQueuedRedraw()
+		recordQueued()
 		return nil
 	}
 	delivered, err := s.Chat.Deliver(ctx, m, func(context.Context, chatdb.Message) error {
@@ -187,7 +191,7 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) err
 		return nil
 	case chatdb.Down(err):
 		fmt.Fprintf(s.Log, "t12 ui: message %s of %s queued: %v\n", m.Key, a.ID, err)
-		recordQueuedRedraw()
+		recordQueued()
 		return nil
 	}
 	dctx, dcancel := context.WithTimeout(context.WithoutCancel(ctx), chatTimeout)

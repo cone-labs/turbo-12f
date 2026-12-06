@@ -77,6 +77,11 @@ func (o Options) resolvedRole() project.RoleModel {
 }
 
 func (o Options) validate() error {
+	switch o.Mode {
+	case "", ModeDaily, ModeTechnical, ModeBusiness:
+	default:
+		return fmt.Errorf("unknown mode %q: use daily, technical or business", o.Mode)
+	}
 	switch o.harness() {
 	case HarnessAgy, HarnessOmp, HarnessClaude:
 		return nil
@@ -115,6 +120,13 @@ func runSession(o Options, at logAt, k sessionKind, id, prompt string, images []
 	system, err := readFile(o.files(), k.prompt)
 	if err != nil {
 		return omprpc.Outcome{}, err
+	}
+	if k.mode != "" {
+		guide, err := readFile(o.files(), modePromptFile(k.mode))
+		if err != nil {
+			return omprpc.Outcome{}, err
+		}
+		system = fmt.Appendf(system, "\n## Mode: %s\n\n%s", k.mode, guide)
 	}
 	if k.skills != "" {
 		text, _, err := skillmap.For(k.skills)

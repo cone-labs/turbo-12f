@@ -24,6 +24,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/huyle-gradion/turbo-12f/internal/rules"
 )
 
 type projectCreatedView struct {
@@ -645,10 +646,10 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 	if role != "" && role != access.TeamClient {
 		proposals, proposalErrors = rollup.ProjectProposals(s.Home, 30*24*time.Hour, time.Now(), ids, canManage)
 		if len(proposals) > 0 {
-			projRules, _ := s.listScopedRules(r.Context(), ruleScopeProject, name)
-			var teamRules []scopedRule
+			projRules, _ := rules.List(r.Context(), s.Home.DB, rules.ScopeProject, name)
+			var teamRules []rules.Rule
 			if wt, ok := st.TeamOfProject(name); ok {
-				teamRules, _ = s.listScopedRules(r.Context(), ruleScopeTeam, wt.Slug)
+				teamRules, _ = rules.List(r.Context(), s.Home.DB, rules.ScopeTeam, wt.Slug)
 			}
 			markAppliedProposals(proposals, projRules, teamRules)
 		}

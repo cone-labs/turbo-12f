@@ -4,6 +4,7 @@ import { useNavigate } from "react-router"
 
 import { api } from "@/api/client"
 import { ConnectGate, useCan } from "@/components/connect-gate"
+import { ContextModeSelect } from "@/components/context-mode-select"
 import { AttachMarkdown } from "@/components/attach-markdown"
 import { AttachImagesButton, DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
 import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/issue-picker"
@@ -15,6 +16,7 @@ import { Textarea } from "@/components/optics/textarea"
 import { Tile } from "@/components/ui-kit"
 import { withAttachment } from "@/lib/attach"
 import { DEFAULT_MAX_ISSUES, parseGitHubIssueRefInRepo, revalidateIssueDraft } from "@/lib/github-issue"
+import { DEFAULT_CONTEXT_MODE, type ContextMode } from "@/lib/context-mode"
 import { buildTurnFormData } from "@/lib/image-attach"
 import { cn } from "@/lib/utils"
 
@@ -38,6 +40,7 @@ export function ProjectComposer({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [preview, setPreview] = useState<PreviewImage | null>(null)
+  const [mode, setMode] = useState<ContextMode>(DEFAULT_CONTEXT_MODE)
   const inFlight = useRef(false)
   const draft = useDraftImages(sending)
 
@@ -82,7 +85,7 @@ export function ProjectComposer({
     inFlight.current = true
     setSending(true)
     try {
-      const fields: Record<string, string | string[]> = { text: trimmedText, project }
+      const fields: Record<string, string | string[]> = { text: trimmedText, project, mode }
       if (issueField !== undefined) fields.issue = issueField
       const payload = buildTurnFormData(fields, draft.images)
       const { id } = await api.post<{ id: string }>("/api/conversations", payload)
@@ -166,6 +169,8 @@ export function ProjectComposer({
         )}
         {!can.allowed && <ConnectGate reason={can.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" />}
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <ContextModeSelect value={mode} onChange={setMode} disabled={sending} />
+          <span className="flex-1" aria-hidden />
           <AttachImagesButton disabled={sending} count={draft.images.length} onFiles={draft.addFiles} />
           <AttachMarkdown disabled={sending} onText={(attached) => setText((t) => withAttachment(t, attached))} />
           <Button type="submit" disabled={sending || !canSubmit}>

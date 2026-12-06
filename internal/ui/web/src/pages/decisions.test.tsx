@@ -1,10 +1,9 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes, useLocation } from "react-router"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
 import type { DecisionsPage } from "@/api/types"
-import { DecisionsSimple } from "@/components/evidence/decisions"
 import { invalidateCache } from "@/lib/cache"
 import { DecisionsTab } from "@/pages/decisions"
 
@@ -37,6 +36,16 @@ const basePage: DecisionsPage = {
       decidedForYou: true,
       changeable: true,
     },
+    {
+      id: "d-auth",
+      question: "How do people sign in?",
+      options: ["Passwords", "Passkeys"],
+      choice: "Passwords",
+      reason: "Most people know it",
+      by: "factory:context-creator",
+      decidedForYou: true,
+      changeable: true,
+    },
   ],
 }
 
@@ -58,94 +67,72 @@ function renderDecisions(page: DecisionsPage) {
   )
 }
 
-test("submitting a decision change on a confirmed conversation navigates to the returned new_request without refetching the old page", async () => {
+async function stage(question: string, to: string) {
+  const row = within(await screen.findByRole("list", { name: "Decisions" })).getByText(question).closest("li")!
+  fireEvent.click(within(row).getByRole("button", { name: "Change" }))
+  fireEvent.change(within(row).getByLabelText("Change this to"), { target: { value: to } })
+  fireEvent.click(within(row).getByRole("button", { name: "Add change" }))
+}
+
+test("changes collect in a pending list with undo, and one confirm sends them all at once and opens the follow-up", async () => {
   const get = vi.spyOn(api, "get").mockResolvedValue(basePage as never)
-  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true, new_request: "r-followup-1" } as never)
-  render(
-    <MemoryRouter initialEntries={["/c/r1/decisions"]}>
-      <LocationProbe />
-      <Routes>
-        <Route path="/c/:id/decisions" element={<DecisionsTab />} />
-        <Route path="/c/:id" element={<div data-testid="conversation-view">Conversation</div>} />
-      </Routes>
-    </MemoryRouter>,
-  )
+  const post = vi.spyOn(api, "postJson").mockResolvedValue({ ok: true, new_request: "r-followup-1" } as never)
+  renderDecisions(basePage)
 
-  const changeBtn = await screen.findByRole("button", { name: "Change" })
-  fireEvent.click(changeBtn)
+  await stage("Which database should store orders?", "PostgreSQL")
+  await stage("How do people sign in?", "Passkeys")
+  await stage("Which database should store orders?", "MySQL")
+  const pending = screen.getByRole("list", { name: "Pending changes" })
+  expect(within(pending).getAllByRole("listitem")).toHaveLength(2)
 
-  const input = await screen.findByLabelText("Change this to")
-  fireEvent.change(input, { target: { value: "PostgreSQL" } })
+  fireEvent.click(within(pending).getByRole("button", { name: "Undo change: How do people sign in?" }))
+  expect(within(pending).getAllByRole("listitem")).toHaveLength(1)
+  expect(post).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole("button", { name: "Review 1 change" }))
+  const dialog = await screen.findByRole("alertdialog")
+  expect(within(dialog).getByText(/One new run starts after you confirm it there/)).toBeTruthy()
+  expect(within(within(dialog).getByRole("list", { name: "Changes to send" })).getByText("MySQL")).toBeTruthy()
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Change it" }))
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send 1 change" }))
   })
 
-  expect(post).toHaveBeenCalledWith("/api/c/r1/change", { decision: "d-db", to: "PostgreSQL" })
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(post.mock.calls[0]?.[0]).toBe("/api/c/r1/changes")
+  expect(post.mock.calls[0]?.[1]).toEqual({ changes: [{ decision: "d-db", to: "MySQL" }] })
   await waitFor(() => {
     expect(screen.getByTestId("location").textContent).toBe("/c/r-followup-1")
   })
   expect(get).toHaveBeenCalledTimes(1)
 })
 
-test("disables the Change trigger with focusableWhenDisabled while the conversation is busy", async () => {
-  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
+test("while the conversation is busy changes can be staged but Review stays focusable and does not send", async () => {
+  const post = vi.spyOn(api, "postJson")
   renderDecisions({ ...basePage, busy: true })
 
-  const changeBtn = await screen.findByRole("button", { name: "Change" })
-  expect(changeBtn.getAttribute("type")).toBe("button")
-  expect(changeBtn.getAttribute("aria-disabled")).toBe("true")
-  expect(screen.getByRole("status").textContent).toContain("The factory is working on this conversation.")
-  fireEvent.click(changeBtn)
-  expect(screen.queryByLabelText("Change this to")).toBeNull()
+  await stage("Which database should store orders?", "PostgreSQL")
+  const review = screen.getByRole("button", { name: "Review 1 change" })
+  expect(review.getAttribute("aria-disabled")).toBe("true")
+  expect(review.hasAttribute("disabled")).toBe(false)
+  fireEvent.click(review)
+  expect(screen.queryByRole("alertdialog")).toBeNull()
   expect(post).not.toHaveBeenCalled()
 })
 
-test("keeps Change it focusable with aria-disabled when busy flips true while the form is open", async () => {
-  const run = vi.fn().mockResolvedValue(true)
-  const makeActions = (busy: boolean) => ({
-    acceptor: true,
-    busy,
-    confirmed: true,
-    pending: false,
-    run,
-    conversation: "r1",
-  })
-  const { rerender } = render(
-    <MemoryRouter initialEntries={["/c/r1/decisions"]}>
-      <DecisionsSimple decisions={basePage.decisions} a={makeActions(false)} team={0} />
-    </MemoryRouter>,
-  )
-
-  const changeBtn = screen.getByRole("button", { name: "Change" })
-  expect(changeBtn.getAttribute("type")).toBe("button")
-  fireEvent.click(changeBtn)
-
-  const input = screen.getByLabelText("Change this to")
-  fireEvent.change(input, { target: { value: "PostgreSQL" } })
-
-  rerender(
-    <MemoryRouter initialEntries={["/c/r1/decisions"]}>
-      <DecisionsSimple decisions={basePage.decisions} a={makeActions(true)} team={0} />
-    </MemoryRouter>,
-  )
-
-  const submitBtn = screen.getByRole("button", { name: "Change it" })
-  expect(submitBtn.getAttribute("aria-disabled")).toBe("true")
-  expect(submitBtn.hasAttribute("disabled")).toBe(false)
-  fireEvent.submit(input.closest("form")!)
-  expect(run).not.toHaveBeenCalled()
-})
-
-test("submitting a decision change on an unconfirmed draft stays on the current conversation when no new_request is returned", async () => {
-  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
+test("on an unconfirmed draft the changes go into the same conversation and the pending list empties", async () => {
+  const post = vi.spyOn(api, "postJson").mockResolvedValue({ ok: true } as never)
   renderDecisions({ ...basePage, confirmed: "" })
 
-  fireEvent.click(await screen.findByRole("button", { name: "Change" }))
-  fireEvent.change(await screen.findByLabelText("Change this to"), { target: { value: "PostgreSQL" } })
+  await stage("Which database should store orders?", "PostgreSQL")
+  fireEvent.click(screen.getByRole("button", { name: "Review 1 change" }))
+  const dialog = await screen.findByRole("alertdialog")
+  expect(within(dialog).getByText("The factory reworks the plan with every change in one turn.")).toBeTruthy()
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Change it" }))
+    fireEvent.click(within(dialog).getByRole("button", { name: "Send 1 change" }))
   })
 
-  expect(post).toHaveBeenCalledWith("/api/c/r1/change", { decision: "d-db", to: "PostgreSQL" })
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(post.mock.calls[0]?.[1]).toEqual({ changes: [{ decision: "d-db", to: "PostgreSQL" }] })
   expect(screen.getByTestId("location").textContent).toBe("/c/r1/decisions")
+  await waitFor(() => expect(screen.queryByRole("list", { name: "Pending changes" })).toBeNull())
 })

@@ -123,6 +123,7 @@ test("renders two-tier composer with project, + menu, agent picker, mode switch,
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "Improve checkout speed\n\nNotes for context creator",
     project: "shop",
+    mode: "daily",
     harness: "omp",
     model: "anthropic/claude-opus-5-5",
     thinking: "high",
@@ -202,7 +203,41 @@ test("renders locked project context in reply mode", async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }))
   })
-  expect(onSubmitReply).toHaveBeenCalledWith({ text: "Keep header sticky", images: [] })
+  expect(onSubmitReply).toHaveBeenCalledWith({ text: "Keep header sticky", images: [], mode: "daily" })
+})
+
+test("the mode select starts at the conversation's mode, sends the one picked, and is fixed once the plan is confirmed", async () => {
+  vi.spyOn(api, "get").mockResolvedValue({ ...sampleMode } as never)
+  const onSubmitReply = vi.fn().mockResolvedValue(true)
+  const reply = (locked: boolean) => (
+    <MemoryRouter>
+      <PromptBar mode="reply" operator={false} contextMode="business" contextModeLocked={locked} onSubmitReply={onSubmitReply} />
+    </MemoryRouter>
+  )
+  const { rerender } = render(reply(false))
+
+  const select = screen.getByRole("combobox", { name: "Who you are" })
+  expect(select.textContent).toContain("Business user")
+  await act(async () => {
+    fireEvent.mouseDown(select)
+    fireEvent.click(select)
+  })
+  const technical = await screen.findByRole("option", { name: /Technical user/ })
+  expect(technical.textContent).toContain("Architecture, stack, performance and scale")
+  await act(async () => {
+    fireEvent.pointerDown(technical, { pointerType: "mouse" })
+    fireEvent.click(technical)
+  })
+  expect(select.textContent).toContain("Technical user")
+
+  fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "Use Go" } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Send" }))
+  })
+  expect(onSubmitReply).toHaveBeenCalledWith({ text: "Use Go", images: [], mode: "technical" })
+
+  rerender(reply(true))
+  expect(screen.getByRole("combobox", { name: "Who you are" }).hasAttribute("data-disabled")).toBe(true)
 })
 
 test("project button reads New project until a project is chosen", () => {

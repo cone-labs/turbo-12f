@@ -126,6 +126,7 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 			By:         by,
 			Images:     paths,
 			RedrawMock: sub.redrawMock,
+			Mode:       sub.mode,
 		}))
 	}
 	args := []string{"ask", "--home", s.Home.Dir, "--request", a.ID, "--by", by}
@@ -134,6 +135,9 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 	}
 	if sub.redrawMock {
 		args = append(args, "--redraw-mock")
+	}
+	if sub.mode != "" {
+		args = append(args, "--mode", string(sub.mode))
 	}
 	for _, p := range paths {
 		args = append(args, "--image", p)
@@ -434,7 +438,7 @@ func (s *Server) syncGitHubBoard(w http.ResponseWriter, r *http.Request, v viewe
 	})
 }
 
-func (s *Server) changeRequest(v viewer, id, decision, to string) (string, error) {
+func (s *Server) changeRequest(v viewer, id string, changes []record.DecisionChange) (string, error) {
 	a, err := s.accessTo(id, v)
 	if err != nil {
 		return "", err
@@ -442,9 +446,12 @@ func (s *Server) changeRequest(v viewer, id, decision, to string) (string, error
 	if !a.Caps.Answer {
 		return "", forbid(a.cannot("change what was chosen", "Developer"))
 	}
-	to = strings.TrimSpace(to)
-	if to == "" {
-		return "", conflictErr(errors.New("say what it should be instead"))
+	ds, err := s.Home.Decisions(a.ID)
+	if err != nil {
+		return "", err
+	}
+	if _, err := record.ChangeMessage(ds, changes); err != nil {
+		return "", badRequest(err.Error())
 	}
 	if s.actionBusy(a.ID) || s.buildBusy(a.ID) {
 		return "", conflictErr(errors.New("the factory is still working on the last action for this conversation; wait for it"))
@@ -452,16 +459,36 @@ func (s *Server) changeRequest(v viewer, id, decision, to string) (string, error
 	if err := s.requireAI(v.User.Email); err != nil {
 		return "", err
 	}
+	newID := record.NewRequestID(time.Now())
 	if s.Cloud != nil {
-		newID, err := s.Cloud.RunChange(s.Home, a.ID, decision, v.User.Email, to, record.NewRequestID(time.Now()))
+		newID, err := s.Cloud.RunChange(s.Home, a.ID, v.User.Email, changes, newID)
 		return newID, conflictErr(err)
 	}
-	return "", conflictErr(s.command(v.User.Email, a.ID, "change", "--home", s.Home.Dir, "--request", a.ID, "--decision", decision,
-		"--by", v.User.Email, "--to", to, "--id", record.NewRequestID(time.Now())))
+	args := []string{"change", "--home", s.Home.Dir, "--request", a.ID, "--by", v.User.Email, "--id", newID}
+	for _, c := range changes {
+		args = append(args, "--decision", c.Decision, "--to", strings.TrimSpace(c.To))
+	}
+	return "", conflictErr(s.command(v.User.Email, a.ID, args...))
 }
 
 func (s *Server) change(w http.ResponseWriter, r *http.Request, v viewer) {
-	newID, err := s.changeRequest(v, r.PathValue("id"), r.PostFormValue("decision"), r.PostFormValue("to"))
+	s.writeChange(w, v, r.PathValue("id"), []record.DecisionChange{{Decision: r.PostFormValue("decision"), To: r.PostFormValue("to")}})
+}
+
+func (s *Server) changes(w http.ResponseWriter, r *http.Request, v viewer) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
+	var body struct {
+		Changes []record.DecisionChange `json:"changes"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		deny(w, http.StatusBadRequest, "invalid JSON body")
+		return
+	}
+	s.writeChange(w, v, r.PathValue("id"), body.Changes)
+}
+
+func (s *Server) writeChange(w http.ResponseWriter, v viewer, id string, changes []record.DecisionChange) {
+	newID, err := s.changeRequest(v, id, changes)
 	if err != nil {
 		s.writeActionResult(w, err)
 		return
@@ -869,6 +896,7 @@ type turnSubmission struct {
 	thinking   string
 	decide     bool
 	redrawMock bool
+	mode       rolecontext.Mode
 	images     []imginput.Input
 }
 
@@ -891,6 +919,11 @@ func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission
 	sub.thinking = strings.TrimSpace(form.Get("thinking"))
 	sub.decide = form.Get("decide") == "1"
 	sub.redrawMock = form.Get("redraw_mock") == "1"
+	if raw := strings.TrimSpace(form.Get("mode")); raw != "" {
+		if sub.mode, err = rolecontext.ParseMode(raw); err != nil {
+			return sub, err
+		}
+	}
 	if len(headers) > 0 {
 		if err := imginput.ValidateBatchCount(len(headers)); err != nil {
 			return sub, err

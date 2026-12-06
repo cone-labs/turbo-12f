@@ -1,7 +1,9 @@
 import { ArrowsClockwise, CheckCircle, WarningCircle } from "@phosphor-icons/react"
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
-import type { MetricGroup, OverviewPage, TimelinePage, TimelineSpan } from "@/api/types"
+import { JsonBody } from "@/api/client"
+import type { ClosureItem, ClosureReport, MetricGroup, OverviewPage, TimelinePage, TimelineSpan } from "@/api/types"
 import { ActivityLog } from "@/components/activity-log"
 import { Confirm } from "@/components/confirm"
 import { FactoryDiagram } from "@/components/factory-diagram"
@@ -20,7 +22,8 @@ import { failedExit } from "@/lib/gantt"
 import { ownerOf } from "@/lib/owners"
 import { conversationPath } from "@/lib/request-tabs"
 import { stepLabel } from "@/lib/steps"
-import type { Page } from "@/lib/use-page"
+import type { RunAction } from "@/lib/use-actions"
+import { usePage, type Page } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
 
 const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`
@@ -97,6 +100,108 @@ export function ReleaseTile({ id, d, detailed }: { id: string; d: OverviewPage; 
           to={page("evidence/decisions")}
         />
       </MetricRow>
+    </Tile>
+  )
+}
+
+type PromoteKind = "project_rule" | "factory_lesson"
+
+function ClosureGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <h3 className="text-muted-foreground text-xs font-medium">{title}</h3>
+      {children}
+    </div>
+  )
+}
+
+// ClosureTile is the retro the factory writes after the release: what went well, what failed and how it was overcome, and the rules it learned.
+export function ClosureTile({ id, pending, run }: { id: string; pending: boolean; run: RunAction }) {
+  const { data: r } = usePage<ClosureReport>(`/api/c/${id}/closure`)
+  const [saved, setSaved] = useState<ReadonlySet<string>>(new Set())
+  if (!r) return null
+  const wentWell = r.went_well ?? []
+  const failures = r.failures ?? []
+  const improvements = r.improvements ?? []
+  const rules = (kind: PromoteKind, title: string, items: ClosureItem[]) =>
+    items.length > 0 && (
+      <ClosureGroup title={title}>
+        <ul className="divide-y">
+          {items.map((item, index) => {
+            const key = `${kind}:${index}`
+            return (
+              <li key={key} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-pretty">{item.title}</p>
+                  {item.description && <p className="text-muted-foreground text-xs text-pretty">{item.description}</p>}
+                </div>
+                {r.can_promote &&
+                  (saved.has(key) ? (
+                    <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1.5 text-xs">
+                      <CheckCircle className="text-success size-4" weight="fill" aria-hidden /> Saved for team
+                    </span>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      disabled={pending}
+                      aria-label={`Save for team: ${item.title}`}
+                      onClick={() =>
+                        void run(`/api/c/${id}/closure/promote`, new JsonBody({ kind, index }), "Saved as a team rule.", () => {
+                          setSaved((s) => new Set(s).add(key))
+                        })
+                      }
+                    >
+                      Save for team
+                    </Button>
+                  ))}
+              </li>
+            )
+          })}
+        </ul>
+      </ClosureGroup>
+    )
+  return (
+    <Tile id="closure" title="Closure">
+      {r.summary && <p className="text-sm text-pretty">{r.summary}</p>}
+      {wentWell.length > 0 && (
+        <ClosureGroup title="Went well">
+          <ul className="list-disc space-y-0.5 pl-4 text-sm">
+            {wentWell.map((w) => (
+              <li key={w} className="text-pretty">
+                {w}
+              </li>
+            ))}
+          </ul>
+        </ClosureGroup>
+      )}
+      {failures.length > 0 && (
+        <ClosureGroup title="Failures">
+          <ul className="space-y-1.5">
+            {failures.map((f) => (
+              <li key={f.what} className="text-sm text-pretty">
+                <p>{f.what}</p>
+                {f.how_overcome && <p className="text-muted-foreground text-xs">Overcome: {f.how_overcome}</p>}
+              </li>
+            ))}
+          </ul>
+        </ClosureGroup>
+      )}
+      {improvements.length > 0 && (
+        <ClosureGroup title="Improvements">
+          <ul className="list-disc space-y-0.5 pl-4 text-sm">
+            {improvements.map((w) => (
+              <li key={w} className="text-pretty">
+                {w}
+              </li>
+            ))}
+          </ul>
+        </ClosureGroup>
+      )}
+      {rules("project_rule", "Project rules saved", r.project_rules ?? [])}
+      {rules("factory_lesson", "Factory lessons", r.factory_lessons ?? [])}
     </Tile>
   )
 }

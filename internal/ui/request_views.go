@@ -464,6 +464,7 @@ type conversationPage struct {
 	jobView
 	controlView
 	Messages          []message              `json:"messages"`
+	Mode              rolecontext.Mode       `json:"mode"`
 	Pending           bool                   `json:"pending"`
 	Gate              gateView               `json:"gate"`
 	CanDecide         bool                   `json:"canDecide"`
@@ -558,6 +559,7 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		jobView:           s.jobViewOf(a.ID),
 		controlView:       s.controlOf(a.ID),
 		Messages:          []message{},
+		Mode:              cmp.Or(c.Mode, rolecontext.ModeDaily),
 		Pending:           c.Pending,
 		Gate:              gateView{Open: c.Gate.Open, Reason: c.Gate.Reason},
 		CanDecide:         c.CanDecide,

@@ -1,6 +1,7 @@
 package rolecontext
 
 import (
+	"fmt"
 	"io/fs"
 	"strings"
 	"time"
@@ -24,6 +25,27 @@ const (
 	DefaultModelTurns  = 8
 	PromptFile         = "prompts/context-creator-v2.md"
 )
+
+// Mode is who the person is: it decides how and what the Context creator asks,
+// and what it decides itself and announces instead.
+type Mode string
+
+const (
+	ModeDaily     Mode = "daily"
+	ModeTechnical Mode = "technical"
+	ModeBusiness  Mode = "business"
+)
+
+// ParseMode reads a mode as a person or a form gives it: empty is daily, an unknown value is an error.
+func ParseMode(s string) (Mode, error) {
+	switch m := Mode(strings.ToLower(strings.TrimSpace(s))); m {
+	case "":
+		return ModeDaily, nil
+	case ModeDaily, ModeTechnical, ModeBusiness:
+		return m, nil
+	}
+	return ModeDaily, fmt.Errorf("unknown mode %q: use daily, technical or business", s)
+}
 
 type IssueInput struct {
 	Ref       string
@@ -62,6 +84,7 @@ type Options struct {
 	Issues          []ghissue.Issue
 	MaxIssues       int
 	Person          string
+	Mode            Mode
 	Images          []string
 	RedrawMock      bool
 	Catalogue       fs.FS

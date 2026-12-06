@@ -403,6 +403,7 @@ test("starts a request from a GitHub issue URL without typed text and displays s
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "",
     project: "shop",
+    mode: "daily",
     issue: "https://github.com/acme/shop/issues/99",
   })
   expect(await screen.findByTestId("conv-route")).toBeTruthy()
@@ -431,6 +432,7 @@ test("rejects pull request URLs client-side and shows upstream auth errors inlin
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "Keep checkout brief",
     project: "shop",
+    mode: "daily",
     issue: "acme/shop#99",
   })
   expect(await screen.findByText(/GitHub authentication is missing or expired/)).toBeTruthy()
@@ -449,6 +451,7 @@ test("preserves existing free-text submission when GitHub issue input is blank",
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "A blog for my bakery",
     project: "shop",
+    mode: "daily",
   })
 })
 
@@ -632,6 +635,7 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "Add billing settings",
     project: "",
+    mode: "daily",
     repo: "acme/external-app",
   })
 
@@ -672,6 +676,7 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "Shop follow-up",
     project: "shop",
+    mode: "daily",
   })
 
   cleanup()
@@ -696,6 +701,7 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "Greenfield starter",
     project: "",
+    mode: "daily",
   })
   expect(await screen.findByTestId("draft-started")).toBeTruthy()
 })
@@ -847,6 +853,7 @@ test("supports multi-issue selection up to limit and drops mismatched issues whe
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "",
     project: "",
+    mode: "daily",
     repo: "acme/app-two",
     issue: ["acme/app-two#1", "acme/app-two#2", "acme/app-two#3", "acme/app-two#4"],
   })
@@ -889,6 +896,7 @@ test("respects per-project projectMaxIssues cap above default 5 in StartRequest"
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     text: "",
     project: "shop",
+    mode: "daily",
     issue: ["acme/shop#1", "acme/shop#2", "acme/shop#3", "acme/shop#4", "acme/shop#5", "acme/shop#6"],
   })
 

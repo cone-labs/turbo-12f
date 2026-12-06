@@ -10,7 +10,7 @@ import { PlanSyncButton } from "@/components/plan-sync-button"
 import { useLaneQuestions } from "@/components/needs-you"
 import { RequestFrame } from "@/components/request-frame"
 import { isMerged } from "@/components/lane-grid"
-import { ActivityTile, BlockersTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
+import { ActivityTile, BlockersTile, ClosureTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
 import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { useConversation } from "@/components/overview/actions/use-conversation"
 import { NextBand } from "@/components/overview/next-band"
@@ -216,6 +216,7 @@ function OverviewBody({
         {warnings}
         {parts}
         <ReleaseTile id={id} d={d} detailed={detailed} />
+        <ClosureTile id={id} pending={pending} run={run} />
         {blockers}
         {timelineTile}
       </div>
@@ -232,6 +233,7 @@ function OverviewBody({
         <ReleaseTile id={id} d={d} detailed={detailed} />
         <ActivityTile id={id} d={d} detailed={detailed} />
       </div>
+      <ClosureTile id={id} pending={pending} run={run} />
       {!factory && (
         <Tile id="progress" title="Steps done">
           <StepsChart points={series} />

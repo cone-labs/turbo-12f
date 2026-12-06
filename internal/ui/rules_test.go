@@ -15,6 +15,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/huyle-gradion/turbo-12f/internal/rules"
 )
 
 type rulesTestHarness struct {
@@ -151,11 +152,11 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 	if r1Rec.Code != http.StatusCreated {
 		t.Fatalf("POST team rule 1: %d %s", r1Rec.Code, r1Rec.Body.String())
 	}
-	var r1 scopedRule
+	var r1 rules.Rule
 	if err := json.Unmarshal(r1Rec.Body.Bytes(), &r1); err != nil {
 		t.Fatal(err)
 	}
-	if r1.Scope != ruleScopeTeam || r1.ScopeID != "bakery" || !r1.Enabled || r1.CreatedBy != h.opEmail || r1.UpdatedBy != h.opEmail {
+	if r1.Scope != rules.ScopeTeam || r1.ScopeID != "bakery" || !r1.Enabled || r1.CreatedBy != h.opEmail || r1.UpdatedBy != h.opEmail {
 		t.Fatalf("unexpected created team rule: %+v", r1)
 	}
 
@@ -166,11 +167,11 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 	if r2Rec.Code != http.StatusCreated {
 		t.Fatalf("POST team rule 2: %d %s", r2Rec.Code, r2Rec.Body.String())
 	}
-	var r2 scopedRule
+	var r2 rules.Rule
 	if err := json.Unmarshal(r2Rec.Body.Bytes(), &r2); err != nil {
 		t.Fatal(err)
 	}
-	if r2.Severity != ruleSeverityAdvisory {
+	if r2.Severity != rules.SeverityAdvisory {
 		t.Fatalf("default severity = %q, want advisory", r2.Severity)
 	}
 
@@ -181,7 +182,7 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 	if patchRec.Code != http.StatusOK {
 		t.Fatalf("PATCH team rule 1: %d %s", patchRec.Code, patchRec.Body.String())
 	}
-	var r1Updated scopedRule
+	var r1Updated rules.Rule
 	if err := json.Unmarshal(patchRec.Body.Bytes(), &r1Updated); err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +198,7 @@ func TestScopedRulesCRUDAndInheritance(t *testing.T) {
 	if p1Rec.Code != http.StatusCreated {
 		t.Fatalf("POST project rule: %d %s", p1Rec.Code, p1Rec.Body.String())
 	}
-	var p1 scopedRule
+	var p1 rules.Rule
 	if err := json.Unmarshal(p1Rec.Body.Bytes(), &p1); err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +254,7 @@ func TestScopedRulesPermissionsValidationAndCrossScope(t *testing.T) {
 	if seed.Code != http.StatusCreated {
 		t.Fatalf("seed bakery rule: %d %s", seed.Code, seed.Body.String())
 	}
-	var bakeryRule scopedRule
+	var bakeryRule rules.Rule
 	if err := json.Unmarshal(seed.Body.Bytes(), &bakeryRule); err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +324,7 @@ func TestScopedRulesPatchRejectsOverlappingWrites(t *testing.T) {
 			if created.Code != http.StatusCreated {
 				t.Fatalf("create rule: %d %s", created.Code, created.Body)
 			}
-			var rule scopedRule
+			var rule rules.Rule
 			if err := json.Unmarshal(created.Body.Bytes(), &rule); err != nil {
 				t.Fatal(err)
 			}
@@ -410,8 +411,8 @@ func TestMarkAppliedProposals(t *testing.T) {
 	}
 	markAppliedProposals(
 		proposals,
-		[]scopedRule{{SourceProposal: "guardrail-a.json"}},
-		[]scopedRule{{SourceProposal: "guardrail-b.json"}, {SourceProposal: "guardrail-d.json"}},
+		[]rules.Rule{{SourceProposal: "guardrail-a.json"}},
+		[]rules.Rule{{SourceProposal: "guardrail-b.json"}, {SourceProposal: "guardrail-d.json"}},
 	)
 	want := []string{"applied", "applied", "proposed", "rejected"}
 	for i, w := range want {

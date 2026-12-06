@@ -39,6 +39,7 @@ import { useMessageScroller, useMessageScrollerVisibility } from "@/components/o
 import { ImagePreviewDialog, MessageImages, type PreviewImage } from "@/components/image-attachments"
 import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/issue-picker"
 import { DEFAULT_MAX_ISSUES, resolveSources, revalidateIssueDraft } from "@/lib/github-issue"
+import { contextModeOf } from "@/lib/context-mode"
 import { buildTurnFormData } from "@/lib/image-attach"
 import { formatTime } from "@/lib/format"
 import { RequestFrame } from "@/components/request-frame"
@@ -694,6 +695,8 @@ function Conversation({
                 onPreview={setPreview}
                 note={action.kind === "human" ? action.hint : null}
                 attachmentsOff={offline ? "Pictures, files and issues need the factory, which is unreachable" : undefined}
+                contextMode={contextModeOf(d.mode)}
+                contextModeLocked={Boolean(d.confirmed)}
                 onEditIssues={offline ? undefined : () => setEditingIssues((o) => !o)}
                 issueCount={attachedIssues.length}
                 issueCap={issueCap}
@@ -725,7 +728,7 @@ function Conversation({
                     )}
                   </>
                 }
-                onSubmitReply={({ text, images }) => run(`/api/c/${id}/answer`, buildTurnFormData({ text }, images), "Sent.")}
+                onSubmitReply={({ text, images, mode }) => run(`/api/c/${id}/answer`, buildTurnFormData({ text, mode }, images), "Sent.")}
               />
             </>
           </ChatFooter>

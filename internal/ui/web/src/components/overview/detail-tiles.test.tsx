@@ -1,11 +1,59 @@
-import { cleanup, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
-import { afterEach, expect, test } from "vite-plus/test"
+import { afterEach, expect, test, vi } from "vite-plus/test"
 
-import type { TimelinePage, TimelineSpan } from "@/api/types"
-import { ToolErrorsTile } from "@/components/overview/detail-tiles"
+import { api, ApiError, JsonBody } from "@/api/client"
+import type { ClosureReport, TimelinePage, TimelineSpan } from "@/api/types"
+import { ClosureTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
+import { invalidateCache } from "@/lib/cache"
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  invalidateCache()
+  vi.restoreAllMocks()
+})
+
+const closure: ClosureReport = {
+  summary: "Checkout shipped in two parts.",
+  went_well: ["Both parts merged on the first try"],
+  failures: [{ what: "The payment test timed out", how_overcome: "Retried with a longer timeout" }],
+  improvements: ["Start the payment sandbox before the tests"],
+  project_rules: [{ title: "Seed the sandbox first", description: "Payment tests need it." }],
+  factory_lessons: [{ title: "Give slow tests a longer timeout", description: "" }],
+  can_promote: true,
+}
+
+test("the closure tile shows the retro and saves a factory lesson for the team with one call", async () => {
+  vi.spyOn(api, "get").mockResolvedValue(closure as never)
+  const post = vi.spyOn(api, "postJson").mockResolvedValue({ id: "rule-1" } as never)
+  const run = vi.fn((path: string, form?: unknown) => api.postJson(path, (form as JsonBody).value).then(() => true))
+  render(<ClosureTile id="r1" pending={false} run={run} />)
+
+  const tile = await screen.findByRole("region", { name: "Closure" })
+  expect(within(tile).getByText("Checkout shipped in two parts.")).toBeTruthy()
+  expect(within(tile).getByText("Overcome: Retried with a longer timeout")).toBeTruthy()
+  expect(within(tile).getAllByRole("button", { name: /^Save for team/ })).toHaveLength(2)
+  await act(async () => {
+    fireEvent.click(within(tile).getByRole("button", { name: "Save for team: Give slow tests a longer timeout" }))
+  })
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(post.mock.calls[0]?.[0]).toBe("/api/c/r1/closure/promote")
+  expect(post.mock.calls[0]?.[1]).toEqual({ kind: "factory_lesson", index: 0 })
+})
+
+test("without team rights the closure tile has no Save for team, and with no report it is hidden", async () => {
+  const get = vi.spyOn(api, "get").mockResolvedValue({ ...closure, can_promote: false } as never)
+  render(<ClosureTile id="r1" pending={false} run={vi.fn()} />)
+  const tile = await screen.findByRole("region", { name: "Closure" })
+  expect(within(tile).queryByRole("button", { name: /Save for team/ })).toBeNull()
+  cleanup()
+  invalidateCache()
+
+  get.mockRejectedValue(new ApiError(404, "no closure report"))
+  const { container } = render(<ClosureTile id="r2" pending={false} run={vi.fn()} />)
+  await waitFor(() => expect(get).toHaveBeenCalledWith("/api/c/r2/closure", expect.anything()))
+  expect(container.innerHTML).toBe("")
+})
 
 const span = (id: string, role: string, toolCalls: number, toolFailures: number, extra: Partial<TimelineSpan> = {}): TimelineSpan => ({
   id,

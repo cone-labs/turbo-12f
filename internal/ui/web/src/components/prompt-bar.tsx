@@ -15,6 +15,7 @@ import { useNavigate } from "react-router"
 
 import { api } from "@/api/client"
 import { AgentPicker, harnessLabel, isHarnessConnected, isValidAgent, validateModelName, type Agent, type AgentSelection } from "@/components/agent-tile"
+import { CONTEXT_MODE_LOCKED, ContextModeSelect } from "@/components/context-mode-select"
 import { DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
 import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/issue-picker"
 import { ModeSwitch } from "@/components/mode-switch"
@@ -29,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, Tip } from "@/components/optic
 import { RepoPicker, type RepoTarget } from "@/components/repo-picker"
 import { attachAccept, readAttachment, withAttachment } from "@/lib/attach"
 import { buildTurnFormData, formatImageBytes, IMAGE_ACCEPT, IMAGE_MAX_PER_TURN, type DraftImage } from "@/lib/image-attach"
+import { DEFAULT_CONTEXT_MODE, type ContextMode } from "@/lib/context-mode"
 import { DEFAULT_MAX_ISSUES, parseGitHubIssueRefInRepo, revalidateIssueDraft } from "@/lib/github-issue"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
@@ -54,6 +56,9 @@ type PromptBarSharedProps = {
   attachmentsOff?: string
   locked?: boolean
   lockedReason?: string
+  // contextMode is the conversation's current mode; contextModeLocked once the plan is confirmed.
+  contextMode?: ContextMode
+  contextModeLocked?: boolean
 }
 
 type PromptBarNewProps = PromptBarSharedProps & {
@@ -78,7 +83,7 @@ type PromptBarReplyProps = PromptBarSharedProps & {
   issueCount?: number
   issueCap?: number
   note?: string | null
-  onSubmitReply: (payload: { text: string; images: DraftImage[] }) => Promise<boolean>
+  onSubmitReply: (payload: { text: string; images: DraftImage[]; mode: ContextMode }) => Promise<boolean>
 }
 
 export type PromptBarProps = PromptBarNewProps | PromptBarReplyProps
@@ -109,6 +114,8 @@ export function PromptBar(props: PromptBarProps) {
     attachmentsOff,
     locked = false,
     lockedReason = "The factory is working on this. Buttons unlock when it finishes; you can keep typing.",
+    contextMode = DEFAULT_CONTEXT_MODE,
+    contextModeLocked = false,
   } = props
 
   const navigate = useNavigate()
@@ -123,6 +130,8 @@ export function PromptBar(props: PromptBarProps) {
   const [sending, setSending] = useState(false)
   const [localPreview, setLocalPreview] = useState<PreviewImage | null>(null)
   const [agentSelection, setAgentSelection] = useState<AgentSelection | null>(null)
+  const [pickedMode, setPickedMode] = useState<ContextMode | null>(null)
+  const mode = pickedMode ?? contextMode
 
   const newTargetProjects = props.mode === "new" ? props.projects : []
   const newProjectRepos = props.mode === "new" ? props.projectRepos : undefined
@@ -254,6 +263,7 @@ export function PromptBar(props: PromptBarProps) {
         const ok = await props.onSubmitReply({
           text: mergedAttachmentText,
           images: draft.images,
+          mode,
         })
         if (ok) {
           setText("")
@@ -328,6 +338,7 @@ export function PromptBar(props: PromptBarProps) {
       const fields: Record<string, string | string[]> = {
         text: mergedAttachmentText,
         project: effectiveTarget.kind === "project" ? effectiveTarget.project : "",
+        mode,
       }
       if (effectiveTarget.kind === "repo") fields.repo = effectiveTarget.repo
       if (!activeProject && props.team) fields.team = props.team
@@ -612,6 +623,7 @@ export function PromptBar(props: PromptBarProps) {
                 disabled={blocked}
                 readOnly={props.mode === "reply"}
               />
+              <ContextModeSelect value={mode} onChange={setPickedMode} disabled={blocked} lockedReason={contextModeLocked ? CONTEXT_MODE_LOCKED : undefined} inline />
               </LockTip>
             </div>
 

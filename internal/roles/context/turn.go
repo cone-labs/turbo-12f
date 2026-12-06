@@ -169,7 +169,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 		if typ == "" {
 			typ = DefaultProjectType
 		}
-		st = &state{Version: 1, ProjectType: typ, TypeGiven: opts.ProjectType != "", Issues: attached, MaxIssues: maxIssues}
+		st = &state{Version: 1, Mode: cmp.Or(opts.Mode, ModeDaily), ProjectType: typ, TypeGiven: opts.ProjectType != "", Issues: attached, MaxIssues: maxIssues}
 		if prodCtx != nil {
 			st.Project = prodCtx
 			st.MustHaves = st.Project.MustHaves
@@ -199,6 +199,20 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 			st.Project = fresh
 		}
 	}
+	switched := first
+	if !first {
+		mode := opts.Mode
+		if mode == "" {
+			events, err := home.Events(req)
+			if err != nil {
+				return Result{}, err
+			}
+			mode = requestedMode(events)
+		}
+		if mode != "" && mode != st.mode() {
+			st.Mode, switched = mode, true
+		}
+	}
 	catOpts := opts
 	catOpts.ProjectType = st.ProjectType
 	cat, err := loadCatalogue(catOpts)
@@ -219,9 +233,16 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 			savedImgs = append(savedImgs, ImageAttachment{Name: img.Name, MIMEType: img.MIMEType, Ref: ref})
 		}
 		st.Turns++
-		st.Messages = append(st.Messages, message{From: "person", Text: turnText, Turn: st.Turns, Images: savedImgs})
+		msg := message{From: "person", Text: turnText, Turn: st.Turns, Images: savedImgs}
+		if switched {
+			msg.Mode = st.mode()
+		}
+		st.Messages = append(st.Messages, msg)
 		st.Pending = true
 		detail := map[string]any{"turn": st.Turns, "by": opts.person(), "text": turnText}
+		if switched {
+			detail["mode"] = string(st.mode())
+		}
 		if opts.Issue != nil {
 			detail["issue"] = opts.Issue.Ref
 		}
@@ -277,7 +298,7 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 			}
 		}
 	}
-	prompt := buildPrompt(st, cat, thisTurn, handedBack, kinds, pinned, redrawReason != "", learned)
+	prompt := buildPrompt(st, cat, thisTurn, handedBack, kinds, pinned, redrawReason != "", learned, rulesBrief(home, st, events))
 	var got *merged
 	var lastRefusal string
 	onCall := func(tool string, args map[string]any) (bool, string, bool) {
@@ -320,6 +341,7 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 		return Result{}, err
 	}
 	kind := turnSession()
+	kind.mode = st.mode()
 	if choosing {
 		kind.rejections = omprpc.DefaultMaxRejections + 1
 	}
@@ -386,6 +408,19 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 		}
 		newDecisions = append(newDecisions, did)
 	}
+	earlier := make(map[string]contextDecision, len(st.Decided))
+	for _, d := range st.Decided {
+		earlier[d.ID] = d
+	}
+	for _, d := range m.Decided {
+		if prev, ok := earlier[d.ID]; ok && prev.same(d) && have[d.ID] {
+			continue
+		}
+		if _, err := home.WriteDecision(d.record(req)); err != nil {
+			return Result{}, err
+		}
+		newDecisions = append(newDecisions, d.ID)
+	}
 
 	missing := m.MustHaves.Missing()
 	ready := len(missing) == 0 && len(openPoints(m.Questions)) == 0
@@ -406,6 +441,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	st.ChangeID = m.Change.ID
 	st.MustHaves = m.MustHaves
 	st.Used = m.Used
+	st.Decided = m.Decided
 	st.Refused = m.Refused
 	for i := range m.Questions {
 		m.Questions[i].ID = questionID(st.Turns, i)

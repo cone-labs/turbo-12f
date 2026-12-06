@@ -33,6 +33,7 @@ type message struct {
 	From      string            `json:"from"`
 	Text      string            `json:"text"`
 	Turn      int               `json:"turn"`
+	Mode      Mode              `json:"mode,omitempty"`
 	Images    []ImageAttachment `json:"images,omitempty"`
 	Questions []Question        `json:"questions,omitempty"`
 }
@@ -40,26 +41,28 @@ type message struct {
 type state struct {
 	rev int64
 
-	Version          int             `json:"version"`
-	ProjectType      string          `json:"project_type"`
-	TypeGiven        bool            `json:"type_given,omitempty"`
-	CatalogueVersion int             `json:"catalogue_version"`
-	CatalogueSHA256  string          `json:"catalogue_sha256,omitempty"`
-	Turns            int             `json:"turns"`
-	Pending          bool            `json:"pending"`
-	ChangeID         string          `json:"change_id,omitempty"`
-	MustHaves        spec.MustHaves  `json:"must_haves"`
-	Used             []string        `json:"used,omitempty"`
-	Refused          []string        `json:"refused,omitempty"`
-	Questions        []Question      `json:"questions,omitempty"`
-	Messages         []message       `json:"messages"`
-	Draft            *spec.Change    `json:"draft,omitempty"`
-	MockUI           *MockUISpec     `json:"mock_ui,omitempty"`
-	MockRev          int             `json:"mock_rev,omitempty"`
-	Confirmed        *confirmation   `json:"confirmed,omitempty"`
-	Project          *projectContext `json:"project,omitempty"`
-	Issues           []AttachedIssue `json:"issues,omitempty"`
-	MaxIssues        int             `json:"max_issues,omitempty"`
+	Version          int               `json:"version"`
+	Mode             Mode              `json:"mode,omitempty"`
+	ProjectType      string            `json:"project_type"`
+	TypeGiven        bool              `json:"type_given,omitempty"`
+	CatalogueVersion int               `json:"catalogue_version"`
+	CatalogueSHA256  string            `json:"catalogue_sha256,omitempty"`
+	Turns            int               `json:"turns"`
+	Pending          bool              `json:"pending"`
+	ChangeID         string            `json:"change_id,omitempty"`
+	MustHaves        spec.MustHaves    `json:"must_haves"`
+	Used             []string          `json:"used,omitempty"`
+	Decided          []contextDecision `json:"decided,omitempty"`
+	Refused          []string          `json:"refused,omitempty"`
+	Questions        []Question        `json:"questions,omitempty"`
+	Messages         []message         `json:"messages"`
+	Draft            *spec.Change      `json:"draft,omitempty"`
+	MockUI           *MockUISpec       `json:"mock_ui,omitempty"`
+	MockRev          int               `json:"mock_rev,omitempty"`
+	Confirmed        *confirmation     `json:"confirmed,omitempty"`
+	Project          *projectContext   `json:"project,omitempty"`
+	Issues           []AttachedIssue   `json:"issues,omitempty"`
+	MaxIssues        int               `json:"max_issues,omitempty"`
 }
 
 type confirmation struct {
@@ -163,6 +166,9 @@ func resultOf(home record.Home, req string, st *state, message string, report re
 	for _, id := range st.Used {
 		r.Decisions = append(r.Decisions, decisionID(id))
 	}
+	for _, d := range st.Decided {
+		r.Decisions = append(r.Decisions, d.ID)
+	}
 	return r
 }
 
@@ -211,6 +217,7 @@ type Message struct {
 
 type Conversation struct {
 	Messages            []Message
+	Mode                Mode
 	Pending             bool
 	Gate                GateStatus
 	CanDecide           bool
@@ -266,6 +273,7 @@ func View(home record.Home, req string) (Conversation, error) {
 		return Conversation{}, err
 	}
 	c := Conversation{
+		Mode:        st.mode(),
 		Pending:     st.Pending,
 		Gate:        gateOf(st),
 		ProjectType: st.ProjectType,

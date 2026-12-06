@@ -92,8 +92,10 @@ func argsSchema() schema.S {
 		"questions": schema.Described(schema.Array(questionSchema, maxQuestions),
 			"this round's batch of questions, in the order the person answers them: one per must-have still missing and one per open_point their words leave open, up to eight; the person sees them one at a time and sends all the answers together; several may ask about pages or look, one per page"),
 		"defaults_used": schema.Described(schema.Array(schema.Text(), 0), "ids of the catalogue entries used"),
-		"change":        changeSchema,
-		"project_type":  schema.Described(schema.Enum(project.ProjectTypes...), "a new project only, on its first turn: the kind of project that fits the request"),
+		"decided": schema.Described(schema.Array(decidedSchema, maxDecided),
+			"what you decided yourself because the person's mode does not ask about it (the catalogue does not cover it): one entry per concern; the message names each new or changed one, what you chose and why"),
+		"change":       changeSchema,
+		"project_type": schema.Described(schema.Enum(project.ProjectTypes...), "a new project only, on its first turn: the kind of project that fits the request"),
 		"mock_ui": schema.Described(mockUISchema,
 			"the picture of the project the person approves before building: pick the template that fits their request, give it its own palette and the words each page shows; send it every turn once pages and look are known, and send a new one whenever the person pins change requests, asks to edit the mock/layout/colors, or shares a reference image"),
 	}, "message", "must_haves", "questions", "defaults_used", "change")
@@ -184,13 +186,15 @@ func checkQuestionOptions(kind, recommendation string, options []askedOption) ([
 }
 
 const ToolDescription = "Hand back this turn's answer: what the person sees (message), the must-haves they have given (each with their own words as the quote), " +
-	"the ones they refused, this round's questions about the must-haves still missing and the open points their words leave open (each with a recommended answer), the catalogue entries you used, and the draft change. Call it exactly once. " +
+	"the ones they refused, this round's questions about the must-haves still missing and the open points their words leave open (each with a recommended answer), the catalogue entries you used, " +
+	"what you decided yourself and announce (decided), and the draft change. Call it exactly once. " +
 	"The factory refuses the call, saying why, when it breaks a rule."
 
 type sessionKind struct {
 	prompt, skills, tool, description string
 	args                              schema.S
 	rejections                        int
+	mode                              Mode
 }
 
 func turnSession() sessionKind {
@@ -239,6 +243,7 @@ type answer struct {
 	Refused      []string                 `json:"refused"`
 	Questions    []askedQuestion          `json:"questions"`
 	DefaultsUsed []string                 `json:"defaults_used"`
+	Decided      []askedDecision          `json:"decided"`
 	Change       draftChange              `json:"change"`
 	MockUI       *MockUISpec              `json:"mock_ui"`
 }
@@ -341,6 +346,7 @@ type merged struct {
 	Refused   []string
 	Questions []Question
 	Used      []string
+	Decided   []contextDecision
 	Warnings  []spec.Problem
 	MockUI    *MockUISpec
 }
@@ -419,7 +425,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if err != nil {
 			return merged{}, fmt.Errorf("question %q: %w", aq.Text, err)
 		}
-		if term := questionTechTerm(aq); term != "" && !saidWord(words, term) {
+		if term := questionTechTerm(aq); term != "" && st.mode() != ModeTechnical && !saidWord(words, term) {
 			return merged{}, fmt.Errorf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term)
 		}
 		k := aq.MustHave
@@ -473,14 +479,26 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	for _, id := range st.Used {
 		used[id] = true
 	}
+	decided, err := mergeDecided(cat, st.Decided, a.Decided)
+	if err != nil {
+		return merged{}, err
+	}
+	decidedIDs := make(map[string]string, 2*len(decided))
+	for _, d := range decided {
+		decidedIDs[d.ID], decidedIDs[concernKey(d.Concern)] = d.ID, d.ID
+	}
 	for i, cp := range a.Change.Capabilities {
 		for j, r := range cp.Requirements {
 			if r.Decision == "" {
 				continue
 			}
+			if id, ok := decidedIDs[concernKey(r.Decision)]; ok {
+				a.Change.Capabilities[i].Requirements[j].Decision = id
+				continue
+			}
 			entry := strings.TrimPrefix(r.Decision, "dy-")
 			if _, ok := cat.defaultFor(entry); !ok {
-				return merged{}, fmt.Errorf("change.capabilities[%d].requirements[%d].decision: %q is not an entry of the catalogue", i, j, r.Decision)
+				return merged{}, fmt.Errorf("change.capabilities[%d].requirements[%d].decision: %q is neither an entry of the catalogue nor the concern of one of your decided entries", i, j, r.Decision)
 			}
 			if !used[entry] {
 				return merged{}, fmt.Errorf("requirement %s rests on the catalogue entry %q, which is missing from defaults_used", r.ID, entry)
@@ -509,6 +527,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			ID: decisionID(id), Question: d.Question, Options: d.options(), Choice: d.Default, Reason: d.Reason,
 			Source: spec.DecidedForYou, Changeable: true,
 		})
+	}
+	for _, d := range decided {
+		change.Decisions = append(change.Decisions, d.spec())
 	}
 	for _, l := range change.Requirements() {
 		if r := l.Requirement; r.Source == spec.Said && r.Turn > 0 && !personSpokeIn(st, r.Turn) {
@@ -541,7 +562,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			}
 		}
 	}
-	out.Change, out.MustHaves, out.Used = change, mh, sortedUsed(cat, used)
+	out.Change, out.MustHaves, out.Used, out.Decided = change, mh, sortedUsed(cat, used), decided
 	return out, nil
 }
 

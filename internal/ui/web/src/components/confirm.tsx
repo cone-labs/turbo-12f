@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactElement } from "react"
+import { useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react"
 
 import {
   AlertDialog,
@@ -27,6 +27,7 @@ export function Confirm({
   destructive = false,
   field,
   disabled = false,
+  children,
   onConfirm,
 }: {
   trigger: ReactElement
@@ -37,6 +38,8 @@ export function Confirm({
   destructive?: boolean
   field?: Field
   disabled?: boolean
+  // children render between the description and the buttons, e.g. the list of what is being confirmed.
+  children?: ReactNode
   onConfirm: (value: string) => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
@@ -87,6 +90,7 @@ export function Confirm({
               {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
             </div>
           )}
+          {children}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={working}>Cancel</AlertDialogCancel>
             <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={disabled || working} aria-busy={working}>

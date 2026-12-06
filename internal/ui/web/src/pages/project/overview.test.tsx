@@ -189,6 +189,7 @@ test("renders zero-conversation empty state and starts an inline conversation on
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     project: "bakery-blog",
     text: "Add sourdough pre-orders",
+    mode: "daily",
   })
   expect(await screen.findByTestId("conv-route")).toBeTruthy()
 })

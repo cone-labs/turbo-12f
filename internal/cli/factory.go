@@ -444,6 +444,10 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		if !*skipReview && flow.Name != orchestrator.Team.Name {
 			cfg.Strategist = s.strategistDecide
 		}
+		released, err := releasesDone(s.h, *req)
+		if err != nil {
+			return err
+		}
 		if *releaseOnly {
 			out, err := steps[orchestrator.Release](orchestrator.Ctx{Request: *req, Lane: orchestrator.ReleaseLane, Staging: s.p.Branches.Staging})
 			if err != nil {
@@ -458,6 +462,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 				return errFailed
 			}
 			if !s.runAgain {
+				s.closeRun(*req)
 				return nil
 			}
 			err = nil
@@ -500,6 +505,11 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 			if allTasks, terr := orchestrator.Tasks(s.h, *req); terr == nil && slices.ContainsFunc(allTasks, func(t strategist.Task) bool { return t.Sprint > *sprint }) {
 				fmt.Fprintf(e.stdout, "sprint %d checkpoint complete on %s\n", *sprint, s.p.Branches.Staging)
 			}
+		}
+		if n, rerr := releasesDone(s.h, *req); rerr != nil {
+			fmt.Fprintf(e.stderr, "warning: closure skipped: %v\n", rerr)
+		} else if n > released {
+			s.closeRun(*req)
 		}
 		fmt.Fprintf(e.stdout, "\ndone. report: t12 request report --home %s --request %s\n", s.h.Dir, *req)
 		return nil
