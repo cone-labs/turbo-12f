@@ -154,7 +154,8 @@ func TestAShrunkAgentCapacityHoldsBackWaitersUntilEnoughSessionsHaveEnded(t *tes
 func TestWaitingAgentStepsStartLongestDependencyChainFirst(t *testing.T) {
 	const others = 3
 	valid := 0
-	for attempt := 0; valid < 2 && attempt < 8; attempt++ {
+	// An attempt where "long" grabs the slot first proves nothing and is skipped; on a 2-CPU CI runner that happened in 7 of 8.
+	for attempt := 0; valid < 2 && attempt < 30; attempt++ {
 		var tasks []strategist.Task
 		for i := range others {
 			tasks = append(tasks, strategist.Task{ID: fmt.Sprintf("short%d", i), Type: "feature", Criteria: []string{fmt.Sprintf("R%d", i+1)}})
