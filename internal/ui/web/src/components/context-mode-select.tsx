@@ -23,19 +23,24 @@ export function ContextModeSelect({
   lockedReason?: string
   inline?: boolean
 }) {
-  const select = (
-    <Select value={value} onValueChange={(v) => onChange(contextModeOf(String(v)))} items={items} disabled={disabled || Boolean(lockedReason)}>
-      <SelectTrigger
-        aria-label="Who you are"
-        size="sm"
-        className={cn(
-          "gap-1.5",
-          inline && "text-muted-foreground hover:text-foreground hover:bg-muted/70 min-h-8 rounded-lg border-0 bg-transparent px-2 text-xs font-medium shadow-none dark:bg-transparent",
-        )}
-      >
-        <UserCircle className="size-4 shrink-0" aria-hidden />
-        <SelectValue />
-      </SelectTrigger>
+  // A confirmed plan locks the mode as read-only, not disabled: the trigger keeps focus, so keyboard users reach the
+  // tooltip that says why.
+  const trigger = (
+    <SelectTrigger
+      aria-label="Who you are"
+      size="sm"
+      className={cn(
+        "gap-1.5",
+        inline && "text-muted-foreground hover:text-foreground hover:bg-muted/70 min-h-8 rounded-lg border-0 bg-transparent px-2 text-xs font-medium shadow-none dark:bg-transparent",
+      )}
+    >
+      <UserCircle className="size-4 shrink-0" aria-hidden />
+      <SelectValue />
+    </SelectTrigger>
+  )
+  return (
+    <Select value={value} onValueChange={(v) => onChange(contextModeOf(String(v)))} items={items} disabled={disabled} readOnly={Boolean(lockedReason)}>
+      {lockedReason ? <Tip label={lockedReason}>{trigger}</Tip> : trigger}
       <SelectContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
         {CONTEXT_MODES.map((m) => (
           <SelectItem key={m.value} value={m.value} className="items-start py-1.5">
@@ -45,11 +50,5 @@ export function ContextModeSelect({
         ))}
       </SelectContent>
     </Select>
-  )
-  if (!lockedReason) return select
-  return (
-    <Tip label={lockedReason}>
-      <span className="inline-flex">{select}</span>
-    </Tip>
   )
 }

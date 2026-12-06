@@ -56,18 +56,23 @@ func TestClosureReportAndPromote(t *testing.T) {
 	}
 
 	promote := base + "/promote"
-	if rec := h.do(http.MethodPost, promote, h.devCookie, map[string]any{"kind": "factory_lesson", "index": 0}); rec.Code != http.StatusForbidden {
+	lesson := map[string]any{"kind": "factory_lesson", "title": "Context creator asks for keys"}
+	if rec := h.do(http.MethodPost, promote, h.devCookie, lesson); rec.Code != http.StatusForbidden {
 		t.Fatalf("developer promote: %d, want 403", rec.Code)
 	}
-	if rec := h.do(http.MethodPost, promote, h.cliCookie, map[string]any{"kind": "factory_lesson", "index": 0}); rec.Code != http.StatusForbidden && rec.Code != http.StatusNotFound {
+	if rec := h.do(http.MethodPost, promote, h.cliCookie, lesson); rec.Code != http.StatusForbidden && rec.Code != http.StatusNotFound {
 		t.Fatalf("client promote: %d, want 403 or 404", rec.Code)
 	}
-	for _, bad := range []map[string]any{{"kind": "factory_lesson", "index": 1}, {"kind": "nope", "index": 0}, {"kind": "project_rule"}} {
-		if rec := h.do(http.MethodPost, promote, h.opCookie, bad); rec.Code != http.StatusBadRequest {
-			t.Fatalf("promote %v: %d, want 400", bad, rec.Code)
+	if rec := h.do(http.MethodPost, promote, h.opCookie, map[string]any{"kind": "nope", "title": "x"}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("promote with a bad kind: %d, want 400", rec.Code)
+	}
+	// The tile was loaded before the report was rewritten: the title it shows is gone, so nothing is saved.
+	for _, gone := range []map[string]any{{"kind": "factory_lesson", "title": "A lesson from an older report"}, {"kind": "project_rule"}} {
+		if rec := h.do(http.MethodPost, promote, h.opCookie, gone); rec.Code != http.StatusConflict {
+			t.Fatalf("promote %v: %d, want 409", gone, rec.Code)
 		}
 	}
-	rec = h.do(http.MethodPost, promote, h.opCookie, map[string]any{"kind": "factory_lesson", "index": 0})
+	rec = h.do(http.MethodPost, promote, h.opCookie, map[string]any{"kind": "factory_lesson", "title": "context creator asks for keys."})
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("admin promote: %d %s", rec.Code, rec.Body)
 	}
@@ -78,7 +83,7 @@ func TestClosureReportAndPromote(t *testing.T) {
 	if len(list) != 1 || list[0].Title != "Context creator asks for keys" || !list[0].Enabled || list[0].SourceProposal != "closure:"+id || list[0].CreatedBy != h.opEmail {
 		t.Fatalf("team rules = %+v", list)
 	}
-	if rec := h.do(http.MethodPost, promote, h.opCookie, map[string]any{"kind": "factory_lesson", "index": 0}); rec.Code != http.StatusConflict {
+	if rec := h.do(http.MethodPost, promote, h.opCookie, lesson); rec.Code != http.StatusConflict {
 		t.Fatalf("second promote: %d, want 409", rec.Code)
 	}
 }

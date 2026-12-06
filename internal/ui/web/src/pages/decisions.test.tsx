@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { MemoryRouter, Route, Routes, useLocation } from "react-router"
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
@@ -104,6 +104,34 @@ test("changes collect in a pending list with undo, and one confirm sends them al
     expect(screen.getByTestId("location").textContent).toBe("/c/r-followup-1")
   })
   expect(get).toHaveBeenCalledTimes(1)
+})
+
+function DetailedLink() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => void navigate("/c/r1/decisions?view=detailed")}>
+      Open the full list
+    </button>
+  )
+}
+
+test("staged changes stay when the short list switches to the full list", async () => {
+  vi.spyOn(api, "get").mockResolvedValue(basePage as never)
+  render(
+    <MemoryRouter initialEntries={["/c/r1/decisions"]}>
+      <DetailedLink />
+      <Routes>
+        <Route path="/c/:id/decisions" element={<DecisionsTab />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  await stage("Which database should store orders?", "PostgreSQL")
+  expect(within(screen.getByRole("list", { name: "Pending changes" })).getAllByRole("listitem")).toHaveLength(1)
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Open the full list" }))
+  })
+  const pending = await screen.findByRole("list", { name: "Pending changes" })
+  expect(within(pending).getByText("PostgreSQL")).toBeTruthy()
 })
 
 test("while the conversation is busy changes can be staged but Review stays focusable and does not send", async () => {

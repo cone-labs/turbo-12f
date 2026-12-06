@@ -363,6 +363,13 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 
 func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, opts Options, m merged, outcome omprpc.Outcome,
 	handedBack bool, thisTurn string, addressed []string, redrawRequested bool, started, ended time.Time) (Result, error) {
+	var said []string
+	for _, msg := range st.Messages {
+		if msg.From == "person" {
+			said = append(said, msg.Text)
+		}
+	}
+	restoreQuotedCopy(&m.Change, &m.MustHaves, said)
 	m.Change.Attachments = allAttachments(st)
 	if err := home.DeleteFiles(record.RequestScope(req), DraftPrefix); err != nil {
 		return Result{}, err
@@ -431,13 +438,6 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	}
 
 	st.Pending = false
-	var said []string
-	for _, msg := range st.Messages {
-		if msg.From == "person" {
-			said = append(said, msg.Text)
-		}
-	}
-	restoreQuotedCopy(&m.Change, &m.MustHaves, said)
 	st.ChangeID = m.Change.ID
 	st.MustHaves = m.MustHaves
 	st.Used = m.Used

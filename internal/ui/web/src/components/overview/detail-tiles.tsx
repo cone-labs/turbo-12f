@@ -149,7 +149,7 @@ export function ClosureTile({ id, pending, run }: { id: string; pending: boolean
                       disabled={pending}
                       aria-label={`Save for team: ${item.title}`}
                       onClick={() =>
-                        void run(`/api/c/${id}/closure/promote`, new JsonBody({ kind, index }), "Saved as a team rule.", () => {
+                        void run(`/api/c/${id}/closure/promote`, new JsonBody({ kind, title: item.title }), "Saved as a team rule.", () => {
                           setSaved((s) => new Set(s).add(key))
                         })
                       }

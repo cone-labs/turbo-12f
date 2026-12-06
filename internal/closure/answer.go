@@ -67,13 +67,13 @@ func checkAnswer(tool string, args map[string]any, facts Facts) (*Answer, string
 				problems = append(problems, fmt.Sprintf("%s[%d]: the title is longer than %d characters", name, i, rules.MaxTitleLen))
 			case strings.Contains(it.Title, "\n"):
 				problems = append(problems, fmt.Sprintf("%s[%d]: the title is one line", name, i))
-			case seen[NormalTitle(it.Title)]:
+			case seen[rules.NormalTitle(it.Title)]:
 				problems = append(problems, fmt.Sprintf("%s[%d]: %q repeats an earlier title", name, i, it.Title))
 			}
 			if len(it.Description) > rules.MaxDescLen {
 				problems = append(problems, fmt.Sprintf("%s[%d]: the description is longer than %d characters", name, i, rules.MaxDescLen))
 			}
-			seen[NormalTitle(it.Title)] = true
+			seen[rules.NormalTitle(it.Title)] = true
 		}
 	}
 	if len(problems) > 0 {

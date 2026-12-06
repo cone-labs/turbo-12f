@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"slices"
@@ -61,6 +62,18 @@ func NewID() (string, error) {
 		return "", err
 	}
 	return "rule-" + hex.EncodeToString(b[:]), nil
+}
+
+// NormalTitle is the dedupe key of a rule title.
+func NormalTitle(t string) string {
+	return strings.TrimRight(strings.Join(strings.Fields(strings.ToLower(t)), " "), ".!")
+}
+
+// TitleID is the id of a rule saved from a title (closure lessons, "Save for team"): the same title always gets the
+// same id, so two saves at once collide on db.Absent instead of writing the rule twice.
+func TitleID(title string) string {
+	sum := sha256.Sum256([]byte(NormalTitle(title)))
+	return "rule-t-" + hex.EncodeToString(sum[:8])
 }
 
 func ValidSeverity(s string) bool { return s == SeverityAdvisory || s == SeverityBlocking }

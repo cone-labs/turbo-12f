@@ -30,10 +30,11 @@ type Actions = {
   onNavigate?: (newId: string) => void
 }
 
-// Batch is the list of decision changes staged on this page; they are sent together, once.
-type Batch = { changes: PendingChange[]; stage: (d: Decision, to: string) => void; undo: (decision: string) => void; clear: () => void }
+// Batch is the list of decision changes staged on this page; they are sent together, once. The page owns it, so
+// switching between the short list and the full list keeps what was staged.
+export type Batch = { changes: PendingChange[]; stage: (d: Decision, to: string) => void; undo: (decision: string) => void; clear: () => void }
 
-function useBatch(): Batch {
+export function useBatch(): Batch {
   const [changes, setChanges] = useState<PendingChange[]>([])
   return {
     changes,
@@ -207,9 +208,8 @@ function DecisionLine({ d, a, batch }: { d: Decision; a: Actions; batch: Batch }
   )
 }
 
-export function DecisionsSimple({ decisions, a, team }: { decisions: Decision[]; a: Actions; team: number }) {
+export function DecisionsSimple({ decisions, a, team, batch }: { decisions: Decision[]; a: Actions; team: number; batch: Batch }) {
   const head = decisionsHeadline(decisions)
-  const batch = useBatch()
   const { visible, hidden, open, toggle } = useCapped(decisionsForShortList(decisions), 5)
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -294,9 +294,8 @@ function DecisionRow({ d, a, me, active, batch }: { d: Decision; a: Actions; me:
   )
 }
 
-export function DecisionsDetailed({ decisions, a, me }: { decisions: Decision[]; a: Actions; me: string }) {
+export function DecisionsDetailed({ decisions, a, me, batch }: { decisions: Decision[]; a: Actions; me: string; batch: Batch }) {
   const head = decisionsHeadline(decisions)
-  const batch = useBatch()
   const [text, setText] = useState("")
   const active = useAnchor(true)
   const rows = decisions.filter((d) => matches(text, d.question, d.choice, d.reason, d.by, ...d.options))

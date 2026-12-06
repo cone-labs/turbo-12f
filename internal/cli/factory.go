@@ -182,36 +182,6 @@ func (s *runSession) roAgent(role string, cage *sandbox.Lane) readonlysession.Op
 	}
 }
 
-func (s *runSession) strategistDecide(call orchestrator.StrategistCall) (orchestrator.StrategistChoice, error) {
-	wt, cage, err := s.laneCage(call.Ctx)
-	if err != nil {
-		return orchestrator.StrategistChoice{}, err
-	}
-	var earlier []string
-	events, err := s.h.Events(call.Ctx.Request)
-	if err != nil {
-		return orchestrator.StrategistChoice{}, err
-	}
-	for _, ev := range events {
-		if ev.Type == orchestrator.EvSendBack && ev.Lane == call.Ctx.Lane {
-			if r, _ := ev.Detail["resume"].(string); r != "" {
-				earlier = append(earlier, r)
-			}
-		}
-	}
-	d, err := strategist.Decide(strategist.AgentInput{Home: s.h, Request: call.Ctx.Request, Lane: call.Ctx.Lane, Worktree: wt,
-		TaskTitle: call.Ctx.Task.Title, Step: call.Step, Findings: call.Findings, Repeat: call.Repeat, Earlier: earlier, Rules: s.rules,
-		Agent: s.roAgent("strategist", cage)})
-	if err != nil {
-		return orchestrator.StrategistChoice{}, err
-	}
-	s.say(call.Ctx, "strategist: %s findings go to the %s (%s)\n", call.Step, d.Route, d.Reason)
-	if d.Proposal != nil {
-		s.say(call.Ctx, "strategist: proposed the rule %s; an Operator approves it with `t12 rules approve`\n", d.Proposal.Rule)
-	}
-	return orchestrator.StrategistChoice{Route: d.Route, Guidance: d.Guidance, Reason: d.Reason}, nil
-}
-
 func (s *runSession) liveCapacity() (orchestrator.Capacity, error) {
 	live, _, err := s.cfgAt("refs/heads/" + s.p.Branches.Staging)
 	if err != nil {
@@ -440,9 +410,6 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 			Paused: func(lane, step, reason string) {
 				s.say(orchestrator.Ctx{Lane: lane}, "paused as a Problem at %s: %s; the other lanes carry on\n", step, reason)
 			},
-		}
-		if !*skipReview && flow.Name != orchestrator.Team.Name {
-			cfg.Strategist = s.strategistDecide
 		}
 		released, err := releasesDone(s.h, *req)
 		if err != nil {

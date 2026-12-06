@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
@@ -170,11 +169,6 @@ func Load(ctx context.Context, c *db.Client, req string) (Report, bool, error) {
 	return r, true, nil
 }
 
-// NormalTitle is the dedupe key of a rule title.
-func NormalTitle(t string) string {
-	return strings.TrimRight(strings.Join(strings.Fields(strings.ToLower(t)), " "), ".!")
-}
-
 func allRules(ctx context.Context, c *db.Client, proj string) ([]rules.Rule, error) {
 	out, err := rules.List(ctx, c, rules.ScopeProject, proj)
 	if err != nil {
@@ -194,24 +188,22 @@ func saveRules(ctx context.Context, c *db.Client, proj, req string, items []Item
 	}
 	seen := map[string]bool{}
 	for _, r := range known {
-		seen[NormalTitle(r.Title)] = true
+		seen[rules.NormalTitle(r.Title)] = true
 	}
 	ts := now.UTC().Format(time.RFC3339)
 	var added []rules.Rule
 	for _, it := range items {
-		key := NormalTitle(it.Title)
+		key := rules.NormalTitle(it.Title)
 		if seen[key] {
 			continue
 		}
 		seen[key] = true
-		id, err := rules.NewID()
-		if err != nil {
-			return nil, err
-		}
-		r := rules.Rule{ID: id, Scope: rules.ScopeProject, ScopeID: proj, Title: it.Title, Description: it.Description,
+		r := rules.Rule{ID: rules.TitleID(it.Title), Scope: rules.ScopeProject, ScopeID: proj, Title: it.Title, Description: it.Description,
 			Severity: rules.SeverityAdvisory, Enabled: true, SourceProposal: "closure:" + req,
 			CreatedBy: By, UpdatedBy: By, CreatedAt: ts, UpdatedAt: ts}
-		if _, err := rules.Put(ctx, c, r, db.Absent); err != nil {
+		if _, err := rules.Put(ctx, c, r, db.Absent); errors.Is(err, db.ErrRevMismatch) {
+			continue // saved meanwhile by another closure of this project
+		} else if err != nil {
 			return nil, err
 		}
 		added = append(added, r)

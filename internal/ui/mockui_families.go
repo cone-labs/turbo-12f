@@ -438,13 +438,13 @@ const gameCSS = `
 @container (max-width:52rem){.gm{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
 `
 
+// isActionGame reads only the first screen's eyebrow, where the prompt puts the genre ("2D action platformer"): a 2048
+// tagline like "Non-stop puzzle action" must not turn the board into a side-scroller.
 func isActionGame(spec rolecontext.MockUISpec) bool {
 	if len(spec.Screens) == 0 {
 		return false
 	}
-	s0 := spec.Screens[0]
-	w := words(spec.Brand + " " + s0.Eyebrow + " " + s0.Headline + " " + s0.Tagline)
-	return hasAny(w, "action", "platformer", "scroller", "shooter", "shmup", "metroidvania", "brawler")
+	return hasAny(words(spec.Screens[0].Eyebrow), "action", "platformer", "scroller", "shooter", "shmup", "metroidvania", "brawler")
 }
 
 // gameFrame draws a screen without the site's top bar: a game has no page nav, and the viewer's screen switcher moves between screens.

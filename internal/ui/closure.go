@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
@@ -18,7 +20,7 @@ type closurePage struct {
 
 type promoteInput struct {
 	Kind  string `json:"kind"`
-	Index *int   `json:"index"`
+	Title string `json:"title"`
 }
 
 // closureTeam is the team whose rules a request's lessons can join, or "".
@@ -100,32 +102,32 @@ func (s *Server) promoteClosure(w http.ResponseWriter, r *http.Request, v viewer
 		deny(w, http.StatusBadRequest, "kind must be project_rule or factory_lesson")
 		return
 	}
-	if in.Index == nil || *in.Index < 0 || *in.Index >= len(items) {
-		deny(w, http.StatusBadRequest, "index is out of range")
+	// The report is rewritten after every release, so the item is found by the title the person saw, never by position.
+	i := slices.IndexFunc(items, func(it closure.Item) bool { return rules.NormalTitle(it.Title) == rules.NormalTitle(in.Title) })
+	if strings.TrimSpace(in.Title) == "" || i < 0 {
+		deny(w, http.StatusConflict, "the closure report no longer has this item; reload it")
 		return
 	}
-	it := items[*in.Index]
+	it := items[i]
 	existing, err := rules.List(r.Context(), s.Home.DB, rules.ScopeTeam, team)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	if slices.ContainsFunc(existing, func(x rules.Rule) bool { return closure.NormalTitle(x.Title) == closure.NormalTitle(it.Title) }) {
+	if slices.ContainsFunc(existing, func(x rules.Rule) bool { return rules.NormalTitle(x.Title) == rules.NormalTitle(it.Title) }) {
 		deny(w, http.StatusConflict, "the team already has this rule")
-		return
-	}
-	id, err := rules.NewID()
-	if err != nil {
-		s.fail(w, err)
 		return
 	}
 	now := s.ruleNow().UTC().Format(time.RFC3339)
 	rule := rules.Rule{
-		ID: id, Scope: rules.ScopeTeam, ScopeID: team, Title: it.Title, Description: it.Description,
+		ID: rules.TitleID(it.Title), Scope: rules.ScopeTeam, ScopeID: team, Title: it.Title, Description: it.Description,
 		Severity: rules.SeverityAdvisory, Enabled: true, SourceProposal: "closure:" + a.ID,
 		CreatedBy: v.User.Email, UpdatedBy: v.User.Email, CreatedAt: now, UpdatedAt: now,
 	}
-	if _, err := rules.Put(r.Context(), s.Home.DB, rule, db.Absent); err != nil {
+	if _, err := rules.Put(r.Context(), s.Home.DB, rule, db.Absent); errors.Is(err, db.ErrRevMismatch) {
+		deny(w, http.StatusConflict, "the team already has this rule")
+		return
+	} else if err != nil {
 		s.fail(w, err)
 		return
 	}

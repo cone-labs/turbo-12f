@@ -7,7 +7,7 @@ import (
 )
 
 func TestTheDraftKeepsThePersonsExactQuotedWords(t *testing.T) {
-	said := []string{`When the last task is checked I get a message "+10 coins — all tasks done today!" for 4 seconds; the field says “Add a task for today”.`}
+	said := []string{`On my 27" screen, when the last task is checked I get a message "+10 coins — all tasks done today!" for 4 seconds; the field says “Add a task for today”.`}
 	c := spec.Change{
 		MustHaves: spec.MustHaves{CoreJourney: spec.MustHave{Text: `Finishing the day shows +10 coins - all tasks done today! for 4 seconds.`}},
 		Capabilities: []spec.Capability{{Requirements: []spec.Requirement{{

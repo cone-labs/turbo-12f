@@ -299,6 +299,11 @@ func TestActionGameScreensRouteByTheirRole(t *testing.T) {
 			t.Errorf("%s is drawn as a side-scrolling action game", brand)
 		}
 	}
+	puzzle := gameSpec()
+	puzzle.Screens[0].Tagline = "Non-stop puzzle action"
+	if isActionGame(puzzle) {
+		t.Error("a puzzle game whose tagline says action is drawn as a side-scrolling action game")
+	}
 }
 
 func TestRacingCuesAppearOnlyWithTheirMeanings(t *testing.T) {

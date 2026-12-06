@@ -204,6 +204,25 @@ func AdvanceBase(dir, rev, staging, base string) string {
 	return mb
 }
 
+// MergesCleanly reports whether the worktree's HEAD and staging merge without a text conflict, without touching the
+// worktree. SyncOntoStaging leaves conflict markers for an Engineer told to resolve them; an optional sync must not.
+func MergesCleanly(worktree, staging string) (bool, error) {
+	obs, err := git(worktree, "merge-tree", "--write-tree", "--no-messages", staging+"^{commit}", "HEAD")
+	if err != nil {
+		return false, err
+	}
+	if obs.TimedOut {
+		return false, fmt.Errorf("git merge-tree timed out")
+	}
+	switch obs.ExitCode {
+	case 0:
+		return true, nil
+	case 1:
+		return false, nil
+	}
+	return false, fmt.Errorf("git merge-tree failed (exit=%d): %.500s", obs.ExitCode, strings.TrimSpace(obs.Stderr))
+}
+
 func SyncOntoStaging(worktree, staging string) (string, bool, error) {
 	laneHead, err := Run(worktree, "rev-parse", "HEAD")
 	if err != nil {

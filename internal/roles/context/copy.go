@@ -7,7 +7,9 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
-var quotedCopy = regexp.MustCompile(`"([^"\n]{4,200})"|“([^”\n]{4,200})”`)
+// The quoted words start and end with a non-space character, so an inch mark (a 27" screen) cannot pair with the next
+// real quote and capture the text between them.
+var quotedCopy = regexp.MustCompile(`"([^"\s][^"\n]{2,198}[^"\s])"|“([^”\s][^”\n]{2,198}[^”\s])”`)
 
 // copyFixer puts back the person's exact characters wherever the draft repeats words they quoted with a different dash,
 // apostrophe or spacing. The model writing the spec turned "+10 coins — all tasks done today!" into

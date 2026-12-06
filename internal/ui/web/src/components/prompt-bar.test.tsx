@@ -237,7 +237,9 @@ test("the mode select starts at the conversation's mode, sends the one picked, a
   expect(onSubmitReply).toHaveBeenCalledWith({ text: "Use Go", images: [], mode: "technical" })
 
   rerender(reply(true))
-  expect(screen.getByRole("combobox", { name: "Who you are" }).hasAttribute("data-disabled")).toBe(true)
+  const locked = screen.getByRole("combobox", { name: "Who you are" })
+  expect(locked.hasAttribute("data-readonly")).toBe(true)
+  expect(locked.hasAttribute("data-disabled") || locked.hasAttribute("disabled")).toBe(false)
 })
 
 test("project button reads New project until a project is chosen", () => {

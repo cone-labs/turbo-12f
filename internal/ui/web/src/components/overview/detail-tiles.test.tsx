@@ -38,7 +38,7 @@ test("the closure tile shows the retro and saves a factory lesson for the team w
   })
   expect(post).toHaveBeenCalledTimes(1)
   expect(post.mock.calls[0]?.[0]).toBe("/api/c/r1/closure/promote")
-  expect(post.mock.calls[0]?.[1]).toEqual({ kind: "factory_lesson", index: 0 })
+  expect(post.mock.calls[0]?.[1]).toEqual({ kind: "factory_lesson", title: "Give slow tests a longer timeout" })
 })
 
 test("without team rights the closure tile has no Save for team, and with no report it is hidden", async () => {
