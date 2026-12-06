@@ -1,0 +1,45 @@
+# Checks every pull request to staging before a person merges it.
+#
+# On 5 Dec 2026 a catalogue change (`actionTimeout: ... || undefined` in the Playwright configs) merged without anyone
+# typechecking the templates, and every new project then failed its project gate at confirm. No workflow ran the Go
+# build or the templates. This one does both; the Go test suite stays local (some tests need a database).
+name: CI
+
+on:
+  pull_request:
+    branches: [staging]
+  push:
+    branches: [staging]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+      - run: go build ./...
+      - run: go vet ./internal/... ./cmd/...
+
+  templates:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [web-react, web-3d, freeform]
+    defaults:
+      run:
+        working-directory: catalogue/templates/${{ matrix.template }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.13.1"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
