@@ -814,6 +814,12 @@ func route(rules strategist.Rules, step string, out Outcome) (to, kind string) {
 	if isSizeCap(step, out) {
 		return Analyze, "retry-token"
 	}
+	// QA's UI check found only screens that changed without the plan predicting them. Whether the change is wanted is the
+	// Analyzer's call (predict the screen, or have the Engineer undo it); the Engineer cannot edit the plan, so sending it
+	// there made it stop and ask a person.
+	if step == QA && len(out.Findings) > 0 && !slices.ContainsFunc(out.Findings, func(f record.Finding) bool { return f.Rule != "ui-unpredicted" }) {
+		return Analyze, "retry-token"
+	}
 	if step == Engineer && len(out.Findings) > 0 && !slices.ContainsFunc(out.Findings, func(f record.Finding) bool { return f.Rule != "turn-cap" }) {
 		return Engineer, "fix-attempt"
 	}

@@ -122,6 +122,31 @@ func TestTheTeamFlowRunsItsStepsAndSendsQAFindingsToTheDeveloper(t *testing.T) {
 	}
 }
 
+func TestAnUnpredictedScreenChangeFromQAGoesToTheAnalyzerToDecide(t *testing.T) {
+	cfg, _ := setup(t)
+	s := &script{}
+	steps := s.steps()
+	qa, failed := steps[orchestrator.QA], false
+	steps[orchestrator.QA] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		if !failed {
+			failed = true
+			return orchestrator.Outcome{Verdict: record.Fail, Findings: []record.Finding{{ID: "ui-unpredicted-1", Severity: record.Blocking,
+				Rule: "ui-unpredicted", Screen: "not-found", Message: "not-found at 1280x800 looks different from staging, and the plan did not predict it"}}}, nil
+		}
+		return qa(c)
+	}
+	if err := orchestrator.Run(cfg, steps); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"t1/analyze", "t1/engineer", "t1/analyze", "t1/engineer", "t1/qa", "t1/merge-policy", "t1/merge", "t1/deploy-dry-run", "release/release"}
+	if !slices.Equal(s.calls, want) {
+		t.Fatalf("calls %v, want %v", s.calls, want)
+	}
+	if !strings.Contains(s.resumes[orchestrator.Analyze][1], "did not predict") {
+		t.Fatalf("the Analyzer was not told which screen changed: %q", s.resumes[orchestrator.Analyze])
+	}
+}
+
 func TestAFlowAlwaysUsesTeamEvenAfterPreflightStepStarted(t *testing.T) {
 	_, home := setup(t)
 	if f, err := orchestrator.ChooseFlow(home, "r-1", ""); err != nil || f.Name != orchestrator.Team.Name {
