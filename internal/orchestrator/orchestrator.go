@@ -814,10 +814,7 @@ func route(rules strategist.Rules, step string, out Outcome) (to, kind string) {
 	if isSizeCap(step, out) {
 		return Analyze, "retry-token"
 	}
-	// QA's UI check found only screens that changed without the plan predicting them. Whether the change is wanted is the
-	// Analyzer's call (predict the screen, or have the Engineer undo it); the Engineer cannot edit the plan, so sending it
-	// there made it stop and ask a person.
-	if step == QA && len(out.Findings) > 0 && !slices.ContainsFunc(out.Findings, func(f record.Finding) bool { return f.Rule != "ui-unpredicted" }) {
+	if step == QA && OnlyUnpredictedScreens(out.Findings) {
 		return Analyze, "retry-token"
 	}
 	if step == Engineer && len(out.Findings) > 0 && !slices.ContainsFunc(out.Findings, func(f record.Finding) bool { return f.Rule != "turn-cap" }) {
@@ -827,6 +824,13 @@ func route(rules strategist.Rules, step string, out Outcome) (to, kind string) {
 		return Engineer, "fix-attempt"
 	}
 	return Analyze, "retry-token"
+}
+
+// OnlyUnpredictedScreens reports a UI check that failed only on screens changing without the plan predicting them.
+// Whether such a change is wanted is the Analyzer's call (predict the screen, or have the Engineer undo it); the Engineer
+// cannot edit the plan, so handing it these made it stop and ask a person.
+func OnlyUnpredictedScreens(fs []record.Finding) bool {
+	return len(fs) > 0 && !slices.ContainsFunc(fs, func(f record.Finding) bool { return f.Rule != "ui-unpredicted" })
 }
 
 func withBy(detail map[string]any) map[string]any {
