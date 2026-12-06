@@ -17,5 +17,6 @@ export default defineConfig({
     navigationTimeout: 30_000,
   },
   webServer: { command: 'npm run e2e:serve', url: 'http://127.0.0.1:8787/healthz', reuseExistingServer: false, timeout: 120_000 },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // Partial raster repaints a focused input's edge differently run to run, so the UI check's byte compare saw changes nobody made.
+  projects: [{ name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--disable-partial-raster'] } } }],
 });
