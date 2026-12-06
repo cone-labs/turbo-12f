@@ -252,7 +252,8 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 			out = runWorkerOnce(spec)
 		}
 	}
-	for _, wait := range []time.Duration{10 * time.Second, 30 * time.Second} {
+	// The backoff covers about five minutes: agy's sign-in timed out for that long on a slow network in the SproutDo run.
+	for _, wait := range []time.Duration{10 * time.Second, 30 * time.Second, 90 * time.Second, 180 * time.Second} {
 		if !failedAtStartup(out) || !transientStartupError(out.Detail) {
 			break
 		}
