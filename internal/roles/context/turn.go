@@ -396,6 +396,13 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	}
 
 	st.Pending = false
+	var said []string
+	for _, msg := range st.Messages {
+		if msg.From == "person" {
+			said = append(said, msg.Text)
+		}
+	}
+	restoreQuotedCopy(&m.Change, &m.MustHaves, said)
 	st.ChangeID = m.Change.ID
 	st.MustHaves = m.MustHaves
 	st.Used = m.Used
