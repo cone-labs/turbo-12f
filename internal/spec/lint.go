@@ -356,14 +356,19 @@ func Lint(c Change) []Problem {
 	return out
 }
 
+// quotedSpan is words in quotes: the person's own screen copy ("+10 coins — all tasks done today!"), which the spec must
+// keep exactly, so wording rules for the spec's own prose do not apply to it.
+var quotedSpan = regexp.MustCompile(`"[^"\n]*"|“[^”\n]*”`)
+
 func wordProblems(add func(rule, where, format string, args ...any), where, text string) {
-	if w := vagueRe.FindString(text); w != "" {
+	prose := quotedSpan.ReplaceAllString(text, `""`)
+	if w := vagueRe.FindString(prose); w != "" {
 		add(RuleVague, where, "%q cannot be tested: say it with a number, a name or what is seen (%q)", w, oneLine(text))
 	}
 	if w := tbdRe.FindString(text); w != "" {
 		add(RuleTBD, where, "%q leaves it undecided: decide it or ask the person (%q)", w, oneLine(text))
 	}
-	if w := manifesto.FindProseFiller(text); w != "" {
+	if w := manifesto.FindProseFiller(prose); w != "" {
 		add(RuleFiller, where, "%q is low-value filler (Manifesto #2, #5, #8): state the requirement plainly (%q)", w, oneLine(text))
 	}
 	if w := scrapeRe.FindString(text); w != "" {
