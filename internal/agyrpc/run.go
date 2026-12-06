@@ -243,30 +243,43 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 		spec.Nudge = defaultAgyNudge
 	}
 	out := runWorkerOnce(spec)
-	if out.Status == omprpc.StatusError && len(out.ToolCalls) == 0 && len(out.Calls) == 0 && unsupportedEffortError(out.Detail) {
+	if failedAtStartup(out) && unsupportedEffortError(out.Detail) {
 		if retryArgv, ok := stripFlag(spec.Argv, "--effort"); ok {
 			if spec.Progress != nil {
 				spec.Progress(fmt.Sprintf("agy rejected --effort for %s; retrying without --effort", modelFromArgv(spec.Argv)))
 			}
-			retry := spec
-			retry.Argv = retryArgv
-			out = runWorkerOnce(retry)
-			for _, wait := range []time.Duration{3 * time.Second, 6 * time.Second} {
-				if out.Status != omprpc.StatusError || len(out.ToolCalls) != 0 || len(out.Calls) != 0 || !unsupportedEffortError(out.Detail) {
-					break
-				}
-				if spec.Progress != nil {
-					spec.Progress(fmt.Sprintf("agy startup config failed for %s; retrying after %s", modelFromArgv(spec.Argv), wait))
-				}
-				if spec.Clock == nil {
-					time.Sleep(wait)
-				}
-				out = runWorkerOnce(retry)
-			}
-			return out
+			spec.Argv = retryArgv
+			out = runWorkerOnce(spec)
 		}
 	}
+	for _, wait := range []time.Duration{10 * time.Second, 30 * time.Second} {
+		if !failedAtStartup(out) || !transientStartupError(out.Detail) {
+			break
+		}
+		if spec.Progress != nil {
+			spec.Progress(fmt.Sprintf("agy could not start %s; retrying after %s: %s", modelFromArgv(spec.Argv), wait, strings.Join(strings.Fields(out.Detail), " ")))
+		}
+		if spec.Clock == nil {
+			time.Sleep(wait)
+		}
+		out = runWorkerOnce(spec)
+	}
 	return out
+}
+
+func failedAtStartup(out omprpc.Outcome) bool {
+	return out.Status == omprpc.StatusError && len(out.ToolCalls) == 0 && len(out.Calls) == 0
+}
+
+// transientStartupError is agy failing before the model saw the prompt on a hiccup of its own backend (its admin config
+// fetch timing out, a sign-in refresh). A used-up quota is not transient: it resets in hours, so retrying only burns time.
+func transientStartupError(detail string) bool {
+	d := strings.ToLower(detail)
+	if strings.Contains(d, "quota") {
+		return false
+	}
+	return strings.Contains(d, "failed to construct executor") || strings.Contains(d, "context deadline exceeded") ||
+		strings.Contains(d, "authentication failed or timed out") || strings.Contains(d, "--effort is not supported")
 }
 
 func asInt(v any) int {

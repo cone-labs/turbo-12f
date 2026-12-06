@@ -1088,3 +1088,45 @@ func TestRunWorkerRetriesTransientUnsupportedEffortStartupErrors(t *testing.T) {
 		t.Fatalf("Start called %d times, want 3: %v", len(st.argvs), st.argvs)
 	}
 }
+
+func agyStartupFailure(msg string) func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
+	return func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
+		<-in
+		emit(p, map[string]any{"event": "result", "result": map[string]any{"status": "ERROR", "error": msg}})
+	}
+}
+
+func agySuccess(t *testing.T, p *fakeProc, in <-chan map[string]any) {
+	<-in
+	emit(p, map[string]any{"event": "result", "result": map[string]any{
+		"status": "SUCCESS", "structured_output": map[string]any{"tool": "done", "args": map[string]any{}},
+	}})
+}
+
+func runWithStarts(t *testing.T, scripts ...func(t *testing.T, p *fakeProc, in <-chan map[string]any)) (omprpc.Outcome, int) {
+	dir := t.TempDir()
+	st := &sequenceStarter{t: t, scripts: scripts}
+	out := agyrpc.RunWorker(omprpc.Spec{
+		Argv: []string{"agy", "--model", "gemini-4-hydrogen"}, Dir: dir, Prompt: "Plan", MaxTurns: 5, Timeout: 5 * time.Second,
+		Transcript: filepath.Join(dir, "t.jsonl"), Starter: st, Clock: fakeomp.NewClock(),
+		OnCall: func(string, map[string]any) (bool, string, bool) { return true, "ok", true },
+	})
+	return out, len(st.argvs)
+}
+
+func TestAgyBackendHiccupAtStartupIsRetriedInsteadOfBlockingTheRequest(t *testing.T) {
+	t.Parallel()
+	baic := `failed to construct executor: failed to fetch BAIC admin controls: fetching BAIC config: Get "https://businessaicode.googleapis.com/v1beta/x": context deadline exceeded`
+	out, starts := runWithStarts(t, agyStartupFailure(baic), agyStartupFailure("authentication failed or timed out"), agySuccess)
+	if out.Status != omprpc.StatusAccepted || starts != 3 {
+		t.Fatalf("outcome %+v after %d starts, want accepted after 3", out, starts)
+	}
+}
+
+func TestAUsedUpAgyQuotaIsNotRetried(t *testing.T) {
+	t.Parallel()
+	out, starts := runWithStarts(t, agyStartupFailure("RESOURCE_EXHAUSTED (code 429): Quota pool exhausted. Contact your administrator to enable overages. Resets in 121h10m45s."), agySuccess)
+	if out.Status == omprpc.StatusAccepted || starts != 1 || !strings.Contains(out.Detail, "Resets in") {
+		t.Fatalf("outcome %+v after %d starts, want the quota error after 1", out, starts)
+	}
+}
