@@ -897,6 +897,62 @@ func TestMergeRecheckFailureSyncsWorktreeOntoNewStaging(t *testing.T) {
 	}
 }
 
+func TestAFixAttemptStartsFromStagingWithTheSiblingThatMergedMeanwhile(t *testing.T) {
+	t.Parallel()
+	cfg, _ := setup(t, strategist.Task{ID: "t1", Type: "feature", Criteria: []string{"R1"}})
+	git := func(dir string, args ...string) {
+		t.Helper()
+		if out, err := exec.Command("git", append([]string{"-C", dir, "-c", "user.email=t@t", "-c", "user.name=t"}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	s := &script{}
+	steps := s.steps()
+	sawSibling, keptLaneWork, failed := false, false, false
+	engineer, qa := steps[orchestrator.Engineer], steps[orchestrator.QA]
+	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		out, err := engineer(c)
+		if err != nil {
+			return out, err
+		}
+		if c.Resume != "" {
+			_, sib := os.Stat(filepath.Join(c.Worktree, "sibling.txt"))
+			_, own := os.Stat(filepath.Join(c.Worktree, "lane.txt"))
+			sawSibling, keptLaneWork = sib == nil, own == nil
+			return out, nil
+		}
+		if err := os.WriteFile(filepath.Join(c.Worktree, "lane.txt"), []byte("lane work"), 0o644); err != nil {
+			return out, err
+		}
+		tree := gitio.Tree{Dir: c.Worktree}
+		cand, err := tree.CommitAll("lane work")
+		if err != nil {
+			return out, err
+		}
+		return out, tree.MoveBranchTo(cand)
+	}
+	steps[orchestrator.QA] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
+		if !failed {
+			failed = true
+			if err := os.WriteFile(filepath.Join(cfg.Repo, "sibling.txt"), []byte("sibling page"), 0o644); err != nil {
+				return orchestrator.Outcome{}, err
+			}
+			git(cfg.Repo, "add", "sibling.txt")
+			git(cfg.Repo, "commit", "-q", "-m", "sibling merged")
+			git(cfg.Repo, "branch", "-f", "staging", "HEAD")
+			return orchestrator.Outcome{Verdict: record.Fail, FixByEngineer: true,
+				Findings: []record.Finding{{ID: "e2e", Severity: record.Blocking, Message: "the scenario needs the sibling's page"}}}, nil
+		}
+		return qa(c)
+	}
+	if err := orchestrator.Run(cfg, steps); err != nil {
+		t.Fatal(err)
+	}
+	if !sawSibling || !keptLaneWork {
+		t.Fatalf("the fix attempt should start on staging with the sibling (%v) and keep the lane's own work (%v)", sawSibling, keptLaneWork)
+	}
+}
+
 func TestCrashRecoveryAroundSyncOntoStagingPreservesLaneWork(t *testing.T) {
 	t.Parallel()
 	cfg, home := setup(t, strategist.Task{ID: "t1", Type: "feature", Criteria: []string{"R1"}})

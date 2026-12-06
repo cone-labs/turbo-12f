@@ -10,20 +10,27 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
 )
 
+// syncWorktreeIfPending brings the lane onto staging before the Engineer runs again. A merge send-back requires it. Any
+// other resume (a fix attempt, a person's answer) also takes it when it applies cleanly: a sibling that merged meanwhile
+// may be exactly what a failing scenario needs, and the Engineer cannot touch the sibling's files to work around it.
 func syncWorktreeIfPending(cfg Config, id string, state *lane, ctx *Ctx) error {
-	if !state.syncStaging || cfg.Staging == "" {
+	required := state.syncStaging
+	if cfg.Staging == "" || (!required && ctx.Resume == "") {
 		return nil
 	}
 	clean, err := gitio.Exec.IsClean(ctx.Worktree)
 	if err != nil {
+		if !required {
+			return nil
+		}
 		return blocked(cfg, id, Engineer, "could not inspect worktree before sync: "+err.Error())
 	}
 	if clean {
 		newBase, didSync, serr := gitio.SyncOntoStaging(ctx.Worktree, cfg.Staging)
-		if serr != nil {
+		switch {
+		case serr != nil && required:
 			return blocked(cfg, id, Engineer, "could not sync worktree onto "+cfg.Staging+": "+serr.Error())
-		}
-		if didSync {
+		case serr == nil && didSync:
 			ctx.Base = newBase
 		}
 	}
