@@ -1,0 +1,1 @@
+I want a simple web app where I tick off my daily to-dos and earn coins when I finish everything for the day. Later the coins will grow a little virtual tree, but start with the to-do part and the coins. No accounts, it should just work in my browser.
