@@ -219,6 +219,7 @@ const talk = {
   canDecide: false,
   hasSuggestions: false,
   confirmed: "",
+  mode: "daily",
   plain: null,
   needsName: false,
   draft: null,

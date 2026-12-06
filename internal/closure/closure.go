@@ -1,5 +1,3 @@
-// Package closure runs the retro after a run: it digests what happened, asks one model call
-// for lessons, stores the report and saves the proposed project rules.
 package closure
 
 import (
@@ -44,7 +42,6 @@ type Item struct {
 	Description string `json:"description"`
 }
 
-// Answer is what the model returns through the closure_report tool.
 type Answer struct {
 	Summary        string    `json:"summary"`
 	WentWell       []string  `json:"went_well"`
@@ -54,7 +51,6 @@ type Answer struct {
 	FactoryLessons []Item    `json:"factory_lessons"`
 }
 
-// Report is the stored closure doc (kind closure, key = request id).
 type Report struct {
 	Answer
 	Request   string `json:"request"`
@@ -65,12 +61,10 @@ type Report struct {
 }
 
 type Options struct {
-	// Project names the request's project; empty reads it from the conversation.
 	Project                  string
 	Harness, Model, Thinking string
-	// Session replaces the model harness (tests).
-	Session func(omprpc.Spec) omprpc.Outcome
-	Now     func() time.Time
+	Session                  func(omprpc.Spec) omprpc.Outcome
+	Now                      func() time.Time
 }
 
 func (o Options) now() time.Time {
@@ -87,14 +81,11 @@ func (o Options) role() project.RoleModel {
 	return project.NormalizeRoleModel(project.RoleModel{Harness: o.Harness, Model: o.Model, Thinking: o.Thinking})
 }
 
-// Result is what one closure run produced.
 type Result struct {
 	Report     Report
 	RulesAdded []rules.Rule
 }
 
-// Run digests the request, asks the model for the retro, stores the report, saves new
-// project rules and appends the closure event. Rerunning replaces the report; rules dedupe.
 func Run(h record.Home, req string, o Options) (Result, error) {
 	ctx := context.Background()
 	facts, err := Digest(h, req)
@@ -153,7 +144,6 @@ func Run(h record.Home, req string, o Options) (Result, error) {
 	return Result{Report: rep, RulesAdded: added}, nil
 }
 
-// Load returns the stored report of req; ok is false when closure never ran.
 func Load(ctx context.Context, c *db.Client, req string) (Report, bool, error) {
 	doc, err := c.GetDoc(ctx, DocKind, req)
 	if errors.Is(err, db.ErrNotFound) {
@@ -202,7 +192,7 @@ func saveRules(ctx context.Context, c *db.Client, proj, req string, items []Item
 			Severity: rules.SeverityAdvisory, Enabled: true, SourceProposal: "closure:" + req,
 			CreatedBy: By, UpdatedBy: By, CreatedAt: ts, UpdatedAt: ts}
 		if _, err := rules.Put(ctx, c, r, db.Absent); errors.Is(err, db.ErrRevMismatch) {
-			continue // saved meanwhile by another closure of this project
+			continue
 		} else if err != nil {
 			return nil, err
 		}

@@ -113,8 +113,6 @@ func New(t *testing.T, run Runner, o Options) *Repo {
 	r := &Repo{T: t, Root: root, Dir: filepath.Join(root, "repo"), Home: h.Dir, H: h,
 		TaskFile: filepath.Join(root, "task.json"), ID: TaskID, run: run}
 	Git(t, root, "init", "-q", "-b", "main", r.Dir)
-	// The identity is the repo's own: `t12` commits with the repo's config, and a cage or a CI runner
-	// has no global one.
 	Git(t, r.Dir, "config", "user.name", "t")
 	Git(t, r.Dir, "config", "user.email", "t@t")
 	files := o.Files

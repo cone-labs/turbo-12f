@@ -33,7 +33,6 @@ dump)
   mkdir -p "$dir" && chmod 700 "$dir"
   out="$dir/$name-$(date -u +%Y%m%d).dump"
   umask 077
-  # -Fc compresses on this machine; the wire carries the rows once. No owners or grants: the copy is for reading.
   pg_dump --format=custom --no-owner --no-acl --file="$out.part" "$url"
   mv "$out.part" "$out"
   echo "$out $(du -h "$out" | cut -f1)"

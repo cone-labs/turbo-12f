@@ -230,7 +230,7 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 			}
 			defer os.RemoveAll(dir)
 			spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", dir)
-			spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, dir) // the guard hook lets read_file into this one dir
+			spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, dir)
 			attached = dir
 		}
 		note, err := stagePrompt(attached, spec.Prompt)
@@ -252,7 +252,6 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 			out = runWorkerOnce(spec)
 		}
 	}
-	// The backoff covers about five minutes: agy's sign-in timed out for that long on a slow network in the SproutDo run.
 	for _, wait := range []time.Duration{10 * time.Second, 30 * time.Second, 90 * time.Second, 180 * time.Second} {
 		if !failedAtStartup(out) || !omprpc.TransientStartup(out.Detail) {
 			break

@@ -36,7 +36,6 @@ func cmdClosure(e env, set *flag.FlagSet, args []string) error {
 	return nil
 }
 
-// closeRun runs the closure after a passed release; its failure is a warning, never a failed run.
 func (s *runSession) closeRun(req string) {
 	fmt.Fprintf(s.e.stdout, "\nclosure: reviewing the run\n")
 	rm := s.prefs.Roles.Default
@@ -62,7 +61,6 @@ func printClosure(w io.Writer, res closure.Result) {
 	}
 }
 
-// releasesDone counts the release steps the orchestrator finished on req.
 func releasesDone(h record.Home, req string) (int, error) {
 	events, err := h.Events(req)
 	if err != nil {

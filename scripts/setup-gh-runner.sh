@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Installs or refreshes a free self-hosted GitHub Actions runner on macOS or Linux.
 set -euo pipefail
 
 REPO="All-Chat-Bridge-for-CRM/ConvoRelay"

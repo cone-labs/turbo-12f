@@ -287,8 +287,6 @@ func (w *wizard) deliver(ws Workspace, n int) error {
 	for _, s := range steps {
 		stepEnv := map[string]string{"GITHUB_TOKEN": token}
 		if s.argv[0] == "git" {
-			// The push runs in the run's worktree, which the worker wrote: no hook of its may run on the
-			// host. The wizard imports no factory package, so this repeats gitio.HardenedEnv.
 			maps.Copy(stepEnv, map[string]string{"GIT_CONFIG_COUNT": "2",
 				"GIT_CONFIG_KEY_0": "core.hooksPath", "GIT_CONFIG_VALUE_0": "/dev/null",
 				"GIT_CONFIG_KEY_1": "core.fsmonitor", "GIT_CONFIG_VALUE_1": "false"})

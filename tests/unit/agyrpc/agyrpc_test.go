@@ -437,8 +437,7 @@ func TestEmptyOutputNudgesOnceThenNoCall(t *testing.T) {
 	}
 }
 
-// agy ends a turn with an empty answer when it denies a command (run7: Flash and Hydrogen Analyzers); the
-// model is told why and may still finish, and a model that keeps asking for commands still ends.
+// agy ends a turn with an empty answer when it denies a command.
 func TestADeniedCommandIsExplainedAndTheSessionCanStillFinish(t *testing.T) {
 	t.Parallel()
 	deniedTurn := map[string]any{"event": "result", "result": map[string]any{
@@ -488,8 +487,7 @@ func TestADeniedCommandIsExplainedAndTheSessionCanStillFinish(t *testing.T) {
 	}
 }
 
-// agy 1.5 names a refused caged command "unsandboxed" (production Analyzer, Gemini Enterprise sign-in): it is
-// explained like a refused command, so the model may still finish instead of the session ending with no plan.
+// agy 1.5 names a refused caged command "unsandboxed".
 func TestADeniedUnsandboxedCommandIsExplainedAndTheSessionCanStillFinish(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -911,8 +909,6 @@ func TestModelAwareCostCapForGemini4Hydrogen(t *testing.T) {
 	dir := t.TempDir()
 	budget := 0.25
 
-	// Matches the production t5 code-review profile (~90k input, ~7.5k output, ~112k cache read):
-	// total 209,775 tokens, weighted 125,598 (> 125,000 flat cap), but real cost ~$0.20 <= $0.25.
 	stUnder := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		emit(p, map[string]any{"event": "init", "init": map[string]any{"model": "gemini-4-hydrogen"}})
 		<-in
@@ -939,7 +935,6 @@ func TestModelAwareCostCapForGemini4Hydrogen(t *testing.T) {
 		t.Fatalf("hydrogen under real USD budget = %+v, want StatusAccepted", outUnder)
 	}
 
-	// Over real $0.25 budget (180k input * $1.50/1M = $0.27 > $0.25).
 	stOver := &fakeStarter{t: t, script: func(t *testing.T, p *fakeProc, in <-chan map[string]any) {
 		emit(p, map[string]any{"event": "init", "init": map[string]any{"model": "gemini-4-hydrogen"}})
 		<-in

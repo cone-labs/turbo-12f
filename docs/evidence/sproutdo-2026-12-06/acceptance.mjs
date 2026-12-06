@@ -1,6 +1,3 @@
-// Hidden acceptance test for SproutDo Request 1 (spec v2.2: Who uses it, Pages, Look, Epic 1, Epic 3).
-// Usage (from a directory whose node_modules has @playwright/test, or PW_FROM=<its package.json>):
-//   node acceptance.mjs <static-dist-dir> <port> [label]   -> prints one line per check and a JSON summary.
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'

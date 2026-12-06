@@ -1,16 +1,8 @@
-/*
- * turbo-12f Repo-Wide Design Tokens — Obsidian + Plum + Electric Orchid
- * Compatible with Factory Web UI (Tailwind v4 / shadcn tokens) and Docs Site (Fumadocs --color-fd-*).
- * Contrast floors (DESIGN.md §3): text 4.5:1 on background, card and muted; control edges, focus rings and the
- * scrollbar thumb 3:1. Hairlines (--border, --plum-rule) are decoration, never the only edge of a control.
- */
-
 :root {
   color-scheme: light;
   --radius: 0.625rem;
   --plum-rule: #b88fbc;
 
-  /* Core semantic surface tokens (Tailwind v4 / shadcn / Factory UI) */
   --background: #faf8fa;
   --foreground: #141016;
   --card: #f3eef4;
@@ -41,7 +33,6 @@
   --chart-4: #15803d;
   --chart-5: #b45309;
 
-  /* Team members (Product Owner, Tech Lead, Developer, QA, DevOps): hues kept clear of the status colours */
   --role-po: #9333ea;
   --role-lead: #0f756d;
   --role-dev: #ba3e0c;
@@ -57,7 +48,6 @@
   --sidebar-border: #dfd3e2;
   --sidebar-ring: #9e219e;
 
-  /* Fumadocs aliases */
   --color-fd-background: var(--background);
   --color-fd-foreground: var(--foreground);
   --color-fd-muted: var(--muted);
@@ -76,7 +66,6 @@
   --color-fd-ring: var(--ring);
   --color-fd-overlay: hsla(300, 18%, 8%, 0.28);
 
-  /* Diagram / Factory flow canvas tokens */
   --diagram-surface: #f7f4f8;
   --diagram-grid: rgba(84, 53, 84, 0.08);
   --diagram-node: #ffffff;
@@ -186,7 +175,6 @@
   --diagram-error-bg: rgba(251, 113, 133, 0.14);
 }
 
-/* Users who ask for more contrast get control-strength hairlines and a foreground thumb. */
 @media (prefers-contrast: more) {
   :root,
   .dark {

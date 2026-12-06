@@ -18,7 +18,6 @@ const (
 	maxItems = 40
 )
 
-// Facts is the deterministic digest of one request's runs that the closure model reads.
 type Facts struct {
 	Request    string       `json:"request"`
 	Parts      []Part       `json:"parts"`
@@ -87,12 +86,10 @@ type RoleSpend struct {
 	CostUSD float64 `json:"cost_usd"`
 }
 
-// Hard reports whether the run had trouble the report must account for.
 func (f Facts) Hard() bool {
 	return len(f.SendBacks)+len(f.Blocks)+len(f.Retries) > 0
 }
 
-// Digest reads the request's events, role reports and agent spans into Facts.
 func Digest(h record.Home, req string) (Facts, error) {
 	events, err := h.Events(req)
 	if err != nil {
@@ -195,7 +192,6 @@ func Digest(h record.Home, req string) (Facts, error) {
 	return f, nil
 }
 
-// resolution says how the lane got past a block, from the first lane event that moved it on.
 func resolution(after []record.Event, lane string) string {
 	for _, e := range after {
 		if lane != "" && e.Lane != lane {
@@ -238,7 +234,6 @@ func clip(s string) string {
 	return s
 }
 
-// tail keeps the latest maxItems entries so the prompt stays bounded.
 func tail[T any](xs []T) []T {
 	if len(xs) > maxItems {
 		return xs[len(xs)-maxItems:]

@@ -56,7 +56,6 @@ type PromptBarSharedProps = {
   attachmentsOff?: string
   locked?: boolean
   lockedReason?: string
-  // contextMode is the conversation's current mode; contextModeLocked once the plan is confirmed.
   contextMode?: ContextMode
   contextModeLocked?: boolean
 }

@@ -1,6 +1,4 @@
-// Package fakeclaude stands in for the `claude` program of a role's real session path: Install points
-// ccrpc.Cmd at a script that records its argv and environment and exits before any call, so a test sees
-// what the role would start Claude Code with. Tests that use it must not run in parallel (ccrpc.Cmd is global).
+// Tests that use it must not run in parallel (ccrpc.Cmd is global).
 package fakeclaude
 
 import (

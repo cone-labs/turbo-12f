@@ -69,10 +69,6 @@ type Fixture struct {
 	toolDirs                       []string
 }
 
-// goTest is the default unit tier. The test binary is linked without symbol tables and DWARF (a
-// fixture links a dozen of them, and the linker is the largest part of a run), and with -trimpath,
-// which takes the checkout's path out of the compile cache key: the checkouts of one task hold the
-// same sources, and the cache then compiles them once.
 var goTest = []string{"go", "test", "-count=1", "-trimpath", "-ldflags=-s -w", "./..."}
 
 const Greeter = "package toy\n\nfunc Greet(name string) string {\n\treturn \"Hello!\"\n}\n"

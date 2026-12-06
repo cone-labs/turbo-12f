@@ -50,7 +50,6 @@ func (o Options) run(name string, args ...string) ([]byte, error) {
 
 func (o Options) Convert(p string) (string, error) {
 	name := filepath.Base(p)
-	// An absolute path never starts with "-": a converter cannot read the file name as an option.
 	p, err := filepath.Abs(p)
 	if err != nil {
 		return "", fmt.Errorf("input %s: %v", name, err)

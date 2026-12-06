@@ -433,7 +433,6 @@ func Parse(projectJSON, prefsJSON []byte) (Config, []string) {
 			problems = append(problems, PreferencesPath+": "+err.Error())
 		} else {
 			var found []string
-			// The classic flow was removed; preferences that still name it run the team flow instead of failing every run.
 			legacyFlow := rawQ["flow"] == "classic"
 			if legacyFlow {
 				delete(rawQ, "flow")
@@ -829,8 +828,6 @@ func Write(repoDir string, p Project, prefs Preferences) error {
 	if err != nil {
 		return err
 	}
-	// The host's agent is a default, not the project's choice: writing it would pin the project to whatever harness the
-	// host ran at bootstrap, so a used-up quota or a person's own connection could never switch it.
 	if prefs.Roles.Default == HostRoleModel() {
 		prefs.Roles.Default = RoleModel{}
 	}

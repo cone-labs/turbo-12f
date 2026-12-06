@@ -21,7 +21,6 @@ func TestParseMode(t *testing.T) {
 	}
 }
 
-// modeTurn answers one turn with args and keeps the instructions and the turn prompt the model saw.
 func modeTurn(t *testing.T, args map[string]any, prompt *string) func(omprpc.Spec) omprpc.Outcome {
 	return func(model omprpc.Spec) omprpc.Outcome {
 		*prompt = model.SystemPrompt + "\n" + model.Prompt
@@ -32,8 +31,6 @@ func modeTurn(t *testing.T, args map[string]any, prompt *string) func(omprpc.Spe
 	}
 }
 
-// modeArgs is a valid first turn in mode m: in technical and business it carries
-// one question per given topic and one decided entry.
 func modeArgs(m Mode, decided bool, topics ...string) map[string]any {
 	args := validTurnArgs(false)
 	var qs []any
@@ -130,7 +127,6 @@ func TestCheckAcceptsToolNamesInQuestionsOnlyInTechnicalMode(t *testing.T) {
 	}
 }
 
-// A ten-question business round was refused one malformed question at a time and ran out of tries.
 func TestEveryMalformedQuestionIsNamedInOneRefusal(t *testing.T) {
 	two := func(text string) map[string]any {
 		return map[string]any{"must_have": OpenPoint, "text": text, "kind": "single_choice", "recommended": "Weekly",

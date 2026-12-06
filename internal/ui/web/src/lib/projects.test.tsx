@@ -52,6 +52,7 @@ function makeConversation(overrides: Partial<ConversationPage> = {}): Conversati
     canDecide: false,
     hasSuggestions: false,
     confirmed: "",
+    mode: "daily",
     plain: "Plan for bakery blog",
     needsName: true,
     draft: null,

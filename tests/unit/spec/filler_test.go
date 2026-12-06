@@ -28,7 +28,6 @@ func TestSpecAndPlainLintRejectNarrationFiller(t *testing.T) {
 	}
 }
 
-// A business-mode round was refused because the person's own reward message, quoted exactly, has an em dash.
 func TestTheFillerRuleSkipsThePersonsQuotedCopy(t *testing.T) {
 	t.Parallel()
 	rules := func(text string) []string {

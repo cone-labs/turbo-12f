@@ -334,7 +334,6 @@ func TestScopedRulesPatchRejectsOverlappingWrites(t *testing.T) {
 			var winner *httptest.ResponseRecorder
 			h.srv.Access.Now = func() time.Time {
 				clockCalls++
-				// Session and team scope use the clock before PATCH reads and stamps the rule.
 				if clockCalls == 3 {
 					if method == http.MethodPatch {
 						winner = h.do(method, path, h.opCookie, map[string]bool{"enabled": false})

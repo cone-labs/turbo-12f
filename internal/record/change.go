@@ -7,17 +7,13 @@ import (
 	"strings"
 )
 
-// MaxChanges caps how many decisions one change message may change.
 const MaxChanges = 20
 
-// DecisionChange asks to change one decision of a conversation.
 type DecisionChange struct {
 	Decision string `json:"decision"`
 	To       string `json:"to"`
 }
 
-// ChangeMessage checks changes against the conversation's decisions and
-// returns the one message that asks for all of them, as a numbered list.
 func ChangeMessage(ds []Decision, changes []DecisionChange) (string, error) {
 	if len(changes) == 0 {
 		return "", errors.New("say which decision to change")

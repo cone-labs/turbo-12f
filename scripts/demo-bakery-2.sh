@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-# The bakery proof's second request on the blog demo-bakery.sh built: reader comments plus a bug report.
-#   scripts/demo-bakery-2.sh WORKDIR "BUG REPORT" [OWNER/REPO]
-# WORKDIR is the first run's (its state home and bakery-blog repo). The bug report is the person's own words
-# about something the first blog does wrong; the Analyzer's repro must fail on it.
 set -euo pipefail
 WORK="${1:?usage: demo-bakery-2.sh WORKDIR \"BUG REPORT\" [OWNER/REPO]}"
 BUG="${2:?describe a bug in the first blog}"
 GH="${3:-}"
-T="${T12_BIN:-$(cd "$(dirname "$0")/.." && pwd)/bin}/t12" # T12_BIN: another build's folder
+T="${T12_BIN:-$(cd "$(dirname "$0")/.." && pwd)/bin}/t12"
 [ -x "$T" ] || { echo "build first: go build -o bin/ ./cmd/... (from the repository root)" >&2; exit 1; }
 H="$WORK/home"
 P="$WORK/bakery-blog"
@@ -24,8 +20,6 @@ A customer opens a post, writes a comment and sends it; I approve it and it show
     | tee "$WORK/ask-2b.txt"
 fi
 "$T" confirm --home "$H" --conversation "$R" --acceptor Lan --project-dir "$P" --name bakery-blog ${GH:+--github "$GH"}
-# merge_policy parks a lane for a person's OK: the Operator ($USER) and the acceptor (Lan) give theirs, and
-# the run goes on, at most five times.
 approved=0
 for _ in 1 2 3 4 5; do
   if "$T" run --home "$H" --conversation "$R" | tee "$WORK/run-2.txt"; then approved=1; break; fi
@@ -35,7 +29,6 @@ for _ in 1 2 3 4 5; do
     "$T" approve --home "$H" --conversation "$R" --lane "$lane" --by Lan || true
   done
 done
-# The fifth round's approvals still need a run to take effect.
 [ "$approved" = 1 ] || "$T" run --home "$H" --conversation "$R" | tee "$WORK/run-2.txt"
 "$T" conversation verify --home "$H" --conversation "$R"
 echo "conversation: $R  scratch home: $H  project: $P"

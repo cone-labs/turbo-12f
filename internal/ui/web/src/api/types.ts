@@ -1,4 +1,4 @@
-import type { ContextMode } from "@/lib/context-mode"
+export type ContextMode = "daily" | "technical" | "business"
 
 export type ShareRole = "pm" | "ba" | "developer" | "client"
 export type ReqAccess = { editor: boolean; acceptor: boolean; run: boolean; signOff: boolean; manage: boolean; role?: TeamRole; reason?: string }
@@ -599,6 +599,7 @@ export type ContextQuestion = {
   kind?: QuestionKind
   options?: QuestionOption[]
   allow_custom?: boolean
+  topic?: string
 }
 
 export type GivenAnswer = {
@@ -750,7 +751,7 @@ export type ConversationPage = PageBase &
     githubOwner?: string
     githubBoard?: GitHubBoardView
     confirmed: string
-    mode?: ContextMode
+    mode: ContextMode
     plain: string | null
     confirmedPlain?: string
     needsName: boolean
@@ -790,7 +791,6 @@ export type DecisionsPage = PageBase &
 
 export type ClosureItem = { title: string; description: string }
 
-// ClosureReport is the retro the factory writes after a run is released (GET /api/c/{id}/closure; 404 when none).
 export type ClosureReport = {
   summary: string
   went_well: string[] | null

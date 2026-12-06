@@ -9,7 +9,6 @@ const items = CONTEXT_MODES.map((m) => ({ value: m.value, label: m.label }))
 
 export const CONTEXT_MODE_LOCKED = "The plan is confirmed, so who you are stays as it was."
 
-// ContextModeSelect picks who is talking to the factory (daily, technical or business user). One control for every chat box.
 export function ContextModeSelect({
   value,
   onChange,
@@ -23,8 +22,6 @@ export function ContextModeSelect({
   lockedReason?: string
   inline?: boolean
 }) {
-  // A confirmed plan locks the mode as read-only, not disabled: the trigger keeps focus, so keyboard users reach the
-  // tooltip that says why.
   const trigger = (
     <SelectTrigger
       aria-label="Who you are"

@@ -1,4 +1,3 @@
-// Package rules stores team and project rules and renders the active ones for role prompts.
 package rules
 
 import (
@@ -64,13 +63,10 @@ func NewID() (string, error) {
 	return "rule-" + hex.EncodeToString(b[:]), nil
 }
 
-// NormalTitle is the dedupe key of a rule title.
 func NormalTitle(t string) string {
 	return strings.TrimRight(strings.Join(strings.Fields(strings.ToLower(t)), " "), ".!")
 }
 
-// TitleID is the id of a rule saved from a title (closure lessons, "Save for team"): the same title always gets the
-// same id, so two saves at once collide on db.Absent instead of writing the rule twice.
 func TitleID(title string) string {
 	sum := sha256.Sum256([]byte(NormalTitle(title)))
 	return "rule-t-" + hex.EncodeToString(sum[:8])
@@ -78,7 +74,6 @@ func TitleID(title string) string {
 
 func ValidSeverity(s string) bool { return s == SeverityAdvisory || s == SeverityBlocking }
 
-// List returns the rules of one scope, oldest first.
 func List(ctx context.Context, c *db.Client, scope, scopeID string) ([]Rule, error) {
 	if c == nil {
 		return []Rule{}, nil
@@ -104,13 +99,10 @@ func List(ctx context.Context, c *db.Client, scope, scopeID string) ([]Rule, err
 	return out, nil
 }
 
-// Put writes r under its scope key; ifRev follows db.PutDoc (db.Any, db.Absent or a revision).
 func Put(ctx context.Context, c *db.Client, r Rule, ifRev int64) (db.Doc, error) {
 	return c.PutDoc(ctx, DocKind, Key(r.Scope, r.ScopeID, r.ID), r, ifRev)
 }
 
-// Active returns the enabled rules of the project's team followed by the enabled project rules.
-// team may be empty when the project has no team.
 func Active(ctx context.Context, c *db.Client, project, team string) ([]Rule, error) {
 	var out []Rule
 	if team != "" {
@@ -130,7 +122,6 @@ func Active(ctx context.Context, c *db.Client, project, team string) ([]Rule, er
 	return slices.DeleteFunc(out, func(r Rule) bool { return !r.Enabled }), nil
 }
 
-// TeamOf returns the slug of the team that owns project, or "" when it has none.
 func TeamOf(c *db.Client, project string) (string, error) {
 	st, err := access.Open(c).Read()
 	if err != nil {
@@ -142,7 +133,6 @@ func TeamOf(c *db.Client, project string) (string, error) {
 	return "", nil
 }
 
-// ForProject resolves the project's team and returns its active rules.
 func ForProject(ctx context.Context, c *db.Client, project string) ([]Rule, error) {
 	if c == nil || project == "" {
 		return nil, nil
@@ -154,7 +144,6 @@ func ForProject(ctx context.Context, c *db.Client, project string) ([]Rule, erro
 	return Active(ctx, c, project, team)
 }
 
-// Brief renders rules for a role prompt; empty when there are none.
 func Brief(rs []Rule) string {
 	if len(rs) == 0 {
 		return ""

@@ -30,6 +30,7 @@ const conversation: ConversationPage = {
   canDecide: false,
   hasSuggestions: false,
   confirmed: "",
+  mode: "daily",
   plain: null,
   needsName: false,
   draft: null,

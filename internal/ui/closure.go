@@ -23,7 +23,6 @@ type promoteInput struct {
 	Title string `json:"title"`
 }
 
-// closureTeam is the team whose rules a request's lessons can join, or "".
 func closureTeam(st access.State, a reqAccess) string {
 	if wt, ok := st.TeamOfProject(a.Project); ok {
 		return wt.Slug
@@ -102,7 +101,6 @@ func (s *Server) promoteClosure(w http.ResponseWriter, r *http.Request, v viewer
 		deny(w, http.StatusBadRequest, "kind must be project_rule or factory_lesson")
 		return
 	}
-	// The report is rewritten after every release, so the item is found by the title the person saw, never by position.
 	i := slices.IndexFunc(items, func(it closure.Item) bool { return rules.NormalTitle(it.Title) == rules.NormalTitle(in.Title) })
 	if strings.TrimSpace(in.Title) == "" || i < 0 {
 		deny(w, http.StatusConflict, "the closure report no longer has this item; reload it")

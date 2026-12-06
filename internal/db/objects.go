@@ -49,8 +49,6 @@ func ObjectsFromEnv() (ObjectStore, error) {
 			missing = append(missing, k)
 		}
 	}
-	// The secret decides: a sandbox strips it from an agent's environment (internal/sandbox), and a process without
-	// it has no bucket, whatever else is set.
 	if vals[EnvR2Secret] == "" {
 		return nil, nil
 	}

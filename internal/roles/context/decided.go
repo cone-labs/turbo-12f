@@ -13,12 +13,8 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
-// ContextDecisionKind is the record.Decision kind of a choice the Context creator
-// made itself, because the person's mode does not ask about it, and announced.
 const ContextDecisionKind = "context-decision"
 
-// EvModeRequested records a mode switch sent while the factory could not take the turn
-// (a queued chat message); the next turn applies it.
 const EvModeRequested = "context-mode-requested"
 
 const maxDecided = 16
@@ -74,8 +70,6 @@ func concernKey(concern string) string {
 	return concernEndRe.ReplaceAllString(normalize(concern), "")
 }
 
-// contextDecisionID is stable per concern: the same concern, whatever its case,
-// spacing or end punctuation, keeps its id across turns.
 func contextDecisionID(concern string) string {
 	key := concernKey(concern)
 	slug := strings.Trim(slugCutRe.ReplaceAllString(key, "-"), "-")
@@ -89,8 +83,6 @@ func contextDecisionID(concern string) string {
 	return fmt.Sprintf("cd-%s-%x", slug, sum[:3])
 }
 
-// mergeDecided checks this turn's decided list and folds it into the earlier ones:
-// a re-sent concern replaces its earlier entry in place, a new one is appended.
 func mergeDecided(cat loadedCatalogue, earlier []contextDecision, asked []askedDecision) ([]contextDecision, error) {
 	catalogueQuestions := map[string]string{}
 	for _, d := range cat.Defaults {
@@ -138,13 +130,11 @@ func mergeDecided(cat loadedCatalogue, earlier []contextDecision, asked []askedD
 
 func (st *state) mode() Mode { return cmp.Or(st.Mode, ModeDaily) }
 
-// Topics are what each non-daily mode asks beyond the must-haves; a question names its topic.
 var modeTopics = map[Mode][]string{
 	ModeTechnical: {"architecture", "stack", "performance", "scale", "deploy", "testing", "maintainability", "security", "observability", "data"},
 	ModeBusiness:  {"kpi", "stakeholders", "measurement", "risk", "process", "rollout", "compliance"},
 }
 
-// minModeTopics is how many distinct topics the first round of a technical or business conversation asks.
 const minModeTopics = 3
 
 func allTopics() []string {
@@ -158,14 +148,11 @@ func maxQuestionsIn(m Mode) int {
 	return maxQuestions
 }
 
-// modeNotAsked names what a mode leaves to the Context creator to decide and announce.
 var modeNotAsked = map[Mode]string{
 	ModeTechnical: "the product and business defaults the person is not asked: empty, loading and error screens, list order and paging, wording on buttons and messages, limits, and what success looks like",
 	ModeBusiness:  "the technical choices the person is not asked: where data is kept and for how long, sign-in, speed and page-size targets, hosting, backups and testing",
 }
 
-// checkModeRound enforces the first round of a technical or business conversation:
-// at least minModeTopics distinct topics of the mode when it asks anything, and at least one decided entry.
 func checkModeRound(st *state, qs []Question, decided int, handBack string) error {
 	m := st.mode()
 	if m == ModeDaily || st.ModeAsked {
@@ -190,7 +177,6 @@ func checkModeRound(st *state, qs []Question, decided int, handBack string) erro
 	return nil
 }
 
-// checkTopic refuses a topic the conversation's mode does not ask.
 func checkTopic(m Mode, q askedQuestion) error {
 	if q.Topic == "" {
 		return nil
@@ -205,13 +191,11 @@ func checkTopic(m Mode, q askedQuestion) error {
 }
 func modePromptFile(m Mode) string { return "prompts/context-modes/" + string(m) + ".md" }
 
-// RequestMode records a mode switch for the next turn of req, for an answer that waits in a queue.
 func RequestMode(home record.Home, req string, mode Mode, by string) error {
 	_, err := home.Append(req, record.Event{Role: Role, Type: EvModeRequested, Detail: map[string]any{"mode": string(mode), "by": by}})
 	return err
 }
 
-// requestedMode is the mode switch recorded after the person's last input, if any.
 func requestedMode(events []record.Event) Mode {
 	var m Mode
 	for _, ev := range events {

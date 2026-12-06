@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Pulls pinned cage and red-team scanner images, builds t12-web-blog:2, and populates the offline OSV npm cache.
 set -euo pipefail
 
 source "$(cd "$(dirname "$0")" && pwd)/container-engine.sh"

@@ -306,8 +306,6 @@ func (h Home) Reports(req string) ([]RoleReport, error) {
 	return readAll[RoleReport](h, req, EvRoleReport)
 }
 
-// Decisions returns the request's decisions in the order each ID first appeared.
-// A decision written again under the same ID replaces the earlier one in place.
 func (h Home) Decisions(req string) ([]Decision, error) {
 	ds, err := readAll[Decision](h, req, EvDecision)
 	if err != nil {

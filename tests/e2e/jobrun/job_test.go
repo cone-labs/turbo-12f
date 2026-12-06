@@ -434,9 +434,6 @@ while [ $# -gt 0 ]; do [ "$1" = --out ] && out="$2"; shift; done
 echo '{"findings": []}' > "$out"
 `
 
-// copyBinary puts t12-job in another folder, so the multiplexer found "next to it" can be
-// chosen per test. A hard link, not a copy: a file open for writing makes a parallel
-// test's exec fail with "text file busy".
 func copyBinary(t testing.TB, dir string) string {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)

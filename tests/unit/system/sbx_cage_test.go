@@ -315,7 +315,6 @@ func (c sbxCage) self(t *testing.T, child string, env map[string]string, caged b
 	c.sb.ReadOnly = []string{filepath.Dir(self)}
 	argv := []string{self, "-test.run=^" + child + "$"}
 	if testing.CoverMode() != "" {
-		// A coverage build (the TIA map) writes its counters at exit, and the cage has only c.verifyHome to write them to.
 		argv = append(argv, "-test.gocoverdir="+c.verifyHome)
 	}
 	spec := runner.Spec{Argv: argv, Dir: c.worktree, Env: env, Timeout: 60 * time.Second}

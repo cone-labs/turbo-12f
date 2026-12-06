@@ -10,10 +10,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
 )
 
-// syncWorktreeIfPending brings the lane onto staging before the Engineer runs again. A merge send-back requires it (its
-// prompt tells the Engineer to resolve conflicts). Any other resume (a fix attempt, a person's answer) also takes it,
-// but only when it merges without a conflict: a sibling that merged meanwhile may be exactly what a failing scenario
-// needs, while conflict markers in a fix attempt nobody warned about only burn the attempt.
 func syncWorktreeIfPending(cfg Config, id string, state *lane, ctx *Ctx) error {
 	required := state.syncStaging
 	if cfg.Staging == "" || (!required && ctx.Resume == "") {

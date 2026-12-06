@@ -204,8 +204,6 @@ func AdvanceBase(dir, rev, staging, base string) string {
 	return mb
 }
 
-// MergesCleanly reports whether the worktree's HEAD and staging merge without a text conflict, without touching the
-// worktree. SyncOntoStaging leaves conflict markers for an Engineer told to resolve them; an optional sync must not.
 func MergesCleanly(worktree, staging string) (bool, error) {
 	obs, err := git(worktree, "merge-tree", "--write-tree", "--no-messages", staging+"^{commit}", "HEAD")
 	if err != nil {

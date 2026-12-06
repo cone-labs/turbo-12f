@@ -1,5 +1,6 @@
-// ContextMode is who the person talking to the Context creator is; it decides what the factory asks and what it decides itself.
-export type ContextMode = "daily" | "technical" | "business"
+import type { ContextMode } from "@/api/types"
+
+export type { ContextMode }
 
 export const CONTEXT_MODES: readonly { value: ContextMode; label: string; description: string }[] = [
   { value: "daily", label: "Daily user", description: "Quick questions about features and screens." },

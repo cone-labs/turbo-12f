@@ -104,8 +104,6 @@ func (r *run) namedScreens() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Same rule as the capture hook: only a step naming exactly one screen is a picture of it, so only those screens
-	// are expected to have shots.
 	alone := map[string]bool{}
 	for p := range strings.SplitSeq(listing, "\x00") {
 		if strings.HasSuffix(p, ".feature") {

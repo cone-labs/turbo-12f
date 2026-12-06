@@ -346,8 +346,6 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 		kind.rejections = omprpc.DefaultMaxRejections + 1
 	}
 	if st.mode() != ModeDaily && !st.ModeAsked {
-		// A technical or business first round carries up to ten questions plus their topics and announced decisions:
-		// more for the model to get right in one call than a daily round, so it gets two more tries.
 		kind.rejections = max(kind.rejections, omprpc.DefaultMaxRejections) + 2
 	}
 	uiProgress("context: drafting requirements (turn %d)...", st.Turns)

@@ -35,8 +35,6 @@ func TestTheDraftKeepsThePersonsExactQuotedWords(t *testing.T) {
 	}
 }
 
-// A business-mode spec made the placeholder "Add a task for today" the field's label and dropped it from every
-// requirement; the client's acceptance check typed into a field by that placeholder and found none.
 func TestTheDraftMustCarryEveryQuoteThePersonGaveAScreenRole(t *testing.T) {
 	said := []string{`Today page: an add field with placeholder "Add a task for today" and a button "Add task"; the header has a button labelled "Menu". I like apps "like Notion".`}
 	draft := func(lines ...string) spec.Change {

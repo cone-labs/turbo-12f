@@ -87,8 +87,6 @@ func TestSyncOntoStagingRebasesCleanAndConflictedWorktrees(t *testing.T) {
 	}
 }
 
-// A resumed Engineer took an optional sync onto staging even when a sibling's merge conflicted with its own files, and
-// started its fix attempt in a tree full of conflict markers.
 func TestMergesCleanlyTellsAConflictingStagingApart(t *testing.T) {
 	t.Parallel()
 	l := laneOffStaging(t)

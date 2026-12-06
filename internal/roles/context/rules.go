@@ -8,9 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/rules"
 )
 
-// rulesBrief gives the turn the team's and the project's active rules, so lessons from past runs (closure) shape what
-// is asked and decided up front instead of surfacing as a mid-run question. A new project has no project rules yet but
-// inherits its draft team's.
 func rulesBrief(home record.Home, st *state, events []record.Event) string {
 	ctx := context.Background()
 	var rs []rules.Rule

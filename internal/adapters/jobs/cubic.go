@@ -84,8 +84,6 @@ func Cubic(args []string, env common.Env, run Runner) int {
 		return env.Exit(err)
 	}
 	defer os.RemoveAll(checkout)
-	// A killed run leaves its worktree record and branch behind: prune the records, and name the branch
-	// after this run's checkout so a leftover cannot block, or be taken by, another run.
 	run([]string{"git", "worktree", "prune"}, o.repo, procEnv)
 	if code, _, stderr := run([]string{"git", "worktree", "add", "--detach", checkout, o.commit}, o.repo, procEnv); code != 0 {
 		return env.Exit(common.Die("cubic: git worktree add failed: %s", stderr))

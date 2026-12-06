@@ -38,7 +38,6 @@ export function Confirm({
   destructive?: boolean
   field?: Field
   disabled?: boolean
-  // children render between the description and the buttons, e.g. the list of what is being confirmed.
   children?: ReactNode
   onConfirm: (value: string) => Promise<boolean>
 }) {

@@ -326,7 +326,6 @@ func (f *fake) onPrompt(in frame) {
 			f.die(1, "fake omp: FAKE_OMP_BEFORE_CALL failed: %v", err)
 		}
 		if f.chdir != nil {
-			// The command may remove the worktree the fake stands in.
 			f.chdir("/")
 		}
 		f.startCall()

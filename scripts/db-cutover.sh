@@ -97,8 +97,7 @@ scrub() {
   done
 }
 
-# run_url URL COMMAND [ARGS...]: the tool gets the URL as its connection argument; its output is scrubbed.
-sql() { # sql URL QUERY  -> rows, one per line, fields separated by |
+sql() {
   PGOPTIONS='-c default_transaction_read_only=off' psql "$1" --no-psqlrc --quiet --tuples-only --no-align --field-separator='|' --set ON_ERROR_STOP=1 --command "$2" 2> >(scrub >&2)
 }
 sql_ro() {
@@ -109,7 +108,7 @@ identity() { sql_ro "$1" "SELECT current_database() || '@' || coalesce(inet_serv
 
 tables_query="SELECT quote_ident(schemaname) || '.' || quote_ident(relname) FROM pg_stat_user_tables ORDER BY 1"
 
-count_rows() { # count_rows URL -> "table|rows" per table (db_usage skipped unless it was kept)
+count_rows() {
   local url="$1" t n
   while IFS= read -r t; do
     [ -n "$t" ] || continue

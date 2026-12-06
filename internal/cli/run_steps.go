@@ -213,7 +213,6 @@ func (s *runSession) stepEngineer(c orchestrator.Ctx) (orchestrator.Outcome, err
 	return orchestrator.Outcome{Verdict: r.Verdict, Findings: r.Findings, Detail: map[string]any{"candidate": r.Candidate}}, nil
 }
 
-// rulesBrief renders the enabled project rules and inherited team rules for the Engineer.
 func (s *runSession) rulesBrief() (string, error) {
 	active, err := rules.ForProject(context.Background(), s.h.DB, s.p.Name)
 	if err != nil {

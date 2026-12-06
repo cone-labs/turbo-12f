@@ -206,5 +206,4 @@ const agyFinish = "\n\n## How you answer\n\nFinish by calling the `finish` tool 
 	"That call is your whole answer; text you write outside it is not read. If the factory refuses your call, " +
 	"you get a follow-up message saying why: fix only that and call `finish` again.\n"
 
-// modeMarker is where the instructions take the person's mode section, ahead of the must-have sequence.
 var modeMarker = []byte("{{mode}}")

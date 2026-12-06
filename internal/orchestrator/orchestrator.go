@@ -826,9 +826,6 @@ func route(rules strategist.Rules, step string, out Outcome) (to, kind string) {
 	return Analyze, "retry-token"
 }
 
-// OnlyUnpredictedScreens reports a UI check that failed only on screens changing without the plan predicting them.
-// Whether such a change is wanted is the Analyzer's call (predict the screen, or have the Engineer undo it); the Engineer
-// cannot edit the plan, so handing it these made it stop and ask a person.
 func OnlyUnpredictedScreens(fs []record.Finding) bool {
 	return len(fs) > 0 && !slices.ContainsFunc(fs, func(f record.Finding) bool { return f.Rule != "ui-unpredicted" })
 }

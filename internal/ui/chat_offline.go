@@ -268,7 +268,6 @@ func (s *Server) chatFailover(next http.Handler) http.Handler {
 		}
 		rec := &capturedResponse{header: http.Header{}}
 		next.ServeHTTP(rec, r)
-		// a conversation lookup that cannot reach the database reads as "no such conversation", so a 404 is probed too
 		if (rec.code < http.StatusInternalServerError && rec.code != http.StatusNotFound) || !s.factoryDown() {
 			rec.replay(w)
 			return

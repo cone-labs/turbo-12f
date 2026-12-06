@@ -119,7 +119,6 @@ func TestAnIdenticalRepeatOfAStepAnEngineerCannotFixPausesTheLaneWithTheReason(t
 	}
 }
 
-// Two agy sign-in timeouts at analyze paused t2 and t3 as Problems, and the release went out without them.
 func TestAHarnessOutageTwiceStaysABlockNotAProblem(t *testing.T) {
 	cfg, home := setup(t)
 	s := &script{}

@@ -271,9 +271,7 @@ var (
 	spaceRe         = regexp.MustCompile(`\s+`)
 	refusalRe       = regexp.MustCompile(`(?i)\b(you decide|you choose|you pick|up to you|your call|you tell me|whatever you (think|want|like|prefer)|i (really )?(don'?t|do not) care|doesn'?t matter|does not matter|surprise me|skip (it|this|that|them|everything)|(decide|pick|choose)( (it|them))? for me)\b`)
 	techQuestionRe  = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|d1|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular)\b`)
-	// jargonRe is what a daily or business person must not read in the message or an announced decision: tools plus
-	// the developer words a real hydrogen run put there ("saved in your browser (`localStorage`)").
-	jargonRe = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular|localstorage|sessionstorage|indexeddb|json|api|spa|cdn|ssr|oauth|jwt|sql|lcp|inp|p95|gzip(?:ped)?|backend|frontend|endpoint|schema)\b`)
+	jargonRe        = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular|localstorage|sessionstorage|indexeddb|json|api|spa|cdn|ssr|oauth|jwt|sql|lcp|inp|p95|gzip(?:ped)?|backend|frontend|endpoint|schema)\b`)
 	explicitMockRe  = regexp.MustCompile(`(?i)\b(mock(?:\s+ui)?|mockup|wireframe|re-?draw|redesign|dark\s+mode|light\s+mode|colou?r\s+palette|palette|visual\s+preview|ui\s+preview)\b`)
 	visualEditRe    = regexp.MustCompile(`(?i)\b(change|update|make|switch|turn|use|adjust|tweak|move|swap|replace|try|more|less|bigger|smaller|darker|lighter|brighter|warmer|cooler|softer|bolder)\b(?:\W+\w+){0,5}\W+\b(colou?rs?|fonts?|typography|layout|minimal|modern|spacious|compact|playful|calm|clean|warm|cool|pastel|navy|blue|green|red|purple|orange|pink|yellow|teal|black|white|gr[ae]y|darker|lighter|brighter|warmer|cooler|softer|bolder|hero|headers?|sidebar|nav(?:bar)?|footer|logo|spacing|text|headings?|headlines?)\b`)
 	visualAdjNounRe = regexp.MustCompile(`(?i)\b(darker|lighter|brighter|warmer|cooler|bigger|smaller|cleaner|simpler|minimal|modern|spacious|compact|pastel|navy|blue|green|purple)\b(?:\W+\w+){0,3}\W+\b(look|feel|design|layout|theme|hero|header|footer|sidebar|text|fonts?|headings?|headlines?|colou?rs?|ui|page|screen)\b`)
@@ -433,8 +431,6 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		return merged{}, fmt.Errorf("questions: %d is more than the %d a round holds in %s mode; keep the ones that matter most", n, most, st.mode())
 	}
 	whyGiven := map[string]bool{}
-	// Every malformed question is named in one refusal: a ten-question business round refused one question at a time
-	// ran out of tries before the model reached the draft's own problems.
 	var bad []string
 	for _, aq := range a.Questions {
 		if err := checkTopic(st.mode(), aq); err != nil {

@@ -157,8 +157,6 @@ func TestARetryStillInFlightAtTheWallClockIsRateLimitedNotATimeout(t *testing.T)
 	r.assertProcessGone()
 }
 
-// waitGone polls until kill(pid, 0) says there is no such process (a killed orphan is reaped by
-// init a moment after the signal).
 func waitGone(t *testing.T, pid int) {
 	t.Helper()
 	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {

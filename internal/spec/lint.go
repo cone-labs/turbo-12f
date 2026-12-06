@@ -323,9 +323,6 @@ func Lint(c Change) []Problem {
 		screenTerms = append(screenTerms, name)
 		screens[t.Screen] = true
 	}
-	// The capture hook shoots a step only when it names exactly one screen (a nav step naming every page shows just one
-	// of them). A scenario whose steps name screens only together, or only in passing, gets no shot, and its lane's QC
-	// then blocks on a capture the spec made impossible: a real run asked the person mid-build how to fix that.
 	if len(screenTerms) > 0 {
 		for _, cp := range c.Capabilities {
 			for _, r := range cp.Requirements {
@@ -356,8 +353,6 @@ func Lint(c Change) []Problem {
 	return out
 }
 
-// quotedSpan is words in quotes: the person's own screen copy ("+10 coins — all tasks done today!"), which the spec must
-// keep exactly, so wording rules for the spec's own prose do not apply to it.
 var quotedSpan = regexp.MustCompile(`"[^"\n]*"|“[^”\n]*”`)
 
 func wordProblems(add func(rule, where, format string, args ...any), where, text string) {

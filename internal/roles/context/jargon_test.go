@@ -8,7 +8,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 )
 
-// A real business-mode turn told the person their coins were "saved locally in your browser (`localStorage`)".
 func TestOnlyTechnicalModeMayShowDeveloperWordsToThePerson(t *testing.T) {
 	jargon := validTurnArgs(false)
 	jargon["message"] = "Your to-dos and coins are saved in your browser (`localStorage`)."

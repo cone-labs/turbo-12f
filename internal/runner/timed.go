@@ -72,7 +72,6 @@ func (l TimedLock) Hold(fn func() error) error {
 			return fmt.Errorf("timed-run lock %s: %w", l.Path, err)
 		}
 	}
-	// The timed test process is forked under this lock; release it explicitly, not by Close.
 	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
 	return fn()
 }

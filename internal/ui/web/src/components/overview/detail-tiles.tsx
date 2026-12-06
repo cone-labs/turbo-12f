@@ -115,7 +115,6 @@ function ClosureGroup({ title, children }: { title: string; children: ReactNode 
   )
 }
 
-// ClosureTile is the retro the factory writes after the release: what went well, what failed and how it was overcome, and the rules it learned.
 export function ClosureTile({ id, pending, run }: { id: string; pending: boolean; run: RunAction }) {
   const { data: r } = usePage<ClosureReport>(`/api/c/${id}/closure`)
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set())

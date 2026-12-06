@@ -30,8 +30,6 @@ type Actions = {
   onNavigate?: (newId: string) => void
 }
 
-// Batch is the list of decision changes staged on this page; they are sent together, once. The page owns it, so
-// switching between the short list and the full list keeps what was staged.
 export type Batch = { changes: PendingChange[]; stage: (d: Decision, to: string) => void; undo: (decision: string) => void; clear: () => void }
 
 export function useBatch(): Batch {
@@ -89,7 +87,6 @@ function ChangeTo({ from, to, className }: { from: string; to: string; className
   )
 }
 
-// PendingChanges lists what is staged, with undo per item, and sends it all in one call after a confirm.
 function PendingChanges({ decisions, batch, a }: { decisions: Decision[]; batch: Batch; a: Actions }) {
   const n = batch.changes.length
   if (n === 0) return null

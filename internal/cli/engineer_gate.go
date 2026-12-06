@@ -38,7 +38,6 @@ func (s *runSession) engineerGate(c orchestrator.Ctx) func(string) ([]record.Fin
 		case uiOut.Verdict == record.Blocked:
 			return nil, nil
 		case orchestrator.OnlyUnpredictedScreens(uiOut.Findings):
-			// Not the Engineer's to fix: QA's own UI check reruns and sends these to the Analyzer.
 			delete(inSession, orchestrator.UICheck)
 		default:
 			return s.inWorktree(c, uiOut.Findings)

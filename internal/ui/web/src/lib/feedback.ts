@@ -1,7 +1,6 @@
 import type { FeedbackItem, FeedbackStatus } from "@/api/types"
 import type { Tone } from "@/components/status"
 
-/** The same limits the server keeps (internal/feedbackdb): a longer text is refused, so the form stops it first. */
 export const FEEDBACK_LIMITS = { wentWrong: 4000, goal: 2000, suggestion: 2000 } as const
 
 export const feedbackStatuses: { value: FeedbackStatus; label: string; tone: Tone }[] = [

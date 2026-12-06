@@ -258,9 +258,6 @@ func TestCageRunsTheCommandInANewPIDAndUserNamespaceMappedToTheCaller(t *testing
 	}
 }
 
-// detachScript starts a process that outlives its parent, beats into a file
-// and reports its own host pid: /proc is the host's, so the shell reads it
-// from its own stat file.
 const cageDetachScript = `
 beat=$1
 (setsid sh -c 'read pid _ < /proc/self/stat; echo $pid > "$0.pid.tmp"; mv "$0.pid.tmp" "$0.pid"; while :; do printf x >> "$0"; sleep 0.05; done' "$beat" </dev/null >/dev/null 2>&1 &)

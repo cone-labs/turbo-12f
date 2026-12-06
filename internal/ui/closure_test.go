@@ -66,7 +66,6 @@ func TestClosureReportAndPromote(t *testing.T) {
 	if rec := h.do(http.MethodPost, promote, h.opCookie, map[string]any{"kind": "nope", "title": "x"}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("promote with a bad kind: %d, want 400", rec.Code)
 	}
-	// The tile was loaded before the report was rewritten: the title it shows is gone, so nothing is saved.
 	for _, gone := range []map[string]any{{"kind": "factory_lesson", "title": "A lesson from an older report"}, {"kind": "project_rule"}} {
 		if rec := h.do(http.MethodPost, promote, h.opCookie, gone); rec.Code != http.StatusConflict {
 			t.Fatalf("promote %v: %d, want 409", gone, rec.Code)
