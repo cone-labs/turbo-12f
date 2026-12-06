@@ -163,19 +163,25 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
   )
 }
 
-function CollapseOut({ as = "div", className, children }: { as?: "div" | "li"; className?: string; children: ReactNode }) {
+// Leaving rows fade through Motion (opacity runs on the compositor) while CSS closes the gap: grid rows 1fr -> 0fr plus
+// padding and margin. Layout still changes each frame, but no JS runs per frame while the page re-renders the new data.
+function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
   const reduce = useReducedMotion() ?? false
-  const present = useIsPresent()
-  const transition = { duration: motionTokens.durationMs.panel / 1000, ease: motionTokens.easeOut }
-  const exit = reduce ? { opacity: 0, transition } : { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, transition }
-  const cls = cn(className, !present && "overflow-hidden")
+  const leaving = !useIsPresent() && !reduce
+  const exit = { opacity: 0, transition: { duration: motionTokens.durationMs.panel / 1000, ease: motionTokens.easeOut } }
+  const shell = cn(
+    "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] duration-(--motion-duration-panel) ease-(--motion-ease-out)",
+    shellClassName,
+    leaving && "grid-rows-[0fr] py-0! mb-0!",
+  )
+  const body = <div className={cn("min-h-0", leaving && "overflow-hidden", className)}>{children}</div>
   return as === "li" ? (
-    <motion.li className={cls} exit={exit}>
-      {children}
+    <motion.li className={shell} exit={exit}>
+      {body}
     </motion.li>
   ) : (
-    <motion.div className={cls} exit={exit}>
-      {children}
+    <motion.div className={shell} exit={exit}>
+      {body}
     </motion.div>
   )
 }
@@ -245,7 +251,7 @@ export function NeedsYou(props: Props) {
   return (
     <AnimatePresence initial={false}>
       {(parts.length > 0 || commands.length > 0) && (
-        <CollapseOut key="needs-you" className="mb-4">
+        <CollapseOut key="needs-you" shellClassName="mb-4">
           <NeedsFrame label={label} danger={failing} quiet={props.paused !== ""}>
             <div className="grid gap-1.5">
               <h2 className="flex items-center gap-2 text-base font-medium text-balance">

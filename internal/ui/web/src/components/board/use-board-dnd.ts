@@ -99,13 +99,12 @@ export function useBoardDnd({ columns, enabled, boardRef, onMove }: Options) {
     const dx = s.left - r.left
     const dy = s.top - r.top
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
-    el.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) rotate(1deg)`, zIndex: 10 },
-        { transform: "none", zIndex: 10 },
-      ],
-      { duration: motionTokens.durationMs.panel, easing: cssEase(motionTokens.easeOut) },
-    )
+    el.style.zIndex = "10"
+    const flight = el.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(1deg)` }, { transform: "none" }], {
+      duration: motionTokens.durationMs.panel,
+      easing: cssEase(motionTokens.easeOut),
+    })
+    flight.onfinish = flight.oncancel = () => el.style.removeProperty("z-index")
   }, [drag, boardRef])
 
   const keyboardActive = drag?.mode === "keyboard"

@@ -191,10 +191,13 @@ function Sidebar({
 			data-side={side}
 			data-slot="sidebar"
 		>
+			{/* The gap reserves the sidebar's space in the page flow. It snaps to the new width so #main (and every
+			    @container/main query) re-lays out once per toggle; only the fixed container below animates. Its sidebar
+			    background fills the strip the container is still growing into. */}
 			<div
 				data-slot="sidebar-gap"
 				className={cn(
-					"transition-[width] duration-(--motion-duration-panel) ease-(--motion-ease-in-out) group-data-[instant]:transition-none motion-reduce:transition-none relative w-(--sidebar-width) bg-transparent",
+					"bg-sidebar relative w-(--sidebar-width)",
 					"group-data-[collapsible=offExamples]:w-0",
 					"group-data-[side=right]:rotate-180",
 					variant === "floating" || variant === "inset"
