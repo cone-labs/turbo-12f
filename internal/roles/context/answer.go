@@ -558,6 +558,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	if problems := spec.Lint(change); len(problems) > 0 {
 		return merged{}, fmt.Errorf("the draft change breaks the spec contract; fix these and call again:\n%s", problemList(problems))
 	}
+	if missing := missingRoledCopy(change, []string{words}); len(missing) > 0 {
+		return merged{}, fmt.Errorf("the person quoted these words for the screen, but no requirement or scenario carries them with their role named; put each one, exactly and in quotes, into the requirement or scenario of its screen (for example `a field with the placeholder \"New default task\"`):\n- %s", strings.Join(missing, "\n- "))
+	}
 	var plainWords []spec.Problem
 	plainView := change
 	plainView.Decisions = nil
