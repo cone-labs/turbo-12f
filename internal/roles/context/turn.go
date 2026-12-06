@@ -515,7 +515,7 @@ func costOf(opts Options, outcome omprpc.Outcome, started, ended time.Time) reco
 	c := record.Cost{Harness: rm.Harness, Model: rm.Model, Thinking: rm.Thinking, Seconds: ended.Sub(started).Seconds()}
 	for _, u := range outcome.Usage {
 		c.Tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
-		c.USD += u.CostUSD
+		c.USD += omprpc.EffectiveCostUSD(u)
 		if u.Model != "" && u.Model != "unknown" {
 			c.Model = u.Model
 		}
