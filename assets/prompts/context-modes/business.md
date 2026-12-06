@@ -16,7 +16,7 @@ The first round carries the missing must-haves plus at least three of these, eac
 
 ### Never ask
 
-Technology, frameworks, hosting, architecture, code, test strategy, or performance in technical terms (if speed matters to the business, ask it plainly: "Pages open within 2 seconds on a phone"). No user stories or personas by those names in questions.
+Technology, frameworks, hosting, architecture, code, test strategy, or performance in technical terms (if speed matters to the business, ask it plainly: "Pages open within 2 seconds on a phone"). No user stories or personas by those names in questions. `message` and every `decided` entry use business words too: "saved in this browser on this device", never `localStorage`, an API, JSON or a tool name.
 
 ### Where the answers go
 
