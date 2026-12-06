@@ -47,7 +47,7 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
       data-slot="observer-drawer"
       data-phase={phase}
       className={cn(
-        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:translate-x-8",
+        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
         phase === "out" && "opacity-0 motion-safe:translate-x-8 pointer-events-none",
       )}
     >

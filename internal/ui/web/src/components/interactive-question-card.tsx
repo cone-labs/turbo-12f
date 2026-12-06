@@ -127,6 +127,13 @@ export function InteractiveQuestionCard({
   const total = questions.length
   const [step, setStep] = useState(0)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
+  const [seenStep, setSeenStep] = useState(0)
+  const [dir, setDir] = useState<"forward" | "back">("forward")
+  const [animateSteps, setAnimateSteps] = useState(false)
+  if (seenStep !== step) {
+    setDir(step > seenStep ? "forward" : "back")
+    setSeenStep(step)
+  }
 
   const resolved = questions.map((q, i) => {
     const { kind, options } = fallbackOptionsFor(q)
@@ -201,12 +208,15 @@ export function InteractiveQuestionCard({
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target) || k.disabled) return
       if (e.key === "ArrowLeft") {
         e.preventDefault()
+        setAnimateSteps(false)
         k.goBack()
       } else if (e.key === "ArrowRight") {
         e.preventDefault()
+        setAnimateSteps(false)
         k.goForward()
       } else if (!k.reviewing && /^[1-9]$/.test(e.key) && Number(e.key) <= k.optionCount) {
         e.preventDefault()
+        setAnimateSteps(false)
         k.pick(k.at, Number(e.key) - 1)
       }
     }
@@ -220,7 +230,7 @@ export function InteractiveQuestionCard({
   const multi = current.kind === "multi_select"
 
   return (
-    <Card className="border-border bg-card gap-4 p-4 sm:p-5" aria-label="Interactive question">
+    <Card className="border-border bg-card gap-4 p-4 sm:p-5" aria-label="Interactive question" onPointerDownCapture={() => setAnimateSteps(true)}>
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
@@ -263,6 +273,15 @@ export function InteractiveQuestionCard({
         )}
       </div>
 
+      <div
+        key={step}
+        data-dir={dir}
+        className={cn(
+          "flex flex-col gap-4",
+          animateSteps &&
+            "transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:data-[dir=forward]:starting:[translate:0.5rem_0] motion-safe:data-[dir=back]:starting:[translate:-0.5rem_0]",
+        )}
+      >
       {reviewing ? (
         <ul className="divide-y rounded-xl border" aria-label="Your answers">
           {resolved.map((r, i) => (
@@ -348,6 +367,7 @@ export function InteractiveQuestionCard({
                 onKeyDown={(e) => {
                   if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return
                   e.preventDefault()
+                  setAnimateSteps(false)
                   if (answerOf(current.kind, current.entry) !== "") advance()
                 }}
                 placeholder="Type it here. Enter to continue."
@@ -357,6 +377,7 @@ export function InteractiveQuestionCard({
           )}
         </>
       )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <div className="flex flex-wrap items-center gap-2">

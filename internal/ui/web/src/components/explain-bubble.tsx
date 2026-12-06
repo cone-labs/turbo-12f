@@ -146,7 +146,7 @@ function DockedDrawer({
       data-slot="explain-drawer"
       data-phase={phase}
       className={cn(
-        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-l outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:translate-x-8",
+        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-l outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
         phase === "out" && "opacity-0 motion-safe:translate-x-8 pointer-events-none",
       )}
     >

@@ -13,6 +13,12 @@ Audit of `internal/ui/web` motion at commit `c66bb37f`, against Emil Kowalski's 
 | 007 | [Delete the dialog's unused motion presets](007-dialog-drop-dead-presets.md) | LOW | DONE |
 | 008 | [Docked Observer / Ask why drawers → @starting-style transitions](008-docked-drawer-transitions.md) | LOW | DONE |
 | 009 | [Jump-to-latest button: fast ease-out exit](009-scroll-button-exit-easing.md) | LOW | DONE |
+| 010 | [Needs you: resolved items and the empty tile collapse](010-needs-you-resolve-exit.md) | MEDIUM | DONE |
+| 011 | [Board: dropped card settles from where it was released](011-board-drop-settle.md) | MEDIUM | DONE |
+| 012 | [Question stepper: direction-aware entrance on pointer steps](012-question-stepper-direction.md) | LOW | DONE |
+| 013 | [Native `<details>` open/close animation (progressive)](013-details-disclosure-height.md) | LOW | DONE |
+| 014 | [Chequered flag reveal on a live finish](014-finish-flag-reveal.md) | LOW | DONE |
+| 015 | [Sign-up step bar fills on completion](015-onboarding-step-fill.md) | LOW | DONE |
 
 ## Execution order
 
@@ -21,6 +27,7 @@ Audit of `internal/ui/web` motion at commit `c66bb37f`, against Emil Kowalski's 
 3. **004**, **005**.
 4. **006**, then **007**. Both edit `optics/dialog.tsx` (006 changes line 148 only, 007 changes the presets and popup). Running them in order avoids a conflict.
 5. **008**, **009**.
+6. Missed-opportunity plans (010–015), from the `find-animation-opportunities` sweep at `ca696fdf`. Run them in order **010 → 011 → 014**, then **012**, **013**, **015** in any order. 010, 011 and 014 each create `src/lib/motion.ts` if it is missing (same content), so whichever runs first creates it and the others skip that step. They touch separate files otherwise. Every one depends on the 001 tokens, which are already in place.
 
 ## Dependencies and shared files
 
@@ -49,7 +56,7 @@ flowchart LR
 - `flow-edge-active` runs 5 iterations and then stops (`index.css:293-301`). The comment documents this as deliberate.
 - Sonner and vaul use their library defaults, which already follow the documented exceptions.
 
-## Missed opportunities (not planned)
+## Not planned
 
-- **Board drop settle** (`pages/project/board.tsx:280-298`): on drop the ghost card disappears and the real card appears in its slot with no motion. A short FLIP from the ghost's last position into the slot (strong ease-out, ~200ms) would show where the card landed.
-- **Board reorder** (`components/board/use-board-dnd.ts`, `withDrop`): sibling cards jump as the drop placeholder moves. FLIP on the column's cards would smooth it. This is higher effort; prototype it before writing a plan.
+- **Board reorder** (`components/board/use-board-dnd.ts`, `withDrop`): sibling cards jump as the drop placeholder moves. FLIP on the column's cards would smooth it. This is higher effort; prototype it before writing a plan. (The drop settle itself is plan 011.)
+- These were rejected by the opportunity sweep: the CopyButton icon swap (the toast already confirms), live status cells (data being read), chat message entrances (core surface), a Simple/Detailed sliding pill (decoration), and chart draw-in (data; already off).

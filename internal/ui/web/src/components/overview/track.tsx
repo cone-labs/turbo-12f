@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/too
 import type { Mood, Reading, Sector, SectorKey } from "@/components/overview/stage"
 import { CellIcon, stateInfo, toneClasses } from "@/components/status"
 import { formatNumber } from "@/lib/format"
+import { useFinishReveal } from "@/lib/use-finish-reveal"
 import { cn } from "@/lib/utils"
 
 const sectorIcon: Record<SectorKey, Icon> = { ask: ChatCircleText, confirm: SealCheck, run: Hammer, release: Rocket }
@@ -89,12 +90,13 @@ function Marker({ mood, paused }: { mood: Mood; paused: boolean }) {
   )
 }
 
-export function PipelineTrack({ reading, lanes, detailed, title, actions, status }: { reading: Reading; lanes: Lane[]; detailed: boolean; title: string; actions?: ReactNode; status?: ReactNode }) {
+export function PipelineTrack({ id, reading, lanes, detailed, title, actions, status }: { id: string; reading: Reading; lanes: Lane[]; detailed: boolean; title: string; actions?: ReactNode; status?: ReactNode }) {
   const { sectors, here, position, finished, mood } = reading
   const driven = `${position * 100}%`
+  const flag = useFinishReveal<HTMLSpanElement>(id, finished)
   return (
     <section aria-labelledby="track-title" className="bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs md:p-5">
-      {finished && <span aria-hidden className="chequered pointer-events-none absolute inset-y-0 right-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)]" />}
+      {finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-y-0 right-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)]" />}
       <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 @max-xl/main:flex-col @max-xl/main:items-start @max-xl/main:gap-y-2.5">
         <h2 id="track-title" className="text-sm font-medium">
           {title}

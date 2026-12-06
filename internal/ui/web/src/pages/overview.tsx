@@ -147,6 +147,7 @@ function OverviewBody({
 
   const progress = (
     <PipelineTrack
+      id={id}
       reading={reading}
       lanes={d.lanes}
       detailed={detailed}

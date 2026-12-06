@@ -205,6 +205,27 @@
       translate: none !important;
     }
   }
+  @supports (interpolate-size: allow-keywords) {
+    details {
+      interpolate-size: allow-keywords;
+    }
+    details::details-content {
+      block-size: 0;
+      overflow: clip;
+      overflow-clip-margin: 0.25rem;
+      transition:
+        block-size var(--motion-duration-panel) var(--motion-ease-out),
+        content-visibility var(--motion-duration-panel) allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      details::details-content {
+        transition: none;
+      }
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,6 @@
 import { ChatCircleDots, Check, Hammer, HandWaving, PauseCircle } from "@phosphor-icons/react"
 import { useId, useState, type ReactNode } from "react"
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react"
 
 import { refreshLive, useLive } from "@/api/live"
 import { useApprovals } from "@/api/observer"
@@ -18,6 +19,7 @@ import { stateInfo, toneClasses } from "@/components/status"
 import { STUCK, YOUR_OK } from "@/components/overview/stage"
 import type { RunAction } from "@/lib/use-actions"
 import { roleLabel } from "@/lib/roles"
+import { motionTokens } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { StuckPart } from "@/components/conversation/stuck-part"
 import { Tip } from "@/components/optics/tooltip"
@@ -161,6 +163,23 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
   )
 }
 
+function CollapseOut({ as = "div", className, children }: { as?: "div" | "li"; className?: string; children: ReactNode }) {
+  const reduce = useReducedMotion() ?? false
+  const present = useIsPresent()
+  const transition = { duration: motionTokens.durationMs.panel / 1000, ease: motionTokens.easeOut }
+  const exit = reduce ? { opacity: 0, transition } : { opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0, transition }
+  const cls = cn(className, !present && "overflow-hidden")
+  return as === "li" ? (
+    <motion.li className={cls} exit={exit}>
+      {children}
+    </motion.li>
+  ) : (
+    <motion.div className={cls} exit={exit}>
+      {children}
+    </motion.div>
+  )
+}
+
 function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { lane: Task }) {
   const questions = useLaneQuestions(props.id, props.paused !== "")
   const paused = props.paused !== ""
@@ -169,12 +188,12 @@ function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { la
   const asking = question !== undefined
   if (lane.state === STUCK && !asking)
     return (
-      <li>
+      <CollapseOut as="li">
         <StuckPart {...props} lane={lane} findings={findings} />
-      </li>
+      </CollapseOut>
     )
   return (
-    <li className={cn(asking ? "grid gap-3" : "flex flex-wrap items-start justify-between gap-x-6 gap-y-3")}>
+    <CollapseOut as="li" className={cn(asking ? "grid gap-3" : "flex flex-wrap items-start justify-between gap-x-6 gap-y-3")}>
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-full", toneClasses[info.tone].chip)}>
           <info.icon className="size-4.5" weight="bold" aria-hidden />
@@ -194,17 +213,17 @@ function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { la
       <div className="min-w-0">
         <Actions {...props} lane={lane} question={question} />
       </div>
-    </li>
+    </CollapseOut>
   )
 }
 
 export function PartNeeds({ parts, ...props }: Omit<Props, "lanes"> & { parts: Task[] }) {
   return (
-    <>
+    <AnimatePresence initial={false}>
       {parts.map((lane) => (
         <PartNeed key={lane.lane} lane={lane} {...props} />
       ))}
-    </>
+    </AnimatePresence>
   )
 }
 
@@ -220,36 +239,39 @@ export function NeedsFrame({ label, danger = false, quiet = false, children }: {
 export function NeedsYou(props: Props) {
   const { parts, commands } = useNeeds(props.id, props.lanes)
   const questions = useLaneQuestions(props.id, props.paused !== "")
-  if (parts.length === 0 && commands.length === 0) return null
   const failing = props.paused === "" && parts.some((p) => p.state === STUCK && !laneQuestion(questions, p.lane))
   const label = props.paused ? "Paused" : "We need you"
   const total = commands.length + parts.length
   return (
-    <div className="mb-4">
-      <NeedsFrame label={label} danger={failing} quiet={props.paused !== ""}>
-        <div className="grid gap-1.5">
-          <h2 className="flex items-center gap-2 text-base font-medium text-balance">
-            {props.paused ? <PauseCircle className="size-5" aria-hidden /> : <HandWaving className="size-5" aria-hidden />}
-            <span>{label}</span>
-            {total > 1 && <span className="text-muted-foreground text-xs font-normal tabular-nums">{total}</span>}
-          </h2>
-          {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
-        </div>
-        {parts.length > 0 && (
-          <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
-            <PartNeeds {...props} parts={parts} />
-          </ul>
-        )}
-        {commands.length > 0 && (
-          <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
-            <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-              <span>Commands waiting for an OK</span>
-              {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
-            </h3>
-            <CommandApprovals items={commands} compact />
-          </section>
-        )}
-      </NeedsFrame>
-    </div>
+    <AnimatePresence initial={false}>
+      {(parts.length > 0 || commands.length > 0) && (
+        <CollapseOut key="needs-you" className="mb-4">
+          <NeedsFrame label={label} danger={failing} quiet={props.paused !== ""}>
+            <div className="grid gap-1.5">
+              <h2 className="flex items-center gap-2 text-base font-medium text-balance">
+                {props.paused ? <PauseCircle className="size-5" aria-hidden /> : <HandWaving className="size-5" aria-hidden />}
+                <span>{label}</span>
+                {total > 1 && <span className="text-muted-foreground text-xs font-normal tabular-nums">{total}</span>}
+              </h2>
+              {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
+            </div>
+            {parts.length > 0 && (
+              <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+                <PartNeeds {...props} parts={parts} />
+              </ul>
+            )}
+            {commands.length > 0 && (
+              <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
+                <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+                  <span>Commands waiting for an OK</span>
+                  {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
+                </h3>
+                <CommandApprovals items={commands} compact />
+              </section>
+            )}
+          </NeedsFrame>
+        </CollapseOut>
+      )}
+    </AnimatePresence>
   )
 }
