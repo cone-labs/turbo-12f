@@ -722,7 +722,7 @@ func (s *agySession) run() omprpc.Outcome {
 				s.wp.StopAndWait(omprpc.KillGrace)
 				return s.outcome(omprpc.StatusTurnCap, msg)
 			}
-			s.sendUser("Your tool call was rejected by the factory:\n" + msg + "\nFix only that problem and finish again with a valid `finish` call.")
+			s.sendUser("Your tool call was rejected by the factory:\n" + msg + "\nFix what it names, keep the rest as it was, and finish again with a valid `finish` call.")
 		}
 	}
 }

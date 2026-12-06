@@ -2,6 +2,7 @@ package rolecontext
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -432,16 +433,22 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		return merged{}, fmt.Errorf("questions: %d is more than the %d a round holds in %s mode; keep the ones that matter most", n, most, st.mode())
 	}
 	whyGiven := map[string]bool{}
+	// Every malformed question is named in one refusal: a ten-question business round refused one question at a time
+	// ran out of tries before the model reached the draft's own problems.
+	var bad []string
 	for _, aq := range a.Questions {
 		if err := checkTopic(st.mode(), aq); err != nil {
-			return merged{}, err
+			bad = append(bad, err.Error())
+			continue
 		}
 		options, err := checkQuestionOptions(aq.Kind, aq.Recommended, aq.Options)
 		if err != nil {
-			return merged{}, fmt.Errorf("question %q: %w", aq.Text, err)
+			bad = append(bad, fmt.Sprintf("question %q: %v", aq.Text, err))
+			continue
 		}
 		if term := questionTechTerm(aq); term != "" && st.mode() != ModeTechnical && !saidWord(words, term) {
-			return merged{}, fmt.Errorf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term)
+			bad = append(bad, fmt.Sprintf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term))
+			continue
 		}
 		k := aq.MustHave
 		if k == OpenPoint {
@@ -450,7 +457,8 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			}
 			r := strings.TrimSpace(aq.Recommended)
 			if r == "" {
-				return merged{}, fmt.Errorf("the open point %q has no recommended answer; give one the person can accept by saying yes", aq.Text)
+				bad = append(bad, fmt.Sprintf("the open point %q has no recommended answer; give one the person can accept by saying yes", aq.Text))
+				continue
 			}
 			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: options, AllowCustom: aq.AllowCustom, Topic: aq.Topic})
 			continue
@@ -474,6 +482,12 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		}
 		whyGiven[k] = true
 		out.Questions = append(out.Questions, q)
+	}
+	if len(bad) == 1 {
+		return merged{}, errors.New(bad[0])
+	}
+	if len(bad) > 1 {
+		return merged{}, fmt.Errorf("fix every one of these questions:\n- %s", strings.Join(bad, "\n- "))
 	}
 	if !slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave != OpenPoint }) {
 		for _, k := range mh.Missing() {

@@ -130,6 +130,21 @@ func TestCheckAcceptsToolNamesInQuestionsOnlyInTechnicalMode(t *testing.T) {
 	}
 }
 
+// A ten-question business round was refused one malformed question at a time and ran out of tries.
+func TestEveryMalformedQuestionIsNamedInOneRefusal(t *testing.T) {
+	two := func(text string) map[string]any {
+		return map[string]any{"must_have": OpenPoint, "text": text, "kind": "single_choice", "recommended": "Weekly",
+			"options": []any{map[string]any{"label": "Weekly", "value": "Weekly", "outcome": "weekly", "recommended": true}, map[string]any{"label": "Daily", "value": "Daily", "outcome": "daily"}}}
+	}
+	args := validTurnArgs(false)
+	args["questions"] = []any{two("How often is progress reviewed?"), two("How often are tasks reset?")}
+	st := &state{Mode: ModeDaily, Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "build a calm planner app"}}}
+	_, err := check(loadedCatalogue{}, turnCheckInput{State: st, Words: "build a calm planner app", Request: "planner"}, args)
+	if err == nil || !strings.Contains(err.Error(), "How often is progress reviewed?") || !strings.Contains(err.Error(), "How often are tasks reset?") {
+		t.Fatalf("want one refusal naming both questions, got %v", err)
+	}
+}
+
 func TestTechnicalAndBusinessFirstRoundsAskTheirTopicsAndDecide(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
