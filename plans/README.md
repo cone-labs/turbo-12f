@@ -1,6 +1,6 @@
 # Factory UI animation plans
 
-Audit of `internal/ui/web` motion at commit `c66bb37f`, against Emil Kowalski's animation rules. Every plan is self-contained, so you can hand any one of them to an agent with no other context. All nine were executed on branch `feat/ui-motion` (based on `origin/staging` `55c4b956`). Staging lacked two changes from PR 102, so they were ported: `reduceMotion` on the command palette, and the dialog backdrop honouring it.
+Audit of `internal/ui/web` motion at commit `c66bb37f`, against Emil Kowalski's animation rules. Every plan is self-contained, so you can hand any one of them to an agent with no other context. All fifteen are implemented on branch `feat/ui-motion`, which stacks on `fix/conversation-layout-and-game-mock-ui` (PR 102).
 
 | # | Plan | Severity | Status |
 | --- | --- | --- | --- |
