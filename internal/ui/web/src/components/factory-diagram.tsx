@@ -234,7 +234,7 @@ export function FactoryDiagram({
       <div
         className={cn(
           "absolute top-0 left-0 will-change-transform",
-          !camera.dragging && "transition-transform duration-300 ease-out motion-reduce:transition-none",
+          !camera.dragging && !camera.instant && "transition-transform duration-(--motion-duration-move) ease-(--motion-ease-in-out) motion-reduce:transition-none",
         )}
         style={{
           width: layout.width,

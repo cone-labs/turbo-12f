@@ -1,18 +1,18 @@
 # Factory UI animation plans
 
-Audit of `internal/ui/web` motion at commit `c66bb37f`, against Emil Kowalski's animation rules. Every plan is self-contained, so you can hand any one of them to an agent with no other context.
+Audit of `internal/ui/web` motion at commit `c66bb37f`, against Emil Kowalski's animation rules. Every plan is self-contained, so you can hand any one of them to an agent with no other context. All nine were executed on branch `feat/ui-motion` (based on `origin/staging` `55c4b956`). Staging lacked two changes from PR 102, so they were ported: `reduceMotion` on the command palette, and the dialog backdrop honouring it.
 
 | # | Plan | Severity | Status |
 | --- | --- | --- | --- |
-| 001 | [Add shared motion tokens; move sheet + panel stage onto them](001-motion-tokens.md) | LOW (foundation) | TODO |
-| 002 | [Diagram zoom tracks the fingers; animate only deliberate camera moves](002-diagram-camera-direct-zoom.md) | HIGH | TODO |
-| 003 | [Make button press feedback actually animate](003-press-feedback-scale.md) | HIGH | TODO |
-| 004 | [Popovers, menus, selects, tooltips: keyframes → interruptible transitions](004-floating-popups-transitions.md) | MEDIUM | TODO |
-| 005 | [Sidebar: instant on Cmd/Ctrl+B, eased on click](005-sidebar-instant-on-keyboard.md) | MEDIUM | TODO |
-| 006 | [Replace every `transition-all`](006-replace-transition-all.md) | LOW | TODO |
-| 007 | [Delete the dialog's unused motion presets](007-dialog-drop-dead-presets.md) | LOW | TODO |
-| 008 | [Docked Observer / Ask why drawers → @starting-style transitions](008-docked-drawer-transitions.md) | LOW | TODO |
-| 009 | [Jump-to-latest button: fast ease-out exit](009-scroll-button-exit-easing.md) | LOW | TODO |
+| 001 | [Add shared motion tokens; move sheet + panel stage onto them](001-motion-tokens.md) | LOW (foundation) | DONE |
+| 002 | [Diagram zoom tracks the fingers; animate only deliberate camera moves](002-diagram-camera-direct-zoom.md) | HIGH | DONE |
+| 003 | [Make button press feedback actually animate](003-press-feedback-scale.md) | HIGH | DONE |
+| 004 | [Popovers, menus, selects, tooltips: keyframes → interruptible transitions](004-floating-popups-transitions.md) | MEDIUM | DONE |
+| 005 | [Sidebar: instant on Cmd/Ctrl+B, eased on click](005-sidebar-instant-on-keyboard.md) | MEDIUM | DONE |
+| 006 | [Replace every `transition-all`](006-replace-transition-all.md) | LOW | DONE |
+| 007 | [Delete the dialog's unused motion presets](007-dialog-drop-dead-presets.md) | LOW | DONE |
+| 008 | [Docked Observer / Ask why drawers → @starting-style transitions](008-docked-drawer-transitions.md) | LOW | DONE |
+| 009 | [Jump-to-latest button: fast ease-out exit](009-scroll-button-exit-easing.md) | LOW | DONE |
 
 ## Execution order
 

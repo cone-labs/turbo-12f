@@ -1,6 +1,6 @@
 # 003 — Make button press feedback actually animate
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: HIGH (every Button in the app, hundreds of presses a day; one-line fix)
 - **Category**: Physicality & origin / Easing & duration

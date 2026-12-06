@@ -1,6 +1,6 @@
 # 006 — Replace every `transition-all` with the properties that actually change
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: LOW
 - **Category**: Performance

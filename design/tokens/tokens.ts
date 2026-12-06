@@ -56,6 +56,12 @@ export const turboTokens = {
     superellipseExponent: 1.333,
     radiusBaseRem: 0.625,
   },
+  motion: {
+    easeOut: [0.23, 1, 0.32, 1],
+    easeInOut: [0.77, 0, 0.175, 1],
+    easeDrawer: [0.32, 0.72, 0, 1],
+    durationMs: { press: 160, tooltip: 125, popover: 150, panel: 200, move: 300, overlay: 300 },
+  },
 } as const;
 
 export type TurboThemeMode = 'dark' | 'light';

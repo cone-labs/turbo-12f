@@ -47,9 +47,8 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
       data-slot="observer-drawer"
       data-phase={phase}
       className={cn(
-        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none duration-200 ease-out motion-reduce:animate-none",
-        phase === "in" && "animate-in fade-in slide-in-from-right-8",
-        phase === "out" && "animate-out fade-out slide-out-to-right-8 fill-mode-forwards pointer-events-none",
+        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:translate-x-8",
+        phase === "out" && "opacity-0 motion-safe:translate-x-8 pointer-events-none",
       )}
     >
       <ObserverPanel
@@ -230,7 +229,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
           aria-label={label}
           data-on={on ? "true" : "false"}
           className={cn(
-            "fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] active:scale-95 motion-reduce:transition-none",
+            "fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] duration-(--motion-duration-press) ease-(--motion-ease-out) active:scale-95 motion-reduce:transition-none",
             on ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
           )}
         />

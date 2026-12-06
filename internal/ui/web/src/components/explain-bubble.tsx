@@ -146,9 +146,8 @@ function DockedDrawer({
       data-slot="explain-drawer"
       data-phase={phase}
       className={cn(
-        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-l outline-none duration-200 ease-out motion-reduce:animate-none",
-        phase === "in" && "animate-in fade-in slide-in-from-right-8",
-        phase === "out" && "animate-out fade-out slide-out-to-right-8 fill-mode-forwards pointer-events-none",
+        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-l outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:translate-x-8",
+        phase === "out" && "opacity-0 motion-safe:translate-x-8 pointer-events-none",
       )}
     >
       <ExplainDrawerHeader scope={scope} onClose={onClose} docked />
@@ -315,7 +314,7 @@ export function ExplainBubble() {
         aria-expanded={open}
         onClick={openFromTrigger}
         className={cn(
-          "focus-visible:outline-ring fixed right-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
+          "focus-visible:outline-ring fixed right-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] duration-(--motion-duration-press) ease-(--motion-ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
           open ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
         )}
       >

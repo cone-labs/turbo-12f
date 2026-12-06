@@ -1,6 +1,6 @@
 # 004 — Move popovers, menus, selects and tooltips from keyframes to interruptible transitions
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: MEDIUM
 - **Category**: Interruptibility / Easing & duration

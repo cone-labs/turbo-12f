@@ -48,6 +48,7 @@ export function useDiagramCamera(opts: {
   const [dragging, setDragging] = useState(false)
   const [isManual, setIsManual] = useState(false)
   const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, scale: 1 })
+  const [instant, setInstant] = useState(true)
 
   const dragRef = useRef<{
     active: boolean
@@ -73,6 +74,7 @@ export function useDiagramCamera(opts: {
     if (!vp || !layout) return
     setCameraMode("manual")
     const rect = vp.getBoundingClientRect()
+    setInstant(false)
     setTransform(computeFit(rect.width, rect.height, layout.width, layout.height))
   }, [layout, setCameraMode, viewportRef])
 
@@ -84,6 +86,7 @@ export function useDiagramCamera(opts: {
     const vpKey = `${Math.round(rect.width)}x${Math.round(rect.height)}`
     const boxKey = `${Math.round(focus.x)},${Math.round(focus.y)},${Math.round(focus.width)},${Math.round(focus.height)}`
     appliedFocusRef.current = `${id}|${mode}|${fullscreen}|${focus.targetKey}|${boxKey}|${vpKey}`
+    setInstant(false)
     setTransform(computeFocusTransform(rect.width, rect.height, focus))
   }, [focus, fullscreen, id, mode, setCameraMode, viewportRef])
 
@@ -96,11 +99,14 @@ export function useDiagramCamera(opts: {
       const rect = vp.getBoundingClientRect()
       if (rect.width <= 0 || rect.height <= 0) return
       const fullSignature = `${baseSignature}|${focus.targetKey}|${boxKey}|${Math.round(rect.width)}x${Math.round(rect.height)}`
-      if (baseSignatureRef.current !== baseSignature) {
+      const firstForBase = baseSignatureRef.current !== baseSignature
+      if (firstForBase) {
         baseSignatureRef.current = baseSignature
         setCameraMode("auto")
       }
       if (cameraModeRef.current === "auto" && appliedFocusRef.current !== fullSignature) {
+        const onlyResized = appliedFocusRef.current.startsWith(`${baseSignature}|${focus.targetKey}|${boxKey}|`)
+        setInstant(firstForBase || onlyResized)
         appliedFocusRef.current = fullSignature
         setTransform(computeFocusTransform(rect.width, rect.height, focus))
       }
@@ -122,6 +128,7 @@ export function useDiagramCamera(opts: {
       if (!fullscreen && !e.ctrlKey && !e.metaKey) return
       e.preventDefault()
       setCameraMode("manual")
+      setInstant(true)
       const rect = vp.getBoundingClientRect()
       const px = e.clientX - rect.left
       const py = e.clientY - rect.top
@@ -145,6 +152,7 @@ export function useDiagramCamera(opts: {
       const vp = viewportRef.current
       if (!vp) return
       setCameraMode("manual")
+      setInstant(false)
       const rect = vp.getBoundingClientRect()
       const cx = rect.width / 2
       const cy = rect.height / 2
@@ -224,6 +232,7 @@ export function useDiagramCamera(opts: {
   return {
     transform,
     dragging,
+    instant,
     isManual,
     fitToView,
     focusOnWork,

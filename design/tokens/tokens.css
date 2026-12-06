@@ -212,6 +212,20 @@ textarea {
   caret-color: var(--primary);
 }
 
+/* Motion (DESIGN.md §8 Motion). Curves: strong ease-out for anything entering or responding, strong ease-in-out
+   for things that move on screen, iOS drawer curve for sheets. */
+:root {
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-duration-press: 160ms;
+  --motion-duration-tooltip: 125ms;
+  --motion-duration-popover: 150ms;
+  --motion-duration-panel: 200ms;
+  --motion-duration-move: 300ms;
+  --motion-duration-overlay: 300ms;
+}
+
 :root {
   accent-color: var(--primary);
   scrollbar-color: var(--scrollbar-thumb) transparent;

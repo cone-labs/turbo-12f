@@ -1,6 +1,6 @@
 # 002 — Make diagram zoom track the fingers; animate only deliberate camera moves
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: HIGH
 - **Category**: Interruptibility (direct manipulation)

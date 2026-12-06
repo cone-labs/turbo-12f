@@ -1,6 +1,6 @@
 # 005 — Collapse the sidebar instantly on Cmd/Ctrl+B; ease it properly on click
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: MEDIUM
 - **Category**: Purpose & frequency / Easing & duration / Performance

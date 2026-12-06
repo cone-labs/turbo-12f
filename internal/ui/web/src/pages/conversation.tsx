@@ -249,8 +249,8 @@ function MessageNav({ messages }: { messages: Message[] }) {
               <span
                 aria-hidden
                 className={cn(
-                  "rounded-full transition-all",
-                  current ? "bg-foreground size-2" : "bg-muted-foreground/40 group-hover/dot:bg-muted-foreground size-1.5",
+                  "size-2 rounded-full transition-[background-color,scale] duration-150 ease-(--motion-ease-out) motion-reduce:transition-none",
+                  current ? "bg-foreground" : "bg-muted-foreground/40 group-hover/dot:bg-muted-foreground scale-75",
                 )}
               />
             </TooltipTrigger>

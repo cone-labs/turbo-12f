@@ -1,6 +1,6 @@
 # 007 — Delete the dialog's unused motion presets and put the one in use on tokens
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: LOW
 - **Category**: Cohesion & tokens

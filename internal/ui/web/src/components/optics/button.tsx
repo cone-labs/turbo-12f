@@ -47,12 +47,12 @@ const buttonVariants = cva(
 				"icon-lg": "size-9 [&_svg:not([class*='size-'])]:size-4",
 			},
 			animation: {
-				all: "active:scale-[0.97] duration-150 [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,outline-color,--tw-gradient-from,--tw-gradient-to] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)]",
+				all: "active:scale-[0.97] duration-(--motion-duration-press) [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,scale,filter,backdrop-filter,outline-color,--tw-gradient-from,--tw-gradient-to] ease-(--motion-ease-out)",
 				colors:
-					"duration-150 [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-to] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)]",
+					"duration-(--motion-duration-press) [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-to] ease-(--motion-ease-out)",
 				none: "",
 				"only-scale":
-					"active:scale-[0.97] duration-150 [transition-property:transform] [transition-timing-function:cubic-bezier(0.4,0,0.2,1)]",
+					"active:scale-[0.97] duration-(--motion-duration-press) [transition-property:transform,scale] ease-(--motion-ease-out)",
 			},
 		},
 		defaultVariants: {

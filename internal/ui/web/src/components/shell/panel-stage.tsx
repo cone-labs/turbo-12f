@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FocusEvent, type ReactNode, type Synt
 
 import { cn } from "@/lib/utils"
 
-const SLIDE_MS = 190
+const SLIDE_MS = 200
 
 export type Direction = "forward" | "back" | "none"
 
@@ -25,7 +25,7 @@ function landingTarget(current: HTMLElement | null | undefined, direction: Slide
   return returnTarget ?? current.querySelector<HTMLElement>(FOCUSABLE)
 }
 
-const motion = "[animation-duration:190ms] [animation-timing-function:cubic-bezier(0,0,0.2,1)] [animation-fill-mode:both] motion-reduce:animate-none"
+const motion = "[animation-duration:var(--motion-duration-panel)] [animation-timing-function:var(--motion-ease-out)] [animation-fill-mode:both] motion-reduce:animate-none"
 
 export function PanelStage({ group, id, depth, children }: { group: string; id: string; depth: number; children: ReactNode }) {
   const [seen, setSeen] = useState<Seen>({ group, id, depth, node: children })

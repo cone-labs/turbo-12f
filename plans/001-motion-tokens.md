@@ -1,6 +1,6 @@
 # 001 — Add shared motion tokens and move the sheet and panel stage onto them
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: LOW (foundation: plans 002–009 use these tokens)
 - **Category**: Cohesion & tokens

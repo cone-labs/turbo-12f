@@ -1,6 +1,6 @@
 # 008 — Move the docked Observer / Ask why drawers from keyframes to @starting-style transitions
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: LOW
 - **Category**: Interruptibility / Cohesion

@@ -1,6 +1,6 @@
 # 009 — Give the chat's jump-to-latest button a fast ease-out exit
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: c66bb37f
 - **Severity**: LOW
 - **Category**: Easing & duration
