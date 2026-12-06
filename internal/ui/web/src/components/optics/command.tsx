@@ -45,6 +45,7 @@ function CommandDialog({
 			<DialogPopup
 				className={cn("overflow-hidden", className)}
 				showCloseButton={showCloseButton}
+				reduceMotion
 				containerClassName="p-0"
 			>
 				<DialogHeader className="sr-only">

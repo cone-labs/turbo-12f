@@ -104,20 +104,31 @@ func (r *run) namedScreens() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var steps strings.Builder
+	// Same rule as the capture hook: only a step naming exactly one screen is a picture of it, so only those screens
+	// are expected to have shots.
+	alone := map[string]bool{}
 	for p := range strings.SplitSeq(listing, "\x00") {
 		if strings.HasSuffix(p, ".feature") {
 			text, _ := gitio.Exec.FileAt(r.in.Worktree, r.commit, p)
 			for line := range strings.SplitSeq(string(text), "\n") {
 				if kw, _, ok := strings.Cut(strings.TrimSpace(line), " "); ok && (kw == "Given" || kw == "When" || kw == "Then" || kw == "And" || kw == "But") {
-					steps.WriteString(strings.ToLower(line) + "\n")
+					low, hit := strings.ToLower(line), ""
+					hits := 0
+					for _, t := range r.in.Screens {
+						if strings.Contains(low, strings.ToLower(t.Term)) {
+							hits, hit = hits+1, t.Screen
+						}
+					}
+					if hits == 1 {
+						alone[hit] = true
+					}
 				}
 			}
 		}
 	}
 	var out []string
 	for _, t := range r.in.Screens {
-		if strings.Contains(steps.String(), strings.ToLower(t.Term)) {
+		if alone[t.Screen] {
 			out = append(out, t.Screen)
 		}
 	}

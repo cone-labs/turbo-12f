@@ -121,7 +121,7 @@ function PostList({ state }: { state: PostsState }) {
     <ul className="grid gap-4 sm:grid-cols-2">
       {state.posts.map((post, i) => (
         <li key={post.slug}>
-          <BlurFade delay={0.08 * i} className="h-full">
+          <BlurFade delay={0.03 * Math.min(i, 10)} className="h-full">
             <PostCard post={post} />
           </BlurFade>
         </li>

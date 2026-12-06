@@ -196,7 +196,7 @@ function DialogPopup({
 
 	return (
 		<DialogPortal>
-			{modal && <DialogBackdrop />}
+			{modal && <DialogBackdrop className={reduceMotion ? "transition-none" : ""} />}
 			<div className="fixed inset-0 z-50">
 				<div className="flex h-dvh flex-col items-center justify-center overflow-hidden sm:overflow-y-auto sm:p-4">
 					<DialogPrimitive.Popup

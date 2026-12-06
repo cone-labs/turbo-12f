@@ -70,12 +70,6 @@
   transform-origin: left center;
 }
 
-@keyframes beat {
-  0%, 40% { opacity: 1; }
-  50% { opacity: 0.45; }
-  60%, 100% { opacity: 1; }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .v-draw {
     animation: draw var(--p) ease-in-out infinite backwards;

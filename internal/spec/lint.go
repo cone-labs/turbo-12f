@@ -295,6 +295,7 @@ func Lint(c Change) []Problem {
 		}
 	}
 	terms, screens := map[string]bool{}, map[string]bool{}
+	var screenTerms []string
 	for _, t := range c.Glossary {
 		name := strings.ToLower(oneLine(t.Term))
 		if name == "" || oneLine(t.Meaning) == "" {
@@ -319,7 +320,32 @@ func Lint(c Change) []Problem {
 		case !strings.Contains(steps.String(), name):
 			add(RuleScreen, t.Term, "no scenario step names the screen %q, so nothing captures it", t.Term)
 		}
+		screenTerms = append(screenTerms, name)
 		screens[t.Screen] = true
+	}
+	// The capture hook shoots a step only when it names exactly one screen (a nav step naming every page shows just one
+	// of them). A scenario whose steps name screens only together, or only in passing, gets no shot, and its lane's QC
+	// then blocks on a capture the spec made impossible: a real run asked the person mid-build how to fix that.
+	if len(screenTerms) > 0 {
+		for _, cp := range c.Capabilities {
+			for _, r := range cp.Requirements {
+				for _, s := range r.Scenarios {
+					named, alone := false, false
+					for _, clause := range slices.Concat(s.Given, s.When, s.Then) {
+						low, hits := strings.ToLower(oneLine(clause)), 0
+						for _, term := range screenTerms {
+							if strings.Contains(low, term) {
+								hits++
+							}
+						}
+						named, alone = named || hits > 0, alone || hits == 1
+					}
+					if named && !alone {
+						add(RuleScreen, s.ID, "every step of this scenario names several screens at once, so no screenshot of it is taken; add one step that names only the screen the person looks at (\"the user opens Settings\")")
+					}
+				}
+			}
+		}
 	}
 	for _, in := range c.Integrations {
 		wordProblems(add, "integration "+in.Provider, in.Use)
