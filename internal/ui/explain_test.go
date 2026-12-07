@@ -12,12 +12,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
 	"github.com/huyle-gradion/turbo-12f/internal/connections"
+	"github.com/huyle-gradion/turbo-12f/internal/imginput"
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 )
 
@@ -757,9 +760,19 @@ func TestExplainNeedsKeyReasonNamesWhatIsMissing(t *testing.T) {
 	got := explainNeedsKeyReason(signIn)
 	if !strings.Contains(got, "agy is connected without a Gemini API key") {
 		t.Fatalf("reason for a Google sign-in only = %q, want it to say agy has no Gemini API key", got)
+func TestCloudExplainRouteRunsASignInOnlyConnectionOnAWorker(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	signIn := connections.Credentials{Email: "u@example.com", Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}}}
+
+	route, err := cloudExplainRoute(signIn, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false)
+	if err != nil || !route.worker || route.harness != "agy" || route.model != explainDefaultAgyModel {
+		t.Fatalf("route for an agy Google sign-in = %+v, %v; want a worker route on agy's cheap model", route, err)
 	}
 	if got := explainNeedsKeyReason(connections.Credentials{}); got != reasonExplainNeedsKey {
 		t.Fatalf("reason with nothing connected = %q, want the connect-an-AI text", got)
+	if _, err := cloudExplainRoute(signIn, project.RoleModel{Harness: "omp"}, true); err == nil {
+		t.Fatal("asking for omp with only agy connected must be refused, not queued for a worker that cannot sign in")
 	}
 }
 
@@ -769,13 +782,48 @@ func TestExplainConnectionNotesWarnOnlyWhenNoKeyIsAvailable(t *testing.T) {
 	signIn := []connections.Status{{Kind: connections.Agy, Connected: true, Provides: []string{connections.FieldOAuthToken}}, {Kind: connections.Omp}}
 	if notes := explainConnectionNotes(signIn); notes[connections.Agy] == "" || notes[connections.Omp] != "" {
 		t.Fatalf("notes for a Google sign-in only = %v, want a note on agy alone", notes)
+type workerCloud struct {
+	CloudBackend
+	home   record.Home
+	answer string
+}
+
+func (w *workerCloud) Dispatch(home record.Home, key, reqID, action, _, _, actor string, _ map[string]string) error {
+	st := cloudstate.Open(home)
+	task, ok, err := st.LoadTask(key)
+	if err != nil || !ok || action != "explain" || task.Kind != "explain" || actor != "u@example.com" {
+		return fmt.Errorf("worker got task %+v (found %v, %v) for %s by %s", task, ok, err, action, actor)
 	}
 	withKey := []connections.Status{{Kind: connections.Agy, Connected: true, Provides: []string{connections.FieldGeminiKey}}}
 	if notes := explainConnectionNotes(withKey); len(notes) != 0 {
 		t.Fatalf("notes with a Gemini key = %v, want none", notes)
+	task.Answer = w.answer + " " + task.Text
+	if err := st.SaveTask(key, task); err != nil {
+		return err
 	}
 	t.Setenv("GEMINI_API_KEY", "host-key")
 	if notes := explainConnectionNotes(signIn); len(notes) != 0 {
 		t.Fatalf("notes with a host fallback key = %v, want none", notes)
+	return st.SaveJob(cloudstate.JobRecord{Key: key, Action: action, Status: "completed", Conclusion: "success"})
+}
+
+func (w *workerCloud) JobStatus(home record.Home, key string) (CloudJobStatus, bool) {
+	rec, ok, _ := cloudstate.Open(home).LoadJob(key)
+	return CloudJobStatus{Key: key, Running: rec.IsRunning(), Failed: rec.Error}, ok
+}
+
+func TestExplainOnWorkerReturnsTheAnswerTheWorkerLeftAndCleansUp(t *testing.T) {
+	home := recordtest.New(t)
+	srv := &Server{Home: home, Cloud: &workerCloud{home: home, answer: "because"}}
+	shot := imginput.Input{Name: "shot.png", MIMEType: "image/png", Data: []byte("png")}
+
+	got, err := srv.explainOnWorker("u@example.com", explainReq, "why?", []imginput.Input{shot}, explainRoute{harness: "agy", model: explainDefaultAgyModel})
+	if err != nil || got != "because why?" {
+		t.Fatalf("explainOnWorker = %q, %v; want the worker's answer", got, err)
+	}
+	var left int
+	res, err := home.DB.Query(t.Context(), `SELECT count(*) FROM cloud_tasks WHERE path LIKE 'ask/explain-%'`)
+	if err != nil || res.Row(0).Scan(&left) != nil || left != 0 {
+		t.Fatalf("tasks left after the answer = %d, %v; want none", left, err)
 	}
 }

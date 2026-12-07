@@ -10,9 +10,9 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ### Fixed
 
-- Ask why in the cloud no longer tells you to "connect an AI" when agy is already connected with a Google sign-in. It
-  says agy has no Gemini API key (or omp no Anthropic key), and the Connections page shows that warning on the
-  connection up front.
+- Ask why in the cloud now works with an agy connection that holds only a Google sign-in (or an omp sign-in): with no
+  API key to call a model with, the question runs on a cloud worker as your own agent, like the factory's agents. It
+  answers in a minute or two instead of refusing with "connect an AI".
 - A spec draft whose glossary names a screen that no scenario step mentions is now refused with the fix (add a step
   such as "the user opens <screen>"), and the worker log lists every problem of a refusal, not only the first line.
 

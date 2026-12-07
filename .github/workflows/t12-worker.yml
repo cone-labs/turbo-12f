@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Worker action (ask, answer, issues, confirm, run, poll-decisions, progress-report, release-merge, try-publish, connect, init-project, config-set, config-decide)
+        description: Worker action (ask, answer, explain, issues, confirm, run, poll-decisions, progress-report, release-merge, try-publish, connect, init-project, config-set, config-decide)
         required: true
         type: string
       request_id:
@@ -55,7 +55,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: t12-${{ inputs.action == 'docs-chat' && format('docs-chat-{0}', inputs.job_key || github.run_id) || format('{0}-{1}', inputs.environment || 'prod', inputs.request_id || inputs.project || github.run_id) }}
+  group: t12-${{ (inputs.action == 'docs-chat' || inputs.action == 'explain') && format('{0}-{1}', inputs.action, inputs.job_key || github.run_id) || format('{0}-{1}', inputs.environment || 'prod', inputs.request_id || inputs.project || github.run_id) }}
   cancel-in-progress: false
 
 jobs:

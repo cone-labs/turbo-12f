@@ -21,6 +21,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
+	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
 	"github.com/huyle-gradion/turbo-12f/internal/cloud/llm"
 	"github.com/huyle-gradion/turbo-12f/internal/connections"
 	"github.com/huyle-gradion/turbo-12f/internal/imginput"
@@ -59,7 +60,12 @@ const (
 	explainTimeout                    = 90 * time.Second
 )
 
-const reasonExplainNeedsKey = "In the cloud, Ask why runs on your own Anthropic or Gemini API key. Add one under Your connections (agy or omp)."
+const reasonExplainNeedsKey = "Ask why runs on your own agent. Connect agy or omp under Your connections."
+
+const (
+	explainWorkerWait = 5 * time.Minute
+	explainWorkerPoll = 2 * time.Second
+)
 
 const explainSystem = `You explain why a factory action failed or one part of a software project stopped. An automated factory is building the project; a person owns it and asks you what happened. They may not be a developer.
 
@@ -579,6 +585,7 @@ func explainCheapModel(rm project.RoleModel) project.RoleModel {
 
 type explainRoute struct {
 	harness, model, thinking string
+	worker                   bool
 	run                      func(omprpc.Spec) omprpc.Outcome
 	cleanup                  func()
 	environ                  []string
@@ -587,21 +594,42 @@ type explainRoute struct {
 
 func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, reqHarness, reqModel string) (explainReply, error) {
 	started := time.Now()
-	var answer string
-	spec, args := explainSpec(prompt, images, &answer)
 	route, err := s.explainRouteOf(email, reqHarness, reqModel)
 	if err != nil {
 		return explainReply{}, err
 	}
 	defer route.cleanup()
-	scratch, err := os.MkdirTemp("", "t12-explain-")
+	var answer string
+	if route.worker {
+		answer, err = s.explainOnWorker(email, id, prompt, images, route)
+	} else {
+		answer, err = runExplainSession(id, prompt, images, route)
+	}
 	if err != nil {
 		return explainReply{}, err
+	}
+	return explainReply{Answer: answer, Harness: route.harness, Model: route.model, DurationMs: time.Since(started).Milliseconds()}, nil
+}
+
+// ExplainOnWorker answers one Ask why question inside a cloud worker, where the person's own agy or omp sign-in is
+// already prepared (environ, realHome): the same connector the factory's agents use.
+func ExplainOnWorker(id, prompt string, images []imginput.Input, rm project.RoleModel, environ []string, realHome string) (string, error) {
+	rm = explainCheapModel(rm)
+	return runExplainSession(id, prompt, images, explainRoute{harness: rm.Harness, model: rm.Model, thinking: rm.Thinking,
+		cleanup: func() {}, environ: environ, realHome: realHome})
+}
+
+func runExplainSession(id, prompt string, images []imginput.Input, route explainRoute) (string, error) {
+	var answer string
+	spec, args := explainSpec(prompt, images, &answer)
+	scratch, err := os.MkdirTemp("", "t12-explain-")
+	if err != nil {
+		return "", err
 	}
 	defer os.RemoveAll(scratch)
 	ws := filepath.Join(scratch, "ws")
 	if err := os.MkdirAll(ws, 0o700); err != nil {
-		return explainReply{}, err
+		return "", err
 	}
 	spec.Dir = ws
 	spec.Transcript = filepath.Join(scratch, "transcript.jsonl")
@@ -609,14 +637,63 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 	if run == nil {
 		run, err = explainHarness(&spec, args, route, scratch, id)
 		if err != nil {
-			return explainReply{}, err
+			return "", err
 		}
 	}
 	out := run(spec)
 	if answer == "" {
-		return explainReply{}, fmt.Errorf("the session ended %s without an answer: %s", out.Status, out.Detail)
+		return "", fmt.Errorf("the session ended %s without an answer: %s", out.Status, out.Detail)
 	}
-	return explainReply{Answer: answer, Harness: route.harness, Model: route.model, DurationMs: time.Since(started).Milliseconds()}, nil
+	return answer, nil
+}
+
+// explainOnWorker queues the question as a cloud worker run of the person's own agy or omp connection and waits
+// for its answer, which the worker leaves on the task row.
+func (s *Server) explainOnWorker(email, id, prompt string, images []imginput.Input, route explainRoute) (string, error) {
+	var salt [8]byte
+	_, _ = rand.Read(salt[:])
+	key := "explain-" + hex.EncodeToString(salt[:])
+	state := cloudstate.Open(s.Home)
+	data := make(map[string][]byte, len(images))
+	srcs := make([]string, len(images))
+	for i, img := range images {
+		srcs[i] = fmt.Sprintf("%d/%s", i, img.Name)
+		data[srcs[i]] = img.Data
+	}
+	rels, err := state.StageImages(key, srcs, func(src string) ([]byte, error) { return data[src], nil })
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = state.ClearTask(key) }()
+	agent := project.RoleModel{Harness: route.harness, Model: route.model, Thinking: route.thinking}
+	if err := state.SaveTask(key, cloudstate.AskTask{Kind: "explain", RequestID: id, Text: prompt, By: email, Images: rels, Agent: &agent}); err != nil {
+		return "", err
+	}
+	if err := s.Cloud.Dispatch(s.Home, key, id, "explain", "", "", email, nil); err != nil {
+		return "", err
+	}
+	deadline := time.Now().Add(explainWorkerWait)
+	for {
+		st, ok := s.Cloud.JobStatus(s.Home, key)
+		if ok && !st.Running {
+			if st.Failed != "" {
+				return "", errors.New(st.Failed)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			return "", fmt.Errorf("the worker did not answer within %s", explainWorkerWait)
+		}
+		time.Sleep(explainWorkerPoll)
+	}
+	task, ok, err := state.LoadTask(key)
+	if err != nil {
+		return "", err
+	}
+	if !ok || strings.TrimSpace(task.Answer) == "" {
+		return "", errors.New("the worker finished without an answer")
+	}
+	return task.Answer, nil
 }
 
 func explainSpec(prompt string, images []imginput.Input, answer *string) (omprpc.Spec, schema.S) {
