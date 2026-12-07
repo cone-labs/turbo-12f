@@ -32,7 +32,6 @@ type connectionView struct {
 	LastUsedAt string           `json:"lastUsedAt,omitempty"`
 	Reconnect  bool             `json:"reconnect,omitempty"`
 	Licence    string           `json:"licence,omitempty"`
-	Note       string           `json:"note,omitempty"`
 }
 
 type connectionsPage struct {
@@ -58,13 +57,9 @@ func (s *Server) connectionsPage(w http.ResponseWriter, r *http.Request, v viewe
 	page := connectionsPage{Connections: make([]connectionView, 0, len(list)), GitHubSignIn: s.GitHub.enabled(), Shared: connections.Open(s.Home).SharedFor(v.User.Email), CanDeploy: s.canDeploy(v)}
 	_, keyErr := projectenv.ParseKey(os.Getenv(projectenv.KeyEnv))
 	page.Sealing = keyErr == nil
-	var notes map[string]string
-	if s.Cloud != nil {
-		notes = explainConnectionNotes(list)
-	}
 	for _, st := range list {
 		cv := connectionView{Kind: st.Kind, Name: connections.Title(st.Kind), Connected: st.Connected,
-			Label: st.Label, UpdatedAt: st.UpdatedAt, ExpiresAt: st.ExpiresAt, LastUsedAt: st.LastUsedAt, Reconnect: st.Reconnect, Licence: st.Licence, Note: notes[st.Kind]}
+			Label: st.Label, UpdatedAt: st.UpdatedAt, ExpiresAt: st.ExpiresAt, LastUsedAt: st.LastUsedAt, Reconnect: st.Reconnect, Licence: st.Licence}
 		for _, f := range st.Provides {
 			cv.Provides = append(cv.Provides, connectionPart{Field: f, Title: connections.FieldTitle(f)})
 		}

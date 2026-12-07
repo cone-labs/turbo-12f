@@ -97,12 +97,6 @@ export function ConnectionRow({
           </div>
           <p className="text-muted-foreground mt-0.5 text-xs text-pretty">{usedFor[connection.kind]}</p>
           {facts.length > 0 && <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs">{facts}</p>}
-          {connection.connected && connection.note && (
-            <p role="status" className="text-warning mt-1.5 flex items-start gap-1.5 text-xs text-pretty">
-              <span className="bg-warning mt-1 size-1.5 shrink-0 rounded-full" aria-hidden />
-              <span className="text-foreground">{connection.note}</span>
-            </p>
-          )}
           {outcome}
           {detailed && dates.length > 0 && (
             <dl className="mt-3 grid gap-x-10 text-xs @4xl/main:grid-cols-2">

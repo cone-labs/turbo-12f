@@ -3,6 +3,7 @@ package ui
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"mime/multipart"
@@ -755,11 +756,6 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 	}
 }
 
-func TestExplainNeedsKeyReasonNamesWhatIsMissing(t *testing.T) {
-	signIn := connections.Credentials{Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}}}
-	got := explainNeedsKeyReason(signIn)
-	if !strings.Contains(got, "agy is connected without a Gemini API key") {
-		t.Fatalf("reason for a Google sign-in only = %q, want it to say agy has no Gemini API key", got)
 func TestCloudExplainRouteRunsASignInOnlyConnectionOnAWorker(t *testing.T) {
 	t.Setenv("GEMINI_API_KEY", "")
 	t.Setenv("ANTHROPIC_API_KEY", "")
@@ -769,19 +765,11 @@ func TestCloudExplainRouteRunsASignInOnlyConnectionOnAWorker(t *testing.T) {
 	if err != nil || !route.worker || route.harness != "agy" || route.model != explainDefaultAgyModel {
 		t.Fatalf("route for an agy Google sign-in = %+v, %v; want a worker route on agy's cheap model", route, err)
 	}
-	if got := explainNeedsKeyReason(connections.Credentials{}); got != reasonExplainNeedsKey {
-		t.Fatalf("reason with nothing connected = %q, want the connect-an-AI text", got)
 	if _, err := cloudExplainRoute(signIn, project.RoleModel{Harness: "omp"}, true); err == nil {
 		t.Fatal("asking for omp with only agy connected must be refused, not queued for a worker that cannot sign in")
 	}
 }
 
-func TestExplainConnectionNotesWarnOnlyWhenNoKeyIsAvailable(t *testing.T) {
-	t.Setenv("GEMINI_API_KEY", "")
-	t.Setenv("ANTHROPIC_API_KEY", "")
-	signIn := []connections.Status{{Kind: connections.Agy, Connected: true, Provides: []string{connections.FieldOAuthToken}}, {Kind: connections.Omp}}
-	if notes := explainConnectionNotes(signIn); notes[connections.Agy] == "" || notes[connections.Omp] != "" {
-		t.Fatalf("notes for a Google sign-in only = %v, want a note on agy alone", notes)
 type workerCloud struct {
 	CloudBackend
 	home   record.Home
@@ -794,16 +782,10 @@ func (w *workerCloud) Dispatch(home record.Home, key, reqID, action, _, _, actor
 	if err != nil || !ok || action != "explain" || task.Kind != "explain" || actor != "u@example.com" {
 		return fmt.Errorf("worker got task %+v (found %v, %v) for %s by %s", task, ok, err, action, actor)
 	}
-	withKey := []connections.Status{{Kind: connections.Agy, Connected: true, Provides: []string{connections.FieldGeminiKey}}}
-	if notes := explainConnectionNotes(withKey); len(notes) != 0 {
-		t.Fatalf("notes with a Gemini key = %v, want none", notes)
 	task.Answer = w.answer + " " + task.Text
 	if err := st.SaveTask(key, task); err != nil {
 		return err
 	}
-	t.Setenv("GEMINI_API_KEY", "host-key")
-	if notes := explainConnectionNotes(signIn); len(notes) != 0 {
-		t.Fatalf("notes with a host fallback key = %v, want none", notes)
 	return st.SaveJob(cloudstate.JobRecord{Key: key, Action: action, Status: "completed", Conclusion: "success"})
 }
 

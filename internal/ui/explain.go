@@ -820,53 +820,6 @@ func cloudExplainConfig(creds connections.Credentials, rm project.RoleModel, all
 	return cfg, rm.Harness
 }
 
-// explainNeedsKeyReason says what is missing. A connected agy or omp that holds only a sign-in runs the factory's
-// work but cannot answer Ask why in the cloud, which calls the model with an API key; telling that person to
-// "connect an AI" when they already did sends them in a circle.
-func explainNeedsKeyReason(creds connections.Credentials) string {
-	agy, omp := creds.Has(connections.Agy), creds.Has(connections.Omp)
-	switch {
-	case agy && omp:
-		return "agy has no Gemini API key and omp has no Anthropic API key, and Ask why in the cloud needs one of them. Add either under Your connections."
-	case agy:
-		return "agy is connected without a Gemini API key. A Google sign-in runs the factory's work but cannot answer Ask why in the cloud: add a Gemini API key to agy (or an Anthropic API key to omp) under Your connections."
-	case omp:
-		return "omp is connected without an Anthropic API key. Its sign-in or OpenAI key runs the factory's work but cannot answer Ask why in the cloud: add an Anthropic API key to omp (or a Gemini API key to agy) under Your connections."
-	}
-	return reasonExplainNeedsKey
-}
-
-// explainConnectionNotes returns, per connected AI kind, the warning the Connections page shows up front when
-// Ask why in the cloud has no key to use: none of the connections holds one and the host has no fallback key.
-func explainConnectionNotes(list []connections.Status) map[string]string {
-	if explainHostKey() {
-		return nil
-	}
-	connected := map[string]bool{}
-	for _, st := range list {
-		if !st.Connected {
-			continue
-		}
-		if st.Kind == connections.Agy && slices.Contains(st.Provides, connections.FieldGeminiKey) ||
-			st.Kind == connections.Omp && slices.Contains(st.Provides, connections.FieldAnthropicKey) {
-			return nil
-		}
-		connected[st.Kind] = true
-	}
-	notes := map[string]string{}
-	if connected[connections.Agy] {
-		notes[connections.Agy] = "Ask why in the cloud needs a Gemini API key. This connection has none: a Google sign-in runs the factory's work but cannot answer it."
-	}
-	if connected[connections.Omp] {
-		notes[connections.Omp] = "Ask why in the cloud needs an Anthropic API key. This connection has none: its sign-in or OpenAI key runs the factory's work but cannot answer it."
-	}
-	return notes
-}
-
-func explainHostKey() bool {
-	return strings.TrimSpace(os.Getenv("GEMINI_API_KEY")) != "" || strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")) != ""
-}
-
 func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, explicitHarness bool) (explainRoute, error) {
 	connected := creds.Has(connections.Agy) || creds.Has(connections.Omp)
 	cfg, harness := cloudExplainConfig(creds, rm, connected)
@@ -881,7 +834,16 @@ func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, expl
 		}
 	}
 	if cfg.APIKey == "" {
-		return explainRoute{}, conflictErr(errors.New(explainNeedsKeyReason(creds)))
+		if !connected {
+			return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
+		}
+		// A sign-in (agy's Google account, omp's login) holds no API key the web server could call a model with: run
+		// the question on a cloud worker, as the factory's agents run.
+		if err := creds.NeedHarness(harness); err != nil {
+			return explainRoute{}, conflictErr(err)
+		}
+		cheap := explainCheapModel(rm)
+		return explainRoute{harness: cheap.Harness, model: cheap.Model, thinking: cheap.Thinking, worker: true, cleanup: func() {}}, nil
 	}
 	return explainRoute{harness: harness, model: cfg.Model, thinking: explainCheapModel(project.RoleModel{Harness: harness, Model: cfg.Model}).Thinking, run: llm.NewSession(cfg), cleanup: func() {}}, nil
 }

@@ -1884,7 +1884,6 @@ export type ConnectionView = {
   lastUsedAt?: string
   reconnect?: boolean
   licence?: string
-  note?: string
 }
 
 export type ConnectionTestResult = { field: string; title: string; ok: boolean; verified: boolean; message: string }

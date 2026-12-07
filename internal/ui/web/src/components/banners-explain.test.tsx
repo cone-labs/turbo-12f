@@ -34,7 +34,7 @@ test("FailedBanner Ask why shows Cloud connection guidance on 409 without crashi
     fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
   })
   expect(await screen.findByText(/Add one under Your connections/)).toBeTruthy()
-  expect(screen.getByRole("link", { name: "Open Your connections" })).toBeTruthy()
+  expect(screen.getByRole("link", { name: "Connect an AI" })).toBeTruthy()
   expect(screen.getByText("Technical details")).toBeTruthy()
 })
 
