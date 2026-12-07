@@ -296,7 +296,7 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 | `POST /api/c/{id}/changes` | `signedIn` + `Acceptor` | JSON `{"changes":[{"decision","to"}]}` (1..20, changeable decisions). One message: an answer before confirm (`{"ok":true}`), one follow-up conversation after confirm (`{"ok":true,"new_request":id}`). |
 | `POST /api/c/{id}/build` | `signedIn` + `Run` | Optional `text` (`--answer`). Requires a bound project (`409`). Starts `t12 run`. |
 | `POST /api/c/{id}/replan` | `signedIn` + `Run` | Form `note` (required). Runs `t12 run --replan --note`, superseding unfinished lanes while keeping merged lanes on `staging` and updating the Map. |
-| `POST /api/c/{id}/explain` | `signedIn` + `requestOf` | **Ask why** chatbot for a stopped or failed conversation part; supports cheap-model selection, cloud fallback keys, and image attachments. |
+| `POST /api/c/{id}/explain` | `signedIn` + `requestOf` | **Ask why** chatbot for a stopped or failed conversation part; supports cheap-model selection and image attachments. In the cloud it uses an API key you saved on agy or omp; with only a sign-in (agy's Google account) it runs on a cloud worker, the same connector the factory's agents use, so an answer takes a minute or two. |
 | `POST /api/c/{id}/pause` | `signedIn` + `Run` (build) or `Editor` (conversation) | Sends `SIGTERM` (`5s` grace, then `SIGKILL`) to the job's process group, or cancels the cloud job. |
 | `POST /api/c/{id}/stop` | `signedIn` + `Run` (build) or `Editor` (conversation) | Terminates the active job the same way and records the stop. |
 | `POST /api/c/{id}/resume` | `signedIn` + `Run` (build) or `Editor` (conversation) | Resumes a paused `t12 run` or `t12 ask --resume`. `409` when nothing is paused. |

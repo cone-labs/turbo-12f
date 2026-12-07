@@ -318,7 +318,7 @@ func Lint(c Change) []Problem {
 		case screens[t.Screen]:
 			add(RuleScreen, t.Term, "the screen id %q names two terms", t.Screen)
 		case !strings.Contains(steps.String(), name):
-			add(RuleScreen, t.Term, "no scenario step names the screen %q, so nothing captures it", t.Term)
+			add(RuleScreen, t.Term, "no scenario step names the screen %q, so nothing captures it: add a step that names it on its own, such as \"the user opens %s\"", t.Term, t.Term)
 		}
 		screenTerms = append(screenTerms, t)
 		screens[t.Screen] = true

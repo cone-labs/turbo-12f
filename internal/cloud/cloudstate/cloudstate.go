@@ -30,6 +30,7 @@ type AskTask struct {
 	RedrawMock    bool               `json:"redraw_mock,omitempty"`
 	Mode          string             `json:"mode,omitempty"`
 	Agent         *project.RoleModel `json:"agent,omitempty"`
+	Answer        string             `json:"answer,omitempty"`
 }
 
 type HaltRecord struct {
