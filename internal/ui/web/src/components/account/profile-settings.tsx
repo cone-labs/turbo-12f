@@ -6,11 +6,11 @@ import type { AccountSettingsPage, HandleCheck } from "@/api/types"
 import { PictureEditor } from "@/components/account/avatar-editor"
 import { SettingsGroup } from "@/components/account/settings-group"
 import { Avatar } from "@/components/avatar"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
 import { StatusDot } from "@/components/status"
 import { fieldFeedback, type FormIssue } from "@/lib/form-feedback"
 import { useApp } from "@/lib/store"
@@ -109,7 +109,7 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
         <div className="grid gap-1.5">
           <Label htmlFor="settings-handle">Handle</Label>
           <div className="relative">
-            <span aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-mono text-sm">
+            <span aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 inset-s-3 -translate-y-1/2 font-mono text-sm">
               @
             </span>
             <Input
@@ -120,7 +120,7 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
                 if (error?.field !== "displayName") setError(null)
               }}
               placeholder="your-handle"
-              className="pl-7 font-mono"
+              className="ps-7 font-mono"
               maxLength={30}
               autoComplete="username"
               autoCorrect="off"

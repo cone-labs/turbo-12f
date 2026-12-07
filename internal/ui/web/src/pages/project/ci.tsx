@@ -2,8 +2,8 @@ import { ArrowClockwise, ArrowSquareOut, CaretDown, CircleDashed, GithubLogo, Wa
 import { Link } from "react-router"
 
 import type { CICandidate, CIPage, CIWorkflowRun } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Button } from "@/components/cone-labs/button"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { checksStanding, DotWord, EmptyLine } from "@/components/project/standing"
 import type { Tone } from "@/components/status"
@@ -30,7 +30,7 @@ function Version({ c, latest, detailed }: { c: CICandidate; latest: boolean; det
   const checks = c.checks.toSorted((a, b) => Number(a.verdict.toLowerCase() === "pass") - Number(b.verdict.toLowerCase() === "pass"))
   return (
     <li className="relative">
-      {!c.pass && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+      {!c.pass && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
       <details open={!c.pass} className="group">
         <summary className="hover:bg-muted/40 flex list-none flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 outline-none [&::-webkit-details-marker]:hidden">
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -125,7 +125,7 @@ function WorkflowRuns({ d, detailed }: { d: CIPage; detailed: boolean }) {
             const subtitle = run.title === run.name ? "" : run.title
             return (
               <li key={run.id} className="hover:bg-muted/40 relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-4 py-3 transition-colors @2xl/main:grid-cols-[minmax(0,1fr)_7rem_4rem_5rem]">
-                {look.tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+                {look.tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-baseline gap-2">
                     {run.url ? (
@@ -140,15 +140,15 @@ function WorkflowRuns({ d, detailed }: { d: CIPage; detailed: boolean }) {
                   {(subtitle || detailed) && (
                     <p className="text-muted-foreground line-clamp-1 text-sm">
                       {subtitle}
-                      {detailed && <span className={cn("font-mono text-xs", subtitle && "ml-2")}>{run.event} · {shortId(run.commit)}</span>}
+                      {detailed && <span className={cn("font-mono text-xs", subtitle && "ms-2")}>{run.event} · {shortId(run.commit)}</span>}
                     </p>
                   )}
                 </div>
                 <DotWord tone={look.tone} pulse={look.tone === "info"} className="justify-self-end @2xl/main:justify-self-start">
                   {look.label}
                 </DotWord>
-                <span className="text-muted-foreground hidden text-right text-xs tabular-nums @2xl/main:block">{seconds === null ? "–" : formatDuration(seconds)}</span>
-                <span className="text-muted-foreground hidden text-right text-xs tabular-nums @2xl/main:block">{formatAgoAt(run.updatedAt || run.createdAt)}</span>
+                <span className="text-muted-foreground hidden text-end text-xs tabular-nums @2xl/main:block">{seconds === null ? "–" : formatDuration(seconds)}</span>
+                <span className="text-muted-foreground hidden text-end text-xs tabular-nums @2xl/main:block">{formatAgoAt(run.updatedAt || run.createdAt)}</span>
               </li>
             )
           })}

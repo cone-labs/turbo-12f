@@ -3,9 +3,6 @@ import { OrbitControls } from "@react-three/drei"
 import { useFrame, useThree } from "@react-three/fiber"
 import type { Mesh } from "three"
 
-// The starter scene: a knot you can drag to turn. Replace it with your own; keep the pattern:
-// - move things inside useFrame only while `running`, scaled by delta, so a paused scene stays exactly where it is;
-// - no HDR or texture fetched from another site: every asset ships with the project (put files in public/).
 export function ExampleScene() {
   const knot = useRef<Mesh>(null)
   const running = useThree((state) => state.frameloop === "always")

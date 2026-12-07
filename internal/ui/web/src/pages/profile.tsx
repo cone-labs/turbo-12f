@@ -7,8 +7,8 @@ import { ThemeSwitch } from "@/components/app-shell"
 import { Brand } from "@/components/brand"
 import { ProfileForm } from "@/components/observer-profile/profile-form"
 import { StepsTrack } from "@/components/onboarding/steps-track"
-import { Button } from "@/components/optics/button"
-import { Toaster, toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { Toaster, toast } from "@/components/cone-labs/sonner"
 import { TeamSetupPanel } from "@/components/team-setup-panel"
 import { fetchHome } from "@/lib/home"
 import { useApp } from "@/lib/store"
@@ -84,7 +84,7 @@ export function OnboardingPage() {
                 : "Every question is optional, and you can change your answers any time on the Observer page."}
           </p>
         </div>
-        {activePhase === "connections" && (
+        {activePhase !== "team" && (
           <div className="mb-8">
             <StepsTrack
               label="Sign-up setup steps"
@@ -92,7 +92,7 @@ export function OnboardingPage() {
                 { id: "connections", title: "Connect your tools" },
                 { id: "profile", title: "Your preferences" },
               ]}
-              current={0}
+              current={activePhase === "profile" ? 1 : 0}
               onSelect={(i) => setPhase(i === 0 ? "connections" : "profile")}
             />
           </div>

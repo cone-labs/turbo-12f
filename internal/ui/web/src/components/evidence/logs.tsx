@@ -7,16 +7,15 @@ import { proofPath, useAnchor, useCapped } from "@/components/evidence/anchor"
 import { eventNote, eventTitle, keyMoments, shortHash, weightOf, type Weight } from "@/components/evidence/events"
 import { EvidenceHeadline, MoreButton, ProofLink, Row, Rows } from "@/components/evidence/frame"
 import { logsHeadline } from "@/components/evidence/summary"
-import { Button } from "@/components/optics/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
-import { ScrollRegion } from "@/components/scroll-region"
+import { Button } from "@/components/cone-labs/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
 import { StepLabel } from "@/components/step-name"
 import { Chips, CopyButton, SearchInput } from "@/components/ui-kit"
 import { formatTime, matches } from "@/lib/format"
 import { conversationPath } from "@/lib/request-tabs"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function EventIcon({ weight, parked }: { weight: Weight; parked: boolean }) {
   if (weight === "problem") return <WarningOctagon className="text-danger size-4" weight="fill" aria-label="Problem" />
@@ -154,7 +153,7 @@ function EventTableRow({ e, open, active, onToggle }: { e: EventRow; open: boole
         </TableCell>
         <TableCell className="text-muted-foreground w-36 align-top text-xs whitespace-nowrap tabular-nums @max-2xl/main:w-auto @max-2xl/main:p-0">{formatTime(e.ts)}</TableCell>
         <TableCell className="min-w-56 align-top whitespace-normal @max-2xl/main:order-first @max-2xl/main:w-full @max-2xl/main:min-w-0 @max-2xl/main:p-0">
-          <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 rounded text-left outline-none">
+          <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 rounded text-start outline-none">
             <span className="mt-0.5 shrink-0">
               <EventIcon weight={weight} parked={e.type === "lane-parked" || e.type === "approval"} />
             </span>
@@ -243,7 +242,7 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <LinkSimple className="size-3.5 shrink-0" aria-hidden />
             Each event is sealed with a hash of the event before it, so changing one breaks the chain after it.
-            <span className="ml-auto tabular-nums" aria-live="polite">
+            <span className="ms-auto tabular-nums" aria-live="polite">
               {rows.length.toLocaleString("en-US")} of {events.length.toLocaleString("en-US")} events
             </span>
           </p>
@@ -251,8 +250,8 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
             <p className="text-muted-foreground py-8 text-center text-sm">No event matches.</p>
           ) : (
             <>
-              <ScrollRegion label="Events" className="rounded-xl border">
-                <Table>
+              <div className="overflow-hidden rounded-xl border">
+                <Table containerLabel="Events">
                   <TableHeader className="@max-2xl/main:hidden">
                     <TableRow>
                       <TableHead>No.</TableHead>
@@ -268,7 +267,7 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
                     ))}
                   </TableBody>
                 </Table>
-              </ScrollRegion>
+              </div>
               {newest.length > visible.length && (
                 <Button variant="outline" size="sm" onClick={() => setExtra((n) => n + pageSize)}>
                   Show older events ({(newest.length - visible.length).toLocaleString("en-US")} more)

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactElement } from "react"
+import { useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react"
 
 import {
   AlertDialog,
@@ -9,12 +9,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/optics/alert-dialog"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Spinner } from "@/components/optics/spinner"
-import { Label } from "@/components/optics/label"
-import { Tip } from "@/components/optics/tooltip"
+} from "@/components/cone-labs/alert-dialog"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Label } from "@/components/cone-labs/label"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 type Field = { label: string; placeholder?: string; pattern?: string; hint?: string }
 
@@ -27,6 +27,7 @@ export function Confirm({
   destructive = false,
   field,
   disabled = false,
+  children,
   onConfirm,
 }: {
   trigger: ReactElement
@@ -37,6 +38,7 @@ export function Confirm({
   destructive?: boolean
   field?: Field
   disabled?: boolean
+  children?: ReactNode
   onConfirm: (value: string) => Promise<boolean>
 }) {
   const [open, setOpen] = useState(false)
@@ -87,6 +89,7 @@ export function Confirm({
               {field.hint && <p className="text-muted-foreground text-xs">{field.hint}</p>}
             </div>
           )}
+          {children}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={working}>Cancel</AlertDialogCancel>
             <Button type="submit" variant={destructive ? "destructive" : "default"} disabled={disabled || working} aria-busy={working}>

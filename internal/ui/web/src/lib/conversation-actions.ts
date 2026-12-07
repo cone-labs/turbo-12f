@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react"
 import { useLocation, useNavigate } from "react-router"
 
 import { ApiError, api } from "@/api/client"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { invalidateCache } from "@/lib/cache"
 import { fetchHome } from "@/lib/home"
 import { parseNavPath } from "@/lib/nav-context"

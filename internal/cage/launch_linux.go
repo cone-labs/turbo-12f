@@ -131,8 +131,6 @@ func (namespaced) Launch(p Plan) (int, error) {
 	}
 	cmd, err := start(true)
 	if errors.Is(err, syscall.EACCES) {
-		// An outer Landlock cage with a read-only /proc, like the one the
-		// factory's own gates run in. File access is unchanged.
 		fmt.Fprintln(os.Stderr, "t12-cage: cannot write /proc/self/uid_map; "+
 			"the command sees its uid and every file owner as 65534")
 		cmd, err = start(false)

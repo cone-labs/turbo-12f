@@ -17,12 +17,10 @@ import (
 
 var (
 	bins, shared string
-	// slots caps how many runs are built and driven at once: every run compiles Go and runs real
-	// test processes, and the core refuses a unit tier that a busy machine slows past its 10 s.
-	slots       = make(chan struct{}, 4)
-	schemas     dbtest.Keep
-	sharedMu    sync.Mutex
-	sharedHomes = map[*runnerfix.Shared]sharedHome{}
+	slots        = make(chan struct{}, 4)
+	schemas      dbtest.Keep
+	sharedMu     sync.Mutex
+	sharedHomes  = map[*runnerfix.Shared]sharedHome{}
 )
 
 type sharedHome struct {
@@ -37,8 +35,6 @@ func slot(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	// The programs are built into the private folder: the fixtures hard link them, and a hard link
-	// does not cross file systems.
 	cleanup := privatetmp.Setup()
 	dir, err := os.MkdirTemp("", "t12-runner-e2e-")
 	if err != nil {
@@ -83,7 +79,6 @@ func driven(t *testing.T, o runnerfix.Options, d runnerfix.Drive) *runnerfix.Fix
 
 func sharedRun(t *testing.T, s *runnerfix.Shared, o runnerfix.Options, d runnerfix.Drive) *runnerfix.Fixture {
 	t.Helper()
-	// The schema is made with the real t, before the once: a Skip inside the once would poison every test.
 	sh := sharedHomeOf(t, s)
 	return s.Get(t, func(rt runnerfix.T) *runnerfix.Fixture {
 		slot(t)

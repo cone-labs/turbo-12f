@@ -14,8 +14,8 @@ import { useBoardDnd } from "@/components/board/use-board-dnd"
 import { KanbanCard } from "@/components/kanban/card"
 import { TicketDialog } from "@/components/kanban/ticket-dialog"
 import { TicketSheet } from "@/components/kanban/ticket-sheet"
-import { Button } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
 import { applyMove, columnOrder, filterColumns, githubUnreadable, neighbour, noFilters, type BoardFilters, type BoardMutation, type BoardScope } from "@/lib/board"
@@ -195,7 +195,7 @@ export function ProjectBoardPage() {
 
   return (
     <PageBody>
-      <Loaded page={{ data, error: board.error, loading: data === null && board.error === null, refetch: () => void board.load() }} skeleton={<PageSkeleton rows={2} />}>
+      <Loaded page={{ data, error: board.error, loading: data === null && board.error === null, fresh: data !== null, refetch: () => void board.load() }} skeleton={<PageSkeleton rows={2} />}>
         {(d) => (
           <ProjectPageFrame
             project={project}
@@ -245,7 +245,7 @@ export function ProjectBoardPage() {
             {d.canEdit && !startGate.allowed && <ConnectGate reason={startGate.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" className="mb-3" />}
             <div
               ref={boardRef}
-              className="grid auto-cols-[minmax(17rem,82%)] snap-x snap-mandatory scroll-px-1 grid-flow-col gap-3 overflow-x-auto pr-3 pb-4 @2xl/main:auto-cols-[minmax(17rem,46%)] @4xl/main:snap-none @4xl/main:auto-cols-auto @4xl/main:grid-flow-row @4xl/main:grid-cols-4 @4xl/main:overflow-visible"
+              className="grid auto-cols-[minmax(17rem,82%)] snap-x snap-mandatory scroll-px-1 grid-flow-col gap-3 overflow-x-auto pe-3 pb-4 @2xl/main:auto-cols-[minmax(17rem,46%)] @4xl/main:snap-none @4xl/main:auto-cols-auto @4xl/main:grid-flow-row @4xl/main:grid-cols-4 @4xl/main:overflow-visible"
             >
               {dnd.shown.map((c, index) => (
                 <BoardColumnView
@@ -278,6 +278,7 @@ export function ProjectBoardPage() {
               ))}
             </div>
             {dnd.drag?.ghost && createPortal(
+              // design-check: allow the ghost follows the pointer in physical px from the viewport's top-left
               <ul className="pointer-events-none fixed top-0 left-0 z-50 rotate-1" style={{ width: dnd.drag.ghost.width, transform: `translate(${dnd.drag.ghost.x - dnd.drag.ghost.offsetX}px, ${dnd.drag.ghost.y - dnd.drag.ghost.offsetY}px)` }}>
                 <KanbanCard
                   card={dnd.drag.ghost.card}

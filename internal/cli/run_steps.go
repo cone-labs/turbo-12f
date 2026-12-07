@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -16,6 +17,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/analyzer"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/codereview"
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
@@ -25,6 +27,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
 	"github.com/huyle-gradion/turbo-12f/internal/roles/uicheck"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/huyle-gradion/turbo-12f/internal/rules"
 	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
@@ -178,6 +181,14 @@ func (s *runSession) stepEngineer(c orchestrator.Ctx) (orchestrator.Outcome, err
 	if err != nil {
 		return orchestrator.Outcome{}, err
 	}
+	teamRules, err := s.rulesBrief()
+	if err != nil {
+		return orchestrator.Outcome{}, err
+	}
+	words, err := s.personWords(c)
+	if err != nil {
+		return orchestrator.Outcome{}, err
+	}
 	seeded := ""
 	if o, ok, err := s.oversizeFor(c); err != nil {
 		return orchestrator.Outcome{}, err
@@ -188,7 +199,7 @@ func (s *runSession) stepEngineer(c orchestrator.Ctx) (orchestrator.Outcome, err
 	}
 	r, err := engineer.Run(engineer.Input{
 		Home: s.h, Request: c.Request, Lane: c.Lane, Worktree: wt, BaseCommit: c.Base, Staging: c.Staging,
-		Brief: joinBrief(spec.Brief(taskChange(s.change, c.Task)), plan.Markdown(), strategist.ParallelContext(c.Tasks, c.Task), reviewRules, seeded), Harness: s.prefs.Roles.Default.Harness, Model: s.prefs.Roles.Default.Model, Thinking: s.prefs.Roles.Default.Thinking, Docs: s.prefs.DocsOn(), OmpProfile: omprpc.HostProfile(),
+		Brief: joinBrief(spec.Brief(taskChange(s.change, c.Task)), plan.Markdown(), strategist.ParallelContext(c.Tasks, c.Task), words, reviewRules, teamRules, seeded), Harness: s.prefs.Roles.Default.Harness, Model: s.prefs.Roles.Default.Model, Thinking: s.prefs.Roles.Default.Thinking, Docs: s.prefs.DocsOn(), OmpProfile: omprpc.HostProfile(),
 		FixAttempts: s.au.FixAttempts, DiffCapLines: diffCap,
 		Commands:  engineer.Commands{Build: s.cmds.Build, Lint: s.cmds.Lint, Typecheck: s.cmds.Typecheck, Unit: s.cmds.Unit, UnitFiles: s.cmds.UnitFiles, E2E: s.cmds.E2E},
 		TestGlobs: s.p.Globs.Test, SourceGlobs: s.p.Globs.Source, ExcludePaths: s.p.Deslop.ExcludePaths, Resume: resume, Image: s.p.CageImage, Cage: cage,
@@ -205,6 +216,22 @@ func (s *runSession) stepEngineer(c orchestrator.Ctx) (orchestrator.Outcome, err
 			Findings: []record.Finding{{ID: "engineer-question", Severity: record.Blocking, Message: "question for a person: " + r.Question}}}, nil
 	}
 	return orchestrator.Outcome{Verdict: r.Verdict, Findings: r.Findings, Detail: map[string]any{"candidate": r.Candidate}}, nil
+}
+
+func (s *runSession) personWords(c orchestrator.Ctx) (string, error) {
+	events, err := s.h.Events(c.Request)
+	if err != nil {
+		return "", fmt.Errorf("read what the person said: %w", err)
+	}
+	return rolecontext.PersonWords(events), nil
+}
+
+func (s *runSession) rulesBrief() (string, error) {
+	active, err := rules.ForProject(context.Background(), s.h.DB, s.p.Name)
+	if err != nil {
+		return "", fmt.Errorf("read team and project rules: %w", err)
+	}
+	return rules.Brief(active), nil
 }
 
 func (s *runSession) stepQC(c orchestrator.Ctx) (orchestrator.Outcome, error) {
@@ -395,8 +422,13 @@ func (s *runSession) codeReview(c orchestrator.Ctx, maxCostUSD float64) (orchest
 	if err != nil {
 		return orchestrator.Outcome{}, err
 	}
+	words, err := s.personWords(c)
+	if err != nil {
+		return orchestrator.Outcome{}, err
+	}
 	in := codereview.Input{
-		Home: s.h, Request: c.Request, Lane: c.Lane, Worktree: wt, Base: c.Base,
+		PersonWords: words,
+		Home:        s.h, Request: c.Request, Lane: c.Lane, Worktree: wt, Base: c.Base,
 		Title: c.Task.Title, Criteria: criteria, ScopeNotes: strategist.ParallelContext(c.Tasks, c.Task),
 		TestGlobs: s.p.Globs.Test, TestCommands: [][]string{s.cmds.Unit}, Stack: s.p.Stack, Docs: s.prefs.DocsOn(),
 	}

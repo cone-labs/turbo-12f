@@ -168,6 +168,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 				Issues:        in.Issues,
 				MaxIssues:     in.MaxIssues,
 				Images:        relImgs,
+				Mode:          string(in.Mode),
 				Agent:         in.Agent,
 			}
 			if err := cloudstate.Open(home).SaveTask(in.RequestID, task); err != nil {
@@ -184,6 +185,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 			Repository: in.Repository,
 			Images:     relImgs,
 			RedrawMock: in.RedrawMock,
+			Mode:       string(in.Mode),
 			Agent:      in.Agent,
 		}
 		if err := cloudstate.Open(home).SaveTask(in.RequestID, task); err != nil {
@@ -201,6 +203,7 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 		MaxIssues:     in.MaxIssues,
 		Images:        in.Images,
 		RedrawMock:    in.RedrawMock,
+		Mode:          in.Mode,
 		DirectSession: true,
 		Session:       llm.NewSession(cfg),
 		Timeout:       50 * time.Second,
@@ -767,7 +770,7 @@ func (b *Backend) RunReleaseHoldOrSignoff(home record.Home, reqID, verb, by, why
 	}
 }
 
-func (b *Backend) RunChange(home record.Home, reqID, decision, by, to, newID string) (string, error) {
+func (b *Backend) RunChange(home record.Home, reqID, by string, changes []record.DecisionChange, newID string) (string, error) {
 	var (
 		text          string
 		projectName   string
@@ -782,18 +785,9 @@ func (b *Backend) RunChange(home record.Home, reqID, decision, by, to, newID str
 		if err != nil {
 			return err
 		}
-		var target *record.Decision
-		for i := range ds {
-			if ds[i].ID == decision {
-				target = &ds[i]
-				break
-			}
+		if text, err = record.ChangeMessage(ds, changes); err != nil {
+			return err
 		}
-		if target == nil {
-			return fmt.Errorf("decision %q not found on %s", decision, reqID)
-		}
-		text = fmt.Sprintf("Please change this: %s You chose: %s. I want instead: %s",
-			strings.TrimSpace(target.Question), strings.TrimSpace(target.Choice), strings.TrimSpace(to))
 
 		events, err := home.Events(reqID)
 		if err != nil {
@@ -874,10 +868,14 @@ func (b *Backend) RunChange(home record.Home, reqID, decision, by, to, newID str
 		return "", err
 	}
 	if err := home.LockRequest(record.LockContext, reqID, func() error {
-		_, err := home.Append(reqID, record.Event{Type: record.EvDecision, Detail: map[string]any{
-			"id": decision, "to": to, "by": by, "new_request": newID,
-		}})
-		return err
+		for _, c := range changes {
+			if _, err := home.Append(reqID, record.Event{Type: record.EvDecision, Detail: map[string]any{
+				"id": c.Decision, "to": strings.TrimSpace(c.To), "by": by, "new_request": newID,
+			}}); err != nil {
+				return err
+			}
+		}
+		return nil
 	}); err != nil {
 		return newID, err
 	}

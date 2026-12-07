@@ -21,7 +21,6 @@ type App struct {
 	Exec     func(runner.Spec) (runner.Observation, error)
 }
 
-// A cold wrangler start in the Colima VM takes about 90 s idle, longer when other checks share it.
 func (a App) StartScript() string {
 	return fmt.Sprintf(`rm -rf .wrangler/state
 (%s > /tmp/serve.log 2>&1 &)

@@ -464,6 +464,7 @@ type conversationPage struct {
 	jobView
 	controlView
 	Messages          []message              `json:"messages"`
+	Mode              rolecontext.Mode       `json:"mode"`
 	Pending           bool                   `json:"pending"`
 	Gate              gateView               `json:"gate"`
 	CanDecide         bool                   `json:"canDecide"`
@@ -558,6 +559,7 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		jobView:           s.jobViewOf(a.ID),
 		controlView:       s.controlOf(a.ID),
 		Messages:          []message{},
+		Mode:              cmp.Or(c.Mode, rolecontext.ModeDaily),
 		Pending:           c.Pending,
 		Gate:              gateView{Open: c.Gate.Open, Reason: c.Gate.Reason},
 		CanDecide:         c.CanDecide,
@@ -686,8 +688,9 @@ type decisionView struct {
 type decisionsPage struct {
 	pageBase
 	jobView
-	Confirmed string         `json:"confirmed"`
-	Decisions []decisionView `json:"decisions"`
+	Confirmed  string         `json:"confirmed"`
+	MaxChanges int            `json:"maxChanges"`
+	Decisions  []decisionView `json:"decisions"`
 }
 
 func (s *Server) decisionsPage(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -713,7 +716,7 @@ func (s *Server) decisionsPage(w http.ResponseWriter, r *http.Request, v viewer)
 		}
 	}
 	jv, _ := s.jobOf(a)
-	page := decisionsPage{pageBase: s.baseOf(a, r), jobView: jv, Confirmed: confirmed, Decisions: []decisionView{}}
+	page := decisionsPage{pageBase: s.baseOf(a, r), jobView: jv, Confirmed: confirmed, MaxChanges: record.MaxChanges, Decisions: []decisionView{}}
 	for _, d := range ds {
 		page.Decisions = append(page.Decisions, decisionView{ID: d.ID, Question: d.Question, Options: nonNil(d.Options),
 			Choice: d.Choice, Reason: d.Reason, By: d.By, DecidedForYou: d.DecidedForYou, Changeable: d.Changeable})

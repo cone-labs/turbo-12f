@@ -11,10 +11,10 @@ export function GateBody({ g }: { g: GateInfo }) {
           <tbody>
             {g.checks.map((c) => (
               <tr key={c.name} className="border-b last:border-0">
-                <th scope="row" className="px-3 py-2 text-left font-normal">
+                <th scope="row" className="px-3 py-2 text-start font-normal">
                   {c.name}
                 </th>
-                <td className="px-3 py-2 text-right">
+                <td className="px-3 py-2 text-end">
                   <span className="inline-flex items-center gap-1.5">
                     {c.verdict.toLowerCase() === "pass" ? <CheckCircle className="text-success size-4" weight="fill" aria-hidden /> : <XCircle className="text-danger size-4" weight="fill" aria-hidden />}
                     {c.verdict}

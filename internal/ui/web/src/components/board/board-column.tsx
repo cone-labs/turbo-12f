@@ -4,12 +4,12 @@ import type { KeyboardEvent, PointerEvent } from "react"
 import type { BoardAssignee, BoardAutomation, BoardCard, BoardColumn, BoardNeed } from "@/api/types"
 import type { BoardView } from "@/components/board/card-state"
 import { KanbanCard, type CardMode } from "@/components/kanban/card"
-import { Button } from "@/components/optics/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
-import { Switch } from "@/components/optics/switch"
+import { Button } from "@/components/cone-labs/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
+import { Switch } from "@/components/cone-labs/switch"
 import { formatAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const automationIcons: Record<string, Icon> = {
   github: GithubLogo,
@@ -74,11 +74,11 @@ function LaneTrack({ index, furthest, last }: { index: number; furthest: number;
   const driven = index < furthest
   return (
     <div aria-hidden className="relative h-4">
-      {!last && <span className={cn("absolute top-1/2 left-0 -right-3 h-[3px] -translate-y-1/2", driven ? "racing-line" : "track-dots h-1")} />}
+      {!last && <span className={cn("absolute top-1/2 inset-s-0 -inset-e-3 h-[3px] -translate-y-1/2", driven ? "racing-line" : "track-dots h-1")} />}
       {last ? (
-        <FlagCheckered className={cn("absolute top-1/2 left-0 size-4 -translate-y-1/2", reached ? "text-foreground" : "text-muted-foreground/60")} weight={reached ? "fill" : "regular"} />
+        <FlagCheckered className={cn("absolute top-1/2 inset-s-0 size-4 -translate-y-1/2", reached ? "text-foreground" : "text-muted-foreground/60")} weight={reached ? "fill" : "regular"} />
       ) : (
-        <span className={cn("ring-background absolute top-1/2 left-0 size-3 -translate-y-1/2 rounded-full ring-4", reached ? "bg-primary" : "bg-border")} />
+        <span className={cn("ring-background absolute top-1/2 inset-s-0 size-3 -translate-y-1/2 rounded-full ring-4", reached ? "bg-primary" : "bg-border")} />
       )}
     </div>
   )
@@ -109,7 +109,7 @@ export function BoardColumnView({ column, index, furthest, last, detailed, view,
             {column.cards.length}
             <span className="sr-only"> cards</span>
           </span>
-          <div className="ml-auto flex items-center gap-0.5">
+          <div className="ms-auto flex items-center gap-0.5">
             {column.id === "backlog" && canCreate && (
               <Tip label="New ticket (N)">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="New ticket in Backlog" onClick={onCreate}>
@@ -153,8 +153,8 @@ export function BoardColumnView({ column, index, furthest, last, detailed, view,
           ))}
         </ul>
       )}
-      <div className="bg-muted/40 relative flex min-h-24 flex-1 flex-col overflow-hidden rounded-xl p-2">
-        {last && <span aria-hidden className="chequered pointer-events-none absolute inset-x-0 top-0 h-24 [mask-image:linear-gradient(to_bottom,black,transparent)]" />}
+      <div className="bg-muted/40 relative flex min-h-24 flex-1 flex-col rounded-xl p-2">
+        {last && <span aria-hidden className="chequered pointer-events-none absolute inset-x-0 top-0 h-24 rounded-t-xl [mask-image:linear-gradient(to_bottom,black,transparent)]" />}
         <ul aria-label={`${column.name} cards`} className="relative flex flex-1 flex-col gap-2">
           {column.cards.map((card) => (
             <KanbanCard

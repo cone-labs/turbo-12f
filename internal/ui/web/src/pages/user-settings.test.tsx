@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { resetAppStore } from "@/lib/store"
 import type { AccountSettingsPage } from "@/api/types"
 import { operatorUser } from "@/lib/test-utils"

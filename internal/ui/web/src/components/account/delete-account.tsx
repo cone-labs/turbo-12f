@@ -6,9 +6,9 @@ import type { AccountSettingsPage } from "@/api/types"
 import { FactoryAccounts } from "@/components/account/factory-accounts"
 import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/settings-group"
 import { Confirm } from "@/components/confirm"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Button, buttonVariants } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
+import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { Button, buttonVariants } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
 import { useApp } from "@/lib/store"
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -58,7 +58,7 @@ export function DeleteAccount({ d, refetch }: { d: AccountSettingsPage; refetch:
           <WarningCircle aria-hidden />
           <AlertTitle>You cannot delete your account yet</AlertTitle>
           <AlertDescription>
-            <ul className="list-disc space-y-1 pl-4">
+            <ul className="list-disc space-y-1 ps-4">
               {d.deleteBlockers.map((msg) => (
                 <li key={msg}>{msg}</li>
               ))}

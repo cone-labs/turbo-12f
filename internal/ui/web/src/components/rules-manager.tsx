@@ -4,16 +4,16 @@ import { Link } from "react-router"
 
 import { api } from "@/api/client"
 import type { ScopedRule } from "@/api/types"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/optics/alert-dialog"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Switch } from "@/components/optics/switch"
-import { Textarea } from "@/components/optics/textarea"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/cone-labs/alert-dialog"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Switch } from "@/components/cone-labs/switch"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { Tile } from "@/components/ui-kit"
 import { cn } from "@/lib/utils"
 
@@ -22,10 +22,10 @@ function RuleSummary({ rule }: { rule: ScopedRule }) {
     <div className={cn("min-w-0 space-y-1", !rule.enabled && "opacity-60")}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 font-medium text-sm wrap-anywhere">{rule.title}</span>
-        <Badge variant={rule.severity === "blocking" ? "destructive" : "secondary"} className="font-mono text-[0.6875rem] uppercase">
+        <Badge variant={rule.severity === "blocking" ? "destructive" : "secondary"} className="font-mono text-xs">
           {rule.severity}
         </Badge>
-        {!rule.enabled && <Badge variant="outline" className="text-[0.6875rem]">Disabled</Badge>}
+        {!rule.enabled && <Badge variant="outline" className="text-xs">Disabled</Badge>}
       </div>
       <p className="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere">{rule.description}</p>
     </div>
@@ -350,7 +350,7 @@ export function RulesManager({
           </ul>
         ) : null}
       </div>
-      <AlertDialog open={deleting !== null} disablePointerDismissal onOpenChange={(open) => {
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => {
         if (!open && !busy) {
           setDeleting(null)
           setError(null)

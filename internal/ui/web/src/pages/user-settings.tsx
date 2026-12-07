@@ -5,8 +5,9 @@ import type { AccountSettingsPage } from "@/api/types"
 import { DeleteAccount, OperatorTools } from "@/components/account/delete-account"
 import { Memberships } from "@/components/account/memberships"
 import { ProfileSettings } from "@/components/account/profile-settings"
+import { MotionSettings } from "@/components/account/motion-settings"
 import { SignInSettings } from "@/components/account/sign-in-settings"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { githubOutcome } from "@/lib/github-signin"
 import { useApp } from "@/lib/store"
@@ -42,6 +43,7 @@ export function UserSettingsPageView() {
         {(d) => (
           <div className="space-y-6">
             <ProfileSettings key={`${d.displayName ?? ""}|${d.handle ?? ""}`} d={d} refetch={page.refetch} />
+            <MotionSettings />
             <SignInSettings d={d} refetch={page.refetch} />
             <Memberships d={d} />
             {d.operator && <OperatorTools />}

@@ -40,7 +40,6 @@ func newCageWorld(t *testing.T) *cageWorld {
 func (w *cageWorld) command(args ...string) *exec.Cmd {
 	cmd := exec.Command(w.bin, args...)
 	cmd.Dir = w.Worktree
-	// A killed t12-cage cannot remove its private temp dir; keep it in the test's own.
 	cmd.Env = append(append(os.Environ(), recordtest.Env(w.H)...), "TMPDIR="+w.Root)
 	return cmd
 }
@@ -255,9 +254,6 @@ func resolverDirs() []string {
 	return []string{filepath.Dir(target)}
 }
 
-// detach starts a process that outlives its parent, beats into a file and
-// reports its own host pid: /proc is the host's, so the shell reads it from
-// its own stat file.
 const cageDetach = `
 beat=$1
 (setsid sh -c 'read pid _ < /proc/self/stat; echo $pid > "$0.pid.tmp"; mv "$0.pid.tmp" "$0.pid"; while :; do printf x >> "$0"; sleep 0.05; done' "$beat" </dev/null >/dev/null 2>&1 &)

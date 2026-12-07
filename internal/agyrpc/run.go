@@ -139,6 +139,18 @@ func stageImages(images []omprpc.Image) (dir string, note string, cleanup func()
 	return dir, b.String(), cleanup, nil
 }
 
+// agy reads each stream-json input line into a buffer of about 64 KB and fails a longer one with a misleading startup error.
+const maxInlinePromptBytes = 40 << 10
+
+func stagePrompt(dir, prompt string) (note string, err error) {
+	path := filepath.Join(dir, "prompt.md")
+	if err := os.WriteFile(path, []byte(prompt), 0o400); err != nil {
+		return "", fmt.Errorf("stage prompt for agy: %w", err)
+	}
+	return fmt.Sprintf("Your full instructions are in %s (%d bytes, too long to send inline). "+
+		"Call `read_file` on it, reading every part if the tool returns it in pieces, and follow it exactly before doing anything else.", path, len(prompt)), nil
+}
+
 func withEnvVar(base []string, key, val string) []string {
 	src := base
 	if len(src) == 0 {
@@ -154,25 +166,31 @@ func withEnvVar(base []string, key, val string) []string {
 	return append(out, prefix+val)
 }
 
-func RunWorker(spec omprpc.Spec) omprpc.Outcome {
-	if len(spec.Images) > 0 {
-		imgDir, note, cleanupImages, err := stageImages(spec.Images)
-		if err != nil {
-			return omprpc.Outcome{
-				Status:    omprpc.StatusError,
-				Detail:    err.Error(),
-				Calls:     []omprpc.Call{},
-				ToolCalls: []omprpc.ToolCall{},
+func stripFlag(argv []string, name string) ([]string, bool) {
+	out := make([]string, 0, len(argv))
+	removed := false
+	for i := 0; i < len(argv); i++ {
+		if argv[i] == name {
+			removed = true
+			if i+1 < len(argv) {
+				i++
 			}
+			continue
 		}
-		defer cleanupImages()
-		spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", imgDir)
-		spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, imgDir)
-		spec.Prompt += note
+		if strings.HasPrefix(argv[i], name+"=") {
+			removed = true
+			continue
+		}
+		out = append(out, argv[i])
 	}
-	if spec.Nudge == "" {
-		spec.Nudge = defaultAgyNudge
-	}
+	return out, removed
+}
+
+func unsupportedEffortError(detail string) bool {
+	return strings.Contains(strings.ToLower(detail), "--effort is not supported")
+}
+
+func runWorkerOnce(spec omprpc.Spec) omprpc.Outcome {
 	wp, err := omprpc.StartWorkerProcess(spec, "agy")
 	if err != nil {
 		return omprpc.Outcome{Status: omprpc.StatusError, Detail: err.Error(), Calls: []omprpc.Call{}, ToolCalls: []omprpc.ToolCall{}}
@@ -186,6 +204,71 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 		label: wp.Label, logPath: flagFromArgv(spec.Argv, "--log-file"), startup: wp.Startup,
 	}
 	return s.run()
+}
+
+func RunWorker(spec omprpc.Spec) omprpc.Outcome {
+	fail := func(err error) omprpc.Outcome {
+		return omprpc.Outcome{Status: omprpc.StatusError, Detail: err.Error(), Calls: []omprpc.Call{}, ToolCalls: []omprpc.ToolCall{}}
+	}
+	attached := ""
+	if len(spec.Images) > 0 {
+		imgDir, note, cleanupImages, err := stageImages(spec.Images)
+		if err != nil {
+			return fail(err)
+		}
+		defer cleanupImages()
+		spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", imgDir)
+		spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, imgDir)
+		spec.Prompt += note
+		attached = imgDir
+	}
+	if raw, _ := json.Marshal(spec.Prompt); len(raw) > maxInlinePromptBytes {
+		if attached == "" {
+			dir, err := os.MkdirTemp("", "t12-agy-prompt-")
+			if err != nil {
+				return fail(fmt.Errorf("stage prompt for agy: %w", err))
+			}
+			defer os.RemoveAll(dir)
+			spec.Argv = append(slices.Clone(spec.Argv), "--add-dir", dir)
+			spec.Env = withEnvVar(spec.Env, AttachedImagesDirEnv, dir)
+			attached = dir
+		}
+		note, err := stagePrompt(attached, spec.Prompt)
+		if err != nil {
+			return fail(err)
+		}
+		spec.Prompt = note
+	}
+	if spec.Nudge == "" {
+		spec.Nudge = defaultAgyNudge
+	}
+	out := runWorkerOnce(spec)
+	if failedAtStartup(out) && unsupportedEffortError(out.Detail) {
+		if retryArgv, ok := stripFlag(spec.Argv, "--effort"); ok {
+			if spec.Progress != nil {
+				spec.Progress(fmt.Sprintf("agy rejected --effort for %s; retrying without --effort", modelFromArgv(spec.Argv)))
+			}
+			spec.Argv = retryArgv
+			out = runWorkerOnce(spec)
+		}
+	}
+	for _, wait := range []time.Duration{10 * time.Second, 30 * time.Second, 90 * time.Second, 180 * time.Second} {
+		if !failedAtStartup(out) || !omprpc.TransientStartup(out.Detail) {
+			break
+		}
+		if spec.Progress != nil {
+			spec.Progress(fmt.Sprintf("agy could not start %s; retrying after %s: %s", modelFromArgv(spec.Argv), wait, strings.Join(strings.Fields(out.Detail), " ")))
+		}
+		if spec.Clock == nil {
+			time.Sleep(wait)
+		}
+		out = runWorkerOnce(spec)
+	}
+	return out
+}
+
+func failedAtStartup(out omprpc.Outcome) bool {
+	return out.Status == omprpc.StatusError && len(out.ToolCalls) == 0 && len(out.Calls) == 0
 }
 
 func asInt(v any) int {
@@ -351,6 +434,14 @@ func (s *agySession) costTokens() int {
 	return total
 }
 
+func (s *agySession) estimatedCostUSD() (float64, bool) {
+	var sum float64
+	for _, u := range s.usageSlice() {
+		sum += omprpc.EstimateCostUSD(u)
+	}
+	return sum, sum > 0
+}
+
 func (s *agySession) tokenCapHit() (string, bool) {
 	total := s.totalTokens()
 	if s.spec.MaxTokens > 0 {
@@ -360,13 +451,21 @@ func (s *agySession) tokenCapHit() (string, bool) {
 		return "", false
 	}
 	if s.spec.MaxCost != nil {
-		limit := max(1, int(*s.spec.MaxCost*fallbackTokensPerUSD))
-		if *s.spec.MaxCost <= 0 {
+		budget := *s.spec.MaxCost
+		if est, ok := s.estimatedCostUSD(); ok {
+			if est > budget {
+				return fmt.Sprintf("estimated $%.4f (%d tokens), over the $%s budget",
+					est, total, strconv.FormatFloat(budget, 'f', -1, 64)), true
+			}
+			return "", false
+		}
+		limit := max(1, int(budget*fallbackTokensPerUSD))
+		if budget <= 0 {
 			limit = 0
 		}
 		if spent := s.costTokens(); spent > limit {
 			return fmt.Sprintf("used %d tokens (%d counting cache reads at a quarter), over the derived token cap of %d ($%s budget)",
-				total, spent, limit, strconv.FormatFloat(*s.spec.MaxCost, 'f', -1, 64)), true
+				total, spent, limit, strconv.FormatFloat(budget, 'f', -1, 64)), true
 		}
 	}
 	return "", false
@@ -611,7 +710,7 @@ func (s *agySession) run() omprpc.Outcome {
 				s.wp.StopAndWait(omprpc.KillGrace)
 				return s.outcome(omprpc.StatusTurnCap, msg)
 			}
-			s.sendUser("Your tool call was rejected by the factory:\n" + msg + "\nFix only that problem and finish again with a valid `finish` call.")
+			s.sendUser("Your tool call was rejected by the factory:\n" + msg + "\nFix what it names, keep the rest as it was, and finish again with a valid `finish` call.")
 		}
 	}
 }

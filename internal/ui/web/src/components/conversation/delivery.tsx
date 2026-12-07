@@ -1,4 +1,4 @@
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { cn } from "@/lib/utils"
 
 export type Delivery = "queued" | "failed"

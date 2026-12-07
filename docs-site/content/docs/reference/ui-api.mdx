@@ -292,7 +292,8 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 | Method and path | Guard | Parameters and behavior |
 | --- | --- | --- |
 | `POST /api/c/{id}/confirm` | `signedIn` + `Acceptor` | Form `name` (project slug for a new project), `autostart=1` (needs `Run`). A new project needs the caller's own GitHub (`409`). Runs `t12 confirm`. |
-| `POST /api/c/{id}/change` | `signedIn` + `Acceptor` | Form `decision`, `to`. Runs `t12 change`. |
+| `POST /api/c/{id}/change` | `signedIn` + `Acceptor` | Form `decision`, `to`. Same as `/changes` with one change. |
+| `POST /api/c/{id}/changes` | `signedIn` + `Acceptor` | JSON `{"changes":[{"decision","to"}]}` (1..20, changeable decisions). One message: an answer before confirm (`{"ok":true}`), one follow-up conversation after confirm (`{"ok":true,"new_request":id}`). |
 | `POST /api/c/{id}/build` | `signedIn` + `Run` | Optional `text` (`--answer`). Requires a bound project (`409`). Starts `t12 run`. |
 | `POST /api/c/{id}/replan` | `signedIn` + `Run` | Form `note` (required). Runs `t12 run --replan --note`, superseding unfinished lanes while keeping merged lanes on `staging` and updating the Map. |
 | `POST /api/c/{id}/explain` | `signedIn` + `requestOf` | **Ask why** chatbot for a stopped or failed conversation part; supports cheap-model selection, cloud fallback keys, and image attachments. |

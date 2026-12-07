@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { api } from "@/api/client"
 import type { GitHubOwnersResponse } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { readCache, writeCache } from "@/lib/cache"
 
 const OWNERS_PATH = "/api/github/owners"

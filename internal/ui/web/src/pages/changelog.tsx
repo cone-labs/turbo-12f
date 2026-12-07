@@ -2,7 +2,7 @@ import { Sparkle } from "@phosphor-icons/react"
 import { useEffect } from "react"
 
 import type { ChangelogPage } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { Tile } from "@/components/ui-kit"
 import { formatReleaseDate, markVersionSeen } from "@/lib/changelog"

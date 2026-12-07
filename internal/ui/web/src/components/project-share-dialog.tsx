@@ -15,17 +15,17 @@ import type {
 import { PersonAvatar } from "@/components/avatar"
 import { Confirm } from "@/components/confirm"
 import { EmailCombobox, TailscaleCombobox } from "@/components/contact-combobox"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Sheet, SheetDescription, SheetHeader, SheetPopup, SheetTitle } from "@/components/optics/sheet"
-import { toast } from "@/components/optics/sonner"
-import { Tip } from "@/components/optics/tooltip"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Sheet, SheetDescription, SheetHeader, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
+import { toast } from "@/components/cone-labs/sonner"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { PersonLink } from "@/components/person/person-link"
 import { Tile } from "@/components/ui-kit"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -242,7 +242,7 @@ export function ProjectAccessPanel({
   if (loading) {
     return (
       <div className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
-        <SpinnerGap className="size-4 animate-spin" aria-hidden />
+        <SpinnerGap className="size-4 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden />
         <span>Loading project access…</span>
       </div>
     )
@@ -250,7 +250,7 @@ export function ProjectAccessPanel({
 
   if (loadError) {
     return (
-      <Alert variant="destructive">
+      <Alert variant="destructive" role="alert">
         <WarningCircle aria-hidden />
         <AlertDescription>{loadError}</AlertDescription>
       </Alert>

@@ -1,5 +1,3 @@
-/* Nerd Font icons for terminals, file trees and logs. Only the private-use ranges map to this face, so the 1.2 MB
-   file is fetched when a page shows such a glyph and never on an ordinary one. */
 @font-face {
   font-family: "Symbols Nerd Font Mono";
   font-style: normal;

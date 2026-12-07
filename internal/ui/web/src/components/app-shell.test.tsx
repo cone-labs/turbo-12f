@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { setDetailedPreference, useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
 import type { Home, TeamRole } from "@/api/types"
 import { useApp } from "@/lib/store"
+import { springCss } from "@/lib/motion"
 import { emptyHome, observerOff, operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser, type SignedIn } from "@/lib/test-utils"
 
 const originalInnerWidth = window.innerWidth
@@ -321,6 +322,25 @@ test("Simple/Detailed is in the top bar, only on pages that honour it, and the c
   expect(screen.getByTestId("honours-route").textContent).toBe("false")
 })
 
+test("Pause animations in the account menu stops endless motion page-wide and is remembered", async () => {
+  mountShell("/", operatorUser, ["shop"], richHome)
+  const openMenu = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    return await screen.findByRole("menuitemcheckbox", { name: "Pause animations" })
+  }
+  expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Pause animations" })).toBeNull()
+  let pause = await openMenu()
+  expect(pause.getAttribute("aria-checked")).toBe("false")
+  fireEvent.click(pause)
+  expect(document.documentElement.dataset.motion).toBe("paused")
+  expect(localStorage.getItem("motion")).toBe("paused")
+  pause = screen.queryByRole("menuitemcheckbox", { name: "Pause animations" }) ?? (await openMenu())
+  expect(pause.getAttribute("aria-checked")).toBe("true")
+  fireEvent.click(pause)
+  expect(document.documentElement.dataset.motion).toBeUndefined()
+  expect(localStorage.getItem("motion")).toBeNull()
+})
+
 test("inside a project the list is the project's sections; its conversations are one drill-in away, with row actions in a menu", async () => {
   const adminHome: Home = {
     ...richHome,
@@ -472,7 +492,7 @@ test("a panel swap slides forward when going deeper and back when going up, and 
   expect(stage().querySelector("[data-current]")?.className).toContain("slide-in-from-right")
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Back from Conversations")
 
-  await new Promise((r) => setTimeout(r, 260))
+  await new Promise((r) => setTimeout(r, springCss("spatial-default").duration + 60))
   expect(stage().querySelector("[data-leaving]")).toBeNull()
 
   fireEvent.click(within(nav).getByRole("button", { name: "Back from Conversations" }))
@@ -675,6 +695,23 @@ test("collapsed to icons the rail keeps names for every row, and a drill-in row 
 
   fireEvent.click(within(nav).getByRole("button", { name: "Conversations" }))
   expect(await within(nav).findByRole("group", { name: "Conversations" })).toBeTruthy()
+})
+
+test("collapsing the sidebar inside a conversation keeps the conversation rail instead of switching back to the project rail", async () => {
+  const view = mountShell("/c/c-2", operatorUser, ["bakery-blog", "shop"], richHome)
+  const nav = mainNav(view.container)
+
+  fireEvent.click(within(nav).getByRole("button", { name: "Collapse sidebar" }))
+  expect(await within(nav).findByRole("link", { name: "Conversation" })).toBeTruthy()
+  expect(within(nav).getByRole("link", { name: "Overview" }).getAttribute("href")).toBe("/c/c-2/overview")
+  expect(within(nav).getByRole("link", { name: "Sign-off" }).getAttribute("href")).toBe("/c/c-2/signoff")
+  expect(within(nav).getByRole("button", { name: "Evidence" })).toBeTruthy()
+  expect(within(nav).getByRole("button", { name: "Settings" })).toBeTruthy()
+  expect(within(nav).queryByRole("link", { name: "Board" })).toBeNull()
+  expect(within(nav).queryByRole("link", { name: "Deployment" })).toBeNull()
+
+  fireEvent.click(within(nav).getByRole("button", { name: "Evidence" }))
+  expect(await within(nav).findByRole("group", { name: "Evidence" })).toBeTruthy()
 })
 
 test("navigates from the mobile sidebar drawer and closes it on selection", async () => {
@@ -956,4 +993,28 @@ test("top-bar Usage icon renders for everyone, loads lazily, and opens an in-pag
   expect(await screen.findByRole("heading", { name: "Database" })).toBeTruthy()
   expect(scorecardCalls).toEqual(["/api/scorecard?days=30"])
   expect(screen.getByTestId("project-route").textContent).toBe("shop")
+})
+
+test("#main clears its bottom scroll padding when hosting a fill-height page like Conversation", async () => {
+  vi.spyOn(api, "get").mockImplementation(async (path) => {
+    if (path === "/api/home") return richHome as never
+    if (path === "/api/projects") return { seen: [] } as never
+    if (path === "/api/observer") return observerOff as never
+    if (path === "/api/approvals") return { pending: [], recent: [] } as never
+    return Promise.reject(new Error(`unexpected GET ${path}`))
+  })
+
+  render(
+    <MemoryRouter initialEntries={["/c/r-1"]}>
+      <Routes>
+        <Route element={<AppShell user={operatorUser} />}>
+          <Route path="/c/:id" element={<div data-fill-page="">Chat</div>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+
+  const main = document.getElementById("main")
+  expect(main).toBeTruthy()
+  expect(main?.className).toContain("has-[[data-fill-page]]:pb-0")
 })

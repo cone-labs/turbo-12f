@@ -9,12 +9,12 @@ import { DesignMenu } from "@/components/mock/design-menu"
 import { suggestedDesign, useMockDesign, type MockDesign } from "@/components/mock/designs"
 import { ScreenSwitcher } from "@/components/mock/screen-switcher"
 import { Shortcuts } from "@/components/mock/shortcuts"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Spinner } from "@/components/optics/spinner"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Spinner } from "@/components/cone-labs/spinner"
 import { isTyping, useModalFocus, wrapTab, wrapTabFromFrame } from "@/lib/modal-focus"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const FRAME_PATIENCE_MS = 6000
 
@@ -97,6 +97,7 @@ function DeviceFrame({ device, box, children }: { device: (typeof devices)[numbe
   return (
     <div className="mx-auto shrink-0" style={{ width: device.w * scale, height: device.h * scale }}>
       <div
+        // design-check: allow the white is the mock page's own canvas inside the device frame
         className={cn("ring-border origin-top-left overflow-hidden bg-white shadow-sm ring-1", device.id === "mobile" ? "rounded-[1.75rem]" : "rounded-xl")}
         style={{ width: device.w, height: device.h, transform: `scale(${scale})` }}
       >
@@ -376,7 +377,7 @@ export function MockUIViewer({
           })}
         </div>
 
-        <div className="ml-auto flex items-center justify-end gap-1.5 md:ml-0">
+        <div className="ms-auto flex items-center justify-end gap-1.5 md:ms-0">
           <DesignMenu
             active={activeDesign}
             suggested={suggested}

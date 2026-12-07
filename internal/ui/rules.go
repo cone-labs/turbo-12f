@@ -2,51 +2,24 @@ package ui
 
 import (
 	"cmp"
-	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/db"
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/huyle-gradion/turbo-12f/internal/rules"
 )
 
-const (
-	scopedRuleDocKind    = "rule"
-	ruleScopeTeam        = "team"
-	ruleScopeProject     = "project"
-	ruleSeverityAdvisory = "advisory"
-	ruleSeverityBlocking = "blocking"
-	maxRuleBodyBytes     = 16 << 10
-	maxRuleTitleLen      = 200
-	maxRuleDescLen       = 4000
-)
-
-type scopedRule struct {
-	ID             string `json:"id"`
-	Scope          string `json:"scope"`
-	ScopeID        string `json:"scopeId"`
-	Title          string `json:"title"`
-	Description    string `json:"description"`
-	Severity       string `json:"severity"`
-	Enabled        bool   `json:"enabled"`
-	SourceProposal string `json:"sourceProposal,omitempty"`
-	CreatedBy      string `json:"createdBy"`
-	UpdatedBy      string `json:"updatedBy"`
-	CreatedAt      string `json:"createdAt"`
-	UpdatedAt      string `json:"updatedAt"`
-}
+const maxRuleBodyBytes = 16 << 10
 
 type teamRulesPage struct {
 	Team      string       `json:"team"`
 	CanManage bool         `json:"canManage"`
-	Rules     []scopedRule `json:"rules"`
+	Rules     []rules.Rule `json:"rules"`
 }
 
 type projectRulesPage struct {
@@ -54,8 +27,8 @@ type projectRulesPage struct {
 	TeamSlug       string       `json:"teamSlug,omitempty"`
 	TeamName       string       `json:"teamName,omitempty"`
 	CanManage      bool         `json:"canManage"`
-	InheritedRules []scopedRule `json:"inheritedRules"`
-	Rules          []scopedRule `json:"rules"`
+	InheritedRules []rules.Rule `json:"inheritedRules"`
+	Rules          []rules.Rule `json:"rules"`
 }
 
 type createRuleInput struct {
@@ -73,68 +46,11 @@ type updateRuleInput struct {
 	Enabled     *bool   `json:"enabled"`
 }
 
-func rulePrefix(scope, scopeID string) string {
-	return scope + "/" + scopeID + "/"
-}
-
-func ruleDocKey(scope, scopeID, id string) string {
-	return rulePrefix(scope, scopeID) + id
-}
-
-func validRuleID(id string) bool {
-	if id == "" || len(id) > 64 || strings.Contains(id, "/") || strings.Contains(id, "..") {
-		return false
-	}
-	for _, r := range id {
-		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_') {
-			return false
-		}
-	}
-	return true
-}
-
-func newRuleID() (string, error) {
-	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return "", err
-	}
-	return "rule-" + hex.EncodeToString(b[:]), nil
-}
-
-func validRuleSeverity(s string) bool {
-	return s == ruleSeverityAdvisory || s == ruleSeverityBlocking
-}
-
 func (s *Server) ruleNow() time.Time {
 	if s.Access.Now != nil {
 		return s.Access.Now()
 	}
 	return time.Now()
-}
-
-func (s *Server) listScopedRules(ctx context.Context, scope, scopeID string) ([]scopedRule, error) {
-	if s.Home.DB == nil {
-		return []scopedRule{}, nil
-	}
-	docs, err := s.Home.DB.ListDocs(ctx, scopedRuleDocKind, rulePrefix(scope, scopeID))
-	if err != nil {
-		return nil, err
-	}
-	out := make([]scopedRule, 0, len(docs))
-	for _, d := range docs {
-		var r scopedRule
-		if err := d.Decode(&r); err != nil {
-			return nil, err
-		}
-		if r.Scope != scope || r.ScopeID != scopeID {
-			continue
-		}
-		out = append(out, r)
-	}
-	slices.SortFunc(out, func(a, b scopedRule) int {
-		return cmp.Or(cmp.Compare(a.CreatedAt, b.CreatedAt), cmp.Compare(a.ID, b.ID))
-	})
-	return out, nil
 }
 
 func decodeRuleJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
@@ -175,29 +91,29 @@ func (s *Server) teamRulesPage(w http.ResponseWriter, r *http.Request, v viewer)
 	if !ok {
 		return
 	}
-	rules, err := s.listScopedRules(r.Context(), ruleScopeTeam, slug)
+	list, err := rules.List(r.Context(), s.Home.DB, rules.ScopeTeam, slug)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, teamRulesPage{Team: slug, CanManage: canManage, Rules: rules})
+	writeJSON(w, http.StatusOK, teamRulesPage{Team: slug, CanManage: canManage, Rules: list})
 }
 
 func (s *Server) createTeamRule(w http.ResponseWriter, r *http.Request, v viewer) {
 	if slug, _, ok := s.teamRuleScope(w, r, v, true); ok {
-		s.handleCreateRule(w, r, v, ruleScopeTeam, slug)
+		s.handleCreateRule(w, r, v, rules.ScopeTeam, slug)
 	}
 }
 
 func (s *Server) updateTeamRule(w http.ResponseWriter, r *http.Request, v viewer) {
 	if slug, _, ok := s.teamRuleScope(w, r, v, true); ok {
-		s.handleUpdateRule(w, r, v, ruleScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
+		s.handleUpdateRule(w, r, v, rules.ScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
 	}
 }
 
 func (s *Server) deleteTeamRule(w http.ResponseWriter, r *http.Request, v viewer) {
 	if slug, _, ok := s.teamRuleScope(w, r, v, true); ok {
-		s.handleDeleteRule(w, r, ruleScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
+		s.handleDeleteRule(w, r, rules.ScopeTeam, slug, strings.TrimSpace(r.PathValue("id")))
 	}
 }
 
@@ -206,17 +122,17 @@ func (s *Server) projectRulesPage(w http.ResponseWriter, r *http.Request, v view
 	if !ok {
 		return
 	}
-	rules, err := s.listScopedRules(r.Context(), ruleScopeProject, name)
+	list, err := rules.List(r.Context(), s.Home.DB, rules.ScopeProject, name)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	inherited := []scopedRule{}
+	inherited := []rules.Rule{}
 	var teamSlug, teamName string
 	if wt, hasTeam := st.TeamOfProject(name); hasTeam {
 		teamSlug = wt.Slug
 		teamName = wt.Name
-		inherited, err = s.listScopedRules(r.Context(), ruleScopeTeam, wt.Slug)
+		inherited, err = rules.List(r.Context(), s.Home.DB, rules.ScopeTeam, wt.Slug)
 		if err != nil {
 			s.fail(w, err)
 			return
@@ -228,7 +144,7 @@ func (s *Server) projectRulesPage(w http.ResponseWriter, r *http.Request, v view
 		TeamName:       teamName,
 		CanManage:      st.CanManageProject(v.User, name),
 		InheritedRules: inherited,
-		Rules:          rules,
+		Rules:          list,
 	})
 }
 
@@ -241,7 +157,7 @@ func (s *Server) createProjectRule(w http.ResponseWriter, r *http.Request, v vie
 		deny(w, http.StatusForbidden, "only a team admin can manage project rules")
 		return
 	}
-	s.handleCreateRule(w, r, v, ruleScopeProject, name)
+	s.handleCreateRule(w, r, v, rules.ScopeProject, name)
 }
 
 func (s *Server) updateProjectRule(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -253,7 +169,7 @@ func (s *Server) updateProjectRule(w http.ResponseWriter, r *http.Request, v vie
 		deny(w, http.StatusForbidden, "only a team admin can manage project rules")
 		return
 	}
-	s.handleUpdateRule(w, r, v, ruleScopeProject, name, strings.TrimSpace(r.PathValue("id")))
+	s.handleUpdateRule(w, r, v, rules.ScopeProject, name, strings.TrimSpace(r.PathValue("id")))
 }
 
 func (s *Server) deleteProjectRule(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -265,7 +181,7 @@ func (s *Server) deleteProjectRule(w http.ResponseWriter, r *http.Request, v vie
 		deny(w, http.StatusForbidden, "only a team admin can manage project rules")
 		return
 	}
-	s.handleDeleteRule(w, r, ruleScopeProject, name, strings.TrimSpace(r.PathValue("id")))
+	s.handleDeleteRule(w, r, rules.ScopeProject, name, strings.TrimSpace(r.PathValue("id")))
 }
 
 func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v viewer, scope, scopeID string) {
@@ -277,13 +193,13 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 	desc := strings.TrimSpace(in.Description)
 	severity := strings.TrimSpace(in.Severity)
 	if severity == "" {
-		severity = ruleSeverityAdvisory
+		severity = rules.SeverityAdvisory
 	}
 	if title == "" {
 		deny(w, http.StatusBadRequest, "title is required")
 		return
 	}
-	if len(title) > maxRuleTitleLen {
+	if len(title) > rules.MaxTitleLen {
 		deny(w, http.StatusBadRequest, "title is too long")
 		return
 	}
@@ -291,11 +207,11 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 		deny(w, http.StatusBadRequest, "description is required")
 		return
 	}
-	if len(desc) > maxRuleDescLen {
+	if len(desc) > rules.MaxDescLen {
 		deny(w, http.StatusBadRequest, "description is too long")
 		return
 	}
-	if !validRuleSeverity(severity) {
+	if !rules.ValidSeverity(severity) {
 		deny(w, http.StatusBadRequest, "severity must be advisory or blocking")
 		return
 	}
@@ -308,13 +224,13 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 	if in.Enabled != nil {
 		enabled = *in.Enabled
 	}
-	id, err := newRuleID()
+	id, err := rules.NewID()
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
 	now := s.ruleNow().UTC().Format(time.RFC3339)
-	rule := scopedRule{
+	rule := rules.Rule{
 		ID:             id,
 		Scope:          scope,
 		ScopeID:        scopeID,
@@ -328,7 +244,7 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
-	if _, err := s.Home.DB.PutDoc(r.Context(), scopedRuleDocKind, ruleDocKey(scope, scopeID, id), rule, db.Any); err != nil {
+	if _, err := rules.Put(r.Context(), s.Home.DB, rule, db.Any); err != nil {
 		s.fail(w, err)
 		return
 	}
@@ -336,7 +252,7 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request, v view
 }
 
 func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v viewer, scope, scopeID, id string) {
-	if !validRuleID(id) {
+	if !rules.ValidID(id) {
 		notFound(w)
 		return
 	}
@@ -344,8 +260,8 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 	if !decodeRuleJSON(w, r, &in) {
 		return
 	}
-	key := ruleDocKey(scope, scopeID, id)
-	doc, err := s.Home.DB.GetDoc(r.Context(), scopedRuleDocKind, key)
+	key := rules.Key(scope, scopeID, id)
+	doc, err := s.Home.DB.GetDoc(r.Context(), rules.DocKind, key)
 	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			notFound(w)
@@ -354,7 +270,7 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 		s.fail(w, err)
 		return
 	}
-	var rule scopedRule
+	var rule rules.Rule
 	if err := doc.Decode(&rule); err != nil {
 		s.fail(w, err)
 		return
@@ -369,7 +285,7 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 			deny(w, http.StatusBadRequest, "title is required")
 			return
 		}
-		if len(title) > maxRuleTitleLen {
+		if len(title) > rules.MaxTitleLen {
 			deny(w, http.StatusBadRequest, "title is too long")
 			return
 		}
@@ -381,7 +297,7 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 			deny(w, http.StatusBadRequest, "description is required")
 			return
 		}
-		if len(desc) > maxRuleDescLen {
+		if len(desc) > rules.MaxDescLen {
 			deny(w, http.StatusBadRequest, "description is too long")
 			return
 		}
@@ -389,7 +305,7 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 	}
 	if in.Severity != nil {
 		sev := strings.TrimSpace(*in.Severity)
-		if !validRuleSeverity(sev) {
+		if !rules.ValidSeverity(sev) {
 			deny(w, http.StatusBadRequest, "severity must be advisory or blocking")
 			return
 		}
@@ -400,7 +316,7 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 	}
 	rule.UpdatedBy = v.User.Email
 	rule.UpdatedAt = s.ruleNow().UTC().Format(time.RFC3339)
-	if _, err := s.Home.DB.PutDoc(r.Context(), scopedRuleDocKind, key, rule, doc.Rev); errors.Is(err, db.ErrRevMismatch) {
+	if _, err := s.Home.DB.PutDoc(r.Context(), rules.DocKind, key, rule, doc.Rev); errors.Is(err, db.ErrRevMismatch) {
 		deny(w, http.StatusConflict, "This rule changed. Reload the page and try again.")
 		return
 	} else if err != nil {
@@ -411,12 +327,12 @@ func (s *Server) handleUpdateRule(w http.ResponseWriter, r *http.Request, v view
 }
 
 func (s *Server) handleDeleteRule(w http.ResponseWriter, r *http.Request, scope, scopeID, id string) {
-	if !validRuleID(id) {
+	if !rules.ValidID(id) {
 		notFound(w)
 		return
 	}
-	key := ruleDocKey(scope, scopeID, id)
-	doc, err := s.Home.DB.GetDoc(r.Context(), scopedRuleDocKind, key)
+	key := rules.Key(scope, scopeID, id)
+	doc, err := s.Home.DB.GetDoc(r.Context(), rules.DocKind, key)
 	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			notFound(w)
@@ -425,7 +341,7 @@ func (s *Server) handleDeleteRule(w http.ResponseWriter, r *http.Request, scope,
 		s.fail(w, err)
 		return
 	}
-	var rule scopedRule
+	var rule rules.Rule
 	if err := doc.Decode(&rule); err != nil {
 		s.fail(w, err)
 		return
@@ -434,14 +350,14 @@ func (s *Server) handleDeleteRule(w http.ResponseWriter, r *http.Request, scope,
 		notFound(w)
 		return
 	}
-	if err := s.Home.DB.DeleteDoc(r.Context(), scopedRuleDocKind, key); err != nil {
+	if err := s.Home.DB.DeleteDoc(r.Context(), rules.DocKind, key); err != nil {
 		s.fail(w, err)
 		return
 	}
 	okJSON(w)
 }
 
-func markAppliedProposals(proposals []rollup.ProposalRow, sets ...[]scopedRule) {
+func markAppliedProposals(proposals []rollup.ProposalRow, sets ...[]rules.Rule) {
 	applied := map[string]bool{}
 	for _, list := range sets {
 		for _, r := range list {

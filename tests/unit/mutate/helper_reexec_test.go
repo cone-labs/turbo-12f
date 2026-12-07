@@ -10,10 +10,6 @@ import (
 	_ "github.com/huyle-gradion/turbo-12f/internal/cage"
 )
 
-// A process started under a helper's argv[0] with the wrong arguments must exit with an error.
-// Before the guard it fell through to main, so a test binary reran its own tests and started more
-// helpers without end. Each argv puts -test.run=^$ before any other argument, so a fall-through
-// runs no test and exits 0, which this test reports, instead of recursing.
 func TestAHelperStartedWithTheWrongArgumentsExitsInsteadOfRunningTheTests(t *testing.T) {
 	t.Parallel()
 	if runtime.GOOS != "linux" {

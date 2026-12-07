@@ -2,7 +2,7 @@ import { Archive, ArrowCounterClockwise, CaretRight, ChatsCircle, Trash } from "
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { SidebarMenu } from "@/components/optics/sidebar"
+import { SidebarMenu } from "@/components/cone-labs/sidebar"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationNode } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
@@ -12,7 +12,7 @@ import { useLanding } from "@/lib/landing"
 import { projectLinks, projectPath, projectSettingsLink, projectSettingsLinks } from "@/lib/request-tabs"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const SHOWN = 8
 
@@ -53,7 +53,7 @@ export function ProjectRoot({ entry, pathname, collapsed, client, actions, onNav
               type="button"
               onClick={() => setConfirmDelete(true)}
               className={cn(
-                "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium transition-colors",
+                "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium transition-colors",
                 focusRing,
               )}
             >
@@ -96,14 +96,14 @@ function ArchivedList({ entry, actions, onNavigate }: { entry: Scope; actions: C
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cn("text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs transition-colors", focusRing)}
+        className={cn("text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-xs transition-colors", focusRing)}
       >
         <Archive className="size-4 shrink-0" aria-hidden />
         <span className="flex-1">Archived ({entry.archived.length})</span>
         <CaretRight className={cn("size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
       </button>
       {open && (
-        <ul className="mt-px flex flex-col gap-px pl-2">
+        <ul className="mt-px flex flex-col gap-px ps-2">
           {entry.archived.map((r) => (
             <li key={r.id} className="flex items-center gap-1">
               <Link to={landing(r.id)} onClick={onNavigate} className={cn("text-muted-foreground hover:text-foreground min-w-0 flex-1 truncate rounded-lg px-2.5 py-1.5 text-xs", focusRing)}>
@@ -142,7 +142,7 @@ export function ConversationsPanel({ entry, pathname, actions, onBack, onNavigat
         ))}
         {hidden > 0 && (
           <li>
-            <button type="button" onClick={() => setShowAll(true)} className={cn("text-muted-foreground hover:bg-sidebar-accent hover:text-foreground min-h-8 w-full rounded-lg px-2.5 text-left text-xs transition-colors", focusRing)}>
+            <button type="button" onClick={() => setShowAll(true)} className={cn("text-muted-foreground hover:bg-sidebar-accent hover:text-foreground min-h-8 w-full rounded-lg px-2.5 text-start text-xs transition-colors", focusRing)}>
               Show {hidden} more
             </button>
           </li>

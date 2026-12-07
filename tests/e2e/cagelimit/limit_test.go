@@ -1,5 +1,3 @@
-// Package cagelimit tests the process limit of the Landlock cage. It has no TestMain on purpose: the
-// caged child is this test binary run again, and must not build anything first.
 package cagelimit
 
 import (
@@ -53,9 +51,7 @@ func TestForkLoopChild(t *testing.T) {
 	}
 }
 
-// RLIMIT_NPROC is counted over every task of the user, so the cage sets it relative to what the
-// user already runs. The loop asks for a fixed number of processes, a little above the headroom: a
-// cage with no limit starts them all, and the test ends there, not in a runaway.
+// RLIMIT_NPROC is counted over every task of the user, not per process tree.
 func TestCageStopsACommandThatForksWithoutEnd(t *testing.T) {
 	if !sandbox.LandlockAvailable() {
 		t.Skip("Landlock unavailable on this kernel")

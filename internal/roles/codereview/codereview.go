@@ -47,6 +47,7 @@ type Input struct {
 	Title        string
 	Criteria     []string
 	ScopeNotes   string
+	PersonWords  string
 	PlanFiles    []PlanFile
 	PlanTests    []string
 	TestGlobs    []string
@@ -293,6 +294,9 @@ func prompt(in Input, commit string, packs []Pack, prior []record.Finding, scrip
 	}
 	if s := strings.TrimSpace(in.ScopeNotes); s != "" {
 		ctx["scope_notes"] = s
+	}
+	if s := strings.TrimSpace(in.PersonWords); s != "" {
+		ctx["person_words"] = s
 	}
 	data, err := store.Canonical(ctx)
 	if err != nil {

@@ -220,24 +220,25 @@ func (in *Input) normalize() error {
 }
 
 type run struct {
-	in          Input
-	tree        gitio.Tree
-	base        string
-	scratch     string
-	context     []record.ContextItem
-	docs        []string
-	prod        *project
-	started     time.Time
-	promptTmpl  *template.Template
-	promptSHA   string
-	skillText   string
-	skillItems  []record.ContextItem
-	res         Result
-	refs        []record.Ref
-	did         []string
-	rounds      int
-	gateErr     error
-	trimOffered bool
+	in           Input
+	tree         gitio.Tree
+	base         string
+	scratch      string
+	context      []record.ContextItem
+	docs         []string
+	prod         *project
+	started      time.Time
+	promptTmpl   *template.Template
+	promptSHA    string
+	skillText    string
+	skillItems   []record.ContextItem
+	res          Result
+	refs         []record.Ref
+	did          []string
+	rounds       int
+	gateErr      error
+	trimOffered  bool
+	baseE2ECache map[string][]Failure
 }
 
 func Run(in Input) (Result, error) {

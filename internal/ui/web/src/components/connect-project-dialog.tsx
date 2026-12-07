@@ -3,15 +3,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 
 import { api } from "@/api/client"
 import type { CreateProjectResponse, GitHubRepo, GitHubReposResponse } from "@/api/types"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Badge } from "@/components/optics/badge"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Badge } from "@/components/cone-labs/badge"
 import { ConnectGate, GITHUB_NOT_CONNECTED, isGitHubNotConnected, useCan } from "@/components/connect-gate"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { toast } from "@/components/cone-labs/sonner"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/cone-labs/tabs"
 import { readCache, writeCache } from "@/lib/cache"
 import { parseGitHubRepoRef } from "@/lib/github-repo"
 import { refreshProjects } from "@/lib/projects"
@@ -208,203 +209,153 @@ function ConnectProjectDialogForm({
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="grid gap-4">
+    <Tabs
+      value={mode}
+      onValueChange={(next) => switchMode(next as ConnectMode)}
+      render={<form onSubmit={(e) => void submit(e)} />}
+      className="grid gap-4"
+    >
       <DialogHeader>
         <DialogTitle>Add project</DialogTitle>
       </DialogHeader>
 
-      <div role="tablist" aria-label="Project source" className="bg-muted/60 grid grid-cols-2 gap-1 rounded-lg border p-1">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "github"}
-          disabled={submitting}
-          onClick={() => switchMode("github")}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none",
-            mode === "github" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
+      <TabsList aria-label="Project source" className="w-full">
+        <TabsTab value="github" disabled={submitting} className="text-xs">
           <GithubLogo className="size-3.5 shrink-0" aria-hidden />
           <span>Connect GitHub repo</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "init"}
-          disabled={submitting}
-          onClick={() => switchMode("init")}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors outline-none",
-            mode === "init" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-          )}
-        >
+        </TabsTab>
+        <TabsTab value="init" disabled={submitting} className="text-xs">
           <FolderPlus className="size-3.5 shrink-0" aria-hidden />
           <span>Create new project</span>
-        </button>
-      </div>
+        </TabsTab>
+      </TabsList>
 
       {submitError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <WarningCircle aria-hidden />
           <AlertDescription>{submitError}</AlertDescription>
         </Alert>
       )}
 
-      {mode === "github" ? (
-        <div className="grid gap-3">
-          <div className="grid gap-1.5">
-            <Label htmlFor="connect-repo-ref">GitHub repository</Label>
-            <Input
-              id="connect-repo-ref"
-              value={repoInput}
-              disabled={submitting}
-              onChange={(e) => {
-                setRepoInput(e.target.value)
-                setSubmitError(null)
-              }}
-              placeholder="owner/repo or https://github.com/owner/repo"
-              autoComplete="off"
-              className="font-mono text-xs"
-            />
+      <TabsPanel value="github" className="grid gap-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="connect-repo-ref">GitHub repository</Label>
+          <Input
+            id="connect-repo-ref"
+            value={repoInput}
+            disabled={submitting}
+            onChange={(e) => {
+              setRepoInput(e.target.value)
+              setSubmitError(null)
+            }}
+            placeholder="owner/repo or https://github.com/owner/repo"
+            autoComplete="off"
+            className="font-mono text-xs"
+          />
+        </div>
+
+        {loadingRepos && (
+          <div className="text-muted-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-xs">
+            <SpinnerGap className="size-3.5 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden />
+            <span>Loading GitHub repositories…</span>
           </div>
+        )}
 
-          {loadingRepos && (
-            <div className="text-muted-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-xs">
-              <SpinnerGap className="size-3.5 animate-spin" aria-hidden />
-              <span>Loading GitHub repositories…</span>
-            </div>
-          )}
+        {fetchError && (
+          <div className="bg-danger/10 text-danger flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs">
+            <span>{fetchError}</span>
+            <button
+              type="button"
+              disabled={loadingRepos}
+              onClick={() => void loadRepos()}
+              className="inline-flex items-center gap-1 font-medium underline"
+            >
+              <ArrowClockwise className="size-3" aria-hidden /> Retry
+            </button>
+          </div>
+        )}
 
-          {fetchError && (
-            <div className="bg-danger/10 text-danger flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs">
-              <span>{fetchError}</span>
-              <button
+        {!loadingRepos && !authNotice && !fetchError && repos.length > 0 && (
+          <div className="grid gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="relative flex-1">
+                <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2" />
+                <Input
+                  aria-label="Filter repositories"
+                  value={repoSearch}
+                  onChange={(e) => setRepoSearch(e.target.value)}
+                  placeholder="Filter your repositories…"
+                  className="h-8 ps-8 text-xs"
+                />
+              </div>
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 disabled={loadingRepos}
                 onClick={() => void loadRepos()}
-                className="inline-flex items-center gap-1 font-medium underline"
               >
-                <ArrowClockwise className="size-3" aria-hidden /> Retry
-              </button>
+                <ArrowClockwise className="size-3.5" aria-hidden /> Refresh
+              </Button>
             </div>
-          )}
-
-          {!loadingRepos && !authNotice && !fetchError && repos.length > 0 && (
-            <div className="grid gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="relative flex-1">
-                  <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-                  <Input
-                    aria-label="Filter repositories"
-                    value={repoSearch}
-                    onChange={(e) => setRepoSearch(e.target.value)}
-                    placeholder="Filter your repositories…"
-                    className="h-8 pl-8 text-xs"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={loadingRepos}
-                  onClick={() => void loadRepos()}
-                >
-                  <ArrowClockwise className="size-3.5" aria-hidden /> Refresh
-                </Button>
-              </div>
-              <div className="max-h-44 overflow-y-auto rounded-lg border divide-y">
-                {availableRepos.length === 0 ? (
-                  <p className="text-muted-foreground px-3 py-4 text-center text-xs">No unconnected matching repositories.</p>
-                ) : (
-                  availableRepos.map((r) => {
-                    const selected = repoInput.trim().toLowerCase() === r.fullName.toLowerCase()
-                    return (
-                      <button
-                        key={r.fullName}
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => {
-                          setRepoInput(r.fullName)
-                          setSubmitError(null)
-                        }}
-                        className={cn(
-                          "hover:bg-muted/60 flex w-full items-start gap-2 px-3 py-2 text-left transition-colors",
-                          selected && "bg-muted",
-                        )}
-                      >
-                        <Check className={cn("mt-0.5 size-3.5 shrink-0", selected ? "opacity-100" : "opacity-0")} aria-hidden />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate font-mono text-xs font-medium">{r.fullName}</span>
-                            {r.private && <Lock className="text-muted-foreground size-3 shrink-0" aria-label="Private" />}
-                            {r.language && <Badge variant="outline" className="px-1 py-0 text-xs">{r.language}</Badge>}
-                          </div>
-                          {r.description && <p className="text-muted-foreground truncate text-xs">{r.description}</p>}
+            <div className="max-h-44 overflow-y-auto rounded-lg border divide-y">
+              {availableRepos.length === 0 ? (
+                <p className="text-muted-foreground px-3 py-4 text-center text-xs">No unconnected matching repositories.</p>
+              ) : (
+                availableRepos.map((r) => {
+                  const selected = repoInput.trim().toLowerCase() === r.fullName.toLowerCase()
+                  return (
+                    <button
+                      key={r.fullName}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        setRepoInput(r.fullName)
+                        setSubmitError(null)
+                      }}
+                      className={cn(
+                        "hover:bg-muted/60 flex w-full items-start gap-2 px-3 py-2 text-start transition-colors",
+                        selected && "bg-muted",
+                      )}
+                    >
+                      <Check className={cn("mt-0.5 size-3.5 shrink-0", selected ? "opacity-100" : "opacity-0")} aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate font-mono text-xs font-medium">{r.fullName}</span>
+                          {r.private && <Lock className="text-muted-foreground size-3 shrink-0" aria-label="Private" />}
+                          {r.language && <Badge variant="outline" className="px-1 py-0 text-xs">{r.language}</Badge>}
                         </div>
-                      </button>
-                    )
-                  })
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="connect-repo-slug">Name (optional)</Label>
-              <Input
-                id="connect-repo-slug"
-                value={customSlug}
-                disabled={submitting}
-                onChange={(e) => setCustomSlug(e.target.value)}
-                placeholder="From repository"
-                autoComplete="off"
-                className="font-mono text-xs"
-              />
-            </div>
-            <div className="grid gap-1.5">
-              <Label id="connect-repo-type-label">Type</Label>
-              <Select value={connectType} onValueChange={(v) => setConnectType(String(v))} items={connectTypeOptions}>
-                <SelectTrigger aria-labelledby="connect-repo-type-label" className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {connectTypeOptions.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                        {r.description && <p className="text-muted-foreground truncate text-xs">{r.description}</p>}
+                      </div>
+                    </button>
+                  )
+                })
+              )}
             </div>
           </div>
-        </div>
-      ) : (
-        <div className="grid gap-3">
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
-            <Label htmlFor="init-project-slug">Name</Label>
+            <Label htmlFor="connect-repo-slug">Name (optional)</Label>
             <Input
-              id="init-project-slug"
-              value={initSlug}
+              id="connect-repo-slug"
+              value={customSlug}
               disabled={submitting}
-              onChange={(e) => {
-                setInitSlug(e.target.value)
-                setSubmitError(null)
-              }}
-              placeholder="bakery-blog"
+              onChange={(e) => setCustomSlug(e.target.value)}
+              placeholder="From repository"
               autoComplete="off"
               className="font-mono text-xs"
             />
           </div>
           <div className="grid gap-1.5">
-            <Label id="init-project-type-label">Template</Label>
-            <Select value={initType} onValueChange={(v) => setInitType(String(v))} items={initTypeOptions}>
-              <SelectTrigger aria-labelledby="init-project-type-label" className="w-full text-xs">
+            <Label id="connect-repo-type-label">Type</Label>
+            <Select value={connectType} onValueChange={(v) => setConnectType(String(v))} items={connectTypeOptions}>
+              <SelectTrigger aria-labelledby="connect-repo-type-label" className="w-full text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {initTypeOptions.map((o) => (
+                {connectTypeOptions.map((o) => (
                   <SelectItem key={o.value} value={o.value}>
                     {o.label}
                   </SelectItem>
@@ -413,7 +364,39 @@ function ConnectProjectDialogForm({
             </Select>
           </div>
         </div>
-      )}
+      </TabsPanel>
+      <TabsPanel value="init" className="grid gap-3">
+        <div className="grid gap-1.5">
+          <Label htmlFor="init-project-slug">Name</Label>
+          <Input
+            id="init-project-slug"
+            value={initSlug}
+            disabled={submitting}
+            onChange={(e) => {
+              setInitSlug(e.target.value)
+              setSubmitError(null)
+            }}
+            placeholder="bakery-blog"
+            autoComplete="off"
+            className="font-mono text-xs"
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label id="init-project-type-label">Template</Label>
+          <Select value={initType} onValueChange={(v) => setInitType(String(v))} items={initTypeOptions}>
+            <SelectTrigger aria-labelledby="init-project-type-label" className="w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {initTypeOptions.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </TabsPanel>
 
       {teams.length > 0 && (
         <div className="grid gap-1.5">
@@ -439,7 +422,7 @@ function ConnectProjectDialogForm({
         <Button type="submit" disabled={submitting || !can.allowed} aria-busy={submitting}>
           {submitting ? (
             <>
-              <SpinnerGap className="size-4 animate-spin" aria-hidden />
+              <SpinnerGap className="size-4 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden />
               {mode === "github" ? "Connecting…" : "Creating…"}
             </>
           ) : mode === "github" ? (
@@ -449,7 +432,7 @@ function ConnectProjectDialogForm({
           )}
         </Button>
       </DialogFooter>
-    </form>
+    </Tabs>
   )
 }
 

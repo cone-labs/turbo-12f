@@ -2,7 +2,7 @@ import { Check, CaretUpDown, FolderSimple, FolderSimpleDashed, Plus, SquaresFour
 import type { ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { DraftMark, NeedsCount } from "@/components/shell/marks"
 import { FALLBACK_DRAFT_NAME, useSidebarModel } from "@/components/shell/sidebar-model"
 import { usePlace } from "@/components/shell/use-place"

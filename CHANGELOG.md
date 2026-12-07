@@ -8,6 +8,35 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.3 (2026-12-07)
+
+### Added
+
+- Web UI motion runs on the design system's Material 3 Expressive springs (`spring-*`, `spring()`), interruptible
+  for popovers, menus, tooltips, the sidebar, the diagram camera, board drops and Needs you. (#103, #113)
+- Pause animations in the account menu and Account settings pauses the endless kerb (WCAG 2.2.2), applied before
+  first paint by `public/motion-init.js`. (#113)
+- `bun run design` checks the web UI against the design system's rules, and a `web` CI job runs typecheck, lint,
+  design and tests for `internal/ui/web`. (#112)
+
+### Changed
+
+- Vendored design-system components are synced with turbo-12f-design v0.3.1 and moved to `src/components/cone-labs/`
+  (was `optics/`); layout transitions use effects springs. (#107, #108, #110, #114, #117, #119)
+- The command palette and pickers use the design system's Command instead of `cmdk`; errors and action toasts stay
+  until dismissed, and a repeated toast bounces instead of stacking. (#109, #110)
+- Hand-built tabs, segmented pickers, key hints and the project progress bar use the design system's Tabs,
+  ToggleGroup, Toggle, Kbd and Progress. (#111, #115)
+
+### Fixed
+
+- Inputs no longer zoom on iPhone, `Collapsible` honours `defaultOpen`, alert dialogs are `alertdialog`s, and
+  Cmd/Ctrl+B no longer toggles the sidebar while typing. (#107, #108)
+- Question-stepper steps keep keyboard focus, the finish flag plays only on a live finish, board drops are no longer
+  clipped, and rows leaving Needs you are inert. (#106)
+- Layouts mirror in right-to-left languages, loader icons stop turning under reduced motion, and labels are sentence
+  case at 12px or larger. (#112, #116)
+
 ## 0.3.2 (2026-12-05)
 
 ### Added

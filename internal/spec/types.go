@@ -270,4 +270,15 @@ type Located struct {
 	Requirement Requirement
 }
 
+func StepScreens(step string, screens []Term) []Term {
+	low := strings.ToLower(oneLine(step))
+	var hits []Term
+	for _, t := range screens {
+		if strings.Contains(low, strings.ToLower(oneLine(t.Term))) {
+			hits = append(hits, t)
+		}
+	}
+	return hits
+}
+
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }

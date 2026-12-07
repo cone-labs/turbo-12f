@@ -17,13 +17,13 @@ import { Link } from "react-router"
 
 import type { ObserverEntry, ObserverKind, ObserverResult, ObserverStatus } from "@/api/types"
 import { RequestLink } from "@/components/command-approvals"
-import { Badge } from "@/components/optics/badge"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
+import { Badge } from "@/components/cone-labs/badge"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { toneClasses, type Tone } from "@/components/status"
 import { formatAgoAt } from "@/lib/format"
 import type { TabSlug } from "@/lib/request-tabs"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const observerStatusLook: Record<ObserverStatus, { label: string; tone: Tone }> = {
   off: { label: "Off", tone: "neutral" },
@@ -61,7 +61,7 @@ export function ObserverProjectBadge({ project }: { project?: string }) {
   return (
     <Badge
       variant="outline"
-      className="px-1.5 py-0 font-mono text-[0.625rem]"
+      className="px-1.5 py-0 font-mono text-xs"
       render={<Link to={`/p/${encodeURIComponent(project)}`} />}
     >
       {project}
@@ -123,7 +123,7 @@ function Considered({ entry }: { entry: ObserverEntry }) {
           )}
           {evidence.length > 0 && (
             <Part title="Evidence">
-              <ul className="grid list-disc gap-1 pl-4">
+              <ul className="grid list-disc gap-1 ps-4">
                 {evidence.map((e, i) => (
                   <li key={`${i}-${e}`} className="text-pretty break-words">
                     {e}
@@ -165,7 +165,7 @@ export function ObserverEntryCard({ entry, showRequest = true, showProject = tru
             </>
           )}
         </span>
-        <span className="text-muted-foreground flex min-w-0 basis-full items-center gap-2 pl-[1.375rem] text-xs @xl/main:ml-auto @xl/main:max-w-[60%] @xl/main:basis-auto @xl/main:pl-0">
+        <span className="text-muted-foreground flex min-w-0 basis-full items-center gap-2 ps-[1.375rem] text-xs @xl/main:ms-auto @xl/main:max-w-[60%] @xl/main:basis-auto @xl/main:ps-0">
           <ResultMark entry={entry} />
           {showRequest && <RequestLink id={entry.request} tab={kind.tab} className="text-muted-foreground hover:text-foreground min-w-0 truncate font-normal" />}
           {showRequest && showProject && entry.project && <span className="shrink-0 font-mono">{entry.project}</span>}
@@ -174,7 +174,7 @@ export function ObserverEntryCard({ entry, showRequest = true, showProject = tru
           </time>
         </span>
       </div>
-      <div className="grid gap-1 pl-[1.375rem]">
+      <div className="grid gap-1 ps-[1.375rem]">
         {entry.reason && <p className="text-muted-foreground line-clamp-1 text-xs break-words">{entry.reason}</p>}
         <Considered entry={entry} />
       </div>

@@ -106,7 +106,7 @@ type RoleModel struct {
 }
 
 type Roles struct {
-	Default  RoleModel `json:"default"`
+	Default  RoleModel `json:"default,omitzero"`
 	Review   RoleModel `json:"review,omitzero"`
 	Judge    RoleModel `json:"judge,omitzero"`
 	Explorer RoleModel `json:"explorer,omitzero"`
@@ -231,7 +231,7 @@ type Preferences struct {
 	Context ContextPrefs `json:"context,omitzero"`
 }
 
-var FlowNames = []string{"team", "classic"}
+var FlowNames = []string{"team"}
 
 var DocsTools = []string{"context7", "off"}
 
@@ -433,6 +433,10 @@ func Parse(projectJSON, prefsJSON []byte) (Config, []string) {
 			problems = append(problems, PreferencesPath+": "+err.Error())
 		} else {
 			var found []string
+			legacyFlow := rawQ["flow"] == "classic"
+			if legacyFlow {
+				delete(rawQ, "flow")
+			}
 			found, cfg.PreferenceKeys = validate(rawQ, preferenceSettings)
 			problems = append(problems, prefixed(PreferencesPath, found)...)
 			if len(found) == 0 {
@@ -440,6 +444,9 @@ func Parse(projectJSON, prefsJSON []byte) (Config, []string) {
 				if err := json.Unmarshal(prefsJSON, &cfg.Preferences); err != nil {
 					problems = append(problems, PreferencesPath+": "+err.Error())
 				} else {
+					if legacyFlow {
+						cfg.Preferences.Flow = ""
+					}
 					role := cfg.Preferences.Roles.Default
 					hasHarness := cfg.PreferenceKeys["roles.default.harness"]
 					hasModel := cfg.PreferenceKeys["roles.default.model"]
@@ -820,6 +827,9 @@ func Write(repoDir string, p Project, prefs Preferences) error {
 	projectData, err := Marshal(p)
 	if err != nil {
 		return err
+	}
+	if prefs.Roles.Default == HostRoleModel() {
+		prefs.Roles.Default = RoleModel{}
 	}
 	prefsData, err := Marshal(prefs)
 	if err != nil {

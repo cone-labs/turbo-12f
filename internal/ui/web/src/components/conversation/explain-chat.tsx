@@ -7,16 +7,16 @@ import { BrandMark } from "@/components/brand"
 import { ConnectGate, useCan } from "@/components/connect-gate"
 import { DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
 import { Markdown } from "@/components/markdown"
-import { Chat, ChatContent, ChatFooter, ChatTurn, ChatViewport } from "@/components/optics/ai-elements/chat"
-import { AIMessage, AIMessageActions, AIMessageContent, AIMessageCopyButton } from "@/components/optics/ai-elements/message"
-import { Bubble, BubbleContent } from "@/components/optics/bubble"
-import { Button } from "@/components/optics/button"
-import { Label } from "@/components/optics/label"
-import { MessageAvatar } from "@/components/optics/message"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Spinner } from "@/components/optics/spinner"
-import { Textarea } from "@/components/optics/textarea"
-import { Tip } from "@/components/optics/tooltip"
+import { Chat, ChatContent, ChatFooter, ChatTurn, ChatViewport } from "@/components/cone-labs/ai-elements/chat"
+import { AIMessage, AIMessageActions, AIMessageContent, AIMessageCopyButton } from "@/components/cone-labs/ai-elements/message"
+import { Bubble, BubbleContent } from "@/components/cone-labs/bubble"
+import { Button } from "@/components/cone-labs/button"
+import { Label } from "@/components/cone-labs/label"
+import { MessageAvatar } from "@/components/cone-labs/message"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Textarea } from "@/components/cone-labs/textarea"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { buildTurnFormData, formatImageBytes, IMAGE_ACCEPT, IMAGE_MAX_PER_TURN } from "@/lib/image-attach"
 import { cn } from "@/lib/utils"
 
@@ -361,7 +361,7 @@ export function ExplainChat({
   )
 
   if (isDrawer) {
-    const padX = docked ? "pr-0 pl-4" : "px-4"
+    const padX = docked ? "pe-0 ps-4" : "px-4"
     return (
       <>
         <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
@@ -399,7 +399,7 @@ export function ExplainChat({
     <>
       <div className="bg-muted/25 grid gap-3 rounded-xl border p-3" role="group" aria-label={`Ask why about ${laneTitle}`}>
         {turns.length > 0 ? (
-          <div role="log" aria-live="polite" className="grid max-h-80 gap-3 overflow-y-auto pr-1">
+          <div role="log" aria-live="polite" className="grid max-h-80 gap-3 overflow-y-auto pe-1">
             <ExplainTurns turns={turns} pending={pending} endRef={end} inScroller={false} onPreview={setPreview} />
           </div>
         ) : (

@@ -2,9 +2,9 @@ import { ArrowUUpLeft, CheckCircle, Circle, CircleNotch, HandPalm, WarningOctago
 import { Link } from "react-router"
 
 import type { NodeStatus, StageNode, StepNode } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/optics/drawer"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/cone-labs/drawer"
 import { VerdictBadge, toneClasses, type Tone } from "@/components/status"
 import { StepLabel } from "@/components/step-name"
 import { ClampText } from "@/components/ui-kit"
@@ -41,7 +41,7 @@ export function NodeGlyph({ status, className }: { status: NodeStatus; className
     case "done":
       return <CheckCircle className={cls} weight="fill" aria-hidden />
     case "running":
-      return <CircleNotch className={cn(cls, "animate-spin motion-reduce:animate-none")} weight="bold" aria-hidden />
+      return <CircleNotch className={cn(cls, "motion-safe:animate-spin motion-reduce:animate-pulse")} weight="bold" aria-hidden />
     case "sent-back":
       return <ArrowUUpLeft className={cls} weight="bold" aria-hidden />
     case "parked":
@@ -99,7 +99,7 @@ function StepDetailBlock({ step }: { step: StepNode }) {
       {step.done.length > 0 && (
         <div>
           <p className="text-foreground/80 text-xs font-medium">Done</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+          <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
             {step.done.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -109,7 +109,7 @@ function StepDetailBlock({ step }: { step: StepNode }) {
       {step.notDone.length > 0 && (
         <div>
           <p className="text-foreground/80 text-xs font-medium">Not done</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
+          <ul className="mt-1 list-disc space-y-0.5 ps-5 text-xs">
             {step.notDone.map((item) => (
               <li key={item}>{item}</li>
             ))}

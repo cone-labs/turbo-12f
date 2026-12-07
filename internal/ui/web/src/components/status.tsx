@@ -87,7 +87,7 @@ export function RunningMark({ className, label = "Running" }: { className?: stri
     <span role="img" aria-label={label} className={cn("relative inline-grid size-5 shrink-0 place-items-center", className)}>
       <span aria-hidden className="bg-info/40 absolute inset-0 animate-ping rounded-full motion-reduce:hidden" />
       <span aria-hidden className="bg-info text-background relative grid size-full place-items-center rounded-full">
-        <CircleNotch className="size-[70%] animate-spin motion-reduce:animate-none" weight="bold" />
+        <CircleNotch className="size-[70%] motion-safe:animate-spin motion-reduce:animate-pulse" weight="bold" />
       </span>
     </span>
   )

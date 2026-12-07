@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -47,8 +48,7 @@ func TestAFactoryInsideTheStateHomeRefusesToRun(t *testing.T) {
 }
 
 func TestTwoTasksRunAtTheSameTime(t *testing.T) {
-	// Not parallel: the toy's unit tier is timed at 10 s, and the other tests of the package must
-	// not compete with it for the machine.
+	serial.Serial(t)
 	first := newRepo(t, goAdd, nil)
 	second := first.Another("toy-2")
 	repos := []*toyrepo.Repo{first, second}

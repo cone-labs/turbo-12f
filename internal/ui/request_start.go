@@ -132,6 +132,7 @@ func (s *Server) startConversation(ctx context.Context, v viewer, sub turnSubmis
 			Issues:        fetchedIssues,
 			MaxIssues:     s.maxIssues(target.projectDir),
 			Images:        paths,
+			Mode:          sub.mode,
 			Agent:         agentOverride,
 		}); err != nil {
 			return "", badRequest(err.Error())
@@ -397,6 +398,9 @@ func (s *Server) stageStartInputs(id string, sub turnSubmission, fetched []ghiss
 			args = append(args, "--issue", iss.Ref)
 		}
 		args = append(args, "--issues-file", stagedPath)
+	}
+	if sub.mode != "" {
+		args = append(args, "--mode", string(sub.mode))
 	}
 	args = append(args, "--id", id)
 	for _, p := range paths {

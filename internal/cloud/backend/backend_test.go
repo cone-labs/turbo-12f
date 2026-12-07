@@ -397,7 +397,7 @@ func TestJobStatusIncludesFailedActionsStepAndURL(t *testing.T) {
 	}
 }
 
-func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *testing.T) {
+func TestRunChangeBatchesIntoOneFollowUpAfterConfirmAndOneAnswerBeforeConfirm(t *testing.T) {
 	t.Setenv(connections.SharedEnv, "1")
 	var dispatched []map[string]string
 	ghSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -433,13 +433,19 @@ func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *test
 	if _, err := home.Append(confirmedID, record.Event{Type: record.EvConfirmed, Detail: map[string]any{"by": "alice@example.com"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := home.WriteDecision(record.Decision{
-		ID: "d-db", Request: confirmedID, Kind: "ask", Question: "Which database?", Choice: "SQLite", Reason: "Simple default", By: "factory:context-creator", DecidedForYou: true, Changeable: true,
-	}); err != nil {
-		t.Fatal(err)
+	for _, d := range []record.Decision{
+		{ID: "d-db", Question: "Which database?", Choice: "SQLite"},
+		{ID: "d-auth", Question: "Sign in how?", Choice: "Email link"},
+	} {
+		d.Request, d.Kind, d.Reason, d.By, d.DecidedForYou, d.Changeable = confirmedID, "ask", "Simple default", "factory:context-creator", true, true
+		if _, err := home.WriteDecision(d); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	gotID, err := b.RunChange(home, confirmedID, "d-db", "alice@example.com", "PostgreSQL", followUpID)
+	gotID, err := b.RunChange(home, confirmedID, "alice@example.com", []record.DecisionChange{
+		{Decision: "d-db", To: "PostgreSQL"}, {Decision: "d-auth", To: "Passkeys"},
+	}, followUpID)
 	if err != nil {
 		t.Fatalf("RunChange confirmed: %v", err)
 	}
@@ -450,20 +456,35 @@ func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *test
 		t.Fatalf("follow-up request %s was not created", followUpID)
 	}
 	task, ok, err := cloudstate.Open(home).LoadTask(followUpID)
-	if err != nil || !ok || task.Kind != "start" || task.Repository != "acme/shop" || !strings.Contains(task.Text, "PostgreSQL") {
+	wantText := "Please change these:\n1. Which database? You chose: SQLite. I want instead: PostgreSQL\n2. Sign in how? You chose: Email link. I want instead: Passkeys"
+	if err != nil || !ok || task.Kind != "start" || task.Repository != "acme/shop" || !strings.Contains(task.Text, wantText) {
 		t.Fatalf("saved follow-up task = %+v, ok=%v, err=%v", task, ok, err)
 	}
 	if len(dispatched) != 1 || dispatched[0]["action"] != "ask" || dispatched[0]["request_id"] != followUpID || dispatched[0]["repository"] != "acme/shop" {
-		t.Fatalf("dispatched = %+v, want ask for %s", dispatched, followUpID)
+		t.Fatalf("dispatched = %+v, want one ask for %s", dispatched, followUpID)
+	}
+	events, err := home.Events(confirmedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var changed []string
+	for _, ev := range events {
+		if ev.Type == record.EvDecision && ev.Detail["new_request"] != nil {
+			if ev.Detail["new_request"] != followUpID {
+				t.Fatalf("decision change event %+v points at %v, want %s", ev.Detail, ev.Detail["new_request"], followUpID)
+			}
+			changed = append(changed, ev.Detail["id"].(string)+"="+ev.Detail["to"].(string))
+		}
+	}
+	if strings.Join(changed, ",") != "d-db=PostgreSQL,d-auth=Passkeys" {
+		t.Fatalf("decision change events = %v, want one per change", changed)
 	}
 	ds, err := home.Decisions(confirmedID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, d := range ds {
-		if strings.HasSuffix(d.ID, "-change") {
-			t.Fatalf("unexpected dead -change decision row: %+v", d)
-		}
+	if len(ds) != 2 {
+		t.Fatalf("decisions after change = %+v, want the 2 originals", ds)
 	}
 
 	const draftID = "r-20261203-100200-cc03"
@@ -471,12 +492,25 @@ func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *test
 	if _, err := home.Create(draftID, map[string]any{"title": "Draft shop"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := home.WriteDecision(record.Decision{
-		ID: "d-theme", Request: draftID, Kind: "ask", Question: "Theme?", Choice: "Light", Reason: "Simple default", By: "factory:context-creator", DecidedForYou: true, Changeable: true,
-	}); err != nil {
-		t.Fatal(err)
+	for _, d := range []record.Decision{
+		{ID: "d-theme", Question: "Theme?", Choice: "Light", Changeable: true},
+		{ID: "d-font", Question: "Font?", Choice: "Inter", Changeable: true},
+		{ID: "d-license", Question: "License?", Choice: "MIT"},
+	} {
+		d.Request, d.Kind, d.Reason, d.By = draftID, "ask", "Simple default", "factory:context-creator"
+		if _, err := home.WriteDecision(d); err != nil {
+			t.Fatal(err)
+		}
 	}
-	gotDraftID, err := b.RunChange(home, draftID, "d-theme", "alice@example.com", "Dark", unusedID)
+	if _, err := b.RunChange(home, draftID, "alice@example.com", []record.DecisionChange{{Decision: "d-license", To: "GPL"}}, unusedID); err == nil {
+		t.Fatal("RunChange accepted a decision that is not changeable")
+	}
+	if len(dispatched) != 1 {
+		t.Fatalf("rejected change dispatched work: %+v", dispatched)
+	}
+	gotDraftID, err := b.RunChange(home, draftID, "alice@example.com", []record.DecisionChange{
+		{Decision: "d-theme", To: "Dark"}, {Decision: "d-font", To: "Serif"},
+	}, unusedID)
 	if err != nil {
 		t.Fatalf("RunChange unconfirmed: %v", err)
 	}
@@ -490,7 +524,7 @@ func TestRunChangeSpawnsFollowUpAfterConfirmAndUpdatesDraftBeforeConfirm(t *test
 		t.Fatalf("dispatched[1] = %+v, want answer for %s", dispatched, draftID)
 	}
 	draftTask, ok, err := cloudstate.Open(home).LoadTask(draftID)
-	if err != nil || !ok || draftTask.Kind != "answer" || !strings.Contains(draftTask.Text, "Dark") {
+	if err != nil || !ok || draftTask.Kind != "answer" || !strings.Contains(draftTask.Text, "1. Theme? You chose: Light. I want instead: Dark\n2. Font? You chose: Inter. I want instead: Serif") {
 		t.Fatalf("saved draft task = %+v, ok=%v, err=%v", draftTask, ok, err)
 	}
 }

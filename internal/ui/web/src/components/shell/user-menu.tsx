@@ -1,4 +1,4 @@
-import { Bug, CaretUpDown, GearSix, LinkSimple, SignOut, UserCircle } from "@phosphor-icons/react"
+import { Bug, CaretUpDown, GearSix, LinkSimple, PauseCircle, SignOut, UserCircle } from "@phosphor-icons/react"
 import { useState } from "react"
 import { useNavigate } from "react-router"
 
@@ -6,14 +6,23 @@ import { api } from "@/api/client"
 import type { Session } from "@/api/types"
 import { Avatar } from "@/components/avatar"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
-import { Badge } from "@/components/optics/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
-import { toast } from "@/components/optics/sonner"
+import { Badge } from "@/components/cone-labs/badge"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/cone-labs/dropdown-menu"
+import { useMotionPause } from "@/components/cone-labs/motion-pause"
+import { toast } from "@/components/cone-labs/sonner"
 import { themeIcons, themeLabels, themeOrder } from "@/components/shell/theme-options"
 import { resetPeople } from "@/lib/people"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 
 type SignedIn = Extract<Session, { signedIn: true }>
 
@@ -41,6 +50,7 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
   const setSession = useApp((s) => s.setSession)
   const [linkingTS, setLinkingTS] = useState(false)
   const [open, setOpen] = useState(false)
+  const [motionPaused, setMotionPaused] = useMotionPause()
   const shownName = user.displayName?.trim() || user.email
 
   const linkTailscale = async () => {
@@ -67,7 +77,7 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
                   type="button"
                   aria-label="Account menu"
                   className={cn(
-                    "hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none",
+                    "hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent flex w-full items-center gap-2.5 rounded-lg p-1.5 text-start outline-none",
                     collapsed && "size-10 justify-center p-0",
                   )}
                 >
@@ -110,7 +120,7 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
                   onClick={() => setPref(key)}
                   className={cn(
                     "text-muted-foreground hover:text-foreground inline-flex min-h-7 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium outline-none transition-colors",
-                    active && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
+                    active && "bg-background text-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
                   )}
                 >
                   <Glyph className="size-3.5 shrink-0" aria-hidden />
@@ -120,6 +130,14 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
             })}
           </div>
         </div>
+        {/* Icon at the start like the other items; the check sits at the end when animations are paused. */}
+        <DropdownMenuCheckboxItem
+          checked={motionPaused}
+          onCheckedChange={(checked) => setMotionPaused(Boolean(checked))}
+          className="pe-8 text-sm [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:inset-e-2 [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:inset-s-auto"
+        >
+          <PauseCircle aria-hidden /> Pause animations
+        </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => navigate("/u/me")}>
           <UserCircle aria-hidden /> Your profile

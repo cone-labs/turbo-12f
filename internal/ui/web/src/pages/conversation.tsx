@@ -25,20 +25,21 @@ import { QABlock } from "@/components/qa-history"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { PromptBar } from "@/components/prompt-bar"
 import { RepoNameCard } from "@/components/repo-name-card"
-import { Bubble, BubbleContent } from "@/components/optics/bubble"
-import { Button } from "@/components/optics/button"
-import { Card } from "@/components/optics/card"
-import { MessageAvatar } from "@/components/optics/message"
-import { Spinner } from "@/components/optics/spinner"
-import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Chat, ChatContent, ChatFooter, ChatScrollButton, ChatTurn, ChatViewport } from "@/components/optics/ai-elements/chat"
-import { AIMessage, AIMessageContent } from "@/components/optics/ai-elements/message"
-import { useMessageScroller, useMessageScrollerVisibility } from "@/components/optics/message-scroller"
+import { Bubble, BubbleContent } from "@/components/cone-labs/bubble"
+import { Button } from "@/components/cone-labs/button"
+import { Card } from "@/components/cone-labs/card"
+import { MessageAvatar } from "@/components/cone-labs/message"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Chat, ChatContent, ChatFooter, ChatScrollButton, ChatTurn, ChatViewport } from "@/components/cone-labs/ai-elements/chat"
+import { AIMessage, AIMessageContent } from "@/components/cone-labs/ai-elements/message"
+import { useMessageScroller, useMessageScrollerVisibility } from "@/components/cone-labs/message-scroller"
 import { ImagePreviewDialog, MessageImages, type PreviewImage } from "@/components/image-attachments"
 import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/issue-picker"
 import { DEFAULT_MAX_ISSUES, resolveSources, revalidateIssueDraft } from "@/lib/github-issue"
+import { contextModeOf } from "@/lib/context-mode"
 import { buildTurnFormData } from "@/lib/image-attach"
 import { formatTime } from "@/lib/format"
 import { RequestFrame } from "@/components/request-frame"
@@ -159,8 +160,8 @@ function Turn({
     }
     return (
       <AIMessage from="user">
-        <MessageAvatar className="bg-secondary text-secondary-foreground size-7 min-w-7 self-start text-xs font-semibold uppercase" aria-hidden>
-          {m.writer.slice(0, 1)}
+        <MessageAvatar className="bg-secondary text-secondary-foreground size-7 min-w-7 self-start text-xs font-semibold" aria-hidden>
+          {m.writer.slice(0, 1).toUpperCase()}
         </MessageAvatar>
         <AIMessageContent
           className="min-w-0 max-w-full *:data-[slot=bubble]:@max-xl:max-w-[94%]"
@@ -227,7 +228,7 @@ function MessageNav({ messages }: { messages: Message[] }) {
   return (
     <nav
       aria-label="Your messages"
-      className="absolute top-1/2 left-0 z-10 flex max-h-full -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto py-2 [scrollbar-width:none]"
+      className="absolute top-1/2 inset-s-0 z-10 flex max-h-full -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto py-2 [scrollbar-width:none]"
     >
       {people.map(({ m, i }, n) => {
         const reply = messages.slice(i + 1, people[n + 1]?.i ?? messages.length).find((r) => r.from === "factory")
@@ -248,8 +249,8 @@ function MessageNav({ messages }: { messages: Message[] }) {
               <span
                 aria-hidden
                 className={cn(
-                  "rounded-full transition-all",
-                  current ? "bg-foreground size-2" : "bg-muted-foreground/40 group-hover/dot:bg-muted-foreground size-1.5",
+                  "size-2 rounded-full transition-[background-color,scale] spring-spatial-fast motion-reduce:transition-none",
+                  current ? "bg-foreground" : "bg-muted-foreground/40 group-hover/dot:bg-muted-foreground scale-75",
                 )}
               />
             </TooltipTrigger>
@@ -572,7 +573,7 @@ function Conversation({
           <div className="relative flex min-h-0 flex-1 flex-col">
             <MessageNav messages={d.messages} />
             <ChatViewport aria-label="Conversation" className="[scrollbar-color:var(--color-border)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
-              <ChatContent className={cn("py-4 pr-4 pl-0", navShown && "pl-7")}>
+              <ChatContent className={cn("py-4 pe-4 ps-0", navShown && "ps-7")}>
                 {d.messages.map((m, i) => (
                   <ChatTurn key={`${m.turn}-${i}`} messageId={`${turnPrefix}${i}`} scrollAnchor={m.from === "person"}>
                     <Turn
@@ -662,7 +663,7 @@ function Conversation({
             </ChatViewport>
           </div>
           <ChatScrollButton />
-          <ChatFooter className={cn("pr-[calc(var(--chat-scrollbar,0px)+1rem)] pb-3 pl-0", navShown && "pl-7")}>
+          <ChatFooter className={cn("pe-[calc(var(--chat-scrollbar,0px)+1rem)] pb-3 ps-0", navShown && "ps-7")}>
             {offline && <OfflineBanner />}
             {!d.job && !offline && workControls}
             <InheritedChoices choices={d.mustHaves} editable={d.access.run} />
@@ -694,6 +695,8 @@ function Conversation({
                 onPreview={setPreview}
                 note={action.kind === "human" ? action.hint : null}
                 attachmentsOff={offline ? "Pictures, files and issues need the factory, which is unreachable" : undefined}
+                contextMode={contextModeOf(d.mode)}
+                contextModeLocked={Boolean(d.confirmed)}
                 onEditIssues={offline ? undefined : () => setEditingIssues((o) => !o)}
                 issueCount={attachedIssues.length}
                 issueCap={issueCap}
@@ -725,7 +728,7 @@ function Conversation({
                     )}
                   </>
                 }
-                onSubmitReply={({ text, images }) => run(`/api/c/${id}/answer`, buildTurnFormData({ text }, images), "Sent.")}
+                onSubmitReply={({ text, images, mode }) => run(`/api/c/${id}/answer`, buildTurnFormData({ text, mode }, images), "Sent.")}
               />
             </>
           </ChatFooter>

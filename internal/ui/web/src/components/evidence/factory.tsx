@@ -8,9 +8,9 @@ import { count, factoryHeadline } from "@/components/evidence/summary"
 import { FactoryDiagram } from "@/components/factory-diagram"
 import { GanttChart } from "@/components/gantt-chart"
 import { ModelUseTable } from "@/components/lane-grid"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/optics/trace"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/cone-labs/trace"
 import { StepLabel } from "@/components/step-name"
 import { SectorTrack } from "@/components/sector-track"
 import { stateInfo, toneClasses, VerdictIcon } from "@/components/status"
@@ -19,14 +19,14 @@ import { usePage } from "@/lib/use-page"
 import { formatDuration, formatNumber, formatTime, formatUsd } from "@/lib/format"
 import { stepLabel } from "@/lib/steps"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function Bullets({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null
   return (
     <div>
       <p className="text-foreground/80 text-xs font-medium">{label}</p>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+      <ul className="mt-1 list-disc space-y-0.5 ps-5">
         {items.map((t) => (
           <li key={t} className="break-words">
             <ClampText text={t} title={label} lines={2} />
@@ -41,13 +41,13 @@ function StepLine({ s }: { s: StepSummary }) {
   return (
     <TraceCollapsible defaultOpen={s.verdict !== "pass"}>
       <TraceCollapsibleTrigger>
-        <TraceLine status={s.verdict === "fail" ? "error" : undefined}>
+        <TraceLine status={s.verdict === "fail" ? "error" : undefined} statusIcon={null}>
           <TraceIcon>
             <VerdictIcon verdict={s.verdict} />
           </TraceIcon>
           <TraceTitle>
             <StepLabel id={s.step || s.role} className="text-foreground" />
-            {s.stub && <span className="text-muted-foreground/70"> (stub)</span>}
+            {s.stub && <span className="text-muted-foreground"> (stub)</span>}
           </TraceTitle>
           <TraceDescription>
             {formatDuration(s.seconds)}

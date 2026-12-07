@@ -176,7 +176,7 @@ func Run(in Input) (Result, error) {
 	res := Result{Cost: record.Cost{Harness: in.Harness, Model: in.Model, Thinking: in.Thinking, Seconds: time.Since(r.started).Seconds()}}
 	for _, u := range outcome.Usage {
 		res.Cost.Tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
-		res.Cost.USD += u.CostUSD
+		res.Cost.USD += omprpc.EffectiveCostUSD(u)
 	}
 	switch {
 	case r.plan != nil:

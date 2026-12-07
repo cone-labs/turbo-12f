@@ -551,6 +551,7 @@ func (c workerConfig) buildContextOptions(task cloudstate.AskTask, prodDir strin
 		Progress:      c.Progress,
 		Images:        imgs,
 		RedrawMock:    task.RedrawMock,
+		Mode:          rolecontext.Mode(task.Mode),
 		RealHome:      realHome,
 		Environ:       c.workerEnv(),
 	}

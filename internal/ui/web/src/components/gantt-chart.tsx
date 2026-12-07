@@ -4,8 +4,9 @@ import { createPortal } from "react-dom"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { formatModelName, harnessLabel } from "@/components/agent-tile"
-import { Button } from "@/components/optics/button"
-import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
+import { Button } from "@/components/cone-labs/button"
+import { Toggle } from "@/components/cone-labs/toggle"
+import { TOOLTIP_DELAY } from "@/components/cone-labs/tooltip"
 import { ScrollRegion } from "@/components/scroll-region"
 import { pollUnlessAway } from "@/lib/away"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
@@ -224,7 +225,7 @@ const LaneStrip = memo(function LaneStrip({ lane, hideWaits }: { lane: LaneSumma
               {i.kind === "span" && failedExit(i.span) ? <span className="text-destructive block text-xs">Ended {i.span.exit}</span> : null}
             </span>
             <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{clock(i.startMs)}</span>
-            <span className="w-14 shrink-0 text-right text-xs font-medium tabular-nums">{i.endMs === null ? "running" : formatDuration(i.seconds)}</span>
+            <span className="w-14 shrink-0 text-end text-xs font-medium tabular-nums">{i.endMs === null ? "running" : formatDuration(i.seconds)}</span>
           </li>
         ))}
       </ol>
@@ -391,13 +392,11 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
             ))}
           {page.waits.length > 0 && (
             <li>
-              <Button
-                type="button"
+              <Toggle
                 variant="outline"
-                size="sm"
-                aria-pressed={!hideWaits}
-                className={cn("h-auto min-h-7 py-1 text-xs", hideWaits && "text-muted-foreground line-through")}
-                onClick={() => {
+                pressed={!hideWaits}
+                className="not-data-pressed:text-muted-foreground not-data-pressed:line-through"
+                onPressedChange={() => {
                   setShowWaits(hideWaits)
                   setWin(null)
                   hide()
@@ -405,7 +404,7 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
               >
                 <span className={cn("size-2.5 rounded-sm border", HATCH)} aria-hidden />
                 Waiting on a person
-              </Button>
+              </Toggle>
             </li>
           )}
           {page.spans.some(failedExit) && (
@@ -470,7 +469,7 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
             {axis.map((t) => (
               <g key={t}>
                 <line x1={axisX(t)} x2={axisX(t)} y1={AXIS_H - 4} y2={height} className="stroke-border" strokeDasharray="2 3" />
-                <text x={axisX(t)} y={AXIS_H - 10} textAnchor="middle" className="fill-muted-foreground text-[10px] tabular-nums">
+                <text x={axisX(t)} y={AXIS_H - 10} textAnchor="middle" className="fill-muted-foreground text-xs tabular-nums">
                   {clock(toWall?.(t) ?? t, tickFormat)}
                 </text>
               </g>
@@ -552,6 +551,7 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
                             />
                             {badge && (
                               <svg x={Math.max(x0, LABEL_W) + 5} y={barY} width={Math.max(w - 10, 0)} height={BAR_H}>
+                                {/* design-check: allow data-dense label inside a 16px bar (BAR_H); 12px text overflows it */}
                                 <text x={0} y={BAR_H / 2 + 3.5} className="fill-background text-[10px] font-medium">
                                   {badge}
                                 </text>
@@ -601,17 +601,17 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
         <summary className="text-muted-foreground hover:text-foreground select-none">Show the same numbers as a table</summary>
         {tableOpen && (
           <ScrollRegion label="Agent timeline table" className="mt-2 rounded-lg border">
-            <table className="w-full text-left text-xs tabular-nums">
+            <table className="w-full text-start text-xs tabular-nums">
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">Lane</th>
                   <th scope="col" className="px-3 py-2 font-medium">Role</th>
                   <th scope="col" className="px-3 py-2 font-medium">Harness and model</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Started</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Took</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Tokens</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Cost</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Tool calls</th>
+                  <th scope="col" className="px-3 py-2 text-end font-medium">Started</th>
+                  <th scope="col" className="px-3 py-2 text-end font-medium">Took</th>
+                  <th scope="col" className="px-3 py-2 text-end font-medium">Tokens</th>
+                  <th scope="col" className="px-3 py-2 text-end font-medium">Cost</th>
+                  <th scope="col" className="px-3 py-2 text-end font-medium">Tool calls</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -620,11 +620,11 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
                     <td className="px-3 py-1.5">{laneLabel(s.lane)}</td>
                     <td className="px-3 py-1.5">{stepLabel(s.role)}</td>
                     <td className="px-3 py-1.5">{[harnessLabel(s.harness), formatModelName(s.model)].filter(Boolean).join(" · ") || "Unknown"}</td>
-                    <td className="px-3 py-1.5 text-right">{clock(s.startMs)}</td>
-                    <td className="px-3 py-1.5 text-right">{s.endMs === null ? "running" : formatDuration((s.endMs - s.startMs) / 1000)}</td>
-                    <td className="px-3 py-1.5 text-right">{formatNumber(spanTokens(s))}</td>
-                    <td className="px-3 py-1.5 text-right">{formatUsd(s.costUsd)}</td>
-                    <td className="px-3 py-1.5 text-right">
+                    <td className="px-3 py-1.5 text-end">{clock(s.startMs)}</td>
+                    <td className="px-3 py-1.5 text-end">{s.endMs === null ? "running" : formatDuration((s.endMs - s.startMs) / 1000)}</td>
+                    <td className="px-3 py-1.5 text-end">{formatNumber(spanTokens(s))}</td>
+                    <td className="px-3 py-1.5 text-end">{formatUsd(s.costUsd)}</td>
+                    <td className="px-3 py-1.5 text-end">
                       {s.toolCalls}
                       {s.toolFailures > 0 ? ` (${s.toolFailures} failed)` : ""}
                     </td>

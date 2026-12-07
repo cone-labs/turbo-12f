@@ -116,8 +116,8 @@ test("All projects separates the work queue and Projects column with a full-heig
   const status = screen.getByRole("region", { name: /^Projects/ })
   const rightColumn = status.parentElement
   expect(rightColumn?.className).toContain("@5xl/main:self-stretch")
-  expect(rightColumn?.className).toContain("@5xl/main:border-l")
-  expect(rightColumn?.className).toContain("@5xl/main:pl-10")
+  expect(rightColumn?.className).toContain("@5xl/main:border-s")
+  expect(rightColumn?.className).toContain("@5xl/main:ps-10")
 })
 
 test("Finished block displays a subtle racing finish line on top and a high-contrast flag icon beside the heading", () => {

@@ -2,10 +2,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { useState } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
-import { CommandDialog, CommandInput, CommandItem, CommandList } from "@/components/optics/command"
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/optics/drawer"
-import { Dialog, DialogPopup, DialogTitle, DialogTrigger } from "@/components/optics/dialog"
-import { Sheet, SheetPopup, SheetTitle, SheetTrigger } from "@/components/optics/sheet"
+import { CommandDialog, CommandInput, CommandItem, CommandList } from "@/components/cone-labs/command"
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/cone-labs/drawer"
+import { Dialog, DialogPopup, DialogTitle, DialogTrigger } from "@/components/cone-labs/dialog"
+import { Sheet, SheetPopup, SheetTitle, SheetTrigger } from "@/components/cone-labs/sheet"
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })

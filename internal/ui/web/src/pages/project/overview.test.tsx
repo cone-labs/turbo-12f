@@ -189,6 +189,7 @@ test("renders zero-conversation empty state and starts an inline conversation on
   expect(postSpy).toHaveBeenCalledWith("/api/conversations", {
     project: "bakery-blog",
     text: "Add sourdough pre-orders",
+    mode: "daily",
   })
   expect(await screen.findByTestId("conv-route")).toBeTruthy()
 })
@@ -496,7 +497,7 @@ test("unifies Needs you, In progress, and Done in one three-band card with flush
   const kerbs = needs.querySelectorAll(".kerb, .kerb-danger")
   expect(kerbs.length).toBe(2)
   for (const kerb of kerbs) {
-    expect(kerb.className).toContain("left-0")
+    expect(kerb.className).toContain("inset-s-0")
     expect(kerb.className).not.toContain("rounded-full")
   }
   expect(progress.querySelectorAll(".kerb, .kerb-danger")).toHaveLength(0)

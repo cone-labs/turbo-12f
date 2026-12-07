@@ -5,11 +5,11 @@ import { Link } from "react-router"
 import type { ConversationPage } from "@/api/types"
 import { FailedBanner } from "@/components/banners"
 import { Markdown } from "@/components/markdown"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Card } from "@/components/optics/card"
-import { Spinner } from "@/components/optics/spinner"
-import { Tip } from "@/components/optics/tooltip"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Card } from "@/components/cone-labs/card"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { SnapshotStrip } from "@/components/signoff/snapshot-strip"
 import { TryOnline } from "@/components/project/try-online"
 import { plainReasons } from "@/components/signoff/verdict"
@@ -92,7 +92,7 @@ export function LiveActivityCard({ d, children }: { d: ConversationPage; childre
               {recentEvents.map((ev) => (
                 <li key={ev.seq} className="text-muted-foreground flex items-baseline justify-between gap-2">
                   <span className="truncate">{ev.text || ev.type}</span>
-                  <span className="shrink-0 font-mono text-[0.6875rem]">{formatTime(ev.ts)}</span>
+                  <span className="shrink-0 font-mono text-xs">{formatTime(ev.ts)}</span>
                 </li>
               ))}
             </ul>
@@ -116,7 +116,7 @@ export function ConfirmedPlanCard({ d }: { d: ConversationPage }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 text-left outline-none"
+        className="flex w-full items-center justify-between gap-2 text-start outline-none"
       >
         <div className="flex min-w-0 items-center gap-2">
           <Sparkle className="size-4 shrink-0 text-success" aria-hidden />
@@ -256,7 +256,7 @@ export function DeliveryWorkspace({
               {word}
             </p>
             {reasons.length > 0 && (
-              <ul className="text-muted-foreground space-y-0.5 pl-4 text-xs">
+              <ul className="text-muted-foreground space-y-0.5 ps-4 text-xs">
                 {reasons.slice(0, 3).map((r) => (
                   <li key={r} className="text-pretty">
                     {r}

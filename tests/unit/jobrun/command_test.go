@@ -2,6 +2,7 @@ package jobrun
 
 import (
 	"bytes"
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"os"
 	"path/filepath"
 	"slices"
@@ -287,7 +288,7 @@ func (noKernel) DockerAvailable() bool { return false }
 func (noKernel) DockerImagePresent(string) bool { return false }
 
 func TestALandlockProfileOnAHostWithoutLandlockExits2AndWritesNoFindingsFile(t *testing.T) {
-	// Not parallel: it swaps the package's view of the host.
+	serial.Serial(t)
 	old := jobrun.Host
 	jobrun.Host = noKernel{}
 	t.Cleanup(func() { jobrun.Host = old })
@@ -304,7 +305,7 @@ func TestALandlockProfileOnAHostWithoutLandlockExits2AndWritesNoFindingsFile(t *
 
 func TestATimeoutSThatIsNotAFinitePositiveFloatExits2WithNoFindingsFile(t *testing.T) {
 	t.Parallel()
-	// Written by hand, not marshaled: Python's json.dump wrote NaN and Infinity, which no Go encoder will.
+	// Python's json.dump writes NaN and Infinity, which no Go encoder will.
 	for name, timeout := range map[string]string{
 		"a string": `"soon"`, "NaN": `NaN`, "infinity": `Infinity`, "zero": `0`, "negative": `-3`,
 		"a boolean": `true`, "10**400": "1" + strings.Repeat("0", 400), "1e400": `1e400`, "tiny": `1e-400`,

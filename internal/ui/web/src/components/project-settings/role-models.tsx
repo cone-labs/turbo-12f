@@ -1,8 +1,8 @@
 import { PencilSimple } from "@phosphor-icons/react"
 
 import type { PrefField, PrefsPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Button } from "@/components/cone-labs/button"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { FieldForm, fieldTip } from "@/components/project-settings/field-form"
 import { prefLabel, prefValueText, roleKey } from "@/components/project-settings/pref-labels"
 import { ownerOf } from "@/lib/owners"
@@ -65,12 +65,12 @@ export function RoleModels({
             Model and reasoning settings by step
           </caption>
           <thead className="bg-card sticky top-0 z-1 @max-xl/main:hidden">
-            <tr className="text-muted-foreground border-b text-left text-xs">
+            <tr className="text-muted-foreground border-b text-start text-xs">
               <th scope="col" className="w-48 py-2.5 font-normal">
                 Step
               </th>
               {activeColumns.map((c) => (
-                <th key={c.part} scope="col" className={cn("py-2.5 font-normal", c.width, c.align === "right" && "@xl/main:pr-2.5 @xl/main:text-right")}>
+                <th key={c.part} scope="col" className={cn("py-2.5 font-normal", c.width, c.align === "right" && "@xl/main:pe-2.5 @xl/main:text-end")}>
                   {c.label}
                 </th>
               ))}
@@ -88,14 +88,14 @@ export function RoleModels({
                 })
               return (
                 <tr key={r.role} className="hover:bg-muted/25 transition-colors @max-xl/main:grid @max-xl/main:grid-cols-[6rem_minmax(0,1fr)] @max-xl/main:py-2.5">
-                  <th scope="row" className="py-2.5 pr-3 text-left font-medium @max-xl/main:col-span-2 @max-xl/main:block @max-xl/main:py-0 @max-xl/main:pb-1">
+                  <th scope="row" className="py-2.5 pe-3 text-start font-medium @max-xl/main:col-span-2 @max-xl/main:block @max-xl/main:py-0 @max-xl/main:pb-1">
                     <span className="flex items-center gap-2">
                       <span className={cn("size-2 shrink-0 rounded-full", owner.bg)} aria-hidden />
                       {r.label}
                     </span>
                   </th>
                   {inherits && (
-                    <td className="text-muted-foreground mt-0.5 hidden flex-wrap items-center gap-x-1 pl-4 text-xs @max-xl/main:col-span-2 @max-xl/main:flex">
+                    <td className="text-muted-foreground mt-0.5 hidden flex-wrap items-center gap-x-1 ps-4 text-xs @max-xl/main:col-span-2 @max-xl/main:flex">
                       Same as every step
                       {operator &&
                         activeColumns.map((c) => {
@@ -118,7 +118,7 @@ export function RoleModels({
                           data-label={c.label}
                           className={cn(
                             "text-muted-foreground py-2.5 @max-xl/main:col-span-2 @max-xl/main:grid @max-xl/main:grid-cols-subgrid @max-xl/main:items-center @max-xl/main:py-0.5 @max-xl/main:before:text-xs @max-xl/main:before:content-[attr(data-label)]",
-                            right && "@xl/main:text-right",
+                            right && "@xl/main:text-end",
                             inherits && "@max-xl/main:hidden",
                           )}
                         >
@@ -138,7 +138,7 @@ export function RoleModels({
                         data-label={c.label}
                         className={cn(
                           "max-w-0 py-2 @max-xl/main:col-span-2 @max-xl/main:grid @max-xl/main:max-w-none @max-xl/main:grid-cols-subgrid @max-xl/main:items-center @max-xl/main:py-0.5 @max-xl/main:before:text-muted-foreground @max-xl/main:before:text-xs @max-xl/main:before:content-[attr(data-label)]",
-                          right && "@xl/main:text-right",
+                          right && "@xl/main:text-end",
                           inherits && "@max-xl/main:hidden",
                         )}
                       >
@@ -150,7 +150,7 @@ export function RoleModels({
                               size="sm"
                               className={cn(
                                 "group/cell max-w-full font-normal",
-                                right ? "justify-end @max-xl/main:-ml-2.5 @max-xl/main:justify-start" : "-ml-2.5 justify-start",
+                                right ? "justify-end @max-xl/main:-ms-2.5 @max-xl/main:justify-start" : "-ms-2.5 justify-start",
                                 isEditing && "bg-accent text-foreground",
                               )}
                               disabled={pending}

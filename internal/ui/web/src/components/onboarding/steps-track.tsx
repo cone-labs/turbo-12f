@@ -1,10 +1,17 @@
 import { Check } from "@phosphor-icons/react"
+import { useState } from "react"
 
 import { cn } from "@/lib/utils"
 
 export type TrackStep = { id: string; title: string; problem?: boolean }
 
 export function StepsTrack({ label, steps, current, onSelect }: { label: string; steps: TrackStep[]; current: number; onSelect: (index: number) => void }) {
+  const [seen, setSeen] = useState(current)
+  const [moved, setMoved] = useState(false)
+  if (seen !== current) {
+    setSeen(current)
+    setMoved(true)
+  }
   const crowded = steps.length > 3
   return (
     <nav aria-label={label}>
@@ -17,9 +24,17 @@ export function StepsTrack({ label, steps, current, onSelect }: { label: string;
                 type="button"
                 aria-current={here ? "step" : undefined}
                 onClick={() => onSelect(i)}
-                className="group block w-full rounded-md pb-1 text-left outline-none"
+                className="group block w-full rounded-md pb-1 text-start outline-none"
               >
-                <span aria-hidden className={cn("block h-1 rounded-full", i < current ? "racing-line" : here ? "bg-primary" : "track-dots")} />
+                <span
+                  key={i < current ? "done" : here ? "here" : "todo"}
+                  aria-hidden
+                  className={cn(
+                    "block h-1 rounded-full",
+                    i < current ? "racing-line" : here ? "bg-primary" : "track-dots",
+                    moved && i < current && "origin-left transition-[scale] spring-spatial-default motion-safe:starting:[scale:0_1]",
+                  )}
+                />
                 <span
                   className={cn(
                     "mt-2 flex items-center gap-1.5 text-xs transition-colors",

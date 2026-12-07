@@ -2,11 +2,13 @@ import { PaperPlaneTilt } from "@phosphor-icons/react"
 import { useId, useState, type FormEvent } from "react"
 
 import type { ConversationPage } from "@/api/types"
+import { CONTEXT_MODE_LOCKED, ContextModeSelect } from "@/components/context-mode-select"
 import { InteractiveQuestionCard } from "@/components/interactive-question-card"
-import { Button } from "@/components/optics/button"
-import { Label } from "@/components/optics/label"
-import { Textarea } from "@/components/optics/textarea"
+import { Button } from "@/components/cone-labs/button"
+import { Label } from "@/components/cone-labs/label"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { useAnswer } from "@/components/overview/actions/use-answer"
+import { contextModeOf, type ContextMode } from "@/lib/context-mode"
 import { buildTurnFormData } from "@/lib/image-attach"
 import type { RunAction } from "@/lib/use-actions"
 
@@ -14,19 +16,22 @@ type Props = { id: string; conv: ConversationPage; pendingPath: string | null; r
 
 function ReplyBox({ id, conv, pendingPath, run }: Props) {
   const [text, setText] = useState("")
+  const [mode, setMode] = useState<ContextMode | null>(null)
   const field = useId()
+  const current = mode ?? contextModeOf(conv.mode)
   const send = async (e: FormEvent) => {
     e.preventDefault()
     const clean = text.trim()
     if (!clean) return
-    if (await run(`/api/c/${id}/answer`, buildTurnFormData({ text: clean }, []), "Sent.")) setText("")
+    if (await run(`/api/c/${id}/answer`, buildTurnFormData({ text: clean, mode: current }, []), "Sent.")) setText("")
   }
   const busy = pendingPath !== null || conv.busy
   return (
     <form onSubmit={(e) => void send(e)} className="grid gap-2">
       <Label htmlFor={field}>Your message to the factory</Label>
       <Textarea id={field} rows={3} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder="Describe what you want built or changed." />
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ContextModeSelect value={current} onChange={setMode} disabled={busy} lockedReason={conv.confirmed ? CONTEXT_MODE_LOCKED : undefined} />
         <Button type="submit" size="sm" disabled={busy || !text.trim()}>
           <PaperPlaneTilt aria-hidden /> Send
         </Button>

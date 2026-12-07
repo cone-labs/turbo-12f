@@ -10,8 +10,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/optics/dropdown-menu"
-import { toast } from "@/components/optics/sonner"
+} from "@/components/cone-labs/dropdown-menu"
+import { toast } from "@/components/cone-labs/sonner"
 import { toneClasses, type Tone } from "@/components/status"
 import { formatAgoAt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -117,7 +117,7 @@ export function ModeMenu({ page, compact = false, disabled = false }: { page: Mo
                 key={m.id}
                 value={m.id}
                 disabled={saving}
-                className={cn("data-[checked]:bg-accent/60 items-start gap-2.5 py-2 pr-8", m.id === "turbo" && "focus:bg-warning/10")}
+                className={cn("data-[checked]:bg-accent/60 items-start gap-2.5 py-2 pe-8", m.id === "turbo" && "focus:bg-warning/10")}
               >
                 <ModeRow id={m.id} label={m.label} description={m.description} />
               </DropdownMenuRadioItem>

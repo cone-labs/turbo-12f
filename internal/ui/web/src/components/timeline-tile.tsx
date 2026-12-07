@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { GanttChart } from "@/components/gantt-chart"
-import { Skeleton } from "@/components/optics/skeleton"
+import { Skeleton } from "@/components/cone-labs/skeleton"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { pollUnlessAway } from "@/lib/away"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
@@ -56,7 +56,7 @@ function Split({ rows }: { rows: SplitRow[] }) {
     <ul aria-label="Breakdown" className="grid gap-1 @2xl/main:grid-cols-2">
       {rows.map((r) => (
         <li key={r.key} className="relative flex items-center justify-between gap-3 overflow-hidden rounded-md px-2.5 py-1.5 text-sm">
-          <span aria-hidden className={cn("absolute inset-y-0 left-0 opacity-15", r.swatch)} style={{ width: `${r.share * 100}%` }} />
+          <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 opacity-15", r.swatch)} style={{ width: `${r.share * 100}%` }} />
           <span className="relative inline-flex items-center gap-2">
             <span aria-hidden className={cn("size-2 rounded-full", r.swatch)} />
             {r.name}

@@ -814,6 +814,9 @@ func route(rules strategist.Rules, step string, out Outcome) (to, kind string) {
 	if isSizeCap(step, out) {
 		return Analyze, "retry-token"
 	}
+	if step == QA && OnlyUnpredictedScreens(out.Findings) {
+		return Analyze, "retry-token"
+	}
 	if step == Engineer && len(out.Findings) > 0 && !slices.ContainsFunc(out.Findings, func(f record.Finding) bool { return f.Rule != "turn-cap" }) {
 		return Engineer, "fix-attempt"
 	}
@@ -821,6 +824,10 @@ func route(rules strategist.Rules, step string, out Outcome) (to, kind string) {
 		return Engineer, "fix-attempt"
 	}
 	return Analyze, "retry-token"
+}
+
+func OnlyUnpredictedScreens(fs []record.Finding) bool {
+	return len(fs) > 0 && !slices.ContainsFunc(fs, func(f record.Finding) bool { return f.Rule != "ui-unpredicted" })
 }
 
 func withBy(detail map[string]any) map[string]any {

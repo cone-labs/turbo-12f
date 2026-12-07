@@ -3,6 +3,7 @@ package omprpc
 import (
 	"bytes"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/record"
@@ -167,4 +168,13 @@ func TrimTranscript(raw []byte, limit int) []byte {
 	out = append(out, header...)
 	out = append(out, tail...)
 	return out
+}
+
+func TransientStartup(detail string) bool {
+	d := strings.ToLower(detail)
+	if strings.Contains(d, "quota") {
+		return false
+	}
+	return strings.Contains(d, "failed to construct executor") || strings.Contains(d, "context deadline exceeded") ||
+		strings.Contains(d, "authentication failed or timed out") || strings.Contains(d, "--effort is not supported")
 }

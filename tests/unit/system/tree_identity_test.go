@@ -7,10 +7,7 @@ import (
 	"testing"
 )
 
-// noGitIdentity makes git find no author: an empty home with no config, no system config, and no
-// name or address in the environment. useConfigOnly stops git from guessing one from the account
-// (macOS does). The factory withholds GIT_CONFIG_* from the git it starts, so the home is what
-// removes the identity.
+// Without useConfigOnly, git on macOS guesses an identity from the account.
 func noGitIdentity(t *testing.T) {
 	t.Helper()
 	home := t.TempDir()

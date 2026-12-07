@@ -52,7 +52,7 @@ export function SignoffTab() {
           <QualitySection id={id} detailed={detailed} />
         ) : (
           <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
-            {(d) => <SignoffSummary key={detailed ? "detailed" : "simple"} d={d} id={id} detailed={detailed} bugbash={bugbash.data} checks={checks.data} settings={settings.data} pending={pending} run={run} />}
+            {(d) => <SignoffSummary key={detailed ? "detailed" : "simple"} d={d} id={id} fresh={page.fresh} detailed={detailed} bugbash={bugbash.data} checks={checks.data} settings={settings.data} pending={pending} run={run} />}
           </Loaded>
         )}
       </div>

@@ -10,12 +10,12 @@ import { TeamOverview } from "@/components/account/team/overview"
 import { TeamPeople } from "@/components/account/team/people"
 import { TeamPermissions } from "@/components/account/team/permissions"
 import { TeamSettings } from "@/components/account/team/settings"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { TeamActivity } from "@/components/person/team-activity"
 import { RulesManager } from "@/components/rules-manager"
@@ -78,7 +78,7 @@ export function CreateTeamDialog({
             <DialogDescription>A team keeps its projects and the people who work on them together. You become its admin.</DialogDescription>
           </DialogHeader>
           {error && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <WarningCircle aria-hidden />
               <AlertDescription>{error}</AlertDescription>
             </Alert>

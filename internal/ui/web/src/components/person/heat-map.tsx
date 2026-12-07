@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react"
 
 import type { ActivityKind, ActivityPage } from "@/api/types"
-import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
+import { TOOLTIP_DELAY } from "@/components/cone-labs/tooltip"
 import { actionsLabel, buildMonthGrid, buildRecentDays, buildWeeks, formatDayShort, formatLong, formatShort, formatWeekdayShort, kindCount, kindOrder, monthLabels, neighbour, type HeatCell } from "@/lib/heat-map"
 import { cn } from "@/lib/utils"
 
@@ -179,7 +179,7 @@ export function WeekGrid({ page, label }: { page: ActivityPage; label: string })
                 <span className="text-lg font-semibold tabular-nums">{cell.count}</span>
                 <span aria-hidden className={cn("size-3 shrink-0 rounded-[3px]", shades[cell.level])} />
               </div>
-              <span className="text-muted-foreground text-[0.6875rem]">{cell.count === 1 ? "action" : "actions"}</span>
+              <span className="text-muted-foreground text-xs">{cell.count === 1 ? "action" : "actions"}</span>
             </div>
           ))}
         </div>
@@ -249,7 +249,7 @@ export function MonthGrid({ page, label }: { page: ActivityPage; label: string }
                   )}
                 >
                   <span className="font-medium tabular-nums">{dayNum}</span>
-                  {cell.count > 0 && <span className="self-end text-[0.6875rem] font-semibold tabular-nums">{cell.count}</span>}
+                  {cell.count > 0 && <span className="self-end text-xs font-semibold tabular-nums">{cell.count}</span>}
                 </div>
               )
             })}
@@ -299,7 +299,7 @@ export function HeatMap({ page, selected, onSelect, label }: { page: ActivityPag
             <span />
             {months.map((m, i) => (
               <span key={i} className="relative">
-                <span className="absolute top-0 left-0 whitespace-nowrap">{m}</span>
+                <span className="absolute top-0 inset-s-0 whitespace-nowrap">{m}</span>
               </span>
             ))}
           </div>

@@ -159,6 +159,14 @@ func TestPreferencesRejects(t *testing.T) {
 	}
 }
 
+func TestPreferencesNamingTheRemovedClassicFlowRunTheTeamFlow(t *testing.T) {
+	cfg, problems := parse(t, validProject, new(`{"flow": "classic"}`))
+	if len(problems) != 0 || cfg.Preferences.Flow != "" {
+		t.Fatalf("flow %q, problems %v", cfg.Preferences.Flow, problems)
+	}
+	mustProblem(t, validProject, new(`{"flow": "solo"}`), project.PreferencesPath+": flow: must be one of team")
+}
+
 func TestEveryProblemIsReported(t *testing.T) {
 	bad := replace(t, replace(t, validProject, `"name": "bakery",`, ""), `["npm", "test"]`, `["npm test"]`)
 	_, problems := parse(t, bad, new(`{"budgets": {"retry_tokens_per_task": 9}}`))
@@ -249,6 +257,38 @@ func TestWriteRoundTripsAndRefusesInvalid(t *testing.T) {
 	bad.Commands.Unit = nil
 	if err := project.Write(t.TempDir(), bad, project.DefaultPreferences()); err == nil {
 		t.Fatal("an invalid project must not be written")
+	}
+}
+
+func TestANewProjectFollowsTheHostAgentButKeepsOneItChose(t *testing.T) {
+	t.Setenv("T12_HARNESS", "agy")
+	t.Setenv("T12_MODEL", "gemini-4-hydrogen")
+	t.Setenv("T12_THINKING", "medium")
+	cfg := mustParse(t, validProject, nil)
+	read := func(dir string) project.RoleModel {
+		prefs, err := os.ReadFile(filepath.Join(dir, project.PreferencesPath))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return mustParse(t, validProject, new(string(prefs))).Preferences.Roles.Default
+	}
+	hostDefault := t.TempDir()
+	if err := project.Write(hostDefault, cfg.Project, project.DefaultPreferences()); err != nil {
+		t.Fatal(err)
+	}
+	chosen := project.DefaultPreferences()
+	chosen.Roles.Default = project.RoleModel{Harness: "omp", Model: "anthropic/claude-sonnet-4-6", Thinking: "medium"}
+	pinned := t.TempDir()
+	if err := project.Write(pinned, cfg.Project, chosen); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("T12_HARNESS", "omp")
+	t.Setenv("T12_MODEL", "openai-codex/gpt-5.6-luna")
+	if got := read(hostDefault); got.Harness != "omp" || got.Model != "openai-codex/gpt-5.6-luna" {
+		t.Fatalf("a project bootstrapped on the host's agent should follow the host after it switches, got %+v", got)
+	}
+	if got := read(pinned); got != chosen.Roles.Default {
+		t.Fatalf("a project that chose its agent should keep it, got %+v", got)
 	}
 }
 

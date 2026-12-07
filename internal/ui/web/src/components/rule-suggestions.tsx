@@ -5,10 +5,10 @@ import { Link } from "react-router"
 import { api } from "@/api/client"
 
 import type { ProposalRow, ScopedRule, ScorecardPage } from "@/api/types"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
-import { Tip } from "@/components/optics/tooltip"
+import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { toneClasses, type Tone } from "@/components/status"
 import { plural } from "@/components/telemetry/section"
 import { ClampText, CopyButton, copyText, Tile } from "@/components/ui-kit"
@@ -47,7 +47,7 @@ export function RuleSuggestionErrors({ errors }: { errors?: string[] }) {
       <WarningCircle aria-hidden />
       <AlertTitle>Rule suggestions could not be fully loaded or saved</AlertTitle>
       <AlertDescription>
-        <ul className="list-disc space-y-0.5 pl-4 text-xs">
+        <ul className="list-disc space-y-0.5 ps-4 text-xs">
           {errors.map((e) => (
             <li key={e}>{e}</li>
           ))}

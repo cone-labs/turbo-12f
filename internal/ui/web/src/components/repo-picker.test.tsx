@@ -144,8 +144,12 @@ test("a person without GitHub gets one calm line with the link, not an error wit
     </MemoryRouter>,
   )
   fireEvent.click(screen.getByRole("combobox", { name: "On" }))
-  const line = await screen.findByRole("status")
-  expect(line.textContent).toContain("GitHub is not connected")
+  // The search field's result-count live region is a status too; pick the connect line.
+  const line = await waitFor(() => {
+    const found = screen.getAllByRole("status").find((s) => s.textContent?.includes("GitHub is not connected"))
+    expect(found).toBeTruthy()
+    return found as HTMLElement
+  })
   expect(within(line).getByRole("link", { name: "Connect" }).getAttribute("href")).toBe("/connections")
   expect(screen.queryByRole("button", { name: /Retry/ })).toBeNull()
   expect(screen.queryByText(/under Your connections first/)).toBeNull()

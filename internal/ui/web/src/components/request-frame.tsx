@@ -2,8 +2,8 @@ import { ArrowSquareOut, FolderSimple, GithubLogo } from "@phosphor-icons/react"
 import { useEffect, type ReactNode } from "react"
 import { Link } from "react-router"
 
-import { Badge } from "@/components/optics/badge"
-import { Skeleton } from "@/components/optics/skeleton"
+import { Badge } from "@/components/cone-labs/badge"
+import { Skeleton } from "@/components/cone-labs/skeleton"
 import { StatusDot } from "@/components/status"
 import { TitleTip } from "@/components/title-tip"
 import { CopyButton } from "@/components/ui-kit"
@@ -14,7 +14,7 @@ import { projectPath } from "@/lib/request-tabs"
 import { useApp, type RequestHead } from "@/lib/store"
 import type { Page } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const quietLink =
   "hover:text-foreground inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none"
@@ -68,7 +68,7 @@ export function RequestFrame({
   const sources = resolveSources(head?.sources, head?.source)
 
   return (
-    <div className={cn("flex flex-col", fill ? "h-full min-h-[34rem]" : "min-h-full")}>
+    <div data-fill-page={fill ? "" : undefined} className={cn("flex flex-col", fill ? "h-full min-h-[24rem]" : "min-h-full")}>
       <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b-2 border-dashed border-plum-rule px-4 py-3 @3xl/main:px-6 @5xl/main:px-8">
         {title ? (
           <h1 className="min-w-0 max-w-full truncate text-xl leading-tight font-semibold @3xl/main:text-2xl">
@@ -77,7 +77,7 @@ export function RequestFrame({
             </TitleTip>
           </h1>
         ) : (
-          <Skeleton className="h-7 w-64 max-w-full" aria-label="Loading the title" />
+          <Skeleton className="h-7 w-64 max-w-full" role="status" aria-hidden={false} aria-label="Loading the title" />
         )}
         {state && (
           <Tip label={now || undefined}>

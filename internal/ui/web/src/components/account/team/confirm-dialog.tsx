@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react"
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/optics/alert-dialog"
-import { Button } from "@/components/optics/button"
-import { Spinner } from "@/components/optics/spinner"
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/cone-labs/alert-dialog"
+import { Button } from "@/components/cone-labs/button"
+import { Spinner } from "@/components/cone-labs/spinner"
 
 export function ConfirmDialog({
   open,

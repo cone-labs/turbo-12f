@@ -5,9 +5,9 @@ import { Link } from "react-router"
 import { ExplainChat } from "@/components/conversation/explain-chat"
 import { ProblemSummaryList, TechnicalDetails } from "@/components/conversation/technical-details"
 import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Spinner } from "@/components/optics/spinner"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Spinner } from "@/components/cone-labs/spinner"
 import { classifyError, type ErrorPhase } from "@/lib/error-guidance"
 import { closeExplainDrawer, hasExplainHost, openExplainDrawer, useExplainDrawer } from "@/lib/explain-chat-store"
 import { useApp } from "@/lib/store"
@@ -77,8 +77,8 @@ export function FailedBanner({
 
   return (
     <div className="bg-card relative mb-4 overflow-hidden rounded-xl border shadow-xs">
-      <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />
-      <div className="grid gap-3.5 py-4 pr-5 pl-6">
+      <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />
+      <div className="grid gap-3.5 py-4 pe-5 ps-6">
         <div role="alert">
           <ProblemSummaryList what={what} why={guidance.why} nextAction={guidance.nextAction} />
         </div>

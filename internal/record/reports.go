@@ -307,7 +307,21 @@ func (h Home) Reports(req string) ([]RoleReport, error) {
 }
 
 func (h Home) Decisions(req string) ([]Decision, error) {
-	return readAll[Decision](h, req, EvDecision)
+	ds, err := readAll[Decision](h, req, EvDecision)
+	if err != nil {
+		return nil, err
+	}
+	at := make(map[string]int, len(ds))
+	out := ds[:0]
+	for _, d := range ds {
+		if i, seen := at[d.ID]; seen {
+			out[i] = d
+			continue
+		}
+		at[d.ID] = len(out)
+		out = append(out, d)
+	}
+	return out, nil
 }
 
 func readAll[T any](h Home, req, typ string) ([]T, error) {

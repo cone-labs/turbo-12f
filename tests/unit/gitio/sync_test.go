@@ -87,6 +87,29 @@ func TestSyncOntoStagingRebasesCleanAndConflictedWorktrees(t *testing.T) {
 	}
 }
 
+func TestMergesCleanlyTellsAConflictingStagingApart(t *testing.T) {
+	t.Parallel()
+	l := laneOffStaging(t)
+	if ok, err := gitio.MergesCleanly(l.dir, "staging"); err != nil || !ok {
+		t.Fatalf("lane and staging touch different files: ok=%v err=%v", ok, err)
+	}
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "staging")
+	commit(t, dir, "App.tsx", "line1\noriginal\nline3\n")
+	git(t, dir, "checkout", "-q", "-b", "lane")
+	commit(t, dir, "App.tsx", "line1\nlane change\nline3\n")
+	git(t, dir, "checkout", "-q", "staging")
+	commit(t, dir, "App.tsx", "line1\nsibling change\nline3\n")
+	git(t, dir, "checkout", "-q", "lane")
+	head := git(t, dir, "rev-parse", "HEAD")
+	if ok, err := gitio.MergesCleanly(dir, "staging"); err != nil || ok {
+		t.Fatalf("lane and sibling edit the same line: ok=%v err=%v, want false", ok, err)
+	}
+	if got := git(t, dir, "rev-parse", "HEAD"); got != head || git(t, dir, "status", "--porcelain") != "" {
+		t.Fatal("MergesCleanly changed the worktree")
+	}
+}
+
 func TestSyncOntoStagingHandlesFFConfigAndRejectsBinaryOrDeleteConflicts(t *testing.T) {
 	t.Parallel()
 

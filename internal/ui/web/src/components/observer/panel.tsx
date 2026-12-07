@@ -7,8 +7,8 @@ import { setObserver } from "@/api/observer"
 import type { Approval, ObserverPage } from "@/api/types"
 import { CommandApprovals, RequestLink } from "@/components/command-approvals"
 import { ObserverEntryCard, ObserverProjectBadge, ObserverStatusDot, observerKinds, observerStatusLook } from "@/components/observer-shared"
-import { Button } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
 
 const DECISIONS_SHOWN = 3
 
@@ -87,7 +87,7 @@ function Block({ title, count, children }: { title: string; count?: number; chil
     <section className="grid gap-3 border-t pt-4">
       <h3 className="text-sm font-medium">
         {title}
-        {count !== undefined && <span className="text-muted-foreground ml-2 font-normal tabular-nums">{count}</span>}
+        {count !== undefined && <span className="text-muted-foreground ms-2 font-normal tabular-nums">{count}</span>}
       </h3>
       {children}
     </section>
@@ -140,7 +140,7 @@ export function ObserverPanel({
             {waiting.length > 0 && (
               <section aria-label="Waiting for your OK" className="grid gap-3">
                 <h3 className="text-sm font-medium">
-                  Waiting for your OK<span className="text-muted-foreground ml-2 font-normal tabular-nums">{waiting.length}</span>
+                  Waiting for your OK<span className="text-muted-foreground ms-2 font-normal tabular-nums">{waiting.length}</span>
                 </h3>
                 <CommandApprovals items={waiting} showRequest={!activeConversation} edge compact />
               </section>

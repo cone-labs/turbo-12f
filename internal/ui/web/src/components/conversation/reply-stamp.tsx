@@ -1,5 +1,5 @@
 import { formatStamp, formatStampFull, formatTook } from "@/lib/format"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export function ReplyStamp({ ts, took }: { ts: number; took?: number }) {
   const hasTime = ts > 0

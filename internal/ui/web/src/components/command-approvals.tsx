@@ -4,16 +4,16 @@ import { Link } from "react-router"
 
 import { decideCommand } from "@/api/observer"
 import type { Approval, CommandDecision } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
 import { formatAgoAt } from "@/lib/format"
 import { requestPath, type TabSlug } from "@/lib/request-tabs"
 import { useApp } from "@/lib/store"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const decidedText: Record<CommandDecision, (reason: string) => string> = {
   allow: () => "Approved. The command runs now.",
@@ -64,9 +64,9 @@ function CommandRow({ approval: a, showRequest, edge, flush, compact }: { approv
   }
 
   return (
-    <li className={cn("relative grid gap-2.5", flush ? "py-3.5 pr-5 pl-7" : edge && "pl-4")}>
+    <li className={cn("relative grid gap-2.5", flush ? "py-3.5 pe-5 ps-7" : edge && "ps-4")}>
       {edge && !flush && (
-        <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1 rounded-full" />
+        <span aria-hidden className="kerb absolute inset-y-0 inset-s-0 w-1 rounded-full" />
       )}
       <div className={cn("grid min-w-0 gap-2.5", !compact && "w-full")}>
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">

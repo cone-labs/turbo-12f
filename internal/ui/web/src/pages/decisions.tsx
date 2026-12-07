@@ -2,7 +2,7 @@ import { useNavigate, useParams } from "react-router"
 
 import type { DecisionsPage } from "@/api/types"
 import { BusyBanner, FailedBanner } from "@/components/banners"
-import { DecisionsDetailed, DecisionsSimple } from "@/components/evidence/decisions"
+import { DecisionsDetailed, DecisionsSimple, useBatch } from "@/components/evidence/decisions"
 import { decisionKind } from "@/components/evidence/summary"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { RequestFrame } from "@/components/request-frame"
@@ -19,6 +19,7 @@ export function DecisionsTab() {
   const page = usePage<DecisionsPage>(apiPath(id, "decisions", true), 5000)
   const { pending, run } = useActions(page.refetch)
   const me = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
+  const batch = useBatch()
 
   return (
     <RequestFrame id={id} page={page}>
@@ -31,6 +32,7 @@ export function DecisionsTab() {
             pending,
             run,
             conversation: id,
+            maxChanges: d.maxChanges,
             onNavigate: (newId: string) => void navigate(conversationPath(newId, "", detailed)),
           }
           return (
@@ -38,9 +40,9 @@ export function DecisionsTab() {
               {d.busy && <BusyBanner>The factory is working on this conversation. This page refreshes by itself.</BusyBanner>}
               <FailedBanner failed={d.failed} details={d.failedLines} />
               {detailed ? (
-                <DecisionsDetailed decisions={d.decisions} a={actions} me={me} />
+                <DecisionsDetailed decisions={d.decisions} a={actions} me={me} batch={batch} />
               ) : (
-                <DecisionsSimple decisions={d.decisions} a={actions} team={d.decisions.filter((x) => decisionKind(x) === "team").length} />
+                <DecisionsSimple decisions={d.decisions} a={actions} team={d.decisions.filter((x) => decisionKind(x) === "team").length} batch={batch} />
               )}
             </div>
           )

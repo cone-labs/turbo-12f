@@ -4,8 +4,8 @@ import { Link, Navigate, useParams } from "react-router"
 import type { PersonProfile } from "@/api/types"
 import { PictureEditor } from "@/components/account/avatar-editor"
 import { Avatar, TeamIcon } from "@/components/avatar"
-import { Button } from "@/components/optics/button"
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/optics/empty"
+import { Button } from "@/components/cone-labs/button"
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/cone-labs/empty"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { ActivitySection } from "@/components/person/activity-section"
 import { EditProfile } from "@/components/person/edit-profile"
@@ -105,7 +105,7 @@ export function PersonPageView() {
       <PageBody narrow>
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No one has the handle @{handle.replace(/^@/, "")}</EmptyTitle>
+            <EmptyTitle render={<h1 />}>No one has the handle @{handle.replace(/^@/, "")}</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
             <Button render={<Link to="/" />} variant="outline">

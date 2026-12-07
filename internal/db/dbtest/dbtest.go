@@ -44,9 +44,6 @@ func Base(t testing.TB) *db.Client {
 	return c
 }
 
-// setup bounds how many schemas one test process creates and migrates at once. A migration is dozens of DDL
-// statements; a few hundred parallel tests creating schemas together exhaust the small test compute's memory and
-// its connection pool ("out of memory", "too many connection attempts"), so they take turns.
 var setup = make(chan struct{}, 4)
 
 func New(t testing.TB) *db.Client {

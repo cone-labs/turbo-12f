@@ -2,7 +2,7 @@ import { Archive, DotsThree, PencilSimple, PushPin, PushPinSlash, Stop, Trash, t
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { DeleteDialog, RenameDialog } from "@/components/shell/conversation-dialogs"
 import type { SidebarConv } from "@/components/shell/sidebar-model"
 import { StatusDot } from "@/components/status"
@@ -10,7 +10,7 @@ import type { ConversationActions } from "@/lib/conversation-actions"
 import { useLanding } from "@/lib/landing"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const focusRing = "ring-sidebar-ring outline-none focus-visible:ring-2"
 
@@ -98,7 +98,7 @@ export function ConversationNode({
           onClick={onNavigate}
           aria-current={current ? "true" : undefined}
           className={cn(
-            "hover:bg-sidebar-accent relative flex min-h-9 items-start gap-2.5 rounded-lg py-2 pr-9 pl-2.5 text-[0.8125rem] leading-snug transition-colors",
+            "hover:bg-sidebar-accent relative flex min-h-9 items-start gap-2.5 rounded-lg py-2 pe-9 ps-2.5 text-[0.8125rem] leading-snug transition-colors",
             focusRing,
             current && "text-foreground font-medium",
           )}
@@ -113,12 +113,12 @@ export function ConversationNode({
           </span>
         </Link>
       </Tip>
-      {conv.pinned && !current && <PushPin className="text-muted-foreground pointer-events-none absolute top-3 right-3 size-3 group-focus-within/conv:hidden group-hover/conv:hidden" weight="fill" aria-hidden />}
+      {conv.pinned && !current && <PushPin className="text-muted-foreground pointer-events-none absolute top-3 inset-e-3 size-3 group-focus-within/conv:hidden group-hover/conv:hidden" weight="fill" aria-hidden />}
       <ConversationMenu
         conv={conv}
         project={project}
         actions={actions}
-        className={cn("absolute top-1.5 right-1", !current && "opacity-0 group-focus-within/conv:opacity-100 group-hover/conv:opacity-100")}
+        className={cn("absolute top-1.5 inset-e-1", !current && "opacity-0 group-focus-within/conv:opacity-100 group-hover/conv:opacity-100")}
       />
     </li>
   )

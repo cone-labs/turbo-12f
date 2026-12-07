@@ -11,9 +11,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
 )
 
-// Inside is true when a loopback TCP connection to a listener of our own is refused with EACCES,
-// the way Landlock refuses it. Every cage the factory builds denies TCP, so the probe finds each
-// of them; nothing else answers that connection with EACCES.
+// Landlock refuses a denied TCP connect with EACCES.
 var Inside = sync.OnceValue(func() bool {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

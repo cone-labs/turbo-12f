@@ -15,20 +15,22 @@ import { useNavigate } from "react-router"
 
 import { api } from "@/api/client"
 import { AgentPicker, harnessLabel, isHarnessConnected, isValidAgent, validateModelName, type Agent, type AgentSelection } from "@/components/agent-tile"
+import { CONTEXT_MODE_LOCKED, ContextModeSelect } from "@/components/context-mode-select"
 import { DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
 import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/issue-picker"
 import { ModeSwitch } from "@/components/mode-switch"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
-import { Textarea } from "@/components/optics/textarea"
-import { Tooltip, TooltipContent, TooltipTrigger, Tip } from "@/components/optics/tooltip"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
+import { Textarea } from "@/components/cone-labs/textarea"
+import { Tooltip, TooltipContent, TooltipTrigger, Tip } from "@/components/cone-labs/tooltip"
 import { RepoPicker, type RepoTarget } from "@/components/repo-picker"
 import { attachAccept, readAttachment, withAttachment } from "@/lib/attach"
 import { buildTurnFormData, formatImageBytes, IMAGE_ACCEPT, IMAGE_MAX_PER_TURN, type DraftImage } from "@/lib/image-attach"
+import { DEFAULT_CONTEXT_MODE, type ContextMode } from "@/lib/context-mode"
 import { DEFAULT_MAX_ISSUES, parseGitHubIssueRefInRepo, revalidateIssueDraft } from "@/lib/github-issue"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
@@ -54,6 +56,8 @@ type PromptBarSharedProps = {
   attachmentsOff?: string
   locked?: boolean
   lockedReason?: string
+  contextMode?: ContextMode
+  contextModeLocked?: boolean
 }
 
 type PromptBarNewProps = PromptBarSharedProps & {
@@ -78,7 +82,7 @@ type PromptBarReplyProps = PromptBarSharedProps & {
   issueCount?: number
   issueCap?: number
   note?: string | null
-  onSubmitReply: (payload: { text: string; images: DraftImage[] }) => Promise<boolean>
+  onSubmitReply: (payload: { text: string; images: DraftImage[]; mode: ContextMode }) => Promise<boolean>
 }
 
 export type PromptBarProps = PromptBarNewProps | PromptBarReplyProps
@@ -109,6 +113,8 @@ export function PromptBar(props: PromptBarProps) {
     attachmentsOff,
     locked = false,
     lockedReason = "The factory is working on this. Buttons unlock when it finishes; you can keep typing.",
+    contextMode = DEFAULT_CONTEXT_MODE,
+    contextModeLocked = false,
   } = props
 
   const navigate = useNavigate()
@@ -123,6 +129,8 @@ export function PromptBar(props: PromptBarProps) {
   const [sending, setSending] = useState(false)
   const [localPreview, setLocalPreview] = useState<PreviewImage | null>(null)
   const [agentSelection, setAgentSelection] = useState<AgentSelection | null>(null)
+  const [pickedMode, setPickedMode] = useState<ContextMode | null>(null)
+  const mode = pickedMode ?? contextMode
 
   const newTargetProjects = props.mode === "new" ? props.projects : []
   const newProjectRepos = props.mode === "new" ? props.projectRepos : undefined
@@ -254,6 +262,7 @@ export function PromptBar(props: PromptBarProps) {
         const ok = await props.onSubmitReply({
           text: mergedAttachmentText,
           images: draft.images,
+          mode,
         })
         if (ok) {
           setText("")
@@ -328,6 +337,7 @@ export function PromptBar(props: PromptBarProps) {
       const fields: Record<string, string | string[]> = {
         text: mergedAttachmentText,
         project: effectiveTarget.kind === "project" ? effectiveTarget.project : "",
+        mode,
       }
       if (effectiveTarget.kind === "repo") fields.repo = effectiveTarget.repo
       if (!activeProject && props.team) fields.team = props.team
@@ -443,10 +453,10 @@ export function PromptBar(props: PromptBarProps) {
           {hasChips && (
             <div className="mb-2 flex flex-wrap gap-2">
               {files.map((f) => (
-                <Badge key={f.id} variant="secondary" className="min-h-7 gap-1.5 py-0.5 pr-1 font-mono text-xs">
+                <Badge key={f.id} variant="secondary" className="min-h-7 gap-1.5 py-0.5 pe-1 font-mono text-xs">
                   <FileText className="size-3.5 shrink-0" aria-hidden />
                   <span className="max-w-40 truncate">{f.name}</span>
-                  <span className="text-muted-foreground font-sans text-[0.6875rem]">{formatImageBytes(f.size)}</span>
+                  <span className="text-muted-foreground font-sans text-xs">{formatImageBytes(f.size)}</span>
                   <button
                     type="button"
                     disabled={blocked}
@@ -461,7 +471,7 @@ export function PromptBar(props: PromptBarProps) {
               {props.mode === "new" &&
                 !issueTrayOpen &&
                 issues.map((iss) => (
-                  <Badge key={iss.ref} variant="outline" className="h-7 gap-1.5 pr-1 font-mono text-xs">
+                  <Badge key={iss.ref} variant="outline" className="h-7 gap-1.5 pe-1 font-mono text-xs">
                     <GithubLogo className="size-3.5 shrink-0" aria-hidden />
                     <span className="max-w-44 truncate">{iss.ref}</span>
                     <button
@@ -549,7 +559,7 @@ export function PromptBar(props: PromptBarProps) {
           )}
 
           {submitError && (
-            <Alert variant="destructive" className="mt-2">
+            <Alert variant="destructive" role="alert" className="mt-2">
               <WarningCircle aria-hidden />
               <AlertDescription>{submitError}</AlertDescription>
             </Alert>
@@ -612,10 +622,11 @@ export function PromptBar(props: PromptBarProps) {
                 disabled={blocked}
                 readOnly={props.mode === "reply"}
               />
+              <ContextModeSelect value={mode} onChange={setPickedMode} disabled={blocked} lockedReason={contextModeLocked ? CONTEXT_MODE_LOCKED : undefined} inline />
               </LockTip>
             </div>
 
-            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">
+            <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1.5">
               <LockTip reason={lockReason} className="flex flex-wrap items-center gap-1.5">
               {props.mode === "reply" && props.replyActions}
               <ModeSwitch compact disabled={blocked} />
@@ -628,7 +639,7 @@ export function PromptBar(props: PromptBarProps) {
                   aria-label={submitLabel}
                   className="size-9 rounded-full"
                 >
-                  {sending ? <SpinnerGap className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
+                  {sending ? <SpinnerGap className="size-4 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
                 </Button>
               </Tip>
               </LockTip>

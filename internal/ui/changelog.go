@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.2"
+const CurrentVersion = "0.3.3"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,21 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.3",
+		Date:    "2026-12-07",
+		Title:   "Calmer motion, Pause animations, and a sharper interface",
+		Summary: "Brings the factory in line with the turbo-12f design system: smoother, interruptible motion, a way to pause animations, a new search palette and notifications, and many accessibility fixes.",
+		Changes: []string{
+			"Moved every animation onto the design system's springs, so menus, panels and the diagram respond at once and settle without jumping, and layout changes no longer overshoot.",
+			"Added Pause animations in your account menu and in Account settings to stop the racing stripes and other endless motion; your choice is remembered in this browser.",
+			"Replaced the search palette with the design system's version: it reads well to screen readers, counts results as you type and matches whole words.",
+			"Restyled notifications: each has an icon and a dismiss button, errors stay until you close them, and a repeated message bounces instead of stacking.",
+			"Made tabs, theme and filter pickers single tab stops you move through with the arrow keys, with the selected option announced.",
+			"Fixed page zoom when typing on iPhone, focus lost between question steps, the sidebar shortcut firing while typing, and disclosures that would not open.",
+			"Made layouts mirror for right-to-left languages, stopped loading icons spinning when reduced motion is on, and raised small labels to a readable size.",
+		},
+	},
 	{
 		Version: "0.3.2",
 		Date:    "2026-12-05",

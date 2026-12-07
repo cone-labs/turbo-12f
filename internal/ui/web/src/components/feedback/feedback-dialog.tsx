@@ -4,11 +4,11 @@ import { useLocation } from "react-router"
 
 import { api, ApiError } from "@/api/client"
 import { AttachImagesButton, DraftImageStrip, ImagePreviewDialog, useDraftImages, type PreviewImage } from "@/components/image-attachments"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Label } from "@/components/optics/label"
-import { Textarea } from "@/components/optics/textarea"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Label } from "@/components/cone-labs/label"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { feedbackContext, feedbackFields, FEEDBACK_LIMITS, type FeedbackContext } from "@/lib/feedback"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
 import { parseNavPath, useConversationProject } from "@/lib/nav-context"
@@ -202,7 +202,7 @@ export function FeedbackDialog() {
                   <span className="text-muted-foreground text-xs">Optional. Paste, drop or choose up to five.</span>
                 </div>
                 <DraftImageStrip images={shots.images} disabled={working} onRemove={shots.removeImage} onPreview={setPreview} />
-                <div className="-ml-2">
+                <div className="-ms-2">
                   <AttachImagesButton disabled={working} count={shots.images.length} onFiles={shots.addFiles} />
                 </div>
               </div>
@@ -218,7 +218,7 @@ export function FeedbackDialog() {
                 </dl>
               </section>
               {error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" role="alert">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}

@@ -1,9 +1,7 @@
-// Package fakeclaude stands in for the `claude` program of a role's real session path: Install points
-// ccrpc.Cmd at a script that records its argv and environment and exits before any call, so a test sees
-// what the role would start Claude Code with. Tests that use it must not run in parallel (ccrpc.Cmd is global).
 package fakeclaude
 
 import (
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +12,7 @@ import (
 
 func Install(t *testing.T) func() (argv []string, env map[string]string) {
 	t.Helper()
+	serial.Serial(t)
 	dir := t.TempDir()
 	script := filepath.Join(dir, "claude")
 	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > '"+dir+"/argv'\nenv > '"+dir+"/env'\n"), 0o755); err != nil {

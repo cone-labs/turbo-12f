@@ -4,11 +4,11 @@ import { useState, type FormEvent } from "react"
 import { api } from "@/api/client"
 import type { TeamRole } from "@/api/types"
 import { EmailCombobox } from "@/components/contact-combobox"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { CopyButton } from "@/components/ui-kit"
 import { fetchHome } from "@/lib/home"
 import { teamRoleOptions } from "@/lib/roles"
@@ -88,7 +88,7 @@ export function TeamSetupPanel({ onDone, onCreated }: { onDone: (slug: string | 
         </div>
         <form onSubmit={(e) => void createTeam(e)} className="grid gap-4">
           {error && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <WarningCircle aria-hidden />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
@@ -131,7 +131,7 @@ export function TeamSetupPanel({ onDone, onCreated }: { onDone: (slug: string | 
 
       <form onSubmit={(e) => void invite(e)} className="grid gap-2">
         {inviteError && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <WarningCircle aria-hidden />
             <AlertDescription>{inviteError}</AlertDescription>
           </Alert>

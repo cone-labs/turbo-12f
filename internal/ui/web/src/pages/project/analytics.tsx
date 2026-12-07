@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import type { ProjectPage } from "@/api/types"
 import { compactNumber } from "@/components/charts"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { SloppinessMonitor } from "@/components/sloppiness-monitor"
 import { DrivenTrack } from "@/components/telemetry/driven-track"
 import { modelLabel } from "@/components/telemetry/model-label"
@@ -144,7 +144,7 @@ function SpendTile({ d, project }: { d: ProjectPage; project: string }) {
         <ul className="space-y-1">
           {models.map((m, i) => (
             <li key={`${modelLabel(m)}-${i}`} className="relative flex items-center justify-between gap-3 rounded px-2 py-1.5 text-sm">
-              <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 left-0 rounded" style={{ width: `${Math.max(2, (m.tokens / max) * 100)}%` }} />
+              <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 inset-s-0 rounded" style={{ width: `${Math.max(2, (m.tokens / max) * 100)}%` }} />
               <span className="relative min-w-0 truncate">{modelLabel(m)}</span>
               <span className="relative font-mono text-xs tabular-nums">{compactNumber(m.tokens)}</span>
             </li>

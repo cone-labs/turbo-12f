@@ -1,12 +1,12 @@
 import { CheckCircle, GithubLogo, PencilSimple } from "@phosphor-icons/react"
 import { useState, type FormEvent } from "react"
 
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Card } from "@/components/optics/card"
-import { Input } from "@/components/optics/input"
-import { Spinner } from "@/components/optics/spinner"
-import { Label } from "@/components/optics/label"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Card } from "@/components/cone-labs/card"
+import { Input } from "@/components/cone-labs/input"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Label } from "@/components/cone-labs/label"
 import { type Form } from "@/api/client"
 import { GitHubAppNotice, useGitHubOwners } from "@/components/github-owners"
 

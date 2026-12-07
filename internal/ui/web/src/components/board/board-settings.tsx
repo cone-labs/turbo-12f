@@ -2,9 +2,9 @@ import { GithubLogo } from "@phosphor-icons/react"
 
 import type { BoardPage } from "@/api/types"
 import { automationIcons } from "@/components/board/board-column"
-import { Button } from "@/components/optics/button"
-import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "@/components/optics/sheet"
-import { Switch } from "@/components/optics/switch"
+import { Button } from "@/components/cone-labs/button"
+import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
+import { Switch } from "@/components/cone-labs/switch"
 import { toneClasses } from "@/components/status"
 import { InfoTip } from "@/components/ui-kit"
 import { githubUnreadable, safeGitHubURL } from "@/lib/board"
@@ -42,7 +42,7 @@ export function BoardSettings({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetPopup className="w-full overflow-y-auto sm:max-w-md" aria-label="Board settings">
-        <SheetHeader className="pr-12">
+        <SheetHeader className="pe-12">
           <SheetTitle className="text-xl font-semibold tracking-tight">Board settings</SheetTitle>
         </SheetHeader>
         <div className="space-y-6 px-4 pb-8">

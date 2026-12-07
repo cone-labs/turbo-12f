@@ -3,16 +3,16 @@ import { useCallback, useRef, useState } from "react"
 
 import { api } from "@/api/client"
 import type { GitHubIssueSummary, GitHubIssuesResponse } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/optics/command"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/cone-labs/command"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { readCache, writeCache } from "@/lib/cache"
 import { DEFAULT_MAX_ISSUES, parseGitHubIssueRefInRepo, safeGitHubIssueURL } from "@/lib/github-issue"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export type SelectedIssue = {
   ref: string
@@ -315,6 +315,7 @@ export function IssuePicker({
                 addRefText(draft)
               }
             }}
+            // design-check: allow "#123" is an issue number, not a colour
             placeholder={repo ? `#123, ${repo}#123, or issue URL` : "owner/repo#123 or https://github.com/owner/repo/issues/123"}
             autoComplete="off"
             className="font-mono text-xs sm:text-sm"
@@ -380,16 +381,16 @@ export function IssuePicker({
                   onClick={() => void loadIssues(repo, issueState)}
                   className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs disabled:opacity-50"
                 >
-                  <ArrowClockwise className={cn("size-3.5", loading && "animate-spin")} aria-hidden />
+                  <ArrowClockwise className={cn("size-3.5", loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
                   Refresh
                 </button>
               </div>
               <Command>
-                <CommandInput placeholder={`Filter issues in ${repo}…`} />
+                <CommandInput aria-label="Filter issues" placeholder={`Filter issues in ${repo}…`} />
                 <CommandList className="max-h-72">
                   {loading && (
                     <div className="text-muted-foreground flex items-center gap-2 px-3 py-2 text-xs">
-                      <SpinnerGap className="size-3.5 animate-spin" aria-hidden />
+                      <SpinnerGap className="size-3.5 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden />
                       <span>Loading GitHub issues…</span>
                     </div>
                   )}
@@ -436,13 +437,13 @@ export function IssuePicker({
                                 <span className="text-muted-foreground shrink-0 font-mono text-xs">#{item.number}</span>
                                 <span className="truncate text-xs font-medium">{item.title}</span>
                                 {item.state === "closed" && (
-                                  <Badge variant="outline" className="px-1 py-0 text-[0.625rem]">
+                                  <Badge variant="outline" className="px-1 py-0 text-xs">
                                     closed
                                   </Badge>
                                 )}
                               </div>
                               {(item.author || (item.labels && item.labels.length > 0)) && (
-                                <p className="text-muted-foreground truncate text-[0.6875rem]">
+                                <p className="text-muted-foreground truncate text-xs">
                                   {item.author ? `@${item.author}` : ""}
                                   {item.author && item.labels && item.labels.length > 0 ? " · " : ""}
                                   {item.labels?.slice(0, 3).join(", ")}
@@ -457,7 +458,7 @@ export function IssuePicker({
                 </CommandList>
               </Command>
               {atCap && (
-                <p className="text-muted-foreground border-t px-3 py-1.5 text-[0.6875rem]">
+                <p className="text-muted-foreground border-t px-3 py-1.5 text-xs">
                   Limit reached ({effectiveCap} issues). Deselect one to add another.
                 </p>
               )}

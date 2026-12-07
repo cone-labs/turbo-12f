@@ -1,4 +1,3 @@
-/* Lane pips: parallelograms with the brand's forward slant */
 .pip {
   --edge: var(--border);
   --fill: var(--background);

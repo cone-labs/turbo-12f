@@ -7,8 +7,8 @@ import { FinishedList, NeedsList, PausedList, RunningList } from "@/components/a
 import { readHome, readProjectRows } from "@/components/all-projects/model"
 import { ProjectStatusList } from "@/components/all-projects/projects"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
-import { Button } from "@/components/optics/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
+import { Button } from "@/components/cone-labs/button"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { useSidebarModel } from "@/components/shell/sidebar-model"
 import { fetchHome } from "@/lib/home"
@@ -53,7 +53,7 @@ export function ProjectsPageView() {
                     <EmptyMedia variant="icon">
                       <FolderPlus />
                     </EmptyMedia>
-                    <EmptyTitle>No projects yet</EmptyTitle>
+                    <EmptyTitle render={<h2 />}>No projects yet</EmptyTitle>
                     <EmptyDescription>Connect one of your GitHub repositories or create a new project, then start a conversation about it. It joins your team.</EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>
@@ -73,7 +73,7 @@ export function ProjectsPageView() {
                       <p className="text-muted-foreground text-sm text-pretty">Nothing is waiting on you and nothing is running. Start a conversation to change that.</p>
                     )}
                   </div>
-                  <div className="min-w-0 space-y-9 @5xl/main:self-stretch @5xl/main:border-l @5xl/main:pl-10">
+                  <div className="min-w-0 space-y-9 @5xl/main:self-stretch @5xl/main:border-s @5xl/main:ps-10">
                     <ProjectStatusList rows={rows} drafts={drafts} />
                     <ArchivedProjects />
                   </div>

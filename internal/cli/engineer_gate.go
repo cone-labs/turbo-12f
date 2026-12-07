@@ -32,10 +32,13 @@ func (s *runSession) engineerGate(c orchestrator.Ctx) func(string) ([]record.Fin
 		if err != nil {
 			return nil, err
 		}
-		switch uiOut.Verdict {
-		case record.Pass:
-		case record.Blocked:
+		inSession := map[string]orchestrator.Outcome{orchestrator.QC: qcOut, orchestrator.UICheck: uiOut}
+		switch {
+		case uiOut.Verdict == record.Pass:
+		case uiOut.Verdict == record.Blocked:
 			return nil, nil
+		case orchestrator.OnlyUnpredictedScreens(uiOut.Findings):
+			delete(inSession, orchestrator.UICheck)
 		default:
 			return s.inWorktree(c, uiOut.Findings)
 		}
@@ -50,7 +53,7 @@ func (s *runSession) engineerGate(c orchestrator.Ctx) func(string) ([]record.Fin
 		if s.checked == nil {
 			s.checked = map[string]sessionChecks{}
 		}
-		s.checked[c.Lane] = sessionChecks{commit: candidate, steps: map[string]orchestrator.Outcome{orchestrator.QC: qcOut, orchestrator.UICheck: uiOut}}
+		s.checked[c.Lane] = sessionChecks{commit: candidate, steps: inSession}
 		s.mu.Unlock()
 		return nil, nil
 	}

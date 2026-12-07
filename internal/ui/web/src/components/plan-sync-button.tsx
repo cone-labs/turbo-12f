@@ -1,6 +1,6 @@
 import { ArrowsClockwise } from "@phosphor-icons/react"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import type { RunAction } from "@/lib/use-actions"
 
 export function PlanSyncButton({ id, synced, disabled, run }: { id: string; synced: boolean; disabled: boolean; run: RunAction }) {

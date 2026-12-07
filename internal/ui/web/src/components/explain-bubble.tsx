@@ -6,11 +6,12 @@ import { useLocation } from "react-router"
 
 import { ExplainChat } from "@/components/conversation/explain-chat"
 import { useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
-import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/optics/sheet"
-import { Tip } from "@/components/optics/tooltip"
+import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { TitleTip } from "@/components/title-tip"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { closeExplainDrawer, openExplainDrawer, registerExplainHost, useExplainDrawer } from "@/lib/explain-chat-store"
+import { springCss } from "@/lib/motion"
 import { useOverlayDismiss } from "@/lib/overlays"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +24,9 @@ function decodeSegment(segment: string): string {
 }
 
 const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"][aria-expanded="true"]'
-const SLIDE_MS = 200
+// Timers wait out the drawer's CSS springs: spatial-default in, spatial-fast out.
+const ENTER_MS = springCss("spatial-default").duration
+const EXIT_MS = springCss("spatial-fast").duration
 const MODEL_POLICY_TIP = "Uses your own AI token on a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Read-only."
 
 function ExplainDrawerHeader({
@@ -38,7 +41,7 @@ function ExplainDrawerHeader({
   docked?: boolean
 }) {
   return (
-    <div className={cn("flex shrink-0 items-center justify-between gap-2 border-b py-3", docked ? "pr-0 pl-4" : "px-4")}>
+    <div className={cn("flex shrink-0 items-center justify-between gap-2 border-b py-3", docked ? "pe-0 ps-4" : "px-4")}>
       <div className="flex min-w-0 items-baseline gap-2">
         {sheetTitle ? (
           <SheetTitle className="text-base font-semibold text-balance">Ask why</SheetTitle>
@@ -98,8 +101,8 @@ function ExplainDrawerBody({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {failed && (
-        <div className={cn("bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 pl-4 text-xs", docked ? "pr-1" : "pr-4")}>
-          <span aria-hidden className="kerb-danger border-danger/60 absolute inset-y-0 left-0 w-1 border-r" />
+        <div className={cn("bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 ps-4 text-xs", docked ? "pe-1" : "pe-4")}>
+          <span aria-hidden className="kerb-danger border-danger/60 absolute inset-y-0 inset-s-0 w-1 border-e" />
           <span aria-hidden className="bg-danger size-1.5 shrink-0 rounded-full" />
           <TitleTip shown={failed} className="text-muted-foreground min-w-0 flex-1 truncate">
             {failed}
@@ -146,9 +149,8 @@ function DockedDrawer({
       data-slot="explain-drawer"
       data-phase={phase}
       className={cn(
-        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-l outline-none duration-200 ease-out motion-reduce:animate-none",
-        phase === "in" && "animate-in fade-in slide-in-from-right-8",
-        phase === "out" && "animate-out fade-out slide-out-to-right-8 fill-mode-forwards pointer-events-none",
+        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-s outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
+        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
       )}
     >
       <ExplainDrawerHeader scope={scope} onClose={onClose} docked />
@@ -199,13 +201,13 @@ export function ExplainBubble() {
 
   useEffect(() => {
     if (!entering) return
-    const t = window.setTimeout(() => setEntering(false), SLIDE_MS)
+    const t = window.setTimeout(() => setEntering(false), ENTER_MS)
     return () => window.clearTimeout(t)
   }, [entering])
 
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), SLIDE_MS)
+    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
 
@@ -259,7 +261,7 @@ export function ExplainBubble() {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-2.5 rounded-xl border p-1.5 text-left @4xl:pr-3 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-2.5 rounded-xl border p-1.5 text-start @4xl:pe-3 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Ask why</span>
@@ -315,7 +317,7 @@ export function ExplainBubble() {
         aria-expanded={open}
         onClick={openFromTrigger}
         className={cn(
-          "focus-visible:outline-ring fixed right-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[transform,background-color] focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
+          "focus-visible:outline-ring fixed inset-e-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] spring-spatial-fast focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
           open ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
         )}
       >

@@ -4,8 +4,8 @@ import { Link, useLocation } from "react-router"
 
 import { useApprovals, useObserver } from "@/api/observer"
 import type { Session } from "@/api/types"
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/optics/sidebar"
-import { Tip } from "@/components/optics/tooltip"
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/cone-labs/sidebar"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { DraftMark, NeedsCount } from "@/components/shell/marks"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing, rail } from "@/components/shell/nav-rows"
@@ -38,12 +38,12 @@ function ProjectRow({ entry, pathname, collapsed, actions, onNavigate }: Shared 
           <span
             aria-hidden
             className={cn(
-              "grid size-5 shrink-0 place-items-center rounded-md border font-mono text-[0.6875rem] font-semibold uppercase group-data-[collapsible=icon]:size-6",
+              "grid size-5 shrink-0 place-items-center rounded-md border font-mono text-xs font-semibold group-data-[collapsible=icon]:size-6",
               draft && "border-dashed",
               active ? "border-primary/50 bg-primary/15 text-primary" : "border-sidebar-border bg-sidebar-accent/60 text-sidebar-foreground/80",
             )}
           >
-            {entry.name.slice(0, 1)}
+            {entry.name.slice(0, 1).toUpperCase()}
           </span>
           {!collapsed && (
             <>
@@ -85,7 +85,7 @@ export function TeamRoot({ user, drafts, projects, needs, hasTeam, pathname, col
   const list = (label: string, entries: Scope[]) =>
     entries.length > 0 && (
       <div className="px-2 pt-4 group-data-[collapsible=icon]:px-1.5 group-data-[collapsible=icon]:pt-2">
-        <h2 className="text-muted-foreground mb-1 pl-2.5 text-xs font-medium group-data-[collapsible=icon]:hidden">{label}</h2>
+        <h2 className="text-muted-foreground mb-1 ps-2.5 text-xs font-medium group-data-[collapsible=icon]:hidden">{label}</h2>
         <SidebarMenu className="gap-0.5">
           {entries.map((e) => (
             <ProjectRow key={e.kind === "draft" ? `draft:${e.conv.id}` : e.name} entry={e} pathname={pathname} actions={actions} {...link} />

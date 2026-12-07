@@ -3,7 +3,7 @@ import { CheckCircle } from "@phosphor-icons/react"
 import type { QualityPage } from "@/api/types"
 import { FindingsList } from "@/components/lane-grid"
 import { Loaded, PageSkeleton } from "@/components/page"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { ScrollRegion } from "@/components/scroll-region"
 import { StatusDot, type Tone } from "@/components/status"
 import { StepLabel } from "@/components/step-name"
@@ -27,7 +27,7 @@ const kindWord: Record<string, string> = { "retry-token": "extra try", "fix-atte
 function RankedRow({ label, value, max, lead }: { label: string; value: number; max: number; lead?: string }) {
   return (
     <li className="relative flex items-center justify-between gap-3 overflow-hidden rounded-md px-2 py-1.5 text-sm">
-      <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 left-0 rounded-md" style={{ width: `${max > 0 ? (value / max) * 100 : 0}%` }} />
+      <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 inset-s-0 rounded-md" style={{ width: `${max > 0 ? (value / max) * 100 : 0}%` }} />
       <span className="relative flex min-w-0 items-center gap-2">
         {lead && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", lead)} />}
         <span className="truncate">{label}</span>
@@ -71,7 +71,7 @@ export function QualitySection({ id, detailed }: { id: string; detailed: boolean
                 <ScrollRegion label="Escaped bugs" className="rounded-lg border">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+                      <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
                         <th scope="col" className="px-3 py-2 font-medium">Bug</th>
                         <th scope="col" className="px-3 py-2 font-medium">Severity</th>
                         <th scope="col" className="px-3 py-2 font-medium">Cause</th>
@@ -125,29 +125,29 @@ export function QualitySection({ id, detailed }: { id: string; detailed: boolean
                   <ScrollRegion label="Role verdicts" className="rounded-lg border">
                     <table className="w-full text-sm tabular-nums">
                       <thead>
-                        <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+                        <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
                           <th scope="col" className="px-3 py-2 font-medium">Role</th>
-                          <th scope="col" className="px-3 py-2 text-right font-medium">Runs</th>
-                          <th scope="col" className="px-3 py-2 text-right font-medium">Passed</th>
-                          <th scope="col" className="px-3 py-2 text-right font-medium">Failed</th>
-                          <th scope="col" className="px-3 py-2 text-right font-medium">Blocked</th>
-                          <th scope="col" className="px-3 py-2 text-right font-medium">Findings</th>
+                          <th scope="col" className="px-3 py-2 text-end font-medium">Runs</th>
+                          <th scope="col" className="px-3 py-2 text-end font-medium">Passed</th>
+                          <th scope="col" className="px-3 py-2 text-end font-medium">Failed</th>
+                          <th scope="col" className="px-3 py-2 text-end font-medium">Blocked</th>
+                          <th scope="col" className="px-3 py-2 text-end font-medium">Findings</th>
                         </tr>
                       </thead>
                       <tbody>
                         {d.roles.map((r) => (
                           <tr key={r.role} className="border-t">
-                            <th scope="row" className="px-3 py-2 text-left font-normal">
+                            <th scope="row" className="px-3 py-2 text-start font-normal">
                               <span className="inline-flex items-center gap-2">
                                 <span aria-hidden className={cn("size-2 shrink-0 rounded-full", ownerOf(r.role).bg)} />
                                 <StepLabel id={r.role} />
                               </span>
                             </th>
-                            <td className="px-3 py-2 text-right">{formatNumber(r.runs)}</td>
-                            <td className="text-muted-foreground px-3 py-2 text-right">{formatNumber(r.passed)}</td>
-                            <td className={cn("px-3 py-2 text-right", r.failed > 0 ? "text-warning" : "text-muted-foreground")}>{formatNumber(r.failed)}</td>
-                            <td className={cn("px-3 py-2 text-right", r.blocked > 0 ? "text-warning" : "text-muted-foreground")}>{formatNumber(r.blocked)}</td>
-                            <td className="px-3 py-2 text-right">{formatNumber(r.findings)}</td>
+                            <td className="px-3 py-2 text-end">{formatNumber(r.runs)}</td>
+                            <td className="text-muted-foreground px-3 py-2 text-end">{formatNumber(r.passed)}</td>
+                            <td className={cn("px-3 py-2 text-end", r.failed > 0 ? "text-warning" : "text-muted-foreground")}>{formatNumber(r.failed)}</td>
+                            <td className={cn("px-3 py-2 text-end", r.blocked > 0 ? "text-warning" : "text-muted-foreground")}>{formatNumber(r.blocked)}</td>
+                            <td className="px-3 py-2 text-end">{formatNumber(r.findings)}</td>
                           </tr>
                         ))}
                       </tbody>
