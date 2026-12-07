@@ -50,7 +50,7 @@ func TestGraphEndpointReturnsFlowGraphAndHonorsDetailedView(t *testing.T) {
 	}
 	var qcSimple rollup.StepNode
 	for _, s := range simple.Lanes[0].Steps {
-		if s.ID == orchestrator.QC {
+		if s.ID == orchestrator.QA {
 			qcSimple = s
 		}
 	}
@@ -64,7 +64,7 @@ func TestGraphEndpointReturnsFlowGraphAndHonorsDetailedView(t *testing.T) {
 	}
 	var qcDet rollup.StepNode
 	for _, s := range det.Lanes[0].Steps {
-		if s.ID == orchestrator.QC {
+		if s.ID == orchestrator.QA {
 			qcDet = s
 		}
 	}
