@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import type { FinishedRow, NeedKind, NeedRow, PausedRow, RunningRow } from "@/components/all-projects/model"
 import { Button } from "@/components/optics/button"
+import { Progress } from "@/components/optics/progress"
 import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
 import { conversationPath } from "@/lib/request-tabs"
@@ -30,7 +31,7 @@ function Rows<T extends { id: string }>({ rows, children }: { rows: T[]; childre
         ))}
       </ul>
       {rows.length > VISIBLE && (
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground mt-1 -ml-2.5" aria-expanded={all} onClick={() => setAll(!all)}>
+        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground mt-1 -ms-2.5" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? "Show fewer" : `Show ${rows.length - VISIBLE} more`}
         </Button>
       )}
@@ -64,8 +65,8 @@ export function NeedsList({ rows }: { rows: NeedRow[] }) {
         {(row) => {
           const { icon: Icon, tone } = needIcon[row.kind]
           return (
-            <div className="relative flex flex-col gap-2 py-3 pr-1 pl-4 sm:flex-row sm:items-center sm:gap-4">
-              <span aria-hidden className={cn("absolute inset-y-2.5 left-0 w-1 rounded-full", row.kind === "stuck" ? "kerb-danger" : "kerb")} />
+            <div className="relative flex flex-col gap-2 py-3 pe-1 ps-4 sm:flex-row sm:items-center sm:gap-4">
+              <span aria-hidden className={cn("absolute inset-y-2.5 start-0 w-1 rounded-full", row.kind === "stuck" ? "kerb-danger" : "kerb")} />
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-baseline gap-x-2">
                   <Link
@@ -107,22 +108,18 @@ export function RunningList({ rows }: { rows: RunningRow[] }) {
               <Where project={row.project} />
             </span>
             <span className="text-muted-foreground flex items-start gap-1.5 text-sm">
-              {row.working && <CircleNotch className="mt-0.5 size-4 shrink-0 animate-spin motion-reduce:animate-none" weight="bold" aria-hidden />}
+              {row.working && <CircleNotch className="mt-0.5 size-4 shrink-0 motion-safe:animate-spin motion-reduce:animate-pulse" weight="bold" aria-hidden />}
               <span className="text-pretty">{row.now}</span>
             </span>
             {row.total > 0 && (
               <span className="flex items-center gap-3">
-                <span
-                  role="progressbar"
+                <Progress
                   aria-label="Parts finished"
-                  aria-valuemin={0}
-                  aria-valuemax={row.total}
-                  aria-valuenow={row.done}
-                  className="flex h-1 min-w-0 flex-1 items-center"
-                >
-                  <span className="racing-line h-1 rounded-full" style={{ width: `${(row.done / row.total) * 100}%` }} />
-                  <span className="track-dots h-1 min-w-0 flex-1" />
-                </span>
+                  value={row.done}
+                  max={row.total}
+                  getAriaValueText={() => `${row.done} of ${row.total} parts`}
+                  className="min-w-0 flex-1"
+                />
                 <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                   {row.done} of {row.total} parts
                 </span>

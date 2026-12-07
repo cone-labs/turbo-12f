@@ -4,6 +4,7 @@ import { Link, NavigationType, useLocation, useNavigationType } from "react-rout
 
 import type { Session } from "@/api/types"
 import { Brand } from "@/components/brand"
+import { Kbd } from "@/components/optics/kbd"
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar } from "@/components/optics/sidebar"
 import { NewConversationRow, rail, railIcon } from "@/components/shell/nav-rows"
 import { ConversationPanel, ConversationSettingsPanel, EvidencePanel } from "@/components/shell/conversation-panel"
@@ -60,7 +61,7 @@ function ChangelogFooterLink({
           )}
         >
           <Sparkle className="size-4" aria-hidden />
-          {highlight && <span aria-hidden className="bg-primary absolute top-1.5 right-1.5 size-1.5 rounded-full" />}
+          {highlight && <span aria-hidden className="bg-primary absolute top-1.5 end-1.5 size-1.5 rounded-full" />}
         </Link>
       </Tip>
     )
@@ -155,8 +156,8 @@ function Find({ collapsed }: { collapsed: boolean }) {
         className="border-sidebar-border bg-sidebar-accent/40 text-muted-foreground hover:bg-sidebar-accent flex min-h-9 w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm outline-none"
       >
         <MagnifyingGlass className="size-4 shrink-0" aria-hidden />
-        <span className="flex-1 text-left">Find…</span>
-        <kbd aria-hidden className="bg-muted rounded border px-1.5 font-mono text-[0.625rem]">F</kbd>
+        <span className="flex-1 text-start">Find…</span>
+        <Kbd variant="legacy" aria-hidden className="font-mono">F</Kbd>
       </button>
     </div>
   )
@@ -229,17 +230,18 @@ export function AppSidebar({ user }: { user: SignedIn }) {
   return (
     <Sidebar collapsible="icon" aria-label="Main">
       <SidebarHeader className="gap-0 p-0">
-        <div className={cn("flex h-12 items-center border-b", collapsed ? "justify-center" : "justify-between pr-2 pl-4")}>
+        <div className={cn("flex h-12 items-center border-b", collapsed ? "justify-center" : "justify-between pe-2 ps-4")}>
           <Brand compact={collapsed} />
           {!collapsed && !isMobile && (
             <Tip label="Collapse sidebar (Ctrl+B)">
               <button
                 type="button"
                 aria-label="Collapse sidebar"
+                aria-expanded={state === "expanded"}
                 onClick={toggleSidebar}
                 className="text-muted-foreground hover:bg-sidebar-accent hover:text-foreground grid size-8 place-items-center rounded-lg outline-none"
               >
-                <SidebarSimple className="size-[18px]" aria-hidden />
+                <SidebarSimple className="size-4.5" aria-hidden />
               </button>
             </Tip>
           )}
@@ -248,7 +250,7 @@ export function AppSidebar({ user }: { user: SignedIn }) {
           {collapsed ? (
             <SidebarMenu className="items-center px-1.5">
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Expand sidebar" aria-label="Expand sidebar" onClick={toggleSidebar} className={rail}>
+                <SidebarMenuButton tooltip="Expand sidebar" aria-label="Expand sidebar" aria-expanded={false} onClick={toggleSidebar} className={rail}>
                   <SidebarSimple className={railIcon} aria-hidden />
                 </SidebarMenuButton>
               </SidebarMenuItem>
