@@ -63,7 +63,7 @@ export function EditProfile({ profile, onSaved }: { profile: PersonProfile; onSa
           <div className="grid gap-1.5">
             <Label htmlFor="profile-bio">Bio</Label>
             <Textarea id="profile-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={profile.limits.bio} rows={2} disabled={busy} placeholder="What you build, in a line" aria-describedby="profile-bio-count" />
-            <p id="profile-bio-count" className="text-muted-foreground text-right text-xs tabular-nums">
+            <p id="profile-bio-count" className="text-muted-foreground text-end text-xs tabular-nums">
               {bio.length} / {profile.limits.bio}
             </p>
           </div>

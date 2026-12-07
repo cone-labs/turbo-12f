@@ -51,8 +51,8 @@ function WaitingBand({ slug, n }: { slug: string; n: number }) {
 function ProjectRows({ d, detailed, busy, onRemove }: { d: TeamPage; detailed: boolean; busy: boolean; onRemove: (project: string) => void }) {
   const columns = ["minmax(0,1fr)", "5rem", ...(detailed ? ["6.5rem", "5rem", "5rem", "4.5rem"] : []), ...(d.canManage ? ["5rem"] : [])].join(" ")
   const grid = { gridTemplateColumns: columns }
-  const head = "text-muted-foreground text-right text-xs"
-  const num = "text-right text-sm tabular-nums"
+  const head = "text-muted-foreground text-end text-xs"
+  const num = "text-end text-sm tabular-nums"
   return (
     <div className="-mx-4 overflow-x-auto">
       <div className="min-w-fit">
@@ -72,7 +72,7 @@ function ProjectRows({ d, detailed, busy, onRemove }: { d: TeamPage; detailed: b
             const cost = projectCost(p.spend)
             return (
               <li key={p.name} className="relative grid items-center gap-x-4 px-4 py-2.5" style={grid}>
-                {!p.healthy && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+                {!p.healthy && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
                 <div className="min-w-0">
                   <Link to={`/p/${encodeURIComponent(p.name)}`} className="block truncate font-mono text-sm font-medium hover:underline">
                     {p.name}

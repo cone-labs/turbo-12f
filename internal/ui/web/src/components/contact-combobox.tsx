@@ -102,8 +102,8 @@ export function EmailCombobox({
         className="min-h-9 py-1.5 text-sm"
       />
       {showDropdown && (
-        <div className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full right-0 left-0 z-50 mt-1.5 min-w-64 rounded-lg p-1.5 shadow-md ring-1">
-          <div className="text-muted-foreground flex items-center justify-between px-2 py-1 text-[0.6875rem] font-medium">
+        <div className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full inset-e-0 inset-s-0 z-50 mt-1.5 min-w-64 rounded-lg p-1.5 shadow-md ring-1">
+          <div className="text-muted-foreground flex items-center justify-between px-2 py-1 text-xs font-medium">
             <span className="flex items-center gap-1">
               <MagnifyingGlass className="size-3" aria-hidden />
               {filtered.length > 0 ? "People you worked with" : "Type a new email address"}
@@ -111,7 +111,7 @@ export function EmailCombobox({
             {value.trim() && (
               <button
                 type="button"
-                className="hover:text-foreground text-[0.6875rem] underline underline-offset-2"
+                className="hover:text-foreground text-xs underline underline-offset-2"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onChange("")
@@ -138,18 +138,18 @@ export function EmailCombobox({
                         setOpen(false)
                       }}
                       className={cn(
-                        "hover:bg-accent hover:text-accent-foreground flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                        "hover:bg-accent hover:text-accent-foreground flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors",
                         selected && "bg-accent/70",
                       )}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium">{c.email}</div>
-                        {allowHandle && c.handle && <div className="text-muted-foreground truncate font-mono text-[0.6875rem]">@{c.handle}</div>}
-                        {c.tailscale && <div className="text-muted-foreground truncate font-mono text-[0.6875rem]">{c.tailscale}</div>}
+                        {allowHandle && c.handle && <div className="text-muted-foreground truncate font-mono text-xs">@{c.handle}</div>}
+                        {c.tailscale && <div className="text-muted-foreground truncate font-mono text-xs">{c.tailscale}</div>}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        {c.operator && <Badge variant="outline" className="h-4 px-1 text-[0.625rem]">Operator</Badge>}
-                        {c.source === "pending" && <Badge variant="secondary" className="h-4 px-1 text-[0.625rem]">Pending</Badge>}
+                        {c.operator && <Badge variant="outline" className="h-4 px-1 text-xs">Operator</Badge>}
+                        {c.source === "pending" && <Badge variant="secondary" className="h-4 px-1 text-xs">Pending</Badge>}
                         {selected && <Check className="text-primary size-3.5" aria-hidden />}
                       </div>
                     </button>
@@ -239,13 +239,13 @@ export function TailscaleCombobox({
         className="h-9 font-mono text-sm"
       />
       {showDropdown && (
-        <div className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full right-0 left-0 z-50 mt-1.5 min-w-60 rounded-lg p-1.5 shadow-md ring-1">
-          <div className="text-muted-foreground flex items-center justify-between px-2 py-1 text-[0.6875rem] font-medium">
+        <div className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full inset-e-0 inset-s-0 z-50 mt-1.5 min-w-60 rounded-lg p-1.5 shadow-md ring-1">
+          <div className="text-muted-foreground flex items-center justify-between px-2 py-1 text-xs font-medium">
             <span>Known Tailscale logins</span>
             {value.trim() && (
               <button
                 type="button"
-                className="hover:text-foreground text-[0.6875rem] underline underline-offset-2"
+                className="hover:text-foreground text-xs underline underline-offset-2"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onChange("")}
               >
@@ -269,13 +269,13 @@ export function TailscaleCombobox({
                         setOpen(false)
                       }}
                       className={cn(
-                        "hover:bg-accent hover:text-accent-foreground flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                        "hover:bg-accent hover:text-accent-foreground flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-start text-xs transition-colors",
                         selected && "bg-accent/70",
                       )}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-mono font-medium">{item.tailscale}</div>
-                        {item.email && <div className="text-muted-foreground truncate text-[0.6875rem]">{item.email}</div>}
+                        {item.email && <div className="text-muted-foreground truncate text-xs">{item.email}</div>}
                       </div>
                       {selected && <Check className="text-primary size-3.5 shrink-0" aria-hidden />}
                     </button>

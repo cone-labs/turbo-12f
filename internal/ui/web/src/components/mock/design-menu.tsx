@@ -8,9 +8,9 @@ function Swatch({ id, palette }: { id: ChosenDesign; palette: string[] | undefin
   const { bg, fg, accent } = designSwatch(id, palette)
   return (
     <span aria-hidden className="relative block h-5 w-8 shrink-0 overflow-hidden rounded border" style={{ background: bg }}>
-      <span className="absolute top-1 left-1 h-0.5 w-4 rounded-full" style={{ background: fg }} />
-      <span className="absolute top-2.5 left-1 h-0.5 w-2.5 rounded-full opacity-50" style={{ background: fg }} />
-      <span className="absolute right-1 bottom-1 size-1.5 rounded-full" style={{ background: accent }} />
+      <span className="absolute top-1 inset-s-1 h-0.5 w-4 rounded-full" style={{ background: fg }} />
+      <span className="absolute top-2.5 inset-s-1 h-0.5 w-2.5 rounded-full opacity-50" style={{ background: fg }} />
+      <span className="absolute inset-e-1 bottom-1 size-1.5 rounded-full" style={{ background: accent }} />
     </span>
   )
 }

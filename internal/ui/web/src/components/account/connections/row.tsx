@@ -31,7 +31,7 @@ export function TestOutcome({ results, testing }: { results?: ConnectionTestResu
   if (testing) {
     return (
       <p role="status" className="text-muted-foreground mt-2 flex items-center gap-1.5 text-xs">
-        <Spinner className="size-3.5 motion-safe:animate-spin" aria-hidden /> Asking the provider…
+        <Spinner className="size-3.5 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden /> Asking the provider…
       </p>
     )
   }
@@ -80,8 +80,8 @@ export function ConnectionRow({
     : []
   const { tone, word } = status[state]
   return (
-    <li className={cn(connectionItemClass, state === "expired" && "pl-4")}>
-      {state === "expired" && <span className="kerb-danger absolute inset-y-3 left-0 w-1 rounded-full" aria-hidden />}
+    <li className={cn(connectionItemClass, state === "expired" && "ps-4")}>
+      {state === "expired" && <span className="kerb-danger absolute inset-y-3 inset-s-0 w-1 rounded-full" aria-hidden />}
       <span className="text-muted-foreground mt-0.5 shrink-0" aria-hidden>
         <Glyph className="size-5" aria-hidden />
       </span>
@@ -103,7 +103,7 @@ export function ConnectionRow({
               {dates.map((r) => (
                 <div key={r.label} className="flex min-w-0 items-baseline justify-between gap-4 border-b py-1.5">
                   <dt className="text-muted-foreground shrink-0">{r.label}</dt>
-                  <dd className="min-w-0 text-right text-pretty">{r.value}</dd>
+                  <dd className="min-w-0 text-end text-pretty">{r.value}</dd>
                 </div>
               ))}
             </dl>

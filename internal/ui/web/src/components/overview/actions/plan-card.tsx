@@ -118,7 +118,7 @@ export function Plan({
                 />
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
               {d.access.editor && (
                 <Button
                   type="button"

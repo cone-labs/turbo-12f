@@ -99,7 +99,7 @@ export function ActivityLog({ events, filters = true, pageSize = 60, footer }: {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground ml-auto text-sm tabular-nums" aria-live="polite">
+          <span className="text-muted-foreground ms-auto text-sm tabular-nums" aria-live="polite">
             {rows.length.toLocaleString("en-US")} of {events.length.toLocaleString("en-US")} events
           </span>
         </div>

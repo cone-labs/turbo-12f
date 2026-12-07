@@ -159,7 +159,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
             <DialogTitle>{connection.connected ? `Manage your ${name} connection` : `Connect ${name}`}</DialogTitle>
           </DialogHeader>
 
-          <div className="grid max-h-[calc(100dvh-16rem)] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pr-1">
+          <div className="grid max-h-[calc(100dvh-16rem)] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pe-1">
             <SecurityNote />
 
             {connection.connected && holds.length > 0 && (
@@ -167,7 +167,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                 <span className="text-sm font-medium">Connected now</span>
                 <ul className="flex flex-wrap gap-2" aria-label="What is connected">
                   {holds.map((p) => (
-                    <li key={p.field} className="bg-muted/50 inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-xs">
+                    <li key={p.field} className="bg-muted/50 inline-flex items-center gap-1 rounded-full border py-0.5 pe-1 ps-3 text-xs">
                       {p.title}
                       <Button
                         type="button"
@@ -215,7 +215,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                         )}
                       >
                         <span className="leading-tight">{text}</span>
-                        {badge && <span className="text-muted-foreground text-[0.6875rem] leading-none font-normal">{badge}</span>}
+                        {badge && <span className="text-muted-foreground text-xs leading-none font-normal">{badge}</span>}
                       </span>
                     </label>
                   ))}
@@ -360,7 +360,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
           )}
           <DialogFooter>
             {connection.connected && (
-              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${kind}/remove`, {}, true)}>
+              <Button type="button" variant="ghost" className="text-danger sm:me-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${kind}/remove`, {}, true)}>
                 Disconnect {name}
               </Button>
             )}

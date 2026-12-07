@@ -21,7 +21,7 @@ function hue(id: string): string {
 
 export function AssigneeAvatar({ id, assignees, size = "sm", className }: { id: string; assignees: BoardAssignee[]; size?: "sm" | "md"; className?: string }) {
   const who = assigneeView(id, assignees)
-  const box = size === "md" ? "size-7 text-[0.7rem]" : "size-5 text-[0.6rem]"
+  const box = size === "md" ? "size-7 text-[0.7rem]" : "size-5 text-xs"
   if (who.kind === "none") {
     return (
       <Tip label="Unassigned">

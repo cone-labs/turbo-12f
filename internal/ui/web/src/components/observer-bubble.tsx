@@ -166,7 +166,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
         aria-hidden
         data-slot="observer-dot"
         className={cn(
-          "ring-background absolute right-0.5 bottom-0.5 size-3 rounded-full ring-2",
+          "ring-background absolute inset-e-0.5 bottom-0.5 size-3 rounded-full ring-2",
           on ? "bg-success" : "bg-muted-foreground",
           status === "deciding" && "animate-pulse motion-reduce:animate-none",
         )}
@@ -176,7 +176,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
           aria-hidden
           data-slot="observer-count"
           className={cn(
-            "absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.6875rem] font-semibold text-warning tabular-nums",
+            "absolute -top-1 -inset-e-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-semibold text-warning tabular-nums",
             toneClasses.warn.dot,
           )}
         >
@@ -187,7 +187,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2.5 rounded-xl border p-1.5 text-left @4xl:pr-3 outline-none transition-colors @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2.5 rounded-xl border p-1.5 text-start @4xl:pe-3 outline-none transition-colors @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Observer</span>
@@ -230,7 +230,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
           aria-label={label}
           data-on={on ? "true" : "false"}
           className={cn(
-            "fixed right-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] duration-(--motion-duration-press) ease-(--motion-ease-out) active:scale-95 motion-reduce:transition-none",
+            "fixed inset-e-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] duration-(--motion-duration-press) ease-(--motion-ease-out) active:scale-95 motion-reduce:transition-none",
             on ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
           )}
         />

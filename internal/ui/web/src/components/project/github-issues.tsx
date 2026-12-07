@@ -84,7 +84,7 @@ export function GitHubIssues({
           )}
           <Tip label="Refresh">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Refresh issues" disabled={loading} aria-busy={loading} onClick={() => void refreshIssues()}>
-              <ArrowClockwise className={cn(loading && "animate-spin motion-reduce:animate-none")} aria-hidden />
+              <ArrowClockwise className={cn(loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
             </Button>
           </Tip>
         </>
@@ -104,7 +104,7 @@ export function GitHubIssues({
                   {iss.title}
                 </a>
                 {iss.labels?.slice(0, 2).map((lb) => (
-                  <Badge key={lb} variant="outline" className="text-[0.625rem]">
+                  <Badge key={lb} variant="outline" className="text-xs">
                     {lb}
                   </Badge>
                 ))}

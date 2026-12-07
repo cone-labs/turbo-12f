@@ -77,8 +77,8 @@ export function FailedBanner({
 
   return (
     <div className="bg-card relative mb-4 overflow-hidden rounded-xl border shadow-xs">
-      <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />
-      <div className="grid gap-3.5 py-4 pr-5 pl-6">
+      <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />
+      <div className="grid gap-3.5 py-4 pe-5 ps-6">
         <div role="alert">
           <ProblemSummaryList what={what} why={guidance.why} nextAction={guidance.nextAction} />
         </div>

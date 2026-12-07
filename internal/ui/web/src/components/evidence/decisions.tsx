@@ -253,7 +253,7 @@ function DecisionRow({ d, a, me, active, batch }: { d: Decision; a: Actions; me:
         {d.options.length > 0 && (
           <details className="text-muted-foreground mt-1.5 text-xs @max-2xl/main:order-6 @max-2xl/main:col-span-2 @max-2xl/main:mt-0">
             <summary className="hover:text-foreground select-none">{d.options.length} options</summary>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+            <ul className="mt-1 list-disc space-y-0.5 ps-4">
               {d.options.map((o) => (
                 <li key={o} className={cn("break-words", o === d.choice && "text-foreground font-medium")}>
                   {o}

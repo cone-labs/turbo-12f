@@ -175,7 +175,7 @@ export function NotificationMenu() {
             <span
               aria-hidden
               data-slot="notification-unread-badge"
-              className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-warning px-1 text-[0.625rem] leading-none font-semibold text-background tabular-nums shadow-xs"
+              className="absolute -top-1 -inset-e-1 grid h-4 min-w-4 place-items-center rounded-full bg-warning px-1 text-xs leading-none font-semibold text-background tabular-nums shadow-xs"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
@@ -225,7 +225,7 @@ export function NotificationMenu() {
                 disabled={refreshing}
                 onClick={() => void refresh()}
               >
-                <ArrowsClockwise className={cn("size-3.5", refreshing && "motion-safe:animate-spin")} aria-hidden />
+                <ArrowsClockwise className={cn("size-3.5", refreshing && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
               </Button>
             </Tip>
           </div>
@@ -263,7 +263,7 @@ export function NotificationMenu() {
                 if (item.kind === "team-invite" && team && invite) {
                   return (
                     <li key={item.id} className="relative grid gap-2 px-4 py-3">
-                      <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1" />
+                      <span aria-hidden className="kerb absolute inset-y-0 inset-s-0 w-1" />
                       <div className="flex min-w-0 items-start gap-3">
                         <UserPlus className="text-warning mt-0.5 size-4 shrink-0" aria-hidden />
                         <div className="min-w-0">
@@ -271,7 +271,7 @@ export function NotificationMenu() {
                           <p className="text-muted-foreground text-xs wrap-anywhere">{item.what}</p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-2 pl-7">
+                      <div className="flex flex-wrap gap-2 ps-7">
                         <Button type="button" size="sm" disabled={busy} onClick={() => void respond(team, invite, item.id, "accept")}>Accept</Button>
                         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void respond(team, invite, item.id, "decline")}>Decline</Button>
                       </div>
@@ -300,17 +300,17 @@ export function NotificationMenu() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className={cn("line-clamp-2 text-sm text-pretty", item.read ? "text-muted-foreground font-normal" : "font-semibold")}>
-                        {!item.read && <span aria-label="Unread" role="img" className="bg-warning mr-1.5 inline-block size-1.5 rounded-full align-middle" />}
+                        {!item.read && <span aria-label="Unread" role="img" className="bg-warning me-1.5 inline-block size-1.5 rounded-full align-middle" />}
                         {heading}
                       </p>
                       <p className="text-muted-foreground truncate text-xs">{subtitle}</p>
                     </div>
                   </>
                 )
-                const rowClass = "flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-1 pl-4"
+                const rowClass = "flex min-w-0 flex-1 items-center gap-3 py-2.5 pe-1 ps-4"
                 return (
-                  <li key={item.id} className="group hover:bg-accent/40 focus-within:bg-accent/40 relative flex items-center gap-1 pr-2 transition-colors">
-                    {needsAction(item) && <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1" />}
+                  <li key={item.id} className="group hover:bg-accent/40 focus-within:bg-accent/40 relative flex items-center gap-1 pe-2 transition-colors">
+                    {needsAction(item) && <span aria-hidden className="kerb absolute inset-y-0 inset-s-0 w-1" />}
                     {href ? (
                       <Link
                         to={href}

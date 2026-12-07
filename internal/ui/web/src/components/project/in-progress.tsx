@@ -20,7 +20,7 @@ export function StageTrack({ stage, className }: { stage: number; className?: st
   return (
     <div className={cn("relative mx-1.5 h-3", className)} aria-hidden>
       <span className="track-dots absolute inset-x-0 top-1/2 h-1 -translate-y-1/2" />
-      <span className="racing-line absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: at }} />
+      <span className="racing-line absolute top-1/2 inset-s-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: at }} />
       <span className="bg-primary ring-background absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2" style={{ left: at }} />
     </div>
   )
@@ -31,10 +31,10 @@ function WorkRow({ r }: { r: Row }) {
   const stage = requestStage(r)
   const label = stages[Math.min(stage, stages.length - 1)]?.label ?? ""
   return (
-    <li className="hover:bg-muted/40 relative flex flex-col gap-2.5 py-3.5 pr-5 pl-7 transition-colors @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between @2xl/main:gap-6">
+    <li className="hover:bg-muted/40 relative flex flex-col gap-2.5 py-3.5 pe-5 ps-7 transition-colors @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between @2xl/main:gap-6">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         {r.building ? (
-          <CircleNotch className="text-info size-4 shrink-0 animate-spin motion-reduce:animate-none" weight="bold" aria-hidden />
+          <CircleNotch className="text-info size-4 shrink-0 motion-safe:animate-spin motion-reduce:animate-pulse" weight="bold" aria-hidden />
         ) : (
           <Clock className="text-muted-foreground size-4 shrink-0" aria-hidden />
         )}
@@ -45,7 +45,7 @@ function WorkRow({ r }: { r: Row }) {
           <p className="text-muted-foreground line-clamp-1 text-sm">{r.now || formatAgo(r.updated)}</p>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col justify-center gap-1.5 pl-7 @2xl/main:w-44 @2xl/main:pl-0">
+      <div className="flex shrink-0 flex-col justify-center gap-1.5 ps-7 @2xl/main:w-44 @2xl/main:ps-0">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="text-muted-foreground font-medium">{label}</span>
           {r.lanes > 0 && (
@@ -69,7 +69,7 @@ export function InProgressBand({ d, canStart, onStart }: { d: Pick<ProjectPage, 
         <h2 id="in-progress" className="text-muted-foreground flex items-baseline gap-2 px-5 pt-4 pb-1 text-sm font-semibold">
           In progress
         </h2>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 pr-5 pl-7">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 pe-5 ps-7">
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <Tray className="size-4" aria-hidden /> No conversations yet
           </p>
@@ -116,7 +116,7 @@ export function DoneBand({ d }: { d: Pick<ProjectPage, "requests"> }) {
       </h2>
       <ul className="divide-y">
         {shown.map((r) => (
-          <li key={r.id} className="chequered relative flex items-center gap-3 py-3.5 pr-5 pl-7">
+          <li key={r.id} className="chequered relative flex items-center gap-3 py-3.5 pe-5 ps-7">
             <CheckCircle className="text-success size-4 shrink-0" aria-hidden />
             <div className="min-w-0 flex-1">
               <Link to={landing(r.id)} className="line-clamp-1 rounded font-medium outline-none after:absolute after:inset-0 hover:underline">

@@ -156,7 +156,7 @@ export function TicketDialog({ open, onOpenChange, project, repository, view, as
                 <span className="text-muted-foreground text-xs">Optional. Paste, drop or choose up to five images.</span>
               </div>
               <DraftImageStrip images={shots.images} disabled={working} onRemove={shots.removeImage} onPreview={setPreview} />
-              <div className="-ml-2">
+              <div className="-ms-2">
                 <AttachImagesButton disabled={working} count={shots.images.length} onFiles={shots.addFiles} />
               </div>
             </div>

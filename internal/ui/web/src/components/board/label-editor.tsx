@@ -28,7 +28,7 @@ export function LabelEditor({ value, onChange, suggestions, id, disabled }: { va
         <ul className="flex flex-wrap gap-1" aria-label="Labels">
           {value.map((l) => (
             <li key={l}>
-              <Badge variant="secondary" className="gap-1 pr-1">
+              <Badge variant="secondary" className="gap-1 pe-1">
                 {l}
                 <button type="button" aria-label={`Remove label ${l}`} disabled={disabled} onClick={() => onChange(value.filter((x) => x !== l))} className="hover:text-foreground rounded outline-none focus-visible:ring-2">
                   <X className="size-3" aria-hidden />

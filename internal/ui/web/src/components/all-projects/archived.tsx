@@ -37,7 +37,7 @@ export function ArchivedProjects() {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="-ml-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none"
+          className="-ms-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none"
         >
           <Archive className="text-muted-foreground size-4" aria-hidden />
           Archived

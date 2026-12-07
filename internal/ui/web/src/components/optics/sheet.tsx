@@ -72,13 +72,13 @@ const sheetVariants = tv({
 			right: {
 				viewport: "justify-end",
 				popup:
-					// The edge faces the page; `side` places the sheet physically.
+					// design-check: allow the edge faces the page; `side` places the sheet physically
 					"w-3/4 border-l sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-x-full data-ending-style:opacity-0 data-ending-style:translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] -translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
 			},
 			left: {
 				viewport: "justify-start",
 				popup:
-					// The edge faces the page; `side` places the sheet physically.
+					// design-check: allow the edge faces the page; `side` places the sheet physically
 					"w-3/4 border-r sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-x-full data-ending-style:opacity-0 data-ending-style:-translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
 			},
 			top: {

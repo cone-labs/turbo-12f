@@ -198,17 +198,17 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
     <>
       <Sheet open={issueId !== null} onOpenChange={(open) => !open && onClose()}>
         <SheetPopup className="w-full overflow-y-auto sm:max-w-xl" aria-label="Ticket details">
-          <SheetHeader className="pr-12">
+          <SheetHeader className="pe-12">
             {card ? (
               <>
                 <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="tabular-nums">#{card.number}</span>
                   {kind && (
-                    <Badge variant="outline" className="h-4 px-1.5 text-[0.65rem]">
+                    <Badge variant="outline" className="h-4 px-1.5 text-xs">
                       {kind}
                     </Badge>
                   )}
-                  <Badge variant="outline" className="h-4 px-1.5 text-[0.65rem]">
+                  <Badge variant="outline" className="h-4 px-1.5 text-xs">
                     {columnNames[card.column]}
                   </Badge>
                   {card.github && github && (
@@ -372,7 +372,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
                       {comments.map((c) => (
                         <li key={c.id} className="text-sm">
                           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                            {c.by.includes("@") && <PersonAvatar email={c.by} className="size-5 text-[0.6rem]" />}
+                            {c.by.includes("@") && <PersonAvatar email={c.by} className="size-5 text-xs" />}
                             <span>
                               <PersonLink email={c.by}>{c.by}</PersonLink> · {formatAgo(c.at)}
                               {c.mirrored && card.github ? " · also on GitHub" : ""}

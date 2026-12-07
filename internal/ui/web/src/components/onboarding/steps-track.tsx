@@ -24,7 +24,7 @@ export function StepsTrack({ label, steps, current, onSelect }: { label: string;
                 type="button"
                 aria-current={here ? "step" : undefined}
                 onClick={() => onSelect(i)}
-                className="group block w-full rounded-md pb-1 text-left outline-none"
+                className="group block w-full rounded-md pb-1 text-start outline-none"
               >
                 <span
                   key={i < current ? "done" : here ? "here" : "todo"}

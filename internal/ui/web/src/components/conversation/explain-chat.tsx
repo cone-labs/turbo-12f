@@ -361,7 +361,7 @@ export function ExplainChat({
   )
 
   if (isDrawer) {
-    const padX = docked ? "pr-0 pl-4" : "px-4"
+    const padX = docked ? "pe-0 ps-4" : "px-4"
     return (
       <>
         <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
@@ -399,7 +399,7 @@ export function ExplainChat({
     <>
       <div className="bg-muted/25 grid gap-3 rounded-xl border p-3" role="group" aria-label={`Ask why about ${laneTitle}`}>
         {turns.length > 0 ? (
-          <div role="log" aria-live="polite" className="grid max-h-80 gap-3 overflow-y-auto pr-1">
+          <div role="log" aria-live="polite" className="grid max-h-80 gap-3 overflow-y-auto pe-1">
             <ExplainTurns turns={turns} pending={pending} endRef={end} inScroller={false} onPreview={setPreview} />
           </div>
         ) : (

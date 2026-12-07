@@ -78,7 +78,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
                   setText("")
                 }}
                 className={cn(
-                  "focus-visible:outline-ring flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
+                  "focus-visible:outline-ring flex items-start gap-2.5 rounded-xl border p-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
                   chosen ? "border-foreground/60 bg-secondary" : "bg-muted/25 hover:bg-accent/60 hover:border-foreground/30",
                 )}
               >
@@ -89,7 +89,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-semibold break-words">{option.label}</span>
                     {option.recommended && (
-                      <Badge variant="secondary" className="text-[0.625rem]">
+                      <Badge variant="secondary" className="text-xs">
                         Recommended
                       </Badge>
                     )}
@@ -130,7 +130,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
         <Button size="sm" variant="ghost" aria-expanded={asking} aria-controls={askPanelId} onClick={() => setAsking((v) => !v)}>
           <ChatCircleDots aria-hidden /> Ask why
         </Button>
-        <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ml-auto" />
+        <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ms-auto" />
       </div>
       <div id={askPanelId} hidden={!asking}>
         {asking && <ExplainChat id={id} lane={lane.lane} laneTitle={lane.title} />}
@@ -239,8 +239,8 @@ export function PartNeeds({ parts, ...props }: Omit<Props, "lanes"> & { parts: T
 export function NeedsFrame({ label, danger = false, quiet = false, children }: { label: string; danger?: boolean; quiet?: boolean; children: ReactNode }) {
   return (
     <section aria-label={label} className="bg-card relative overflow-hidden rounded-xl border shadow-xs">
-      {!quiet && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", danger ? "kerb-danger" : "kerb")} />}
-      <div className="grid min-w-0 gap-4 py-4 pr-4 pl-5 @3xl/main:p-5 @3xl/main:pl-7">{children}</div>
+      {!quiet && <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", danger ? "kerb-danger" : "kerb")} />}
+      <div className="grid min-w-0 gap-4 py-4 pe-4 ps-5 @3xl/main:p-5 @3xl/main:ps-7">{children}</div>
     </section>
   )
 }

@@ -17,7 +17,7 @@ export function LatestRelease({ project, release }: { project: string; release: 
     <Tile id="latest-release" title="Release" to={projectPath(project, "deployments")}>
       {latest ? (
         <div className="relative overflow-hidden rounded-lg border p-3">
-          <span aria-hidden className="chequered pointer-events-none absolute inset-y-0 right-0 w-24 [mask-image:linear-gradient(to_left,black,transparent)]" />
+          <span aria-hidden className="chequered pointer-events-none absolute inset-y-0 inset-e-0 w-24 [mask-image:linear-gradient(to_left,black,transparent)]" />
           <div className="relative space-y-1.5">
             <Link to={`/c/${latest.request}/signoff`} className="line-clamp-2 font-medium text-pretty underline-offset-4 hover:underline">
               {plainTitle(latest.title)}
@@ -42,8 +42,8 @@ export function ChecksHealth({ project, release, showChecks = true }: { project:
   const checks = checksStanding(release.checks)
   const failing = checks.failing.length > 0
   return (
-    <Tile id="checks-health" title="Checks" to={showChecks ? projectPath(project, "ci") : undefined} className={cn("relative overflow-hidden", failing && "border-l-destructive/60 pl-5")}>
-      {failing && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+    <Tile id="checks-health" title="Checks" to={showChecks ? projectPath(project, "ci") : undefined} className={cn("relative overflow-hidden", failing && "border-s-destructive/60 ps-5")}>
+      {failing && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
       {release.checks.length === 0 ? (
         <EmptyLine icon={CircleDashed}>No checks yet</EmptyLine>
       ) : (

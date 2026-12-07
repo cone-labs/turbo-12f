@@ -58,7 +58,7 @@ export function DeleteAccount({ d, refetch }: { d: AccountSettingsPage; refetch:
           <WarningCircle aria-hidden />
           <AlertTitle>You cannot delete your account yet</AlertTitle>
           <AlertDescription>
-            <ul className="list-disc space-y-1 pl-4">
+            <ul className="list-disc space-y-1 ps-4">
               {d.deleteBlockers.map((msg) => (
                 <li key={msg}>{msg}</li>
               ))}

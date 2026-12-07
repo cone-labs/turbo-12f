@@ -87,11 +87,11 @@ export function ErrorState({ error, onRetry, title }: { error: ApiError; onRetry
         <EmptyTitle render={<h2 />}>{title ?? (error.status === 404 ? "Not found" : guidance.title)}</EmptyTitle>
         <EmptyDescription>{guidance.summary}</EmptyDescription>
       </EmptyHeader>
-      <EmptyContent className="max-w-md space-y-3 text-left">
+      <EmptyContent className="max-w-md space-y-3 text-start">
         {guidance.steps.length > 0 && (
           <div className="bg-muted/40 w-full rounded-lg border px-3 py-2.5 text-xs">
             <p className="font-medium">What to do next</p>
-            <ol className="text-muted-foreground mt-1 list-decimal space-y-1 pl-4">
+            <ol className="text-muted-foreground mt-1 list-decimal space-y-1 ps-4">
               {guidance.steps.map((step, i) => (
                 <li key={i}>{step}</li>
               ))}
@@ -153,11 +153,11 @@ function RefreshErrorBanner({
     <div
       role="alert"
       className={cn(
-        "bg-card relative overflow-hidden rounded-xl border border-l-danger/60 py-3 pr-4 pl-5 text-sm shadow-xs",
+        "bg-card relative overflow-hidden rounded-xl border border-s-danger/60 py-3 pe-4 ps-5 text-sm shadow-xs",
         className,
       )}
     >
-      <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />
+      <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />
       <div className="space-y-2.5">
         <div className="space-y-0.5">
           <p className="font-medium text-foreground">{heading}</p>
@@ -177,7 +177,7 @@ function RefreshErrorBanner({
             size="sm"
             aria-expanded={detailsOpen}
             onClick={() => setDetailsOpen((o) => !o)}
-            className="text-muted-foreground hover:text-foreground -ml-2.5"
+            className="text-muted-foreground hover:text-foreground -ms-2.5"
           >
             <CaretRight aria-hidden className={cn("size-3.5 transition-transform", detailsOpen && "rotate-90")} />
             Technical details

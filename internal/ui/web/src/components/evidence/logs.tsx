@@ -153,7 +153,7 @@ function EventTableRow({ e, open, active, onToggle }: { e: EventRow; open: boole
         </TableCell>
         <TableCell className="text-muted-foreground w-36 align-top text-xs whitespace-nowrap tabular-nums @max-2xl/main:w-auto @max-2xl/main:p-0">{formatTime(e.ts)}</TableCell>
         <TableCell className="min-w-56 align-top whitespace-normal @max-2xl/main:order-first @max-2xl/main:w-full @max-2xl/main:min-w-0 @max-2xl/main:p-0">
-          <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 rounded text-left outline-none">
+          <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full items-start gap-2 rounded text-start outline-none">
             <span className="mt-0.5 shrink-0">
               <EventIcon weight={weight} parked={e.type === "lane-parked" || e.type === "approval"} />
             </span>
@@ -242,7 +242,7 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <LinkSimple className="size-3.5 shrink-0" aria-hidden />
             Each event is sealed with a hash of the event before it, so changing one breaks the chain after it.
-            <span className="ml-auto tabular-nums" aria-live="polite">
+            <span className="ms-auto tabular-nums" aria-live="polite">
               {rows.length.toLocaleString("en-US")} of {events.length.toLocaleString("en-US")} events
             </span>
           </p>

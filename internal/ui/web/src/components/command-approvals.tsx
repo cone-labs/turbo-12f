@@ -64,9 +64,9 @@ function CommandRow({ approval: a, showRequest, edge, flush, compact }: { approv
   }
 
   return (
-    <li className={cn("relative grid gap-2.5", flush ? "py-3.5 pr-5 pl-7" : edge && "pl-4")}>
+    <li className={cn("relative grid gap-2.5", flush ? "py-3.5 pe-5 ps-7" : edge && "ps-4")}>
       {edge && !flush && (
-        <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1 rounded-full" />
+        <span aria-hidden className="kerb absolute inset-y-0 inset-s-0 w-1 rounded-full" />
       )}
       <div className={cn("grid min-w-0 gap-2.5", !compact && "w-full")}>
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">

@@ -453,10 +453,10 @@ export function PromptBar(props: PromptBarProps) {
           {hasChips && (
             <div className="mb-2 flex flex-wrap gap-2">
               {files.map((f) => (
-                <Badge key={f.id} variant="secondary" className="min-h-7 gap-1.5 py-0.5 pr-1 font-mono text-xs">
+                <Badge key={f.id} variant="secondary" className="min-h-7 gap-1.5 py-0.5 pe-1 font-mono text-xs">
                   <FileText className="size-3.5 shrink-0" aria-hidden />
                   <span className="max-w-40 truncate">{f.name}</span>
-                  <span className="text-muted-foreground font-sans text-[0.6875rem]">{formatImageBytes(f.size)}</span>
+                  <span className="text-muted-foreground font-sans text-xs">{formatImageBytes(f.size)}</span>
                   <button
                     type="button"
                     disabled={blocked}
@@ -471,7 +471,7 @@ export function PromptBar(props: PromptBarProps) {
               {props.mode === "new" &&
                 !issueTrayOpen &&
                 issues.map((iss) => (
-                  <Badge key={iss.ref} variant="outline" className="h-7 gap-1.5 pr-1 font-mono text-xs">
+                  <Badge key={iss.ref} variant="outline" className="h-7 gap-1.5 pe-1 font-mono text-xs">
                     <GithubLogo className="size-3.5 shrink-0" aria-hidden />
                     <span className="max-w-44 truncate">{iss.ref}</span>
                     <button
@@ -626,7 +626,7 @@ export function PromptBar(props: PromptBarProps) {
               </LockTip>
             </div>
 
-            <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">
+            <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1.5">
               <LockTip reason={lockReason} className="flex flex-wrap items-center gap-1.5">
               {props.mode === "reply" && props.replyActions}
               <ModeSwitch compact disabled={blocked} />
@@ -639,7 +639,7 @@ export function PromptBar(props: PromptBarProps) {
                   aria-label={submitLabel}
                   className="size-9 rounded-full"
                 >
-                  {sending ? <SpinnerGap className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
+                  {sending ? <SpinnerGap className="size-4 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden /> : <ArrowUp className="size-4" weight="bold" aria-hidden />}
                 </Button>
               </Tip>
               </LockTip>

@@ -87,7 +87,7 @@ export function AskAccess({ slug, onJoined }: { slug: string; onJoined: () => vo
           <div role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
             <Spinner size="size-4" aria-hidden /> Waiting for an admin
           </div>
-          <Button variant="ghost" className="-ml-3" disabled={busy} onClick={() => void act("withdraw")}>
+          <Button variant="ghost" className="-ms-3" disabled={busy} onClick={() => void act("withdraw")}>
             <ArrowLeft aria-hidden /> Withdraw my request
           </Button>
         </div>

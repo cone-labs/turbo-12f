@@ -92,7 +92,7 @@ export function LiveActivityCard({ d, children }: { d: ConversationPage; childre
               {recentEvents.map((ev) => (
                 <li key={ev.seq} className="text-muted-foreground flex items-baseline justify-between gap-2">
                   <span className="truncate">{ev.text || ev.type}</span>
-                  <span className="shrink-0 font-mono text-[0.6875rem]">{formatTime(ev.ts)}</span>
+                  <span className="shrink-0 font-mono text-xs">{formatTime(ev.ts)}</span>
                 </li>
               ))}
             </ul>
@@ -116,7 +116,7 @@ export function ConfirmedPlanCard({ d }: { d: ConversationPage }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 text-left outline-none"
+        className="flex w-full items-center justify-between gap-2 text-start outline-none"
       >
         <div className="flex min-w-0 items-center gap-2">
           <Sparkle className="size-4 shrink-0 text-success" aria-hidden />
@@ -256,7 +256,7 @@ export function DeliveryWorkspace({
               {word}
             </p>
             {reasons.length > 0 && (
-              <ul className="text-muted-foreground space-y-0.5 pl-4 text-xs">
+              <ul className="text-muted-foreground space-y-0.5 ps-4 text-xs">
                 {reasons.slice(0, 3).map((r) => (
                   <li key={r} className="text-pretty">
                     {r}

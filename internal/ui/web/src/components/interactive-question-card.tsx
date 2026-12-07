@@ -264,7 +264,7 @@ export function InteractiveQuestionCard({
             <Sparkle className="size-3.5" aria-hidden />
             {reviewing ? "Review your answers" : `Q${at + 1}`}
             {!reviewing && (
-              <Badge variant="outline" className="text-[0.6875rem] normal-case">
+              <Badge variant="outline" className="text-xs normal-case">
                 {category}
               </Badge>
             )}
@@ -311,7 +311,7 @@ export function InteractiveQuestionCard({
         <ul className="divide-y rounded-xl border" aria-label="Your answers">
           {resolved.map((r, i) => (
             <li key={questionKey(r.q, i)} className="flex items-start gap-3 px-3 py-2.5">
-              <span className="bg-muted text-muted-foreground mt-0.5 grid h-5 min-w-7 shrink-0 place-items-center rounded-md px-1 text-[0.6875rem] font-semibold tabular-nums">Q{i + 1}</span>
+              <span className="bg-muted text-muted-foreground mt-0.5 grid h-5 min-w-7 shrink-0 place-items-center rounded-md px-1 text-xs font-semibold tabular-nums">Q{i + 1}</span>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="text-muted-foreground text-xs text-pretty">{r.q.text}</p>
                 {r.answer ? <p className="text-sm font-medium break-words whitespace-pre-wrap">{r.answer}</p> : <p className="text-danger text-sm">Needs an answer</p>}
@@ -342,7 +342,7 @@ export function InteractiveQuestionCard({
                     aria-pressed={picked}
                     onClick={() => pick(at, i)}
                     className={cn(
-                      "flex items-start gap-2.5 rounded-xl border p-3 text-left outline-none transition-colors disabled:opacity-60",
+                      "flex items-start gap-2.5 rounded-xl border p-3 text-start outline-none transition-colors disabled:opacity-60",
                       picked ? "border-foreground/60 bg-secondary" : "bg-muted/25 hover:bg-accent/60 hover:border-foreground/30",
                     )}
                   >
@@ -353,7 +353,7 @@ export function InteractiveQuestionCard({
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="text-sm font-semibold">{opt.label}</span>
                         {opt.recommended && (
-                          <Badge variant="secondary" className="text-[0.625rem]">
+                          <Badge variant="secondary" className="text-xs">
                             Recommended
                           </Badge>
                         )}
@@ -369,7 +369,7 @@ export function InteractiveQuestionCard({
                       )}
                       {opt.description && <span className="text-muted-foreground line-clamp-3 text-xs">{opt.description}</span>}
                     </span>
-                    <kbd aria-hidden className="text-muted-foreground bg-background mt-0.5 hidden h-5 min-w-5 shrink-0 place-items-center rounded border px-1 font-mono text-[0.625rem] sm:grid">
+                    <kbd aria-hidden className="text-muted-foreground bg-background mt-0.5 hidden h-5 min-w-5 shrink-0 place-items-center rounded border px-1 font-mono text-xs sm:grid">
                       {i + 1}
                     </kbd>
                   </button>
@@ -423,7 +423,7 @@ export function InteractiveQuestionCard({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {total > 1 && !reviewing && (
-            <span className="text-muted-foreground hidden text-[0.6875rem] @xl/main:inline">
+            <span className="text-muted-foreground hidden text-xs @xl/main:inline">
               {optionCount > 0 && `${optionCount === 1 ? "1" : `1–${optionCount}`} pick · `}← → move
             </span>
           )}

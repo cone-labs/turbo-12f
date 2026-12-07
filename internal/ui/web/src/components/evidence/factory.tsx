@@ -26,7 +26,7 @@ function Bullets({ label, items }: { label: string; items: string[] }) {
   return (
     <div>
       <p className="text-foreground/80 text-xs font-medium">{label}</p>
-      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+      <ul className="mt-1 list-disc space-y-0.5 ps-5">
         {items.map((t) => (
           <li key={t} className="break-words">
             <ClampText text={t} title={label} lines={2} />

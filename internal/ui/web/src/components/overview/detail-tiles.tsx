@@ -63,7 +63,7 @@ export function ReleaseTile({ id, d, detailed }: { id: string; d: OverviewPage; 
           {word}
         </p>
         {reasons.length > 0 && (
-          <ul className="text-muted-foreground space-y-0.5 pl-4 text-xs">
+          <ul className="text-muted-foreground space-y-0.5 ps-4 text-xs">
             {reasons.map((r) => (
               <li key={r} className="text-pretty">
                 {r}
@@ -167,7 +167,7 @@ export function ClosureTile({ id, pending, run }: { id: string; pending: boolean
       {r.summary && <p className="text-sm text-pretty">{r.summary}</p>}
       {wentWell.length > 0 && (
         <ClosureGroup title="Went well">
-          <ul className="list-disc space-y-0.5 pl-4 text-sm">
+          <ul className="list-disc space-y-0.5 ps-4 text-sm">
             {wentWell.map((w) => (
               <li key={w} className="text-pretty">
                 {w}
@@ -190,7 +190,7 @@ export function ClosureTile({ id, pending, run }: { id: string; pending: boolean
       )}
       {improvements.length > 0 && (
         <ClosureGroup title="Improvements">
-          <ul className="list-disc space-y-0.5 pl-4 text-sm">
+          <ul className="list-disc space-y-0.5 ps-4 text-sm">
             {improvements.map((w) => (
               <li key={w} className="text-pretty">
                 {w}

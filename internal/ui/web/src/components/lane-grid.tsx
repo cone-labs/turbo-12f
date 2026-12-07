@@ -35,7 +35,7 @@ export function CellLegend({ dots, className }: { dots?: boolean; className?: st
         </li>
       ))}
       <li className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="text-foreground/70 text-[0.6875rem] font-medium tabular-nums">
+        <span aria-hidden className="text-foreground/70 text-xs font-medium tabular-nums">
           ×3
         </span>
         Attempts
@@ -106,8 +106,8 @@ function cellEdge(cell: StepCell, here: boolean, waitingOnPerson: boolean): Edge
 function Track({ i, count, position }: { i: number; count: number; position: number }) {
   return (
     <>
-      {i > 0 && <span aria-hidden className={cn("absolute top-1/2 right-1/2 left-0 -translate-y-1/2", i <= position ? "racing-line h-0.5" : "track-dots h-1")} style={i <= position ? lineSlice(2 * i - 1, position) : undefined} />}
-      {i < count - 1 && <span aria-hidden className={cn("absolute top-1/2 right-0 left-1/2 -translate-y-1/2", i + 1 <= position ? "racing-line h-0.5" : "track-dots h-1")} style={i + 1 <= position ? lineSlice(2 * i, position) : undefined} />}
+      {i > 0 && <span aria-hidden className={cn("absolute top-1/2 inset-e-1/2 inset-s-0 -translate-y-1/2", i <= position ? "racing-line h-0.5" : "track-dots h-1")} style={i <= position ? lineSlice(2 * i - 1, position) : undefined} />}
+      {i < count - 1 && <span aria-hidden className={cn("absolute top-1/2 inset-e-0 inset-s-1/2 -translate-y-1/2", i + 1 <= position ? "racing-line h-0.5" : "track-dots h-1")} style={i + 1 <= position ? lineSlice(2 * i, position) : undefined} />}
     </>
   )
 }
@@ -138,7 +138,7 @@ function StepCellView({ step, i, count, cell, run, position, lane }: { step: str
         edge={cellEdge(cell, i === position, needsPerson.has(lane.state))}
         badge={
           attempts > 1 && (
-            <span aria-hidden className={cn("bg-card absolute -top-1 -right-1.5 rounded px-0.5 text-[0.625rem] leading-tight font-medium tabular-nums", (run?.sentBack ?? 0) > 0 ? "text-warning" : "text-muted-foreground")}>
+            <span aria-hidden className={cn("bg-card absolute -top-1 -inset-e-1.5 rounded px-0.5 text-xs leading-tight font-medium tabular-nums", (run?.sentBack ?? 0) > 0 ? "text-warning" : "text-muted-foreground")}>
               ×{attempts}
             </span>
           )
@@ -181,13 +181,13 @@ export function LaneGrid({ steps, lanes }: { steps: string[]; lanes: Lane[] }) {
         <table className="w-full border-collapse text-sm">
           <thead className="bg-muted/50 text-muted-foreground text-xs">
             <tr>
-              <th scope="col" rowSpan={2} className="px-3 py-2 text-left align-bottom font-medium">
+              <th scope="col" rowSpan={2} className="px-3 py-2 text-start align-bottom font-medium">
                 Part
               </th>
               {ownerGroups(steps).map((g, i) => (
                 <th key={`${g.owner.id}-${i}`} scope="colgroup" colSpan={g.span} className="px-2 pt-2 text-center font-medium">
                   <span aria-hidden className={cn("mx-1 block h-0.5 rounded-full", g.owner.bg)} />
-                  <span className={cn("mt-1 block text-[0.6875rem] whitespace-nowrap", g.owner.text)}>{g.owner.name}</span>
+                  <span className={cn("mt-1 block text-xs whitespace-nowrap", g.owner.text)}>{g.owner.name}</span>
                 </th>
               ))}
               <th aria-hidden />
@@ -199,7 +199,7 @@ export function LaneGrid({ steps, lanes }: { steps: string[]; lanes: Lane[] }) {
                 </th>
               ))}
               <th scope="col" className="px-2 pt-1.5 pb-2 text-center font-medium">
-                <span className="inline-flex flex-col items-center gap-1 px-1 text-[0.6875rem] leading-none whitespace-nowrap">
+                <span className="inline-flex flex-col items-center gap-1 px-1 text-xs leading-none whitespace-nowrap">
                   <FlagCheckered className="size-4" aria-hidden />
                   Goal
                 </span>
@@ -212,11 +212,11 @@ export function LaneGrid({ steps, lanes }: { steps: string[]; lanes: Lane[] }) {
               const position = reached ? count - 1 : trackPosition(l.cells, l.runs)
               return (
                 <tr key={l.lane} className="border-t">
-                  <th scope="row" className="min-w-52 px-3 py-2.5 text-left font-normal">
+                  <th scope="row" className="min-w-52 px-3 py-2.5 text-start font-normal">
                     <span className="block font-medium text-balance">{l.title}</span>
                     <span className="text-muted-foreground flex items-center gap-2 text-xs">
                       <span className="font-mono">{l.lane}</span>
-                      {!reached && <StateChip state={l.state} className="px-1.5 py-0 text-[0.6875rem]" />}
+                      {!reached && <StateChip state={l.state} className="px-1.5 py-0 text-xs" />}
                     </span>
                   </th>
                   {steps.map((s, i) => (
@@ -236,7 +236,7 @@ export function LaneGrid({ steps, lanes }: { steps: string[]; lanes: Lane[] }) {
               <p className="text-sm leading-snug font-medium break-words">{l.title}</p>
               <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                 <span className="font-mono">{l.lane}</span>
-                {!reachedGoal(l) && <StateChip state={l.state} className="px-1.5 py-0 text-[0.6875rem]" />}
+                {!reachedGoal(l) && <StateChip state={l.state} className="px-1.5 py-0 text-xs" />}
               </p>
             </div>
             <SectorTrack steps={steps} cells={l.cells} runs={l.runs} className="mt-3" />
@@ -356,7 +356,7 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
           </Button>
         )}
         {all.length > 0 && (
-          <span className="text-muted-foreground ml-auto text-xs tabular-nums" aria-live="polite">
+          <span className="text-muted-foreground ms-auto text-xs tabular-nums" aria-live="polite">
             {formatNumber(rows.length)} of {formatNumber(all.length)}
           </span>
         )}
@@ -366,7 +366,7 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
           <table className={useTable}>
             <UseCols />
             <thead className="@max-2xl/main:hidden">
-              <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+              <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
                 {columns.map((c) => (
                   <SortHead key={c.key} col={c} sort={sort} onSort={onSort} />
                 ))}
@@ -391,7 +391,7 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
                       i > 0 && "@max-2xl/main:border-t",
                     )}
                   >
-                    <th scope="row" className={cn("truncate px-3 py-2 text-left font-medium whitespace-nowrap @max-2xl/main:w-full @max-2xl/main:p-0", !first && "@max-2xl/main:hidden")}>
+                    <th scope="row" className={cn("truncate px-3 py-2 text-start font-medium whitespace-nowrap @max-2xl/main:w-full @max-2xl/main:p-0", !first && "@max-2xl/main:hidden")}>
                       {first ? <OwnerName id={r.role} /> : <span className="sr-only">{ownerOf(r.role).name}</span>}
                     </th>
                     <td className="px-3 py-2 whitespace-nowrap @max-2xl/main:p-0">
@@ -399,22 +399,22 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
                     </td>
                     <td className="truncate px-3 py-2 whitespace-nowrap @max-2xl/main:p-0">{modelName(r.use)}</td>
                     <td className={cn("truncate px-3 py-2 whitespace-nowrap @max-2xl/main:p-0", !r.use.thinking && "text-muted-foreground")}>{reasoningName(r.use)}</td>
-                    <td className="px-3 py-2 text-right @max-2xl/main:p-0">
+                    <td className="px-3 py-2 text-end @max-2xl/main:p-0">
                       <span className="text-muted-foreground @2xl/main:hidden">Runs </span>
                       {formatNumber(r.use.runs)}
                     </td>
-                    <td className={cn("px-3 py-2 text-right @max-2xl/main:p-0", r.use.tokens === 0 && "text-muted-foreground")}>
+                    <td className={cn("px-3 py-2 text-end @max-2xl/main:p-0", r.use.tokens === 0 && "text-muted-foreground")}>
                       <span className="text-muted-foreground @2xl/main:hidden">Tokens </span>
                       {formatNumber(r.use.tokens)}
                     </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap @max-2xl/main:p-0">{formatDuration(r.use.seconds)}</td>
+                    <td className="px-3 py-2 text-end whitespace-nowrap @max-2xl/main:p-0">{formatDuration(r.use.seconds)}</td>
                     <td className="px-3 py-2 @max-2xl/main:w-full @max-2xl/main:p-0">
                       {r.use.usd <= 0 && r.use.tokens > 0 ? (
                         <span className="text-muted-foreground text-xs">Cost not reported</span>
                       ) : (
                         <div className="flex items-center gap-2">
                           <Meter value={r.use.usd} max={max} tone={ownerOf(r.role).bg} className="flex-1" />
-                          <span className={cn("w-16 text-right", r.use.usd <= 0 && "text-muted-foreground")}>{formatUsd(r.use.usd)}</span>
+                          <span className={cn("w-16 text-end", r.use.usd <= 0 && "text-muted-foreground")}>{formatUsd(r.use.usd)}</span>
                         </div>
                       )}
                     </td>
@@ -441,10 +441,10 @@ function ScriptedChecks({ rows }: { rows: UseRow[] }) {
         <table className={useTable}>
           <UseCols />
           <thead className="@max-2xl/main:hidden">
-            <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+            <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
               {columns.map((c) =>
                 c.key === "owner" || c.key === "role" || c.key === "runs" || c.key === "time" ? (
-                  <th key={c.key} scope="col" className={cn("px-3 py-2 font-medium", c.align === "right" && "text-right")}>
+                  <th key={c.key} scope="col" className={cn("px-3 py-2 font-medium", c.align === "right" && "text-end")}>
                     {c.label}
                   </th>
                 ) : (
@@ -465,19 +465,19 @@ function ScriptedChecks({ rows }: { rows: UseRow[] }) {
                     i > 0 && "@max-2xl/main:border-t",
                   )}
                 >
-                  <th scope="row" className={cn("truncate px-3 py-2 text-left font-medium whitespace-nowrap @max-2xl/main:w-full @max-2xl/main:p-0", !first && "@max-2xl/main:hidden")}>
+                  <th scope="row" className={cn("truncate px-3 py-2 text-start font-medium whitespace-nowrap @max-2xl/main:w-full @max-2xl/main:p-0", !first && "@max-2xl/main:hidden")}>
                     {first ? <OwnerName id={r.role} /> : <span className="sr-only">{ownerOf(r.role).name}</span>}
                   </th>
                   <td className="px-3 py-2 whitespace-nowrap @max-2xl/main:p-0">
                     <StepLabel id={r.role} />
                   </td>
                   <td aria-hidden colSpan={2} className="@max-2xl/main:hidden" />
-                  <td className="px-3 py-2 text-right @max-2xl/main:ml-auto @max-2xl/main:p-0">
+                  <td className="px-3 py-2 text-end @max-2xl/main:ms-auto @max-2xl/main:p-0">
                     <span className="text-muted-foreground @2xl/main:hidden">Runs </span>
                     {formatNumber(r.use.runs)}
                   </td>
                   <td aria-hidden className="@max-2xl/main:hidden" />
-                  <td className={cn("px-3 py-2 text-right whitespace-nowrap @max-2xl/main:p-0", r.use.seconds < 1 && "text-muted-foreground")}>{formatDuration(r.use.seconds)}</td>
+                  <td className={cn("px-3 py-2 text-end whitespace-nowrap @max-2xl/main:p-0", r.use.seconds < 1 && "text-muted-foreground")}>{formatDuration(r.use.seconds)}</td>
                   <td aria-hidden className="@max-2xl/main:hidden" />
                 </tr>
               )
@@ -504,7 +504,7 @@ export function FindingsList({ findings, empty = "No open findings." }: { findin
           <div className="min-w-0 text-sm">
             <ClampText text={f.message} title="Finding" lines={3} />
             <p className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
-              <Badge variant="outline" className="h-4 px-1.5 text-[0.625rem]">{f.severity}</Badge>
+              <Badge variant="outline" className="h-4 px-1.5 text-xs">{f.severity}</Badge>
               <span>{f.laneTitle || f.lane}</span>
               <StepLabel id={f.step || f.role} />
             </p>

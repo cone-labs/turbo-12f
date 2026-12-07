@@ -315,6 +315,7 @@ export function IssuePicker({
                 addRefText(draft)
               }
             }}
+            // design-check: allow "#123" is an issue number, not a colour
             placeholder={repo ? `#123, ${repo}#123, or issue URL` : "owner/repo#123 or https://github.com/owner/repo/issues/123"}
             autoComplete="off"
             className="font-mono text-xs sm:text-sm"
@@ -436,13 +437,13 @@ export function IssuePicker({
                                 <span className="text-muted-foreground shrink-0 font-mono text-xs">#{item.number}</span>
                                 <span className="truncate text-xs font-medium">{item.title}</span>
                                 {item.state === "closed" && (
-                                  <Badge variant="outline" className="px-1 py-0 text-[0.625rem]">
+                                  <Badge variant="outline" className="px-1 py-0 text-xs">
                                     closed
                                   </Badge>
                                 )}
                               </div>
                               {(item.author || (item.labels && item.labels.length > 0)) && (
-                                <p className="text-muted-foreground truncate text-[0.6875rem]">
+                                <p className="text-muted-foreground truncate text-xs">
                                   {item.author ? `@${item.author}` : ""}
                                   {item.author && item.labels && item.labels.length > 0 ? " · " : ""}
                                   {item.labels?.slice(0, 3).join(", ")}
@@ -457,7 +458,7 @@ export function IssuePicker({
                 </CommandList>
               </Command>
               {atCap && (
-                <p className="text-muted-foreground border-t px-3 py-1.5 text-[0.6875rem]">
+                <p className="text-muted-foreground border-t px-3 py-1.5 text-xs">
                   Limit reached ({effectiveCap} issues). Deselect one to add another.
                 </p>
               )}

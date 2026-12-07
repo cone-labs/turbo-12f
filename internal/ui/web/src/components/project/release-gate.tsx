@@ -89,7 +89,7 @@ export function ReleaseGate({ project, d, onRefetch }: { project: string; d: Pro
         )
       }
     >
-      <span aria-hidden className={checks.failing.length > 0 ? "kerb-danger absolute inset-y-0 left-0 w-1" : "kerb absolute inset-y-0 left-0 w-1"} />
+      <span aria-hidden className={checks.failing.length > 0 ? "kerb-danger absolute inset-y-0 inset-s-0 w-1" : "kerb absolute inset-y-0 inset-s-0 w-1"} />
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 text-sm empty:hidden">
         {showStanding && (
           <>

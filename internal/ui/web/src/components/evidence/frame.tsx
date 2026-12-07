@@ -17,8 +17,8 @@ const edge: Record<Attention, string | null> = {
 export function EvidenceHeadline({ headline, sub, attention, action }: Headline & { action?: ReactNode }) {
   const stripe = edge[attention]
   return (
-    <header className={cn("relative flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-4", stripe && "pl-5")}>
-      {stripe && <span aria-hidden className={cn("absolute inset-y-0.5 left-0 w-1 rounded-full", stripe)} />}
+    <header className={cn("relative flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pb-4", stripe && "ps-5")}>
+      {stripe && <span aria-hidden className={cn("absolute inset-y-0.5 inset-s-0 w-1 rounded-full", stripe)} />}
       <div className="min-w-0 max-w-3xl">
         <h2 className="text-2xl leading-tight font-semibold tracking-tight text-balance @3xl/main:text-3xl">{headline}</h2>
         {sub && <p className="text-muted-foreground mt-2 text-sm text-pretty">{sub}</p>}
@@ -35,7 +35,7 @@ export function Section({ title, count, action, children }: { title: string; cou
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold">
           {title}
-          {count !== undefined && <span className="text-muted-foreground ml-2 font-normal tabular-nums">{count.toLocaleString("en-US")}</span>}
+          {count !== undefined && <span className="text-muted-foreground ms-2 font-normal tabular-nums">{count.toLocaleString("en-US")}</span>}
         </h3>
         {action}
       </div>
@@ -54,8 +54,8 @@ export function Rows({ label, children, className }: { label: string; children: 
 
 export function Row({ id, edge, active, icon, trailing, children }: { id?: string; edge?: "needs-you" | "failed"; active?: boolean; icon: ReactNode; trailing?: ReactNode; children: ReactNode }) {
   return (
-    <li id={id} className={cn("relative flex items-start gap-3 py-3 pr-4 pl-5 scroll-mt-4", active && "bg-accent/50")}>
-      {edge && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", edge === "failed" ? "kerb-danger" : "kerb")} />}
+    <li id={id} className={cn("relative flex items-start gap-3 py-3 pe-4 ps-5 scroll-mt-4", active && "bg-accent/50")}>
+      {edge && <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", edge === "failed" ? "kerb-danger" : "kerb")} />}
       <span className="mt-0.5 grid size-5 shrink-0 place-items-center">{icon}</span>
       <div className="min-w-0 flex-1">{children}</div>
       {trailing && <div className="flex shrink-0 items-center gap-2 self-center">{trailing}</div>}

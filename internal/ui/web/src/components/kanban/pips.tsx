@@ -33,7 +33,7 @@ function Pip({ state, children, tip }: { state: PipState; children: string; tip?
   const c = look[state]
   return (
     <Tip label={tip}>
-      <li data-pip={state} className={cn("relative flex h-[1.375rem] min-w-0 flex-1 items-center justify-center px-1 text-[0.625rem] leading-none font-medium whitespace-nowrap", clip, c.edge)}>
+      <li data-pip={state} className={cn("relative flex h-[1.375rem] min-w-0 flex-1 items-center justify-center px-1 text-xs leading-none font-medium whitespace-nowrap", clip, c.edge)}>
         <span aria-hidden className={cn("absolute inset-px", clip, c.fill, state === "run" && "animate-pulse motion-reduce:animate-none")} />
         <span className={cn("relative truncate", c.ink)}>{children}</span>
         <span className="sr-only">: {word[state]}</span>

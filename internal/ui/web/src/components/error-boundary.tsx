@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </div>
           <div className="bg-muted/40 space-y-1.5 rounded-lg border p-3 text-xs">
             <p className="font-medium">What to do next</p>
-            <ol className="text-muted-foreground list-decimal space-y-1 pl-4">
+            <ol className="text-muted-foreground list-decimal space-y-1 ps-4">
               <li>Reload the page to restore a clean view.</li>
               <li>If it keeps happening, return to Conversations and reopen this item.</li>
             </ol>

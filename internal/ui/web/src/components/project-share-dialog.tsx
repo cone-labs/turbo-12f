@@ -242,7 +242,7 @@ export function ProjectAccessPanel({
   if (loading) {
     return (
       <div className="text-muted-foreground flex items-center gap-2 py-4 text-sm">
-        <SpinnerGap className="size-4 animate-spin" aria-hidden />
+        <SpinnerGap className="size-4 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden />
         <span>Loading project access…</span>
       </div>
     )

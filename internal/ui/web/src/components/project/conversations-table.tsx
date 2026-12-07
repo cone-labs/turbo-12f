@@ -62,13 +62,13 @@ export function ConversationsTable({ d }: { d: ProjectPage }) {
         <ScrollRegion label="Conversations" className="max-h-[34rem] overflow-y-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-muted-foreground bg-card sticky top-0 z-10 border-b text-left text-xs">
+              <tr className="text-muted-foreground bg-card sticky top-0 z-10 border-b text-start text-xs">
                 <th scope="col" className="px-1 py-2.5 font-medium">Conversation</th>
                 <th scope="col" className="px-3 py-2.5 font-medium">Stage</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-medium">Parts</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-medium">Requirements</th>
-                <th scope="col" className="px-3 py-2.5 text-right font-medium">Time</th>
-                <th scope="col" className="px-1 py-2.5 text-right font-medium">Cost</th>
+                <th scope="col" className="px-3 py-2.5 text-end font-medium">Parts</th>
+                <th scope="col" className="px-3 py-2.5 text-end font-medium">Requirements</th>
+                <th scope="col" className="px-3 py-2.5 text-end font-medium">Time</th>
+                <th scope="col" className="px-1 py-2.5 text-end font-medium">Cost</th>
               </tr>
             </thead>
             <tbody className="divide-y tabular-nums">
@@ -87,13 +87,13 @@ export function ConversationsTable({ d }: { d: ProjectPage }) {
                       <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-1.5 text-xs empty:hidden">
                         {r.opener && <PersonLink email={r.opener}>{r.opener}</PersonLink>}
                         {(r.snapshotCount ?? 0) > 0 && (
-                          <Badge variant="outline" className="gap-1 text-[0.625rem]">
+                          <Badge variant="outline" className="gap-1 text-xs">
                             <Images className="size-3" aria-hidden />
                             {formatNumber(r.snapshotCount ?? 0)} snapshot{r.snapshotCount === 1 ? "" : "s"}
                           </Badge>
                         )}
                         {rowSources.slice(0, 2).map((src) => (
-                          <Badge key={src.ref} variant="outline" className="font-mono text-[0.625rem]">
+                          <Badge key={src.ref} variant="outline" className="font-mono text-xs">
                             {src.ref}
                           </Badge>
                         ))}
@@ -112,10 +112,10 @@ export function ConversationsTable({ d }: { d: ProjectPage }) {
                         <DotWord tone="info">{stage}</DotWord>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right">{ratio(r.lanesDone, r.lanes)}</td>
-                    <td className="px-3 py-3 text-right">{ratio(r.criteriaMet ?? r.lanesDone, r.criteriaTotal ?? r.lanes)}</td>
-                    <td className="px-3 py-3 text-right">{formatDuration(r.seconds)}</td>
-                    <td className="px-1 py-3 text-right">
+                    <td className="px-3 py-3 text-end">{ratio(r.lanesDone, r.lanes)}</td>
+                    <td className="px-3 py-3 text-end">{ratio(r.criteriaMet ?? r.lanesDone, r.criteriaTotal ?? r.lanes)}</td>
+                    <td className="px-3 py-3 text-end">{formatDuration(r.seconds)}</td>
+                    <td className="px-1 py-3 text-end">
                       {r.usd > 0 || r.tokens === 0 ? (
                         formatUsd(r.usd)
                       ) : (

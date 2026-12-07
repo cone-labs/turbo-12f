@@ -144,8 +144,8 @@ export function DangerZone({ project, archived, archivedAt, onChanged }: { proje
 
   return (
     <>
-      <section aria-label="Danger zone" className="bg-card border-danger/40 relative overflow-hidden rounded-xl border px-4 pl-5 shadow-xs">
-        <span className="kerb-danger absolute inset-y-0 left-0 w-1" aria-hidden />
+      <section aria-label="Danger zone" className="bg-card border-danger/40 relative overflow-hidden rounded-xl border px-4 ps-5 shadow-xs">
+        <span className="kerb-danger absolute inset-y-0 inset-s-0 w-1" aria-hidden />
         <ul className="divide-y">
           <DangerRow
             title={archived ? "Restore" : "Archive"}
