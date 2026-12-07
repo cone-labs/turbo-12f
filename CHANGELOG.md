@@ -8,6 +8,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.3 (2026-12-07)
+
 ### Added
 
 - Web UI motion runs on the design system's Material 3 Expressive springs (`spring-*`, `spring()`), interruptible
