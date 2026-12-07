@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.3"
+const CurrentVersion = "0.3.4"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,16 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.4",
+		Date:    "2026-12-07",
+		Title:   "Ask why works with your agy sign-in",
+		Summary: "Ask why in the cloud now answers with the agent you connected, even when agy holds only a Google sign-in, and the factory explains how to fix a screen it could not capture.",
+		Changes: []string{
+			"Ask why runs on your own agy or omp connection through a cloud worker when you have no API key saved, so it no longer asks you to connect an AI you already connected. The first answer takes a minute or two.",
+			"Told the spec writer how to fix a screen that no scenario step names, so a draft with a page such as How to Play is corrected instead of refused again and again.",
+		},
+	},
 	{
 		Version: "0.3.3",
 		Date:    "2026-12-07",

@@ -8,6 +8,16 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.4 (2026-12-07)
+
+### Fixed
+
+- Ask why in the cloud now works with an agy connection that holds only a Google sign-in (or an omp sign-in): with no
+  API key to call a model with, the question runs on a cloud worker as your own agent, like the factory's agents. It
+  answers in a minute or two instead of refusing with "connect an AI".
+- A spec draft whose glossary names a screen that no scenario step mentions is now refused with the fix (add a step
+  such as "the user opens <screen>"), and the worker log lists every problem of a refusal, not only the first line.
+
 ## 0.3.3 (2026-12-07)
 
 ### Added

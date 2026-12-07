@@ -30,6 +30,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/connections"
 	"github.com/huyle-gradion/turbo-12f/internal/credhome"
 	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/huyle-gradion/turbo-12f/internal/imginput"
 	"github.com/huyle-gradion/turbo-12f/internal/metrics"
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
@@ -40,6 +41,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/rollup"
 	"github.com/huyle-gradion/turbo-12f/internal/runner"
 	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/huyle-gradion/turbo-12f/internal/ui"
 	"github.com/huyle-gradion/turbo-12f/internal/uistate"
 )
 
@@ -834,6 +836,30 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		}
 		_, _ = fmt.Fprintf(tail, "conversation: %s (turn %d)\n", res.Request, res.Turn)
 		return cfg.State.ClearTask(cfg.JobKey)
+
+	case "explain":
+		task, err := cfg.loadAskTask()
+		if err != nil {
+			return err
+		}
+		paths, err := cfg.stageImages(task)
+		if err != nil {
+			return err
+		}
+		images, err := imginput.ValidateFiles(paths)
+		if err != nil {
+			return err
+		}
+		rm := project.HostRoleModel()
+		if task.Agent != nil && task.Agent.Harness != "" {
+			rm = *task.Agent
+		}
+		answer, err := ui.ExplainOnWorker(task.RequestID, task.Text, images, project.NormalizeRoleModel(rm), cfg.workerEnv(), credhome.Dir())
+		if err != nil {
+			return err
+		}
+		task.Answer = answer
+		return cfg.State.SaveTask(cfg.JobKey, task)
 
 	case "issues":
 		task, err := cfg.loadAskTask()
