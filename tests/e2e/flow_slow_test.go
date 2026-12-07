@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"regexp"
 	"strconv"
 	"strings"
@@ -10,10 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/model"
 	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
 )
-
-// The tests of this file are not parallel: each asserts how long a killed tier ran, and the serial tests
-// of a package finish before its parallel ones start, so these run alone on the machine. In parallel with
-// the rest of the package they were killed late (14 to 27 s) at a load of 20.
 
 const (
 	killedAtLeast = 9500 * time.Millisecond
@@ -54,6 +51,7 @@ func TestAddIsSlow(t *testing.T) {
 `
 
 func TestARedTestThatOutlastsTheUnitLimitIsRefusedRedSlowAndTheAttemptLimitPauses(t *testing.T) {
+	serial.Serial(t)
 	r := flowRepo(t, toyrepo.Options{Task: map[string]any{"attempt_limit": 1}})
 	toRed(t, r)
 	base := model.Str(r.TDD()["last_good_commit"])
@@ -111,6 +109,7 @@ func Add(a, b int) int {
 `
 
 func TestAGreenPatchThatMakesTheTestsOutlastTheUnitLimitIsRefusedGreenSlow(t *testing.T) {
+	serial.Serial(t)
 	r := flowRepo(t, toyrepo.Options{})
 	toRed(t, r)
 	r.Write("add_test.go", addTest)
@@ -160,6 +159,7 @@ func Add(a, b int) int {
 `
 
 func TestAFinalRunThatOutlastsTheUnitLimitIsRefusedFinalSlowAndSendsTheRunBackToGreen(t *testing.T) {
+	serial.Serial(t)
 	r := flowRepo(t, toyrepo.Options{Task: map[string]any{"refactor_skip_max_lines": 100}})
 	toRed(t, r)
 	r.Write("add_test.go", addTest)

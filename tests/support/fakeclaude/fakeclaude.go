@@ -1,7 +1,7 @@
-// Tests that use it must not run in parallel (ccrpc.Cmd is global).
 package fakeclaude
 
 import (
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +12,7 @@ import (
 
 func Install(t *testing.T) func() (argv []string, env map[string]string) {
 	t.Helper()
+	serial.Serial(t)
 	dir := t.TempDir()
 	script := filepath.Join(dir, "claude")
 	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf '%s\\n' \"$@\" > '"+dir+"/argv'\nenv > '"+dir+"/env'\n"), 0o755); err != nil {

@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"strconv"
 	"strings"
 	"testing"
@@ -44,8 +45,8 @@ func toTierRed(t *testing.T, r *toyrepo.Repo, tier string) {
 
 // An e2e item has no fixed limit but qc_timeout_s: a test that outlasts it is killed there and
 // the red is refused red-timeout (not red-slow, which is the unit limit's word).
-// Not parallel, for the reason in flow_slow_test.go: it asserts how long the killed tier ran.
 func TestAnE2EItemKilledAtTheQCTimeoutIsRefusedRedTimeout(t *testing.T) {
+	serial.Serial(t)
 	r := flowRepo(t, tiersOptions(3))
 	toTierRed(t, r, "e2e")
 	const sleeps = 30

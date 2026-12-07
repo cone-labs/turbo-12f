@@ -2,6 +2,7 @@ package jobrun
 
 import (
 	"bytes"
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"os"
 	"path/filepath"
 	"slices"
@@ -287,7 +288,7 @@ func (noKernel) DockerAvailable() bool { return false }
 func (noKernel) DockerImagePresent(string) bool { return false }
 
 func TestALandlockProfileOnAHostWithoutLandlockExits2AndWritesNoFindingsFile(t *testing.T) {
-	// Not parallel: it swaps the package's view of the host.
+	serial.Serial(t)
 	old := jobrun.Host
 	jobrun.Host = noKernel{}
 	t.Cleanup(func() { jobrun.Host = old })

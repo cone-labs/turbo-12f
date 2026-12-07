@@ -27,8 +27,8 @@ func (a *app) worked(t *testing.T, by string) {
 		{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"title": "Comment form"}},
 		{Lane: "t2", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"title": "Comment storage"}},
 		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.Engineer},
-		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.QC},
-		{Lane: "t1", Type: orchestrator.EvSendBack, Step: orchestrator.Engineer, Detail: map[string]any{"from": "qc", "kind": "retry-token", "hash": "abcdef0123456789", "secret": "hunter2"}},
+		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.QA},
+		{Lane: "t1", Type: orchestrator.EvSendBack, Step: orchestrator.Engineer, Detail: map[string]any{"from": "qa", "kind": "retry-token", "hash": "abcdef0123456789", "secret": "hunter2"}},
 		{Lane: "t1", Type: record.EvEvidence, Detail: map[string]any{"name": "shot.png"}},
 		{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.Merge, Detail: map[string]any{"by": "orchestrator"}},
 		{Lane: "t2", Type: orchestrator.EvParked, Detail: map[string]any{"rule": "data", "token": "s3cret"}},
@@ -60,7 +60,7 @@ func TestTheProgressAndOverviewPagesCarryTheLaneGridSpendAndFindings(t *testing.
 
 	prog := decode[requestPayload](t, a.get("/api/r/"+workedReq, op))
 	if utf8.RuneCountInString(prog.Title) > 120 || strings.ContainsAny(prog.Title, "#*`") || !strings.HasPrefix(prog.Title, "Bakery blog: a long title") ||
-		prog.Now == "" || prog.State != "building" || len(prog.Steps) != 11 || len(prog.Lanes) != 2 || len(prog.Lanes[0].Cells) != 11 {
+		prog.Now == "" || prog.State != "building" || len(prog.Steps) != len(orchestrator.Team.Steps) || len(prog.Lanes) != 2 || len(prog.Lanes[0].Cells) != len(orchestrator.Team.Steps) {
 		t.Fatalf("progress header and grid: %+v", prog)
 	}
 	cells := strings.Join(prog.Lanes[0].Cells, ",")
