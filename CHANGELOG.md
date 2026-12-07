@@ -8,6 +8,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.4 (2026-12-07)
+
 ### Fixed
 
 - Ask why in the cloud now works with an agy connection that holds only a Google sign-in (or an omp sign-in): with no
