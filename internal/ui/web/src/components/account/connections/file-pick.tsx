@@ -2,7 +2,7 @@ import { FileArrowUp, X } from "@phosphor-icons/react"
 import { useRef, useState } from "react"
 
 import { CopyButton } from "@/components/ui-kit"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 
 type OS = "mac" | "windows" | "linux"
 

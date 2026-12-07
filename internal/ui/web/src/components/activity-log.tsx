@@ -2,7 +2,7 @@ import { ArrowUUpLeft, CheckCircle, Circle, Flag, PlayCircle, WarningOctagon } f
 import { useMemo, useState, type ReactNode } from "react"
 
 import type { EventRow } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/optics/trace"
 import { SearchInput } from "@/components/ui-kit"

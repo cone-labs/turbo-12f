@@ -6,7 +6,7 @@ import { api } from "@/api/client"
 import type { Session } from "@/api/types"
 import { Avatar } from "@/components/avatar"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

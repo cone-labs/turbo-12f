@@ -10,7 +10,7 @@ import {
 import { ArrowDownIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/optics/button";
+import { Button } from "@/components/cone-labs/button";
 
 function MessageScrollerProvider(
 	props: React.ComponentProps<typeof MessageScrollerPrimitive.Provider>,

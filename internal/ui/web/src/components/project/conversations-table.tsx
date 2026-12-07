@@ -3,7 +3,7 @@ import { useMemo, useState } from "react"
 import { Link } from "react-router"
 
 import type { ProjectPage } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { Tip } from "@/components/optics/tooltip"
 import { PersonLink } from "@/components/person/person-link"
 import { isFinished, isStopped, sortUrgentFirst } from "@/components/project/needs"

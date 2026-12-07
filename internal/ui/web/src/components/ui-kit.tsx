@@ -3,9 +3,9 @@ import { CaretRight, Copy, Info, MagnifyingGlass, X } from "@phosphor-icons/reac
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
+import { Input } from "@/components/cone-labs/input"
 import { toast } from "@/components/optics/sonner"
 import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { formatDuration } from "@/lib/format"

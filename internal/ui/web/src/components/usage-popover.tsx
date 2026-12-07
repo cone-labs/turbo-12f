@@ -1,7 +1,7 @@
 import { Gauge } from "@phosphor-icons/react"
 import { lazy, Suspense, useState } from "react"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { PageSkeleton } from "@/components/page"

@@ -1,7 +1,7 @@
 import { MapPin } from "@phosphor-icons/react"
 import { useMemo, useState } from "react"
 
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
 import { Chips } from "@/components/ui-kit"

@@ -1,6 +1,6 @@
 import type * as React from "react";
-import { inputVariants } from "@/components/optics/input";
-import type { InputVariantProps } from "@/components/optics/input";
+import { inputVariants } from "@/components/cone-labs/input";
+import type { InputVariantProps } from "@/components/cone-labs/input";
 import { cn } from "@/lib/utils";
 
 export interface TextareaProps extends React.ComponentProps<"textarea"> {

@@ -2,7 +2,7 @@ import { Image as ImageIcon, X } from "@phosphor-icons/react"
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react"
 
 import type { ImageAttachment } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
 import { toast } from "@/components/optics/sonner"
 import {

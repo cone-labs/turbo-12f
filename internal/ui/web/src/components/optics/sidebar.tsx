@@ -5,11 +5,11 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/optics/button";
-import { Input } from "@/components/optics/input";
+import { Button } from "@/components/cone-labs/button";
+import { Input } from "@/components/cone-labs/input";
 import { Separator } from "@/components/optics/separator";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/optics/drawer";
-import { Skeleton } from "@/components/optics/skeleton";
+import { Skeleton } from "@/components/cone-labs/skeleton";
 import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PanelLeftIcon } from "lucide-react";

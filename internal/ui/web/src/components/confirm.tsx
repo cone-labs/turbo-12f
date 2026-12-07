@@ -10,10 +10,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/optics/alert-dialog"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Spinner } from "@/components/optics/spinner"
-import { Label } from "@/components/optics/label"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Label } from "@/components/cone-labs/label"
 import { Tip } from "@/components/optics/tooltip"
 
 type Field = { label: string; placeholder?: string; pattern?: string; hint?: string }

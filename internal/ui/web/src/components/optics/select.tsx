@@ -6,7 +6,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "@/lib/utils";
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react";
 import type { VariantProps } from "class-variance-authority";
-import { buttonVariants } from "@/components/optics/button";
+import { buttonVariants } from "@/components/cone-labs/button";
 
 function Select<Value, Multiple extends boolean | undefined = false>(
 	props: SelectPrimitive.Root.Props<Value, Multiple>,

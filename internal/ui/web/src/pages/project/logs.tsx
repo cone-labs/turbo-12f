@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, CaretRight, ListMagnifyingGlass, X } from "@phos
 import { Link, useSearchParams } from "react-router"
 
 import type { LogsPage, ProjectLogRow } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Tip } from "@/components/optics/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"

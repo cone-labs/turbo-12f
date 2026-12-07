@@ -1,7 +1,7 @@
 import { Paperclip } from "@phosphor-icons/react"
 import { useRef } from "react"
 import { toast } from "@/components/optics/sonner"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { attachAccept, readAttachment } from "@/lib/attach"
 
 export function AttachMarkdown({ onText, disabled }: { onText: (text: string, name: string) => void; disabled?: boolean }) {

@@ -11,7 +11,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/optics/badge";
+import { Badge } from "@/components/cone-labs/badge";
 import {
 	Trace,
 	TraceCollapsible,

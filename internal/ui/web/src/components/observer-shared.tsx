@@ -17,7 +17,7 @@ import { Link } from "react-router"
 
 import type { ObserverEntry, ObserverKind, ObserverResult, ObserverStatus } from "@/api/types"
 import { RequestLink } from "@/components/command-approvals"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
 import { toneClasses, type Tone } from "@/components/status"
 import { formatAgoAt } from "@/lib/format"

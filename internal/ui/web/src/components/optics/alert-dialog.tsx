@@ -4,7 +4,7 @@ import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/optics/button";
+import { Button, buttonVariants } from "@/components/cone-labs/button";
 import { X } from "lucide-react";
 
 function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {

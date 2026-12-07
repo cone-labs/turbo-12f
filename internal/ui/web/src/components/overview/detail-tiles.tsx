@@ -7,7 +7,7 @@ import type { ClosureItem, ClosureReport, MetricGroup, OverviewPage, TimelinePag
 import { ActivityLog } from "@/components/activity-log"
 import { Confirm } from "@/components/confirm"
 import { FactoryDiagram } from "@/components/factory-diagram"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { groupFindings } from "@/components/conversation/blocker"
 import { FindingGroupList } from "@/components/conversation/technical-details"
 import { isMerged, LaneGrid, ModelUseTable } from "@/components/lane-grid"

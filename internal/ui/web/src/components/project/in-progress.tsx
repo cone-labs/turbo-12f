@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 
 import type { ProjectPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Tip } from "@/components/optics/tooltip"
 import { inProgress, isFinished } from "@/components/project/needs"
 import { requestStage, stages } from "@/lib/client-view"

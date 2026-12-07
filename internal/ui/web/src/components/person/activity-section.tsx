@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 
 import type { ActivityKind, ActivityPage } from "@/api/types"
-import { Skeleton } from "@/components/optics/skeleton"
+import { Skeleton } from "@/components/cone-labs/skeleton"
 import { ActivityFeed } from "@/components/person/activity-feed"
 import { HeatLegend, HeatMap, MonthGrid, WeekGrid } from "@/components/person/heat-map"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"

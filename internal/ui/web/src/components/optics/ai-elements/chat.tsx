@@ -10,7 +10,7 @@ import {
 	EmptyHeader,
 	EmptyMedia,
 	EmptyTitle,
-} from "@/components/optics/empty";
+} from "@/components/cone-labs/empty";
 import {
 	MessageScroller,
 	MessageScrollerButton,

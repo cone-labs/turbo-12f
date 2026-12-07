@@ -3,7 +3,7 @@ import type { ComponentType } from "react"
 import { Link } from "react-router"
 
 import type { ActivityItem, ActivityKind } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { formatMonth, formatShort } from "@/lib/heat-map"
 import { useLanding } from "@/lib/landing"
 import { Tile } from "@/components/ui-kit"

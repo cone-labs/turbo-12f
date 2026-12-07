@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { Attention, Headline } from "@/components/evidence/summary"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
 

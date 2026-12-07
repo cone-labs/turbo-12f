@@ -3,8 +3,8 @@ import { toast as sonnerToast, Toaster as Sonner } from "sonner";
 import { Info, Check, AlertCircle, AlertTriangle, Loader2, XIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { Button } from "@/components/optics/button";
-import { Spinner } from "@/components/optics/spinner";
+import { Button } from "@/components/cone-labs/button";
+import { Spinner } from "@/components/cone-labs/spinner";
 import { springCss } from "@/lib/motion";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";

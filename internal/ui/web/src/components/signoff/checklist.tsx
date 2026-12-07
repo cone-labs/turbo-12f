@@ -3,7 +3,7 @@ import { Link } from "react-router"
 import type { ReactNode } from "react"
 
 import type { AcceptancePage, BugbashPage, ReleasePage, SettingsPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { toneClasses } from "@/components/status"
 import { Tile } from "@/components/ui-kit"
 import { conversationPath } from "@/lib/request-tabs"

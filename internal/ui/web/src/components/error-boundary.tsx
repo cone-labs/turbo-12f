@@ -1,8 +1,8 @@
 import { ArrowClockwise, House, WarningOctagon } from "@phosphor-icons/react"
 import { Component, type ErrorInfo, type ReactNode } from "react"
 
-import { Button } from "@/components/optics/button"
-import { Card } from "@/components/optics/card"
+import { Button } from "@/components/cone-labs/button"
+import { Card } from "@/components/cone-labs/card"
 import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
 
 type Props = {

@@ -1,8 +1,8 @@
 import { X } from "@phosphor-icons/react"
 import { useState, type KeyboardEvent } from "react"
 
-import { Badge } from "@/components/optics/badge"
-import { Input } from "@/components/optics/input"
+import { Badge } from "@/components/cone-labs/badge"
+import { Input } from "@/components/cone-labs/input"
 
 export function LabelEditor({ value, onChange, suggestions, id, disabled }: { value: string[]; onChange: (labels: string[]) => void; suggestions: string[]; id: string; disabled?: boolean }) {
   const [draft, setDraft] = useState("")

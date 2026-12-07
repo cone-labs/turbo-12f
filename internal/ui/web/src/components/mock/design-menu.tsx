@@ -1,6 +1,6 @@
 import { CaretDown, Palette } from "@phosphor-icons/react"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
 import { designSwatch, mockDesigns, type ChosenDesign } from "@/components/mock/designs"
 

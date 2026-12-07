@@ -4,9 +4,9 @@ import { Link } from "react-router"
 
 import { api, ApiError } from "@/api/client"
 import type { TeamAskPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { toast } from "@/components/optics/sonner"
-import { Spinner } from "@/components/optics/spinner"
+import { Spinner } from "@/components/cone-labs/spinner"
 import { PageHeader, PageSkeleton } from "@/components/page"
 import { pollUnlessAway } from "@/lib/away"
 

@@ -1,7 +1,7 @@
 import { CaretRight } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { CopyButton } from "@/components/ui-kit"
 import { findingHeadline, stepName, technicalText, type FindingGroup } from "@/components/conversation/blocker"
 import { cn } from "@/lib/utils"

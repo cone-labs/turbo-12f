@@ -2,10 +2,10 @@ import { useState } from "react"
 
 import type { KnownContact } from "@/api/types"
 import { TailscaleCombobox } from "@/components/contact-combobox"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
 import type { RunAction } from "@/lib/use-actions"
 
 export function TailscaleDialog({

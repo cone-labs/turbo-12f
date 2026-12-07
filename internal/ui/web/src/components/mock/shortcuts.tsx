@@ -1,6 +1,6 @@
 import { Question } from "@phosphor-icons/react"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
 
 const Kbd = ({ children }: { children: React.ReactNode }) => (

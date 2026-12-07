@@ -1,6 +1,6 @@
 import { ArrowSquareOut, GitPullRequest, GithubLogo, ListChecks } from "@phosphor-icons/react"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { safeGitHubURL } from "@/lib/board"
 
 export function BoardRepository({ repository, url }: { repository: string; url?: string }) {

@@ -1,8 +1,8 @@
 import { Warning } from "@phosphor-icons/react"
 
 import type { FocusItem, ReviewBrief } from "@/api/types"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Badge } from "@/components/optics/badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { Badge } from "@/components/cone-labs/badge"
 import { Tip } from "@/components/optics/tooltip"
 import { toneClasses, type Tone } from "@/components/status"
 import { MetricCell, MetricRow } from "@/components/ui-kit"

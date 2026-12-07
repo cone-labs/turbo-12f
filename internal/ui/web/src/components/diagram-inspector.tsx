@@ -2,8 +2,8 @@ import { ArrowUUpLeft, CheckCircle, Circle, CircleNotch, HandPalm, WarningOctago
 import { Link } from "react-router"
 
 import type { NodeStatus, StageNode, StepNode } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/optics/drawer"
 import { VerdictBadge, toneClasses, type Tone } from "@/components/status"
 import { StepLabel } from "@/components/step-name"

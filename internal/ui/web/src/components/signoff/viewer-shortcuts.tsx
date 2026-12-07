@@ -1,6 +1,6 @@
 import { Info, Question } from "@phosphor-icons/react"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
 
 const Kbd = ({ children }: { children: React.ReactNode }) => <kbd className="bg-muted text-foreground rounded border px-1.5 py-0.5 font-mono text-[0.7rem]">{children}</kbd>

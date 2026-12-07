@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 import type { ReleasePage } from "@/api/types"
 import { Confirm } from "@/components/confirm"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { toneClasses } from "@/components/status"
 import { cn } from "@/lib/utils"
 import { useFinishReveal } from "@/lib/use-finish-reveal"

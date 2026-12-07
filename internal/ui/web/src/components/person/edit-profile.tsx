@@ -3,11 +3,11 @@ import { useState, type FormEvent } from "react"
 
 import { api } from "@/api/client"
 import type { PersonProfile } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/optics/dialog"
-import { Label } from "@/components/optics/label"
+import { Label } from "@/components/cone-labs/label"
 import { toast } from "@/components/optics/sonner"
-import { Textarea } from "@/components/optics/textarea"
+import { Textarea } from "@/components/cone-labs/textarea"
 
 export function EditProfile({ profile, onSaved }: { profile: PersonProfile; onSaved: () => void }) {
   const [open, setOpen] = useState(false)

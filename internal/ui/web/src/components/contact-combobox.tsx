@@ -2,8 +2,8 @@ import { Check, MagnifyingGlass } from "@phosphor-icons/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { KnownContact } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Input } from "@/components/optics/input"
+import { Badge } from "@/components/cone-labs/badge"
+import { Input } from "@/components/cone-labs/input"
 import { cn } from "@/lib/utils"
 
 function normalize(v: string) {

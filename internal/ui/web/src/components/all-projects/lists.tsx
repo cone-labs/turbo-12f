@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { FinishedRow, NeedKind, NeedRow, PausedRow, RunningRow } from "@/components/all-projects/model"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Progress } from "@/components/optics/progress"
 import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"

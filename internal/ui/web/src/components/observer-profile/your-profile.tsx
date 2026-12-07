@@ -3,7 +3,7 @@ import { useState } from "react"
 
 import type { ProfileResponse, UserProfile } from "@/api/types"
 import { ProfileForm, askStyles, risks, standards } from "@/components/observer-profile/profile-form"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { ErrorState, PageSkeleton } from "@/components/page"
 import { Tile } from "@/components/ui-kit"
 import { usePage } from "@/lib/use-page"

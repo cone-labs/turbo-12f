@@ -2,7 +2,7 @@ import { useMemo, useState } from "react"
 
 import { setObserver } from "@/api/observer"
 import type { ObserverPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { toast } from "@/components/optics/sonner"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"

@@ -5,7 +5,7 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import type { VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/optics/button";
+import { buttonVariants } from "@/components/cone-labs/button";
 
 export const TOOLTIP_DELAY = 150;
 

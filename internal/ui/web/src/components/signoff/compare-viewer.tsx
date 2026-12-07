@@ -2,8 +2,8 @@ import { ArrowLeft, ArrowRight, ArrowsHorizontal, MagnifyingGlassMinus, Magnifyi
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { createPortal } from "react-dom"
 
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
 import { isTyping, useModalFocus, wrapTab } from "@/lib/modal-focus"
 import { cn } from "@/lib/utils"
 import { Layer, Pane, PaneLabel, PinMarkers, type Gesture } from "./compare-pane"

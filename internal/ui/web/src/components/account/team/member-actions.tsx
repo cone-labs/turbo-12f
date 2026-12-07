@@ -3,7 +3,7 @@ import { useState } from "react"
 
 import type { TeamMemberView } from "@/api/types"
 import { ConfirmDialog } from "@/components/account/team/confirm-dialog"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
 import type { RunAction } from "@/lib/use-actions"
 

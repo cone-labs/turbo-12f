@@ -2,7 +2,7 @@ import { Rocket } from "@phosphor-icons/react"
 
 import type { AcceptancePage, BugbashPage, ReleasePage, SettingsPage } from "@/api/types"
 import { BusyBanner, FailedBanner } from "@/components/banners"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
 import { toneClasses } from "@/components/status"
 import { Tile } from "@/components/ui-kit"
 import type { RunAction } from "@/lib/use-actions"

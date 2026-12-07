@@ -2,7 +2,7 @@ import { ArrowClockwise, ArrowSquareOut, CaretDown, CircleDashed, GithubLogo, Wa
 import { Link } from "react-router"
 
 import type { CICandidate, CIPage, CIWorkflowRun } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Tip } from "@/components/optics/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { checksStanding, DotWord, EmptyLine } from "@/components/project/standing"

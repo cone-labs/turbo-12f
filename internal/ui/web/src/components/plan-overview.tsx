@@ -2,7 +2,7 @@ import { CheckCircle, Circle, Flag, Lightbulb, ListChecks, Target, User, Warning
 import type { ReactNode } from "react"
 
 import type { ConversationPlan } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { cn } from "@/lib/utils"
 
 function Section({ icon: Icon, title, children, className }: { icon: typeof Target; title: string; children: ReactNode; className?: string }) {

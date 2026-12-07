@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 
 import { api } from "@/api/client"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { toast } from "@/components/optics/sonner"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"

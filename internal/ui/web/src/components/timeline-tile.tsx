@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { GanttChart } from "@/components/gantt-chart"
-import { Skeleton } from "@/components/optics/skeleton"
+import { Skeleton } from "@/components/cone-labs/skeleton"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { pollUnlessAway } from "@/lib/away"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"

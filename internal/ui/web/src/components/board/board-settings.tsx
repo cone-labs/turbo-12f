@@ -2,7 +2,7 @@ import { GithubLogo } from "@phosphor-icons/react"
 
 import type { BoardPage } from "@/api/types"
 import { automationIcons } from "@/components/board/board-column"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "@/components/optics/sheet"
 import { Switch } from "@/components/optics/switch"
 import { toneClasses } from "@/components/status"

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { formatModelName, harnessLabel } from "@/components/agent-tile"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { Toggle } from "@/components/optics/toggle"
 import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
 import { ScrollRegion } from "@/components/scroll-region"
