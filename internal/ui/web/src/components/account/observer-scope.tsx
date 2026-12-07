@@ -157,7 +157,7 @@ export function ObserverScope({ observer, operator, onClose }: { observer: Obser
 
       {operator ? (
         <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-          {totalSelected === 0 && observer.on && <p className="text-muted-foreground mr-auto text-sm">Saving turns Observer off</p>}
+          {totalSelected === 0 && observer.on && <p className="text-muted-foreground me-auto text-sm">Saving turns Observer off</p>}
           <div className="flex items-center gap-2">
             {totalSelected > 0 && (
               <Button

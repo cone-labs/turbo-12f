@@ -7,6 +7,7 @@ import { Button } from "@/components/optics/button"
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/optics/dialog"
 import { toast } from "@/components/optics/sonner"
 import { Spinner } from "@/components/optics/spinner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/optics/toggle-group"
 import { AVATAR_PRESETS, presetLabels } from "@/lib/avatar"
 import { refreshPeople } from "@/lib/people"
 import { cn } from "@/lib/utils"
@@ -102,29 +103,37 @@ export function PictureEditor({
         </div>
         <div>
           <p className="text-muted-foreground mb-2 text-sm">Or choose one</p>
-          <ul className="grid grid-cols-6 gap-2" aria-label={`Generated ${noun}s`}>
+          <ToggleGroup
+            aria-label={`Generated ${noun}s`}
+            spacing={2}
+            className="grid grid-cols-6"
+            value={current?.startsWith("preset:") ? [current.slice("preset:".length)] : []}
+            onValueChange={(next) => {
+              const name = next[0]
+              if (name) void save({ preset: name }, `preset:${name}`)
+            }}
+          >
             {AVATAR_PRESETS.map((name) => {
               const descriptor = `preset:${name}`
-              const on = current === descriptor
               const savingPreset = busyAction === `preset:${name}`
               return (
-                <li key={name}>
-                  <button
-                    type="button"
-                    aria-label={presetLabels[name]}
-                    aria-pressed={on}
-                    aria-busy={savingPreset}
-                    aria-disabled={busy || undefined}
-                    onClick={() => void save({ preset: name }, `preset:${name}`)}
-                    className={cn("relative block rounded-full aria-disabled:opacity-50", square && "rounded-md", on && "ring-primary ring-2 ring-offset-2 ring-offset-background")}
-                  >
-                    <Avatar descriptor={descriptor} label={label} square={square} className={cn("size-10", savingPreset && "opacity-40")} />
-                    {savingPreset && <Spinner size="size-4" className="absolute inset-0 m-auto" aria-hidden />}
-                  </button>
-                </li>
+                <ToggleGroupItem
+                  key={name}
+                  value={name}
+                  aria-label={presetLabels[name]}
+                  aria-busy={savingPreset}
+                  aria-disabled={busy || undefined}
+                  className={cn(
+                    "relative block size-auto min-h-0 min-w-0 rounded-full p-0 not-data-pressed:hover:bg-transparent data-pressed:bg-transparent data-pressed:hover:bg-transparent data-pressed:ring-primary data-pressed:ring-2 data-pressed:ring-offset-2 data-pressed:ring-offset-background aria-disabled:opacity-50",
+                    square && "rounded-md",
+                  )}
+                >
+                  <Avatar descriptor={descriptor} label={label} square={square} className={cn("size-10", savingPreset && "opacity-40")} />
+                  {savingPreset && <Spinner size="size-4" className="absolute inset-0 m-auto" aria-hidden />}
+                </ToggleGroupItem>
               )
             })}
-          </ul>
+          </ToggleGroup>
         </div>
         {error && (
           <p role="alert" className="text-danger text-sm">

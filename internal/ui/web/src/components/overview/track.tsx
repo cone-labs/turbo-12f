@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 const sectorIcon: Record<SectorKey, Icon> = { ask: ChatCircleText, confirm: SealCheck, run: Hammer, release: Rocket }
 
 const moodLook: Record<Mood, { marker: string; icon: Icon; iconClass: string; text: string }> = {
-  working: { marker: "bg-info", icon: CircleNotch, iconClass: "animate-spin motion-reduce:animate-none", text: "text-info" },
+  working: { marker: "bg-info", icon: CircleNotch, iconClass: "motion-safe:animate-spin motion-reduce:animate-pulse", text: "text-info" },
   you: { marker: "bg-primary", icon: HandPalm, iconClass: "", text: "text-foreground" },
   blocked: { marker: "bg-danger", icon: WarningOctagon, iconClass: "", text: "text-danger" },
   waiting: { marker: "bg-foreground", icon: Clock, iconClass: "", text: "text-foreground" },
@@ -81,7 +81,7 @@ const pausedLook = { marker: "bg-muted-foreground", icon: PauseCircle, iconClass
 function Marker({ mood, paused }: { mood: Mood; paused: boolean }) {
   const look = paused ? pausedLook : moodLook[mood]
   return (
-    <span className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center">
+    <span className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rtl:translate-x-1/2">
       {mood === "working" && !paused && <span aria-hidden className="bg-info/40 absolute inset-0 animate-ping rounded-full motion-reduce:hidden" />}
       <span className={cn("text-background ring-card relative grid size-6 place-items-center rounded-full ring-4", look.marker)}>
         <look.icon className={cn("size-3.5", look.iconClass)} weight="bold" aria-hidden />
@@ -96,7 +96,7 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
   const flag = useFinishReveal<HTMLSpanElement>(id, finished, fresh)
   return (
     <section aria-labelledby="track-title" className="bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs md:p-5">
-      {finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-y-0 right-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)]" />}
+      {finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-y-0 end-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)] rtl:[mask-image:linear-gradient(to_right,black,transparent)]" />}
       <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-2 @max-xl/main:flex-col @max-xl/main:items-start @max-xl/main:gap-y-2.5">
         <h2 id="track-title" className="text-sm font-medium">
           {title}
@@ -105,32 +105,32 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
       </div>
 
       <div className="relative mt-5">
-        <div className="relative mr-7 h-6">
+        <div className="relative me-7 h-6">
           <span aria-hidden className="track-dots absolute inset-x-0 top-1/2 h-1 -translate-y-1/2" />
-          <span aria-hidden className="racing-line absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: driven }} />
+          <span aria-hidden className="racing-line absolute top-1/2 start-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: driven }} />
           {sectors.map((s, i) => (
-            <span key={s.key} aria-hidden className={cn("absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full", i <= here ? "bg-primary" : "bg-border")} style={{ left: `${i * 25}%` }} />
+            <span key={s.key} aria-hidden className={cn("absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full", i <= here ? "bg-primary" : "bg-border")} style={{ insetInlineStart: `${i * 25}%` }} />
           ))}
           {!finished && mood !== "done" && (
-            <span aria-hidden className="absolute top-0 left-0 h-6" style={{ left: driven }}>
+            <span aria-hidden className="absolute top-0 h-6" style={{ insetInlineStart: driven }}>
               <Marker mood={mood} paused={reading.paused} />
             </span>
           )}
           <FlagCheckered
-            className={cn("absolute top-1/2 -right-7 size-5 -translate-y-1/2", finished ? "text-foreground" : "text-muted-foreground/60")}
+            className={cn("absolute top-1/2 -end-7 size-5 -translate-y-1/2", finished ? "text-foreground" : "text-muted-foreground/60")}
             weight={finished ? "fill" : "regular"}
             aria-label={finished ? "Released" : "Finish"}
           />
         </div>
 
-        <ol aria-label="Progress" className="mt-3 grid grid-cols-4 pr-7 @max-xl/main:grid-cols-1 @max-xl/main:divide-y @max-xl/main:pr-0">
+        <ol aria-label="Progress" className="mt-3 grid grid-cols-4 pe-7 @max-xl/main:grid-cols-1 @max-xl/main:divide-y @max-xl/main:pe-0">
           {sectors.map((s) => {
             const Glyph = sectorIcon[s.key]
             return (
               <li
                 key={s.key}
                 aria-current={s.standing === "here" ? "step" : undefined}
-                className="min-w-0 pr-2 @max-xl/main:grid @max-xl/main:grid-cols-[6.5rem_minmax(0,1fr)] @max-xl/main:items-start @max-xl/main:gap-x-3 @max-xl/main:py-2.5 @max-xl/main:pr-0"
+                className="min-w-0 pe-2 @max-xl/main:grid @max-xl/main:grid-cols-[6.5rem_minmax(0,1fr)] @max-xl/main:items-start @max-xl/main:gap-x-3 @max-xl/main:py-2.5 @max-xl/main:pe-0"
               >
                 <p className={cn("flex items-center gap-1.5 text-sm font-medium @max-xl/main:leading-4", s.standing === "ahead" && "text-muted-foreground")}>
                   <Glyph className="hidden size-4 shrink-0 sm:block @max-xl/main:block" weight={s.standing === "here" ? "fill" : "regular"} aria-hidden />
