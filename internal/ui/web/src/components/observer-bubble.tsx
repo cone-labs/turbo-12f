@@ -13,6 +13,7 @@ import { Sheet, SheetDescription, SheetPopup, SheetTitle, SheetTrigger } from "@
 import { toneClasses } from "@/components/status"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
+import { motionTokens } from "@/lib/motion"
 import { dismissOverlays, useOverlayDismiss } from "@/lib/overlays"
 import { cn } from "@/lib/utils"
 
@@ -33,7 +34,7 @@ const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listb
 
 type PanelProps = Omit<ComponentProps<typeof ObserverPanel>, "heading" | "headerActions" | "onNavigate">
 
-const SLIDE_MS = 200
+const SLIDE_MS = motionTokens.durationMs.panel
 
 function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" | "out"; focusOnMount: boolean; onClose: () => void; panel: PanelProps }) {
   const ref = useRef<HTMLDivElement>(null)

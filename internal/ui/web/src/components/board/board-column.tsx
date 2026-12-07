@@ -153,8 +153,8 @@ export function BoardColumnView({ column, index, furthest, last, detailed, view,
           ))}
         </ul>
       )}
-      <div className="bg-muted/40 relative flex min-h-24 flex-1 flex-col overflow-hidden rounded-xl p-2">
-        {last && <span aria-hidden className="chequered pointer-events-none absolute inset-x-0 top-0 h-24 [mask-image:linear-gradient(to_bottom,black,transparent)]" />}
+      <div className="bg-muted/40 relative flex min-h-24 flex-1 flex-col rounded-xl p-2">
+        {last && <span aria-hidden className="chequered pointer-events-none absolute inset-x-0 top-0 h-24 rounded-t-xl [mask-image:linear-gradient(to_bottom,black,transparent)]" />}
         <ul aria-label={`${column.name} cards`} className="relative flex flex-1 flex-col gap-2">
           {column.cards.map((card) => (
             <KanbanCard

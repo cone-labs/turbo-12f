@@ -62,11 +62,11 @@ export function ReleaseButtons({ d, id, pending, run, size = "lg" }: { d: Pick<R
   )
 }
 
-export function VerdictCard({ verdict, d, id, pending, run, children }: { verdict: Verdict; d: ReleasePage; id: string; pending: boolean; run: RunAction; children?: ReactNode }) {
+export function VerdictCard({ verdict, d, id, fresh, pending, run, children }: { verdict: Verdict; d: ReleasePage; id: string; fresh: boolean; pending: boolean; run: RunAction; children?: ReactNode }) {
   const Glyph = icons[verdict.kind]
   const tone = toneClasses[verdict.tone]
   const edge = verdict.failedCheck && verdict.needsYou ? "kerb-danger" : verdict.needsYou ? "kerb" : ""
-  const flag = useFinishReveal<HTMLSpanElement>(id, verdict.finished)
+  const flag = useFinishReveal<HTMLSpanElement>(id, verdict.finished, fresh)
   return (
     <section
       aria-labelledby="verdict-title"

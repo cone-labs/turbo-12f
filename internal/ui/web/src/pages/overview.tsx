@@ -41,7 +41,7 @@ export function OverviewTab() {
   return (
     <RequestFrame id={id} page={page}>
       <Loaded page={page} skeleton={<PageSkeleton rows={4} />}>
-        {(d) => <OverviewBody id={id} detailed={detailed} d={d} conv={conv.data} pending={pending} pendingPath={pendingPath} run={run} refetch={refetch} />}
+        {(d) => <OverviewBody id={id} fresh={page.fresh} detailed={detailed} d={d} conv={conv.data} pending={pending} pendingPath={pendingPath} run={run} refetch={refetch} />}
       </Loaded>
     </RequestFrame>
   )
@@ -96,6 +96,7 @@ function PreviewFailed({ id, d, pending, run }: { id: string; d: OverviewPage; p
 
 function OverviewBody({
   id,
+  fresh,
   detailed,
   d,
   conv,
@@ -105,6 +106,7 @@ function OverviewBody({
   refetch,
 }: {
   id: string
+  fresh: boolean
   detailed: boolean
   d: OverviewPage
   conv: ConversationPage | null
@@ -148,6 +150,7 @@ function OverviewBody({
   const progress = (
     <PipelineTrack
       id={id}
+      fresh={fresh}
       reading={reading}
       lanes={d.lanes}
       detailed={detailed}

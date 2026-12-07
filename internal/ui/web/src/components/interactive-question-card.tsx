@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, CheckCircle, MagicWand, PencilSimple, Sparkle } from "@phosphor-icons/react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import type { ContextQuestion, QuestionOption } from "@/api/types"
 import { Badge } from "@/components/optics/badge"
@@ -8,6 +8,7 @@ import { Card } from "@/components/optics/card"
 import { Spinner } from "@/components/optics/spinner"
 import { Textarea } from "@/components/optics/textarea"
 import { optionLetter, optionValue } from "@/components/qa-history"
+import { cssEase, motionTokens } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
 
@@ -127,13 +128,30 @@ export function InteractiveQuestionCard({
   const total = questions.length
   const [step, setStep] = useState(0)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
-  const [seenStep, setSeenStep] = useState(0)
-  const [dir, setDir] = useState<"forward" | "back">("forward")
-  const [animateSteps, setAnimateSteps] = useState(false)
-  if (seenStep !== step) {
-    setDir(step > seenStep ? "forward" : "back")
-    setSeenStep(step)
-  }
+  const stepBody = useRef<HTMLDivElement>(null)
+  const shownStep = useRef(step)
+  const lastFocus = useRef<EventTarget | null>(null)
+  const pointerStep = useRef(false)
+  const stepAnim = useRef<Animation | null>(null)
+  // The step body stays mounted so the reused textarea keeps focus. A pointer step slides in; a keyboard step is instant.
+  useLayoutEffect(() => {
+    const el = stepBody.current
+    const from = shownStep.current
+    shownStep.current = step
+    if (from === step || !el) return
+    stepAnim.current?.cancel()
+    stepAnim.current = null
+    const active = document.activeElement
+    if (lastFocus.current instanceof Node && !lastFocus.current.isConnected && (active === null || active === document.body)) {
+      el.querySelector<HTMLElement>("button:enabled, textarea:enabled")?.focus()
+    }
+    if (!pointerStep.current || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const dx = step > from ? "0.5rem" : "-0.5rem"
+    stepAnim.current = el.animate([{ opacity: 0, transform: `translateX(${dx})` }, { opacity: 1, transform: "none" }], {
+      duration: motionTokens.durationMs.panel,
+      easing: cssEase(motionTokens.easeOut),
+    })
+  }, [step])
 
   const resolved = questions.map((q, i) => {
     const { kind, options } = fallbackOptionsFor(q)
@@ -208,15 +226,15 @@ export function InteractiveQuestionCard({
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target) || k.disabled) return
       if (e.key === "ArrowLeft") {
         e.preventDefault()
-        setAnimateSteps(false)
+        pointerStep.current = false
         k.goBack()
       } else if (e.key === "ArrowRight") {
         e.preventDefault()
-        setAnimateSteps(false)
+        pointerStep.current = false
         k.goForward()
       } else if (!k.reviewing && /^[1-9]$/.test(e.key) && Number(e.key) <= k.optionCount) {
         e.preventDefault()
-        setAnimateSteps(false)
+        pointerStep.current = false
         k.pick(k.at, Number(e.key) - 1)
       }
     }
@@ -230,7 +248,16 @@ export function InteractiveQuestionCard({
   const multi = current.kind === "multi_select"
 
   return (
-    <Card className="border-border bg-card gap-4 p-4 sm:p-5" aria-label="Interactive question" onPointerDownCapture={() => setAnimateSteps(true)}>
+    <Card
+      className="border-border bg-card gap-4 p-4 sm:p-5"
+      aria-label="Interactive question"
+      onPointerDownCapture={() => {
+        pointerStep.current = true
+      }}
+      onKeyDownCapture={() => {
+        pointerStep.current = false
+      }}
+    >
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
@@ -274,13 +301,11 @@ export function InteractiveQuestionCard({
       </div>
 
       <div
-        key={step}
-        data-dir={dir}
-        className={cn(
-          "flex flex-col gap-4",
-          animateSteps &&
-            "transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:data-[dir=forward]:starting:[translate:0.5rem_0] motion-safe:data-[dir=back]:starting:[translate:-0.5rem_0]",
-        )}
+        ref={stepBody}
+        className="flex flex-col gap-4"
+        onFocus={(e) => {
+          lastFocus.current = e.target
+        }}
       >
       {reviewing ? (
         <ul className="divide-y rounded-xl border" aria-label="Your answers">
@@ -367,7 +392,6 @@ export function InteractiveQuestionCard({
                 onKeyDown={(e) => {
                   if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return
                   e.preventDefault()
-                  setAnimateSteps(false)
                   if (answerOf(current.kind, current.entry) !== "") advance()
                 }}
                 placeholder="Type it here. Enter to continue."

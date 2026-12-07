@@ -195,7 +195,7 @@ export function ProjectBoardPage() {
 
   return (
     <PageBody>
-      <Loaded page={{ data, error: board.error, loading: data === null && board.error === null, refetch: () => void board.load() }} skeleton={<PageSkeleton rows={2} />}>
+      <Loaded page={{ data, error: board.error, loading: data === null && board.error === null, fresh: data !== null, refetch: () => void board.load() }} skeleton={<PageSkeleton rows={2} />}>
         {(d) => (
           <ProjectPageFrame
             project={project}

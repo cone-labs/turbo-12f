@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FocusEvent, type ReactNode, type SyntheticEvent } from "react"
 
+import { motionTokens } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-const SLIDE_MS = 200
+const SLIDE_MS = motionTokens.durationMs.panel
 
 export type Direction = "forward" | "back" | "none"
 

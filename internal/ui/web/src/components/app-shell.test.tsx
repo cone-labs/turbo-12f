@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { setDetailedPreference, useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
 import type { Home, TeamRole } from "@/api/types"
 import { useApp } from "@/lib/store"
+import { motionTokens } from "@/lib/motion"
 import { emptyHome, observerOff, operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser, type SignedIn } from "@/lib/test-utils"
 
 const originalInnerWidth = window.innerWidth
@@ -472,7 +473,7 @@ test("a panel swap slides forward when going deeper and back when going up, and 
   expect(stage().querySelector("[data-current]")?.className).toContain("slide-in-from-right")
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Back from Conversations")
 
-  await new Promise((r) => setTimeout(r, 260))
+  await new Promise((r) => setTimeout(r, motionTokens.durationMs.panel + 60))
   expect(stage().querySelector("[data-leaving]")).toBeNull()
 
   fireEvent.click(within(nav).getByRole("button", { name: "Back from Conversations" }))

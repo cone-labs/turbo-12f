@@ -16,6 +16,8 @@ export type Page<T> = {
   data: T | null
   error: ApiError | null
   loading: boolean
+  /** `data` came from the network for this path, not the session cache. */
+  fresh: boolean
   refetch: () => void
 }
 
@@ -108,5 +110,5 @@ export function usePage<T extends object>(path: string, pollMs = 5000, options?:
 
   const refetch = useCallback(() => setTick((n) => n + 1), [])
 
-  return { data, error: current?.error ?? null, loading: data === null && current === null, refetch }
+  return { data, error: current?.error ?? null, loading: data === null && current === null, fresh: current !== null && current.data !== null, refetch }
 }

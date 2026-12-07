@@ -104,7 +104,7 @@ function renderTile(spans: TimelineSpan[]) {
   }
   return render(
     <MemoryRouter>
-      <ToolErrorsTile id="r1" detailed timeline={{ data: timeline, error: null, loading: false, refetch: () => {} }} />
+      <ToolErrorsTile id="r1" detailed timeline={{ data: timeline, error: null, loading: false, fresh: true, refetch: () => {} }} />
     </MemoryRouter>,
   )
 }

@@ -66,7 +66,7 @@ function DialogBackdrop({
 				<div
 					key="dialog-backdrop"
 					className={cn(
-						"fixed inset-0 bg-black/32 backdrop-blur-sm z-50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
+						"fixed inset-0 bg-black/32 backdrop-blur-sm z-50 transition-opacity duration-(--motion-duration-popover) data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
 						className,
 					)}
 				/>

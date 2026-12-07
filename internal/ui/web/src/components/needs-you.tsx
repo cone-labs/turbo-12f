@@ -167,7 +167,8 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
 // padding and margin. Layout still changes each frame, but no JS runs per frame while the page re-renders the new data.
 function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
   const reduce = useReducedMotion() ?? false
-  const leaving = !useIsPresent() && !reduce
+  const present = useIsPresent()
+  const leaving = !present && !reduce
   const exit = { opacity: 0, transition: { duration: motionTokens.durationMs.panel / 1000, ease: motionTokens.easeOut } }
   const shell = cn(
     "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] duration-(--motion-duration-panel) ease-(--motion-ease-out)",
@@ -175,12 +176,14 @@ function CollapseOut({ as = "div", className, shellClassName, children }: { as?:
     leaving && "grid-rows-[0fr] py-0! mb-0!",
   )
   const body = <div className={cn("min-h-0", leaving && "overflow-hidden", className)}>{children}</div>
+  // A leaving row shows a resolved need: keep it out of the tab order, pointer hits and the accessibility tree.
+  const inert = !present || undefined
   return as === "li" ? (
-    <motion.li className={shell} exit={exit}>
+    <motion.li className={shell} exit={exit} inert={inert}>
       {body}
     </motion.li>
   ) : (
-    <motion.div className={shell} exit={exit}>
+    <motion.div className={shell} exit={exit} inert={inert}>
       {body}
     </motion.div>
   )

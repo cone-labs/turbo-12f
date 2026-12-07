@@ -19,6 +19,7 @@ import { VerdictCard } from "./verdict-card"
 export function SignoffSummary({
   d,
   id,
+  fresh,
   detailed,
   bugbash,
   checks,
@@ -28,6 +29,7 @@ export function SignoffSummary({
 }: {
   d: ReleasePage
   id: string
+  fresh: boolean
   detailed: boolean
   bugbash: BugbashPage | null
   checks: AcceptancePage | null
@@ -65,7 +67,7 @@ export function SignoffSummary({
       {d.busy && <BusyBanner>The factory is working on this. This page refreshes by itself.</BusyBanner>}
       <FailedBanner conversationId={id} failed={d.failed} phase="release" details={d.failedLines} />
 
-      <VerdictCard verdict={verdictOf(d, g)} d={d} id={id} pending={pending} run={run} />
+      <VerdictCard verdict={verdictOf(d, g)} d={d} id={id} fresh={fresh} pending={pending} run={run} />
       {!d.delivered && <Checklist d={d} id={id} detailed={detailed} bugbash={bugbash} checks={checks} settings={settings} pending={pending} run={run} onOpenReview={openReview} />}
       {detailed && review && (
         <Tile id="numbers" title="Numbers">

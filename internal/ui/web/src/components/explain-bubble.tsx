@@ -11,6 +11,7 @@ import { Tip } from "@/components/optics/tooltip"
 import { TitleTip } from "@/components/title-tip"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { closeExplainDrawer, openExplainDrawer, registerExplainHost, useExplainDrawer } from "@/lib/explain-chat-store"
+import { motionTokens } from "@/lib/motion"
 import { useOverlayDismiss } from "@/lib/overlays"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +24,7 @@ function decodeSegment(segment: string): string {
 }
 
 const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"][aria-expanded="true"]'
-const SLIDE_MS = 200
+const SLIDE_MS = motionTokens.durationMs.panel
 const MODEL_POLICY_TIP = "Uses your own AI token on a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Read-only."
 
 function ExplainDrawerHeader({

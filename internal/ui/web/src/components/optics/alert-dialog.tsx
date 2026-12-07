@@ -33,7 +33,7 @@ function AlertDialogOverlay({ className = "", ...props }: AlertDialogOverlayProp
 			render={
 				<div
 					className={cn(
-						"fixed inset-0 z-50 bg-black/32 backdrop-blur-sm transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
+						"fixed inset-0 z-50 bg-black/32 backdrop-blur-sm transition-opacity duration-(--motion-duration-popover) data-ending-style:opacity-0 data-starting-style:opacity-0",
 						className,
 					)}
 				/>
@@ -64,7 +64,7 @@ function AlertDialogContent({
 					render={
 						<div
 							className={cn(
-								"bg-muted fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-3xl border p-2 shadow-lg duration-200 sm:max-w-lg transition-[opacity,scale] data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:scale-95 data-starting-style:scale-95",
+								"bg-muted fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-3xl border p-2 shadow-lg duration-(--motion-duration-overlay) ease-(--motion-ease-out) sm:max-w-lg transition-[opacity,scale] data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:scale-95 data-starting-style:scale-95",
 								className,
 							)}
 						>

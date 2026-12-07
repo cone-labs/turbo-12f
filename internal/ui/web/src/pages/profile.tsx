@@ -84,7 +84,7 @@ export function OnboardingPage() {
                 : "Every question is optional, and you can change your answers any time on the Observer page."}
           </p>
         </div>
-        {activePhase === "connections" && (
+        {activePhase !== "team" && (
           <div className="mb-8">
             <StepsTrack
               label="Sign-up setup steps"
@@ -92,7 +92,7 @@ export function OnboardingPage() {
                 { id: "connections", title: "Connect your tools" },
                 { id: "profile", title: "Your preferences" },
               ]}
-              current={0}
+              current={activePhase === "profile" ? 1 : 0}
               onSelect={(i) => setPhase(i === 0 ? "connections" : "profile")}
             />
           </div>

@@ -213,17 +213,18 @@ textarea {
 }
 
 /* Motion (DESIGN.md §8 Motion). Curves: strong ease-out for anything entering or responding, strong ease-in-out
-   for things that move on screen, iOS drawer curve for sheets. */
+   for things that move on screen, iOS drawer curve for sheets. Two durations, matching
+   surface.factoryWeb.transitionFastMs/NormalMs: 150ms for feedback, 250ms for movement. */
 :root {
   --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --motion-duration-press: 160ms;
-  --motion-duration-tooltip: 125ms;
+  --motion-duration-press: 150ms;
+  --motion-duration-tooltip: 150ms;
   --motion-duration-popover: 150ms;
-  --motion-duration-panel: 200ms;
-  --motion-duration-move: 300ms;
-  --motion-duration-overlay: 300ms;
+  --motion-duration-panel: 250ms;
+  --motion-duration-move: 250ms;
+  --motion-duration-overlay: 250ms;
 }
 
 :root {

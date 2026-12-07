@@ -249,7 +249,7 @@ function MessageNav({ messages }: { messages: Message[] }) {
               <span
                 aria-hidden
                 className={cn(
-                  "size-2 rounded-full transition-[background-color,scale] duration-150 ease-(--motion-ease-out) motion-reduce:transition-none",
+                  "size-2 rounded-full transition-[background-color,scale] duration-(--motion-duration-popover) ease-(--motion-ease-out) motion-reduce:transition-none",
                   current ? "bg-foreground" : "bg-muted-foreground/40 group-hover/dot:bg-muted-foreground scale-75",
                 )}
               />
