@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useLocation, useNavigate } from "react-router"
 
 import { TeamIcon } from "@/components/avatar"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { parseNavPath } from "@/lib/nav-context"
 import { useApp } from "@/lib/store"
 import { useTeamScope } from "@/lib/team-scope"
@@ -27,7 +27,7 @@ export function TeamSwitcher({ onNavigate }: { onNavigate: () => void }) {
             render={
               <button type="button" aria-label="Switch team workspace" className={trigger}>
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <TeamIcon icon={current.icon} name={current.name} className="size-5 text-[0.6875rem]" />
+                  <TeamIcon icon={current.icon} name={current.name} className="size-5 text-xs" />
                   <span className="truncate">{current.name}</span>
                 </span>
                 <CaretUpDown className="text-muted-foreground size-4 shrink-0" aria-hidden />
@@ -52,7 +52,7 @@ export function TeamSwitcher({ onNavigate }: { onNavigate: () => void }) {
               >
                 <span className="flex flex-1 items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
-                    <TeamIcon icon={t.icon} name={t.name} className="size-5 text-[0.6875rem]" />
+                    <TeamIcon icon={t.icon} name={t.name} className="size-5 text-xs" />
                     <span className="truncate">{t.name}</span>
                   </span>
                   <Check className={cn("size-3.5 shrink-0", current.slug !== t.slug && "invisible")} aria-hidden />

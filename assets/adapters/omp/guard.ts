@@ -1,38 +1,3 @@
-/**
- * omp extension: tool-call guard for turbo-12f workers.
- *
- * Load with `omp -e adapters/omp/guard.ts`. The policy is a JSON file named by $T12_GUARD_POLICY
- * (unset: allow everything). Blocking happens before the tool runs via the `tool_call` hook.
- *
- *   {"hidden": ["tests/**"],            no read/write/edit/search may touch these paths
- *    "read_only": ["eslint.config.*"],  writes/edits blocked, reads allowed
- *    "writable": null | ["src/**"],     null: anywhere not blocked above; list: writes ONLY there
- *    "bash": "deny" | "allow" | ["exact command line", ...],
- *    "no_tests": true,                  bash refuses a test-suite run (go test, vitest, vp test, npm/pnpm/yarn/bun test, ...)
- *    "test_commands": [["go", "test", "./..."]],   argvs (the tiers' commands) that no_tests also refuses, with any extra arguments
- *    "confine": true,                   nothing outside cwd or under .git (skill:// reads stay allowed)
- *    "allow_read": ["/abs/dir", "/abs/cache/**"],  absolute dirs or globs readable even under confine
- *    "approvals": {"dir", "mode_file", "request", "lane", "role", "session", "timeout_s", "expires_at"}}  while mode_file
- *                                       says review, an allowed bash command writes an ask into dir/<UTC hour> and waits
- *                                       for its decision file until timeout_s or expires_at, whichever is first (askApproval)
- *
- * Globs follow internal/globs, the matcher internal/workspace uses: repo-relative POSIX paths (`*` also crosses `/`),
- * `dir/**` matches `dir` and everything under it, `**` + `/x` matches x at any depth including root.
- * Paths resolve against the session cwd; a write whose lexical or symlink-resolved target leaves
- * cwd is blocked. Search tools cannot be filtered, so they are blocked whenever `hidden` is non-empty.
- * Tools that can run arbitrary code (eval, debug, ida, browser, computer) are blocked unless
- * bash is "allow", because they can spawn shells and sidestep every path rule. `allow_read` only
- * widens reads under `confine`; writes there stay blocked.
- *
- * no_tests: the core runs the whole test suite, timed, after a worker's step; a worker's own run competes
- * with that timed run. bash splits the command line at `; & | ( )`, backticks and newlines, drops the
- * wrappers (`VAR=1`, env, time, nice, timeout, command, exec, nohup, if/then/do), unwraps `bash -c '...'`,
- * `sh -c`, `eval`, `npx`, `bunx`, `pnpm exec` and `yarn dlx`, then refuses `go test` (also `go -C dir test`),
- * vitest, jest, pytest, gotestsum, `vp test`, and `npm|pnpm|yarn|bun test` or `run test*`.
- * `go build` and `go vet` still run. Tools that run arbitrary code stay blocked.
- * It reads the command line only: a script the worker writes and then runs is not seen.
- */
-
 import { randomBytes } from "node:crypto";
 import { linkSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -409,7 +374,6 @@ const JS_MANAGERS = new Set(["npm", "pnpm", "yarn", "bun"]);
 const JS_EXEC = new Set(["npx", "bunx", "pnpx"]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 const LEADING_KEYWORDS = new Set(["!", "if", "then", "elif", "else", "do", "while", "until", "{"]);
-// wrappers that run the rest of their line as a command, each with the options that take a value
 const WRAPPERS = new Map<string, string[]>([
 	["time", []],
 	["command", []],
@@ -422,17 +386,12 @@ const WRAPPERS = new Map<string, string[]>([
 	["timeout", ["-s", "-k"]],
 ]);
 
-/**
- * The simple commands of a command line, each as its words: split at `; & | ( )`, backticks and newlines.
- * A `$(...)` or backtick pair inside double quotes is split out as a command of its own.
- */
 function commandSegments(line: string): string[][] {
 	const segments: string[][] = [];
 	let words: string[] = [];
 	let word = "";
 	let started = false;
 	let quote: string | null = null;
-	// open substitutions: "$(q" and "`q" were opened inside double quotes, which resume when they close
 	const subs: string[] = [];
 	const endWord = () => {
 		if (started) words.push(word);
@@ -496,14 +455,12 @@ function commandSegments(line: string): string[][] {
 	return segments;
 }
 
-/** Drops the leading options of a command; `valued` names the options that take the next word as their value. */
 function skipOptions(words: string[], valued: string[]): string[] {
 	let i = 0;
 	while (i < words.length && words[i].startsWith("-") && words[i] !== "-") i += valued.includes(words[i]) ? 2 : 1;
 	return words.slice(i);
 }
 
-/** The command a segment runs, after `VAR=1`, `time`, `env`, `nice`, `timeout` and the like. */
 function bareCommand(words: string[]): string[] {
 	let a = words;
 	while (a.length > 0) {
@@ -515,7 +472,6 @@ function bareCommand(words: string[]): string[] {
 	return a;
 }
 
-/** True when the words run a test suite: the policy's tier commands, a test runner, or a shell that runs one. */
 function runsTests(policy: Policy, words: string[], depth = 0): boolean {
 	const a = bareCommand(words);
 	if (a.length === 0 || depth > 4) return false;

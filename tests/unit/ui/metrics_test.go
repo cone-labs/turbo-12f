@@ -3,6 +3,7 @@ package ui_test
 import (
 	"context"
 	"encoding/json"
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"net/http"
 	"testing"
 	"time"
@@ -22,7 +23,8 @@ func decodeJSON[T any](t *testing.T, body []byte) T {
 	return v
 }
 
-func TestMetricsEndpointsReturnWhatTheRecordingPathWrote(t *testing.T) { // not parallel: it owns the default recorder
+func TestMetricsEndpointsReturnWhatTheRecordingPathWrote(t *testing.T) {
+	serial.Serial(t)
 	a := newApp(t)
 	rec := metrics.New(a.home.DB, metrics.Options{Warn: func(msg string, n int64) { t.Logf("%s (%d)", msg, n) }})
 	metrics.SetDefault(rec)
@@ -173,7 +175,8 @@ func seedMetrics(t *testing.T, a *app) *metrics.Store {
 	return rec.Store()
 }
 
-func TestTimelineShowsAWorkingAgentFromItsStepStartedEventUntilItsSpanArrives(t *testing.T) { // not parallel: it owns the default recorder
+func TestTimelineShowsAWorkingAgentFromItsStepStartedEventUntilItsSpanArrives(t *testing.T) {
+	serial.Serial(t)
 	a := newApp(t)
 	rec := metrics.New(a.home.DB, metrics.Options{Warn: func(msg string, n int64) { t.Logf("%s (%d)", msg, n) }})
 	metrics.SetDefault(rec)

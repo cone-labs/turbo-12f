@@ -32,8 +32,8 @@ function Status({ row }: { row: ProjectRow }) {
 
 function Tile({ name, draft = false }: { name: string; draft?: boolean }) {
   return (
-    <span aria-hidden className={cn("border-border bg-muted/60 text-muted-foreground grid size-8 shrink-0 place-items-center rounded-md border font-mono text-sm font-semibold uppercase", draft && "border-dashed")}>
-      {name.slice(0, 1)}
+    <span aria-hidden className={cn("border-border bg-muted/60 text-muted-foreground grid size-8 shrink-0 place-items-center rounded-md border font-mono text-sm font-semibold", draft && "border-dashed")}>
+      {name.slice(0, 1).toUpperCase()}
     </span>
   )
 }

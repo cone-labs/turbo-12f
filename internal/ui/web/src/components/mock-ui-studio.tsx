@@ -3,9 +3,9 @@ import { useState } from "react"
 
 import type { Form } from "@/api/client"
 import type { MockUI } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Card } from "@/components/optics/card"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Card } from "@/components/cone-labs/card"
 import { WIREFRAME_IMAGE_NOTE } from "@/components/mock/comments-panel"
 import { readMockDesign } from "@/components/mock/designs"
 import { MockUIViewer, approvalTokens, approvedNotice, mockFrameUrl, mockTemplateLabels } from "@/components/mock-ui-viewer"
@@ -36,6 +36,7 @@ export function MockUIStudio({
 }) {
   const [open, setOpen] = useState(false)
   const first = mockUI.screens[0]?.id ?? "home"
+  // design-check: allow fallback palette of the user's mock design (content, not chrome)
   const [bg = "#e2e8f0", primary = "#6366f1", secondary = "#ec4899"] = mockUI.palette ?? []
   const waiting = mockUI.comments.filter((c) => !c.resolved && !c.submitted).length
   const title = mockUI.brand || mockUI.title
@@ -53,6 +54,7 @@ export function MockUIStudio({
             src={mockFrameUrl(id, first, "desktop", mockUI.rev, readMockDesign(id))}
             sandbox="allow-scripts"
             tabIndex={-1}
+            // design-check: allow scaled from its top-left origin; the white is the mock page's own canvas
             className="pointer-events-none absolute top-0 left-0 origin-top-left border-0 bg-white"
             style={{ width: THUMB_W, height: THUMB_H, transform: `scale(${THUMB_SCALE})` }}
           />

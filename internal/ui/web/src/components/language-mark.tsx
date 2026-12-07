@@ -2,7 +2,7 @@ import type { GitHubRepo, GitHubRepoLanguage } from "@/api/types"
 import { LANGUAGE_LOGO_PATHS } from "@/components/language-logos"
 import { formatPercent } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const MAX_REPO_LANGUAGES = 4
 

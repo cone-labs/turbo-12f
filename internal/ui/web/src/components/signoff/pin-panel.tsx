@@ -4,11 +4,11 @@ import { Link } from "react-router"
 
 import { api, ApiError } from "@/api/client"
 import type { BoardTicketKind } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Spinner } from "@/components/optics/spinner"
-import { Textarea } from "@/components/optics/textarea"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { Chips } from "@/components/ui-kit"
 import { ticketKinds, type BoardMutation } from "@/lib/board"
 import { formatNumber } from "@/lib/format"
@@ -133,7 +133,7 @@ export function PinPanel({
   }
 
   return (
-    <aside aria-label="Comments" className="flex max-h-[45dvh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l">
+    <aside aria-label="Comments" className="flex max-h-[45dvh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-s">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           Comments <Badge variant="secondary">{pins.length}</Badge>
@@ -147,7 +147,7 @@ export function PinPanel({
         {draft && (
           <form
             aria-label="New comment"
-            className="border-primary space-y-2 border-l-2 pl-3"
+            className="border-primary space-y-2 border-s-2 ps-3"
             onSubmit={(e) => {
               e.preventDefault()
               onAddDraft()
@@ -195,8 +195,8 @@ export function PinPanel({
                     disabled={working || compose !== null}
                   />
                 )}
-                <button type="button" className="flex min-w-0 flex-1 items-start gap-2.5 text-left" onClick={() => onFocus(c)} aria-label={`Show comment ${c.n} on the ${c.side} screenshot`}>
-                  <span className="bg-primary text-background grid size-5 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold">{c.n}</span>
+                <button type="button" className="flex min-w-0 flex-1 items-start gap-2.5 text-start" onClick={() => onFocus(c)} aria-label={`Show comment ${c.n} on the ${c.side} screenshot`}>
+                  <span className="bg-primary text-background grid size-5 shrink-0 place-items-center rounded-full text-xs font-semibold">{c.n}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-pretty break-words whitespace-pre-wrap">{c.note}</span>
                     <span className="text-muted-foreground mt-1 block text-xs">
@@ -205,7 +205,7 @@ export function PinPanel({
                   </span>
                 </button>
               </div>
-              <div className="mt-2 flex items-center justify-between gap-2 pl-7">
+              <div className="mt-2 flex items-center justify-between gap-2 ps-7">
                 {c.issue ? (
                   c.issue.url ? (
                     <Badge variant="secondary" render={<a href={c.issue.url} target="_blank" rel="noopener noreferrer" />}>

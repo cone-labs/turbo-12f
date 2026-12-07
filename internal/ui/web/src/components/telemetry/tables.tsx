@@ -10,9 +10,9 @@ export function DataTable<T>({ label, columns, rows, rowKey }: { label: string; 
     <ScrollRegion label={label}>
       <table className="w-full text-sm tabular-nums">
         <thead>
-          <tr className="text-muted-foreground border-b text-left text-xs">
+          <tr className="text-muted-foreground border-b text-start text-xs">
             {columns.map((c, i) => (
-              <th key={c.head} scope="col" className={cn("py-2 font-medium", i === 0 ? "pr-3" : "px-3", c.align === "right" && "text-right")}>
+              <th key={c.head} scope="col" className={cn("py-2 font-medium", i === 0 ? "pe-3" : "px-3", c.align === "right" && "text-end")}>
                 {c.head}
               </th>
             ))}
@@ -22,7 +22,7 @@ export function DataTable<T>({ label, columns, rows, rowKey }: { label: string; 
           {rows.map((row, r) => (
             <tr key={rowKey(row, r)}>
               {columns.map((c, i) => {
-                const cls = cn("py-2.5", i === 0 ? "pr-3 text-left" : "px-3", c.align === "right" && "text-right", c.wrap ? "min-w-48 align-top" : "whitespace-nowrap")
+                const cls = cn("py-2.5", i === 0 ? "pe-3 text-start" : "px-3", c.align === "right" && "text-end", c.wrap ? "min-w-48 align-top" : "whitespace-nowrap")
                 return i === 0 ? (
                   <th key={c.head} scope="row" className={cn(cls, "font-medium")}>
                     {c.cell(row)}

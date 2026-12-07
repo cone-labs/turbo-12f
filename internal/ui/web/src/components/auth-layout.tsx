@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react"
 
 import { ThemeSwitch } from "@/components/app-shell"
 import { Brand } from "@/components/brand"
-import { Toaster } from "@/components/optics/sonner"
+import { Toaster } from "@/components/cone-labs/sonner"
 import { cn } from "@/lib/utils"
 
 const stages = [
@@ -67,9 +67,9 @@ export function AuthLayout({ title, lights = false, children }: { title: string;
         </div>
         <ol className="hidden lg:block" aria-label="How it goes">
           {stages.map((s, i) => (
-            <li key={s.name} className="relative pb-9 pl-8 last:pb-0">
-              <span aria-hidden className={cn("absolute top-2 left-0 size-2.5 rounded-full", i === 0 ? "bg-primary ring-primary/25 ring-4" : "bg-plum-rule")} />
-              {i < stages.length - 1 && <span aria-hidden className={cn("absolute top-5 bottom-0 left-[4.5px] w-px", i === 0 ? "bg-primary/40" : "bg-plum-rule")} />}
+            <li key={s.name} className="relative pb-9 ps-8 last:pb-0">
+              <span aria-hidden className={cn("absolute top-2 inset-s-0 size-2.5 rounded-full", i === 0 ? "bg-primary ring-primary/25 ring-4" : "bg-plum-rule")} />
+              {i < stages.length - 1 && <span aria-hidden className={cn("absolute top-5 bottom-0 inset-s-[4.5px] w-px", i === 0 ? "bg-primary/40" : "bg-plum-rule")} />}
               <p className="text-lg font-semibold">{s.name}</p>
               <p className="text-muted-foreground mt-1 max-w-xs text-sm text-pretty">{s.text}</p>
             </li>

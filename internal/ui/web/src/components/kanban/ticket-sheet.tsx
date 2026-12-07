@@ -12,23 +12,23 @@ import { ImagePreviewDialog, type PreviewImage } from "@/components/image-attach
 import { RolePips } from "@/components/kanban/pips"
 import { RunPanel } from "@/components/kanban/run-panel"
 import { Markdown } from "@/components/markdown"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Sheet, SheetDescription, SheetHeader, SheetPopup, SheetTitle } from "@/components/optics/sheet"
-import { Skeleton } from "@/components/optics/skeleton"
-import { toast } from "@/components/optics/sonner"
-import { Textarea } from "@/components/optics/textarea"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Sheet, SheetDescription, SheetHeader, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
+import { Skeleton } from "@/components/cone-labs/skeleton"
+import { toast } from "@/components/cone-labs/sonner"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { Outcome } from "@/components/project/outcome"
 import { columnOrder, confidenceLabels, isFactoryLabel, kindOf, safeGitHubURL, visibleLabels, type BoardMutation } from "@/lib/board"
 import { formatAgo } from "@/lib/format"
 import { projectApi } from "@/pages/project/shared"
 import { PersonAvatar } from "@/components/avatar"
 import { PersonLink } from "@/components/person/person-link"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const columnNames: Record<BoardColumnId, string> = { backlog: "Backlog", implement: "Implement", verify: "Verify", done: "Done" }
 
@@ -198,17 +198,17 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
     <>
       <Sheet open={issueId !== null} onOpenChange={(open) => !open && onClose()}>
         <SheetPopup className="w-full overflow-y-auto sm:max-w-xl" aria-label="Ticket details">
-          <SheetHeader className="pr-12">
+          <SheetHeader className="pe-12">
             {card ? (
               <>
                 <p className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="tabular-nums">#{card.number}</span>
                   {kind && (
-                    <Badge variant="outline" className="h-4 px-1.5 text-[0.65rem]">
+                    <Badge variant="outline" className="h-4 px-1.5 text-xs">
                       {kind}
                     </Badge>
                   )}
-                  <Badge variant="outline" className="h-4 px-1.5 text-[0.65rem]">
+                  <Badge variant="outline" className="h-4 px-1.5 text-xs">
                     {columnNames[card.column]}
                   </Badge>
                   {card.github && github && (
@@ -230,7 +230,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
           </SheetHeader>
           <div className="space-y-6 px-4 pb-8">
             {error && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" role="alert">
                 <WarningCircle aria-hidden />
                 <AlertDescription>{error.status === 404 ? "This ticket no longer exists." : error.message}</AlertDescription>
               </Alert>
@@ -244,7 +244,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
             {page && card && live && state && (
               <>
                 {formError && !editing && (
-                  <Alert variant="destructive">
+                  <Alert variant="destructive" role="alert">
                     <AlertDescription>{formError}</AlertDescription>
                   </Alert>
                 )}
@@ -315,7 +315,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
                       </div>
                     )}
                     {formError && (
-                      <Alert variant="destructive">
+                      <Alert variant="destructive" role="alert">
                         <AlertDescription>{formError}</AlertDescription>
                       </Alert>
                     )}
@@ -372,7 +372,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
                       {comments.map((c) => (
                         <li key={c.id} className="text-sm">
                           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                            {c.by.includes("@") && <PersonAvatar email={c.by} className="size-5 text-[0.6rem]" />}
+                            {c.by.includes("@") && <PersonAvatar email={c.by} className="size-5 text-xs" />}
                             <span>
                               <PersonLink email={c.by}>{c.by}</PersonLink> · {formatAgo(c.at)}
                               {c.mirrored && card.github ? " · also on GitHub" : ""}

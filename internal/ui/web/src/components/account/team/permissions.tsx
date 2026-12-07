@@ -2,8 +2,8 @@ import { Check, LockSimple } from "@phosphor-icons/react"
 import { Link } from "react-router"
 
 import type { TeamPage, TeamRole } from "@/api/types"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { buttonVariants } from "@/components/optics/button"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { buttonVariants } from "@/components/cone-labs/button"
 import { ScrollRegion } from "@/components/scroll-region"
 import { Tile } from "@/components/ui-kit"
 import { roleLabel, teamRoleOptions } from "@/lib/roles"
@@ -68,7 +68,7 @@ export function TeamPermissions({ d }: { d: TeamPage }) {
         <ScrollRegion label="Role permissions" className="-mx-4 -mb-4 border-t">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+              <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
                 <th scope="col" className="px-3.5 py-2 font-medium">Capability</th>
                 {teamRoleOptions.map((r) => (
                   <th key={r.value} scope="col" className="px-3 py-2 text-center font-medium">
@@ -80,7 +80,7 @@ export function TeamPermissions({ d }: { d: TeamPage }) {
             <tbody className="divide-y">
               {capabilities.map((cap) => (
                 <tr key={cap.key} className="hover:bg-muted/40 transition-colors">
-                  <th scope="row" className="px-3.5 py-2.5 text-left font-normal">
+                  <th scope="row" className="px-3.5 py-2.5 text-start font-normal">
                     {cap.label}
                   </th>
                   {teamRoleOptions.map((r) => {

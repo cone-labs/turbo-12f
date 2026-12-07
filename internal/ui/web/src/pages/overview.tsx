@@ -3,14 +3,14 @@ import { useCallback, useState } from "react"
 
 import type { ConversationPage, OverviewPage } from "@/api/types"
 import { Loaded, PageSkeleton } from "@/components/page"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
+import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
 import { TryOnlineButton, TrySiteLine } from "@/components/project/try-online"
 import { PlanSyncButton } from "@/components/plan-sync-button"
 import { useLaneQuestions } from "@/components/needs-you"
 import { RequestFrame } from "@/components/request-frame"
 import { isMerged } from "@/components/lane-grid"
-import { ActivityTile, BlockersTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
+import { ActivityTile, BlockersTile, ClosureTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
 import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { useConversation } from "@/components/overview/actions/use-conversation"
 import { NextBand } from "@/components/overview/next-band"
@@ -41,7 +41,7 @@ export function OverviewTab() {
   return (
     <RequestFrame id={id} page={page}>
       <Loaded page={page} skeleton={<PageSkeleton rows={4} />}>
-        {(d) => <OverviewBody id={id} detailed={detailed} d={d} conv={conv.data} pending={pending} pendingPath={pendingPath} run={run} refetch={refetch} />}
+        {(d) => <OverviewBody id={id} fresh={page.fresh} detailed={detailed} d={d} conv={conv.data} pending={pending} pendingPath={pendingPath} run={run} refetch={refetch} />}
       </Loaded>
     </RequestFrame>
   )
@@ -96,6 +96,7 @@ function PreviewFailed({ id, d, pending, run }: { id: string; d: OverviewPage; p
 
 function OverviewBody({
   id,
+  fresh,
   detailed,
   d,
   conv,
@@ -105,6 +106,7 @@ function OverviewBody({
   refetch,
 }: {
   id: string
+  fresh: boolean
   detailed: boolean
   d: OverviewPage
   conv: ConversationPage | null
@@ -147,6 +149,8 @@ function OverviewBody({
 
   const progress = (
     <PipelineTrack
+      id={id}
+      fresh={fresh}
       reading={reading}
       lanes={d.lanes}
       detailed={detailed}
@@ -183,7 +187,7 @@ function OverviewBody({
       <ShieldWarning aria-hidden />
       <AlertTitle>Checks or guardrail records incomplete</AlertTitle>
       <AlertDescription>
-        <ul className="list-disc space-y-0.5 pl-4 text-xs">
+        <ul className="list-disc space-y-0.5 ps-4 text-xs">
           {d.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
@@ -216,6 +220,7 @@ function OverviewBody({
         {warnings}
         {parts}
         <ReleaseTile id={id} d={d} detailed={detailed} />
+        <ClosureTile id={id} pending={pending} run={run} />
         {blockers}
         {timelineTile}
       </div>
@@ -232,6 +237,7 @@ function OverviewBody({
         <ReleaseTile id={id} d={d} detailed={detailed} />
         <ActivityTile id={id} d={d} detailed={detailed} />
       </div>
+      <ClosureTile id={id} pending={pending} run={run} />
       {!factory && (
         <Tile id="progress" title="Steps done">
           <StepsChart points={series} />

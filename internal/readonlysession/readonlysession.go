@@ -333,7 +333,7 @@ func Cost(o Options, out omprpc.Outcome, started time.Time) record.Cost {
 			c.Model = u.Model
 		}
 		c.Tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
-		c.USD += u.CostUSD
+		c.USD += omprpc.EffectiveCostUSD(u)
 	}
 	rm := project.SplitAgyRoleModel(project.RoleModel{Harness: c.Harness, Model: c.Model, Thinking: c.Thinking})
 	c.Model, c.Thinking = rm.Model, rm.Thinking

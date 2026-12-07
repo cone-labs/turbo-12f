@@ -1,5 +1,5 @@
 import type { BoardAssignee } from "@/api/types"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { assigneeView } from "@/lib/board"
 
 const none = "__none__"

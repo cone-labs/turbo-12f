@@ -208,7 +208,6 @@ func main() {
 	if err != nil {
 		die("fake model: %v", err)
 	}
-	// One write per record, so concurrent sessions never interleave.
 	if _, err := log.Write(append(record, '\n')); err != nil {
 		die("fake model: %v", err)
 	}

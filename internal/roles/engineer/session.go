@@ -183,7 +183,7 @@ func (r *run) runSession(attempt int, failures, previous string) (*sessionResult
 	sess.outcome = session(spec)
 	for _, u := range sess.outcome.Usage {
 		r.res.Cost.Tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
-		r.res.Cost.USD += u.CostUSD
+		r.res.Cost.USD += omprpc.EffectiveCostUSD(u)
 	}
 	what := "fix attempt"
 	if attempt == 0 {

@@ -1,6 +1,6 @@
 import { confidenceLabels } from "@/lib/board"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const tones = ["", "bg-danger", "bg-warning", "bg-warning", "bg-success", "bg-success"]
 

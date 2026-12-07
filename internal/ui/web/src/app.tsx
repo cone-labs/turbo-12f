@@ -5,8 +5,8 @@ import { ApiError, api } from "@/api/client"
 import { AppShell } from "@/components/app-shell"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { PageSkeleton } from "@/components/page"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/optics/empty"
-import { Button } from "@/components/optics/button"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/cone-labs/empty"
+import { Button } from "@/components/cone-labs/button"
 import { LinkPage, SignInPage } from "@/pages/auth"
 import { HomePage } from "@/pages/home"
 import { sectionPath, type TabSlug } from "@/lib/request-tabs"
@@ -79,7 +79,7 @@ function NotFound() {
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyTitle>Page not found</EmptyTitle>
+        <EmptyTitle render={<h1 />}>Page not found</EmptyTitle>
         <EmptyDescription>There is nothing at this address.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -138,7 +138,7 @@ export function App() {
         {failed ? (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>{failed.reason ? "The factory is up but cannot work right now" : "The factory could not be reached"}</EmptyTitle>
+              <EmptyTitle render={<h1 />}>{failed.reason ? "The factory is up but cannot work right now" : "The factory could not be reached"}</EmptyTitle>
               <EmptyDescription>{failed.reason ? `${failed.reason[0]?.toUpperCase()}${failed.reason.slice(1)}.` : "Check the connection and reload the page."}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

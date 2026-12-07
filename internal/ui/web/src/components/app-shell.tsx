@@ -9,8 +9,9 @@ import { CommandMenu } from "@/components/command-menu"
 import { ExplainBubble } from "@/components/explain-bubble"
 import { FeedbackDialog } from "@/components/feedback/feedback-dialog"
 import { ErrorBoundary } from "@/components/error-boundary"
-import { Toaster } from "@/components/optics/sonner"
-import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/optics/sidebar"
+import { Toaster } from "@/components/cone-labs/sonner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/cone-labs/toggle-group"
+import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/cone-labs/sidebar"
 import { NotificationMenu } from "@/components/notification-menu"
 import { ObserverBubble } from "@/components/observer-bubble"
 import { PageSkeleton } from "@/components/page"
@@ -22,7 +23,8 @@ import { ViewSwitchControl } from "@/components/view-switch"
 import { ProjectSync } from "@/lib/projects"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import type { ThemePref } from "@/lib/theme"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 type SignedIn = Extract<Session, { signedIn: true }>
 
@@ -35,27 +37,24 @@ export function ThemeSwitch({ className }: { className?: string }) {
   const pref = useApp((s) => s.themePref)
   const setPref = useApp((s) => s.setThemePref)
   return (
-    <div role="group" aria-label="Theme" className={cn("bg-muted/60 inline-flex rounded-lg border p-0.5", className)}>
+    <ToggleGroup
+      aria-label="Theme"
+      value={[pref]}
+      onValueChange={(next) => next[0] && setPref(next[0] as ThemePref)}
+      spacing={0.5}
+      className={cn("bg-muted/60 rounded-lg border p-0.5", className)}
+    >
       {themeOrder.map((key) => {
         const Glyph = themeIcons[key]
         return (
           <Tip key={key} label={themeLabels[key]}>
-            <button
-              type="button"
-              aria-pressed={pref === key}
-              aria-label={themeLabels[key]}
-              onClick={() => setPref(key)}
-              className={cn(
-                "text-muted-foreground hover:text-foreground grid h-7 w-8 place-items-center rounded-md outline-none transition-colors",
-                pref === key && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
-              )}
-            >
+            <ToggleGroupItem value={key} aria-label={themeLabels[key]} className="w-8">
               <Glyph className="size-4" aria-hidden />
-            </button>
+            </ToggleGroupItem>
           </Tip>
         )
       })}
-    </div>
+    </ToggleGroup>
   )
 }
 
@@ -93,7 +92,7 @@ export function AppShell({ user }: { user: SignedIn }) {
       className="h-dvh min-h-0 overflow-hidden"
       style={{ "--sidebar-width": "18rem" } as React.CSSProperties}
     >
-      <a href="#main" className="bg-primary text-primary-foreground sr-only z-50 rounded-lg px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a href="#main" className="bg-primary text-primary-foreground sr-only z-50 rounded-lg px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:start-2">
         Skip to content
       </a>
       <AppSidebar user={user} />
@@ -105,7 +104,7 @@ export function AppShell({ user }: { user: SignedIn }) {
           >
             <div className="flex items-center gap-2 font-medium">
               <WarningCircle className="size-4 shrink-0" aria-hidden />
-              <span className="rounded bg-warning/25 px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-wide">
+              <span className="rounded bg-warning/25 px-1.5 py-0.5 font-mono text-xs font-semibold">
                 Staging sandbox
               </span>
               <span>
@@ -123,7 +122,7 @@ export function AppShell({ user }: { user: SignedIn }) {
           <NotificationMenu />
         </header>
         <TopBarContext.Provider value={topBar}>
-          <div ref={main} id="main" tabIndex={-1} className="@container/main min-h-0 flex-1 overflow-y-auto overscroll-contain pb-16 outline-none">
+          <div ref={main} id="main" tabIndex={-1} className="@container/main min-h-0 flex-1 overflow-y-auto overscroll-contain pb-16 outline-none has-[[data-fill-page]]:pb-0">
             <ErrorBoundary>
               <Suspense fallback={<div className="p-6"><PageSkeleton /></div>}>
                 <Outlet />

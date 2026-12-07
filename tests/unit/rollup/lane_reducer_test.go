@@ -47,8 +47,8 @@ func appendPolicyApprovalAndSendBack(t *testing.T, h record.Home) []record.Event
 		{Lane: "t3", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t3", "title": "Search"}},
 		{Lane: "t3", Type: record.EvStepStarted, Step: orchestrator.Engineer},
 		{Lane: "t3", Type: record.EvStepDone, Step: orchestrator.Engineer, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t3", Type: record.EvStepStarted, Step: orchestrator.QC},
-		{Lane: "t3", Type: orchestrator.EvSendBack, Detail: map[string]any{"from": orchestrator.QC, "to": orchestrator.Engineer, "kind": "fix-attempt"}},
+		{Lane: "t3", Type: record.EvStepStarted, Step: orchestrator.QA},
+		{Lane: "t3", Type: orchestrator.EvSendBack, Detail: map[string]any{"from": orchestrator.QA, "to": orchestrator.Engineer, "kind": "fix-attempt"}},
 	} {
 		if _, err := h.Append("r-1", e); err != nil {
 			t.Fatal(err)
@@ -62,7 +62,7 @@ func appendPolicyApprovalAndSendBack(t *testing.T, h record.Home) []record.Event
 }
 
 func laneStepIdx(step string) int {
-	return slices.Index(orchestrator.Classic.Steps, step)
+	return slices.Index(orchestrator.Team.Steps, step)
 }
 
 func TestEngineerAndPolicyParkApprovalAndSendBackAgreeAcrossAllRollupViews(t *testing.T) {
@@ -70,7 +70,7 @@ func TestEngineerAndPolicyParkApprovalAndSendBackAgreeAcrossAllRollupViews(t *te
 	h, events := seedEngineerWaiverApproval(t)
 	engIdx := laneStepIdx("engineer")
 	polIdx := laneStepIdx("merge-policy")
-	qcIdx := laneStepIdx("qc")
+	qaIdx := laneStepIdx(orchestrator.QA)
 
 	tasks := rollup.TasksFromEvents(events)
 	sum := rollup.SummarizeEvents("r-1", events)
@@ -139,10 +139,10 @@ func TestEngineerAndPolicyParkApprovalAndSendBackAgreeAcrossAllRollupViews(t *te
 	if prog.Lanes[1].Cells[polIdx] != rollup.CellDone || gridCol(t, statusDetailed, "t2", "merge-policy") != "ok" || graph.Lanes[1].Steps[polIdx].Status != rollup.NodeDone {
 		t.Fatalf("policy approval cells disagree: prog=%+v graph=%+v", prog.Lanes[1].Cells, graph.Lanes[1].Steps[polIdx])
 	}
-	if prog.Lanes[2].Cells[engIdx] != rollup.CellNone || prog.Lanes[2].Cells[qcIdx] != rollup.CellSentBack ||
-		gridCol(t, statusDetailed, "t3", "engineer") != "" || gridCol(t, statusDetailed, "t3", "qc") != "x" ||
-		graph.Lanes[2].Steps[engIdx].Status != rollup.NodePending || graph.Lanes[2].Steps[qcIdx].Status != rollup.NodeSentBack ||
-		len(graph.Lanes[2].Rework) != 1 || graph.Lanes[2].Rework[0] != (rollup.ReworkEdge{From: "qc", To: "engineer", Kind: "fix-attempt", Count: 1}) {
+	if prog.Lanes[2].Cells[engIdx] != rollup.CellNone || prog.Lanes[2].Cells[qaIdx] != rollup.CellSentBack ||
+		gridCol(t, statusDetailed, "t3", "engineer") != "" || gridCol(t, statusDetailed, "t3", orchestrator.QA) != "x" ||
+		graph.Lanes[2].Steps[engIdx].Status != rollup.NodePending || graph.Lanes[2].Steps[qaIdx].Status != rollup.NodeSentBack ||
+		len(graph.Lanes[2].Rework) != 1 || graph.Lanes[2].Rework[0] != (rollup.ReworkEdge{From: orchestrator.QA, To: "engineer", Kind: "fix-attempt", Count: 1}) {
 		t.Fatalf("send-back views disagree: prog=%+v graph=%+v", prog.Lanes[2], graph.Lanes[2])
 	}
 }
@@ -180,10 +180,8 @@ func TestSendBackWithoutToResetsCompletedStepsFromEngineerOnward(t *testing.T) {
 		{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.Analyze, Detail: map[string]any{"by": "orchestrator"}},
 		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.Engineer},
 		{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.Engineer, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.QC},
-		{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.QC, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.CodeReview},
-		{Lane: "t1", Type: orchestrator.EvSendBack, Detail: map[string]any{"from": orchestrator.CodeReview, "kind": "retry-token"}},
+		{Lane: "t1", Type: record.EvStepStarted, Step: orchestrator.QA},
+		{Lane: "t1", Type: orchestrator.EvSendBack, Detail: map[string]any{"from": orchestrator.QA, "kind": "retry-token"}},
 	} {
 		if _, err := h.Append("r-1", e); err != nil {
 			t.Fatal(err)
@@ -205,25 +203,21 @@ func TestSendBackWithoutToResetsCompletedStepsFromEngineerOnward(t *testing.T) {
 
 	anIdx := laneStepIdx(orchestrator.Analyze)
 	engIdx := laneStepIdx(orchestrator.Engineer)
-	qcIdx := laneStepIdx(orchestrator.QC)
-	crIdx := laneStepIdx(orchestrator.CodeReview)
+	qaIdx := laneStepIdx(orchestrator.QA)
 
 	if prog.Lanes[0].Cells[anIdx] != rollup.CellDone ||
 		prog.Lanes[0].Cells[engIdx] != rollup.CellNone ||
-		prog.Lanes[0].Cells[qcIdx] != rollup.CellNone ||
-		prog.Lanes[0].Cells[crIdx] != rollup.CellSentBack {
+		prog.Lanes[0].Cells[qaIdx] != rollup.CellSentBack {
 		t.Fatalf("ProgressOf cells after send-back without to: %+v", prog.Lanes[0].Cells)
 	}
 	if graph.Lanes[0].Steps[anIdx].Status != rollup.NodeDone ||
 		graph.Lanes[0].Steps[engIdx].Status != rollup.NodePending ||
-		graph.Lanes[0].Steps[qcIdx].Status != rollup.NodePending ||
-		graph.Lanes[0].Steps[crIdx].Status != rollup.NodeSentBack {
+		graph.Lanes[0].Steps[qaIdx].Status != rollup.NodeSentBack {
 		t.Fatalf("GraphOf steps after send-back without to: %+v", graph.Lanes[0].Steps)
 	}
 	if gridCol(t, statusDetailed, "t1", orchestrator.Analyze) != "ok" ||
 		gridCol(t, statusDetailed, "t1", orchestrator.Engineer) != "" ||
-		gridCol(t, statusDetailed, "t1", orchestrator.QC) != "" ||
-		gridCol(t, statusDetailed, "t1", orchestrator.CodeReview) != "x" {
+		gridCol(t, statusDetailed, "t1", orchestrator.QA) != "x" {
 		t.Fatalf("Status grid after send-back without to:\n%s", statusDetailed)
 	}
 }

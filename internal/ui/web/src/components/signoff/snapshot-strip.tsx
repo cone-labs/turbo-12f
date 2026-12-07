@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { CompareViewer } from "./compare-viewer"
 import { evidenceUrl, findingOf, pairAlt, pairKey, pairTitle, type Pair } from "./pairs"
 import { usePins } from "./pins"

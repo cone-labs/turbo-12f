@@ -4,9 +4,9 @@ import { Link } from "react-router"
 
 import { api, ApiError } from "@/api/client"
 import type { TeamAskPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
-import { Spinner } from "@/components/optics/spinner"
+import { Button } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
+import { Spinner } from "@/components/cone-labs/spinner"
 import { PageHeader, PageSkeleton } from "@/components/page"
 import { pollUnlessAway } from "@/lib/away"
 
@@ -85,9 +85,9 @@ export function AskAccess({ slug, onJoined }: { slug: string; onJoined: () => vo
             <p className="mt-3 text-sm">Tell a team admin this code.</p>
           </div>
           <div role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Spinner size="size-4" /> Waiting for an admin
+            <Spinner size="size-4" aria-hidden /> Waiting for an admin
           </div>
-          <Button variant="ghost" className="-ml-3" disabled={busy} onClick={() => void act("withdraw")}>
+          <Button variant="ghost" className="-ms-3" disabled={busy} onClick={() => void act("withdraw")}>
             <ArrowLeft aria-hidden /> Withdraw my request
           </Button>
         </div>

@@ -5,10 +5,10 @@ import { createPortal } from "react-dom"
 import type { FlowGraphPage, NodeStatus } from "@/api/types"
 import { DiagramInspector, NodeGlyph, statusMeta, type ResolvedSelection, type SelectedNode } from "@/components/diagram-inspector"
 import { cellSentence } from "@/components/lane-grid"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Skeleton } from "@/components/optics/skeleton"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Skeleton } from "@/components/cone-labs/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import { CellIcon, StateChip, toneClasses } from "@/components/status"
 import { useModalFocus, wrapTab } from "@/lib/modal-focus"
 import { FLOW_LAYOUT, computeFocusBox, layoutFlowGraph, type DisplayStep, type EdgeKind, type LayoutResult } from "@/lib/flow-layout"
@@ -143,7 +143,7 @@ export function FactoryDiagram({
   }, [layout, selected])
 
   if (loading) {
-    return <Skeleton className={cn("w-full rounded-xl", variant === "preview" ? "h-64" : "h-[30rem]")} aria-label="Loading live pipeline" />
+    return <Skeleton className={cn("w-full rounded-xl", variant === "preview" ? "h-64" : "h-[30rem]")} role="status" aria-hidden={false} aria-label="Loading live pipeline" />
   }
 
   if (error && !layout) {
@@ -183,7 +183,7 @@ export function FactoryDiagram({
         fullscreen ? "min-h-0 flex-1" : compact ? "h-64 min-h-56 w-full" : "h-[32rem] min-h-[26rem] w-full",
       )}
     >
-      <div data-flow-toolbar className="absolute top-3 left-3 z-10 flex items-center gap-2">
+      <div data-flow-toolbar className="absolute top-3 inset-s-3 z-10 flex items-center gap-2">
         <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", pill.chip)}>
           <span aria-hidden className={cn("size-2 rounded-full", pill.dot)} />
           {pill.label}
@@ -192,7 +192,7 @@ export function FactoryDiagram({
 
       <div
         data-flow-toolbar
-        className="bg-background/90 absolute top-3 right-3 z-10 flex items-center gap-1 rounded-lg border p-1 shadow-xs"
+        className="bg-background/90 absolute top-3 inset-e-3 z-10 flex items-center gap-1 rounded-lg border p-1 shadow-xs"
       >
         {!compact && (
           <>
@@ -233,8 +233,9 @@ export function FactoryDiagram({
 
       <div
         className={cn(
+          // design-check: allow the camera translates in physical px from the top-left origin
           "absolute top-0 left-0 will-change-transform",
-          !camera.dragging && "transition-transform duration-300 ease-out motion-reduce:transition-none",
+          !camera.dragging && !camera.instant && "transition-transform spring-spatial-default motion-reduce:transition-none",
         )}
         style={{
           width: layout.width,
@@ -248,7 +249,7 @@ export function FactoryDiagram({
 
       <div
         data-flow-toolbar
-        className="bg-background/85 text-muted-foreground pointer-events-none absolute bottom-3 left-3 z-10 hidden max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] sm:flex"
+        className="bg-background/85 text-muted-foreground pointer-events-none absolute bottom-3 inset-s-3 z-10 hidden max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs sm:flex"
       >
         {team.map((o) => (
           <span key={o.id} className="inline-flex items-center gap-1">
@@ -347,12 +348,12 @@ function StepBlock({ st, selected, onSelect }: { st: DisplayStep; selected: bool
             </span>
           </span>
           {st.attempts > 1 && (
-            <span aria-hidden className={cn("bg-card absolute -top-1 -right-1.5 rounded px-0.5 text-[0.625rem] leading-tight font-medium tabular-nums", st.sentBack > 0 ? "text-warning" : "text-muted-foreground")}>
+            <span aria-hidden className={cn("bg-card absolute -top-1 -inset-e-1.5 rounded px-0.5 text-xs leading-tight font-medium tabular-nums", st.sentBack > 0 ? "text-warning" : "text-muted-foreground")}>
               ×{st.attempts}
             </span>
           )}
         </span>
-        <span aria-hidden className={cn("w-full truncate text-center text-[0.625rem] leading-none", st.status === "running" ? "text-foreground font-medium" : "text-muted-foreground")}>
+        <span aria-hidden className={cn("w-full truncate text-center text-xs leading-none", st.status === "running" ? "text-foreground font-medium" : "text-muted-foreground")}>
           {st.label}
         </span>
       </TooltipTrigger>
@@ -414,18 +415,18 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
                 <span className="font-mono text-xs font-medium text-muted-foreground">{pl.lane.id}</span>
                 <LaneTitle title={pl.lane.title} />
                 {pl.lane.type && (
-                  <Badge variant="outline" className="min-h-4 px-1.5 text-[0.625rem] capitalize">
+                  <Badge variant="outline" className="min-h-4 px-1.5 text-xs capitalize">
                     {pl.lane.type}
                   </Badge>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {pl.isSplit ? (
-                  <Badge variant="secondary" className="min-h-5 px-2 text-[0.6875rem]">
+                  <Badge variant="secondary" className="min-h-5 px-2 text-xs">
                     Split
                   </Badge>
                 ) : (
-                  <StateChip state={pl.lane.state} className="px-2 py-0 text-[0.6875rem]" />
+                  <StateChip state={pl.lane.state} className="px-2 py-0 text-xs" />
                 )}
               </div>
             </div>
@@ -435,6 +436,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
         <svg
           width={layout.width}
           height={layout.height}
+          // design-check: allow edges are drawn in the layout's physical px from the top-left origin
           className="pointer-events-none absolute top-0 left-0 overflow-visible"
           aria-hidden="true"
         >
@@ -478,7 +480,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
             <span
               key={`${edge.id}:label`}
               style={{ left: edge.labelX, top: edge.labelY }}
-              className="bg-background/95 pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-warning/40 px-1.5 py-0.5 text-[0.625rem] font-medium whitespace-nowrap text-warning shadow-xs dark:text-warning"
+              className="bg-background/95 pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-warning/40 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-warning shadow-xs dark:text-warning"
             >
               {edge.label}
             </span>
@@ -497,7 +499,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
               onClick={() => onSelect({ kind: "stage", id: s.id })}
               style={{ left: ps.x, top: ps.y, width: ps.width, height: ps.height }}
               className={cn(
-                "bg-card hover:bg-accent/60 absolute flex flex-col justify-between rounded-xl px-3 py-2 text-left shadow-xs outline-none transition-colors",
+                "bg-card hover:bg-accent/60 absolute flex flex-col justify-between rounded-xl px-3 py-2 text-start shadow-xs outline-none transition-colors",
                 s.status === "running" && "shadow-sm",
                 isSel && "ring-ring ring-2",
               )}
@@ -510,7 +512,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
                 </span>
                 <NodeGlyph status={s.status} />
               </div>
-              <div className="flex items-center justify-between gap-1.5 text-[0.6875rem]">
+              <div className="flex items-center justify-between gap-1.5 text-xs">
                 <span className="text-muted-foreground truncate">{s.detail || meta.label}</span>
                 {s.seconds > 0 && <span className="text-muted-foreground shrink-0 tabular-nums">{formatDuration(s.seconds)}</span>}
               </div>
@@ -532,7 +534,7 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
                 onClick={select}
                 style={{ left: st.x, top: st.y, width: st.width, height: st.height }}
                 className={cn(
-                  "bg-background hover:bg-accent/60 absolute flex flex-col justify-between rounded-lg px-2.5 py-2 text-left outline-none transition-colors",
+                  "bg-background hover:bg-accent/60 absolute flex flex-col justify-between rounded-lg px-2.5 py-2 text-start outline-none transition-colors",
                   st.status === "running" && "shadow-sm",
                   isSel && "ring-ring ring-2",
                 )}
@@ -545,10 +547,10 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
                   </span>
                   <NodeGlyph status={st.status} className="size-3.5" />
                 </div>
-                <div className="flex items-center justify-between gap-1 text-[0.6875rem]">
+                <div className="flex items-center justify-between gap-1 text-xs">
                   <span className="text-muted-foreground truncate">{st.detail}</span>
                   {st.findingCount > 0 ? (
-                    <Badge variant="outline" className="h-4 px-1 text-[0.625rem] tabular-nums">
+                    <Badge variant="outline" className="h-4 px-1 text-xs tabular-nums">
                       {st.findingCount}
                     </Badge>
                   ) : st.seconds > 0 ? (

@@ -1,9 +1,9 @@
 import { Warning } from "@phosphor-icons/react"
 
 import type { FocusItem, ReviewBrief } from "@/api/types"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Badge } from "@/components/optics/badge"
-import { Tip } from "@/components/optics/tooltip"
+import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { Badge } from "@/components/cone-labs/badge"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { toneClasses, type Tone } from "@/components/status"
 import { MetricCell, MetricRow } from "@/components/ui-kit"
 import { formatNumber, formatPercent } from "@/lib/format"
@@ -79,7 +79,7 @@ export function ReviewBody({ review, detailed }: { review: ReviewBrief; detailed
           <Warning aria-hidden />
           <AlertTitle>Unchecked passes</AlertTitle>
           <AlertDescription>
-            <ul className="list-disc space-y-1 pl-4 text-xs">
+            <ul className="list-disc space-y-1 ps-4 text-xs">
               {review.warnings.map((w) => (
                 <li key={`w-${w}`}>{w}</li>
               ))}

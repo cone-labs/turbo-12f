@@ -2,8 +2,8 @@ import { ArrowSquareOut, Globe } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 
 import type { TrySite } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Button } from "@/components/cone-labs/button"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { DotWord } from "@/components/project/standing"
 import { formatDuration } from "@/lib/format"
 

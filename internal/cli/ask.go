@@ -284,6 +284,7 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 	resume := set.Bool("resume", false, "with --conversation: run the pending turn again (after a pause in t12 ui)")
 	redrawMock := set.Bool("redraw-mock", false, "with --conversation: require a fresh mock UI on this turn (t12 ui passes this)")
 	asJSON := set.Bool("json", false, "print JSON output")
+	modeFlag := set.String("mode", "", "who is asking: daily (default), technical or business; on an answer it switches the conversation's mode")
 	var issues, addIssues, removeIssues, setIssues, images stringList
 	set.Var(&issues, "issue", "GitHub issue to import (owner/repo#N or URL; repeatable)")
 	set.Var(&addIssues, "add-issue", "with --conversation: add a GitHub issue ref to the conversation (repeatable)")
@@ -306,6 +307,14 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 			writeJSONError(e, err)
 		}
 		return err
+	}
+	var mode rolecontext.Mode
+	if *modeFlag != "" {
+		parsed, merr := rolecontext.ParseMode(*modeFlag)
+		if merr != nil {
+			return failUsage(merr.Error())
+		}
+		mode = parsed
 	}
 	if *draftTeam != "" && (*req != "" || *projectDir != "") {
 		return failUsage("--draft-team only goes with a new conversation not yet assigned to a project")
@@ -526,13 +535,13 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 		res, err = rolecontext.Start(h, newID, text, rolecontext.Options{
 			ProjectDir: startProjectDir, Repository: startRepository, ProjectType: *projectType,
 			DraftTeam: *draftTeam,
-			Person:    *by, Source: sourceRef, Issue: issueInput, Issues: startIssues, MaxIssues: maxCap,
+			Person:    *by, Mode: mode, Source: sourceRef, Issue: issueInput, Issues: startIssues, MaxIssues: maxCap,
 			Images: images, Session: e.AskSession,
 		})
 	case hasIssueUpdate || *issuesFile != "":
 		res, updatedConv, err = applyRequestIssueUpdate(e, h, *req, addIssues, removeIssues, setIssues, false, *issuesFile, *answer, *by)
 	default:
-		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Images: images, RedrawMock: *redrawMock, Session: e.AskSession})
+		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Mode: mode, Images: images, RedrawMock: *redrawMock, Session: e.AskSession})
 	}
 	if err != nil {
 		return failErr(err)
@@ -572,6 +581,9 @@ func writeAskJSON(e env, h record.Home, res rolecontext.Result, view rolecontext
 		view, verr = rolecontext.View(h, res.Request)
 	}
 	if verr == nil {
+		if view.Mode != "" {
+			out["mode"] = view.Mode
+		}
 		for k, v := range map[string]string{
 			"project":        view.Project,
 			"project_dir":    view.ProjectDir,

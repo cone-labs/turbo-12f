@@ -3,10 +3,10 @@ import { useId, useState } from "react"
 
 import type { Form } from "@/api/client"
 import type { MockUIComment } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Textarea } from "@/components/optics/textarea"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { formatTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -59,7 +59,7 @@ export function CommentsPanel({
   const wholeMockHintId = useId()
   const unsent = comments.filter((c) => !c.resolved && !c.submitted)
   return (
-    <aside aria-label="Comments" className="flex max-h-[45dvh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-l">
+    <aside aria-label="Comments" className="flex max-h-[45dvh] w-full shrink-0 flex-col border-t lg:max-h-none lg:w-80 lg:border-t-0 lg:border-s">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
         <h3 className="flex items-center gap-2 text-sm font-medium">
           Comments <Badge variant="secondary">{comments.length}</Badge>
@@ -85,7 +85,7 @@ export function CommentsPanel({
         {draft && (
           <form
             aria-label="New comment"
-            className="space-y-2 border-l-2 border-primary pl-3"
+            className="space-y-2 border-s-2 border-primary ps-3"
             onSubmit={(e) => {
               e.preventDefault()
               onAddDraft()
@@ -124,8 +124,8 @@ export function CommentsPanel({
             const status = commentStatus(c)
             return (
               <li key={c.id} id={`mock-comment-${c.id}`} className={cn("py-3 text-sm first:pt-0", c.resolved && "opacity-60", activeId === c.id && "bg-accent/40 -mx-2 px-2")}>
-                <button type="button" className="flex w-full items-start gap-2.5 text-left" onClick={() => onFocus(c)} aria-label={`Show comment ${c.n}`}>
-                  <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold text-background", c.resolved ? "bg-muted-foreground" : "bg-primary")}>
+                <button type="button" className="flex w-full items-start gap-2.5 text-start" onClick={() => onFocus(c)} aria-label={`Show comment ${c.n}`}>
+                  <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-xs font-semibold text-background", c.resolved ? "bg-muted-foreground" : "bg-primary")}>
                     {c.n}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ export function CommentsPanel({
                     </span>
                   </span>
                 </button>
-                <div className="mt-2 flex items-center justify-between gap-2 pl-7">
+                <div className="mt-2 flex items-center justify-between gap-2 ps-7">
                   <Badge variant={status.variant}>{status.label}</Badge>
                   <span className="flex items-center gap-1">
                     <Button

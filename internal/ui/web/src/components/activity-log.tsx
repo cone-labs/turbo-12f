@@ -2,9 +2,9 @@ import { ArrowUUpLeft, CheckCircle, Circle, Flag, PlayCircle, WarningOctagon } f
 import { useMemo, useState, type ReactNode } from "react"
 
 import type { EventRow } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/optics/trace"
+import { Button } from "@/components/cone-labs/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/cone-labs/trace"
 import { SearchInput } from "@/components/ui-kit"
 import { formatTime, matches } from "@/lib/format"
 import { stepLabel } from "@/lib/steps"
@@ -36,7 +36,7 @@ export function EventLine({ e }: { e: EventRow }) {
   return (
     <TraceCollapsible>
       <TraceCollapsibleTrigger>
-        <TraceLine status={status}>
+        <TraceLine status={status} statusIcon={null}>
           <TraceIcon>{icon}</TraceIcon>
           <TraceTitle>{title}</TraceTitle>
           <TraceDescription>{formatTime(e.ts)}</TraceDescription>
@@ -99,7 +99,7 @@ export function ActivityLog({ events, filters = true, pageSize = 60, footer }: {
               ))}
             </SelectContent>
           </Select>
-          <span className="text-muted-foreground ml-auto text-sm tabular-nums" aria-live="polite">
+          <span className="text-muted-foreground ms-auto text-sm tabular-nums" aria-live="polite">
             {rows.length.toLocaleString("en-US")} of {events.length.toLocaleString("en-US")} events
           </span>
         </div>

@@ -10,7 +10,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/optics/command"
+} from "@/components/cone-labs/command"
+import { Kbd, KbdGroup } from "@/components/cone-labs/kbd"
 import { TitleTip } from "@/components/title-tip"
 import { ensureFreshHome } from "@/lib/home"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
@@ -126,8 +127,8 @@ export function CommandMenu({ user }: { user: SignedIn }) {
                 <TitleTip shown={r.title} full={r.fullTitle} focusable={false} className="min-w-0 flex-1 truncate">
                   {plainTitle(r.title)}
                 </TitleTip>
-                {archivedIds.has(r.id) && <span className="text-muted-foreground text-[0.6875rem]">archived</span>}
-                {r.project && <span className="text-muted-foreground font-mono text-[0.6875rem]">{r.project}</span>}
+                {archivedIds.has(r.id) && <span className="text-muted-foreground text-xs">archived</span>}
+                {r.project && <span className="text-muted-foreground font-mono text-xs">{r.project}</span>}
               </CommandItem>
             ))}
           </CommandGroup>
@@ -176,14 +177,18 @@ export function CommandMenu({ user }: { user: SignedIn }) {
         </CommandGroup>
       </CommandList>
       <p aria-hidden className="text-muted-foreground flex items-center gap-4 border-t px-4 py-2 text-xs">
-        <span>
-          <Key>↑</Key> <Key>↓</Key> to move
+        <span className="inline-flex items-center gap-1">
+          <KbdGroup>
+            <Kbd variant="legacy">↑</Kbd>
+            <Kbd variant="legacy">↓</Kbd>
+          </KbdGroup>
+          to move
         </span>
-        <span>
-          <Key>Enter</Key> to open
+        <span className="inline-flex items-center gap-1">
+          <Kbd variant="legacy">Enter</Kbd> to open
         </span>
-        <span>
-          <Key>Esc</Key> to close
+        <span className="inline-flex items-center gap-1">
+          <Kbd variant="legacy">Esc</Kbd> to close
         </span>
       </p>
     </CommandDialog>
@@ -199,8 +204,4 @@ function Item({ icon, value, onSelect, children }: { icon: ReactNode; value: str
   )
 }
 
-const itemClass = "before:bg-primary relative before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:opacity-0 data-[selected=true]:before:opacity-100"
-
-function Key({ children }: { children: ReactNode }) {
-  return <kbd className="bg-muted text-foreground rounded border px-1 py-px font-mono text-[0.6875rem]">{children}</kbd>
-}
+const itemClass = "before:bg-primary relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full before:opacity-0 data-[selected=true]:before:opacity-100"

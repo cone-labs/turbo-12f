@@ -1,6 +1,6 @@
 import { Link } from "react-router"
 
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { PageBody, PageHeader } from "@/components/page"
 import type { Page } from "@/lib/use-page"
 

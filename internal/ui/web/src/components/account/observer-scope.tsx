@@ -2,8 +2,8 @@ import { useMemo, useState } from "react"
 
 import { setObserver } from "@/api/observer"
 import type { ObserverPage } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
 import { plainTitle } from "@/lib/text"
@@ -157,7 +157,7 @@ export function ObserverScope({ observer, operator, onClose }: { observer: Obser
 
       {operator ? (
         <div className="flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-          {totalSelected === 0 && observer.on && <p className="text-muted-foreground mr-auto text-sm">Saving turns Observer off</p>}
+          {totalSelected === 0 && observer.on && <p className="text-muted-foreground me-auto text-sm">Saving turns Observer off</p>}
           <div className="flex items-center gap-2">
             {totalSelected > 0 && (
               <Button

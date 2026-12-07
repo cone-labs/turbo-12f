@@ -12,7 +12,7 @@ import (
 )
 
 func agentSteps() []string {
-	return []string{orchestrator.Analyze, orchestrator.Engineer, orchestrator.CodeReview}
+	return []string{orchestrator.Analyze, orchestrator.Engineer, orchestrator.QA}
 }
 
 type slotLog struct {
@@ -154,7 +154,7 @@ func TestAShrunkAgentCapacityHoldsBackWaitersUntilEnoughSessionsHaveEnded(t *tes
 func TestWaitingAgentStepsStartLongestDependencyChainFirst(t *testing.T) {
 	const others = 3
 	valid := 0
-	for attempt := 0; valid < 2 && attempt < 8; attempt++ {
+	for attempt := 0; valid < 2 && attempt < 30; attempt++ {
 		var tasks []strategist.Task
 		for i := range others {
 			tasks = append(tasks, strategist.Task{ID: fmt.Sprintf("short%d", i), Type: "feature", Criteria: []string{fmt.Sprintf("R%d", i+1)}})

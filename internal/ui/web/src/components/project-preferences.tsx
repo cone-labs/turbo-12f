@@ -4,9 +4,9 @@ import { useState, type ReactNode } from "react"
 import type { PrefField, PrefsPage } from "@/api/types"
 import { BusyBanner, FailedBanner, Notice } from "@/components/banners"
 import { Confirm } from "@/components/confirm"
-import { Button } from "@/components/optics/button"
-import { Label } from "@/components/optics/label"
-import { Tip } from "@/components/optics/tooltip"
+import { Button } from "@/components/cone-labs/button"
+import { Label } from "@/components/cone-labs/label"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { FieldForm, fieldTip } from "@/components/project-settings/field-form"
 import { prefGroup, prefGroups, prefLabel, prefValueText, roleKey, sentence } from "@/components/project-settings/pref-labels"
@@ -49,8 +49,8 @@ function Waiting({
   }
   const label = prefLabel(w.key)
   return (
-    <li className="relative py-4 pl-5">
-      {operator && <span className="kerb absolute inset-y-3 left-0 w-1 rounded-full" aria-hidden />}
+    <li className="relative py-4 ps-5">
+      {operator && <span className="kerb absolute inset-y-3 inset-s-0 w-1 rounded-full" aria-hidden />}
       <p className="text-sm text-pretty">
         <span className="font-medium">{label}</span> to <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-[0.8125rem] [overflow-wrap:anywhere]">{w.value}</code>
         <span className="text-muted-foreground">
@@ -67,7 +67,7 @@ function Waiting({
               </Label>
             </div>
           )}
-          <div className="flex gap-2 @xl/main:ml-auto">
+          <div className="flex gap-2 @xl/main:ms-auto">
             <Confirm
               trigger={
                 <Button variant="outline" aria-busy={pending || undefined} disabled={pending}>
@@ -111,7 +111,7 @@ function FactRow({ f, detailed }: { f: PrefField; detailed: boolean }) {
       <Tip label={fieldTip(f, detailed)}>
         <span className="text-sm font-medium @xl/main:shrink-0">{prefLabel(f.key)}</span>
       </Tip>
-      <span className="min-w-0 @xl/main:max-w-[65%] @xl/main:text-right">
+      <span className="min-w-0 @xl/main:max-w-[65%] @xl/main:text-end">
         <ValueText f={f} />
       </span>
     </li>
@@ -154,7 +154,7 @@ function FieldRow({
           </p>
           <p className="text-muted-foreground line-clamp-2 text-sm text-pretty">{sentence(f.help)}</p>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 @xl/main:max-w-[50%] @xl/main:shrink-0 @xl/main:flex-nowrap @xl/main:justify-end @xl/main:text-right">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 @xl/main:max-w-[50%] @xl/main:shrink-0 @xl/main:flex-nowrap @xl/main:justify-end @xl/main:text-end">
           <ValueText f={f} />
           {editable && !editing && (
             <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setEditing(f.key)} aria-label={`Change ${prefLabel(f.key)}`}>

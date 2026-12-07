@@ -20,7 +20,7 @@ func init() {
 	commands["status"] = command{"[--home DIR] [--conversation ID [--detailed] [--json]]  (old flow: --task-id ID [--unit U])", cmdStatus}
 	commands["report"] = command{"[--home DIR] --conversation ID [--detailed | --lane L]  (old flow: --home DIR [--json])", cmdReport}
 	commands["decisions"] = command{"[--home DIR] --conversation ID [--detailed] [--json]", cmdDecisions}
-	commands["change"] = command{"[--home DIR] --conversation ID --decision ID --to TEXT", cmdChange}
+	commands["change"] = command{"[--home DIR] --conversation ID --decision ID --to TEXT [--decision ID --to TEXT ...] [--id NEW]", cmdChange}
 	commands["watch"] = command{"[--home DIR] --conversation ID [--every 2s] [--for DURATION]", cmdWatch}
 	commands["ui"] = command{"[--home DIR] [--addr 127.0.0.1:8790] [--url URL] [--trust-tailscale] [--bootstrap] [--status | --drain [--hold DUR] [--wait-preview] | --shutdown | --check-activity | --serve-dir DIR]", cmdUI}
 }
@@ -154,13 +154,21 @@ func cmdDecisions(e env, set *flag.FlagSet, args []string) error {
 
 func cmdChange(e env, set *flag.FlagSet, args []string) error {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
-	req := conversationFlag(set, "the conversation the decision belongs to")
-	id := set.String("decision", "", "the decision to change")
-	to := set.String("to", "", "what it should be instead, in your words")
+	req := conversationFlag(set, "the conversation the decisions belong to")
+	var ids, tos stringList
+	set.Var(&ids, "decision", "a decision to change (repeat with --to, in pairs)")
+	set.Var(&tos, "to", "what the decision before it should be instead, in your words")
 	by := set.String("by", "", "who asks for the change (t12 ui passes the signed-in email)")
 	newID := set.String("id", "", "the new conversation's id when the conversation is confirmed; empty is a fresh one")
 	if err := parse(set, args, "conversation", "decision", "to"); err != nil {
 		return err
+	}
+	if len(ids) != len(tos) {
+		return usageError(set, "give one --to for each --decision")
+	}
+	changes := make([]record.DecisionChange, len(ids))
+	for i := range ids {
+		changes[i] = record.DecisionChange{Decision: ids[i], To: strings.TrimSpace(tos[i])}
 	}
 	h, err := e.openHome(*home)
 	if err != nil {
@@ -170,12 +178,10 @@ func cmdChange(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	i := slices.IndexFunc(ds, func(d record.Decision) bool { return d.ID == *id })
-	if i < 0 {
-		return fmt.Errorf("conversation %s has no decision %s; see `t12 decisions`", *req, *id)
+	text, err := record.ChangeMessage(ds, changes)
+	if err != nil {
+		return fmt.Errorf("%w; see `t12 decisions --conversation %s`", err, *req)
 	}
-	d := ds[i]
-	text := fmt.Sprintf("Please change this: %s You chose: %s. I want instead: %s", strings.TrimSpace(d.Question), strings.TrimSpace(d.Choice), strings.TrimSpace(*to))
 	ask := flag.NewFlagSet("ask", flag.ContinueOnError)
 	ask.SetOutput(io.Discard)
 	events, err := h.Events(*req)
@@ -189,7 +195,22 @@ func cmdChange(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	return cmdAsk(e, ask, []string{"--home", h.Dir, "--project-dir", b.repo, "--by", *by, "--id", *newID, text})
+	if *newID == "" {
+		*newID = record.NewRequestID(time.Now())
+	}
+	if err := cmdAsk(e, ask, []string{"--home", h.Dir, "--project-dir", b.repo, "--by", *by, "--id", *newID, text}); err != nil {
+		return err
+	}
+	return h.LockRequest(record.LockContext, *req, func() error {
+		for _, c := range changes {
+			if _, err := h.Append(*req, record.Event{Type: record.EvDecision, Detail: map[string]any{
+				"id": c.Decision, "to": c.To, "by": *by, "new_request": *newID,
+			}}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func cmdWatch(e env, set *flag.FlagSet, args []string) error {

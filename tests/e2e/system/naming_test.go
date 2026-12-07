@@ -8,9 +8,6 @@ import (
 	"testing"
 )
 
-// The database is the one network client the core and the cage programs carry (ADR 0005: Neon over its HTTPS SQL
-// API, package internal/db). Any other package of the module that imports net/http in these binaries is direct HTTP
-// code that belongs in a t12-<name> binary such as t12-ui or t12-adapter.
 const dbPackage = "github.com/huyle-gradion/turbo-12f/internal/db"
 
 func TestTheCoreAndTheCageProgramsLinkNoNetworkCodeButTheDatabaseClient(t *testing.T) {

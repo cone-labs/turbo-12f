@@ -5,11 +5,11 @@ import { api, ApiError } from "@/api/client"
 import type { ConnectionView } from "@/api/types"
 import { cloudflareProblem } from "@/components/account/connections/model"
 import { SecurityNote } from "@/components/account/connections/trust"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
 import { fieldFeedback, type FormIssue } from "@/lib/form-feedback"
 
 export type DeployProvider = "cloudflare" | "vercel"
@@ -35,7 +35,7 @@ function Guide({ provider }: { provider: DeployProvider }) {
         The factory cannot open a {name} account for you: {name} emails you a code and asks you to accept its terms, and only you can do both. Make the account and a token yourself, then paste the token
         here.
       </p>
-      <ol className="text-muted-foreground list-decimal space-y-1 pl-4 text-xs">
+      <ol className="text-muted-foreground list-decimal space-y-1 ps-4 text-xs">
         <li>
           {cloudflare ? <Link href="https://dash.cloudflare.com/sign-up">Create a Cloudflare account</Link> : <Link href="https://vercel.com/signup">Create a Vercel account</Link>}, or sign in to the one you have.
         </li>
@@ -130,7 +130,7 @@ export function DeployDialog({ connection, provider, onOpenChange, onChanged }: 
             <DialogTitle>{connection.connected ? `Manage your ${name} connection` : `Connect ${name}`}</DialogTitle>
           </DialogHeader>
 
-          <div className="grid max-h-[calc(100dvh-16rem)] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pr-1">
+          <div className="grid max-h-[calc(100dvh-16rem)] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pe-1">
             <Guide provider={provider} />
             <SecurityNote />
 
@@ -139,7 +139,7 @@ export function DeployDialog({ connection, provider, onOpenChange, onChanged }: 
                 <span className="text-sm font-medium">Connected now</span>
                 <ul className="flex flex-wrap gap-2" aria-label="What is connected">
                   {holds.map((p) => (
-                    <li key={p.field} className="bg-muted/50 inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-xs">
+                    <li key={p.field} className="bg-muted/50 inline-flex items-center gap-1 rounded-full border py-0.5 pe-1 ps-3 text-xs">
                       {p.title}
                       {p.field === "vercel_team" && (
                         <Button type="button" variant="ghost" size="icon-sm" disabled={working} aria-label={`Remove ${p.title}`} onClick={() => void run(`/api/connections/${provider}/remove`, { part: p.field }, false)}>
@@ -206,7 +206,7 @@ export function DeployDialog({ connection, provider, onOpenChange, onChanged }: 
           )}
           <DialogFooter>
             {connection.connected && (
-              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${provider}/remove`, {}, true)}>
+              <Button type="button" variant="ghost" className="text-danger sm:me-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${provider}/remove`, {}, true)}>
                 Disconnect {name}
               </Button>
             )}

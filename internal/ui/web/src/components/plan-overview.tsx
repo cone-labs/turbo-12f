@@ -2,13 +2,13 @@ import { CheckCircle, Circle, Flag, Lightbulb, ListChecks, Target, User, Warning
 import type { ReactNode } from "react"
 
 import type { ConversationPlan } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
+import { Badge } from "@/components/cone-labs/badge"
 import { cn } from "@/lib/utils"
 
 function Section({ icon: Icon, title, children, className }: { icon: typeof Target; title: string; children: ReactNode; className?: string }) {
   return (
     <section className={cn("grid content-start gap-2.5", className)}>
-      <h3 className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium tracking-wider uppercase">
+      <h3 className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
         <Icon className="size-3.5" aria-hidden /> {title}
       </h3>
       {children}
@@ -28,7 +28,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
 
       <Section icon={Target} title="Scope">
         <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-start text-sm">
             <thead className="bg-muted/50 text-muted-foreground text-xs">
               <tr>
                 <th scope="col" className="w-24 px-3 py-2 font-medium">
@@ -46,7 +46,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
               {inScope.map((r) => (
                 <tr key={`in-${r.name}`}>
                   <td className="px-3 py-2 align-top">
-                    <Badge variant="secondary" className="gap-1 text-[0.6875rem]">
+                    <Badge variant="secondary" className="gap-1 text-xs">
                       <CheckCircle className="size-3 text-success" weight="fill" aria-hidden /> In
                     </Badge>
                   </td>
@@ -60,7 +60,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
               {outScope.map((r) => (
                 <tr key={`out-${r.name}`} className="bg-muted/20">
                   <td className="px-3 py-2 align-top">
-                    <Badge variant="outline" className="text-muted-foreground gap-1 text-[0.6875rem]">
+                    <Badge variant="outline" className="text-muted-foreground gap-1 text-xs">
                       <Circle className="size-3" aria-hidden /> Out
                     </Badge>
                   </td>
@@ -79,7 +79,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
         <ol className="grid gap-0" aria-label="Timeline">
           {plan.steps.map((s, i) => (
             <li key={`${i}-${s.title}`} className="relative grid grid-cols-[1.75rem_1fr] gap-x-3 pb-4 last:pb-0">
-              {i < plan.steps.length - 1 && <span aria-hidden className="bg-border absolute top-7 bottom-0 left-[0.8125rem] w-px" />}
+              {i < plan.steps.length - 1 && <span aria-hidden className="bg-border absolute top-7 bottom-0 inset-s-[0.8125rem] w-px" />}
               <span
                 aria-hidden
                 className={cn(
@@ -92,10 +92,10 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
               <div className="grid min-w-0 gap-1 pt-0.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <p className="text-sm font-medium text-pretty">{s.title}</p>
-                  <Badge variant={s.owner === "You" ? "default" : "outline"} className="text-[0.625rem]">
+                  <Badge variant={s.owner === "You" ? "default" : "outline"} className="text-xs">
                     {s.owner}
                   </Badge>
-                  <Badge variant="secondary" className="text-[0.625rem]">
+                  <Badge variant="secondary" className="text-xs">
                     {s.role}
                   </Badge>
                 </div>

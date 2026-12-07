@@ -2,7 +2,7 @@ import { CheckCircle, CircleDashed, CircleNotch, MinusCircle, WarningOctagon, ty
 
 import type { OutcomeTone } from "@/components/project/outcome"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const look: Record<OutcomeTone, { icon: Icon; text: string; spin?: boolean }> = {
   success: { icon: CheckCircle, text: "text-success" },
@@ -17,7 +17,7 @@ export function StatusLine({ tone, children, className }: { tone: OutcomeTone; c
   return (
     <Tip label={children}>
       <p className={cn("flex items-start gap-1.5 text-xs leading-snug font-medium", text, className)}>
-        <Glyph className={cn("mt-px size-4 shrink-0", spin && "animate-spin motion-reduce:animate-none")} weight={tone === "neutral" ? "regular" : "fill"} aria-hidden />
+        <Glyph className={cn("mt-px size-4 shrink-0", spin && "motion-safe:animate-spin motion-reduce:animate-pulse")} weight={tone === "neutral" ? "regular" : "fill"} aria-hidden />
         <span className="line-clamp-2 min-w-0 text-pretty">{children}</span>
       </p>
     </Tip>

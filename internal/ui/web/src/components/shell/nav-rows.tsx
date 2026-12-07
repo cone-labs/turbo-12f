@@ -2,10 +2,10 @@ import { CaretLeft, CaretRight, NotePencil, type Icon } from "@phosphor-icons/re
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
-import { SidebarMenuButton, SidebarMenuItem } from "@/components/optics/sidebar"
+import { SidebarMenuButton, SidebarMenuItem } from "@/components/cone-labs/sidebar"
 import { NeedsCount, RowEdge } from "@/components/shell/marks"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const rail =
   "group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:data-active:text-sidebar-primary"
@@ -88,16 +88,16 @@ export function BackHeader({ title, name, onBack, actions }: { title: ReactNode;
           onClick={onBack}
           aria-label={`Back from ${name}`}
           className={cn(
-            "group/back text-foreground hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-lg pl-1.5 text-left text-sm font-semibold transition-colors",
-            actions ? "pr-9" : "pr-2.5",
+            "group/back text-foreground hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-lg ps-1.5 text-start text-sm font-semibold transition-colors",
+            actions ? "pe-9" : "pe-2.5",
             focusRing,
           )}
         >
-          <CaretLeft className="text-muted-foreground size-4 shrink-0 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 group-focus-visible/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+          <CaretLeft className="text-muted-foreground size-4 shrink-0 transition-transform spring-spatial-fast group-hover/back:-translate-x-0.5 group-focus-visible/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
           <span className="flex min-w-0 flex-1 items-center gap-2">{title}</span>
         </button>
       </Tip>
-      {actions && <div className="absolute top-1 right-1">{actions}</div>}
+      {actions && <div className="absolute top-1 inset-e-1">{actions}</div>}
     </div>
   )
 }

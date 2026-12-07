@@ -7,8 +7,8 @@ import { useConversation } from "@/components/overview/actions/use-conversation"
 import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { NextBand } from "@/components/overview/next-band"
 import { askFactsOf, readConversation } from "@/components/overview/stage"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Skeleton } from "@/components/optics/skeleton"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Skeleton } from "@/components/cone-labs/skeleton"
 import { apiPath, conversationPath } from "@/lib/request-tabs"
 import { useApp } from "@/lib/store"
 import { useActions } from "@/lib/use-actions"
@@ -32,12 +32,12 @@ export function RunPanel({ id, detailed, onChanged }: { id: string; detailed: bo
   if (!d) {
     if (overview.error) {
       return (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{overview.error.status === 404 ? "This conversation is not available to you." : overview.error.message}</AlertDescription>
         </Alert>
       )
     }
-    return <Skeleton aria-label="Loading" className="h-20 w-full" />
+    return <Skeleton role="status" aria-hidden={false} aria-label="Loading" className="h-20 w-full" />
   }
   const c = conv.data
   const asking = d.state === "asking" && d.lanes.length === 0

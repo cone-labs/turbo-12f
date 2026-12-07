@@ -3,7 +3,7 @@ import { Robot } from "@phosphor-icons/react"
 import type { BoardAssignee } from "@/api/types"
 import { assigneeView, initials } from "@/lib/board"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const palette = [
   "bg-chart-2/20 text-chart-2",
@@ -21,7 +21,7 @@ function hue(id: string): string {
 
 export function AssigneeAvatar({ id, assignees, size = "sm", className }: { id: string; assignees: BoardAssignee[]; size?: "sm" | "md"; className?: string }) {
   const who = assigneeView(id, assignees)
-  const box = size === "md" ? "size-7 text-[0.7rem]" : "size-5 text-[0.6rem]"
+  const box = size === "md" ? "size-7 text-[0.7rem]" : "size-5 text-xs"
   if (who.kind === "none") {
     return (
       <Tip label="Unassigned">

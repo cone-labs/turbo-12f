@@ -209,7 +209,7 @@ func gateCost(o Options, started, ended time.Time, outcomes ...omprpc.Outcome) r
 	for _, out := range outcomes {
 		for _, u := range out.Usage {
 			cost.Tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
-			cost.USD += u.CostUSD
+			cost.USD += omprpc.EffectiveCostUSD(u)
 		}
 	}
 	return cost

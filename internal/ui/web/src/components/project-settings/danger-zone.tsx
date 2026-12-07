@@ -4,11 +4,11 @@ import { useNavigate } from "react-router"
 
 import { api } from "@/api/client"
 import { Confirm } from "@/components/confirm"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
 import { projectApi } from "@/pages/project/shared"
@@ -144,8 +144,8 @@ export function DangerZone({ project, archived, archivedAt, onChanged }: { proje
 
   return (
     <>
-      <section aria-label="Danger zone" className="bg-card border-danger/40 relative overflow-hidden rounded-xl border px-4 pl-5 shadow-xs">
-        <span className="kerb-danger absolute inset-y-0 left-0 w-1" aria-hidden />
+      <section aria-label="Danger zone" className="bg-card border-danger/40 relative overflow-hidden rounded-xl border px-4 ps-5 shadow-xs">
+        <span className="kerb-danger absolute inset-y-0 inset-s-0 w-1" aria-hidden />
         <ul className="divide-y">
           <DangerRow
             title={archived ? "Restore" : "Archive"}

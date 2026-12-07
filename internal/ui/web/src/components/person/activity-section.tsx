@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 
 import type { ActivityKind, ActivityPage } from "@/api/types"
-import { Skeleton } from "@/components/optics/skeleton"
+import { Skeleton } from "@/components/cone-labs/skeleton"
 import { ActivityFeed } from "@/components/person/activity-feed"
 import { HeatLegend, HeatMap, MonthGrid, WeekGrid } from "@/components/person/heat-map"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
@@ -60,7 +60,7 @@ function YearSwitcher({ years, year, onYear }: { years: number[]; year: number; 
           aria-current={o.value === year ? "true" : undefined}
           onClick={() => onYear(o.value)}
           className={cn(
-            "shrink-0 rounded-md px-2.5 py-1 text-left text-xs whitespace-nowrap outline-none",
+            "shrink-0 rounded-md px-2.5 py-1 text-start text-xs whitespace-nowrap outline-none",
             o.value === year ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:bg-accent hover:text-foreground",
           )}
         >

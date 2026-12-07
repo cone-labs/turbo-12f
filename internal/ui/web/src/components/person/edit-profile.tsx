@@ -3,11 +3,11 @@ import { useState, type FormEvent } from "react"
 
 import { api } from "@/api/client"
 import type { PersonProfile } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/optics/dialog"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
-import { Textarea } from "@/components/optics/textarea"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/cone-labs/dialog"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
+import { Textarea } from "@/components/cone-labs/textarea"
 
 export function EditProfile({ profile, onSaved }: { profile: PersonProfile; onSaved: () => void }) {
   const [open, setOpen] = useState(false)
@@ -63,7 +63,7 @@ export function EditProfile({ profile, onSaved }: { profile: PersonProfile; onSa
           <div className="grid gap-1.5">
             <Label htmlFor="profile-bio">Bio</Label>
             <Textarea id="profile-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={profile.limits.bio} rows={2} disabled={busy} placeholder="What you build, in a line" aria-describedby="profile-bio-count" />
-            <p id="profile-bio-count" className="text-muted-foreground text-right text-xs tabular-nums">
+            <p id="profile-bio-count" className="text-muted-foreground text-end text-xs tabular-nums">
               {bio.length} / {profile.limits.bio}
             </p>
           </div>

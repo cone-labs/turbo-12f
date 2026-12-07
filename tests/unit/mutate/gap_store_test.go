@@ -40,7 +40,7 @@ func TestSaveJSONRefusesAValueJSONCannotEncodeAndWritesNothing(t *testing.T) {
 
 func TestSHA256FileFailsWhenTheFileCannotBeRead(t *testing.T) {
 	t.Parallel()
-	dir := t.TempDir() // opens fine, reading it fails
+	dir := t.TempDir()
 	if sum, err := store.SHA256File(dir); err == nil {
 		t.Errorf("hashed a directory: %s", sum)
 	}

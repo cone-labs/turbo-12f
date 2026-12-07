@@ -6,13 +6,13 @@ import type { QuestionEntry } from "@/api/types"
 import { useAnchor, proofPath, useCapped } from "@/components/evidence/anchor"
 import { Brief, EvidenceHeadline, MoreButton, ProofLink, Row, Rows, Section } from "@/components/evidence/frame"
 import { questionGroup, questionsByUrgency, questionsHeadline, type QuestionGroup } from "@/components/evidence/summary"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { StepLabel } from "@/components/step-name"
 import { Chips, ClampText, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
 import { conversationPath } from "@/lib/request-tabs"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const groupText: Record<QuestionGroup, string> = {
   open: "Waiting for your answer",
@@ -92,14 +92,14 @@ function QuestionProof({ q, n, active }: { q: QuestionEntry; n: number; active: 
   const group = questionGroup(q)
   const custom = q.answer !== "" && !q.options.some((o) => o.chosen) && group !== "decided"
   return (
-    <li id={`q-${q.id}`} className={cn("relative grid scroll-mt-4 gap-3 py-4 pr-5 pl-5", active && "bg-accent/50")}>
-      {group === "open" && <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1" />}
+    <li id={`q-${q.id}`} className={cn("relative grid scroll-mt-4 gap-3 py-4 pe-5 ps-5", active && "bg-accent/50")}>
+      {group === "open" && <span aria-hidden className="kerb absolute inset-y-0 inset-s-0 w-1" />}
       <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         <span className="text-foreground font-medium tabular-nums">Question {n}</span>
         <StepLabel id={q.asker} className="text-xs" />
         {q.turn ? <span>Round {q.turn}</span> : null}
         {q.lane && <span className="font-mono">{q.lane}</span>}
-        <span className="ml-auto inline-flex items-center gap-1.5">
+        <span className="ms-auto inline-flex items-center gap-1.5">
           <GroupIcon group={group} />
           {groupText[group]}
         </span>

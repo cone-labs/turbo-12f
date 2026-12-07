@@ -1,3 +1,7 @@
+import { MotionGlobalConfig } from "motion/react"
+
+MotionGlobalConfig.skipAnimations = true
+
 window.matchMedia = (query: string) =>
   ({
     matches: false,

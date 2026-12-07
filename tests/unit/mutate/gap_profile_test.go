@@ -12,8 +12,6 @@ import (
 
 const gapProfTiers = `"tiers": {"unit": {"command": ["go", "test"], "globs": ["tests/unit/**"]}}`
 
-// gapProfRepeat is how often an order-only check reruns: with a random map order
-// a missing sort passes one run with probability 1/n, so 40 runs make it certain.
 const gapProfRepeat = 40
 
 func gapProfDoc(members ...string) string {

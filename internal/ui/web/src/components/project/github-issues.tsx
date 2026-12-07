@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from "react"
 
 import { api } from "@/api/client"
 import type { GitHubIssuesResponse, GitHubIssueSummary } from "@/api/types"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { EmptyLine } from "@/components/project/standing"
 import { Tile } from "@/components/ui-kit"
 import { readCache, writeCache } from "@/lib/cache"
@@ -84,7 +84,7 @@ export function GitHubIssues({
           )}
           <Tip label="Refresh">
             <Button type="button" variant="ghost" size="icon-sm" aria-label="Refresh issues" disabled={loading} aria-busy={loading} onClick={() => void refreshIssues()}>
-              <ArrowClockwise className={cn(loading && "animate-spin motion-reduce:animate-none")} aria-hidden />
+              <ArrowClockwise className={cn(loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
             </Button>
           </Tip>
         </>
@@ -104,7 +104,7 @@ export function GitHubIssues({
                   {iss.title}
                 </a>
                 {iss.labels?.slice(0, 2).map((lb) => (
-                  <Badge key={lb} variant="outline" className="text-[0.625rem]">
+                  <Badge key={lb} variant="outline" className="text-xs">
                     {lb}
                   </Badge>
                 ))}

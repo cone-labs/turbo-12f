@@ -11,7 +11,12 @@ export default defineConfig({
   testDir,
   reporter: [['json', { outputFile: 'reports/e2e/results.json' }], ['line']],
   workers: 1,
-  use: { baseURL: 'http://127.0.0.1:8787' },
+  use: {
+    baseURL: 'http://127.0.0.1:8787',
+    actionTimeout: Number(process.env.T12_E2E_ACTION_TIMEOUT_MS) || 0, // 0 is Playwright's default: no limit
+    navigationTimeout: 30_000,
+  },
   webServer: { command: 'npm run e2e:serve', url: 'http://127.0.0.1:8787/healthz', reuseExistingServer: false, timeout: 120_000 },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  // Chromium's partial raster repaints a focused input's edge differently run to run.
+  projects: [{ name: 'chromium', use: { browserName: 'chromium', launchOptions: { args: ['--disable-partial-raster'] } } }],
 });

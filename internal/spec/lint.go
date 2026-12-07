@@ -295,6 +295,7 @@ func Lint(c Change) []Problem {
 		}
 	}
 	terms, screens := map[string]bool{}, map[string]bool{}
+	var screenTerms []Term
 	for _, t := range c.Glossary {
 		name := strings.ToLower(oneLine(t.Term))
 		if name == "" || oneLine(t.Meaning) == "" {
@@ -319,7 +320,24 @@ func Lint(c Change) []Problem {
 		case !strings.Contains(steps.String(), name):
 			add(RuleScreen, t.Term, "no scenario step names the screen %q, so nothing captures it", t.Term)
 		}
+		screenTerms = append(screenTerms, t)
 		screens[t.Screen] = true
+	}
+	if len(screenTerms) > 0 {
+		for _, cp := range c.Capabilities {
+			for _, r := range cp.Requirements {
+				for _, s := range r.Scenarios {
+					named, alone := false, false
+					for _, clause := range slices.Concat(s.Given, s.When, s.Then) {
+						hits := len(StepScreens(clause, screenTerms))
+						named, alone = named || hits > 0, alone || hits == 1
+					}
+					if named && !alone {
+						add(RuleScreen, s.ID, "every step of this scenario names several screens at once, so no screenshot of it is taken; add one step that names only the screen the person looks at (\"the user opens Settings\")")
+					}
+				}
+			}
+		}
 	}
 	for _, in := range c.Integrations {
 		wordProblems(add, "integration "+in.Provider, in.Use)
@@ -330,14 +348,17 @@ func Lint(c Change) []Problem {
 	return out
 }
 
+var quotedSpan = regexp.MustCompile(`"[^"\n]*"|“[^”\n]*”`)
+
 func wordProblems(add func(rule, where, format string, args ...any), where, text string) {
-	if w := vagueRe.FindString(text); w != "" {
+	prose := quotedSpan.ReplaceAllString(text, `""`)
+	if w := vagueRe.FindString(prose); w != "" {
 		add(RuleVague, where, "%q cannot be tested: say it with a number, a name or what is seen (%q)", w, oneLine(text))
 	}
 	if w := tbdRe.FindString(text); w != "" {
 		add(RuleTBD, where, "%q leaves it undecided: decide it or ask the person (%q)", w, oneLine(text))
 	}
-	if w := manifesto.FindProseFiller(text); w != "" {
+	if w := manifesto.FindProseFiller(prose); w != "" {
 		add(RuleFiller, where, "%q is low-value filler (Manifesto #2, #5, #8): state the requirement plainly (%q)", w, oneLine(text))
 	}
 	if w := scrapeRe.FindString(text); w != "" {

@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"context"
+	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
 	"math"
 	"net/http"
 	"testing"
@@ -65,7 +66,8 @@ type teamSpendView struct {
 	} `json:"projects"`
 }
 
-func TestOverviewAndProjectShowThePricedSpanTotal(t *testing.T) { // not parallel: it owns the default recorder
+func TestOverviewAndProjectShowThePricedSpanTotal(t *testing.T) {
+	serial.Serial(t)
 	a := newApp(t)
 	rec := metrics.New(a.home.DB, metrics.Options{Warn: func(msg string, n int64) { t.Logf("%s (%d)", msg, n) }})
 	metrics.SetDefault(rec)

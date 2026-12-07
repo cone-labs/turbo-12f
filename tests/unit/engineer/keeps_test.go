@@ -37,7 +37,7 @@ func TestAScenarioThatKeepsExistingBehaviorMayPassOnBase(t *testing.T) {
 	w := newWorld(t)
 	in := w.input(session(w, map[string]string{
 		"src/slug.ts":                        "export const slugify = (s: string) => s;\n",
-		"src/slug.test.ts":                   slugTest,
+		"src/slug.test.ts":                   slugTestNoComment,
 		"e2e/features/fix/CB-SC-001.feature": "Feature: fix\n",
 		"e2e/features/fix/CB-SC-002.feature": "Feature: keep\n",
 	}, "src/slug.test.ts"), session(w, nil, "src/slug.test.ts"), session(w, nil, "src/slug.test.ts"))

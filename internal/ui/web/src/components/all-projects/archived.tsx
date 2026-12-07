@@ -3,8 +3,8 @@ import { useState } from "react"
 import { Link } from "react-router"
 
 import { api } from "@/api/client"
-import { Button } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
 import { useApp } from "@/lib/store"
@@ -37,7 +37,7 @@ export function ArchivedProjects() {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="-ml-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none"
+          className="-ms-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none"
         >
           <Archive className="text-muted-foreground size-4" aria-hidden />
           Archived

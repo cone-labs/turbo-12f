@@ -2,6 +2,7 @@ package rolecontext
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -16,7 +17,10 @@ import (
 
 const ToolName = "context_turn"
 
-const maxQuestions = 8
+const (
+	maxQuestions      = 10
+	maxDailyQuestions = 8
+)
 
 var (
 	mustHaveSchema = schema.Object(map[string]any{
@@ -90,10 +94,12 @@ func argsSchema() schema.S {
 		}), "the whole current state: every must-have the person has given so far"),
 		"refused": schema.Array(schema.Enum(spec.MustHaveKeys...), 0),
 		"questions": schema.Described(schema.Array(questionSchema, maxQuestions),
-			"this round's batch of questions, in the order the person answers them: one per must-have still missing and one per open_point their words leave open, up to eight; the person sees them one at a time and sends all the answers together; several may ask about pages or look, one per page"),
+			"this round's batch of questions, in the order the person answers them: one per must-have still missing, one per open_point their words leave open, and in technical or business mode the mode's topic questions; up to eight in daily mode, ten in technical and business; the person sees them one at a time and sends all the answers together; several may ask about pages or look, one per page"),
 		"defaults_used": schema.Described(schema.Array(schema.Text(), 0), "ids of the catalogue entries used"),
-		"change":        changeSchema,
-		"project_type":  schema.Described(schema.Enum(project.ProjectTypes...), "a new project only, on its first turn: the kind of project that fits the request"),
+		"decided": schema.Described(schema.Array(decidedSchema, maxDecided),
+			"what you decided yourself because the person's mode does not ask about it (the catalogue does not cover it): one entry per concern; the message names each new or changed one, what you chose and why"),
+		"change":       changeSchema,
+		"project_type": schema.Described(schema.Enum(project.ProjectTypes...), "a new project only, on its first turn: the kind of project that fits the request"),
 		"mock_ui": schema.Described(mockUISchema,
 			"the picture of the project the person approves before building: pick the template that fits their request, give it its own palette and the words each page shows; send it every turn once pages and look are known, and send a new one whenever the person pins change requests, asks to edit the mock/layout/colors, or shares a reference image"),
 	}, "message", "must_haves", "questions", "defaults_used", "change")
@@ -118,6 +124,8 @@ var questionSchema = schema.Object(map[string]any{
 	"kind":         schema.Described(schema.Enum("single_choice", "multi_select", "style_palette", "yes_no", "text"), "how the UI should render this question for easy interaction"),
 	"options":      schema.Described(schema.Array(questionOptionSchema, 4), "3 or 4 distinct project-specific choices for single_choice, multi_select and style_palette; one or two for yes_no, none for text"),
 	"allow_custom": schema.Described(schema.Bool(), "true (the default) lets the person type their own answer next to the options; false only when the options are the whole answer space"),
+	"topic": schema.Described(schema.Enum(allTopics()...),
+		"technical or business mode only: the mode topic the question covers (technical: architecture, stack, performance, scale, deploy, testing, maintainability, security, observability, data; business: kpi, stakeholders, measurement, risk, process, rollout, compliance); leave out in daily mode"),
 }, "must_have", "text")
 
 func choiceKey(value string) string {
@@ -184,13 +192,15 @@ func checkQuestionOptions(kind, recommendation string, options []askedOption) ([
 }
 
 const ToolDescription = "Hand back this turn's answer: what the person sees (message), the must-haves they have given (each with their own words as the quote), " +
-	"the ones they refused, this round's questions about the must-haves still missing and the open points their words leave open (each with a recommended answer), the catalogue entries you used, and the draft change. Call it exactly once. " +
+	"the ones they refused, this round's questions about the must-haves still missing and the open points their words leave open (each with a recommended answer), the catalogue entries you used, " +
+	"what you decided yourself and announce (decided), and the draft change. Call it exactly once. " +
 	"The factory refuses the call, saying why, when it breaks a rule."
 
 type sessionKind struct {
 	prompt, skills, tool, description string
 	args                              schema.S
 	rejections                        int
+	mode                              Mode
 }
 
 func turnSession() sessionKind {
@@ -220,6 +230,7 @@ type askedQuestion struct {
 	Kind        string        `json:"kind"`
 	Options     []askedOption `json:"options"`
 	AllowCustom *bool         `json:"allow_custom"`
+	Topic       string        `json:"topic"`
 }
 
 type draftChange struct {
@@ -239,6 +250,7 @@ type answer struct {
 	Refused      []string                 `json:"refused"`
 	Questions    []askedQuestion          `json:"questions"`
 	DefaultsUsed []string                 `json:"defaults_used"`
+	Decided      []askedDecision          `json:"decided"`
 	Change       draftChange              `json:"change"`
 	MockUI       *MockUISpec              `json:"mock_ui"`
 }
@@ -259,6 +271,7 @@ var (
 	spaceRe         = regexp.MustCompile(`\s+`)
 	refusalRe       = regexp.MustCompile(`(?i)\b(you decide|you choose|you pick|up to you|your call|you tell me|whatever you (think|want|like|prefer)|i (really )?(don'?t|do not) care|doesn'?t matter|does not matter|surprise me|skip (it|this|that|them|everything)|(decide|pick|choose)( (it|them))? for me)\b`)
 	techQuestionRe  = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|d1|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular)\b`)
+	jargonRe        = regexp.MustCompile(`(?i)\b(react|vite|webpack|tailwind|hono|cloudflare|postgres(?:ql)?|mysql|sqlite|mongodb|graphql|typescript|javascript|vitest|playwright|stryker|docker|kubernetes|nextjs|next\.js|svelte|vue|angular|localstorage|sessionstorage|indexeddb|json|api|spa|cdn|ssr|oauth|jwt|sql|lcp|inp|p95|gzip(?:ped)?|backend|frontend|endpoint|schema)\b`)
 	explicitMockRe  = regexp.MustCompile(`(?i)\b(mock(?:\s+ui)?|mockup|wireframe|re-?draw|redesign|dark\s+mode|light\s+mode|colou?r\s+palette|palette|visual\s+preview|ui\s+preview)\b`)
 	visualEditRe    = regexp.MustCompile(`(?i)\b(change|update|make|switch|turn|use|adjust|tweak|move|swap|replace|try|more|less|bigger|smaller|darker|lighter|brighter|warmer|cooler|softer|bolder)\b(?:\W+\w+){0,5}\W+\b(colou?rs?|fonts?|typography|layout|minimal|modern|spacious|compact|playful|calm|clean|warm|cool|pastel|navy|blue|green|red|purple|orange|pink|yellow|teal|black|white|gr[ae]y|darker|lighter|brighter|warmer|cooler|softer|bolder|hero|headers?|sidebar|nav(?:bar)?|footer|logo|spacing|text|headings?|headlines?)\b`)
 	visualAdjNounRe = regexp.MustCompile(`(?i)\b(darker|lighter|brighter|warmer|cooler|bigger|smaller|cleaner|simpler|minimal|modern|spacious|compact|pastel|navy|blue|green|purple)\b(?:\W+\w+){0,3}\W+\b(look|feel|design|layout|theme|hero|header|footer|sidebar|text|fonts?|headings?|headlines?|colou?rs?|ui|page|screen)\b`)
@@ -341,6 +354,7 @@ type merged struct {
 	Refused   []string
 	Questions []Question
 	Used      []string
+	Decided   []contextDecision
 	Warnings  []spec.Problem
 	MockUI    *MockUISpec
 }
@@ -413,14 +427,24 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		out.Refused = append(out.Refused, k)
 	}
 
+	if n, most := len(a.Questions), maxQuestionsIn(st.mode()); n > most {
+		return merged{}, fmt.Errorf("questions: %d is more than the %d a round holds in %s mode; keep the ones that matter most", n, most, st.mode())
+	}
 	whyGiven := map[string]bool{}
+	var bad []string
 	for _, aq := range a.Questions {
+		if err := checkTopic(st.mode(), aq); err != nil {
+			bad = append(bad, err.Error())
+			continue
+		}
 		options, err := checkQuestionOptions(aq.Kind, aq.Recommended, aq.Options)
 		if err != nil {
-			return merged{}, fmt.Errorf("question %q: %w", aq.Text, err)
+			bad = append(bad, fmt.Sprintf("question %q: %v", aq.Text, err))
+			continue
 		}
-		if term := questionTechTerm(aq); term != "" && !saidWord(words, term) {
-			return merged{}, fmt.Errorf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term)
+		if term := questionTechTerm(aq); term != "" && st.mode() != ModeTechnical && !saidWord(words, term) {
+			bad = append(bad, fmt.Sprintf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term))
+			continue
 		}
 		k := aq.MustHave
 		if k == OpenPoint {
@@ -429,9 +453,10 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			}
 			r := strings.TrimSpace(aq.Recommended)
 			if r == "" {
-				return merged{}, fmt.Errorf("the open point %q has no recommended answer; give one the person can accept by saying yes", aq.Text)
+				bad = append(bad, fmt.Sprintf("the open point %q has no recommended answer; give one the person can accept by saying yes", aq.Text))
+				continue
 			}
-			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: options, AllowCustom: aq.AllowCustom})
+			out.Questions = append(out.Questions, Question{MustHave: OpenPoint, Text: strings.TrimSpace(aq.Text), Recommended: r, Kind: aq.Kind, Options: options, AllowCustom: aq.AllowCustom, Topic: aq.Topic})
 			continue
 		}
 		if mh.Get(k).Given() {
@@ -442,6 +467,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		q.Kind = aq.Kind
 		q.Options = options
 		q.AllowCustom = aq.AllowCustom
+		q.Topic = aq.Topic
 		if r := strings.TrimSpace(aq.Recommended); r != "" {
 			q.Recommended = r
 		} else if handBack != "" {
@@ -453,6 +479,12 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		whyGiven[k] = true
 		out.Questions = append(out.Questions, q)
 	}
+	if len(bad) == 1 {
+		return merged{}, errors.New(bad[0])
+	}
+	if len(bad) > 1 {
+		return merged{}, fmt.Errorf("fix every one of these questions:\n- %s", strings.Join(bad, "\n- "))
+	}
 	if !slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave != OpenPoint }) {
 		for _, k := range mh.Missing() {
 			q := cat.stockQuestion(k)
@@ -461,6 +493,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			}
 			out.Questions = append(out.Questions, q)
 		}
+	}
+	if err := checkModeRound(st, out.Questions, len(a.Decided), handBack); err != nil {
+		return merged{}, err
 	}
 
 	used := map[string]bool{}
@@ -473,14 +508,26 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	for _, id := range st.Used {
 		used[id] = true
 	}
+	decided, err := mergeDecided(cat, st.Decided, a.Decided)
+	if err != nil {
+		return merged{}, err
+	}
+	decidedIDs := make(map[string]string, 2*len(decided))
+	for _, d := range decided {
+		decidedIDs[d.ID], decidedIDs[concernKey(d.Concern)] = d.ID, d.ID
+	}
 	for i, cp := range a.Change.Capabilities {
 		for j, r := range cp.Requirements {
 			if r.Decision == "" {
 				continue
 			}
+			if id, ok := decidedIDs[concernKey(r.Decision)]; ok {
+				a.Change.Capabilities[i].Requirements[j].Decision = id
+				continue
+			}
 			entry := strings.TrimPrefix(r.Decision, "dy-")
 			if _, ok := cat.defaultFor(entry); !ok {
-				return merged{}, fmt.Errorf("change.capabilities[%d].requirements[%d].decision: %q is not an entry of the catalogue", i, j, r.Decision)
+				return merged{}, fmt.Errorf("change.capabilities[%d].requirements[%d].decision: %q is neither an entry of the catalogue nor the concern of one of your decided entries", i, j, r.Decision)
 			}
 			if !used[entry] {
 				return merged{}, fmt.Errorf("requirement %s rests on the catalogue entry %q, which is missing from defaults_used", r.ID, entry)
@@ -510,6 +557,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			Source: spec.DecidedForYou, Changeable: true,
 		})
 	}
+	for _, d := range decided {
+		change.Decisions = append(change.Decisions, d.spec())
+	}
 	for _, l := range change.Requirements() {
 		if r := l.Requirement; r.Source == spec.Said && r.Turn > 0 && !personSpokeIn(st, r.Turn) {
 			return merged{}, fmt.Errorf("%s: the person said nothing in turn %d; name the turn in which they said it (this is turn %d)", r.ID, r.Turn, st.Turns)
@@ -517,6 +567,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	}
 	if problems := spec.Lint(change); len(problems) > 0 {
 		return merged{}, fmt.Errorf("the draft change breaks the spec contract; fix these and call again:\n%s", problemList(problems))
+	}
+	if missing := missingRoledCopy(change, []string{words}); len(missing) > 0 {
+		return merged{}, fmt.Errorf("the person quoted these words for the screen, but no requirement or scenario carries them with their role named; put each one, exactly and in quotes, into the requirement or scenario of its screen (for example `a field with the placeholder \"New default task\"`):\n- %s", strings.Join(missing, "\n- "))
 	}
 	var plainWords []spec.Problem
 	plainView := change
@@ -541,7 +594,18 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 			}
 		}
 	}
-	out.Change, out.MustHaves, out.Used = change, mh, sortedUsed(cat, used)
+	if st.mode() != ModeTechnical {
+		texts := []string{a.Message}
+		for _, d := range a.Decided {
+			texts = append(texts, d.Concern, d.Decision, d.Why)
+		}
+		for _, t := range texts {
+			if m := jargonRe.FindString(t); m != "" && !saidWord(words, m) {
+				return merged{}, fmt.Errorf("%q uses the technical word %q the person did not use; in %s mode say it in everyday words (for example \"saved in this browser on this device\")", snippet(t, 80), m, st.mode())
+			}
+		}
+	}
+	out.Change, out.MustHaves, out.Used, out.Decided = change, mh, sortedUsed(cat, used), decided
 	return out, nil
 }
 

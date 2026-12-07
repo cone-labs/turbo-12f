@@ -42,11 +42,6 @@ func (p *probeExec) Run(spec runner.Spec) (runner.Observation, error) {
 	return p.answer(spec)
 }
 
-// probeSecretGone checks that no T12_PROBE_SECRET is left. Other parallel tests
-// set it while their own probes run, so a leak is a variable that never goes
-// away, not one seen once.
-// probeSerial keeps one probe.Run at a time in this process: it holds T12_PROBE_SECRET in the process environment
-// while it runs, and a test that looks at the environment afterwards must not meet another test's window.
 var probeSerial sync.Mutex
 
 func probeRunSerial(h record.Home, run model.Run, adapter, image, exe string, exec probe.Exec) ([]probe.Result, error) {

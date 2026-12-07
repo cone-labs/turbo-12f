@@ -1,5 +1,6 @@
 import { ChatCircleDots, Check, Hammer, HandWaving, PauseCircle } from "@phosphor-icons/react"
 import { useId, useState, type ReactNode } from "react"
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react"
 
 import { refreshLive, useLive } from "@/api/live"
 import { useApprovals } from "@/api/observer"
@@ -9,18 +10,19 @@ import { Confirm } from "@/components/confirm"
 import { ExplainChat } from "@/components/conversation/explain-chat"
 import { TechnicalDetails } from "@/components/conversation/technical-details"
 import { ReportProblemLink } from "@/components/feedback/feedback-dialog"
-import { Button } from "@/components/optics/button"
-import { Badge } from "@/components/optics/badge"
-import { Label } from "@/components/optics/label"
-import { Textarea } from "@/components/optics/textarea"
+import { Button } from "@/components/cone-labs/button"
+import { Badge } from "@/components/cone-labs/badge"
+import { Label } from "@/components/cone-labs/label"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { optionLetter } from "@/components/qa-history"
 import { stateInfo, toneClasses } from "@/components/status"
 import { STUCK, YOUR_OK } from "@/components/overview/stage"
 import type { RunAction } from "@/lib/use-actions"
 import { roleLabel } from "@/lib/roles"
+import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { StuckPart } from "@/components/conversation/stuck-part"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 type Props = { id: string; lanes: Task[]; access: ReqAccess; working: boolean; pending: boolean; run: RunAction; paused: string; findings?: OpenFinding[] }
 
@@ -76,7 +78,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
                   setText("")
                 }}
                 className={cn(
-                  "focus-visible:outline-ring flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
+                  "focus-visible:outline-ring flex items-start gap-2.5 rounded-xl border p-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60",
                   chosen ? "border-foreground/60 bg-secondary" : "bg-muted/25 hover:bg-accent/60 hover:border-foreground/30",
                 )}
               >
@@ -87,7 +89,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-semibold break-words">{option.label}</span>
                     {option.recommended && (
-                      <Badge variant="secondary" className="text-[0.625rem]">
+                      <Badge variant="secondary" className="text-xs">
                         Recommended
                       </Badge>
                     )}
@@ -128,7 +130,7 @@ function LaneQuestion({ id, lane, question, pending, run }: { id: string; lane: 
         <Button size="sm" variant="ghost" aria-expanded={asking} aria-controls={askPanelId} onClick={() => setAsking((v) => !v)}>
           <ChatCircleDots aria-hidden /> Ask why
         </Button>
-        <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ml-auto" />
+        <ReportProblemLink detail={`${lane.title}: ${question.text}`} className="text-muted-foreground ms-auto" />
       </div>
       <div id={askPanelId} hidden={!asking}>
         {asking && <ExplainChat id={id} lane={lane.lane} laneTitle={lane.title} />}
@@ -161,6 +163,32 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
   )
 }
 
+// Leaving rows fade through Motion (opacity runs on the compositor) while CSS closes the gap: grid rows 1fr -> 0fr plus
+// padding and margin. Layout still changes each frame, but no JS runs per frame while the page re-renders the new data.
+function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
+  const reduce = useReducedMotion() ?? false
+  const present = useIsPresent()
+  const leaving = !present && !reduce
+  const exit = { opacity: 0, transition: spring("effects-fast") }
+  const shell = cn(
+    "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] spring-spatial-fast",
+    shellClassName,
+    leaving && "grid-rows-[0fr] py-0! mb-0!",
+  )
+  const body = <div className={cn("min-h-0", leaving && "overflow-hidden", className)}>{children}</div>
+  // A leaving row shows a resolved need: keep it out of the tab order, pointer hits and the accessibility tree.
+  const inert = !present || undefined
+  return as === "li" ? (
+    <motion.li className={shell} exit={exit} inert={inert}>
+      {body}
+    </motion.li>
+  ) : (
+    <motion.div className={shell} exit={exit} inert={inert}>
+      {body}
+    </motion.div>
+  )
+}
+
 function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { lane: Task }) {
   const questions = useLaneQuestions(props.id, props.paused !== "")
   const paused = props.paused !== ""
@@ -169,12 +197,12 @@ function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { la
   const asking = question !== undefined
   if (lane.state === STUCK && !asking)
     return (
-      <li>
+      <CollapseOut as="li">
         <StuckPart {...props} lane={lane} findings={findings} />
-      </li>
+      </CollapseOut>
     )
   return (
-    <li className={cn(asking ? "grid gap-3" : "flex flex-wrap items-start justify-between gap-x-6 gap-y-3")}>
+    <CollapseOut as="li" className={cn(asking ? "grid gap-3" : "flex flex-wrap items-start justify-between gap-x-6 gap-y-3")}>
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-3">
         <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-full", toneClasses[info.tone].chip)}>
           <info.icon className="size-4.5" weight="bold" aria-hidden />
@@ -194,25 +222,25 @@ function PartNeed({ lane, findings = [], ...props }: Omit<Props, "lanes"> & { la
       <div className="min-w-0">
         <Actions {...props} lane={lane} question={question} />
       </div>
-    </li>
+    </CollapseOut>
   )
 }
 
 export function PartNeeds({ parts, ...props }: Omit<Props, "lanes"> & { parts: Task[] }) {
   return (
-    <>
+    <AnimatePresence initial={false}>
       {parts.map((lane) => (
         <PartNeed key={lane.lane} lane={lane} {...props} />
       ))}
-    </>
+    </AnimatePresence>
   )
 }
 
 export function NeedsFrame({ label, danger = false, quiet = false, children }: { label: string; danger?: boolean; quiet?: boolean; children: ReactNode }) {
   return (
     <section aria-label={label} className="bg-card relative overflow-hidden rounded-xl border shadow-xs">
-      {!quiet && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", danger ? "kerb-danger" : "kerb")} />}
-      <div className="grid min-w-0 gap-4 py-4 pr-4 pl-5 @3xl/main:p-5 @3xl/main:pl-7">{children}</div>
+      {!quiet && <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", danger ? "kerb-danger" : "kerb")} />}
+      <div className="grid min-w-0 gap-4 py-4 pe-4 ps-5 @3xl/main:p-5 @3xl/main:ps-7">{children}</div>
     </section>
   )
 }
@@ -220,36 +248,39 @@ export function NeedsFrame({ label, danger = false, quiet = false, children }: {
 export function NeedsYou(props: Props) {
   const { parts, commands } = useNeeds(props.id, props.lanes)
   const questions = useLaneQuestions(props.id, props.paused !== "")
-  if (parts.length === 0 && commands.length === 0) return null
   const failing = props.paused === "" && parts.some((p) => p.state === STUCK && !laneQuestion(questions, p.lane))
   const label = props.paused ? "Paused" : "We need you"
   const total = commands.length + parts.length
   return (
-    <div className="mb-4">
-      <NeedsFrame label={label} danger={failing} quiet={props.paused !== ""}>
-        <div className="grid gap-1.5">
-          <h2 className="flex items-center gap-2 text-base font-medium text-balance">
-            {props.paused ? <PauseCircle className="size-5" aria-hidden /> : <HandWaving className="size-5" aria-hidden />}
-            <span>{label}</span>
-            {total > 1 && <span className="text-muted-foreground text-xs font-normal tabular-nums">{total}</span>}
-          </h2>
-          {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
-        </div>
-        {parts.length > 0 && (
-          <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
-            <PartNeeds {...props} parts={parts} />
-          </ul>
-        )}
-        {commands.length > 0 && (
-          <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
-            <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
-              <span>Commands waiting for an OK</span>
-              {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
-            </h3>
-            <CommandApprovals items={commands} compact />
-          </section>
-        )}
-      </NeedsFrame>
-    </div>
+    <AnimatePresence initial={false}>
+      {(parts.length > 0 || commands.length > 0) && (
+        <CollapseOut key="needs-you" shellClassName="mb-4">
+          <NeedsFrame label={label} danger={failing} quiet={props.paused !== ""}>
+            <div className="grid gap-1.5">
+              <h2 className="flex items-center gap-2 text-base font-medium text-balance">
+                {props.paused ? <PauseCircle className="size-5" aria-hidden /> : <HandWaving className="size-5" aria-hidden />}
+                <span>{label}</span>
+                {total > 1 && <span className="text-muted-foreground text-xs font-normal tabular-nums">{total}</span>}
+              </h2>
+              {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
+            </div>
+            {parts.length > 0 && (
+              <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+                <PartNeeds {...props} parts={parts} />
+              </ul>
+            )}
+            {commands.length > 0 && (
+              <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
+                <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+                  <span>Commands waiting for an OK</span>
+                  {commands.length > 1 && <span className="tabular-nums">{commands.length}</span>}
+                </h3>
+                <CommandApprovals items={commands} compact />
+              </section>
+            )}
+          </NeedsFrame>
+        </CollapseOut>
+      )}
+    </AnimatePresence>
   )
 }

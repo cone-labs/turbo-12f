@@ -1,9 +1,3 @@
-/*
- * turbo-12f Design Tokens — Obsidian + Plum + Electric Orchid
- * Drop into Tailwind v4 / shadcn CSS apps (including internal/ui/web/src/index.css)
- * or docs themes. Light tokens live in :root; default dark identity lives in .dark.
- */
-
 :root {
   --radius: 0.625rem;
   --plum-rule: #b88fbc;

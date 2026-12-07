@@ -8,16 +8,16 @@ import { PersonRow } from "@/components/account/team/person-row"
 import { PersonAvatar } from "@/components/avatar"
 import { PersonLink } from "@/components/person/person-link"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
-import { Button, buttonVariants } from "@/components/optics/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { toast } from "@/components/optics/sonner"
+import { Button, buttonVariants } from "@/components/cone-labs/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { toast } from "@/components/cone-labs/sonner"
 import { NeedsCount } from "@/components/shell/marks"
 import { StatusDot } from "@/components/status"
 import { ContributorsTile, TeamRolesTile } from "@/components/team-metrics"
 import { BentoGrid, MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { useDetailed } from "@/components/view-switch"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function projectCost(spend: TeamProjectRow["spend"]): number {
   return spend.usd > 0 ? spend.usd : (spend.estimatedUsd ?? 0)
@@ -51,8 +51,8 @@ function WaitingBand({ slug, n }: { slug: string; n: number }) {
 function ProjectRows({ d, detailed, busy, onRemove }: { d: TeamPage; detailed: boolean; busy: boolean; onRemove: (project: string) => void }) {
   const columns = ["minmax(0,1fr)", "5rem", ...(detailed ? ["6.5rem", "5rem", "5rem", "4.5rem"] : []), ...(d.canManage ? ["5rem"] : [])].join(" ")
   const grid = { gridTemplateColumns: columns }
-  const head = "text-muted-foreground text-right text-xs"
-  const num = "text-right text-sm tabular-nums"
+  const head = "text-muted-foreground text-end text-xs"
+  const num = "text-end text-sm tabular-nums"
   return (
     <div className="-mx-4 overflow-x-auto">
       <div className="min-w-fit">
@@ -72,7 +72,7 @@ function ProjectRows({ d, detailed, busy, onRemove }: { d: TeamPage; detailed: b
             const cost = projectCost(p.spend)
             return (
               <li key={p.name} className="relative grid items-center gap-x-4 px-4 py-2.5" style={grid}>
-                {!p.healthy && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+                {!p.healthy && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
                 <div className="min-w-0">
                   <Link to={`/p/${encodeURIComponent(p.name)}`} className="block truncate font-mono text-sm font-medium hover:underline">
                     {p.name}

@@ -1,12 +1,5 @@
-// Package gocacheseed gives a task of a test fixture a Go build cache that already holds the
-// standard library. The factory keeps a cache per task in its verify-home, so every fixture's first
-// `go test` compiled the standard library again: 38 CPU seconds for a toy module, and dozens of
-// fixtures in one package. The seed is one cache, built once, whose files are hard linked into each
-// task's cache.
-//
-// Only the entries of the compiled objects (`-d` files, named by the hash of their content) are
-// linked; the small index entries (`-a`) are copied, because go replaces them in place when it
-// stores a new result for the same action, and a linked file would change in every task.
+// go replaces the index entries (`-a`) of its build cache in place when it stores a new result for
+// the same action, so they cannot be hard linked; the `-d` entries are named by content hash.
 package gocacheseed
 
 import (
@@ -62,8 +55,6 @@ var _ = []any{bufio.NewReader, bytes.NewBuffer, context.Background, json.Marshal
 func TestWarm(t *testing.T) {}
 `
 
-// builds are the commands the seed runs: the toy projects' tests are built plain and with -trimpath
-// (which changes the compile of every package, the standard library too), and vetted.
 var builds = [][]string{
 	{"test", "-c", "-o", "toy.test", "."},
 	{"test", "-c", "-trimpath", "-o", "toy.test", "."},
@@ -140,8 +131,6 @@ func build() (string, error) {
 	return goCache, nil
 }
 
-// trusted makes dir (0700) or accepts one that is a directory of this user, never a symlink: the
-// parent is a temp dir other users write to.
 func trusted(dir string) error {
 	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
 		return err

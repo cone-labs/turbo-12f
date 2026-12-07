@@ -11,19 +11,27 @@ import (
 )
 
 func syncWorktreeIfPending(cfg Config, id string, state *lane, ctx *Ctx) error {
-	if !state.syncStaging || cfg.Staging == "" {
+	required := state.syncStaging
+	if cfg.Staging == "" || (!required && ctx.Resume == "") {
 		return nil
 	}
 	clean, err := gitio.Exec.IsClean(ctx.Worktree)
 	if err != nil {
+		if !required {
+			return nil
+		}
 		return blocked(cfg, id, Engineer, "could not inspect worktree before sync: "+err.Error())
+	}
+	if clean && !required {
+		clean, err = gitio.MergesCleanly(ctx.Worktree, cfg.Staging)
+		clean = clean && err == nil
 	}
 	if clean {
 		newBase, didSync, serr := gitio.SyncOntoStaging(ctx.Worktree, cfg.Staging)
-		if serr != nil {
+		switch {
+		case serr != nil && required:
 			return blocked(cfg, id, Engineer, "could not sync worktree onto "+cfg.Staging+": "+serr.Error())
-		}
-		if didSync {
+		case serr == nil && didSync:
 			ctx.Base = newBase
 		}
 	}

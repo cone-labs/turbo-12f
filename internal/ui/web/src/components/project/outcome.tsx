@@ -16,7 +16,7 @@ export function Outcome({ tone, children, className }: { tone: OutcomeTone; chil
   const { icon: Glyph, text, spin } = look[tone]
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-sm font-medium", text, className)}>
-      <Glyph className={cn("size-4 shrink-0", spin && "animate-spin motion-reduce:animate-none")} weight={tone === "neutral" ? "regular" : "fill"} aria-hidden />
+      <Glyph className={cn("size-4 shrink-0", spin && "motion-safe:animate-spin motion-reduce:animate-pulse")} weight={tone === "neutral" ? "regular" : "fill"} aria-hidden />
       {children}
     </span>
   )

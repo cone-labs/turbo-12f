@@ -2,16 +2,17 @@ import { ArrowsClockwise, Funnel } from "@phosphor-icons/react"
 
 import type { BoardAssignee } from "@/api/types"
 import { AssigneeSelect } from "@/components/board/assignee-select"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Label } from "@/components/optics/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Label } from "@/components/cone-labs/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
+import { ToggleGroup, ToggleGroupItem } from "@/components/cone-labs/toggle-group"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { toneClasses, type Tone } from "@/components/status"
 import { activeFilterCount, confidenceLabels, githubUnreadable, noFilters, type BoardFilters, type BoardScope } from "@/lib/board"
 import { formatAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const factoryScopes: { value: BoardScope; label: string }[] = [
   { value: "all", label: "All" },
@@ -28,7 +29,6 @@ const clientScopes: { value: BoardScope; label: string }[] = [
 
 export function FilterMenu({ filters, onChange, labels, assignees }: { filters: BoardFilters; onChange: (f: BoardFilters) => void; labels: string[]; assignees: BoardAssignee[] }) {
   const count = activeFilterCount(filters)
-  const toggle = (l: string) => onChange({ ...filters, labels: filters.labels.includes(l) ? filters.labels.filter((x) => x !== l) : [...filters.labels, l] })
   return (
     <Popover>
       <PopoverTrigger
@@ -36,7 +36,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
           <Button type="button" variant="outline" aria-label={count > 0 ? `Filter, ${count} active` : "Filter"}>
             <Funnel aria-hidden /> Filter
             {count > 0 && (
-              <Badge variant="secondary" className="h-4 min-w-4 px-1 text-[0.65rem] tabular-nums">
+              <Badge variant="secondary" className="h-4 min-w-4 px-1 text-xs tabular-nums">
                 {count}
               </Badge>
             )}
@@ -49,22 +49,22 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
           {labels.length === 0 ? (
             <p className="text-muted-foreground text-xs">No issue has a label yet.</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <ToggleGroup
+              aria-label="Labels"
+              multiple
+              variant="outline"
+              size="sm"
+              spacing={1.5}
+              className="flex-wrap"
+              value={filters.labels}
+              onValueChange={(next) => onChange({ ...filters, labels: next })}
+            >
               {labels.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  aria-pressed={filters.labels.includes(l)}
-                  onClick={() => toggle(l)}
-                  className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-xs outline-none",
-                    filters.labels.includes(l) ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
+                <ToggleGroupItem key={l} value={l} className="rounded-full px-2.5">
                   {l}
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           )}
         </div>
         <div className="grid gap-1.5">
@@ -73,23 +73,22 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
         </div>
         <div className="grid gap-1.5">
           <Label>Confidence at least</Label>
-          <div role="group" aria-label="Minimum confidence" className="flex gap-1">
+          <ToggleGroup
+            aria-label="Minimum confidence"
+            variant="outline"
+            spacing={1}
+            className="w-full"
+            value={[String(filters.minConfidence)]}
+            onValueChange={(next) => next[0] !== undefined && onChange({ ...filters, minConfidence: Number(next[0]) })}
+          >
             {[0, 1, 2, 3, 4, 5].map((n) => (
               <Tip key={n} label={confidenceLabels[n]}>
-                <button
-                  type="button"
-                  aria-pressed={filters.minConfidence === n}
-                  onClick={() => onChange({ ...filters, minConfidence: n })}
-                  className={cn(
-                    "min-h-7 flex-1 rounded-md border py-1 text-xs tabular-nums outline-none",
-                    filters.minConfidence === n ? "bg-foreground text-background border-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
+                <ToggleGroupItem value={String(n)} className="flex-1 tabular-nums">
                   {n}
-                </button>
+                </ToggleGroupItem>
               </Tip>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
         <Button type="button" variant="ghost" size="sm" disabled={count === 0} onClick={() => onChange({ ...noFilters, scope: filters.scope, query: filters.query })} className="justify-self-start">
           Clear filters
@@ -140,7 +139,7 @@ export function BoardToolbar({
       <Chips label="Which cards" value={filters.scope} onChange={(scope) => onChange({ ...filters, scope })} options={scopes.map((s) => ({ ...s, count: counts[s.value] }))} />
       {!client && <FilterMenu filters={filters} onChange={onChange} labels={labels} assignees={assignees} />}
       <SearchInput value={filters.query} onChange={(query) => onChange({ ...filters, query })} label="Search cards" placeholder="Search cards" className="w-full @2xl/main:w-56" />
-      <div className="text-muted-foreground ml-auto flex items-center gap-3 text-xs">
+      <div className="text-muted-foreground ms-auto flex items-center gap-3 text-xs">
         {live && (
           <span role="status" className="flex items-center gap-1.5">
             <span aria-hidden className="bg-info size-1.5 animate-pulse rounded-full motion-reduce:animate-none" />
@@ -157,7 +156,7 @@ export function BoardToolbar({
             </Tip>
             <Tip label="Sync with GitHub now">
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Sync with GitHub now" aria-busy={syncing || undefined} disabled={syncing} onClick={onSync}>
-                <ArrowsClockwise className={cn(syncing && "animate-spin")} aria-hidden />
+                <ArrowsClockwise className={cn(syncing && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
               </Button>
             </Tip>
           </div>

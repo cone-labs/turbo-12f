@@ -2,12 +2,11 @@ import { ListChecks } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import type { AcceptancePage } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
+import { Button } from "@/components/cone-labs/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
 import { Loaded, PageSkeleton } from "@/components/page"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
-import { ScrollRegion } from "@/components/scroll-region"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
 import { SectorBar } from "@/components/signoff/sector-bar"
 import { resultKind, resultTone, type CheckRow, type ResultKind } from "@/components/signoff/checks"
 import { StatusDot, toneClasses } from "@/components/status"
@@ -98,7 +97,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
             {options.length > 1 && <Chips label="Result" value={filter} onChange={setChosen} options={options} />}
             {detailed && (
               <>
-                <SearchInput value={q} onChange={setQ} label="Search checks" placeholder="Search checks, tests, files" className="w-full @2xl/main:ml-auto @2xl/main:w-72" />
+                <SearchInput value={q} onChange={setQ} label="Search checks" placeholder="Search checks, tests, files" className="w-full @2xl/main:ms-auto @2xl/main:w-72" />
                 <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
                   <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-56">
                     <SelectValue />
@@ -130,8 +129,8 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
           {shown.length === 0 ? (
             <p className="text-muted-foreground py-8 text-center text-sm">No check matches.</p>
           ) : (
-            <ScrollRegion label="Checks" className="bg-card rounded-xl border">
-              <Table className={detailed ? "table-fixed" : undefined}>
+            <div className="bg-card overflow-hidden rounded-xl border">
+              <Table containerLabel="Checks" className={detailed ? "table-fixed" : undefined}>
                 <TableHeader>
                   <TableRow>
                     {detailed && <TableHead className={cn("w-32", head)}>Id</TableHead>}
@@ -167,7 +166,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
                   ))}
                 </TableBody>
               </Table>
-            </ScrollRegion>
+            </div>
           )}
           {(detailed || filter !== "all") && (
             <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">

@@ -5,8 +5,8 @@ import { Link } from "react-router"
 import { api } from "@/api/client"
 import type { ProjectPage } from "@/api/types"
 import { Confirm } from "@/components/confirm"
-import { Button } from "@/components/optics/button"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { toast } from "@/components/cone-labs/sonner"
 import { checksStanding, DotWord, EmptyLine, releaseStanding } from "@/components/project/standing"
 import type { Tone } from "@/components/status"
 import { Tile } from "@/components/ui-kit"
@@ -89,7 +89,7 @@ export function ReleaseGate({ project, d, onRefetch }: { project: string; d: Pro
         )
       }
     >
-      <span aria-hidden className={checks.failing.length > 0 ? "kerb-danger absolute inset-y-0 left-0 w-1" : "kerb absolute inset-y-0 left-0 w-1"} />
+      <span aria-hidden className={checks.failing.length > 0 ? "kerb-danger absolute inset-y-0 inset-s-0 w-1" : "kerb absolute inset-y-0 inset-s-0 w-1"} />
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 text-sm empty:hidden">
         {showStanding && (
           <>

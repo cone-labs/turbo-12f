@@ -326,8 +326,6 @@ func (c *Conn) Query(ctx context.Context, sql string, params []*string) (*Result
 	}
 }
 
-// ioErr turns an I/O failure into the context's error when the context caused it. The connection's deadline is the
-// context's deadline, so the read can time out a moment before ctx.Err() reports it.
 func (c *Conn) ioErr(ctx context.Context, err error) error {
 	c.broken = true
 	ce := ctx.Err()

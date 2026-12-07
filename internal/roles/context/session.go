@@ -1,6 +1,7 @@
 package rolecontext
 
 import (
+	"bytes"
 	"fmt"
 	"io/fs"
 	"os"
@@ -77,6 +78,11 @@ func (o Options) resolvedRole() project.RoleModel {
 }
 
 func (o Options) validate() error {
+	switch o.Mode {
+	case "", ModeDaily, ModeTechnical, ModeBusiness:
+	default:
+		return fmt.Errorf("unknown mode %q: use daily, technical or business", o.Mode)
+	}
 	switch o.harness() {
 	case HarnessAgy, HarnessOmp, HarnessClaude:
 		return nil
@@ -115,6 +121,19 @@ func runSession(o Options, at logAt, k sessionKind, id, prompt string, images []
 	system, err := readFile(o.files(), k.prompt)
 	if err != nil {
 		return omprpc.Outcome{}, err
+	}
+	var section []byte
+	if k.mode != "" {
+		guide, err := readFile(o.files(), modePromptFile(k.mode))
+		if err != nil {
+			return omprpc.Outcome{}, err
+		}
+		section = fmt.Appendf(nil, "## Mode: %s\n\n%s", k.mode, bytes.TrimSpace(guide))
+	}
+	if bytes.Contains(system, modeMarker) {
+		system = bytes.Replace(system, modeMarker, section, 1)
+	} else if section != nil {
+		system = append(append(system, "\n"...), section...)
 	}
 	if k.skills != "" {
 		text, _, err := skillmap.For(k.skills)
@@ -186,3 +205,5 @@ func runSession(o Options, at logAt, k sessionKind, id, prompt string, images []
 const agyFinish = "\n\n## How you answer\n\nFinish by calling the `finish` tool with `{\"tool\": \"%s\", \"args\": {...}}`. " +
 	"That call is your whole answer; text you write outside it is not read. If the factory refuses your call, " +
 	"you get a follow-up message saying why: fix only that and call `finish` again.\n"
+
+var modeMarker = []byte("{{mode}}")

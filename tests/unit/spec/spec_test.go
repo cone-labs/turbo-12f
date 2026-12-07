@@ -135,6 +135,12 @@ func TestLintRules(t *testing.T) {
 		{"screen no step names", func(c *spec.Change) {
 			c.Glossary = append(c.Glossary, spec.Term{Term: "feed", Meaning: "the RSS feed", Screen: "feed"})
 		}, spec.RuleScreen},
+		{"scenario names screens only together", func(c *spec.Change) {
+			c.Glossary = append(c.Glossary, spec.Term{Term: "about page", Meaning: "who runs the bakery", Screen: "about"})
+			s := &c.Capabilities[0].Requirements[0].Scenarios[0]
+			s.Given, s.When = []string{"two posts exist"}, []string{"the reader looks at the header"}
+			s.Then = []string{"the header links the home page and the about page"}
+		}, spec.RuleScreen},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

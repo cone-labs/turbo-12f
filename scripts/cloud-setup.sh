@@ -83,8 +83,6 @@ gh variable set T12_HARNESS --repo "${WORKFLOW_REPO}" --body "${T12_HARNESS:-agy
 gh variable set T12_MODEL --repo "${WORKFLOW_REPO}" --body "${T12_MODEL:-gemini-4-neon}"
 gh variable set T12_THINKING --repo "${WORKFLOW_REPO}" --body "${T12_THINKING:-medium}"
 
-# The worker reads and writes the same Neon database as the Vercel function. Secrets are taken from the
-# environment (or ~/.config/t12/env) and sent to GitHub without being printed.
 if [ -z "${DATABASE_URL:-}" ] && [ -r "$HOME/.config/t12/env" ]; then
   set -a
   # shellcheck disable=SC1091

@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router"
 
 import type { AccountSettingsPage } from "@/api/types"
 import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/settings-group"
-import { Button, buttonVariants } from "@/components/optics/button"
+import { Button, buttonVariants } from "@/components/cone-labs/button"
 import { roleLabel } from "@/lib/roles"
 import { useApp } from "@/lib/store"
 import { CreateTeamDialog } from "@/pages/team"

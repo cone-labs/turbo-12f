@@ -7,13 +7,13 @@ import type { Page } from "@/lib/use-page"
 import type { BugbashPage, BugbashStep } from "@/api/types"
 import { BusyBanner, FailedBanner } from "@/components/banners"
 import { Loaded, PageSkeleton } from "@/components/page"
-import { Badge } from "@/components/optics/badge"
-import { Button } from "@/components/optics/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/optics/empty"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Textarea } from "@/components/optics/textarea"
-import { Tip } from "@/components/optics/tooltip"
+import { Badge } from "@/components/cone-labs/badge"
+import { Button } from "@/components/cone-labs/button"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Textarea } from "@/components/cone-labs/textarea"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { RequestFrame } from "@/components/request-frame"
 import { Fold } from "@/components/signoff/fold"
 import { SectorBar } from "@/components/signoff/sector-bar"
@@ -72,25 +72,25 @@ function Step({ s, id, current, canTest, detailed, pending, run }: { s: BugbashS
   const facts: [string, string][] = detailed ? [["Start", s.start], ["Do", s.do], ["Expect", s.expect]] : [["Do", s.do], ["Expect", s.expect]]
   return (
     <li id={`step-${s.n}`} aria-current={current ? "step" : undefined} className="relative scroll-mt-20">
-      {current && canTest && <span aria-hidden className="kerb absolute inset-y-0 left-0 w-1" />}
+      {current && canTest && <span aria-hidden className="kerb absolute inset-y-0 inset-s-0 w-1" />}
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
         data-focus-inset
-        className="hover:bg-accent/40 flex w-full items-center gap-3 px-4 py-2.5 text-left outline-none"
+        className="hover:bg-accent/40 flex w-full items-center gap-3 px-4 py-2.5 text-start outline-none"
       >
         <Marker s={s} current={current} />
         <span className={cn("min-w-0 flex-1 text-sm text-pretty", !s.result && "font-medium")}>
           {s.name}
-          {s.whenSomethingGoesWrong && <span className="text-muted-foreground ml-2 text-xs font-normal">when something goes wrong</span>}
+          {s.whenSomethingGoesWrong && <span className="text-muted-foreground ms-2 text-xs font-normal">when something goes wrong</span>}
         </span>
         {s.result && <span className={cn("text-xs font-medium", s.result === "pass" ? "text-success" : "text-danger")}>{s.result === "pass" ? "Passed" : "Failed"}</span>}
         <CaretDown aria-hidden className={cn("text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-180")} />
       </button>
       {open && (
-        <div id={panelId} className="space-y-3 px-4 pb-4 pl-14">
+        <div id={panelId} className="space-y-3 px-4 pb-4 ps-14">
           {detailed && (
             <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
               <span>{s.journeyName}</span>

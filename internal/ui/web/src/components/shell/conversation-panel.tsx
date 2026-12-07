@@ -1,7 +1,7 @@
 import { Trash } from "@phosphor-icons/react"
 import { useState } from "react"
 
-import { SidebarMenu } from "@/components/optics/sidebar"
+import { SidebarMenu } from "@/components/cone-labs/sidebar"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationMenu } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
@@ -58,7 +58,7 @@ export function ConversationSettingsPanel({
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 className={cn(
-                  "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium transition-colors",
+                  "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium transition-colors",
                   focusRing,
                 )}
               >
@@ -78,25 +78,30 @@ export function ConversationPanel({
   conv,
   project,
   pathname,
+  collapsed = false,
   actions,
   onBack,
   onOpen,
   onNavigate,
-}: Common & { project: string; actions: ConversationActions; onBack: () => void; onOpen: (panel: "evidence" | "settings") => void }) {
+}: Common & { project: string; collapsed?: boolean; actions: ConversationActions; onBack: () => void; onOpen: (panel: "evidence" | "settings") => void }) {
   const label = plainTitle(conv.title)
   const at = (l: ConversationLink) => conversationPath(conv.id, l.path)
-  const row = { collapsed: false, onNavigate }
+  const row = { collapsed, onNavigate }
   const within = (prefix: string) => pathname === `/c/${conv.id}/${prefix}` || pathname.startsWith(`/c/${conv.id}/${prefix}/`)
+  const menu = (
+    <SidebarMenu aria-label="Conversation pages" className={cn("gap-0.5", collapsed && "px-2 pt-2 group-data-[collapsible=icon]:px-1.5")}>
+      <NavLink {...row} to={at(overviewLink)} label={overviewLink.label} icon={overviewLink.icon} active={onPage(pathname, conv.id, overviewLink)} />
+      <NavLink {...row} to={at(chatLink)} label={chatLink.label} icon={chatLink.icon} active={onPage(pathname, conv.id, chatLink)} />
+      <DrillRow collapsed={collapsed} label={evidenceLink.label} icon={evidenceLink.icon} active={within("evidence")} onOpen={() => onOpen("evidence")} />
+      <NavLink {...row} to={at(signoffLink)} label={signoffLink.label} icon={signoffLink.icon} active={onPage(pathname, conv.id, signoffLink)} needs={conv.needs ? 1 : 0} />
+      <DrillRow collapsed={collapsed} label={settingsLink.label} icon={settingsLink.icon} active={within("settings")} onOpen={() => onOpen("settings")} />
+    </SidebarMenu>
+  )
+  if (collapsed) return menu
   return (
     <Panel label="Conversation">
       <BackHeader title={<span className="truncate">{label}</span>} name={label} onBack={onBack} actions={<ConversationMenu conv={conv} project={project} actions={actions} />} />
-      <SidebarMenu aria-label="Conversation pages" className="gap-0.5">
-        <NavLink {...row} to={at(overviewLink)} label={overviewLink.label} icon={overviewLink.icon} active={onPage(pathname, conv.id, overviewLink)} />
-        <NavLink {...row} to={at(chatLink)} label={chatLink.label} icon={chatLink.icon} active={onPage(pathname, conv.id, chatLink)} />
-        <DrillRow collapsed={false} label={evidenceLink.label} icon={evidenceLink.icon} active={within("evidence")} onOpen={() => onOpen("evidence")} />
-        <NavLink {...row} to={at(signoffLink)} label={signoffLink.label} icon={signoffLink.icon} active={onPage(pathname, conv.id, signoffLink)} needs={conv.needs ? 1 : 0} />
-        <DrillRow collapsed={false} label={settingsLink.label} icon={settingsLink.icon} active={within("settings")} onOpen={() => onOpen("settings")} />
-      </SidebarMenu>
+      {menu}
     </Panel>
   )
 }

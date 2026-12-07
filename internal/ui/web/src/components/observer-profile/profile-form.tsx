@@ -3,14 +3,14 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 
 import { ApiError, api } from "@/api/client"
 import type { ProfileResponse, UserProfile } from "@/api/types"
-import { Alert, AlertDescription, AlertTitle } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { toast } from "@/components/optics/sonner"
-import { Textarea } from "@/components/optics/textarea"
+import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { toast } from "@/components/cone-labs/sonner"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { ErrorState, PageSkeleton } from "@/components/page"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -232,14 +232,14 @@ export function ProfileForm({
   return (
     <form onSubmit={(e) => void save(e)} className="space-y-9">
       {warning && (
-        <Alert>
+        <Alert role="status">
           <WarningCircle aria-hidden />
           <AlertTitle>Previous profile could not be read</AlertTitle>
           <AlertDescription>{warning}</AlertDescription>
         </Alert>
       )}
       {submitError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <WarningCircle aria-hidden />
           <AlertTitle>Profile was not saved</AlertTitle>
           <AlertDescription>{submitError}</AlertDescription>

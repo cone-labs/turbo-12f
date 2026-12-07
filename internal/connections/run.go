@@ -276,11 +276,6 @@ func registerFile(v string) {
 	}
 }
 
-// agySettings is the settings file of a run's agy: the host's own settings (docker, defaults) with the model
-// provider set for the way the person signs in ("gemini" for an API key, none for a Google sign-in) and the licence
-// set for the project they chose: gcp.project and gcp.location make a Google sign-in run on that Google Cloud
-// project's Gemini Enterprise licence, and are removed otherwise, so the host's own project never bills a person
-// who did not pick it.
 func agySettings(hostHome string, apiKey bool, project, location string) ([]byte, error) {
 	cfg := map[string]any{}
 	if hostHome != "" {

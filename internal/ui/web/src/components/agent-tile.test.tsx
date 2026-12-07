@@ -26,7 +26,7 @@ const initialAgent: Agent = {
 }
 
 function pageOf(data: Agent): Page<Agent> {
-  return { data, error: null, loading: false, refetch: () => {} }
+  return { data, error: null, loading: false, fresh: true, refetch: () => {} }
 }
 
 test("AgentTile lets an operator update model and reasoning level", async () => {

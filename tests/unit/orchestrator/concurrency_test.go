@@ -66,7 +66,7 @@ func TestAgentSlotsCapTheAgentSessionsAcrossLanes(t *testing.T) {
 	held := false
 	firstEntered := make(chan struct{}, 1)
 	releaseFirst := make(chan struct{})
-	for _, step := range []string{orchestrator.Analyze, orchestrator.Engineer, orchestrator.CodeReview} {
+	for _, step := range []string{orchestrator.Analyze, orchestrator.Engineer, orchestrator.QA} {
 		inner := steps[step]
 		steps[step] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
 			mu.Lock()

@@ -3,18 +3,19 @@ import { useId, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 import { api } from "@/api/client"
 import type { Agent } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Skeleton } from "@/components/optics/skeleton"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Skeleton } from "@/components/cone-labs/skeleton"
+import { toast } from "@/components/cone-labs/sonner"
+import { ToggleGroup, ToggleGroupItem } from "@/components/cone-labs/toggle-group"
 import { Tile } from "@/components/ui-kit"
 import { formatReasoning } from "@/lib/reasoning"
 import type { Page } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export type { Agent } from "@/api/types"
 
@@ -128,7 +129,7 @@ export function AgentTile({ operator, page }: { operator: boolean; page: Page<Ag
           </button>
         </p>
       ) : (
-        <Skeleton className={operator ? "h-14 w-full" : "h-5 w-2/3"} aria-label="Loading the agent" />
+        <Skeleton className={operator ? "h-14 w-full" : "h-5 w-2/3"} role="status" aria-hidden={false} aria-label="Loading the agent" />
       )}
     </Tile>
   )
@@ -318,7 +319,7 @@ export function AgentPicker({
           className="text-muted-foreground inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium"
         >
           {agent.error && <WarningCircle className="text-danger size-3.5 shrink-0" aria-hidden />}
-          <span className="bg-muted text-foreground/80 shrink-0 rounded px-1.5 py-0.5 text-[0.6875rem] font-medium">
+          <span className="bg-muted text-foreground/80 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium">
             {harnessLabel(current.harness)}
           </span>
           <span className="text-foreground truncate font-medium">{modelText}</span>
@@ -375,12 +376,12 @@ export function AgentPicker({
         >
           {(agent.error || !currentConnected) && <WarningCircle className="size-3.5 shrink-0" aria-hidden />}
           <span className="flex max-w-52 min-w-0 items-center gap-1.5 sm:max-w-80">
-            <span className="bg-muted text-foreground/80 shrink-0 rounded px-1.5 py-0.5 text-[0.6875rem] font-medium">
+            <span className="bg-muted text-foreground/80 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium">
               {harnessLabel(current.harness)}
             </span>
             <span className="text-foreground truncate font-medium">{modelText}</span>
             {reasoningText && <span className="text-muted-foreground shrink-0">{reasoningText}</span>}
-            {!currentConnected && <span className="text-warning shrink-0 text-[0.6875rem]">Not connected</span>}
+            {!currentConnected && <span className="text-warning shrink-0 text-xs">Not connected</span>}
           </span>
           <CaretDown className="size-3 shrink-0 opacity-60" aria-hidden />
         </PopoverTrigger>
@@ -389,7 +390,7 @@ export function AgentPicker({
         <div className="flex items-start justify-between gap-2 border-b px-3.5 py-2.5">
           <div>
             <p className="text-xs font-semibold">Agent</p>
-            <p className="text-muted-foreground text-[0.6875rem]">Harness, model, and reasoning effort for this conversation.</p>
+            <p className="text-muted-foreground text-xs">Harness, model, and reasoning effort for this conversation.</p>
           </div>
         </div>
         {(agent.error || saveError) && (
@@ -399,41 +400,40 @@ export function AgentPicker({
         )}
         <div className="grid gap-3 p-3.5">
           <div className="grid gap-1.5">
-            <span className="text-muted-foreground text-[0.6875rem] font-medium tracking-wider uppercase">
+            <span className="text-muted-foreground text-xs font-medium">
               Harness
             </span>
-            <div role="group" aria-label="Harness" className="flex flex-wrap gap-1.5">
-              {agent.harnesses.map((h) =>
-                isHarnessConnected(agent, h) ? (
-                  <button
-                    key={h}
-                    type="button"
-                    aria-pressed={current.harness === h}
-                    onClick={() =>
-                      updateSelection({
-                        harness: h,
-                        model: agent.models[h]?.[0] ?? "",
-                        thinking: h === "agy" ? "medium" : "",
-                      })
-                    }
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors outline-none",
-                      current.harness === h
-                        ? "border-foreground bg-foreground text-background"
-                        : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                    )}
-                  >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ToggleGroup
+                aria-label="Harness"
+                variant="outline"
+                spacing={1.5}
+                className="flex-wrap"
+                value={[current.harness]}
+                onValueChange={(next) => {
+                  const h = next[0]
+                  if (!h) return
+                  updateSelection({
+                    harness: h,
+                    model: agent.models[h]?.[0] ?? "",
+                    thinking: h === "agy" ? "medium" : "",
+                  })
+                }}
+              >
+                {agent.harnesses.filter((h) => isHarnessConnected(agent, h)).map((h) => (
+                  <ToggleGroupItem key={h} value={h}>
                     {harnessLabel(h)}
-                  </button>
-                ) : (
-                  <ConnectLink key={h} harness={h} onNavigate={() => setOpen(false)} />
-                ),
-              )}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              {agent.harnesses.filter((h) => !isHarnessConnected(agent, h)).map((h) => (
+                <ConnectLink key={h} harness={h} onNavigate={() => setOpen(false)} />
+              ))}
             </div>
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor={modelInputId} className="text-muted-foreground text-[0.6875rem] font-medium tracking-wider uppercase">
+            <Label htmlFor={modelInputId} className="text-muted-foreground text-xs font-medium">
               Model
             </Label>
             {currentConnected && (agent.models[current.harness]?.length ?? 0) > 0 && (
@@ -448,7 +448,7 @@ export function AgentPicker({
                       aria-selected={selected}
                       onClick={() => updateSelection({ ...current, model: m })}
                       className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors outline-none",
+                        "flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-xs transition-colors outline-none",
                         selected ? "bg-accent text-foreground font-medium" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                       )}
                     >
@@ -476,46 +476,40 @@ export function AgentPicker({
               ))}
             </datalist>
             {modelError && (
-              <p className="text-danger text-[0.6875rem]">{modelError}</p>
+              <p className="text-danger text-xs">{modelError}</p>
             )}
           </div>
 
           <div className="grid gap-1.5">
-            <span className="text-muted-foreground text-[0.6875rem] font-medium tracking-wider uppercase">
+            <span className="text-muted-foreground text-xs font-medium">
               Reasoning
             </span>
-            <div role="group" aria-label="Reasoning" className="flex flex-wrap gap-1.5">
+            <ToggleGroup
+              aria-label="Reasoning"
+              variant="outline"
+              spacing={1.5}
+              className="flex-wrap"
+              value={[reasoningValue]}
+              onValueChange={(next) => {
+                const item = reasoningItems.find((i) => i.value === next[0])
+                if (!item || !currentConnected || !item.supported) return
+                updateSelection({
+                  ...current,
+                  thinking: item.value === harnessDefault ? "" : item.value,
+                })
+              }}
+            >
               {reasoningItems.map((item) => {
-                const selected = reasoningValue === item.value
                 const itemAvailable = currentConnected && item.supported
                 return (
                   <Tip key={item.value} label={!currentConnected ? harnessUnavailableReason(agent, current.harness) : !item.supported ? `Not supported by ${harnessLabel(current.harness)}` : undefined}>
-                    <button
-                      type="button"
-                      aria-disabled={!itemAvailable}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        if (!itemAvailable) return
-                        updateSelection({
-                          ...current,
-                          thinking: item.value === harnessDefault ? "" : item.value,
-                        })
-                      }}
-                      className={cn(
-                        "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors outline-none",
-                        !itemAvailable
-                          ? "bg-muted/40 text-muted-foreground/60 border-dashed opacity-60"
-                          : selected
-                            ? "border-foreground bg-foreground text-background"
-                            : "bg-background text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
-                    >
+                    <ToggleGroupItem value={item.value} aria-disabled={!itemAvailable} className={cn(!itemAvailable && "border-dashed opacity-60")}>
                       {item.label}
-                    </button>
+                    </ToggleGroupItem>
                   </Tip>
                 )
               })}
-            </div>
+            </ToggleGroup>
           </div>
         </div>
         <div className="bg-muted/20 flex items-center justify-between gap-2 border-t px-3.5 py-2.5">
@@ -536,7 +530,7 @@ export function AgentPicker({
               Reset
             </Button>
           ) : (
-            <span className="text-muted-foreground text-[0.6875rem]">Default for new work</span>
+            <span className="text-muted-foreground text-xs">Default for new work</span>
           )}
           <Button
             type="button"

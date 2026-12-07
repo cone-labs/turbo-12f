@@ -3,9 +3,10 @@ import type { ReactNode } from "react"
 
 import type { ReleasePage } from "@/api/types"
 import { Confirm } from "@/components/confirm"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { toneClasses } from "@/components/status"
 import { cn } from "@/lib/utils"
+import { useFinishReveal } from "@/lib/use-finish-reveal"
 import type { RunAction } from "@/lib/use-actions"
 import type { Verdict, VerdictKind } from "./verdict"
 
@@ -61,16 +62,18 @@ export function ReleaseButtons({ d, id, pending, run, size = "lg" }: { d: Pick<R
   )
 }
 
-export function VerdictCard({ verdict, d, id, pending, run, children }: { verdict: Verdict; d: ReleasePage; id: string; pending: boolean; run: RunAction; children?: ReactNode }) {
+export function VerdictCard({ verdict, d, id, fresh, pending, run, children }: { verdict: Verdict; d: ReleasePage; id: string; fresh: boolean; pending: boolean; run: RunAction; children?: ReactNode }) {
   const Glyph = icons[verdict.kind]
   const tone = toneClasses[verdict.tone]
   const edge = verdict.failedCheck && verdict.needsYou ? "kerb-danger" : verdict.needsYou ? "kerb" : ""
+  const flag = useFinishReveal<HTMLSpanElement>(id, verdict.finished, fresh)
   return (
     <section
       aria-labelledby="verdict-title"
-      className={cn("bg-card relative overflow-hidden rounded-xl border p-5 shadow-xs sm:pl-7", verdict.finished && "chequered", verdict.failedCheck && "border-danger/40")}
+      className={cn("bg-card relative isolate overflow-hidden rounded-xl border p-5 shadow-xs sm:ps-7", verdict.failedCheck && "border-danger/40")}
     >
-      {edge && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", edge)} />}
+      {verdict.finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-0 -z-10" />}
+      {edge && <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", edge)} />}
       <div className="flex items-start gap-4">
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", tone.chip)}>
           <Glyph className="size-5" weight="fill" aria-hidden />

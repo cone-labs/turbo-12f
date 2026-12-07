@@ -5,8 +5,8 @@ import { Link } from "react-router"
 import type { ScorecardPage } from "@/api/types"
 import { formatTransfer, transferTone } from "@/components/account/usage-sections"
 import { compactNumber, DaysChart, type DayKey } from "@/components/charts"
-import { buttonVariants } from "@/components/optics/button"
-import { PopoverTitle } from "@/components/optics/popover"
+import { buttonVariants } from "@/components/cone-labs/button"
+import { PopoverTitle } from "@/components/cone-labs/popover"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { barTone, RankRow } from "@/components/rank-row"
 import { toneClasses } from "@/components/status"
@@ -74,31 +74,31 @@ function PopoverSummary({
       <section className="px-3.5 py-2.5">
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
           <h3 className="text-xs font-medium text-foreground">{windowLabel(days)}</h3>
-          <span className="text-muted-foreground text-[0.6875rem] tabular-nums">
+          <span className="text-muted-foreground text-xs tabular-nums">
             {shortDay(d.from)} – {shortDay(d.to)}
           </span>
         </div>
         <div role="list" aria-label="Totals" className="grid grid-cols-3 gap-2.5">
           <div role="listitem" className="min-w-0">
-            <span className="text-muted-foreground block text-[0.6875rem]">Runs</span>
+            <span className="text-muted-foreground block text-xs">Runs</span>
             <span className="mt-0.5 block text-base leading-tight font-semibold tabular-nums">{formatNumber(runs)}</span>
-            <span className="text-muted-foreground mt-0.5 block truncate text-[0.6875rem] tabular-nums">
+            <span className="text-muted-foreground mt-0.5 block truncate text-xs tabular-nums">
               {plural(d.requests, "conversation")}
             </span>
           </div>
           <div role="listitem" className="min-w-0">
-            <span className="text-muted-foreground block text-[0.6875rem]">Spend</span>
+            <span className="text-muted-foreground block text-xs">Spend</span>
             <span className="mt-0.5 block text-base leading-tight font-semibold tabular-nums">{formatUsd(d.usd)}</span>
-            <span className="text-muted-foreground mt-0.5 block truncate text-[0.6875rem] tabular-nums">
+            <span className="text-muted-foreground mt-0.5 block truncate text-xs tabular-nums">
               {compactNumber(d.tokens)} tokens
             </span>
           </div>
           <div role="listitem" className="min-w-0">
-            <span className="text-muted-foreground block text-[0.6875rem]">Failed</span>
+            <span className="text-muted-foreground block text-xs">Failed</span>
             <span className={cn("mt-0.5 block text-base leading-tight font-semibold tabular-nums", failed > 0 && toneClasses.warn.text)}>
               {formatNumber(failed)}
             </span>
-            <span className="text-muted-foreground mt-0.5 block truncate text-[0.6875rem] tabular-nums">
+            <span className="text-muted-foreground mt-0.5 block truncate text-xs tabular-nums">
               {runs > 0 ? `${Math.round((passed / runs) * 100)}% passed` : "—"}
             </span>
           </div>
@@ -152,7 +152,7 @@ function PopoverSummary({
                 aria-pressed={metric === m.key}
                 onClick={() => setMetric(m.key)}
                 className={cn(
-                  "text-muted-foreground hover:text-foreground inline-flex min-h-6 min-w-6 items-center justify-center rounded px-2 py-0.5 text-[0.6875rem] font-medium whitespace-nowrap transition-colors [@media(pointer:coarse)]:min-h-11",
+                  "text-muted-foreground hover:text-foreground inline-flex min-h-6 min-w-6 items-center justify-center rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [@media(pointer:coarse)]:min-h-11",
                   metric === m.key && "bg-background text-foreground shadow-xs ring-1 ring-foreground/10",
                 )}
               >
@@ -184,7 +184,7 @@ function PopoverSummary({
                 <div className="min-w-0">
                   <div className="mb-1 flex items-baseline justify-between gap-2">
                     <h4 className="text-xs font-medium text-foreground">Models</h4>
-                    <span className="text-muted-foreground text-[0.6875rem]">{byTokens ? "tokens" : "runs"}</span>
+                    <span className="text-muted-foreground text-xs">{byTokens ? "tokens" : "runs"}</span>
                   </div>
                   <ul className="space-y-1">
                     {shownModels.map((r) => (
@@ -204,7 +204,7 @@ function PopoverSummary({
                 <div className="min-w-0">
                   <div className="mb-1 flex items-baseline justify-between gap-2">
                     <h4 className="text-xs font-medium text-foreground">Runs</h4>
-                    <span className="text-muted-foreground text-[0.6875rem] tabular-nums">
+                    <span className="text-muted-foreground text-xs tabular-nums">
                       {formatNumber(passed)}/{formatNumber(runs)} passed
                     </span>
                   </div>
@@ -219,7 +219,7 @@ function PopoverSummary({
                             <span className="truncate">{stepLabel(r.role)}</span>
                           </>
                         }
-                        extra={r.failed > 0 ? <span className="text-warning text-[0.6875rem]">{formatNumber(r.failed)} failed</span> : undefined}
+                        extra={r.failed > 0 ? <span className="text-warning text-xs">{formatNumber(r.failed)} failed</span> : undefined}
                         value={formatNumber(r.runs)}
                         width={(r.runs / topRoleRuns) * 100}
                         segments={[

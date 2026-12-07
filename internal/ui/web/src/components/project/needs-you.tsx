@@ -4,7 +4,7 @@ import { Link } from "react-router"
 import type { Approval, InboxItem, ProjectPage } from "@/api/types"
 import { CommandApprovals } from "@/components/command-approvals"
 import { Confirm } from "@/components/confirm"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { projectNeeds, type Need } from "@/components/project/needs"
 import { EmptyLine } from "@/components/project/standing"
 import { useLanding } from "@/lib/landing"
@@ -12,10 +12,10 @@ import { plainTitle } from "@/lib/text"
 import { useActions } from "@/lib/use-actions"
 import { cn } from "@/lib/utils"
 
-const rowClass = "relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3.5 pr-5 pl-7"
+const rowClass = "relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3.5 pe-5 ps-7"
 
 function Edge({ danger, warn }: { danger?: boolean; warn?: boolean }) {
-  return <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", danger ? "kerb-danger" : warn ? "bg-warning" : "kerb")} />
+  return <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", danger ? "kerb-danger" : warn ? "bg-warning" : "kerb")} />
 }
 
 function KeyRow({ item }: { item: InboxItem }) {
@@ -123,7 +123,7 @@ export function NeedsYouBand({
         {total > 0 && <span className="text-xs font-normal tabular-nums">{total}</span>}
       </h2>
       {total === 0 ? (
-        <div className="py-3.5 pr-5 pl-7">
+        <div className="py-3.5 pe-5 ps-7">
           <EmptyLine icon={CheckCircle} tone="success">
             {d.requests.length === 0 && canStart ? "Nothing yet" : "Nothing is waiting for you"}
           </EmptyLine>
@@ -152,7 +152,7 @@ export function NeedsYouBand({
             <div className="relative">
               <Edge />
               {decisions.length + stopped.length > 0 && (
-                <h3 className="text-muted-foreground flex items-baseline gap-2 pt-3 pr-5 pb-1 pl-7 text-xs font-medium">
+                <h3 className="text-muted-foreground flex items-baseline gap-2 pt-3 pe-5 pb-1 ps-7 text-xs font-medium">
                   Commands
                   <span className="tabular-nums">{approvals.length}</span>
                 </h3>

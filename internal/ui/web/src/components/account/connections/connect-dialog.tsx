@@ -6,12 +6,12 @@ import type { ConnectionView } from "@/api/types"
 import { FilePick } from "@/components/account/connections/file-pick"
 import { gcpProblem } from "@/components/account/connections/model"
 import { SecurityNote } from "@/components/account/connections/trust"
-import { Alert, AlertDescription } from "@/components/optics/alert"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Textarea } from "@/components/optics/textarea"
+import { Alert, AlertDescription } from "@/components/cone-labs/alert"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { CopyButton } from "@/components/ui-kit"
 import { fieldFeedback, type FormIssue } from "@/lib/form-feedback"
 import { cn } from "@/lib/utils"
@@ -159,7 +159,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
             <DialogTitle>{connection.connected ? `Manage your ${name} connection` : `Connect ${name}`}</DialogTitle>
           </DialogHeader>
 
-          <div className="grid max-h-[calc(100dvh-16rem)] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pr-1">
+          <div className="grid max-h-[calc(100dvh-16rem)] min-w-0 grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto pe-1">
             <SecurityNote />
 
             {connection.connected && holds.length > 0 && (
@@ -167,7 +167,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                 <span className="text-sm font-medium">Connected now</span>
                 <ul className="flex flex-wrap gap-2" aria-label="What is connected">
                   {holds.map((p) => (
-                    <li key={p.field} className="bg-muted/50 inline-flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-3 text-xs">
+                    <li key={p.field} className="bg-muted/50 inline-flex items-center gap-1 rounded-full border py-0.5 pe-1 ps-3 text-xs">
                       {p.title}
                       <Button
                         type="button"
@@ -215,7 +215,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                         )}
                       >
                         <span className="leading-tight">{text}</span>
-                        {badge && <span className="text-muted-foreground text-[0.6875rem] leading-none font-normal">{badge}</span>}
+                        {badge && <span className="text-muted-foreground text-xs leading-none font-normal">{badge}</span>}
                       </span>
                     </label>
                   ))}
@@ -360,7 +360,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
           )}
           <DialogFooter>
             {connection.connected && (
-              <Button type="button" variant="ghost" className="text-danger sm:mr-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${kind}/remove`, {}, true)}>
+              <Button type="button" variant="ghost" className="text-danger sm:me-auto" aria-busy={working || undefined} disabled={working} onClick={() => void run(`/api/connections/${kind}/remove`, {}, true)}>
                 Disconnect {name}
               </Button>
             )}

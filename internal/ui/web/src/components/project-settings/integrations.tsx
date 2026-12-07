@@ -1,7 +1,7 @@
 import { ArrowSquareOut, Plus } from "@phosphor-icons/react"
 
 import type { IntegrationVar, ProjectEnvironment, ProjectIntegration } from "@/api/types"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { StatusDot } from "@/components/status"
 import { CopyButton } from "@/components/ui-kit"
 

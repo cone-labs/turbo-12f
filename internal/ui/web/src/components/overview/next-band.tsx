@@ -6,7 +6,7 @@ import type { ConversationPage, OverviewPage } from "@/api/types"
 import { CommandApprovals } from "@/components/command-approvals"
 import { ConnectGate, useCan } from "@/components/connect-gate"
 import { laneQuestion, NeedsFrame, PartNeeds, useLaneQuestions, useNeeds } from "@/components/needs-you"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { AskPanel } from "@/components/overview/actions/ask-panel"
 import { ConfirmPanel, mockComesFirst } from "@/components/overview/actions/confirm-panel"
 import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
@@ -162,10 +162,10 @@ function NeedRow({ need, here, ...ctx }: Ctx & { need: Need; here: number }) {
       </div>
       <NeedAction need={need} here={here} panel={panel} {...ctx} />
       {!can.allowed && (need.kind === "build" || need.kind === "failed") && (
-        <ConnectGate reason={can.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" className="basis-full md:pl-12" />
+        <ConnectGate reason={can.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" className="basis-full md:ps-12" />
       )}
       {open && (
-        <div id={panelId} className="basis-full pt-1 md:pl-12">
+        <div id={panelId} className="basis-full pt-1 md:ps-12">
           <NeedPanel need={need} ctx={ctx} />
         </div>
       )}
@@ -235,7 +235,7 @@ function CalmBand({ reading, eta, d, id, detailed }: { reading: Reading; eta: nu
   const next = nextLine[reading.here] ?? ""
   return (
     <section aria-label="Needs you" className="bg-card relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 overflow-hidden rounded-xl border p-4 md:px-5">
-      {done && <span aria-hidden className="chequered pointer-events-none absolute inset-y-0 right-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)]" />}
+      {done && <span aria-hidden className="chequered pointer-events-none absolute inset-y-0 inset-e-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)]" />}
       <div className="relative flex min-w-0 flex-1 basis-72 items-start gap-3">
         <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", wait || d.waitPaused ? toneClasses.neutral.chip : toneClasses.success.chip)}>
           <Glyph className="size-5" weight="fill" aria-hidden />

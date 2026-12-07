@@ -25,9 +25,9 @@ export function SettingsGroup({
       title={title}
       meta={meta}
       action={action}
-      className={cn(tone === "danger" && "border-danger/40 relative overflow-hidden pl-5")}
+      className={cn(tone === "danger" && "border-danger/40 relative overflow-hidden ps-5")}
     >
-      {tone === "danger" && <span className="kerb-danger absolute inset-y-0 left-0 w-1" aria-hidden />}
+      {tone === "danger" && <span className="kerb-danger absolute inset-y-0 inset-s-0 w-1" aria-hidden />}
       <div className="min-w-0">{children}</div>
     </Tile>
   )

@@ -8,14 +8,14 @@ import { PersonLink } from "@/components/person/person-link"
 import { cardState, type BoardView } from "@/components/board/card-state"
 import { ConfidenceMeter } from "@/components/board/confidence-meter"
 import { PartPips, RolePips } from "@/components/kanban/pips"
-import { Button } from "@/components/optics/button"
+import { Button } from "@/components/cone-labs/button"
 import { StatusLine } from "@/components/kanban/status-line"
 import { assigneeView, kindOf, safeGitHubURL, visibleLabels } from "@/lib/board"
 import { useCan } from "@/components/connect-gate"
 import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { toneClasses } from "@/components/status"
 
 export type CardMode = "idle" | "placeholder" | "lifted"
@@ -70,18 +70,18 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
       className={cn(
         "bg-card group/card relative overflow-hidden rounded-lg border p-3 shadow-xs transition-shadow select-none",
         draggable && "cursor-grab",
-        (need || card.syncError) && "pl-4",
+        (need || card.syncError) && "ps-4",
         mode === "placeholder" && "border-foreground/30 bg-transparent opacity-50 shadow-none [&>*]:invisible",
         mode === "lifted" && "ring-ring shadow-lg ring-2",
         mode === "idle" && "hover:shadow-sm",
       )}
     >
       {need ? (
-        <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", stuck ? "kerb-danger" : "kerb")} />
+        <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", stuck ? "kerb-danger" : "kerb")} />
       ) : card.syncError && view === "factory" ? (
-        <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />
+        <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />
       ) : null}
-      {finished && <span aria-hidden className="chequered pointer-events-none absolute top-0 right-0 h-12 w-24 [mask-image:linear-gradient(to_bottom_left,black,transparent)]" />}
+      {finished && <span aria-hidden className="chequered pointer-events-none absolute top-0 inset-e-0 h-12 w-24 [mask-image:linear-gradient(to_bottom_left,black,transparent)]" />}
       <div className="text-muted-foreground relative flex items-center gap-1.5 text-xs">
         <span className="font-mono tabular-nums">#{card.number}</span>
         <span aria-hidden>·</span>
@@ -114,7 +114,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
           </Tip>
         ) : null}
         {draggable && (
-          <span data-drag-handle aria-hidden className="ml-auto -mr-1 touch-none rounded p-0.5 opacity-0 transition-opacity group-hover/card:opacity-60 [@media(pointer:coarse)]:opacity-60">
+          <span data-drag-handle aria-hidden className="ms-auto -me-1 touch-none rounded p-0.5 opacity-0 transition-opacity group-hover/card:opacity-60 [@media(pointer:coarse)]:opacity-60">
             <DotsSixVertical className="size-4" weight="bold" />
           </span>
         )}
@@ -128,7 +128,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
           if (!consumeClick()) onOpen(card)
         }}
         onKeyDown={(e) => onKeyDown(card, e)}
-        className="relative mt-1 block w-full rounded text-left text-sm leading-snug font-medium text-pretty outline-none"
+        className="relative mt-1 block w-full rounded text-start text-sm leading-snug font-medium text-pretty outline-none"
       >
         {card.title}
       </button>

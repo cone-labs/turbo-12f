@@ -2,9 +2,9 @@ import { Image as ImageIcon, X } from "@phosphor-icons/react"
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react"
 
 import type { ImageAttachment } from "@/api/types"
-import { Button } from "@/components/optics/button"
-import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { toast } from "@/components/optics/sonner"
+import { Button } from "@/components/cone-labs/button"
+import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { toast } from "@/components/cone-labs/sonner"
 import {
   type DraftImage,
   droppedImages,
@@ -165,7 +165,7 @@ export function DraftImageStrip({
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Attached images">
       {images.map((img) => (
-        <li key={img.id} className="bg-muted/50 relative flex items-center gap-2 rounded-lg border p-1.5 pr-2">
+        <li key={img.id} className="bg-muted/50 relative flex items-center gap-2 rounded-lg border p-1.5 pe-2">
           <button
             type="button"
             onClick={() => onPreview({ name: img.name, url: img.previewUrl, detail: formatImageBytes(img.size) })}
@@ -174,9 +174,9 @@ export function DraftImageStrip({
           >
             <img src={img.previewUrl} alt={img.name} className="h-12 w-12 object-cover" />
           </button>
-          <div className="min-w-0 text-left">
+          <div className="min-w-0 text-start">
             <p className="max-w-28 truncate text-xs font-medium">{img.name}</p>
-            <p className="text-muted-foreground text-[11px]">{formatImageBytes(img.size)}</p>
+            <p className="text-muted-foreground text-xs">{formatImageBytes(img.size)}</p>
           </div>
           <button
             type="button"
@@ -225,7 +225,7 @@ export function ImagePreviewDialog({ image, onClose }: { image: PreviewImage | n
     <Dialog open={image !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogPopup className="sm:max-w-4xl" containerClassName="gap-3 pb-5 sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle className="pr-8 truncate">{image?.name}</DialogTitle>
+          <DialogTitle className="pe-8 truncate">{image?.name}</DialogTitle>
           <DialogDescription>{image?.detail || "Attached image preview"}</DialogDescription>
         </DialogHeader>
         {image && (

@@ -11,7 +11,7 @@ export function SectorBar({ sectors, label, className }: { sectors: Sector[]; la
           key={i}
           className={cn("relative h-full min-w-px flex-1", s === "pass" && "bg-success rounded-[2px]", s === "fail" && "bg-danger rounded-[2px]", s === "todo" && "track-dots")}
         >
-          {i === here && <span aria-hidden className="bg-primary ring-background absolute top-1/2 left-0 size-2.5 -translate-y-1/2 rounded-full ring-2" />}
+          {i === here && <span aria-hidden className="bg-primary ring-background absolute top-1/2 inset-s-0 size-2.5 -translate-y-1/2 rounded-full ring-2" />}
         </span>
       ))}
     </div>

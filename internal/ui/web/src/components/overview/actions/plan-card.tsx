@@ -6,12 +6,12 @@ import type { ConversationPage } from "@/api/types"
 import { ConnectGate, useCan } from "@/components/connect-gate"
 import { InfoTip } from "@/components/ui-kit"
 import { Markdown } from "@/components/markdown"
-import { Button } from "@/components/optics/button"
-import { Card } from "@/components/optics/card"
-import { Input } from "@/components/optics/input"
-import { Label } from "@/components/optics/label"
-import { Spinner } from "@/components/optics/spinner"
-import { Textarea } from "@/components/optics/textarea"
+import { Button } from "@/components/cone-labs/button"
+import { Card } from "@/components/cone-labs/card"
+import { Input } from "@/components/cone-labs/input"
+import { Label } from "@/components/cone-labs/label"
+import { Spinner } from "@/components/cone-labs/spinner"
+import { Textarea } from "@/components/cone-labs/textarea"
 import { PlanOverview } from "@/components/plan-overview"
 import { buildTurnFormData } from "@/lib/image-attach"
 import { fetchHome } from "@/lib/home"
@@ -118,7 +118,7 @@ export function Plan({
                 />
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
               {d.access.editor && (
                 <Button
                   type="button"

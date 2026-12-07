@@ -157,8 +157,6 @@ func (f *clFix) clRed(unit, name, text string) toyrepo.Result {
 	return f.clAct(unit, "red", "red_test_ready", clRedArgs(unit, name), nil)
 }
 
-// clRedArgs is red_test_ready for the unit's first item. The test name has no dot: the blame of a
-// failing merge matches the part after the last dot, which for "a.sh" would be "sh" in every lane.
 func clRedArgs(unit, name string) map[string]any {
 	return toyrepo.RedArgs(unit+"-T1", clTestFile(name), "test_"+name, clTestLine)
 }
