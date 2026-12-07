@@ -93,7 +93,7 @@ export function BackHeader({ title, name, onBack, actions }: { title: ReactNode;
             focusRing,
           )}
         >
-          <CaretLeft className="text-muted-foreground size-4 shrink-0 transition-transform duration-(--motion-duration-press) ease-(--motion-ease-out) group-hover/back:-translate-x-0.5 group-focus-visible/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+          <CaretLeft className="text-muted-foreground size-4 shrink-0 transition-transform spring-spatial-fast group-hover/back:-translate-x-0.5 group-focus-visible/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
           <span className="flex min-w-0 flex-1 items-center gap-2">{title}</span>
         </button>
       </Tip>

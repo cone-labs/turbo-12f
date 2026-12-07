@@ -65,7 +65,7 @@ function PopoverContent({
 				<PopoverPrimitive.Popup
 					data-slot="popover-content"
 					className={cn(
-						"transition-[opacity,scale] duration-(--motion-duration-popover) ease-(--motion-ease-out) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 bg-popover text-popover-foreground ring-foreground/10 flex flex-col gap-4 rounded-lg p-2.5 text-xs shadow-md ring-1 z-50 w-72 max-h-(--available-height) overflow-y-auto overscroll-contain origin-(--transform-origin) outline-hidden",
+						"transition-[opacity,scale] spring-spatial-fast data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 bg-popover text-popover-foreground ring-foreground/10 flex flex-col gap-4 rounded-lg p-2.5 text-xs shadow-md ring-1 z-50 w-72 max-h-(--available-height) overflow-y-auto overscroll-contain origin-(--transform-origin) outline-hidden",
 						className,
 					)}
 					{...props}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 
 import type { BoardCard, BoardColumn, BoardColumnId } from "@/api/types"
 import { beforeOf, columnName, columnOrder, findCard, sameSpot, startDrop, stepDrop, withDrop, type DropStep, type DropTarget } from "@/lib/board"
-import { cssEase, motionTokens } from "@/lib/motion"
+import { springCss } from "@/lib/motion"
 
 export type Ghost = { card: BoardCard; x: number; y: number; width: number; offsetX: number; offsetY: number }
 
@@ -100,10 +100,7 @@ export function useBoardDnd({ columns, enabled, boardRef, onMove }: Options) {
     const dy = s.top - r.top
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
     el.style.zIndex = "10"
-    const flight = el.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(1deg)` }, { transform: "none" }], {
-      duration: motionTokens.durationMs.panel,
-      easing: cssEase(motionTokens.easeOut),
-    })
+    const flight = el.animate([{ transform: `translate(${dx}px, ${dy}px) rotate(1deg)` }, { transform: "none" }], springCss("spatial-default"))
     flight.onfinish = flight.oncancel = () => el.style.removeProperty("z-index")
   }, [drag, boardRef])
 

@@ -235,7 +235,7 @@ export function FactoryDiagram({
         className={cn(
           // design-check: allow the camera translates in physical px from the top-left origin
           "absolute top-0 left-0 will-change-transform",
-          !camera.dragging && !camera.instant && "transition-transform duration-(--motion-duration-move) ease-(--motion-ease-in-out) motion-reduce:transition-none",
+          !camera.dragging && !camera.instant && "transition-transform spring-spatial-default motion-reduce:transition-none",
         )}
         style={{
           width: layout.width,

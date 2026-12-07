@@ -263,7 +263,7 @@ function TooltipContent({
 					className={cn(
 						"rounded-md px-3 py-1.5 text-xs **:data-[slot=kbd]:rounded-md bg-background text-foreground dark:bg-sidebar z-50 w-fit",
 						buttonVariants({ variant, size: "default", animation: "none" }),
-						"transition-opacity duration-(--motion-duration-tooltip) ease-(--motion-ease-out) data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:transition-none",
+						"transition-opacity spring-effects-fast data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:transition-none",
 						"h-auto max-w-[min(20rem,calc(100vw-1.5rem))] text-start whitespace-normal [overflow-wrap:anywhere]",
 						className,
 					)}

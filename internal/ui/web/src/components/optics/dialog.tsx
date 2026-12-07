@@ -17,9 +17,8 @@ const cssAnimationPresets = {
 	],
 };
 
-// Enters and exits ease out; nothing bounces. Panels enter at the overlay duration and exit at the popover one.
-const modalTransition =
-	"duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-out)";
+// Panels enter on spring-spatial-default and exit on spring-spatial-fast (see DESIGN.md motion).
+const modalTransition = "spring-spatial-default data-ending-style:spring-spatial-fast";
 
 interface DialogContextValue {
 	modal: boolean | "trap-focus";
@@ -68,7 +67,7 @@ function DialogBackdrop({
 				<div
 					key="dialog-backdrop"
 					className={cn(
-						"fixed inset-0 bg-(--color-fd-overlay) backdrop-blur-sm z-50 overflow-hidden overscroll-contain transition-opacity duration-(--motion-duration-popover) data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
+						"fixed inset-0 bg-(--color-fd-overlay) backdrop-blur-sm z-50 overflow-hidden overscroll-contain transition-opacity spring-effects-default data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
 						className,
 					)}
 				/>

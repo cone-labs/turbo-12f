@@ -19,7 +19,7 @@ import { stateInfo, toneClasses } from "@/components/status"
 import { STUCK, YOUR_OK } from "@/components/overview/stage"
 import type { RunAction } from "@/lib/use-actions"
 import { roleLabel } from "@/lib/roles"
-import { motionTokens } from "@/lib/motion"
+import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { StuckPart } from "@/components/conversation/stuck-part"
 import { Tip } from "@/components/optics/tooltip"
@@ -169,9 +169,9 @@ function CollapseOut({ as = "div", className, shellClassName, children }: { as?:
   const reduce = useReducedMotion() ?? false
   const present = useIsPresent()
   const leaving = !present && !reduce
-  const exit = { opacity: 0, transition: { duration: motionTokens.durationMs.panel / 1000, ease: motionTokens.easeOut } }
+  const exit = { opacity: 0, transition: spring("effects-fast") }
   const shell = cn(
-    "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] duration-(--motion-duration-panel) ease-(--motion-ease-out)",
+    "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] spring-spatial-fast",
     shellClassName,
     leaving && "grid-rows-[0fr] py-0! mb-0!",
   )

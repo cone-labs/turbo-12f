@@ -50,7 +50,7 @@ function TabsList({ className = "", variant = "default", ...props }: TabsListPro
 }
 
 const tabBase =
-	"data-active:text-foreground text-muted-foreground inline-flex flex-1 items-center justify-center gap-1.5 w-full text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] duration-(--motion-duration-press) ease-(--motion-ease-out) disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+	"data-active:text-foreground text-muted-foreground inline-flex flex-1 items-center justify-center gap-1.5 w-full text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow] spring-effects-fast disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 const tabStyles: Record<TabsListVariant, string> = {
 	default: cn(

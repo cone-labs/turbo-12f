@@ -173,7 +173,7 @@ const ScrollMask = ({
 				{useCustomColor ? (
 					<>
 						<div
-							className="absolute inset-x-0 top-0 transition-[height,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out)"
+							className="absolute inset-x-0 top-0 transition-[height,opacity] spring-spatial-default"
 							style={{
 								height: showMask.top ? `${maskHeight}px` : "0px",
 								opacity: showMask.top ? 1 : 0,
@@ -181,7 +181,7 @@ const ScrollMask = ({
 							}}
 						/>
 						<div
-							className="absolute inset-x-0 bottom-0 transition-[height,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out)"
+							className="absolute inset-x-0 bottom-0 transition-[height,opacity] spring-spatial-default"
 							style={{
 								height: showMask.bottom ? `${maskHeight}px` : "0px",
 								opacity: showMask.bottom ? 1 : 0,
@@ -193,7 +193,7 @@ const ScrollMask = ({
 					<>
 						<div
 							className={cn(
-								"absolute inset-x-0 top-0 transition-[height,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out) before:from-background before:bg-gradient-to-b before:to-transparent",
+								"absolute inset-x-0 top-0 transition-[height,opacity] spring-spatial-default before:from-background before:bg-gradient-to-b before:to-transparent",
 								"before:absolute before:inset-x-0 before:top-0 before:h-full before:content-['']",
 								showMask.top ? "before:opacity-100" : "before:opacity-0",
 							)}
@@ -203,7 +203,7 @@ const ScrollMask = ({
 						/>
 						<div
 							className={cn(
-								"absolute inset-x-0 bottom-0 transition-[height,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out) after:from-background after:bg-gradient-to-t after:to-transparent",
+								"absolute inset-x-0 bottom-0 transition-[height,opacity] spring-spatial-default after:from-background after:bg-gradient-to-t after:to-transparent",
 								"after:absolute after:inset-x-0 after:bottom-0 after:h-full after:content-['']",
 								showMask.bottom ? "after:opacity-100" : "after:opacity-0",
 							)}
@@ -222,7 +222,7 @@ const ScrollMask = ({
 				{useCustomColor ? (
 					<>
 						<div
-							className="absolute inset-y-0 inset-s-0 transition-[width,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out)"
+							className="absolute inset-y-0 inset-s-0 transition-[width,opacity] spring-spatial-default"
 							style={{
 								width: showMask.left ? `${maskHeight}px` : "0px",
 								opacity: showMask.left ? 1 : 0,
@@ -230,7 +230,7 @@ const ScrollMask = ({
 							}}
 						/>
 						<div
-							className="absolute inset-y-0 inset-e-0 transition-[width,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out)"
+							className="absolute inset-y-0 inset-e-0 transition-[width,opacity] spring-spatial-default"
 							style={{
 								width: showMask.right ? `${maskHeight}px` : "0px",
 								opacity: showMask.right ? 1 : 0,
@@ -242,7 +242,7 @@ const ScrollMask = ({
 					<>
 						<div
 							className={cn(
-								"absolute inset-y-0 inset-s-0 transition-[width,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out) before:from-background before:bg-gradient-to-r rtl:before:bg-gradient-to-l before:to-transparent",
+								"absolute inset-y-0 inset-s-0 transition-[width,opacity] spring-spatial-default before:from-background before:bg-gradient-to-r rtl:before:bg-gradient-to-l before:to-transparent",
 								"before:absolute before:inset-y-0 before:inset-s-0 before:w-full before:content-['']",
 								showMask.left ? "before:opacity-100" : "before:opacity-0",
 							)}
@@ -252,7 +252,7 @@ const ScrollMask = ({
 						/>
 						<div
 							className={cn(
-								"absolute inset-y-0 inset-e-0 transition-[width,opacity] duration-(--motion-duration-panel) ease-(--motion-ease-out) after:from-background after:bg-gradient-to-l rtl:after:bg-gradient-to-r after:to-transparent",
+								"absolute inset-y-0 inset-e-0 transition-[width,opacity] spring-spatial-default after:from-background after:bg-gradient-to-l rtl:after:bg-gradient-to-r after:to-transparent",
 								"after:absolute after:inset-y-0 after:inset-e-0 after:w-full after:content-['']",
 								showMask.right ? "after:opacity-100" : "after:opacity-0",
 							)}

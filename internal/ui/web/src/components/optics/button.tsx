@@ -31,7 +31,7 @@ const buttonVariants = cva(
 					"bg-destructive border-destructive text-background hover:brightness-110 active:brightness-90 shadow-xs",
 				raised:
 					"bg-background hover:bg-muted border-input relative border-b-2 shadow-sm text-foreground",
-				link: "text-primary underline-offset-4 relative after:absolute after:bottom-0 after:inset-s-0 after:h-[1px] after:w-0 after:bg-current hover:after:w-full after:transition-[width] after:duration-(--motion-duration-press) after:ease-(--motion-ease-out) !px-0 !pb-0 [&_svg]:text-muted-foreground group [&_svg]:group-hover:text-foreground transition-colors",
+				link: "text-primary underline-offset-4 relative after:absolute after:bottom-0 after:inset-s-0 after:h-[1px] after:w-0 after:bg-current hover:after:w-full after:transition-[width] after:spring-spatial-fast !px-0 !pb-0 [&_svg]:text-muted-foreground group [&_svg]:group-hover:text-foreground transition-colors",
 			},
 
 			size: {
@@ -49,12 +49,12 @@ const buttonVariants = cva(
 			},
 			animation: {
 				// Tailwind v4's `active:scale-*` sets the `scale` property, not `transform`; list it or the press snaps.
-				all: "active:scale-[0.97] duration-(--motion-duration-press) [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,scale,filter,backdrop-filter,outline-color,--tw-gradient-from,--tw-gradient-to] ease-(--motion-ease-out)",
+				all: "active:scale-[0.97] spring-spatial-fast [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,scale,filter,backdrop-filter,outline-color,--tw-gradient-from,--tw-gradient-to]",
 				colors:
-					"duration-(--motion-duration-press) [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-to] ease-(--motion-ease-out)",
+					"spring-effects-fast [transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-to]",
 				none: "",
 				"only-scale":
-					"active:scale-[0.97] duration-(--motion-duration-press) [transition-property:transform,scale] ease-(--motion-ease-out)",
+					"active:scale-[0.97] spring-spatial-fast [transition-property:transform,scale]",
 			},
 		},
 		defaultVariants: {

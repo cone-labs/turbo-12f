@@ -32,7 +32,7 @@ function extractTextFromChildren(children: unknown): string {
 }
 
 const kbdVariants = cva(
-	"select-none outline-hidden transition-[color,background-color,border-color,box-shadow] duration-(--motion-duration-press) ease-(--motion-ease-out)",
+	"select-none outline-hidden transition-[color,background-color,border-color,box-shadow] spring-effects-fast",
 	{
 		variants: {
 			variant: {
@@ -48,7 +48,7 @@ const kbdVariants = cva(
 );
 
 const kbdInnerVariants = cva(
-	"flex items-center justify-center size-full rounded-[calc(var(--radius)-1px)] transition-colors duration-(--motion-duration-press) ease-(--motion-ease-out)",
+	"flex items-center justify-center size-full rounded-[calc(var(--radius)-1px)] transition-colors spring-effects-fast",
 	{
 		variants: {
 			variant: {

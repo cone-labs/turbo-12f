@@ -11,9 +11,12 @@
  *  - transition-all (name the properties that change)
  *  - text below 12px
  *  - physical left/right utilities (use ms-, pe-, text-start, inset-s-...)
- * and two factory rules from DESIGN.md §8 Motion:
+ * a factory rule from DESIGN.md §8 Motion:
  *  - a spinner without motion-safe: (reduced motion is decided per animation, next to it)
- *  - a literal transition duration (duration-200); use a --motion-duration-* token
+ * and the design repo's v0.3.0 motion rules:
+ *  - hand-picked easing and duration (ease-out, ease-[...], duration-150, duration-(--x), cubic-bezier(), motion's
+ *    `ease: [...]`): motion uses the springs, the spring-* utilities in CSS, spring() from lib/motion in
+ *    motion/react and springCss() for WAAPI
  *
  * A line (or the line after a `design-check: allow <reason>` comment) can opt out on purpose.
  * Run: bun scripts/check-design.ts
@@ -121,10 +124,18 @@ const rules: Array<{
     skip: (match) => match.includes("motion-safe:"),
   },
   {
-    id: "literal-duration",
+    id: "motion-curve",
     message:
-      "Literal duration; use a token (duration-(--motion-duration-press), -popover, -panel, -move, -overlay; DESIGN.md §8)",
-    test: /(?<![\w-])(?:[^\s"'`]*:)?duration-(?:\d+|\[[\d.]+m?s\])(?![\w-])/,
+      "Hand-picked easing or duration; use a spring utility (spring-effects-fast for colour and opacity, spring-spatial-default for movement, ...; DESIGN.md §8)",
+    // duration-0 is "no transition", not a curve. ease-linear stays for constant-speed loops.
+    test: /(?<![\w-])(?:[^\s"'`]*:)?(?:(?:ease-(?:out|in|in-out|drawer)|duration-(?!0(?!\d))\d+)(?![\w-])|(?:ease|duration)-[[(])/,
+  },
+  {
+    id: "motion-transition",
+    message: "Hand-picked motion/react or WAAPI timing; pass spring(name, reducedMotion) or springCss(name) from lib/motion",
+    test: /\bease:\s*\[|type:\s*"spring",\s*(?:duration|bounce)|\bcubic-bezier\(/,
+    // CSS keyframe animations (Tailwind's pulse curve on skeletons) are not transitions.
+    allowlisted: (file) => !/\.tsx?$/.test(file),
   },
 ]
 

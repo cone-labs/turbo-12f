@@ -13,7 +13,7 @@ import { Sheet, SheetDescription, SheetPopup, SheetTitle, SheetTrigger } from "@
 import { toneClasses } from "@/components/status"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
-import { motionTokens } from "@/lib/motion"
+import { springCss } from "@/lib/motion"
 import { dismissOverlays, useOverlayDismiss } from "@/lib/overlays"
 import { cn } from "@/lib/utils"
 
@@ -34,7 +34,9 @@ const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listb
 
 type PanelProps = Omit<ComponentProps<typeof ObserverPanel>, "heading" | "headerActions" | "onNavigate">
 
-const SLIDE_MS = motionTokens.durationMs.panel
+// Timers wait out the drawer's CSS springs: spatial-default in, spatial-fast out.
+const ENTER_MS = springCss("spatial-default").duration
+const EXIT_MS = springCss("spatial-fast").duration
 
 function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" | "out"; focusOnMount: boolean; onClose: () => void; panel: PanelProps }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -48,8 +50,8 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
       data-slot="observer-drawer"
       data-phase={phase}
       className={cn(
-        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" && "opacity-0 motion-safe:translate-x-8 pointer-events-none",
+        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
+        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
       )}
     >
       <ObserverPanel
@@ -131,13 +133,13 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
 
   useEffect(() => {
     if (!entering) return
-    const t = window.setTimeout(() => setEntering(false), SLIDE_MS)
+    const t = window.setTimeout(() => setEntering(false), ENTER_MS)
     return () => window.clearTimeout(t)
   }, [entering])
 
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), SLIDE_MS)
+    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
 
@@ -230,7 +232,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
           aria-label={label}
           data-on={on ? "true" : "false"}
           className={cn(
-            "fixed inset-e-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] duration-(--motion-duration-press) ease-(--motion-ease-out) active:scale-95 motion-reduce:transition-none",
+            "fixed inset-e-4 bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] spring-spatial-fast active:scale-95 motion-reduce:transition-none",
             on ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
           )}
         />

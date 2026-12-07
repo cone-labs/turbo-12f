@@ -53,7 +53,7 @@ function SheetBackdrop({
 		<SheetPrimitive.Backdrop
 			data-slot="sheet-backdrop"
 			className={cn(
-				"fixed inset-0 bg-(--color-fd-overlay) backdrop-blur-sm z-50 transition-opacity duration-(--motion-duration-popover) data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
+				"fixed inset-0 bg-(--color-fd-overlay) backdrop-blur-sm z-50 transition-opacity spring-effects-default data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
 				className,
 			)}
 			{...props}
@@ -73,23 +73,23 @@ const sheetVariants = tv({
 				viewport: "justify-end",
 				popup:
 					// design-check: allow the edge faces the page; `side` places the sheet physically
-					"w-3/4 border-l sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-x-full data-ending-style:opacity-0 data-ending-style:translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] -translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
+					"w-3/4 border-l sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] spring-spatial-default data-ending-style:spring-spatial-fast data-starting-style:opacity-0 data-starting-style:translate-x-full data-ending-style:opacity-0 data-ending-style:translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] -translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
 			},
 			left: {
 				viewport: "justify-start",
 				popup:
 					// design-check: allow the edge faces the page; `side` places the sheet physically
-					"w-3/4 border-r sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-x-full data-ending-style:opacity-0 data-ending-style:-translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
+					"w-3/4 border-r sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] spring-spatial-default data-ending-style:spring-spatial-fast data-starting-style:opacity-0 data-starting-style:-translate-x-full data-ending-style:opacity-0 data-ending-style:-translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
 			},
 			top: {
 				viewport: "flex-col justify-start",
 				popup:
-					"h-auto border-b [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-y-full data-ending-style:opacity-0 data-ending-style:-translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:translate-y-[calc(1%*var(--nested-dialogs))]",
+					"h-auto border-b [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] spring-spatial-default data-ending-style:spring-spatial-fast data-starting-style:opacity-0 data-starting-style:-translate-y-full data-ending-style:opacity-0 data-ending-style:-translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:translate-y-[calc(1%*var(--nested-dialogs))]",
 			},
 			bottom: {
 				viewport: "flex-col justify-end",
 				popup:
-					"h-auto border-t [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-y-full data-ending-style:opacity-0 data-ending-style:translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:-translate-y-[calc(1%*var(--nested-dialogs))]",
+					"h-auto border-t [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] spring-spatial-default data-ending-style:spring-spatial-fast data-starting-style:opacity-0 data-starting-style:translate-y-full data-ending-style:opacity-0 data-ending-style:translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:-translate-y-[calc(1%*var(--nested-dialogs))]",
 			},
 		},
 		variant: {

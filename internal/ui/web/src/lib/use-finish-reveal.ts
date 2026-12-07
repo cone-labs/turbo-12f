@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react"
 
-import { cssEase, motionTokens } from "@/lib/motion"
-
-const REVEAL_MS = 600
+import { springCss } from "@/lib/motion"
 
 /**
  * Reveals the chequered finish layer once, when `finished` turns true while the page is open. Only network (`fresh`)
@@ -25,7 +23,7 @@ export function useFinishReveal<T extends HTMLElement>(conversationId: string, f
     } catch {
       return
     }
-    el.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: REVEAL_MS, easing: cssEase(motionTokens.easeOut) })
+    el.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], springCss("spatial-slow"))
   }, [conversationId, finished, fresh])
   return ref
 }

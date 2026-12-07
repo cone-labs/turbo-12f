@@ -32,7 +32,7 @@ export function StepsTrack({ label, steps, current, onSelect }: { label: string;
                   className={cn(
                     "block h-1 rounded-full",
                     i < current ? "racing-line" : here ? "bg-primary" : "track-dots",
-                    moved && i < current && "origin-left transition-[scale] duration-(--motion-duration-move) ease-(--motion-ease-out) motion-safe:starting:[scale:0_1]",
+                    moved && i < current && "origin-left transition-[scale] spring-spatial-default motion-safe:starting:[scale:0_1]",
                   )}
                 />
                 <span

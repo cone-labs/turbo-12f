@@ -8,7 +8,7 @@ import { Card } from "@/components/optics/card"
 import { Spinner } from "@/components/optics/spinner"
 import { Textarea } from "@/components/optics/textarea"
 import { optionLetter, optionValue } from "@/components/qa-history"
-import { cssEase, motionTokens } from "@/lib/motion"
+import { springCss } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/optics/tooltip"
 
@@ -147,10 +147,7 @@ export function InteractiveQuestionCard({
     }
     if (!pointerStep.current || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const dx = step > from ? "0.5rem" : "-0.5rem"
-    stepAnim.current = el.animate([{ opacity: 0, transform: `translateX(${dx})` }, { opacity: 1, transform: "none" }], {
-      duration: motionTokens.durationMs.panel,
-      easing: cssEase(motionTokens.easeOut),
-    })
+    stepAnim.current = el.animate([{ opacity: 0, transform: `translateX(${dx})` }, { opacity: 1, transform: "none" }], springCss("spatial-default"))
   }, [step])
 
   const resolved = questions.map((q, i) => {

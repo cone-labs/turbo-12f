@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const toggleVariants = cva(
 	// Pressed inverts to foreground (Base UI sets `data-pressed`), so it reads apart from hover's muted fill.
-	// Press feedback matches Button: 0.97 over the press duration and ease, skipped under reduced motion.
-	"not-data-pressed:hover:text-foreground not-data-pressed:hover:bg-muted data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90 focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1 rounded-md text-xs font-medium transition-[color,background-color,border-color,box-shadow,scale] duration-(--motion-duration-press) ease-(--motion-ease-out) motion-safe:active:scale-[0.97] [&_svg:not([class*='size-'])]:size-3.5 group/toggle inline-flex items-center justify-center whitespace-nowrap outline-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+	// Press feedback matches Button: 0.97 on spring-spatial-fast, skipped under reduced motion.
+	"not-data-pressed:hover:text-foreground not-data-pressed:hover:bg-muted data-pressed:bg-foreground data-pressed:text-background data-pressed:hover:bg-foreground/90 focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive gap-1 rounded-md text-xs font-medium transition-[color,background-color,border-color,box-shadow,scale] spring-spatial-fast motion-safe:active:scale-[0.97] [&_svg:not([class*='size-'])]:size-3.5 group/toggle inline-flex items-center justify-center whitespace-nowrap outline-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 	{
 		variants: {
 			variant: {

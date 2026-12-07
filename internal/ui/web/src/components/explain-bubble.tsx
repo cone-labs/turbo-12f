@@ -11,7 +11,7 @@ import { Tip } from "@/components/optics/tooltip"
 import { TitleTip } from "@/components/title-tip"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { closeExplainDrawer, openExplainDrawer, registerExplainHost, useExplainDrawer } from "@/lib/explain-chat-store"
-import { motionTokens } from "@/lib/motion"
+import { springCss } from "@/lib/motion"
 import { useOverlayDismiss } from "@/lib/overlays"
 import { cn } from "@/lib/utils"
 
@@ -24,7 +24,9 @@ function decodeSegment(segment: string): string {
 }
 
 const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"][aria-expanded="true"]'
-const SLIDE_MS = motionTokens.durationMs.panel
+// Timers wait out the drawer's CSS springs: spatial-default in, spatial-fast out.
+const ENTER_MS = springCss("spatial-default").duration
+const EXIT_MS = springCss("spatial-fast").duration
 const MODEL_POLICY_TIP = "Uses your own AI token on a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Read-only."
 
 function ExplainDrawerHeader({
@@ -147,8 +149,8 @@ function DockedDrawer({
       data-slot="explain-drawer"
       data-phase={phase}
       className={cn(
-        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-s outline-none transition-[opacity,translate] duration-(--motion-duration-panel) ease-(--motion-ease-out) starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" && "opacity-0 motion-safe:translate-x-8 pointer-events-none",
+        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-s outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
+        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
       )}
     >
       <ExplainDrawerHeader scope={scope} onClose={onClose} docked />
@@ -199,13 +201,13 @@ export function ExplainBubble() {
 
   useEffect(() => {
     if (!entering) return
-    const t = window.setTimeout(() => setEntering(false), SLIDE_MS)
+    const t = window.setTimeout(() => setEntering(false), ENTER_MS)
     return () => window.clearTimeout(t)
   }, [entering])
 
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), SLIDE_MS)
+    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
 
@@ -315,7 +317,7 @@ export function ExplainBubble() {
         aria-expanded={open}
         onClick={openFromTrigger}
         className={cn(
-          "focus-visible:outline-ring fixed inset-e-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] duration-(--motion-duration-press) ease-(--motion-ease-out) focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
+          "focus-visible:outline-ring fixed inset-e-[4.25rem] bottom-5 z-40 grid size-11 place-items-center rounded-full border shadow-lg outline-none transition-[scale,background-color] spring-spatial-fast focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95 motion-reduce:transition-none",
           open ? "border-primary/50 bg-card text-primary hover:bg-primary/15" : "bg-background/95 text-muted-foreground hover:bg-accent hover:text-foreground backdrop-blur",
         )}
       >

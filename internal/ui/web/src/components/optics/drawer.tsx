@@ -31,7 +31,7 @@ function DrawerOverlay({
 		<DrawerPrimitive.Overlay
 			data-slot="drawer-overlay"
 			className={cn(
-				"data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 ease-out bg-(--color-fd-overlay) supports-backdrop-filter:backdrop-blur-xs fixed inset-0 z-50",
+				"data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 spring-effects-default bg-(--color-fd-overlay) supports-backdrop-filter:backdrop-blur-xs fixed inset-0 z-50",
 				className,
 			)}
 			{...props}

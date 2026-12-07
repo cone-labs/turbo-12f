@@ -38,7 +38,7 @@ function CollapsibleContent({
 			data-slot="collapsible-content"
 			keepMounted={forceMount}
 			className={cn(
-				"grid motion-safe:transition-[grid-template-rows,opacity] motion-reduce:transition-opacity duration-(--motion-duration-panel) ease-(--motion-ease-out) data-[ending-style]:duration-(--motion-duration-popover)",
+				"grid motion-safe:transition-[grid-template-rows,opacity] motion-reduce:transition-opacity spring-spatial-default data-[ending-style]:spring-spatial-fast",
 				"data-[closed]:grid-rows-[0fr] data-[closed]:opacity-0",
 				"data-[starting-style]:grid-rows-[0fr] data-[ending-style]:grid-rows-[0fr]",
 				"data-[open]:grid-rows-[1fr] data-[open]:opacity-100",

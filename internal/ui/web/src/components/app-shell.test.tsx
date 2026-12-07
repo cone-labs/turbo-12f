@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell"
 import { setDetailedPreference, useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
 import type { Home, TeamRole } from "@/api/types"
 import { useApp } from "@/lib/store"
-import { motionTokens } from "@/lib/motion"
+import { springCss } from "@/lib/motion"
 import { emptyHome, observerOff, operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser, type SignedIn } from "@/lib/test-utils"
 
 const originalInnerWidth = window.innerWidth
@@ -322,6 +322,19 @@ test("Simple/Detailed is in the top bar, only on pages that honour it, and the c
   expect(screen.getByTestId("honours-route").textContent).toBe("false")
 })
 
+test("Pause animations in the top bar stops endless motion page-wide and is remembered", () => {
+  mountShell("/", operatorUser, ["shop"], richHome)
+  const pause = within(screen.getByRole("banner")).getByRole("button", { name: "Pause animations" })
+  expect(pause.getAttribute("aria-pressed")).toBe("false")
+  fireEvent.click(pause)
+  expect(pause.getAttribute("aria-pressed")).toBe("true")
+  expect(document.documentElement.dataset.motion).toBe("paused")
+  expect(localStorage.getItem("motion")).toBe("paused")
+  fireEvent.click(pause)
+  expect(document.documentElement.dataset.motion).toBeUndefined()
+  expect(localStorage.getItem("motion")).toBeNull()
+})
+
 test("inside a project the list is the project's sections; its conversations are one drill-in away, with row actions in a menu", async () => {
   const adminHome: Home = {
     ...richHome,
@@ -473,7 +486,7 @@ test("a panel swap slides forward when going deeper and back when going up, and 
   expect(stage().querySelector("[data-current]")?.className).toContain("slide-in-from-right")
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Back from Conversations")
 
-  await new Promise((r) => setTimeout(r, motionTokens.durationMs.panel + 60))
+  await new Promise((r) => setTimeout(r, springCss("spatial-default").duration + 60))
   expect(stage().querySelector("[data-leaving]")).toBeNull()
 
   fireEvent.click(within(nav).getByRole("button", { name: "Back from Conversations" }))

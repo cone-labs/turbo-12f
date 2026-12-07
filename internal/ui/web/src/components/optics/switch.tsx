@@ -21,7 +21,7 @@ function Switch({ className = "", size = "default", ...props }: SwitchProps) {
 			nativeButton
 			render={<button type="button" />}
 			className={cn(
-				"data-checked:bg-primary data-unchecked:bg-input focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 dark:data-unchecked:bg-input/80 shrink-0 rounded-full squircle-none border border-transparent aria-invalid:ring-[2px] data-[size=default]:h-[16.6px] data-[size=default]:w-[28px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] peer group/switch relative inline-flex items-center transition-colors duration-(--motion-duration-press) ease-(--motion-ease-out) outline-none after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:opacity-50",
+				"data-checked:bg-primary data-unchecked:bg-input focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 dark:data-unchecked:bg-input/80 shrink-0 rounded-full squircle-none border border-transparent aria-invalid:ring-[2px] data-[size=default]:h-[16.6px] data-[size=default]:w-[28px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] peer group/switch relative inline-flex items-center transition-colors spring-effects-fast outline-none after:absolute after:-inset-x-3 after:-inset-y-2 data-disabled:opacity-50",
 				className,
 			)}
 			{...props}
@@ -30,7 +30,7 @@ function Switch({ className = "", size = "default", ...props }: SwitchProps) {
 				data-slot="switch-thumb"
 				className={cn(
 					// Light unchecked: background on the --input track (3.51:1). The slide is movement, so it is motion-safe only.
-					"bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground rounded-full squircle-none group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] rtl:data-checked:-translate-x-[calc(100%-2px)] data-unchecked:translate-x-0 pointer-events-none block ring-0 motion-safe:transition-transform motion-safe:duration-(--motion-duration-press) motion-safe:ease-(--motion-ease-out)",
+					"bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground rounded-full squircle-none group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] rtl:data-checked:-translate-x-[calc(100%-2px)] data-unchecked:translate-x-0 pointer-events-none block ring-0 motion-safe:transition-transform motion-safe:spring-spatial-fast",
 					"shadow-xs",
 				)}
 			/>
