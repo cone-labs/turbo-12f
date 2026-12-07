@@ -138,7 +138,7 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
   expect(await screen.findByRole("heading", { level: 1, name: "General" })).toBeTruthy()
   expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull()
   expect(screen.queryByRole("heading", { level: 2, name: "General" })).toBeNull()
-  expect(screen.getByText("acme/shop")).toBeTruthy()
+  expect(await screen.findByText("acme/shop")).toBeTruthy()
   cleanup()
 
   render(
@@ -170,7 +170,7 @@ test("ProjectSettingsPage shows access on its own page and archive and delete on
 
   expect(await screen.findByRole("heading", { level: 1, name: "Danger zone" })).toBeTruthy()
   expect(screen.queryByRole("heading", { level: 2, name: "Danger zone" })).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: "Archive project" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Archive project" }))
   expect(screen.getByText(/Hide it from the sidebar and project picker/)).toBeTruthy()
   expect(screen.getByText(/This cannot be undone/)).toBeTruthy()
   await act(async () => {
