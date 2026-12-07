@@ -502,6 +502,21 @@ func firstLine(text string) string {
 	return line
 }
 
+// refusalSummary folds a multi-line refusal onto one log line, so the list of problems a worker is asked to fix
+// shows in the run log and not only the sentence that introduces it.
+func refusalSummary(text string) string {
+	const most = 800
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	for i := range lines {
+		lines[i] = strings.TrimSpace(lines[i])
+	}
+	out := strings.Join(lines, " | ")
+	if r := []rune(out); len(r) > most {
+		out = string(r[:most]) + "..."
+	}
+	return out
+}
+
 // deniedAction reports a refused shell command, which ends agy's turn with no output. agy names it "command", or
 // "unsandboxed" when the command asked to leave agy's terminal sandbox (as caged commands do).
 func deniedAction(result map[string]any) bool {
@@ -699,7 +714,7 @@ func (s *agySession) run() omprpc.Outcome {
 				return s.outcome(omprpc.StatusAccepted, msg)
 			}
 
-			s.wp.Note("agy: answer refused: %s", firstLine(msg))
+			s.wp.Note("agy: answer refused: %s", refusalSummary(msg))
 			s.lastRejection = msg
 			s.rejections++
 			if final || s.rejections > s.spec.MaxRejections {

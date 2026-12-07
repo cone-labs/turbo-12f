@@ -265,7 +265,7 @@ export function ExplainChat({
       />
       {error && (
         needsAgent ? (
-          <ConnectGate reason={error.message} action="Connect an AI" />
+          <ConnectGate reason={error.message} action="Open Your connections" />
         ) : (
           <p role="alert" className="text-danger px-1 text-xs text-pretty">
             {error.message}

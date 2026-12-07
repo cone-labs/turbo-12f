@@ -751,3 +751,31 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 		t.Fatalf("altRoute = (%q, %q), want (omp, claude-sonnet-4-5)", altRoute.harness, altRoute.model)
 	}
 }
+
+func TestExplainNeedsKeyReasonNamesWhatIsMissing(t *testing.T) {
+	signIn := connections.Credentials{Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}}}
+	got := explainNeedsKeyReason(signIn)
+	if !strings.Contains(got, "agy is connected without a Gemini API key") {
+		t.Fatalf("reason for a Google sign-in only = %q, want it to say agy has no Gemini API key", got)
+	}
+	if got := explainNeedsKeyReason(connections.Credentials{}); got != reasonExplainNeedsKey {
+		t.Fatalf("reason with nothing connected = %q, want the connect-an-AI text", got)
+	}
+}
+
+func TestExplainConnectionNotesWarnOnlyWhenNoKeyIsAvailable(t *testing.T) {
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	signIn := []connections.Status{{Kind: connections.Agy, Connected: true, Provides: []string{connections.FieldOAuthToken}}, {Kind: connections.Omp}}
+	if notes := explainConnectionNotes(signIn); notes[connections.Agy] == "" || notes[connections.Omp] != "" {
+		t.Fatalf("notes for a Google sign-in only = %v, want a note on agy alone", notes)
+	}
+	withKey := []connections.Status{{Kind: connections.Agy, Connected: true, Provides: []string{connections.FieldGeminiKey}}}
+	if notes := explainConnectionNotes(withKey); len(notes) != 0 {
+		t.Fatalf("notes with a Gemini key = %v, want none", notes)
+	}
+	t.Setenv("GEMINI_API_KEY", "host-key")
+	if notes := explainConnectionNotes(signIn); len(notes) != 0 {
+		t.Fatalf("notes with a host fallback key = %v, want none", notes)
+	}
+}
