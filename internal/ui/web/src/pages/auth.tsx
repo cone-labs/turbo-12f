@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 
 function Problem({ message }: { message: string }) {
   return (
-    <Alert variant="destructive" className="mt-5">
+    <Alert variant="destructive" role="alert" className="mt-5">
       <WarningCircle aria-hidden />
       <AlertDescription>{message}</AlertDescription>
     </Alert>

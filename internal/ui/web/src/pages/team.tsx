@@ -78,7 +78,7 @@ export function CreateTeamDialog({
             <DialogDescription>A team keeps its projects and the people who work on them together. You become its admin.</DialogDescription>
           </DialogHeader>
           {error && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <WarningCircle aria-hidden />
               <AlertDescription>{error}</AlertDescription>
             </Alert>

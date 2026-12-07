@@ -77,7 +77,7 @@ export function RequestFrame({
             </TitleTip>
           </h1>
         ) : (
-          <Skeleton className="h-7 w-64 max-w-full" aria-label="Loading the title" />
+          <Skeleton className="h-7 w-64 max-w-full" role="status" aria-hidden={false} aria-label="Loading the title" />
         )}
         {state && (
           <Tip label={now || undefined}>

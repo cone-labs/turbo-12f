@@ -7,7 +7,7 @@ import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 
 function Breadcrumb({ className = "", ...props }: React.ComponentProps<"nav">) {
 	return (
-		<nav aria-label="breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />
+		<nav aria-label="Breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />
 	);
 }
 
@@ -59,8 +59,6 @@ function BreadcrumbPage({ className = "", ...props }: React.ComponentProps<"span
 	return (
 		<span
 			data-slot="breadcrumb-page"
-			role="link"
-			aria-disabled="true"
 			aria-current="page"
 			className={cn("text-foreground font-normal", className)}
 			{...props}
@@ -81,7 +79,7 @@ function BreadcrumbSeparator({
 			className={cn("[&>svg]:size-3.5", className)}
 			{...props}
 		>
-			{children ?? <ChevronRightIcon />}
+			{children ?? <ChevronRightIcon className="rtl:rotate-180" />}
 		</li>
 	);
 }
@@ -90,13 +88,12 @@ function BreadcrumbEllipsis({ className = "", ...props }: React.ComponentProps<"
 	return (
 		<span
 			data-slot="breadcrumb-ellipsis"
-			role="presentation"
-			aria-hidden="true"
 			className={cn("size-4 [&>svg]:size-3.5 flex items-center justify-center", className)}
 			{...props}
 		>
-			<MoreHorizontalIcon />
-			<span className="sr-only">More</span>
+			{/* Only the icon is hidden: the sr-only label names the collapsed crumbs. */}
+			<MoreHorizontalIcon aria-hidden="true" />
+			<span className="sr-only">More pages</span>
 		</span>
 	);
 }

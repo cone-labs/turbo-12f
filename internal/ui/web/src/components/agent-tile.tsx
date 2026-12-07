@@ -128,7 +128,7 @@ export function AgentTile({ operator, page }: { operator: boolean; page: Page<Ag
           </button>
         </p>
       ) : (
-        <Skeleton className={operator ? "h-14 w-full" : "h-5 w-2/3"} aria-label="Loading the agent" />
+        <Skeleton className={operator ? "h-14 w-full" : "h-5 w-2/3"} role="status" aria-hidden={false} aria-label="Loading the agent" />
       )}
     </Tile>
   )

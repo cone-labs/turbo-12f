@@ -4,25 +4,9 @@ import type * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
 import { cn } from "@/lib/utils";
 
-function Collapsible({
-	open = false,
-	defaultOpen = false,
-	onOpenChange = undefined,
-	disabled = false,
-	className = "",
-	...props
-}: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
-	return (
-		<CollapsiblePrimitive.Root
-			data-slot="collapsible"
-			open={open}
-			defaultOpen={defaultOpen}
-			onOpenChange={onOpenChange}
-			disabled={disabled}
-			className={className}
-			{...props}
-		/>
-	);
+function Collapsible(props: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
+	// Pass `open` through untouched: a default would make the root controlled and it would never open.
+	return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />;
 }
 
 function CollapsibleTrigger({
@@ -54,15 +38,15 @@ function CollapsibleContent({
 			data-slot="collapsible-content"
 			keepMounted={forceMount}
 			className={cn(
-				"grid transition-[grid-template-rows,opacity] duration-300 ease-out",
+				"grid motion-safe:transition-[grid-template-rows,opacity] motion-reduce:transition-opacity duration-(--motion-duration-panel) ease-(--motion-ease-out) data-[ending-style]:duration-(--motion-duration-popover)",
 				"data-[closed]:grid-rows-[0fr] data-[closed]:opacity-0",
 				"data-[starting-style]:grid-rows-[0fr] data-[ending-style]:grid-rows-[0fr]",
 				"data-[open]:grid-rows-[1fr] data-[open]:opacity-100",
-				className,
 			)}
 			{...props}
 		>
-			<div className={cn("min-h-0 overflow-hidden", className)}>{children}</div>
+			{/* Negative margin widens the clip box so focus outlines are not cut off. */}
+			<div className={cn("-mx-1 min-h-0 overflow-hidden px-1", className)}>{children}</div>
 		</CollapsiblePrimitive.Panel>
 	);
 }

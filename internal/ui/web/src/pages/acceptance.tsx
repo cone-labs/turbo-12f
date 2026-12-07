@@ -7,7 +7,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Loaded, PageSkeleton } from "@/components/page"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
-import { ScrollRegion } from "@/components/scroll-region"
 import { SectorBar } from "@/components/signoff/sector-bar"
 import { resultKind, resultTone, type CheckRow, type ResultKind } from "@/components/signoff/checks"
 import { StatusDot, toneClasses } from "@/components/status"
@@ -130,8 +129,8 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
           {shown.length === 0 ? (
             <p className="text-muted-foreground py-8 text-center text-sm">No check matches.</p>
           ) : (
-            <ScrollRegion label="Checks" className="bg-card rounded-xl border">
-              <Table className={detailed ? "table-fixed" : undefined}>
+            <div className="bg-card overflow-hidden rounded-xl border">
+              <Table containerLabel="Checks" className={detailed ? "table-fixed" : undefined}>
                 <TableHeader>
                   <TableRow>
                     {detailed && <TableHead className={cn("w-32", head)}>Id</TableHead>}
@@ -167,7 +166,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
                   ))}
                 </TableBody>
               </Table>
-            </ScrollRegion>
+            </div>
           )}
           {(detailed || filter !== "all") && (
             <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">

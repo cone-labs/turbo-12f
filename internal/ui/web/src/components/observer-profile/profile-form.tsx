@@ -232,14 +232,14 @@ export function ProfileForm({
   return (
     <form onSubmit={(e) => void save(e)} className="space-y-9">
       {warning && (
-        <Alert>
+        <Alert role="status">
           <WarningCircle aria-hidden />
           <AlertTitle>Previous profile could not be read</AlertTitle>
           <AlertDescription>{warning}</AlertDescription>
         </Alert>
       )}
       {submitError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <WarningCircle aria-hidden />
           <AlertTitle>Profile was not saved</AlertTitle>
           <AlertDescription>{submitError}</AlertDescription>

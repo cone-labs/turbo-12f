@@ -105,7 +105,7 @@ export function PersonPageView() {
       <PageBody narrow>
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No one has the handle @{handle.replace(/^@/, "")}</EmptyTitle>
+            <EmptyTitle render={<h1 />}>No one has the handle @{handle.replace(/^@/, "")}</EmptyTitle>
           </EmptyHeader>
           <EmptyContent>
             <Button render={<Link to="/" />} variant="outline">

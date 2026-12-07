@@ -79,7 +79,7 @@ function NotFound() {
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyTitle>Page not found</EmptyTitle>
+        <EmptyTitle render={<h1 />}>Page not found</EmptyTitle>
         <EmptyDescription>There is nothing at this address.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -138,7 +138,7 @@ export function App() {
         {failed ? (
           <Empty className="border">
             <EmptyHeader>
-              <EmptyTitle>{failed.reason ? "The factory is up but cannot work right now" : "The factory could not be reached"}</EmptyTitle>
+              <EmptyTitle render={<h1 />}>{failed.reason ? "The factory is up but cannot work right now" : "The factory could not be reached"}</EmptyTitle>
               <EmptyDescription>{failed.reason ? `${failed.reason[0]?.toUpperCase()}${failed.reason.slice(1)}.` : "Check the connection and reload the page."}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>

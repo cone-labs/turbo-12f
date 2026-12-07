@@ -11,7 +11,6 @@ import { Button } from "@/components/optics/button"
 import { Input } from "@/components/optics/input"
 import { Label } from "@/components/optics/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
-import { ScrollRegion } from "@/components/scroll-region"
 import { StepLabel } from "@/components/step-name"
 import { SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
@@ -312,8 +311,8 @@ export function DecisionsDetailed({ decisions, a, me, batch }: { decisions: Deci
           {rows.length === 0 ? (
             <p className="text-muted-foreground py-8 text-center text-sm">No decision matches.</p>
           ) : (
-            <ScrollRegion label="Decisions" className="rounded-xl border">
-              <Table>
+            <div className="overflow-hidden rounded-xl border">
+              <Table containerLabel="Decisions">
                 <TableHeader className="@max-2xl/main:hidden">
                   <TableRow>
                     <TableHead>Question</TableHead>
@@ -328,7 +327,7 @@ export function DecisionsDetailed({ decisions, a, me, batch }: { decisions: Deci
                   ))}
                 </TableBody>
               </Table>
-            </ScrollRegion>
+            </div>
           )}
         </>
       )}

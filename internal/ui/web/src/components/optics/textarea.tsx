@@ -1,10 +1,10 @@
 import type * as React from "react";
-import type { VariantProps } from "class-variance-authority";
-import { buttonVariants } from "@/components/optics/button";
+import { inputVariants } from "@/components/optics/input";
+import type { InputVariantProps } from "@/components/optics/input";
 import { cn } from "@/lib/utils";
 
 export interface TextareaProps extends React.ComponentProps<"textarea"> {
-	variant?: VariantProps<typeof buttonVariants>["variant"];
+	variant?: InputVariantProps["variant"];
 }
 
 function Textarea({ className = "", variant, ...props }: TextareaProps) {
@@ -12,13 +12,10 @@ function Textarea({ className = "", variant, ...props }: TextareaProps) {
 		<textarea
 			data-slot="textarea"
 			className={cn(
-				"border-input bg-background dark:bg-input/30 focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 resize-none rounded-md border px-2 py-2 text-sm transition-colors aria-invalid:ring-[2px] md:text-sm/relaxed placeholder:text-muted-foreground flex field-sizing-content min-h-16 w-full outline-none disabled:opacity-50",
-				variant &&
-					buttonVariants({
-						variant: variant,
-						animation: "colors",
-						className: "cursor-text",
-					}),
+				"border-input bg-background dark:bg-input/30 focus-visible:border-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 resize-none rounded-md border px-2 py-2 transition-colors aria-invalid:ring-[2px] placeholder:text-muted-foreground flex field-sizing-content min-h-16 w-full outline-none disabled:opacity-50",
+				inputVariants({ variant }),
+				// Last: 16px on small screens keeps iOS from zooming on focus.
+				"text-base md:text-sm/relaxed",
 				className,
 			)}
 			{...props}

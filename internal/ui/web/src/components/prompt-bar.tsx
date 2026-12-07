@@ -559,7 +559,7 @@ export function PromptBar(props: PromptBarProps) {
           )}
 
           {submitError && (
-            <Alert variant="destructive" className="mt-2">
+            <Alert variant="destructive" role="alert" className="mt-2">
               <WarningCircle aria-hidden />
               <AlertDescription>{submitError}</AlertDescription>
             </Alert>

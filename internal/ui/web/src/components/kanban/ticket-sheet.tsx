@@ -230,7 +230,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
           </SheetHeader>
           <div className="space-y-6 px-4 pb-8">
             {error && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" role="alert">
                 <WarningCircle aria-hidden />
                 <AlertDescription>{error.status === 404 ? "This ticket no longer exists." : error.message}</AlertDescription>
               </Alert>
@@ -244,7 +244,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
             {page && card && live && state && (
               <>
                 {formError && !editing && (
-                  <Alert variant="destructive">
+                  <Alert variant="destructive" role="alert">
                     <AlertDescription>{formError}</AlertDescription>
                   </Alert>
                 )}
@@ -315,7 +315,7 @@ export function TicketSheet({ project, issueId, summary, view, detailed, assigne
                       </div>
                     )}
                     {formError && (
-                      <Alert variant="destructive">
+                      <Alert variant="destructive" role="alert">
                         <AlertDescription>{formError}</AlertDescription>
                       </Alert>
                     )}

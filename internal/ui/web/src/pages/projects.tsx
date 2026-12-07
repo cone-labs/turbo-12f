@@ -53,7 +53,7 @@ export function ProjectsPageView() {
                     <EmptyMedia variant="icon">
                       <FolderPlus />
                     </EmptyMedia>
-                    <EmptyTitle>No projects yet</EmptyTitle>
+                    <EmptyTitle render={<h2 />}>No projects yet</EmptyTitle>
                     <EmptyDescription>Connect one of your GitHub repositories or create a new project, then start a conversation about it. It joins your team.</EmptyDescription>
                   </EmptyHeader>
                   <EmptyContent>

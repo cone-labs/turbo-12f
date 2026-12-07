@@ -4,9 +4,22 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-function Table({ className = "", ...props }: React.ComponentProps<"table">) {
+export type TableProps = React.ComponentProps<"table"> & {
+	/** Names the scrollable region around the table, e.g. "Invoices". */
+	containerLabel?: string;
+};
+
+function Table({ className = "", containerLabel = undefined, ...props }: TableProps) {
 	return (
-		<div data-slot="table-container" className="relative w-full overflow-x-auto">
+		// Wide tables scroll sideways: the container takes focus so keyboards can scroll it, and fades its edges as the cue.
+		<div
+			data-slot="table-container"
+			role="region"
+			aria-label={containerLabel}
+			tabIndex={0}
+			data-focus-inset
+			className="relative w-full scroll-fade-x"
+		>
 			<table
 				data-slot="table"
 				className={cn("w-full caption-bottom text-sm", className)}
@@ -58,7 +71,7 @@ function TableHead({ className = "", ...props }: React.ComponentProps<"th">) {
 		<th
 			data-slot="table-head"
 			className={cn(
-				"text-muted-foreground h-10 px-4 text-left text-xs uppercase tracking-wide align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+				"text-muted-foreground h-10 px-4 text-start text-xs align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pe-0",
 				className,
 			)}
 			{...props}
@@ -70,7 +83,10 @@ function TableCell({ className = "", ...props }: React.ComponentProps<"td">) {
 	return (
 		<td
 			data-slot="table-cell"
-			className={cn("px-4 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0", className)}
+			className={cn(
+				"px-4 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pe-0",
+				className,
+			)}
 			{...props}
 		/>
 	);

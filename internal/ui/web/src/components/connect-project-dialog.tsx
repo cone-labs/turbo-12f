@@ -245,7 +245,7 @@ function ConnectProjectDialogForm({
       </div>
 
       {submitError && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <WarningCircle aria-hidden />
           <AlertDescription>{submitError}</AlertDescription>
         </Alert>

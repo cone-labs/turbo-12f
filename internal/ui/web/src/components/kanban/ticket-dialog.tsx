@@ -173,7 +173,7 @@ export function TicketDialog({ open, onOpenChange, project, repository, view, as
               </>
             )}
             {error && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" role="alert">
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}

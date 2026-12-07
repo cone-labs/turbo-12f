@@ -1,5 +1,8 @@
 import type * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
@@ -8,7 +11,7 @@ function Empty({ className = "", ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="empty"
 			className={cn(
-				"gap-4 rounded-xl border-dashed p-6 flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance",
+				"gap-4 rounded-xl border-dashed p-6 flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-pretty",
 				className,
 			)}
 			{...props}
@@ -56,14 +59,21 @@ function EmptyMedia({
 	);
 }
 
-function EmptyTitle({ className = "", ...props }: React.ComponentProps<"div">) {
-	return (
-		<div
-			data-slot="empty-title"
-			className={cn("text-sm font-medium tracking-tight", className)}
-			{...props}
-		/>
-	);
+export type EmptyTitleProps = useRender.ComponentProps<"h3">;
+
+// A heading so heading navigation finds it; pass `render={<h2 />}` to change the level.
+function EmptyTitle({ className = "", render, ...props }: EmptyTitleProps) {
+	return useRender({
+		defaultTagName: "h3",
+		render,
+		props: mergeProps<"h3">(
+			{
+				"data-slot": "empty-title",
+				className: cn("text-sm font-medium", className),
+			} as React.ComponentProps<"h3">,
+			props,
+		),
+	});
 }
 
 function EmptyDescription({ className = "", ...props }: React.ComponentProps<"div">) {
@@ -84,7 +94,7 @@ function EmptyContent({ className = "", ...props }: React.ComponentProps<"div">)
 		<div
 			data-slot="empty-content"
 			className={cn(
-				"gap-2 text-sm/relaxed flex w-full max-w-sm min-w-0 flex-col items-center text-balance",
+				"gap-2 text-sm/relaxed flex w-full max-w-sm min-w-0 flex-col items-center text-pretty",
 				className,
 			)}
 			{...props}

@@ -250,7 +250,7 @@ export function ProjectAccessPanel({
 
   if (loadError) {
     return (
-      <Alert variant="destructive">
+      <Alert variant="destructive" role="alert">
         <WarningCircle aria-hidden />
         <AlertDescription>{loadError}</AlertDescription>
       </Alert>

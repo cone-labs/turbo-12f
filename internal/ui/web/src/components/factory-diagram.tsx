@@ -143,7 +143,7 @@ export function FactoryDiagram({
   }, [layout, selected])
 
   if (loading) {
-    return <Skeleton className={cn("w-full rounded-xl", variant === "preview" ? "h-64" : "h-[30rem]")} aria-label="Loading live pipeline" />
+    return <Skeleton className={cn("w-full rounded-xl", variant === "preview" ? "h-64" : "h-[30rem]")} role="status" aria-hidden={false} aria-label="Loading live pipeline" />
   }
 
   if (error && !layout) {

@@ -10,7 +10,6 @@ import { logsHeadline } from "@/components/evidence/summary"
 import { Button } from "@/components/optics/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
-import { ScrollRegion } from "@/components/scroll-region"
 import { StepLabel } from "@/components/step-name"
 import { Chips, CopyButton, SearchInput } from "@/components/ui-kit"
 import { formatTime, matches } from "@/lib/format"
@@ -251,8 +250,8 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
             <p className="text-muted-foreground py-8 text-center text-sm">No event matches.</p>
           ) : (
             <>
-              <ScrollRegion label="Events" className="rounded-xl border">
-                <Table>
+              <div className="overflow-hidden rounded-xl border">
+                <Table containerLabel="Events">
                   <TableHeader className="@max-2xl/main:hidden">
                     <TableRow>
                       <TableHead>No.</TableHead>
@@ -268,7 +267,7 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
                     ))}
                   </TableBody>
                 </Table>
-              </ScrollRegion>
+              </div>
               {newest.length > visible.length && (
                 <Button variant="outline" size="sm" onClick={() => setExtra((n) => n + pageSize)}>
                   Show older events ({(newest.length - visible.length).toLocaleString("en-US")} more)

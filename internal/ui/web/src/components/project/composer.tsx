@@ -162,7 +162,7 @@ export function ProjectComposer({
         />
         <DraftImageStrip images={draft.images} disabled={sending} onRemove={draft.removeImage} onPreview={setPreview} />
         {submitError && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <WarningCircle aria-hidden />
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>

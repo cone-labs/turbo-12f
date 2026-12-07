@@ -88,7 +88,7 @@ export function TeamSetupPanel({ onDone, onCreated }: { onDone: (slug: string | 
         </div>
         <form onSubmit={(e) => void createTeam(e)} className="grid gap-4">
           {error && (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <WarningCircle aria-hidden />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
@@ -131,7 +131,7 @@ export function TeamSetupPanel({ onDone, onCreated }: { onDone: (slug: string | 
 
       <form onSubmit={(e) => void invite(e)} className="grid gap-2">
         {inviteError && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <WarningCircle aria-hidden />
             <AlertDescription>{inviteError}</AlertDescription>
           </Alert>

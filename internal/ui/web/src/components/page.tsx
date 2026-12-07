@@ -84,7 +84,7 @@ export function ErrorState({ error, onRetry, title }: { error: ApiError; onRetry
     <Empty className="border">
       <EmptyHeader>
         <EmptyMedia variant="icon">{missing ? <FileX /> : <WarningCircle />}</EmptyMedia>
-        <EmptyTitle>{title ?? (error.status === 404 ? "Not found" : guidance.title)}</EmptyTitle>
+        <EmptyTitle render={<h2 />}>{title ?? (error.status === 404 ? "Not found" : guidance.title)}</EmptyTitle>
         <EmptyDescription>{guidance.summary}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent className="max-w-md space-y-3 text-left">

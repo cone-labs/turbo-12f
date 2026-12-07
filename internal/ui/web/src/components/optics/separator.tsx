@@ -33,37 +33,37 @@ function Separator({
 			{...props}
 		>
 			{(decoration || decorationLeft) && orientation === "horizontal" && (
-				<div className={cn("absolute -left-[1px] -top-[0px] z-10")}>
+				<div className={cn("absolute -inset-s-[1px] -top-[0px] z-10")}>
 					<div className="relative">
-						<div className="bg-muted-foreground w-[1px] h-[5.9px] rounded-full absolute -top-[2.25px]" />
-						<div className="bg-muted-foreground w-[3.93px] h-[1px] rounded-full absolute left-0" />
+						<div className="bg-muted-foreground w-[1px] h-[5.9px] rounded-full absolute -top-[2.5px]" />
+						<div className="bg-muted-foreground w-[3.93px] h-[1px] rounded-full absolute inset-s-0" />
 					</div>
 				</div>
 			)}
 
 			{(decoration || decorationRight) && orientation === "horizontal" && (
-				<div className={cn("absolute -right-[0px] -top-[0px] z-10")}>
+				<div className={cn("absolute -inset-e-[0px] -top-[0px] z-10")}>
 					<div className="relative">
 						<div className="bg-muted-foreground w-[1px] h-[5.9px] rounded-full absolute -top-[2.5px]" />
-						<div className="bg-muted-foreground w-[3.93px] h-[1px] rounded-full absolute -left-[3.5px]" />
+						<div className="bg-muted-foreground w-[3.93px] h-[1px] rounded-full absolute -inset-s-[3.5px]" />
 					</div>
 				</div>
 			)}
 
 			{(decoration || decorationTop) && orientation === "vertical" && (
-				<div className={cn("absolute -left-[0px] -top-[0px] z-10")}>
+				<div className={cn("absolute -inset-s-[0px] -top-[0px] z-10")}>
 					<div className="relative">
-						<div className="bg-muted-foreground w-[5.9px] h-[1px] rounded-full absolute -left-[2.5px]" />
-						<div className="bg-muted-foreground w-[1px] h-[3.93px] rounded-full absolute left-0" />
+						<div className="bg-muted-foreground w-[5.9px] h-[1px] rounded-full absolute -inset-s-[2.5px]" />
+						<div className="bg-muted-foreground w-[1px] h-[3.93px] rounded-full absolute inset-s-0" />
 					</div>
 				</div>
 			)}
 
 			{(decoration || decorationBottom) && orientation === "vertical" && (
-				<div className={cn("absolute -left-[0px] -bottom-[0px] z-10")}>
+				<div className={cn("absolute -inset-s-[0px] -bottom-[0px] z-10")}>
 					<div className="relative">
-						<div className="bg-muted-foreground w-[5.9px] h-[1px] rounded-full absolute -left-[2.5px] bottom-0" />
-						<div className="bg-muted-foreground w-[1px] h-[3.93px] rounded-full absolute left-0 bottom-0" />
+						<div className="bg-muted-foreground w-[5.9px] h-[1px] rounded-full absolute -inset-s-[2.5px] bottom-0" />
+						<div className="bg-muted-foreground w-[1px] h-[3.93px] rounded-full absolute inset-s-0 bottom-0" />
 					</div>
 				</div>
 			)}

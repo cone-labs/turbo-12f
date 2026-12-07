@@ -218,7 +218,7 @@ export function FeedbackDialog() {
                 </dl>
               </section>
               {error && (
-                <Alert variant="destructive">
+                <Alert variant="destructive" role="alert">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}

@@ -32,12 +32,12 @@ export function RunPanel({ id, detailed, onChanged }: { id: string; detailed: bo
   if (!d) {
     if (overview.error) {
       return (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{overview.error.status === 404 ? "This conversation is not available to you." : overview.error.message}</AlertDescription>
         </Alert>
       )
     }
-    return <Skeleton aria-label="Loading" className="h-20 w-full" />
+    return <Skeleton role="status" aria-hidden={false} aria-label="Loading" className="h-20 w-full" />
   }
   const c = conv.data
   const asking = d.state === "asking" && d.lanes.length === 0
