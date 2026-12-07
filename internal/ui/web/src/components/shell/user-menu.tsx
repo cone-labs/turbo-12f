@@ -1,4 +1,4 @@
-import { Bug, CaretUpDown, GearSix, LinkSimple, SignOut, UserCircle } from "@phosphor-icons/react"
+import { Bug, CaretUpDown, GearSix, LinkSimple, PauseCircle, SignOut, UserCircle } from "@phosphor-icons/react"
 import { useState } from "react"
 import { useNavigate } from "react-router"
 
@@ -7,7 +7,16 @@ import type { Session } from "@/api/types"
 import { Avatar } from "@/components/avatar"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
 import { Badge } from "@/components/optics/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/optics/dropdown-menu"
+import { useMotionPause } from "@/components/optics/motion-pause"
 import { toast } from "@/components/optics/sonner"
 import { themeIcons, themeLabels, themeOrder } from "@/components/shell/theme-options"
 import { resetPeople } from "@/lib/people"
@@ -41,6 +50,7 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
   const setSession = useApp((s) => s.setSession)
   const [linkingTS, setLinkingTS] = useState(false)
   const [open, setOpen] = useState(false)
+  const [motionPaused, setMotionPaused] = useMotionPause()
   const shownName = user.displayName?.trim() || user.email
 
   const linkTailscale = async () => {
@@ -120,6 +130,14 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
             })}
           </div>
         </div>
+        {/* Icon at the start like the other items; the check sits at the end when animations are paused. */}
+        <DropdownMenuCheckboxItem
+          checked={motionPaused}
+          onCheckedChange={(checked) => setMotionPaused(Boolean(checked))}
+          className="pe-8 text-sm [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:inset-e-2 [&_[data-slot=dropdown-menu-checkbox-item-indicator]]:inset-s-auto"
+        >
+          <PauseCircle aria-hidden /> Pause animations
+        </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => navigate("/u/me")}>
           <UserCircle aria-hidden /> Your profile

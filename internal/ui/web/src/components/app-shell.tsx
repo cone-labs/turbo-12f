@@ -12,7 +12,6 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { Toaster } from "@/components/optics/sonner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/optics/toggle-group"
 import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "@/components/optics/sidebar"
-import { MotionPauseToggle } from "@/components/optics/motion-pause"
 import { NotificationMenu } from "@/components/notification-menu"
 import { ObserverBubble } from "@/components/observer-bubble"
 import { PageSkeleton } from "@/components/page"
@@ -119,7 +118,6 @@ export function AppShell({ user }: { user: SignedIn }) {
           <ProjectSwitcher />
           <div ref={setSlot} className="flex min-w-0 flex-1 items-center justify-end gap-2" />
           {viewSwitchPages > 0 && <ViewSwitchControl />}
-          <MotionPauseToggle size="lg" />
           <UsagePopover />
           <NotificationMenu />
         </header>

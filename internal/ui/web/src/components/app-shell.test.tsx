@@ -322,14 +322,20 @@ test("Simple/Detailed is in the top bar, only on pages that honour it, and the c
   expect(screen.getByTestId("honours-route").textContent).toBe("false")
 })
 
-test("Pause animations in the top bar stops endless motion page-wide and is remembered", () => {
+test("Pause animations in the account menu stops endless motion page-wide and is remembered", async () => {
   mountShell("/", operatorUser, ["shop"], richHome)
-  const pause = within(screen.getByRole("banner")).getByRole("button", { name: "Pause animations" })
-  expect(pause.getAttribute("aria-pressed")).toBe("false")
+  const openMenu = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+    return await screen.findByRole("menuitemcheckbox", { name: "Pause animations" })
+  }
+  expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Pause animations" })).toBeNull()
+  let pause = await openMenu()
+  expect(pause.getAttribute("aria-checked")).toBe("false")
   fireEvent.click(pause)
-  expect(pause.getAttribute("aria-pressed")).toBe("true")
   expect(document.documentElement.dataset.motion).toBe("paused")
   expect(localStorage.getItem("motion")).toBe("paused")
+  pause = screen.queryByRole("menuitemcheckbox", { name: "Pause animations" }) ?? (await openMenu())
+  expect(pause.getAttribute("aria-checked")).toBe("true")
   fireEvent.click(pause)
   expect(document.documentElement.dataset.motion).toBeUndefined()
   expect(localStorage.getItem("motion")).toBeNull()
