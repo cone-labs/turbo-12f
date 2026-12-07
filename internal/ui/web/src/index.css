@@ -217,8 +217,8 @@
       overflow: clip;
       overflow-clip-margin: 0.25rem;
       transition:
-        block-size var(--motion-spatial-default-duration) var(--motion-spatial-default),
-        content-visibility var(--motion-spatial-default-duration) allow-discrete;
+        block-size var(--motion-effects-default-duration) var(--motion-effects-default),
+        content-visibility var(--motion-effects-default-duration) allow-discrete;
     }
     details[open]::details-content {
       block-size: auto;

@@ -171,7 +171,7 @@ function CollapseOut({ as = "div", className, shellClassName, children }: { as?:
   const leaving = !present && !reduce
   const exit = { opacity: 0, transition: spring("effects-fast") }
   const shell = cn(
-    "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] spring-spatial-fast",
+    "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] spring-effects-fast",
     shellClassName,
     leaving && "grid-rows-[0fr] py-0! mb-0!",
   )
