@@ -55,6 +55,6 @@ export default defineConfig({
   },
   lint: {
     plugins: ["typescript", "react", "oxc"],
-    ignorePatterns: ["dist/**", "src/components/optics/**", "src/components/cone-labs/**", "src/hooks/**"],
+    ignorePatterns: ["dist/**", "src/components/cone-labs/**", "src/hooks/**"],
   },
 })

@@ -9,7 +9,7 @@ import { createRoot } from "react-dom/client"
 import { BrowserRouter } from "react-router"
 
 import { App } from "@/app"
-import { TooltipProvider } from "@/components/optics/tooltip"
+import { TooltipProvider } from "@/components/cone-labs/tooltip"
 
 const root = document.getElementById("root")
 if (!root) throw new Error("missing #root")

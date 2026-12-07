@@ -1,6 +1,6 @@
 import type { BoardPartState, BoardRun } from "@/api/types"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export type PipState = "idle" | "here" | "run" | "pass" | "needs" | "fail"
 

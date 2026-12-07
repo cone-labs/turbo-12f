@@ -10,7 +10,7 @@ import { GanttChart } from "@/components/gantt-chart"
 import { ModelUseTable } from "@/components/lane-grid"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
-import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/optics/trace"
+import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/cone-labs/trace"
 import { StepLabel } from "@/components/step-name"
 import { SectorTrack } from "@/components/sector-track"
 import { stateInfo, toneClasses, VerdictIcon } from "@/components/status"
@@ -19,7 +19,7 @@ import { usePage } from "@/lib/use-page"
 import { formatDuration, formatNumber, formatTime, formatUsd } from "@/lib/format"
 import { stepLabel } from "@/lib/steps"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function Bullets({ label, items }: { label: string; items: string[] }) {
   if (items.length === 0) return null

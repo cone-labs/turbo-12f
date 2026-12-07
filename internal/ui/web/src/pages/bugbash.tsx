@@ -13,7 +13,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Textarea } from "@/components/cone-labs/textarea"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { RequestFrame } from "@/components/request-frame"
 import { Fold } from "@/components/signoff/fold"
 import { SectorBar } from "@/components/signoff/sector-bar"

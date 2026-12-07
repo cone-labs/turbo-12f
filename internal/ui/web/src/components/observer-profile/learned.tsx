@@ -6,7 +6,7 @@ import { RequestLink } from "@/components/command-approvals"
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
 import { Skeleton } from "@/components/cone-labs/skeleton"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { Tile } from "@/components/ui-kit"
 import { formatAgoAt } from "@/lib/format"
 

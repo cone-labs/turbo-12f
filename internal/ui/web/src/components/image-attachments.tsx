@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type Dra
 
 import type { ImageAttachment } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
-import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
-import { toast } from "@/components/optics/sonner"
+import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
+import { toast } from "@/components/cone-labs/sonner"
 import {
   type DraftImage,
   droppedImages,

@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react"
 
 import { ThemeSwitch } from "@/components/app-shell"
 import { Brand } from "@/components/brand"
-import { Toaster } from "@/components/optics/sonner"
+import { Toaster } from "@/components/cone-labs/sonner"
 import { cn } from "@/lib/utils"
 
 const stages = [

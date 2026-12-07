@@ -2,7 +2,7 @@ import type { Icon } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
 import type { ProjectPage } from "@/api/types"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { toneClasses, type Tone } from "@/components/status"
 import { formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"

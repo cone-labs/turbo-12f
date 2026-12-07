@@ -18,12 +18,12 @@ import { Link } from "react-router"
 import type { ObserverEntry, ObserverKind, ObserverResult, ObserverStatus } from "@/api/types"
 import { RequestLink } from "@/components/command-approvals"
 import { Badge } from "@/components/cone-labs/badge"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { toneClasses, type Tone } from "@/components/status"
 import { formatAgoAt } from "@/lib/format"
 import type { TabSlug } from "@/lib/request-tabs"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const observerStatusLook: Record<ObserverStatus, { label: string; tone: Tone }> = {
   off: { label: "Off", tone: "neutral" },

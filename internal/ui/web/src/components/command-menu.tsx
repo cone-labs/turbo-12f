@@ -10,8 +10,8 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@/components/optics/command"
-import { Kbd, KbdGroup } from "@/components/optics/kbd"
+} from "@/components/cone-labs/command"
+import { Kbd, KbdGroup } from "@/components/cone-labs/kbd"
 import { TitleTip } from "@/components/title-tip"
 import { ensureFreshHome } from "@/lib/home"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"

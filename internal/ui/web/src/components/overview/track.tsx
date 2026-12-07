@@ -2,7 +2,7 @@ import { ChatCircleText, CircleNotch, Clock, FlagCheckered, HandPalm, Hammer, Pa
 import type { ReactNode } from "react"
 
 import type { Lane, StepCell } from "@/api/types"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import type { Mood, Reading, Sector, SectorKey } from "@/components/overview/stage"
 import { CellIcon, stateInfo, toneClasses } from "@/components/status"
 import { formatNumber } from "@/lib/format"

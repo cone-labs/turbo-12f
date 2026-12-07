@@ -9,15 +9,15 @@ import { PersonAvatar } from "@/components/avatar"
 import { PersonLink } from "@/components/person/person-link"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
 import { Button, buttonVariants } from "@/components/cone-labs/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { toast } from "@/components/optics/sonner"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { toast } from "@/components/cone-labs/sonner"
 import { NeedsCount } from "@/components/shell/marks"
 import { StatusDot } from "@/components/status"
 import { ContributorsTile, TeamRolesTile } from "@/components/team-metrics"
 import { BentoGrid, MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { useDetailed } from "@/components/view-switch"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function projectCost(spend: TeamProjectRow["spend"]): number {
   return spend.usd > 0 ? spend.usd : (spend.estimatedUsd ?? 0)

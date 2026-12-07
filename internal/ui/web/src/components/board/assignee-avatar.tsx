@@ -3,7 +3,7 @@ import { Robot } from "@phosphor-icons/react"
 import type { BoardAssignee } from "@/api/types"
 import { assigneeView, initials } from "@/lib/board"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const palette = [
   "bg-chart-2/20 text-chart-2",

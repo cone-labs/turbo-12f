@@ -1,7 +1,7 @@
 import { CaretDown, CaretLeft, CaretRight } from "@phosphor-icons/react"
 
 import { Button } from "@/components/cone-labs/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 
 export function ScreenSwitcher({
   screens,

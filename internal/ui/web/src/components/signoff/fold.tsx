@@ -1,7 +1,7 @@
 import { CaretRight } from "@phosphor-icons/react"
 import { useCallback, useState, type ReactNode } from "react"
 
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { cn } from "@/lib/utils"
 
 export function useFolds(detailed: boolean): { isOpen: (id: string) => boolean; set: (id: string, open: boolean) => void } {

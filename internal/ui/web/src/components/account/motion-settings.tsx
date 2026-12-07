@@ -1,6 +1,6 @@
 import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/settings-group"
-import { useMotionPause } from "@/components/optics/motion-pause"
-import { Switch } from "@/components/optics/switch"
+import { useMotionPause } from "@/components/cone-labs/motion-pause"
+import { Switch } from "@/components/cone-labs/switch"
 
 /** The page-wide pause for animations that run without end (WCAG 2.2.2), also in the account menu. Kept per browser. */
 export function MotionSettings() {

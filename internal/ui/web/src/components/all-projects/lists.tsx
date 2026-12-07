@@ -4,7 +4,7 @@ import { Link } from "react-router"
 
 import type { FinishedRow, NeedKind, NeedRow, PausedRow, RunningRow } from "@/components/all-projects/model"
 import { Button } from "@/components/cone-labs/button"
-import { Progress } from "@/components/optics/progress"
+import { Progress } from "@/components/cone-labs/progress"
 import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
 import { conversationPath } from "@/lib/request-tabs"

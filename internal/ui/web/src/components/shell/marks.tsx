@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export function RowEdge({ active, needs }: { active: boolean; needs: boolean }) {
   if (!needs && !active) return null

@@ -10,8 +10,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/optics/dropdown-menu"
-import { toast } from "@/components/optics/sonner"
+} from "@/components/cone-labs/dropdown-menu"
+import { toast } from "@/components/cone-labs/sonner"
 import { toneClasses, type Tone } from "@/components/status"
 import { formatAgoAt } from "@/lib/format"
 import { cn } from "@/lib/utils"

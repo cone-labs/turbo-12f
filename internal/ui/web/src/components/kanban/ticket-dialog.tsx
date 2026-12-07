@@ -8,14 +8,14 @@ import { LabelEditor } from "@/components/board/label-editor"
 import { AttachImagesButton, DraftImageStrip, ImagePreviewDialog, useDraftImages, type PreviewImage } from "@/components/image-attachments"
 import { Alert, AlertDescription } from "@/components/cone-labs/alert"
 import { Button } from "@/components/cone-labs/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Textarea } from "@/components/cone-labs/textarea"
 import { ticketKinds, type BoardMutation } from "@/lib/board"
 import { cn } from "@/lib/utils"
 import { projectApi } from "@/pages/project/shared"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const kindIcons: Record<BoardTicketKind, Icon> = { feedback: ChatCircleText, bug: Bug, feature: Lightbulb }
 

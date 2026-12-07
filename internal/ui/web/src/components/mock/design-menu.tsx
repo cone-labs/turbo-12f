@@ -1,7 +1,7 @@
 import { CaretDown, Palette } from "@phosphor-icons/react"
 
 import { Button } from "@/components/cone-labs/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { designSwatch, mockDesigns, type ChosenDesign } from "@/components/mock/designs"
 
 function Swatch({ id, palette }: { id: ChosenDesign; palette: string[] | undefined }) {

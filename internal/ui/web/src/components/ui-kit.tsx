@@ -4,10 +4,10 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import { Link } from "react-router"
 
 import { Button } from "@/components/cone-labs/button"
-import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
+import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Input } from "@/components/cone-labs/input"
-import { toast } from "@/components/optics/sonner"
-import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { toast } from "@/components/cone-labs/sonner"
+import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 

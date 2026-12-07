@@ -2,7 +2,7 @@ import { CaretDown, CheckCircle, Question } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import type { ContextQuestion, GivenAnswer } from "@/api/types"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { formatTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
 

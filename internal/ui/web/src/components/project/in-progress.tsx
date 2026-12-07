@@ -4,7 +4,7 @@ import { Link } from "react-router"
 
 import type { ProjectPage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { inProgress, isFinished } from "@/components/project/needs"
 import { requestStage, stages } from "@/lib/client-view"
 import { formatAgo } from "@/lib/format"

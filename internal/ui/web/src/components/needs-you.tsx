@@ -22,7 +22,7 @@ import { roleLabel } from "@/lib/roles"
 import { spring } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { StuckPart } from "@/components/conversation/stuck-part"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 type Props = { id: string; lanes: Task[]; access: ReqAccess; working: boolean; pending: boolean; run: RunAction; paused: string; findings?: OpenFinding[] }
 

@@ -10,7 +10,7 @@ import { decider, decisionKind, decisionsForShortList, decisionsHeadline, type D
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
 import { StepLabel } from "@/components/step-name"
 import { SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"

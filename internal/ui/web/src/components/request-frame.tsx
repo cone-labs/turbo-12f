@@ -14,7 +14,7 @@ import { projectPath } from "@/lib/request-tabs"
 import { useApp, type RequestHead } from "@/lib/store"
 import type { Page } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const quietLink =
   "hover:text-foreground inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none"

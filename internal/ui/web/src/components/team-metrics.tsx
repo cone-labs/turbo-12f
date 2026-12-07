@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTool
 import type { ContributorStat, MilestoneStat, TeamRoleStat } from "@/api/types"
 import { chartColors, compactNumber } from "@/components/charts"
 import { Badge } from "@/components/cone-labs/badge"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { Card } from "@/components/cone-labs/card"
 import { ScrollRegion } from "@/components/scroll-region"
 import { Meter, MetricCell, MetricRow, Tile } from "@/components/ui-kit"

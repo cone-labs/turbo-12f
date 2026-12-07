@@ -6,11 +6,11 @@ import { agoInWords, PersonRow } from "@/components/account/team/person-row"
 import { Confirm } from "@/components/confirm"
 import { Rows, Section } from "@/components/evidence/frame"
 import { Button } from "@/components/cone-labs/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { formatTime } from "@/lib/format"
 import { teamRoleOptions } from "@/lib/roles"
 import type { RunAction } from "@/lib/use-actions"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function RequestRow({ slug, teamName, r, busy, run }: { slug: string; teamName: string; r: TeamRequest; busy: boolean; run: RunAction }) {
   const [role, setRole] = useState<TeamRole>("pm")

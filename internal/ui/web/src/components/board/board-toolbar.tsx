@@ -5,14 +5,14 @@ import { AssigneeSelect } from "@/components/board/assignee-select"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Label } from "@/components/cone-labs/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
-import { ToggleGroup, ToggleGroupItem } from "@/components/optics/toggle-group"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
+import { ToggleGroup, ToggleGroupItem } from "@/components/cone-labs/toggle-group"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { toneClasses, type Tone } from "@/components/status"
 import { activeFilterCount, confidenceLabels, githubUnreadable, noFilters, type BoardFilters, type BoardScope } from "@/lib/board"
 import { formatAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const factoryScopes: { value: BoardScope; label: string }[] = [
   { value: "all", label: "All" },

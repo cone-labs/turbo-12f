@@ -5,7 +5,7 @@ import { Link } from "react-router"
 import type { Attention, Headline } from "@/components/evidence/summary"
 import { Button } from "@/components/cone-labs/button"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const edge: Record<Attention, string | null> = {
   none: null,

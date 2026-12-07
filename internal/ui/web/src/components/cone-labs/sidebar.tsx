@@ -7,10 +7,10 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/cone-labs/button";
 import { Input } from "@/components/cone-labs/input";
-import { Separator } from "@/components/optics/separator";
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/optics/drawer";
+import { Separator } from "@/components/cone-labs/separator";
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/cone-labs/drawer";
 import { Skeleton } from "@/components/cone-labs/skeleton";
-import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip";
+import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PanelLeftIcon } from "lucide-react";
 

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react"
 
 import { api, ApiError, JsonBody, type Form } from "@/api/client"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { invalidateCache } from "@/lib/cache"
 import { classifyError } from "@/lib/error-guidance"
 import { useApp } from "@/lib/store"

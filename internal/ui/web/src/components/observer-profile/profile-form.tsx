@@ -7,10 +7,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/aler
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { Textarea } from "@/components/cone-labs/textarea"
 import { ErrorState, PageSkeleton } from "@/components/page"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
 

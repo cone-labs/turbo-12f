@@ -12,7 +12,7 @@ import { Chips, ClampText, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
 import { conversationPath } from "@/lib/request-tabs"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const groupText: Record<QuestionGroup, string> = {
   open: "Waiting for your answer",

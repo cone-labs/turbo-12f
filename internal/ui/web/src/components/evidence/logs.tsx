@@ -8,14 +8,14 @@ import { eventNote, eventTitle, keyMoments, shortHash, weightOf, type Weight } f
 import { EvidenceHeadline, MoreButton, ProofLink, Row, Rows } from "@/components/evidence/frame"
 import { logsHeadline } from "@/components/evidence/summary"
 import { Button } from "@/components/cone-labs/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/optics/table"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
 import { StepLabel } from "@/components/step-name"
 import { Chips, CopyButton, SearchInput } from "@/components/ui-kit"
 import { formatTime, matches } from "@/lib/format"
 import { conversationPath } from "@/lib/request-tabs"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 function EventIcon({ weight, parked }: { weight: Weight; parked: boolean }) {
   if (weight === "problem") return <WarningOctagon className="text-danger size-4" weight="fill" aria-label="Problem" />

@@ -8,7 +8,7 @@ import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/s
 import { Confirm } from "@/components/confirm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
 import { Button, buttonVariants } from "@/components/cone-labs/button"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { useApp } from "@/lib/store"
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")

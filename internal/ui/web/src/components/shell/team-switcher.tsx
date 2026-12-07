@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useLocation, useNavigate } from "react-router"
 
 import { TeamIcon } from "@/components/avatar"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { parseNavPath } from "@/lib/nav-context"
 import { useApp } from "@/lib/store"
 import { useTeamScope } from "@/lib/team-scope"

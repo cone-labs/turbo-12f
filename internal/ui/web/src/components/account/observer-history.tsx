@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import type { ObserverEntry, ObserverKind } from "@/api/types"
 import { MoreButton } from "@/components/evidence/frame"
 import { ObserverEntryCard, observerKinds } from "@/components/observer-shared"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
 

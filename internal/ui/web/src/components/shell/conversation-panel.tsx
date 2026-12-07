@@ -1,7 +1,7 @@
 import { Trash } from "@phosphor-icons/react"
 import { useState } from "react"
 
-import { SidebarMenu } from "@/components/optics/sidebar"
+import { SidebarMenu } from "@/components/cone-labs/sidebar"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationMenu } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"

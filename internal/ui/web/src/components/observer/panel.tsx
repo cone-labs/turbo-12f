@@ -8,7 +8,7 @@ import type { Approval, ObserverPage } from "@/api/types"
 import { CommandApprovals, RequestLink } from "@/components/command-approvals"
 import { ObserverEntryCard, ObserverProjectBadge, ObserverStatusDot, observerKinds, observerStatusLook } from "@/components/observer-shared"
 import { Button } from "@/components/cone-labs/button"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 
 const DECISIONS_SHOWN = 3
 

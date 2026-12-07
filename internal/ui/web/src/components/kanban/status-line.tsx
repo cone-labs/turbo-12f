@@ -2,7 +2,7 @@ import { CheckCircle, CircleDashed, CircleNotch, MinusCircle, WarningOctagon, ty
 
 import type { OutcomeTone } from "@/components/project/outcome"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const look: Record<OutcomeTone, { icon: Icon; text: string; spin?: boolean }> = {
   success: { icon: CheckCircle, text: "text-success" },

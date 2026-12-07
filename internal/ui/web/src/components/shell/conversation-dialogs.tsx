@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react"
 
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/optics/alert-dialog"
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/cone-labs/alert-dialog"
 import { Button } from "@/components/cone-labs/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/optics/dialog"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Input } from "@/components/cone-labs/input"
 import type { ConversationActions } from "@/lib/conversation-actions"
 import { plainTitle } from "@/lib/text"

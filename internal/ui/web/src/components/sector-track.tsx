@@ -1,5 +1,5 @@
 import type { CellRun, StepCell } from "@/api/types"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { cellMeta, toneClasses, type Tone } from "@/components/status"
 import { stepLabel } from "@/lib/steps"
 import { cn } from "@/lib/utils"

@@ -21,7 +21,7 @@ import {
 	TraceIcon,
 	TraceLine,
 	TraceTitle,
-} from "@/components/optics/trace";
+} from "@/components/cone-labs/trace";
 
 export type ChainOfThoughtStatus = "complete" | "active" | "pending" | "error";
 

@@ -4,7 +4,7 @@ import { Link } from "react-router"
 
 import type { ScorecardPage } from "@/api/types"
 import { DaysChart, compactNumber, type DayKey } from "@/components/charts"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { barTone, RankRow } from "@/components/rank-row"
 import { toneClasses } from "@/components/status"
 import { plural } from "@/components/telemetry/section"

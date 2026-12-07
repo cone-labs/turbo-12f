@@ -345,7 +345,7 @@
 /* Kerb: the edge of something that needs a person now (decision, sign-off, failed gate). The stripes run
    downward without end. Moving content that runs past five seconds needs a way to pause it (WCAG 2.2.2), so a kerb
    stops while the pointer or keyboard focus is on it or on its row, and everywhere while
-   <html data-motion="paused"> is set (MotionPauseToggle in optics/motion-pause sets it). They are drawn in a
+   <html data-motion="paused"> is set (MotionPauseToggle in cone-labs/motion-pause sets it). They are drawn in a
    12x24px tile: at the brand slant (-63.435deg, dx/dy = 0.5) both tile sides project onto exactly one 10.733px
    stripe period, so the tile repeats without seams at any element size, and moving it by one tile height (24px)
    loops without a jump. Under reduced motion the stripes stay still. */
@@ -539,7 +539,7 @@ progress.meter::-moz-progress-bar {
   transition: inline-size var(--motion-effects-fast-duration) var(--motion-effects-fast);
 }
 
-/* Text shimmer for a running trace line (optics/trace.tsx), as the design system ships it via shadcn/tailwind.css.
+/* Text shimmer for a running trace line (cone-labs/trace.tsx), as the design system ships it via shadcn/tailwind.css.
    A loading state, so it loops; reduced motion drops it to plain text. */
 @property --shimmer-angle {
   syntax: "<angle>";

@@ -18,7 +18,7 @@ import {
 	MessageScrollerItem,
 	MessageScrollerProvider,
 	MessageScrollerViewport,
-} from "@/components/optics/message-scroller";
+} from "@/components/cone-labs/message-scroller";
 
 export type ChatProps = React.ComponentProps<typeof MessageScroller> &
 	Pick<

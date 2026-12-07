@@ -4,7 +4,7 @@ import { Link } from "react-router"
 
 import { api } from "@/api/client"
 import { Button } from "@/components/cone-labs/button"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
 import { useApp } from "@/lib/store"

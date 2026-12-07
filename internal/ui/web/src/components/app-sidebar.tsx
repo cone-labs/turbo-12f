@@ -4,8 +4,8 @@ import { Link, NavigationType, useLocation, useNavigationType } from "react-rout
 
 import type { Session } from "@/api/types"
 import { Brand } from "@/components/brand"
-import { Kbd } from "@/components/optics/kbd"
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar } from "@/components/optics/sidebar"
+import { Kbd } from "@/components/cone-labs/kbd"
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar } from "@/components/cone-labs/sidebar"
 import { NewConversationRow, rail, railIcon } from "@/components/shell/nav-rows"
 import { ConversationPanel, ConversationSettingsPanel, EvidencePanel } from "@/components/shell/conversation-panel"
 import { PanelStage } from "@/components/shell/panel-stage"
@@ -25,7 +25,7 @@ import { useApp } from "@/lib/store"
 import { useUnseenRelease } from "@/lib/changelog"
 import { useTeamScope } from "@/lib/team-scope"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 type SignedIn = Extract<Session, { signedIn: true }>
 

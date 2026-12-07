@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import type { CICandidate, CIPage, CIWorkflowRun } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { checksStanding, DotWord, EmptyLine } from "@/components/project/standing"
 import type { Tone } from "@/components/status"

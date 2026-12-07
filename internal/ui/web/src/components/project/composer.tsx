@@ -11,7 +11,7 @@ import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/i
 import { Alert, AlertDescription } from "@/components/cone-labs/alert"
 import { Button } from "@/components/cone-labs/button"
 import { Label } from "@/components/cone-labs/label"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { Textarea } from "@/components/cone-labs/textarea"
 import { Tile } from "@/components/ui-kit"
 import { withAttachment } from "@/lib/attach"

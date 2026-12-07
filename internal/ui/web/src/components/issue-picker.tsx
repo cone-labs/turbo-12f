@@ -5,14 +5,14 @@ import { api } from "@/api/client"
 import type { GitHubIssueSummary, GitHubIssuesResponse } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/optics/command"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/cone-labs/command"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/optics/popover"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { readCache, writeCache } from "@/lib/cache"
 import { DEFAULT_MAX_ISSUES, parseGitHubIssueRefInRepo, safeGitHubIssueURL } from "@/lib/github-issue"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export type SelectedIssue = {
   ref: string

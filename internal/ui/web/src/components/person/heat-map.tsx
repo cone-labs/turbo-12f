@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type RefObject } from "react"
 
 import type { ActivityKind, ActivityPage } from "@/api/types"
-import { TOOLTIP_DELAY } from "@/components/optics/tooltip"
+import { TOOLTIP_DELAY } from "@/components/cone-labs/tooltip"
 import { actionsLabel, buildMonthGrid, buildRecentDays, buildWeeks, formatDayShort, formatLong, formatShort, formatWeekdayShort, kindCount, kindOrder, monthLabels, neighbour, type HeatCell } from "@/lib/heat-map"
 import { cn } from "@/lib/utils"
 

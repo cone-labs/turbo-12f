@@ -14,7 +14,7 @@ import { Button } from "@/components/cone-labs/button"
 import { Spinner } from "@/components/cone-labs/spinner"
 import { isTyping, useModalFocus, wrapTab, wrapTabFromFrame } from "@/lib/modal-focus"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const FRAME_PATIENCE_MS = 6000
 

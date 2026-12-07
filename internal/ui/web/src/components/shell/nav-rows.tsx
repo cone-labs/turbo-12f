@@ -2,10 +2,10 @@ import { CaretLeft, CaretRight, NotePencil, type Icon } from "@phosphor-icons/re
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
-import { SidebarMenuButton, SidebarMenuItem } from "@/components/optics/sidebar"
+import { SidebarMenuButton, SidebarMenuItem } from "@/components/cone-labs/sidebar"
 import { NeedsCount, RowEdge } from "@/components/shell/marks"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const rail =
   "group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:data-active:text-sidebar-primary"

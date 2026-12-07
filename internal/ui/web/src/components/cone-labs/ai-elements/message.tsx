@@ -4,11 +4,11 @@ import * as React from "react";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { Bubble, BubbleContent } from "@/components/optics/bubble";
+import { Bubble, BubbleContent } from "@/components/cone-labs/bubble";
 import { Button } from "@/components/cone-labs/button";
 import type { ButtonProps } from "@/components/cone-labs/button";
-import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/optics/message";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip";
+import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/cone-labs/message";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip";
 
 export type AIMessageFrom = "user" | "assistant";
 

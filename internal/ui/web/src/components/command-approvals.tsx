@@ -7,13 +7,13 @@ import type { Approval, CommandDecision } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { formatAgoAt } from "@/lib/format"
 import { requestPath, type TabSlug } from "@/lib/request-tabs"
 import { useApp } from "@/lib/store"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const decidedText: Record<CommandDecision, (reason: string) => string> = {
   allow: () => "Approved. The command runs now.",

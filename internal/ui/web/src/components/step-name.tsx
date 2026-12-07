@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import { stepInfo } from "@/lib/steps"
 import { cn } from "@/lib/utils"
 

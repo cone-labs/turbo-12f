@@ -2,7 +2,7 @@ import { Archive, DotsThree, PencilSimple, PushPin, PushPinSlash, Stop, Trash, t
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { DeleteDialog, RenameDialog } from "@/components/shell/conversation-dialogs"
 import type { SidebarConv } from "@/components/shell/sidebar-model"
 import { StatusDot } from "@/components/status"
@@ -10,7 +10,7 @@ import type { ConversationActions } from "@/lib/conversation-actions"
 import { useLanding } from "@/lib/landing"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const focusRing = "ring-sidebar-ring outline-none focus-visible:ring-2"
 

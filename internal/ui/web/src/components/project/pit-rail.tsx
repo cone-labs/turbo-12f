@@ -2,7 +2,7 @@ import { CircleDashed, Rocket } from "@phosphor-icons/react"
 import { Link } from "react-router"
 
 import type { ProjectPage } from "@/api/types"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { checksStanding, DotWord, EmptyLine, releaseStanding } from "@/components/project/standing"
 import { Tile } from "@/components/ui-kit"
 import { formatAgo } from "@/lib/format"

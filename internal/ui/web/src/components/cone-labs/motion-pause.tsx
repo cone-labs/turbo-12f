@@ -4,9 +4,9 @@ import { useSyncExternalStore } from "react";
 import { PauseIcon, PlayIcon } from "lucide-react";
 
 import { motionPauseStorageKey as storageKey } from "@/lib/motion";
-import { Toggle } from "@/components/optics/toggle";
-import type { ToggleProps } from "@/components/optics/toggle";
-import { Tip } from "@/components/optics/tooltip";
+import { Toggle } from "@/components/cone-labs/toggle";
+import type { ToggleProps } from "@/components/cone-labs/toggle";
+import { Tip } from "@/components/cone-labs/tooltip";
 
 /**
  * A page-wide pause for animations that run without end, such as the kerb. Moving content that lasts more than five

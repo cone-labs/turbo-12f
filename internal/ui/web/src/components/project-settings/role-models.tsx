@@ -2,7 +2,7 @@ import { PencilSimple } from "@phosphor-icons/react"
 
 import type { PrefField, PrefsPage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { FieldForm, fieldTip } from "@/components/project-settings/field-form"
 import { prefLabel, prefValueText, roleKey } from "@/components/project-settings/pref-labels"
 import { ownerOf } from "@/lib/owners"

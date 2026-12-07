@@ -1,6 +1,6 @@
 import { Paperclip } from "@phosphor-icons/react"
 import { useRef } from "react"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { Button } from "@/components/cone-labs/button"
 import { attachAccept, readAttachment } from "@/lib/attach"
 

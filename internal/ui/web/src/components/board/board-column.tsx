@@ -5,11 +5,11 @@ import type { BoardAssignee, BoardAutomation, BoardCard, BoardColumn, BoardNeed 
 import type { BoardView } from "@/components/board/card-state"
 import { KanbanCard, type CardMode } from "@/components/kanban/card"
 import { Button } from "@/components/cone-labs/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/optics/dropdown-menu"
-import { Switch } from "@/components/optics/switch"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
+import { Switch } from "@/components/cone-labs/switch"
 import { formatAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 export const automationIcons: Record<string, Icon> = {
   github: GithubLogo,

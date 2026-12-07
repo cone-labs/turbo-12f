@@ -2,7 +2,7 @@ import { Archive, ArrowCounterClockwise, CaretRight, ChatsCircle, Trash } from "
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { SidebarMenu } from "@/components/optics/sidebar"
+import { SidebarMenu } from "@/components/cone-labs/sidebar"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationNode } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
@@ -12,7 +12,7 @@ import { useLanding } from "@/lib/landing"
 import { projectLinks, projectPath, projectSettingsLink, projectSettingsLinks } from "@/lib/request-tabs"
 import { plainTitle } from "@/lib/text"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const SHOWN = 8
 

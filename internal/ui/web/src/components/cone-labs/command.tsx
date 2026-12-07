@@ -11,8 +11,8 @@ import {
 	DialogHeader,
 	DialogPopup,
 	DialogTitle,
-} from "@/components/optics/dialog";
-import { ScrollArea } from "@/components/optics/scroll-area";
+} from "@/components/cone-labs/dialog";
+import { ScrollArea } from "@/components/cone-labs/scroll-area";
 
 interface CommandContextValue {
 	search: string;

@@ -10,7 +10,7 @@ import { Textarea } from "@/components/cone-labs/textarea"
 import { optionLetter, optionValue } from "@/components/qa-history"
 import { springCss } from "@/lib/motion"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 
 const mustHaveLabels: Record<string, string> = {
   goal: "Goal",

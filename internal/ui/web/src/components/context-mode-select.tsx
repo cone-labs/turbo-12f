@@ -1,7 +1,7 @@
 import { UserCircle } from "@phosphor-icons/react"
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/optics/select"
-import { Tip } from "@/components/optics/tooltip"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { CONTEXT_MODES, contextModeOf, type ContextMode } from "@/lib/context-mode"
 import { cn } from "@/lib/utils"
 

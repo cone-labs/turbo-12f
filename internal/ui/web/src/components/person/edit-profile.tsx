@@ -4,9 +4,9 @@ import { useState, type FormEvent } from "react"
 import { api } from "@/api/client"
 import type { PersonProfile } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
-import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/optics/dialog"
+import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/cone-labs/dialog"
 import { Label } from "@/components/cone-labs/label"
-import { toast } from "@/components/optics/sonner"
+import { toast } from "@/components/cone-labs/sonner"
 import { Textarea } from "@/components/cone-labs/textarea"
 
 export function EditProfile({ profile, onSaved }: { profile: PersonProfile; onSaved: () => void }) {

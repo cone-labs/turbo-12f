@@ -15,14 +15,14 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/optics/dropdown-menu"
-import { useMotionPause } from "@/components/optics/motion-pause"
-import { toast } from "@/components/optics/sonner"
+} from "@/components/cone-labs/dropdown-menu"
+import { useMotionPause } from "@/components/cone-labs/motion-pause"
+import { toast } from "@/components/cone-labs/sonner"
 import { themeIcons, themeLabels, themeOrder } from "@/components/shell/theme-options"
 import { resetPeople } from "@/lib/people"
 import { useApp } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 
 type SignedIn = Extract<Session, { signedIn: true }>
 

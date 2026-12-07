@@ -15,7 +15,7 @@ import { useCan } from "@/components/connect-gate"
 import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/optics/tooltip"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { toneClasses } from "@/components/status"
 
 export type CardMode = "idle" | "placeholder" | "lifted"
