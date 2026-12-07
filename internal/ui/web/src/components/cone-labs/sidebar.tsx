@@ -216,7 +216,7 @@ function Sidebar({
 			<div
 				data-slot="sidebar-container"
 				className={cn(
-					"fixed inset-y-0 z-10 h-svh w-(--sidebar-width) transition-[left,right,width] spring-spatial-default group-data-[instant]:transition-none motion-reduce:transition-none",
+					"fixed inset-y-0 z-10 h-svh w-(--sidebar-width) transition-[left,right,width] spring-effects-default group-data-[instant]:transition-none motion-reduce:transition-none",
 					isMobile === null ? "hidden lg:flex" : "flex",
 					side === "left"
 						? // design-check: allow placement follows the physical `side` prop
@@ -394,7 +394,7 @@ function SidebarGroupLabel({
 		props: mergeProps<"div">(
 			{
 				className: cn(
-					"text-sidebar-foreground/70 ring-sidebar-ring h-8 rounded-md px-2 text-xs transition-[margin,opacity] spring-spatial-default group-data-[instant]:transition-none motion-reduce:transition-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 flex shrink-0 items-center outline-hidden [&>svg]:shrink-0",
+					"text-sidebar-foreground/70 ring-sidebar-ring h-8 rounded-md px-2 text-xs transition-[margin,opacity] spring-effects-default group-data-[instant]:transition-none motion-reduce:transition-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 flex shrink-0 items-center outline-hidden [&>svg]:shrink-0",
 					className,
 				),
 			},

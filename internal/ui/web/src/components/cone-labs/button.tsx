@@ -31,7 +31,7 @@ const buttonVariants = cva(
 					"bg-destructive border-destructive text-background hover:brightness-110 active:brightness-90 shadow-xs",
 				raised:
 					"bg-background hover:bg-muted border-input relative border-b-2 shadow-sm text-foreground",
-				link: "text-primary underline-offset-4 relative after:absolute after:bottom-0 after:inset-s-0 after:h-[1px] after:w-0 after:bg-current hover:after:w-full after:transition-[width] after:spring-spatial-fast !px-0 !pb-0 [&_svg]:text-muted-foreground group [&_svg]:group-hover:text-foreground transition-colors",
+				link: "text-primary underline-offset-4 relative after:absolute after:bottom-0 after:inset-s-0 after:h-[1px] after:w-0 after:bg-current hover:after:w-full after:transition-[width] after:spring-effects-fast !px-0 !pb-0 [&_svg]:text-muted-foreground group [&_svg]:group-hover:text-foreground transition-colors",
 			},
 
 			size: {

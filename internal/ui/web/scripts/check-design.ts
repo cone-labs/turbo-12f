@@ -13,10 +13,12 @@
  *  - physical left/right utilities (use ms-, pe-, text-start, inset-s-...)
  * a factory rule from DESIGN.md §8 Motion:
  *  - a spinner without motion-safe: (reduced motion is decided per animation, next to it)
- * and the design repo's v0.3.0 motion rules:
+ * and the design repo's v0.3.x motion rules:
  *  - hand-picked easing and duration (ease-out, ease-[...], duration-150, duration-(--x), cubic-bezier(), motion's
  *    `ease: [...]`): motion uses the springs, the spring-* utilities in CSS, spring() from lib/motion in
  *    motion/react and springCss() for WAAPI
+ *  - a spatial spring on a layout property (width, height, margin, grid-template-rows, ...): its overshoot and longer
+ *    settle re-lay out the page for longer; layout transitions use the effects spring of the same speed (v0.3.1)
  *
  * A line (or the line after a `design-check: allow <reason>` comment) can opt out on purpose.
  * Run: bun scripts/check-design.ts
@@ -136,6 +138,12 @@ const rules: Array<{
     test: /\bease:\s*\[|type:\s*"spring",\s*(?:duration|bounce)|\bcubic-bezier\(/,
     // CSS keyframe animations (Tailwind's pulse curve on skeletons) are not transitions.
     allowlisted: (file) => !/\.tsx?$/.test(file),
+  },
+  {
+    id: "spring-layout",
+    message: "Spatial spring on a layout property; use spring-effects-<speed> (no overshoot, shorter), or move it with transform",
+    test: /^(?=.*\bspring-spatial-).*transition-\[[^\]]*\b(?:width|height|top|left|right|bottom|margin|padding|inset[\w-]*|grid-template[\w-]*)\b/,
+    allowlisted: () => false,
   },
 ]
 

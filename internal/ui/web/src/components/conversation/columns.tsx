@@ -32,7 +32,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
       ref={frame}
       style={{ "--observer-w": "clamp(22rem, 28cqw, 30rem)" } as CSSProperties}
       className={cn(
-        "grid w-full min-w-0 grid-cols-1 @4xl:transition-[grid-template-columns] @4xl:spring-spatial-default motion-reduce:transition-none",
+        "grid w-full min-w-0 grid-cols-1 @4xl:transition-[grid-template-columns] @4xl:spring-effects-default motion-reduce:transition-none",
         beside
           ? "@4xl:grid-cols-[0px_calc(100%-var(--observer-w))_var(--observer-w)]"
           : "@4xl:grid-cols-[0px_calc(100%-11rem)_11rem] @7xl:grid-cols-[11rem_calc(100%-22rem)_11rem]",
