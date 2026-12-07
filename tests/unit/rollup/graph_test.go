@@ -89,14 +89,12 @@ func TestFlowGraphLanesCaptureDepsSplitsReworkParkingAndDetailMode(t *testing.T)
 		{Lane: "t1-1", Type: record.EvStepDone, Step: orchestrator.Analyze, Detail: map[string]any{"by": "orchestrator"}},
 		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.Engineer},
 		{Lane: "t1-1", Type: record.EvStepDone, Step: orchestrator.Engineer, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.QC},
-		{Lane: "t1-1", Type: orchestrator.EvSendBack, Step: orchestrator.Engineer, Detail: map[string]any{"from": orchestrator.QC, "to": orchestrator.Engineer, "kind": "fix-attempt"}},
+		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.QA},
+		{Lane: "t1-1", Type: orchestrator.EvSendBack, Step: orchestrator.Engineer, Detail: map[string]any{"from": orchestrator.QA, "to": orchestrator.Engineer, "kind": "fix-attempt"}},
 		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.Engineer},
 		{Lane: "t1-1", Type: record.EvStepDone, Step: orchestrator.Engineer, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.QC},
-		{Lane: "t1-1", Type: record.EvStepDone, Step: orchestrator.QC, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.CodeReview},
-		{Lane: "t1-1", Type: orchestrator.EvSendBack, Step: orchestrator.Analyze, Detail: map[string]any{"from": orchestrator.CodeReview, "to": orchestrator.Analyze, "kind": "retry-token"}},
+		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.QA},
+		{Lane: "t1-1", Type: orchestrator.EvSendBack, Step: orchestrator.Analyze, Detail: map[string]any{"from": orchestrator.QA, "to": orchestrator.Analyze, "kind": "retry-token"}},
 		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.Analyze},
 		{Lane: "t1-1", Type: record.EvStepDone, Step: orchestrator.Analyze, Detail: map[string]any{"by": "orchestrator"}},
 		{Lane: "t1-1", Type: record.EvStepStarted, Step: orchestrator.Engineer},
@@ -119,9 +117,6 @@ func TestFlowGraphLanesCaptureDepsSplitsReworkParkingAndDetailMode(t *testing.T)
 			Done: []string{"build"}, NotDone: []string{"lint"}, Next: "Engineer",
 			Findings: []record.Finding{{ID: "f1", Severity: record.Blocking, Message: "lint error"}},
 			Cost:     record.Cost{Model: "script", Tokens: 100, USD: 0.01, Seconds: 10}, Started: now, Ended: now.Add(10 * time.Second)},
-		{Role: "sre", Request: "r-1", Lane: "t1-1", Step: "watch", Verdict: record.Pass, Did: []string{"Probed staging."},
-			Done: []string{"health"}, NotDone: []string{}, Next: "Release",
-			Cost: record.Cost{Tokens: 50, USD: 0.02, Seconds: 20}, Started: now, Ended: now.Add(20 * time.Second)},
 	} {
 		if _, err := h.WriteReport(r); err != nil {
 			t.Fatal(err)
@@ -143,23 +138,17 @@ func TestFlowGraphLanesCaptureDepsSplitsReworkParkingAndDetailMode(t *testing.T)
 		t.Fatalf("split parent lane: %+v", byID["t1"])
 	}
 	t11 := byID["t1-1"]
-	if t11.Parent != "t1" || len(t11.Rework) != 2 || t11.Cost.Tokens != 150 {
+	if t11.Parent != "t1" || len(t11.Rework) != 2 || t11.Cost.Tokens != 100 {
 		t.Fatalf("child lane rework/cost: %+v", t11)
 	}
-	var qcStep, sreStep rollup.StepNode
+	var qaStep rollup.StepNode
 	for _, s := range t11.Steps {
-		if s.ID == orchestrator.QC {
-			qcStep = s
-		}
-		if s.ID == orchestrator.SRE {
-			sreStep = s
+		if s.ID == orchestrator.QA {
+			qaStep = s
 		}
 	}
-	if qcStep.Status != rollup.NodePending || qcStep.FindingCount != 1 || qcStep.Did != "" || len(qcStep.Findings) != 0 {
-		t.Fatalf("simple mode qc step: %+v", qcStep)
-	}
-	if sreStep.Tokens != 50 || sreStep.Did != "" {
-		t.Fatalf("sre step normalization: %+v", sreStep)
+	if qaStep.Status != rollup.NodeSentBack || qaStep.Role != "qc" || qaStep.FindingCount != 1 || qaStep.Did != "" || len(qaStep.Findings) != 0 {
+		t.Fatalf("simple mode qa step: %+v", qaStep)
 	}
 
 	var t2Policy, t2Merge rollup.StepNode
@@ -183,12 +172,12 @@ func TestFlowGraphLanesCaptureDepsSplitsReworkParkingAndDetailMode(t *testing.T)
 		t.Fatal(err)
 	}
 	for _, s := range gDetailed.Lanes[3].Steps {
-		if s.ID == orchestrator.QC {
-			qcStep = s
+		if s.ID == orchestrator.QA {
+			qaStep = s
 		}
 	}
-	if qcStep.Did != "Ran static checks." || len(qcStep.Findings) != 1 || qcStep.Findings[0].ID != "f1" {
-		t.Fatalf("detailed mode qc step: %+v", qcStep)
+	if qaStep.Did != "Ran static checks." || len(qaStep.Findings) != 1 || qaStep.Findings[0].ID != "f1" {
+		t.Fatalf("detailed mode qa step: %+v", qaStep)
 	}
 }
 

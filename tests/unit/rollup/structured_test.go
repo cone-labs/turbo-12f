@@ -31,14 +31,14 @@ func TestTheProgressGridSpendAndOpenFindingsMatchWhatTheMarkdownStatusSays(t *te
 		byLane[l.Lane] = l
 	}
 	cells := byLane["t1-1"].Cells
-	if cells[slices.Index(p.Steps, orchestrator.CodeReview)] != rollup.CellSentBack || cells[slices.Index(p.Steps, orchestrator.Merge)] != rollup.CellDone ||
+	if cells[slices.Index(p.Steps, orchestrator.QA)] != rollup.CellSentBack || cells[slices.Index(p.Steps, orchestrator.Merge)] != rollup.CellDone ||
 		cells[slices.Index(p.Steps, orchestrator.Engineer)] != rollup.CellRunning {
 		t.Errorf("t1-1 cells: %v", cells)
 	}
 	runs := byLane["t1-1"].Runs
 	eng := runs[slices.Index(p.Steps, orchestrator.Engineer)]
-	if len(runs) != len(p.Steps) || eng.Attempts != 2 || eng.SentBack != 1 || !slices.Equal(eng.SentBackBy, []string{orchestrator.CodeReview}) || runs[slices.Index(p.Steps, orchestrator.QC)].SentBack != 0 {
-		t.Errorf("t1-1 engineer ran twice and was sent back once by code-review: %+v", runs)
+	if len(runs) != len(p.Steps) || eng.Attempts != 2 || eng.SentBack != 1 || !slices.Equal(eng.SentBackBy, []string{orchestrator.QA}) || runs[slices.Index(p.Steps, orchestrator.QA)].SentBack != 0 {
+		t.Errorf("t1-1 engineer ran twice and was sent back once by QA: %+v", runs)
 	}
 	if p.Spend.Tokens != 150000 || p.Spend.Seconds != 620 || p.ExtraTries != 1 {
 		t.Errorf("spend %+v, extra tries %d", p.Spend, p.ExtraTries)
@@ -91,7 +91,7 @@ func TestEventRowsSkipEvidenceCarryPlainSentencesAndPage(t *testing.T) {
 		}
 	}
 	i := slices.IndexFunc(rows, func(r rollup.EventRow) bool { return r.Type == orchestrator.EvSendBack })
-	if i < 0 || rows[i].Text != "Home page and post page: we found a problem and are fixing it." || rows[i].Detail != "kind=retry-token from=code-review hash=a" || rows[i].LaneTitle != "Home page and post page" {
+	if i < 0 || rows[i].Text != "Home page and post page: we found a problem and are fixing it." || rows[i].Detail != "kind=retry-token from=qa hash=a" || rows[i].LaneTitle != "Home page and post page" {
 		t.Errorf("send-back row: %+v", rows[i])
 	}
 	page, next, _ := rollup.EventRows(h, "r-1", "t3", 0, 1)
@@ -123,7 +123,7 @@ func TestLaneSummariesAndTheStructuredReportHoldTheMarkdownFacts(t *testing.T) {
 	}
 	l := lanes[0]
 	if l.Title != "Home page and post page" || len(l.Steps) != 2 || l.Steps[1].Role != "code-review" || l.Steps[1].Verdict != "pass" || l.Steps[1].Did != "Read the fix." ||
-		len(l.SentBack) != 1 || l.SentBack[0] != (rollup.SentBack{From: "code-review", Kind: "retry-token", Count: 1}) || l.Cost.Tokens != 150000 || l.Steps[0].Done == nil {
+		len(l.SentBack) != 1 || l.SentBack[0] != (rollup.SentBack{From: orchestrator.QA, Kind: "retry-token", Count: 1}) || l.Cost.Tokens != 150000 || l.Steps[0].Done == nil {
 		t.Errorf("lane digest: %+v", l)
 	}
 	if _, err := rollup.LaneSummary(h, "r-1", "t1-1"); err != nil {
@@ -176,7 +176,7 @@ func TestQualityDetailCountsRoleVerdictsSeveritiesAndRework(t *testing.T) {
 		t.Fatal(err)
 	}
 	if q.CatchRate == nil || *q.CatchRate != 1 || q.Found != 1 || q.Escaped == nil || len(q.Escaped) != 0 || q.FindingsBySeverity.Blocking != 1 ||
-		q.ExtraTries != (rollup.TryCounts{Used: 1}) || len(q.ReworkByStep) != 1 || q.ReworkByStep[0] != (rollup.SentBack{From: "code-review", Kind: "retry-token", Count: 1}) {
+		q.ExtraTries != (rollup.TryCounts{Used: 1}) || len(q.ReworkByStep) != 1 || q.ReworkByStep[0] != (rollup.SentBack{From: orchestrator.QA, Kind: "retry-token", Count: 1}) {
 		t.Errorf("quality: %+v", q)
 	}
 	i := slices.IndexFunc(q.Roles, func(r rollup.RoleVerdicts) bool { return r.Role == "code-review" })

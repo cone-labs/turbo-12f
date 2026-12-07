@@ -66,7 +66,7 @@ func TestTheDetailedGridShowsOnlyTheCurrentRound(t *testing.T) {
 		{Lane: "t4", Type: record.EvStepStarted, Step: orchestrator.Analyze},
 		{Lane: "t4", Type: record.EvStepDone, Step: orchestrator.Analyze, Detail: map[string]any{"by": "orchestrator"}},
 		{Lane: "t4", Type: record.EvStepDone, Step: orchestrator.Engineer, Detail: map[string]any{"by": "orchestrator"}},
-		{Lane: "t4", Type: orchestrator.EvSendBack, Step: orchestrator.Analyze, Detail: map[string]any{"from": orchestrator.CodeReview, "kind": "retry-token"}},
+		{Lane: "t4", Type: orchestrator.EvSendBack, Step: orchestrator.Analyze, Detail: map[string]any{"from": orchestrator.QA, "kind": "retry-token"}},
 		{Lane: "t4", Type: record.EvStepStarted, Step: orchestrator.Analyze},
 	} {
 		if _, err := h.Append("r-1", e); err != nil {
@@ -93,8 +93,8 @@ func TestTheDetailedGridShowsOnlyTheCurrentRound(t *testing.T) {
 		t.Fatalf("no step %s", step)
 		return ""
 	}
-	if col(orchestrator.Analyze) != ".." || col(orchestrator.Engineer) != "" || col(orchestrator.CodeReview) != "x" {
-		t.Fatalf("t4 row %q: want analyze running, engineer cleared, code-review sent back", row)
+	if col(orchestrator.Analyze) != ".." || col(orchestrator.Engineer) != "" || col(orchestrator.QA) != "x" {
+		t.Fatalf("t4 row %q: want analyze running, engineer cleared, QA sent back", row)
 	}
 	if strings.Contains(detailed, "drafts show on the home page") || !strings.Contains(detailed, "Open blocking findings\n\nNone.") {
 		t.Errorf("a finding that a later review passed is shown as open:\n%s", detailed)

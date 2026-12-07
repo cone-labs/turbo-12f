@@ -29,11 +29,11 @@ func bakeryRequest(t *testing.T) record.Home {
 		task("t1", "Public pages", ""), task("t2", "Writer sign-in", ""), task("t3", "Comments", ""), task("t4", "Tags", ""),
 		{Lane: "t1", Type: orchestrator.EvLaneSplit, Detail: map[string]any{"into": []string{"t1-1"}}},
 		task("t1-1", "Home page and post page", "t1"),
-		started("t1-1", orchestrator.Engineer), started("t1-1", orchestrator.QC),
-		{Lane: "t1-1", Type: orchestrator.EvSendBack, Detail: map[string]any{"from": "code-review", "kind": "retry-token", "hash": "a"}},
+		started("t1-1", orchestrator.Engineer), started("t1-1", orchestrator.QA),
+		{Lane: "t1-1", Type: orchestrator.EvSendBack, Detail: map[string]any{"from": orchestrator.QA, "kind": "retry-token", "hash": "a"}},
 		started("t1-1", orchestrator.Engineer),
 		{Lane: "t1-1", Type: record.EvStepDone, Step: orchestrator.Merge, Detail: map[string]any{"by": "orchestrator", "staging": "abc"}},
-		started("t2", orchestrator.CodeReview),
+		started("t2", orchestrator.QA),
 		{Lane: "t2", Type: orchestrator.EvParked, Detail: map[string]any{"rule": "auth"}},
 		started("t3", orchestrator.Engineer),
 		{Lane: "t3", Type: record.EvProblem, Detail: map[string]any{"reason": "the Engineer asked who approves comments"}},
@@ -145,7 +145,7 @@ func TestTheLaneSummaryShowsEachStepsLatestResultAndWhatSentItBack(t *testing.T)
 	}
 	for _, want := range []string{"### Lane t1-1: Home page and post page", "State: Ready to try on the test site.",
 		"| qc/qc | pass | 0 | Ran 12 tests. |", "| code-review/code-review | pass | 0 | Read the fix. |",
-		"Sent back: code-review (retry-token) ×1.", "Cost: 150000 tokens, $0.00, 10 minutes."} {
+		"Sent back: qa (retry-token) ×1.", "Cost: 150000 tokens, $0.00, 10 minutes."} {
 		if !strings.Contains(summary, want) {
 			t.Errorf("the lane summary lacks %q:\n%s", want, summary)
 		}
