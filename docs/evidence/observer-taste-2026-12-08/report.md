@@ -38,3 +38,12 @@ Dev stack, signed in as the Operator, headless WebKit (`shots/`):
 - A reading that flips; only a confident one moved, by 0.05.
 - Headless WebKit showed a ghost of a removed card, balloon or input in element-clipped captures on a page that had been open a while (`shots/04`, `06`, `08` before the reload, `10`). The DOM was correct. A full-page capture after a reload was clean. I did not find the cause.
 - Open product questions, not fixed: the trait scores in a decision's reason are visible to everyone who can see the conversation; the Observer falls back to the profile of whoever switched it on when the person has none; two profile saves at the same instant can overwrite each other.
+
+## Second round: more ways to answer, and a better picture (v2)
+The person said two choices a round is too limited, wireframes are not enough, and two-ended bars do not show a person. Changes (`shots/20` to `28`):
+- Every round has three or four choices; twelve traits instead of eight; a fifth game, What matters (three of twelve).
+- Screens are small real pages with real text and type; replies are chat bubbles.
+- The portrait is a radar plus a heatmap of where each reading comes from. In the live page the Operator's habits read casual while the warm-up read formal, which shows as blue against pink in the heatmap; the old bars averaged that away.
+- I played all five games again as a different person (adventurous, planned, direct). The portrait followed: 92% known, twelve traits.
+
+Not done: at 390 px the radar labels draw at about 10 px; the pick game's Done only submitted from a script click in my driver; one observer test run failed once under load and passed twice after.
