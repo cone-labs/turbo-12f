@@ -350,7 +350,7 @@ export function RulesManager({
           </ul>
         ) : null}
       </div>
-      <AlertDialog open={deleting !== null} disablePointerDismissal onOpenChange={(open) => {
+      <AlertDialog open={deleting !== null} onOpenChange={(open) => {
         if (!open && !busy) {
           setDeleting(null)
           setError(null)

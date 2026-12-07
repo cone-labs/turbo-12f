@@ -38,7 +38,7 @@ function SelectValue({
 	return (
 		<SelectPrimitive.Value
 			data-slot="select-value"
-			className={cn("block min-w-0 flex-1 truncate text-left", className)}
+			className={cn("block min-w-0 flex-1 truncate text-start", className)}
 			{...props}
 		/>
 	);
@@ -108,7 +108,7 @@ function SelectContent({
 				<SelectPrimitive.Popup
 					data-slot="select-content"
 					className={cn(
-						"data-[side=none]:transition-none transition-[opacity,scale] duration-(--motion-duration-popover) ease-(--motion-ease-out) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 bg-popover p-1 text-popover-foreground ring-foreground/10 min-w-32 rounded-lg shadow-md ring-1 relative isolate z-50 max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto",
+						"data-[side=none]:transition-none transition-[opacity,scale] duration-(--motion-duration-popover) ease-(--motion-ease-out) data-starting-style:opacity-0 data-starting-style:scale-95 data-ending-style:opacity-0 data-ending-style:scale-95 bg-popover p-1 text-popover-foreground ring-foreground/10 min-w-[max(8rem,var(--anchor-width))] max-w-(--available-width) rounded-lg shadow-md ring-1 relative isolate z-50 max-h-(--available-height) origin-(--transform-origin) overflow-x-hidden overflow-y-auto overscroll-contain",
 						className,
 					)}
 					{...props}
@@ -148,7 +148,7 @@ function SelectItem({
 		<SelectPrimitive.Item
 			data-slot="select-item"
 			className={cn(
-				"focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground min-h-7 gap-2 rounded-md py-1 pl-2 pr-7 text-sm/relaxed [&_svg:not([class*='size-'])]:size-3.5 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+				"focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground min-h-7 gap-2 rounded-md py-1 ps-2 pe-7 text-sm/relaxed [&_svg:not([class*='size-'])]:size-3.5 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
 				className,
 			)}
 			{...props}
@@ -158,7 +158,7 @@ function SelectItem({
 			</SelectPrimitive.ItemText>
 			<SelectPrimitive.ItemIndicator
 				render={
-					<span className="pointer-events-none absolute right-2 flex items-center justify-center" />
+					<span className="pointer-events-none absolute inset-e-2 flex items-center justify-center" />
 				}
 			>
 				<CheckIcon className="pointer-events-none" />

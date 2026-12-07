@@ -53,7 +53,7 @@ function SheetBackdrop({
 		<SheetPrimitive.Backdrop
 			data-slot="sheet-backdrop"
 			className={cn(
-				"fixed inset-0 bg-black/32 backdrop-blur-sm z-50 transition-opacity duration-(--motion-duration-popover) data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
+				"fixed inset-0 bg-(--color-fd-overlay) backdrop-blur-sm z-50 transition-opacity duration-(--motion-duration-popover) data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute",
 				className,
 			)}
 			{...props}
@@ -64,29 +64,32 @@ function SheetBackdrop({
 const sheetVariants = tv({
 	slots: {
 		viewport: "fixed inset-0 z-50 flex",
-		popup: "group bg-background flex flex-col gap-4 min-h-0 max-h-full",
+		popup:
+			"group bg-background flex flex-col gap-4 min-h-0 max-h-full overflow-y-auto overscroll-contain",
 	},
 	variants: {
 		side: {
 			right: {
 				viewport: "justify-end",
 				popup:
-					"w-3/4 border-l sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] will-change-[translate,opacity,scale,border-radius] duration-(--motion-duration-overlay) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-x-full data-ending-style:opacity-0 data-ending-style:translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] -translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
+					// The edge faces the page; `side` places the sheet physically.
+					"w-3/4 border-l sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-x-full data-ending-style:opacity-0 data-ending-style:translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] -translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
 			},
 			left: {
 				viewport: "justify-start",
 				popup:
-					"w-3/4 border-r sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] will-change-[translate,opacity,scale,border-radius] duration-(--motion-duration-overlay) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-x-full data-ending-style:opacity-0 data-ending-style:-translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
+					// The edge faces the page; `side` places the sheet physically.
+					"w-3/4 border-r sm:max-w-sm [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-x-full data-ending-style:opacity-0 data-ending-style:-translate-x-full opacity-[calc(1-var(--nested-dialogs)*0.25)] translate-x-[calc(2.5rem*var(--nested-dialogs))] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg",
 			},
 			top: {
 				viewport: "flex-col justify-start",
 				popup:
-					"h-auto border-b [transition-property:translate,opacity,scale,border-radius] will-change-[translate,opacity,scale,border-radius] duration-(--motion-duration-overlay) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-y-full data-ending-style:opacity-0 data-ending-style:-translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:translate-y-[calc(1%*var(--nested-dialogs))]",
+					"h-auto border-b [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:-translate-y-full data-ending-style:opacity-0 data-ending-style:-translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:translate-y-[calc(1%*var(--nested-dialogs))]",
 			},
 			bottom: {
 				viewport: "flex-col justify-end",
 				popup:
-					"h-auto border-t [transition-property:translate,opacity,scale,border-radius] will-change-[translate,opacity,scale,border-radius] duration-(--motion-duration-overlay) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-y-full data-ending-style:opacity-0 data-ending-style:translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:-translate-y-[calc(1%*var(--nested-dialogs))]",
+					"h-auto border-t [transition-property:translate,opacity,scale,border-radius] motion-reduce:[transition-property:opacity] duration-(--motion-duration-overlay) data-ending-style:duration-(--motion-duration-popover) ease-(--motion-ease-drawer) data-starting-style:opacity-0 data-starting-style:translate-y-full data-ending-style:opacity-0 data-ending-style:translate-y-full opacity-[calc(1-var(--nested-dialogs)*0.25)] scale-[calc(1-0.15*var(--nested-dialogs))] data-nested-dialog-open:rounded-lg data-nested-dialog-open:-translate-y-[calc(1%*var(--nested-dialogs))]",
 			},
 		},
 		variant: {
@@ -148,6 +151,8 @@ function SheetPopup({
 				<SheetPrimitive.Popup
 					className={cn(
 						popupStyles({ side, variant }),
+						// The close button sits over the header's top-end corner; keep the title out from under it.
+						showCloseButton && "**:data-[slot=sheet-header]:pe-10",
 						className,
 						reduceMotion && "transition-none!",
 					)}
@@ -158,7 +163,7 @@ function SheetPopup({
 				>
 					{children}
 					{showCloseButton && (
-						<SheetPrimitive.Close className="absolute right-2 top-2 inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-transparent opacity-72 outline-none transition-[color,background-color,box-shadow,opacity] hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0">
+						<SheetPrimitive.Close className="absolute inset-e-2 top-2 inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-transparent opacity-72 outline-none transition-[color,background-color,box-shadow,opacity] hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0">
 							<XIcon />
 							<span className="sr-only">Close</span>
 						</SheetPrimitive.Close>

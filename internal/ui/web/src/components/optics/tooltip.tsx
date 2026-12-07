@@ -10,16 +10,12 @@ import { buttonVariants } from "@/components/optics/button";
 export const TOOLTIP_DELAY = 150;
 
 type TooltipInstanceContextValue = {
-	shouldKeepOpenRef: React.RefObject<boolean>;
-	setShouldKeepOpen: (value: boolean) => void;
 	isPointerOverTriggerRef: React.RefObject<boolean>;
 	isPointerOverContentRef: React.RefObject<boolean>;
 	openTooltip: () => void;
 };
 
 const TooltipInstanceContext = React.createContext<TooltipInstanceContextValue>({
-	shouldKeepOpenRef: { current: false },
-	setShouldKeepOpen: () => {},
 	isPointerOverTriggerRef: { current: false },
 	isPointerOverContentRef: { current: false },
 	openTooltip: () => {},
@@ -42,13 +38,8 @@ function Tooltip({ open: controlledOpen, onOpenChange, ...props }: TooltipProps)
 	const isControlled = controlledOpen !== undefined;
 	const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
 
-	const shouldKeepOpenRef = React.useRef(false);
 	const isPointerOverTriggerRef = React.useRef(false);
 	const isPointerOverContentRef = React.useRef(false);
-
-	const setShouldKeepOpen = React.useCallback((value: boolean) => {
-		shouldKeepOpenRef.current = value;
-	}, []);
 
 	const openTooltip = React.useCallback(() => {
 		if (isControlled) {
@@ -66,12 +57,9 @@ function Tooltip({ open: controlledOpen, onOpenChange, ...props }: TooltipProps)
 			eventDetails.reason === "trigger-press" ||
 			eventDetails.reason === "escape-key" ||
 			eventDetails.reason === "outside-press";
+		// Only a pointer still resting on the trigger or the tooltip holds it open; a focus-opened tooltip closes on blur.
 		if (!nextOpen && !dismissed) {
-			if (
-				isPointerOverTriggerRef.current ||
-				isPointerOverContentRef.current ||
-				shouldKeepOpenRef.current
-			) {
+			if (isPointerOverTriggerRef.current || isPointerOverContentRef.current) {
 				if (isControlled) {
 					onOpenChange?.(true, eventDetails);
 				} else {
@@ -85,20 +73,12 @@ function Tooltip({ open: controlledOpen, onOpenChange, ...props }: TooltipProps)
 			setUncontrolledOpen(nextOpen);
 		}
 
-		if (nextOpen) {
-			setShouldKeepOpen(true);
-		} else {
-			setShouldKeepOpen(false);
-		}
-
 		onOpenChange?.(nextOpen, eventDetails);
 	}
 
 	return (
 		<TooltipInstanceContext.Provider
 			value={{
-				shouldKeepOpenRef,
-				setShouldKeepOpen,
 				isPointerOverTriggerRef,
 				isPointerOverContentRef,
 				openTooltip,
@@ -121,12 +101,8 @@ function TooltipTrigger({
 	onTouchCancel,
 	...props
 }: TooltipTriggerProps) {
-	const {
-		setShouldKeepOpen,
-		isPointerOverTriggerRef,
-		isPointerOverContentRef,
-		openTooltip,
-	} = React.useContext(TooltipInstanceContext);
+	const { isPointerOverTriggerRef, isPointerOverContentRef, openTooltip } =
+		React.useContext(TooltipInstanceContext);
 
 	const longPressTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 	const isTouchActiveRef = React.useRef(false);
@@ -149,32 +125,27 @@ function TooltipTrigger({
 
 	const handlePointerDown = React.useCallback<NonNullable<TooltipTriggerProps["onPointerDown"]>>(
 		(event) => {
-			setShouldKeepOpen(true);
 			isPointerOverTriggerRef.current = true;
 			event.stopPropagation();
 			onPointerDown?.(event);
 		},
-		[onPointerDown, setShouldKeepOpen, isPointerOverTriggerRef],
+		[onPointerDown, isPointerOverTriggerRef],
 	);
 
 	const handlePointerEnter = React.useCallback<NonNullable<TooltipTriggerProps["onPointerEnter"]>>(
 		(event) => {
-			setShouldKeepOpen(true);
 			isPointerOverTriggerRef.current = true;
 			onPointerEnter?.(event);
 		},
-		[onPointerEnter, setShouldKeepOpen, isPointerOverTriggerRef],
+		[onPointerEnter, isPointerOverTriggerRef],
 	);
 
 	const handlePointerLeave = React.useCallback<NonNullable<TooltipTriggerProps["onPointerLeave"]>>(
 		(event) => {
 			isPointerOverTriggerRef.current = false;
-			if (!isPointerOverContentRef.current) {
-				setShouldKeepOpen(false);
-			}
 			onPointerLeave?.(event);
 		},
-		[onPointerLeave, setShouldKeepOpen, isPointerOverTriggerRef, isPointerOverContentRef],
+		[onPointerLeave, isPointerOverTriggerRef],
 	);
 
 	const handleTouchStart = React.useCallback<NonNullable<TooltipTriggerProps["onTouchStart"]>>(
@@ -186,7 +157,6 @@ function TooltipTrigger({
 
 			longPressTimeoutRef.current = setTimeout(() => {
 				if (isTouchActiveRef.current) {
-					setShouldKeepOpen(true);
 					isPointerOverTriggerRef.current = true;
 					openTooltip();
 					if (event.cancelable) event.preventDefault();
@@ -195,7 +165,7 @@ function TooltipTrigger({
 
 			onTouchStart?.(event);
 		},
-		[onTouchStart, setShouldKeepOpen, isPointerOverTriggerRef, openTooltip],
+		[onTouchStart, isPointerOverTriggerRef, openTooltip],
 	);
 
 	const handleTouchEnd = React.useCallback<NonNullable<TooltipTriggerProps["onTouchEnd"]>>(
@@ -261,27 +231,22 @@ function TooltipContent({
 	onPointerLeave,
 	...props
 }: TooltipContentProps) {
-	const { setShouldKeepOpen, isPointerOverTriggerRef, isPointerOverContentRef } =
-		React.useContext(TooltipInstanceContext);
+	const { isPointerOverContentRef } = React.useContext(TooltipInstanceContext);
 
 	const handlePointerEnter = React.useCallback<NonNullable<TooltipContentProps["onPointerEnter"]>>(
 		(event) => {
-			setShouldKeepOpen(true);
 			isPointerOverContentRef.current = true;
 			onPointerEnter?.(event);
 		},
-		[onPointerEnter, setShouldKeepOpen, isPointerOverContentRef],
+		[onPointerEnter, isPointerOverContentRef],
 	);
 
 	const handlePointerLeave = React.useCallback<NonNullable<TooltipContentProps["onPointerLeave"]>>(
 		(event) => {
 			isPointerOverContentRef.current = false;
-			if (!isPointerOverTriggerRef.current) {
-				setShouldKeepOpen(false);
-			}
 			onPointerLeave?.(event);
 		},
-		[onPointerLeave, setShouldKeepOpen, isPointerOverContentRef, isPointerOverTriggerRef],
+		[onPointerLeave, isPointerOverContentRef],
 	);
 
 	return (
@@ -299,14 +264,17 @@ function TooltipContent({
 						"rounded-md px-3 py-1.5 text-xs **:data-[slot=kbd]:rounded-md bg-background text-foreground dark:bg-sidebar z-50 w-fit",
 						buttonVariants({ variant, size: "default", animation: "none" }),
 						"transition-opacity duration-(--motion-duration-tooltip) ease-(--motion-ease-out) data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:transition-none",
-						"h-auto max-h-[min(24rem,calc(100dvh-2rem))] max-w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto text-left whitespace-normal [overflow-wrap:anywhere]",
+						"h-auto max-w-[min(20rem,calc(100vw-1.5rem))] text-start whitespace-normal [overflow-wrap:anywhere]",
 						className,
 					)}
 					onPointerEnter={handlePointerEnter}
 					onPointerLeave={handlePointerLeave}
 					{...props}
 				>
-					<div className="flex flex-col gap-2 z-50">{children}</div>
+					{/* Scroll inside so the arrow, which sits outside the box, isn't clipped. */}
+					<div className="flex max-h-[min(24rem,calc(100dvh-2rem))] flex-col gap-2 overflow-y-auto overscroll-contain">
+						{children}
+					</div>
 
 					<TooltipPrimitive.Arrow className="size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-background fill-background dark:bg-sidebar dark:fill-sidebar z-40 data-[side=bottom]:top-1 data-[side=left]:top-1/2! data-[side=left]:-right-1 data-[side=left]:-translate-y-1/2 data-[side=right]:top-1/2! data-[side=right]:-left-1 data-[side=right]:-translate-y-1/2 data-[side=top]:-bottom-2.5" />
 				</TooltipPrimitive.Popup>
