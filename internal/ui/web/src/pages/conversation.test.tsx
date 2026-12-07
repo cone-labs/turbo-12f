@@ -102,8 +102,8 @@ test("the composer takes the chat's width, level with the blocks above it, and t
   const send = await screen.findByRole("button", { name: "Send" })
   const footer = send.closest('[data-slot="chat-footer"]')
   const classes = footer?.className.split(" ") ?? []
-  expect(classes).toContain("pl-0")
-  expect(classes.filter((c) => /(^|:)pr-/.test(c))).toEqual(["pr-[calc(var(--chat-scrollbar,0px)+1rem)]"])
+  expect(classes).toContain("ps-0")
+  expect(classes.filter((c) => /(^|:)pe-/.test(c))).toEqual(["pe-[calc(var(--chat-scrollbar,0px)+1rem)]"])
   expect(screen.queryByRole("navigation", { name: "Conversation journey" })).toBeNull()
 })
 

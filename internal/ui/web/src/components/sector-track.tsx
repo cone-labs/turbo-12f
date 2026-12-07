@@ -45,7 +45,7 @@ export function SectorTrack({ steps, cells, runs, className }: { steps: string[]
             <li className="relative z-10 grid place-items-center">
               <SectorDot cell={cell} here={i === reached && !finished} flag={finished && i === n - 1} />
               {attempts > 1 && (
-                <span aria-hidden className={cn("absolute bottom-full left-1/2 -translate-x-1/2 text-[0.625rem] leading-none font-medium tabular-nums", (run?.sentBack ?? 0) > 0 ? "text-warning" : "text-muted-foreground")}>
+                <span aria-hidden className={cn("absolute bottom-full left-1/2 -translate-x-1/2 text-xs leading-none font-medium tabular-nums", (run?.sentBack ?? 0) > 0 ? "text-warning" : "text-muted-foreground")}>
                   ×{attempts}
                 </span>
               )}

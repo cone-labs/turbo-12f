@@ -58,7 +58,7 @@ export function ConversationSettingsPanel({
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 className={cn(
-                  "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium transition-colors",
+                  "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium transition-colors",
                   focusRing,
                 )}
               >

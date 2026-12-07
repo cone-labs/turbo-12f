@@ -67,7 +67,7 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
                   type="button"
                   aria-label="Account menu"
                   className={cn(
-                    "hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none",
+                    "hover:bg-sidebar-accent data-popup-open:bg-sidebar-accent flex w-full items-center gap-2.5 rounded-lg p-1.5 text-start outline-none",
                     collapsed && "size-10 justify-center p-0",
                   )}
                 >
@@ -110,7 +110,7 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
                   onClick={() => setPref(key)}
                   className={cn(
                     "text-muted-foreground hover:text-foreground inline-flex min-h-7 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium outline-none transition-colors",
-                    active && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
+                    active && "bg-background text-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
                   )}
                 >
                   <Glyph className="size-3.5 shrink-0" aria-hidden />

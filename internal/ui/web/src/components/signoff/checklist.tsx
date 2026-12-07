@@ -180,7 +180,7 @@ export function Checklist({
             {item.detail && <p className="text-muted-foreground row-start-2 mt-0.5 col-[2/-1] text-xs @2xl/main:col-[2]">{item.detail}</p>}
             {item.bar && <SectorBar sectors={item.bar.sectors} label={item.bar.label} className="col-start-3 row-[1/span_2] hidden max-w-56 @2xl/main:flex" />}
             {item.value !== undefined && (
-              <span className={cn("col-start-3 row-start-1 text-right text-sm tabular-nums @2xl/main:col-start-4 @2xl/main:row-[1/span_2]", item.state === "problem" ? toneClasses.danger.text : item.state === "done" && "text-muted-foreground")}>{item.value}</span>
+              <span className={cn("col-start-3 row-start-1 text-end text-sm tabular-nums @2xl/main:col-start-4 @2xl/main:row-[1/span_2]", item.state === "problem" ? toneClasses.danger.text : item.state === "done" && "text-muted-foreground")}>{item.value}</span>
             )}
             <div className="col-start-4 row-start-1 flex justify-end @2xl/main:col-start-5 @2xl/main:row-[1/span_2]">{item.action}</div>
           </li>

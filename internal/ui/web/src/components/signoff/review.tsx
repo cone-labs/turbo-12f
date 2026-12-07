@@ -79,7 +79,7 @@ export function ReviewBody({ review, detailed }: { review: ReviewBrief; detailed
           <Warning aria-hidden />
           <AlertTitle>Unchecked passes</AlertTitle>
           <AlertDescription>
-            <ul className="list-disc space-y-1 pl-4 text-xs">
+            <ul className="list-disc space-y-1 ps-4 text-xs">
               {review.warnings.map((w) => (
                 <li key={`w-${w}`}>{w}</li>
               ))}

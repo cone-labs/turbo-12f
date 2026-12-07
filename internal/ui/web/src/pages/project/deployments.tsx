@@ -58,6 +58,7 @@ function SitePreview({ url, label, className }: { url?: string; label: string; c
             inert
             sandbox="allow-scripts allow-same-origin"
             referrerPolicy="no-referrer"
+            // design-check: allow scaled from its top-left origin; the white is the deployed page's default canvas
             className="pointer-events-none absolute top-0 left-0 h-[400%] w-[400%] origin-top-left scale-25 border-0 bg-white"
           />
           <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${siteHost(url)}`} data-focus-inset className="absolute inset-0 rounded-lg outline-none" />
@@ -148,7 +149,7 @@ function Production({ d, repo }: { d: DeploymentsPage; repo?: ProjectPage["repos
         </>
       }
     >
-      {last && outcomeOf(last.outcome).tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+      {last && outcomeOf(last.outcome).tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
       <div className="grid gap-5 @3xl/main:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <SitePreview url={url} label="The live site" className={url ? undefined : "@max-3xl/main:hidden"} />
         <dl className="grid content-start gap-x-6 gap-y-4 @xl/main:grid-cols-2">
@@ -369,7 +370,7 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
         <ScrollRegion label="Deployment list" className="bg-card rounded-xl border">
           <table className="w-full text-sm @max-2xl/main:block">
             <thead className="@max-2xl/main:hidden">
-              <tr className="text-muted-foreground border-b text-left text-xs">
+              <tr className="text-muted-foreground border-b text-start text-xs">
                 <th scope="col" className="px-4 py-2.5 font-medium">
                   Deployment
                 </th>
@@ -382,7 +383,7 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
                 <th scope="col" className="px-3 py-2.5 font-medium">
                   Source
                 </th>
-                <th scope="col" className="px-4 py-2.5 text-right font-medium">
+                <th scope="col" className="px-4 py-2.5 text-end font-medium">
                   When
                 </th>
               </tr>
@@ -390,7 +391,7 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
             <tbody className="divide-y @max-2xl/main:block">
               {shown.map((r) => (
                 <tr key={r.key} className={cn("hover:bg-muted/40 relative align-middle transition-colors", stackRow)}>
-                  <th scope="row" className={cn("w-2/5 max-w-0 px-4 py-3 text-left font-normal @max-2xl/main:w-auto @max-2xl/main:max-w-none", stackCell)}>
+                  <th scope="row" className={cn("w-2/5 max-w-0 px-4 py-3 text-start font-normal @max-2xl/main:w-auto @max-2xl/main:max-w-none", stackCell)}>
                     {r.to ? (
                       <Link to={r.to} className="block truncate rounded font-medium outline-none hover:underline">
                         {r.title}
@@ -405,7 +406,7 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
                     )}
                     {(r.detail || (detailed && r.tree)) && (
                       <span className="text-muted-foreground block truncate text-xs">
-                        {detailed && r.tree && <span className="mr-2 font-mono">{shortId(r.tree)}</span>}
+                        {detailed && r.tree && <span className="me-2 font-mono">{shortId(r.tree)}</span>}
                         {r.detail}
                       </span>
                     )}
@@ -427,7 +428,7 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
                       <span className="text-muted-foreground @max-2xl/main:hidden">–</span>
                     )}
                   </td>
-                  <td className={cn("text-muted-foreground px-4 py-3 text-right text-xs whitespace-nowrap tabular-nums", stackCell, "@max-2xl/main:col-start-2 @max-2xl/main:row-start-2")}>
+                  <td className={cn("text-muted-foreground px-4 py-3 text-end text-xs whitespace-nowrap tabular-nums", stackCell, "@max-2xl/main:col-start-2 @max-2xl/main:row-start-2")}>
                     <Tip label={r.at > 0 ? formatTime(r.at) : ""}>
                       <span>{r.at > 0 ? formatAgo(r.at) : "–"}</span>
                     </Tip>

@@ -160,8 +160,8 @@ function Turn({
     }
     return (
       <AIMessage from="user">
-        <MessageAvatar className="bg-secondary text-secondary-foreground size-7 min-w-7 self-start text-xs font-semibold uppercase" aria-hidden>
-          {m.writer.slice(0, 1)}
+        <MessageAvatar className="bg-secondary text-secondary-foreground size-7 min-w-7 self-start text-xs font-semibold" aria-hidden>
+          {m.writer.slice(0, 1).toUpperCase()}
         </MessageAvatar>
         <AIMessageContent
           className="min-w-0 max-w-full *:data-[slot=bubble]:@max-xl:max-w-[94%]"
@@ -228,7 +228,7 @@ function MessageNav({ messages }: { messages: Message[] }) {
   return (
     <nav
       aria-label="Your messages"
-      className="absolute top-1/2 left-0 z-10 flex max-h-full -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto py-2 [scrollbar-width:none]"
+      className="absolute top-1/2 inset-s-0 z-10 flex max-h-full -translate-y-1/2 flex-col items-center gap-0.5 overflow-y-auto py-2 [scrollbar-width:none]"
     >
       {people.map(({ m, i }, n) => {
         const reply = messages.slice(i + 1, people[n + 1]?.i ?? messages.length).find((r) => r.from === "factory")
@@ -573,7 +573,7 @@ function Conversation({
           <div className="relative flex min-h-0 flex-1 flex-col">
             <MessageNav messages={d.messages} />
             <ChatViewport aria-label="Conversation" className="[scrollbar-color:var(--color-border)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
-              <ChatContent className={cn("py-4 pr-4 pl-0", navShown && "pl-7")}>
+              <ChatContent className={cn("py-4 pe-4 ps-0", navShown && "ps-7")}>
                 {d.messages.map((m, i) => (
                   <ChatTurn key={`${m.turn}-${i}`} messageId={`${turnPrefix}${i}`} scrollAnchor={m.from === "person"}>
                     <Turn
@@ -663,7 +663,7 @@ function Conversation({
             </ChatViewport>
           </div>
           <ChatScrollButton />
-          <ChatFooter className={cn("pr-[calc(var(--chat-scrollbar,0px)+1rem)] pb-3 pl-0", navShown && "pl-7")}>
+          <ChatFooter className={cn("pe-[calc(var(--chat-scrollbar,0px)+1rem)] pb-3 ps-0", navShown && "ps-7")}>
             {offline && <OfflineBanner />}
             {!d.job && !offline && workControls}
             <InheritedChoices choices={d.mustHaves} editable={d.access.run} />

@@ -229,18 +229,18 @@ export function ProjectEnvPage() {
                     <ScrollRegion label="Environment variables">
                       <table className="w-full text-sm">
                         <thead className="@max-2xl/main:hidden">
-                          <tr className="text-muted-foreground border-b text-left text-xs">
-                            <th scope="col" className="py-2 pr-3 font-medium">
+                          <tr className="text-muted-foreground border-b text-start text-xs">
+                            <th scope="col" className="py-2 pe-3 font-medium">
                               Name
                             </th>
                             <th scope="col" className="w-full px-3 py-2 font-medium">
                               Used in
                             </th>
-                            <th scope="col" className="px-3 py-2 text-right font-medium">
+                            <th scope="col" className="px-3 py-2 text-end font-medium">
                               Updated
                             </th>
                             {d.canEdit && (
-                              <th scope="col" className="py-2 pl-3 text-right font-medium">
+                              <th scope="col" className="py-2 ps-3 text-end font-medium">
                                 <span className="sr-only">Actions</span>
                               </th>
                             )}
@@ -249,7 +249,7 @@ export function ProjectEnvPage() {
                         <tbody className="divide-y">
                           {d.vars.map((v) => (
                             <tr key={v.name} className="group align-middle @max-2xl/main:grid @max-2xl/main:grid-cols-[minmax(0,1fr)_auto] @max-2xl/main:items-center @max-2xl/main:gap-x-3 @max-2xl/main:gap-y-1 @max-2xl/main:py-3">
-                              <th scope="row" className="py-2.5 pr-3 text-left @max-2xl/main:order-1 @max-2xl/main:p-0">
+                              <th scope="row" className="py-2.5 pe-3 text-start @max-2xl/main:order-1 @max-2xl/main:p-0">
                                 <span className="inline-flex items-center gap-0.5">
                                   <span className="font-mono text-[0.8125rem] font-medium break-all @2xl/main:break-normal @2xl/main:whitespace-nowrap">{v.name}</span>
                                   <span className="pointer-coarse:opacity-100 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
@@ -259,13 +259,13 @@ export function ProjectEnvPage() {
                                 {v.requiredBy && <span className="text-muted-foreground block text-xs font-normal">Key for {v.requiredBy}</span>}
                               </th>
                               <td className="text-muted-foreground px-3 py-2.5 @max-2xl/main:order-3 @max-2xl/main:col-span-2 @max-2xl/main:p-0 @max-2xl/main:text-xs">{v.environments.map((e) => environmentInfo[e]?.label ?? e).join(", ")}</td>
-                              <td className="text-muted-foreground px-3 py-2.5 text-right text-xs tabular-nums @max-2xl/main:order-4 @max-2xl/main:col-span-2 @max-2xl/main:p-0 @max-2xl/main:text-left">
+                              <td className="text-muted-foreground px-3 py-2.5 text-end text-xs tabular-nums @max-2xl/main:order-4 @max-2xl/main:col-span-2 @max-2xl/main:p-0 @max-2xl/main:text-start">
                                 <Tip label={v.updatedBy ? `By ${v.updatedBy}` : undefined}>
                                   <span tabIndex={v.updatedBy ? 0 : undefined}>{formatAgoAt(v.updatedAt)}</span>
                                 </Tip>
                               </td>
                               {d.canEdit && (
-                                <td className="py-2.5 pl-3 @max-2xl/main:order-2 @max-2xl/main:p-0">
+                                <td className="py-2.5 ps-3 @max-2xl/main:order-2 @max-2xl/main:p-0">
                                   <div className="flex items-center justify-end gap-1">
                                     <Button type="button" variant="ghost" size="sm" onClick={() => setDialog({ existing: v })} aria-label={`Replace ${v.name}`}>
                                       <PencilSimple aria-hidden /> Replace

@@ -54,3 +54,21 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run lint
+
+  # The PR #103 review found that no workflow type-checked, linted or tested the factory web UI, and nothing held it
+  # to the design system's rules (DESIGN.md §4, §7, §8). This job runs all four on every pull request.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: internal/ui/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run design
+      - run: bun run test

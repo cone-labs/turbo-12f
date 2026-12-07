@@ -90,12 +90,12 @@ export function QABlock({
   return (
     <section aria-label={answers ? "Questions and answers" : "Questions asked"} className="w-full">
       <Collapsible open={open} onOpenChange={setOpen} className="bg-card/60 rounded-lg border">
-        <CollapsibleTrigger className="hover:bg-accent/50 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left outline-none">
+        <CollapsibleTrigger className="hover:bg-accent/50 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start outline-none">
           <Icon className={cn("size-4 shrink-0", answers ? "text-success" : "text-muted-foreground")} weight={answers ? "fill" : "regular"} aria-hidden />
           <span className="text-sm font-medium">
             {rows.length} {rows.length === 1 ? "question" : "questions"} {answers ? "answered" : "asked"}
           </span>
-          <span className="text-muted-foreground ml-auto flex min-w-0 items-center gap-2 text-xs">
+          <span className="text-muted-foreground ms-auto flex min-w-0 items-center gap-2 text-xs">
             {answers && writer && (
               <span className="truncate">
                 {writer}

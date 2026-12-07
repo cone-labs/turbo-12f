@@ -55,8 +55,8 @@ export function ShotMissing({ reason, alt, compact, className }: { reason: strin
     <div role="img" aria-label={`${alt}: screenshot not available${reason ? `. ${reason}` : ""}`} className={cn("text-muted-foreground bg-muted grid size-full place-items-center p-3 text-center", className)}>
       <div className="flex max-w-[16rem] flex-col items-center gap-1.5">
         <ImageBroken className={compact ? "size-5" : "size-7"} aria-hidden />
-        <p className={cn("text-foreground font-medium", compact ? "text-[0.6875rem]" : "text-xs")}>Screenshot not available</p>
-        {reason && <p className={cn("text-pretty", compact ? "text-[0.625rem] leading-snug" : "text-xs")}>{reason}</p>}
+        <p className={cn("text-foreground font-medium", compact ? "text-xs" : "text-xs")}>Screenshot not available</p>
+        {reason && <p className={cn("text-pretty", compact ? "text-xs leading-snug" : "text-xs")}>{reason}</p>}
       </div>
     </div>
   )

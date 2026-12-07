@@ -88,16 +88,16 @@ export function BackHeader({ title, name, onBack, actions }: { title: ReactNode;
           onClick={onBack}
           aria-label={`Back from ${name}`}
           className={cn(
-            "group/back text-foreground hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-lg pl-1.5 text-left text-sm font-semibold transition-colors",
-            actions ? "pr-9" : "pr-2.5",
+            "group/back text-foreground hover:bg-sidebar-accent flex h-9 w-full items-center gap-2 rounded-lg ps-1.5 text-start text-sm font-semibold transition-colors",
+            actions ? "pe-9" : "pe-2.5",
             focusRing,
           )}
         >
-          <CaretLeft className="text-muted-foreground size-4 shrink-0 transition-transform duration-150 ease-out group-hover/back:-translate-x-0.5 group-focus-visible/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+          <CaretLeft className="text-muted-foreground size-4 shrink-0 transition-transform duration-(--motion-duration-press) ease-(--motion-ease-out) group-hover/back:-translate-x-0.5 group-focus-visible/back:-translate-x-0.5 motion-reduce:transition-none" aria-hidden />
           <span className="flex min-w-0 flex-1 items-center gap-2">{title}</span>
         </button>
       </Tip>
-      {actions && <div className="absolute top-1 right-1">{actions}</div>}
+      {actions && <div className="absolute top-1 inset-e-1">{actions}</div>}
     </div>
   )
 }

@@ -8,6 +8,7 @@
     "build": "vp build",
     "typecheck": "tsc --noEmit",
     "lint": "vp lint",
+    "design": "bun scripts/check-design.ts",
     "test": "vp test run"
   },
   "dependencies": {

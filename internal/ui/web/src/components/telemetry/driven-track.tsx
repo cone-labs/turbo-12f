@@ -7,7 +7,7 @@ export function DrivenTrack({ value, max, label, className }: { value: number; m
       <span className="track-dots absolute inset-x-0 h-1" aria-hidden />
       {ratio > 0 && (
         <>
-          <span className="racing-line absolute left-0 h-2 rounded-full" style={{ width: `${ratio * 100}%` }} aria-hidden />
+          <span className="racing-line absolute inset-s-0 h-2 rounded-full" style={{ width: `${ratio * 100}%` }} aria-hidden />
           <span className="bg-primary ring-background absolute size-3.5 -translate-x-1/2 rounded-full ring-2" style={{ left: `${Math.min(ratio, 0.985) * 100}%` }} aria-hidden />
         </>
       )}

@@ -41,7 +41,7 @@ function Part({ title, lane, state, reason }: { title: string; lane: string; sta
           <Tip label={title}>
             <p className="line-clamp-2 text-sm leading-snug font-medium break-words">{title}</p>
           </Tip>
-          <p className="text-muted-foreground mt-0.5 font-mono text-[0.6875rem]">{lane}</p>
+          <p className="text-muted-foreground mt-0.5 font-mono text-xs">{lane}</p>
         </div>
         {NEEDS_PERSON.has(state) ? (
           <StateChip state={state} className="shrink-0" />
@@ -72,7 +72,7 @@ function Summary({ d, detailed }: { d: ReportPage; detailed: boolean }) {
         <Tile id="asked" title="Request">
           <div className="space-y-3">
             {d.asked.map((a, i) => (
-              <blockquote key={i} className="border-l-2 pl-4 text-base leading-snug text-balance">
+              <blockquote key={i} className="border-s-2 ps-4 text-base leading-snug text-balance">
                 <ClampText text={plainTitle(a)} title="Request" lines={4} />
               </blockquote>
             ))}
@@ -140,11 +140,11 @@ function Detail({ d, detail, operator }: { d: ReportPage; detail: NonNullable<Re
         <ScrollRegion label="Role results" className="bg-card rounded-xl border">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-left text-xs">
+              <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
                 <th scope="col" className="px-3 py-2 font-medium">Role</th>
                 <th scope="col" className="px-3 py-2 font-medium">Step</th>
                 <th scope="col" className="px-3 py-2 font-medium">Verdict</th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">Findings</th>
+                <th scope="col" className="px-3 py-2 text-end font-medium">Findings</th>
               </tr>
             </thead>
             <tbody>
@@ -154,9 +154,9 @@ function Detail({ d, detail, operator }: { d: ReportPage; detail: NonNullable<Re
                   <td className="text-muted-foreground px-3 py-2"><StepLabel id={r.step} /></td>
                   <td className="px-3 py-2">
                     <VerdictBadge verdict={r.verdict} />
-                    {r.stub && <Badge variant="outline" className="ml-2">stub</Badge>}
+                    {r.stub && <Badge variant="outline" className="ms-2">stub</Badge>}
                   </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(r.findings)}</td>
+                  <td className="px-3 py-2 text-end tabular-nums">{formatNumber(r.findings)}</td>
                 </tr>
               ))}
             </tbody>

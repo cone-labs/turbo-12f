@@ -70,10 +70,10 @@ export function VerdictCard({ verdict, d, id, fresh, pending, run, children }: {
   return (
     <section
       aria-labelledby="verdict-title"
-      className={cn("bg-card relative isolate overflow-hidden rounded-xl border p-5 shadow-xs sm:pl-7", verdict.failedCheck && "border-danger/40")}
+      className={cn("bg-card relative isolate overflow-hidden rounded-xl border p-5 shadow-xs sm:ps-7", verdict.failedCheck && "border-danger/40")}
     >
       {verdict.finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-0 -z-10" />}
-      {edge && <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", edge)} />}
+      {edge && <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", edge)} />}
       <div className="flex items-start gap-4">
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", tone.chip)}>
           <Glyph className="size-5" weight="fill" aria-hidden />

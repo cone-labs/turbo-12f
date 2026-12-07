@@ -85,7 +85,7 @@ export function Gallery({ id, project, pairs, detailed }: { id: string; project:
                     <p className="mb-2 flex flex-wrap items-center gap-2 text-sm">
                       <Glyph className="size-4" aria-hidden />
                       {detailed ? (
-                        <Tip label={<span className="font-mono text-[0.6875rem] break-all">{p.before}<br />{p.after}</span>}>
+                        <Tip label={<span className="font-mono text-xs break-all">{p.before}<br />{p.after}</span>}>
                           <span tabIndex={0} className="font-medium outline-none">{sizeOf(p) || deviceLabel[d]}</span>
                         </Tip>
                       ) : (
@@ -98,7 +98,7 @@ export function Gallery({ id, project, pairs, detailed }: { id: string; project:
                         </Tooltip>
                       )}
                       {pins.count(p) > 0 && (
-                        <span className="text-muted-foreground ml-auto inline-flex items-center gap-1 text-xs tabular-nums">
+                        <span className="text-muted-foreground ms-auto inline-flex items-center gap-1 text-xs tabular-nums">
                           <MapPin className="size-3.5" aria-hidden />
                           {pins.count(p)}
                           <span className="sr-only">{pins.count(p) === 1 ? "comment" : "comments"}</span>

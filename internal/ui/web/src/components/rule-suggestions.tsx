@@ -47,7 +47,7 @@ export function RuleSuggestionErrors({ errors }: { errors?: string[] }) {
       <WarningCircle aria-hidden />
       <AlertTitle>Rule suggestions could not be fully loaded or saved</AlertTitle>
       <AlertDescription>
-        <ul className="list-disc space-y-0.5 pl-4 text-xs">
+        <ul className="list-disc space-y-0.5 ps-4 text-xs">
           {errors.map((e) => (
             <li key={e}>{e}</li>
           ))}

@@ -26,7 +26,7 @@ export function StepLabel({ id, className }: { id: string; className?: string })
 export function StepHead({ id }: { id: string }) {
   const s = stepInfo(id)
   return (
-    <StepTip id={id} className="inline-flex flex-col items-center gap-1 px-1 text-[0.6875rem] leading-none font-medium whitespace-nowrap">
+    <StepTip id={id} className="inline-flex flex-col items-center gap-1 px-1 text-xs leading-none font-medium whitespace-nowrap">
       <s.icon className="size-4" aria-hidden />
       <span>{s.label}</span>
     </StepTip>

@@ -81,7 +81,7 @@ export function ProjectStoragePage() {
                       const empty = it.bytes === 0
                       return (
                         <li key={it.key} className={cn("relative flex min-h-10 items-center gap-4 rounded-md px-2 py-1 text-sm", empty && "text-muted-foreground")}>
-                          <span aria-hidden className="bg-foreground/[0.07] pointer-events-none absolute inset-y-0 left-0 rounded-md" style={{ width: `${(it.bytes / largest) * 100}%` }} />
+                          <span aria-hidden className="bg-foreground/[0.07] pointer-events-none absolute inset-y-0 inset-s-0 rounded-md" style={{ width: `${(it.bytes / largest) * 100}%` }} />
                           <span className="relative flex min-w-0 flex-1 items-center gap-3">
                             <Tip
                               label={
@@ -113,8 +113,8 @@ export function ProjectStoragePage() {
                               </Tip>
                             )}
                           </span>
-                          <span className="text-muted-foreground relative w-24 shrink-0 text-right text-xs tabular-nums @max-xl/main:hidden">{plural(it.files, "file")}</span>
-                          <span className="relative w-20 shrink-0 text-right tabular-nums">{formatBytes(it.bytes)}</span>
+                          <span className="text-muted-foreground relative w-24 shrink-0 text-end text-xs tabular-nums @max-xl/main:hidden">{plural(it.files, "file")}</span>
+                          <span className="relative w-20 shrink-0 text-end tabular-nums">{formatBytes(it.bytes)}</span>
                         </li>
                       )
                     })}

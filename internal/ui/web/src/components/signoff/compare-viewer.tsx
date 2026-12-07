@@ -255,7 +255,7 @@ export function CompareViewer({
           ))}
         </div>
 
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5">
           <div className="flex items-center gap-0.5 rounded-lg border p-0.5" role="group" aria-label="Zoom">
             <Button type="button" size="icon" variant="ghost" className="size-7" aria-label="Zoom out" onClick={() => zoomBy(1 / ZOOM_STEP)}>
               <MagnifyingGlassMinus aria-hidden />
@@ -329,14 +329,15 @@ export function CompareViewer({
               cursor={cursor}
               label={
                 <>
-                  <PaneLabel>Before</PaneLabel>
-                  <PaneLabel className="right-2">After</PaneLabel>
+                  <PaneLabel className="left-2">Before</PaneLabel>{/* design-check: allow the slider reveals "before" on the physical left */}
+                  <PaneLabel className="right-2">After</PaneLabel>{/* design-check: allow the slider reveals "after" on the physical right */}
                 </>
               }
               overlay={
                 <>
                   {markers(["before", "after"])}
                   <div className="absolute inset-y-0 z-10 w-0" style={{ left: `${slide}%` }}>
+                    {/* design-check: allow the handle sits at the pointer's physical x */}
                     <div aria-hidden className="bg-foreground/70 absolute inset-y-0 -left-px w-0.5" />
                     <div
                       role="slider"

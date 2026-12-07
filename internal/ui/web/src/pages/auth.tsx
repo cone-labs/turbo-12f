@@ -26,7 +26,7 @@ type Mode = "password" | "signup" | "link"
 function CheckMail({ email, onBack }: { email: string; onBack: () => void }) {
   return (
     <AuthLayout title="Check your email">
-      <div role="status" className="border-success mt-6 space-y-2 border-l-2 pl-4 text-sm">
+      <div role="status" className="border-success mt-6 space-y-2 border-s-2 ps-4 text-sm">
         <p className="flex items-start gap-2 text-pretty">
           <EnvelopeSimple className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
@@ -35,7 +35,7 @@ function CheckMail({ email, onBack }: { email: string; onBack: () => void }) {
         </p>
         <p className="text-muted-foreground text-pretty">When you open it you land in your own workspace, ready to start.</p>
       </div>
-      <Button type="button" variant="ghost" size="lg" className="mt-6 -ml-4 h-9 text-sm" onClick={onBack}>
+      <Button type="button" variant="ghost" size="lg" className="mt-6 -ms-4 h-9 text-sm" onClick={onBack}>
         <ArrowLeft aria-hidden /> Use another email
       </Button>
     </AuthLayout>
@@ -176,7 +176,7 @@ export function SignInPage() {
         </div>
       )}
       {mode === "link" && sent && !signingUp && (
-        <div role="status" className="border-success mt-6 space-y-2 border-l-2 pl-4 text-sm">
+        <div role="status" className="border-success mt-6 space-y-2 border-s-2 ps-4 text-sm">
           <p className="flex items-start gap-2 text-pretty">
             <EnvelopeSimple className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
             If that address has an account, a sign-in link is on its way. It works once, for 15 minutes.
@@ -227,17 +227,17 @@ export function SignInPage() {
       {!bootstrap && (
         <div className="mt-4 flex flex-col items-start">
           {mode !== "password" && (
-            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground -ml-4 h-9 text-sm" onClick={() => switchMode("password")}>
+            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground -ms-4 h-9 text-sm" onClick={() => switchMode("password")}>
               {mode === "signup" ? "Already have an account? Sign in" : "Sign in with email and password"}
             </Button>
           )}
           {mode !== "signup" && (
-            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground -ml-4 h-9 text-sm" onClick={() => switchMode("signup")}>
+            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground -ms-4 h-9 text-sm" onClick={() => switchMode("signup")}>
               No account? Create one
             </Button>
           )}
           {mode !== "link" && (
-            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground -ml-4 h-9 text-sm" onClick={() => switchMode("link")}>
+            <Button type="button" variant="ghost" size="lg" className="text-muted-foreground -ms-4 h-9 text-sm" onClick={() => switchMode("link")}>
               {mail ? "Email me a one-time link instead" : "Use a one-time link from the terminal"}
             </Button>
           )}

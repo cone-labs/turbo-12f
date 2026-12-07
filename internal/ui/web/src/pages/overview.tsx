@@ -187,7 +187,7 @@ function OverviewBody({
       <ShieldWarning aria-hidden />
       <AlertTitle>Checks or guardrail records incomplete</AlertTitle>
       <AlertDescription>
-        <ul className="list-disc space-y-0.5 pl-4 text-xs">
+        <ul className="list-disc space-y-0.5 ps-4 text-xs">
           {d.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}

@@ -53,7 +53,7 @@ function RankedList({ rows, label }: { rows: Ranked[]; label: string }) {
     <ul aria-label={label} className="space-y-px">
       {rows.map((r) => (
         <li key={r.key} className="relative flex items-center justify-between gap-3 rounded px-2 py-1.5 text-sm">
-          <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 left-0 rounded" style={{ width: `${Math.max(0, Math.min(1, r.share)) * 100}%` }} />
+          <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 inset-s-0 rounded" style={{ width: `${Math.max(0, Math.min(1, r.share)) * 100}%` }} />
           <span className="relative min-w-0 truncate">{r.label}</span>
           <span className="text-muted-foreground relative shrink-0 tabular-nums">{r.right}</span>
         </li>

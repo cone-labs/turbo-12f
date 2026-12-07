@@ -24,7 +24,7 @@ export function RankRow({
     <li className={cn("relative flex items-center justify-between", compact ? "gap-2 rounded px-1.5 py-0.5 text-xs" : "gap-4 rounded-md px-2 py-2 text-sm")}>
       <span
         aria-hidden
-        className={cn("pointer-events-none absolute inset-y-0 left-0 flex overflow-hidden", compact ? "rounded" : "rounded-md")}
+        className={cn("pointer-events-none absolute inset-y-0 inset-s-0 flex overflow-hidden", compact ? "rounded" : "rounded-md")}
         style={{ width: `${width}%` }}
       >
         {segments.map((s, i) => (
@@ -34,7 +34,7 @@ export function RankRow({
       <span className={cn("relative flex min-w-0 items-center", compact ? "gap-1.5" : "gap-2")}>{label}</span>
       <span className={cn("relative flex shrink-0 items-baseline tabular-nums", compact ? "gap-2" : "gap-3")}>
         {extra}
-        <span className={cn("text-right", compact ? "font-medium" : "min-w-12")}>{value}</span>
+        <span className={cn("text-end", compact ? "font-medium" : "min-w-12")}>{value}</span>
       </span>
     </li>
   )

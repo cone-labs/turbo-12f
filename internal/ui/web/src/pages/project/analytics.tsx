@@ -144,7 +144,7 @@ function SpendTile({ d, project }: { d: ProjectPage; project: string }) {
         <ul className="space-y-1">
           {models.map((m, i) => (
             <li key={`${modelLabel(m)}-${i}`} className="relative flex items-center justify-between gap-3 rounded px-2 py-1.5 text-sm">
-              <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 left-0 rounded" style={{ width: `${Math.max(2, (m.tokens / max) * 100)}%` }} />
+              <span aria-hidden className="bg-foreground/[0.07] absolute inset-y-0 inset-s-0 rounded" style={{ width: `${Math.max(2, (m.tokens / max) * 100)}%` }} />
               <span className="relative min-w-0 truncate">{modelLabel(m)}</span>
               <span className="relative font-mono text-xs tabular-nums">{compactNumber(m.tokens)}</span>
             </li>

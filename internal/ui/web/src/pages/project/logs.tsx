@@ -84,17 +84,17 @@ function EventRow({ r, detailed }: { r: ProjectLogRow; detailed: boolean }) {
   )
   return (
     <li className="relative">
-      {look.tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 left-0 w-1" />}
+      {look.tone === "danger" && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
       <Link
         to={`/c/${r.request}/evidence/logs`}
         data-focus-inset
         className="group hover:bg-accent/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-1 py-2.5 outline-none @xl/main:grid-cols-[10.5rem_minmax(0,1fr)_auto]"
       >
-        <span className={cn("flex items-center gap-2 text-sm", look.tone === "danger" && "pl-3")}>
+        <span className={cn("flex items-center gap-2 text-sm", look.tone === "danger" && "ps-3")}>
           <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", toneClasses[dotTone[look.tone]].dot)} />
           <span className={cn(look.tone === "neutral" ? "text-muted-foreground" : "text-foreground font-medium")}>{look.label}</span>
         </span>
-        <div className={cn("order-last col-span-2 min-w-0 @xl/main:order-none @xl/main:col-span-1", look.tone === "danger" && "pl-3 @xl/main:pl-0")}>
+        <div className={cn("order-last col-span-2 min-w-0 @xl/main:order-none @xl/main:col-span-1", look.tone === "danger" && "ps-3 @xl/main:ps-0")}>
           {detail.full ? <Tip label={<span className="font-mono text-xs break-all">{detail.full}</span>}>{line}</Tip> : line}
           <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
             <span>{plainTitle(r.title)}</span>
@@ -203,7 +203,7 @@ export function ProjectLogsPage() {
                       <X aria-hidden /> Clear filters
                     </Button>
                   )}
-                  <span className="text-muted-foreground ml-auto text-sm tabular-nums" aria-live="polite">
+                  <span className="text-muted-foreground ms-auto text-sm tabular-nums" aria-live="polite">
                     {d.total === 0 ? "No events" : `${formatNumber(from)}–${formatNumber(to)} of ${formatNumber(d.total)}`}
                   </span>
                 </div>

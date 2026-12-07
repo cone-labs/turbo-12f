@@ -80,7 +80,7 @@ export function ViewSwitchControl({ className }: { className?: string }) {
             aria-current={item.on ? "true" : undefined}
             className={cn(
               "text-muted-foreground hover:text-foreground rounded-md px-3 py-1 text-xs font-medium outline-none transition-colors",
-              item.on && "bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10",
+              item.on && "bg-background text-foreground shadow-sm ring-1 ring-foreground/5 dark:ring-foreground/10",
             )}
           >
             {item.label}

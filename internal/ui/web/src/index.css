@@ -234,9 +234,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-spin {
-    animation-duration: 4s;
-  }
   .animate-spinner {
     --spinner-duration: 4.8s;
   }

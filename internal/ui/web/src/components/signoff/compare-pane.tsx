@@ -125,11 +125,13 @@ export function Pane({
 export function Layer({ shot, alt, view, style }: { shot: ShotState; alt: string; view: View; style?: CSSProperties }) {
   if (shot.failed) return <ShotMissing reason={shot.reason} alt={alt} className="absolute inset-0" />
   return (
+    // design-check: allow the screenshot pans in physical px from its top-left origin
     <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, ...style }}>
       <img
         {...shot.imgProps}
         alt={alt}
         draggable={false}
+        // design-check: allow a screenshot with transparent areas is shown on the page's white canvas
         className="block max-w-none bg-white"
         style={{ width: shot.size?.w, height: shot.size?.h, imageRendering: view.s >= 2 ? "pixelated" : "auto" }}
       />
@@ -138,11 +140,11 @@ export function Layer({ shot, alt, view, style }: { shot: ShotState; alt: string
 }
 
 export function PaneLabel({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cn("bg-foreground/80 text-background pointer-events-none absolute top-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm", className ?? "left-2")}>{children}</span>
+  return <span className={cn("bg-foreground/80 text-background pointer-events-none absolute top-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm", className ?? "inset-s-2")}>{children}</span>
 }
 
 export function PinMarkers({ pins, view, activeId, draft, onPick }: { pins: Pin[]; view: View; activeId: string; draft: { x: number; y: number } | null; onPick: (pin: Pin) => void }) {
-  const mark = "absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background text-[0.65rem] font-bold shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  const mark = "absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background text-xs font-semibold shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <>
       {pins.map((c) => {

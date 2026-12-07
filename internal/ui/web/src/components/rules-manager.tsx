@@ -22,10 +22,10 @@ function RuleSummary({ rule }: { rule: ScopedRule }) {
     <div className={cn("min-w-0 space-y-1", !rule.enabled && "opacity-60")}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 font-medium text-sm wrap-anywhere">{rule.title}</span>
-        <Badge variant={rule.severity === "blocking" ? "destructive" : "secondary"} className="font-mono text-[0.6875rem] uppercase">
+        <Badge variant={rule.severity === "blocking" ? "destructive" : "secondary"} className="font-mono text-xs">
           {rule.severity}
         </Badge>
-        {!rule.enabled && <Badge variant="outline" className="text-[0.6875rem]">Disabled</Badge>}
+        {!rule.enabled && <Badge variant="outline" className="text-xs">Disabled</Badge>}
       </div>
       <p className="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere">{rule.description}</p>
     </div>

@@ -97,7 +97,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
             {options.length > 1 && <Chips label="Result" value={filter} onChange={setChosen} options={options} />}
             {detailed && (
               <>
-                <SearchInput value={q} onChange={setQ} label="Search checks" placeholder="Search checks, tests, files" className="w-full @2xl/main:ml-auto @2xl/main:w-72" />
+                <SearchInput value={q} onChange={setQ} label="Search checks" placeholder="Search checks, tests, files" className="w-full @2xl/main:ms-auto @2xl/main:w-72" />
                 <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
                   <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-56">
                     <SelectValue />

@@ -116,7 +116,7 @@ export function MetricRow({ label, tabs = false, className, children }: { label:
         }
       } : undefined}
       className={cn(
-        "-mx-4 grid border-y [&>*]:border-r [&>*]:border-b [&>*:last-child]:border-r-0",
+        "-mx-4 grid border-y [&>*]:border-e [&>*]:border-b [&>*:last-child]:border-e-0",
         tabs
           ? "scroll-fade-x auto-cols-[minmax(max-content,1fr)] grid-flow-col"
           : "grid-cols-2 has-[>:nth-child(3):last-child]:grid-cols-3 @max-4xl/main:[&>*:last-child:nth-child(odd):not(:nth-child(3))]:col-span-2",
@@ -155,7 +155,7 @@ export function MetricCell({
       {selected && <span aria-hidden className="absolute inset-x-0 bottom-0 border-b-2 border-current" />}
     </>
   )
-  const look = "relative block min-w-0 px-4 py-3 text-left outline-none"
+  const look = "relative block min-w-0 px-4 py-3 text-start outline-none"
   const cell = onSelect ? (
     <button type="button" role="tab" tabIndex={selected ? 0 : -1} aria-selected={selected} data-focus-inset onClick={onSelect} className={cn(look, "hover:bg-accent/50", selected && "bg-accent/40")}>
       {body}
@@ -222,10 +222,10 @@ export function StatTile({
 export function SearchInput({ value, onChange, placeholder, label, className }: { value: string; onChange: (v: string) => void; placeholder: string; label: string; className?: string }) {
   return (
     <div className={cn("relative min-w-0", className)}>
-      <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-      <Input type="search" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pr-8 pl-9" />
+      <MagnifyingGlass aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 inset-s-3 size-4 -translate-y-1/2" />
+      <Input type="search" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="pe-8 ps-9" />
       {value && (
-        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 outline-none">
+        <button type="button" aria-label="Clear search" onClick={() => onChange("")} className="text-muted-foreground hover:text-foreground absolute top-1/2 inset-e-2 -translate-y-1/2 rounded p-1 outline-none">
           <X className="size-3.5" aria-hidden />
         </button>
       )}
@@ -292,7 +292,7 @@ export function ClampText({ text, title, lines = 3, className }: { text: string;
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup className="sm:max-w-2xl" containerClassName="gap-4 pb-6 sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="pr-8">{title}</DialogTitle>
+            <DialogTitle className="pe-8">{title}</DialogTitle>
             <DialogDescription className="sr-only">Full text</DialogDescription>
           </DialogHeader>
           <p className="max-h-[60dvh] overflow-y-auto text-sm leading-relaxed break-words whitespace-pre-wrap">{text}</p>

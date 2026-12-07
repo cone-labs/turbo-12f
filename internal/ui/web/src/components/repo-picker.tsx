@@ -295,7 +295,7 @@ export function RepoPicker({
               {targetHasGitHub && <GithubLogo className="size-3.5 shrink-0" aria-hidden />}
               <span className="truncate">{repoTargetLabel(target)}</span>
             </span>
-            <CaretUpDown className="text-muted-foreground ml-2 size-3.5 shrink-0" aria-hidden />
+            <CaretUpDown className="text-muted-foreground ms-2 size-3.5 shrink-0" aria-hidden />
           </>
         )}
       </PopoverTrigger>
