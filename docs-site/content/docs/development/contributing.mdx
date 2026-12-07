@@ -65,12 +65,12 @@ go vet ./...
 go test -short ./tests/unit/... ./internal/... ./cmd/...
 ```
 
-Run the Bun guard tests, offline role/seam evals, and the `t12 ui` Vitest suite when touching harnesses, prompts, or UI code:
+Run the Bun guard tests, offline role/seam evals, and the `t12 ui` checks when touching harnesses, prompts, or UI code. `bun run design` enforces the UI rules in `DESIGN.md`:
 
 ```sh
 bun test assets/adapters
 bin/t12 eval run --offline
-(cd internal/ui/web && bun run test)
+(cd internal/ui/web && bun run typecheck && bun run lint && bun run design && bun run test)
 ```
 
 </Step>
@@ -149,7 +149,7 @@ go run ./cmd/t12-mutate new-tests -base origin/main
 </Steps>
 
 <Callout type="info" title="CI workflows">
-`.github/workflows/` holds two workflows, and neither runs tests. `t12-worker.yml` runs the cloud worker on GitHub Actions. `deploy-sites.yml` deploys `docs-site/` and `site/` to Vercel production only when a push to `main` touches their files, so check docs changes yourself with `bun run types:check`, `bun run verify:diagrams` and `bun run check:llms` in `docs-site/`. `CONTRIBUTING.md` names `new-tests-kill` as the pull request check for `t12-mutate new-tests`, but no workflow in this tree defines that job, so run the command yourself.
+`.github/workflows/` holds three workflows. `ci.yml` checks every pull request to `staging` and every push to it: `go` builds and vets the Go code, `orchestrator-db` runs `tests/unit/orchestrator` against a throwaway database, `templates` typechecks and lints the catalogue templates, and `web` runs `typecheck`, `lint`, `design` and `test` in `internal/ui/web`. The rest of the Go suite stays local, because some tests need a database. `t12-worker.yml` runs the cloud worker on GitHub Actions. `deploy-sites.yml` deploys `docs-site/` and `site/` to Vercel production only when a push to `main` touches their files, so check docs changes yourself with `bun run types:check`, `bun run verify:diagrams` and `bun run check:llms` in `docs-site/`. `CONTRIBUTING.md` names `new-tests-kill` as the pull request check for `t12-mutate new-tests`, but no workflow in this tree defines that job, so run the command yourself.
 </Callout>
 
 ## Author Go tests

@@ -44,6 +44,7 @@ export const LLMS_INVARIANTS: readonly string[] = [
   'Check `pgrep -fl bin/t12` before rebuilding `bin/`; build into `/tmp/t12d/` and set `T12_BIN` if a request is running.',
   'Keep neutral verification wording under `assets/prompts/`, `assets/skills/`, and `catalogue/*.json` (`go test ./tests/unit/skillmap/...`).',
   'Add one `CHANGELOG.md` bullet under `## Unreleased`, in a `### Breaking`, `Added`, `Changed`, `Fixed`, `Removed` or `Security` group (at most 2 lines of 120 characters, no nested bullets; `tests/unit/changelog`).',
+  'Web UI changes in `internal/ui/web` follow `DESIGN.md` (vendored design-system primitives in `src/components/cone-labs/`, `spring-*` motion, no `title` attribute, no inline script or runtime `<style>`) and pass `bun run typecheck`, `lint`, `design` and `test` (the CI `web` job).',
 ];
 
 export const LLMS_TASK_ROUTES: readonly TaskRouteSpec[] = [
