@@ -308,6 +308,7 @@ export function RepoPicker({
       >
         <Command className="rounded-lg">
           <CommandInput
+            aria-label="Search projects or repos"
             placeholder="Search projects or repos…"
             endAdornment={
               canConnect ? (
@@ -318,9 +319,9 @@ export function RepoPicker({
                     aria-label="Refresh repositories"
                     aria-busy={loading}
                     onClick={() => void loadRepos(false)}
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted -mr-1 grid size-6 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-50"
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted -me-1 grid size-6 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-50"
                   >
-                    <ArrowClockwise className={cn("size-3.5", loading && "animate-spin")} aria-hidden />
+                    <ArrowClockwise className={cn("size-3.5", loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
                   </button>
                 </Tip>
               ) : undefined
@@ -385,13 +386,15 @@ export function RepoPicker({
               </CommandGroup>
             )}
             {canConnect && loading && repos.length === 0 && !authNotice && !fetchError && (
-              <CommandGroup heading="GitHub repositories">
+              // Not a CommandGroup: a group with no items hides itself, and this one only holds placeholders.
+              <div className="p-1">
+                <div className="text-muted-foreground px-2 py-1.5 text-xs font-medium">GitHub repositories</div>
                 <div className="space-y-1.5 px-2 py-1.5" aria-busy="true" aria-label="Loading GitHub repositories">
                   <div className="bg-muted h-7 animate-pulse rounded-md" />
                   <div className="bg-muted h-7 animate-pulse rounded-md opacity-80" />
                   <div className="bg-muted h-7 animate-pulse rounded-md opacity-60" />
                 </div>
-              </CommandGroup>
+              </div>
             )}
             {visibleGitHubRepos.length > 0 && (
               <CommandGroup heading={`GitHub repositories (${visibleGitHubRepos.length})`}>

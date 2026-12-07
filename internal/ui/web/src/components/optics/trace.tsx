@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ChevronRightIcon } from "lucide-react";
+import {
+	ChevronRightIcon,
+	CircleAlertIcon,
+	CircleCheckIcon,
+	CircleDashedIcon,
+	CircleSlashIcon,
+	Loader2Icon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/optics/collapsible";
@@ -11,7 +18,7 @@ function Trace({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="trace"
 			className={cn(
-				"flex w-full min-w-0 flex-col gap-2 *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:rounded-md *:has-[>[data-slot=trace-line]]:text-left *:has-[>[data-slot=trace-line]]:outline-none",
+				"flex w-full min-w-0 flex-col gap-2 *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:rounded-md *:has-[>[data-slot=trace-line]]:text-start *:has-[>[data-slot=trace-line]]:outline-none",
 				className,
 			)}
 			{...props}
@@ -19,23 +26,62 @@ function Trace({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
+type TraceStatus = "pending" | "running" | "completed" | "error" | "skipped";
+
+const traceStatusIcons: Record<TraceStatus, React.ReactNode> = {
+	pending: <CircleDashedIcon />,
+	running: <Loader2Icon className="motion-safe:animate-spin motion-reduce:animate-pulse" />,
+	completed: <CircleCheckIcon />,
+	error: <CircleAlertIcon />,
+	skipped: <CircleSlashIcon />,
+};
+
+const traceStatusLabels: Record<TraceStatus, string> = {
+	pending: "Pending",
+	running: "In progress",
+	completed: "Completed",
+	error: "Failed",
+	skipped: "Skipped",
+};
+
 function TraceLine({
 	className,
 	status,
+	statusIcon,
+	statusLabel,
+	children,
 	...props
 }: React.ComponentProps<"span"> & {
-	status?: "running" | "error" | "pending";
+	status?: TraceStatus;
+	/** Replaces the built-in status icon. Pass `null` when a child `TraceIcon` already shows the status. */
+	statusIcon?: React.ReactNode;
+	/** Replaces the screen-reader status label (defaults: "Pending", "In progress", "Completed", "Failed", "Skipped"). Pass `null` when visible text already states the status. */
+	statusLabel?: React.ReactNode;
 }) {
+	// Status must not rely on colour or shimmer alone: show an icon and announce a label.
+	const resolvedIcon = statusIcon === undefined && status ? traceStatusIcons[status] : statusIcon;
+	const resolvedLabel =
+		statusLabel === undefined && status ? traceStatusLabels[status] : statusLabel;
+
 	return (
 		<span
 			data-slot="trace-line"
 			data-status={status}
 			className={cn(
-				"flex w-fit max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground transition-colors in-[a:hover,button:hover]:text-foreground data-[status=error]:text-destructive data-[status=error]:in-[a:hover,button:hover]:text-destructive data-[status=pending]:opacity-60",
+				"flex w-fit max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground transition-colors in-[a:hover,button:hover]:text-foreground data-[status=error]:text-destructive data-[status=error]:in-[a:hover,button:hover]:text-destructive data-[status=running]:*:data-[slot=trace-title]:shimmer",
 				className,
 			)}
 			{...props}
-		/>
+		>
+			{children}
+			{resolvedIcon !== null && resolvedIcon !== undefined && resolvedIcon !== false && (
+				<TraceIcon data-slot="trace-status-icon">{resolvedIcon}</TraceIcon>
+			)}
+			{status &&
+				resolvedLabel !== null &&
+				resolvedLabel !== undefined &&
+				resolvedLabel !== false && <span className="sr-only"> ({resolvedLabel})</span>}
+		</span>
 	);
 }
 
@@ -45,7 +91,7 @@ function TraceIcon({ className, ...props }: React.ComponentProps<"span">) {
 			data-slot="trace-icon"
 			aria-hidden="true"
 			className={cn(
-				"flex size-4 shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ml-1",
+				"flex size-4 shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ms-1",
 				className,
 			)}
 			{...props}
@@ -57,7 +103,7 @@ function TraceTitle({ className, ...props }: React.ComponentProps<"span">) {
 	return (
 		<span
 			data-slot="trace-title"
-			className={cn("min-w-0 truncate", className)}
+			className={cn("min-w-0 wrap-break-word motion-reduce:shimmer-none", className)}
 			{...props}
 		/>
 	);
@@ -67,7 +113,7 @@ function TraceDescription({ className, ...props }: React.ComponentProps<"span">)
 	return (
 		<span
 			data-slot="trace-description"
-			className={cn("shrink-0 text-muted-foreground/70 tabular-nums", className)}
+			className={cn("shrink-0 text-muted-foreground tabular-nums", className)}
 			{...props}
 		/>
 	);
@@ -125,13 +171,13 @@ function TraceCollapsibleTrigger({
 		<CollapsibleTrigger
 			data-slot="trace-collapsible-trigger"
 			className={cn(
-				"group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 items-center gap-1 rounded-md text-left text-muted-foreground transition-colors outline-none hover:text-foreground has-[[data-status=error]]:text-destructive",
+				"group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 items-center gap-1 rounded-md text-start text-muted-foreground transition-colors outline-none hover:text-foreground has-[[data-status=error]]:text-destructive",
 				className,
 			)}
 			{...props}
 		>
 			{children}
-			<TraceIcon className="transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90">
+			<TraceIcon className="motion-safe:transition-transform group-aria-[expanded=false]/trace-collapsible-trigger:rtl:rotate-180 group-aria-expanded/trace-collapsible-trigger:rotate-90">
 				<ChevronRightIcon />
 			</TraceIcon>
 		</CollapsibleTrigger>
@@ -148,7 +194,7 @@ function TraceCollapsibleContent({
 			<div
 				data-slot="trace-collapsible-content-inner"
 				className={cn(
-					"mt-2 mb-1 ml-[calc(--spacing(2)-1px)] min-w-0 border-l pr-1 pl-4 leading-relaxed wrap-break-word text-muted-foreground",
+					"mt-2 mb-1 ms-[calc(--spacing(2)-1px)] min-w-0 border-s pe-1 ps-4 leading-relaxed wrap-break-word text-muted-foreground",
 					className,
 				)}
 			>
@@ -177,3 +223,4 @@ export {
 	TraceCollapsibleTrigger,
 	TraceCollapsibleContent,
 };
+export type { TraceStatus };

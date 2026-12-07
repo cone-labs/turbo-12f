@@ -36,7 +36,7 @@ export function EventLine({ e }: { e: EventRow }) {
   return (
     <TraceCollapsible>
       <TraceCollapsibleTrigger>
-        <TraceLine status={status}>
+        <TraceLine status={status} statusIcon={null}>
           <TraceIcon>{icon}</TraceIcon>
           <TraceTitle>{title}</TraceTitle>
           <TraceDescription>{formatTime(e.ts)}</TraceDescription>

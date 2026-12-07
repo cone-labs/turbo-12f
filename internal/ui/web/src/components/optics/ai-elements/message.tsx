@@ -5,7 +5,8 @@ import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon } from "lucide-r
 
 import { cn } from "@/lib/utils";
 import { Bubble, BubbleContent } from "@/components/optics/bubble";
-import { Button, type ButtonProps } from "@/components/optics/button";
+import { Button } from "@/components/optics/button";
+import type { ButtonProps } from "@/components/optics/button";
 import { Message, MessageContent, MessageFooter, MessageHeader } from "@/components/optics/message";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/optics/tooltip";
 
@@ -173,8 +174,8 @@ function AIMessageBranch({
 	const [uncontrolledBranch, setUncontrolledBranch] = React.useState(defaultBranch);
 
 	const nodes = React.Children.toArray(children);
-	const branches: React.ReactNode[] = [];
-	const controls: React.ReactNode[] = [];
+	const branches: Array<React.ReactNode> = [];
+	const controls: Array<React.ReactNode> = [];
 
 	for (const node of nodes) {
 		if (isBranchControlElement(node)) {
@@ -272,7 +273,7 @@ function AIMessageBranchPrevious({
 			}}
 			{...props}
 		>
-			{children ?? <ChevronLeftIcon />}
+			{children ?? <ChevronLeftIcon className="rtl:rotate-180" />}
 		</Button>
 	);
 }
@@ -306,7 +307,7 @@ function AIMessageBranchNext({
 			}}
 			{...props}
 		>
-			{children ?? <ChevronRightIcon />}
+			{children ?? <ChevronRightIcon className="rtl:rotate-180" />}
 		</Button>
 	);
 }
@@ -325,6 +326,28 @@ function AIMessageBranchPage({ className = "", children, ...props }: AIMessageBr
 			{children ?? (totalBranches > 0 ? `${currentBranch + 1} of ${totalBranches}` : "0 of 0")}
 		</span>
 	);
+}
+
+// Same copy behaviour as TerminalCopyButton and StackTraceCopyButton: clipboard API, then
+// the execCommand fallback (insecure contexts), then a visible "Unable to copy" message.
+async function copyText(text: string): Promise<void> {
+	try {
+		await navigator.clipboard.writeText(text);
+		return;
+	} catch {
+		// Fall through to the legacy path.
+	}
+	const textarea = document.createElement("textarea");
+	textarea.value = text;
+	textarea.style.position = "fixed";
+	textarea.style.opacity = "0";
+	document.body.append(textarea);
+	textarea.select();
+	const copied = document.execCommand("copy");
+	textarea.remove();
+	if (!copied) {
+		throw new Error("Unable to copy");
+	}
 }
 
 export interface AIMessageCopyButtonProps extends Omit<
@@ -349,6 +372,7 @@ function AIMessageCopyButton({
 	...props
 }: AIMessageCopyButtonProps) {
 	const [copied, setCopied] = React.useState(false);
+	const [copyFailed, setCopyFailed] = React.useState(false);
 
 	React.useEffect(() => {
 		if (!copied) {
@@ -358,16 +382,21 @@ function AIMessageCopyButton({
 		return () => clearTimeout(timer);
 	}, [copied, timeout]);
 
-	const handleClick: NonNullable<AIMessageCopyButtonProps["onClick"]> = async (event) => {
+	const handleClick = async (
+		event: Parameters<NonNullable<AIMessageCopyButtonProps["onClick"]>>[0],
+	) => {
 		onClick?.(event);
 		if (event.defaultPrevented || typeof window === "undefined" || !value) {
 			return;
 		}
+		setCopyFailed(false);
 		try {
-			await navigator.clipboard.writeText(value);
+			await copyText(value);
 			setCopied(true);
 			onCopy?.();
 		} catch (error) {
+			setCopied(false);
+			setCopyFailed(true);
 			onError?.(error instanceof Error ? error : new Error(String(error)));
 		}
 	};
@@ -376,15 +405,21 @@ function AIMessageCopyButton({
 	const resolvedTooltip = copied ? "Copied" : (tooltip ?? label ?? "Copy");
 
 	return (
-		<AIMessageAction
-			data-slot="ai-message-copy-button"
-			tooltip={resolvedTooltip}
-			label={resolvedLabel}
-			onClick={handleClick}
-			{...props}
-		>
-			{children ?? (copied ? <CheckIcon /> : <CopyIcon />)}
-		</AIMessageAction>
+		<>
+			<AIMessageAction
+				data-slot="ai-message-copy-button"
+				tooltip={resolvedTooltip}
+				label={resolvedLabel}
+				onClick={(event) => void handleClick(event)}
+				{...props}
+			>
+				{children ?? (copied ? <CheckIcon /> : <CopyIcon />)}
+			</AIMessageAction>
+			{/* Stays mounted so the failure is announced; visible only when copying failed. */}
+			<span role="status" className={copyFailed ? "text-xs text-muted-foreground" : "sr-only"}>
+				{copyFailed ? "Unable to copy. Select the text to copy it" : ""}
+			</span>
+		</>
 	);
 }
 

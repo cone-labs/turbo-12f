@@ -41,13 +41,13 @@ function StepLine({ s }: { s: StepSummary }) {
   return (
     <TraceCollapsible defaultOpen={s.verdict !== "pass"}>
       <TraceCollapsibleTrigger>
-        <TraceLine status={s.verdict === "fail" ? "error" : undefined}>
+        <TraceLine status={s.verdict === "fail" ? "error" : undefined} statusIcon={null}>
           <TraceIcon>
             <VerdictIcon verdict={s.verdict} />
           </TraceIcon>
           <TraceTitle>
             <StepLabel id={s.step || s.role} className="text-foreground" />
-            {s.stub && <span className="text-muted-foreground/70"> (stub)</span>}
+            {s.stub && <span className="text-muted-foreground"> (stub)</span>}
           </TraceTitle>
           <TraceDescription>
             {formatDuration(s.seconds)}

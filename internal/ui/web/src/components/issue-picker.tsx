@@ -380,16 +380,16 @@ export function IssuePicker({
                   onClick={() => void loadIssues(repo, issueState)}
                   className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs disabled:opacity-50"
                 >
-                  <ArrowClockwise className={cn("size-3.5", loading && "animate-spin")} aria-hidden />
+                  <ArrowClockwise className={cn("size-3.5", loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
                   Refresh
                 </button>
               </div>
               <Command>
-                <CommandInput placeholder={`Filter issues in ${repo}…`} />
+                <CommandInput aria-label="Filter issues" placeholder={`Filter issues in ${repo}…`} />
                 <CommandList className="max-h-72">
                   {loading && (
                     <div className="text-muted-foreground flex items-center gap-2 px-3 py-2 text-xs">
-                      <SpinnerGap className="size-3.5 animate-spin" aria-hidden />
+                      <SpinnerGap className="size-3.5 motion-safe:animate-spin motion-reduce:animate-pulse" aria-hidden />
                       <span>Loading GitHub issues…</span>
                     </div>
                   )}

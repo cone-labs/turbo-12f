@@ -199,7 +199,7 @@ function Item({ icon, value, onSelect, children }: { icon: ReactNode; value: str
   )
 }
 
-const itemClass = "before:bg-primary relative before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:opacity-0 data-[selected=true]:before:opacity-100"
+const itemClass = "before:bg-primary relative before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full before:opacity-0 data-[selected=true]:before:opacity-100"
 
 function Key({ children }: { children: ReactNode }) {
   return <kbd className="bg-muted text-foreground rounded border px-1 py-px font-mono text-[0.6875rem]">{children}</kbd>
