@@ -15,7 +15,7 @@ import { ScrollRegion } from "@/components/scroll-region"
 import { StepLabel } from "@/components/step-name"
 import { SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
-import { MAX_CHANGES, stageChange, unstageChange, type PendingChange } from "@/lib/pending-changes"
+import { stageChange, unstageChange, type PendingChange } from "@/lib/pending-changes"
 import { conversationPath } from "@/lib/request-tabs"
 import type { RunAction } from "@/lib/use-actions"
 import { cn } from "@/lib/utils"
@@ -27,6 +27,7 @@ type Actions = {
   pending: boolean
   run: RunAction
   conversation: string
+  maxChanges: number
   onNavigate?: (newId: string) => void
 }
 
@@ -91,8 +92,8 @@ function PendingChanges({ decisions, batch, a }: { decisions: Decision[]; batch:
   const n = batch.changes.length
   if (n === 0) return null
   const byId = new Map(decisions.map((d) => [d.id, d]))
-  const over = n > MAX_CHANGES
-  const tip = a.busy ? BUSY_CHANGE_TIP : over ? `Send at most ${MAX_CHANGES} changes at once.` : undefined
+  const over = n > a.maxChanges
+  const tip = a.busy ? BUSY_CHANGE_TIP : over ? `Send at most ${a.maxChanges} changes at once.` : undefined
   const send = () =>
     a.run(
       `/api/c/${a.conversation}/changes`,

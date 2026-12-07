@@ -295,7 +295,7 @@ func Lint(c Change) []Problem {
 		}
 	}
 	terms, screens := map[string]bool{}, map[string]bool{}
-	var screenTerms []string
+	var screenTerms []Term
 	for _, t := range c.Glossary {
 		name := strings.ToLower(oneLine(t.Term))
 		if name == "" || oneLine(t.Meaning) == "" {
@@ -320,7 +320,7 @@ func Lint(c Change) []Problem {
 		case !strings.Contains(steps.String(), name):
 			add(RuleScreen, t.Term, "no scenario step names the screen %q, so nothing captures it", t.Term)
 		}
-		screenTerms = append(screenTerms, name)
+		screenTerms = append(screenTerms, t)
 		screens[t.Screen] = true
 	}
 	if len(screenTerms) > 0 {
@@ -329,12 +329,7 @@ func Lint(c Change) []Problem {
 				for _, s := range r.Scenarios {
 					named, alone := false, false
 					for _, clause := range slices.Concat(s.Given, s.When, s.Then) {
-						low, hits := strings.ToLower(oneLine(clause)), 0
-						for _, term := range screenTerms {
-							if strings.Contains(low, term) {
-								hits++
-							}
-						}
+						hits := len(StepScreens(clause, screenTerms))
 						named, alone = named || hits > 0, alone || hits == 1
 					}
 					if named && !alone {

@@ -13,6 +13,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/e2e"
 	"github.com/huyle-gradion/turbo-12f/internal/gitio"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
 	"github.com/huyle-gradion/turbo-12f/internal/store"
 )
 
@@ -110,15 +111,8 @@ func (r *run) namedScreens() ([]string, error) {
 			text, _ := gitio.Exec.FileAt(r.in.Worktree, r.commit, p)
 			for line := range strings.SplitSeq(string(text), "\n") {
 				if kw, _, ok := strings.Cut(strings.TrimSpace(line), " "); ok && (kw == "Given" || kw == "When" || kw == "Then" || kw == "And" || kw == "But") {
-					low, hit := strings.ToLower(line), ""
-					hits := 0
-					for _, t := range r.in.Screens {
-						if strings.Contains(low, strings.ToLower(t.Term)) {
-							hits, hit = hits+1, t.Screen
-						}
-					}
-					if hits == 1 {
-						alone[hit] = true
+					if hits := spec.StepScreens(line, r.in.Screens); len(hits) == 1 {
+						alone[hits[0].Screen] = true
 					}
 				}
 			}

@@ -435,6 +435,25 @@ func TestPromptCarriesScopeNotesOnlyWhenSet(t *testing.T) {
 	}
 }
 
+func TestPromptCarriesThePersonsWordsOnlyWhenSet(t *testing.T) {
+	var without omprpc.Spec
+	if _, err := codereview.Run(newInput(t, nil), options(answering(&without, review("approve", nil)))); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(without.Prompt, `"person_words"`) {
+		t.Fatalf("prompt carried person_words without any:\n%s", without.Prompt)
+	}
+	in := newInput(t, nil)
+	in.PersonWords = "> the task field stops accepting more after 80 characters"
+	var with omprpc.Spec
+	if _, err := codereview.Run(in, options(answering(&with, review("approve", nil)))); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(with.Prompt, "the task field stops accepting more after 80 characters") || !strings.Contains(with.Prompt, `"person_words"`) {
+		t.Fatalf("prompt lacks the person's words:\n%s", with.Prompt)
+	}
+}
+
 func newRepoInput(t *testing.T, baseFiles, candFiles map[string]string, planned []string) codereview.Input {
 	t.Helper()
 	dir := t.TempDir()

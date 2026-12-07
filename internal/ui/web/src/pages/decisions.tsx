@@ -32,6 +32,7 @@ export function DecisionsTab() {
             pending,
             run,
             conversation: id,
+            maxChanges: d.maxChanges,
             onNavigate: (newId: string) => void navigate(conversationPath(newId, "", detailed)),
           }
           return (

@@ -1,7 +1,5 @@
 export type PendingChange = { decision: string; to: string }
 
-export const MAX_CHANGES = 20
-
 export function stageChange(list: readonly PendingChange[], change: PendingChange, current: string): PendingChange[] {
   const to = change.to.trim()
   const rest = list.filter((c) => c.decision !== change.decision)

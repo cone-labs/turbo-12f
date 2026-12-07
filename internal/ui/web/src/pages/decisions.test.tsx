@@ -25,6 +25,7 @@ const basePage: DecisionsPage = {
   busy: false,
   failed: "",
   confirmed: "alice@example.com",
+  maxChanges: 20,
   decisions: [
     {
       id: "d-db",
