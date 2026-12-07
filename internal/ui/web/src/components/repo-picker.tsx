@@ -319,7 +319,7 @@ export function RepoPicker({
                     aria-label="Refresh repositories"
                     aria-busy={loading}
                     onClick={() => void loadRepos(false)}
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted -me-1 grid size-6 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-50"
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted me-1 grid size-6 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-50"
                   >
                     <ArrowClockwise className={cn("size-3.5", loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
                   </button>

@@ -308,11 +308,13 @@ function CommandInput({
 	};
 
 	return (
+		// The input fills the row and carries the inset focus outline, so the ring is a padded rounded field around the
+		// icon and text instead of a box taller than the row with the text against its edge.
 		<div
 			data-slot="command-input-wrapper"
-			className="flex h-9 items-center gap-2 border-b px-3 bg-background"
+			className="relative flex items-center gap-1 border-b bg-background p-1.5"
 		>
-			<SearchIcon className="size-4 shrink-0 opacity-50" />
+			<SearchIcon aria-hidden className="pointer-events-none absolute start-4 size-4 opacity-50" />
 			<input
 				data-slot="command-input"
 				role="combobox"
@@ -327,7 +329,7 @@ function CommandInput({
 				value={currentValue}
 				onChange={handleChange}
 				className={cn(
-					"placeholder:text-muted-foreground flex min-h-10 w-full rounded-xl bg-transparent py-3 text-base md:text-sm outline-hidden disabled:opacity-50",
+					"placeholder:text-muted-foreground h-9 w-full min-w-0 rounded-lg bg-transparent ps-9 pe-2 text-base md:text-sm disabled:opacity-50",
 					className,
 				)}
 				{...props}
