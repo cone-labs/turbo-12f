@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import { errorReport, type ApiError } from "@/api/client"
 import { Button } from "@/components/cone-labs/button"
+import { Collapsible, CollapsibleContent } from "@/components/cone-labs/collapsible"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
 import { Skeleton } from "@/components/cone-labs/skeleton"
 import { CopyButton, InfoTip } from "@/components/ui-kit"
@@ -170,31 +171,35 @@ function RefreshErrorBanner({
             </Button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-expanded={detailsOpen}
-            onClick={() => setDetailsOpen((o) => !o)}
-            className="text-muted-foreground hover:text-foreground -ms-2.5"
-          >
-            <CaretRight aria-hidden className={cn("size-3.5 transition-transform spring-spatial-fast", detailsOpen && "rotate-90")} />
-            Technical details
-          </Button>
-          {feedbackMounted && <span aria-hidden className="h-3.5 w-px bg-border" />}
-          <ReportProblemLink detail={report} className="text-muted-foreground hover:text-foreground" />
-        </div>
-        {detailsOpen && (
-          <div className="space-y-2">
-            <pre className="bg-muted overflow-auto rounded-md p-2 font-mono text-[0.7rem] text-muted-foreground whitespace-pre-wrap break-words">
-              {report}
-            </pre>
-            <CopyButton text={report} label="Copy technical details">
-              Copy details
-            </CopyButton>
+        <div>
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((o) => !o)}
+              className="text-muted-foreground hover:text-foreground -ms-2.5"
+            >
+              <CaretRight aria-hidden className={cn("size-3.5 transition-transform spring-spatial-fast", detailsOpen && "rotate-90")} />
+              Technical details
+            </Button>
+            {feedbackMounted && <span aria-hidden className="h-3.5 w-px bg-border" />}
+            <ReportProblemLink detail={report} className="text-muted-foreground hover:text-foreground" />
           </div>
-        )}
+          <Collapsible open={detailsOpen}>
+            <CollapsibleContent>
+              <div className="space-y-2 pt-2.5">
+                <pre className="bg-muted overflow-auto rounded-md p-2 font-mono text-[0.7rem] text-muted-foreground whitespace-pre-wrap break-words">
+                  {report}
+                </pre>
+                <CopyButton text={report} label="Copy technical details">
+                  Copy details
+                </CopyButton>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        </div>
       </div>
     </div>
   )

@@ -1,4 +1,3 @@
-import NumberFlow from "@number-flow/react"
 import { CaretRight, Copy, Info, MagnifyingGlass, X } from "@phosphor-icons/react"
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { Link } from "react-router"
@@ -8,7 +7,6 @@ import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } fro
 import { Input } from "@/components/cone-labs/input"
 import { toast } from "@/components/cone-labs/sonner"
 import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
-import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export function BentoGrid({ className, children }: { className?: string; children: ReactNode }) {
@@ -175,47 +173,6 @@ export function MetricCell({
       <TooltipTrigger render={cell} />
       <TooltipContent className="max-w-64 text-pretty">{tip}</TooltipContent>
     </Tooltip>
-  )
-}
-
-export function StatTile({
-  label,
-  info,
-  value,
-  text,
-  kind = "count",
-  seconds,
-  hint,
-  compact = false,
-  className,
-}: {
-  label: string
-  info: ReactNode
-  value?: number
-  text?: string
-  kind?: "count" | "usd"
-  seconds?: number
-  hint?: string
-  compact?: boolean
-  className?: string
-}) {
-  return (
-    <div className={cn("bg-card flex min-w-0 flex-col gap-1 rounded-xl border p-4 shadow-xs", className)}>
-      <p className="text-muted-foreground flex items-center justify-between gap-1 text-sm">
-        <span className="min-w-0">{label}</span>
-        <InfoTip label={label}>{info}</InfoTip>
-      </p>
-      <p className={cn("font-semibold tracking-tight tabular-nums", compact ? "text-2xl" : "text-2xl @5xl/main:text-3xl")}>
-        {text !== undefined ? (
-          text
-        ) : seconds !== undefined ? (
-          formatDuration(seconds)
-        ) : (
-          <NumberFlow value={value ?? 0} locales="en-US" format={kind === "usd" ? { style: "currency", currency: "USD" } : { useGrouping: true }} />
-        )}
-      </p>
-      {hint && <p className="text-muted-foreground text-xs">{hint}</p>}
-    </div>
   )
 }
 

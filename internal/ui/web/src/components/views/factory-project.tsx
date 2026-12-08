@@ -153,7 +153,7 @@ function OperatorPanels({ project, d }: { project: string; d: ProjectPage }) {
                   ) : r.needsYou ? (
                     <DotWord tone="warn">Waiting</DotWord>
                   ) : r.building ? (
-                    <DotWord tone="info" pulse>
+                    <DotWord tone="info">
                       Building
                     </DotWord>
                   ) : (

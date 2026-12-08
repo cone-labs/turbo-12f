@@ -413,7 +413,7 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
                     )}
                   </th>
                   <td className={cn("px-3 py-3 whitespace-nowrap", stackCell, "@max-2xl/main:row-start-2")}>
-                    <DotWord tone={r.tone} tip={r.tip} pulse={r.word === "Publishing"}>
+                    <DotWord tone={r.tone} tip={r.tip}>
                       {r.word}
                     </DotWord>
                   </td>
