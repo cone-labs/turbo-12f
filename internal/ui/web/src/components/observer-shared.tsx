@@ -9,6 +9,8 @@ import {
   Rocket,
   SealCheck,
   TerminalWindow,
+  ThumbsDown,
+  ThumbsUp,
   WarningOctagon,
   type Icon,
 } from "@phosphor-icons/react"
@@ -16,7 +18,10 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { ObserverEntry, ObserverKind, ObserverResult, ObserverStatus } from "@/api/types"
+import { sendVerdict } from "@/api/observer"
 import { RequestLink } from "@/components/command-approvals"
+import { toast } from "@/components/cone-labs/sonner"
+import { Button } from "@/components/cone-labs/button"
 import { Badge } from "@/components/cone-labs/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { toneClasses, type Tone } from "@/components/status"
@@ -41,6 +46,51 @@ export const observerKinds: Record<ObserverKind, { label: string; icon: Icon; ta
   signoff: { label: "Sign-off", icon: SealCheck, tab: "release" },
   hold: { label: "Hold", icon: Pause, tab: "release" },
   release: { label: "Release to everyone", icon: Rocket, tab: "release" },
+}
+
+const traitNames: Record<string, string> = {
+  risk: "Risk",
+  pace: "Pace",
+  basis: "Basis",
+  autonomy: "Delegation",
+  detail: "Detail",
+  look: "Design",
+  voice: "Voice",
+  brevity: "Words",
+  novelty: "Taste for new",
+  structure: "Structure",
+  warmth: "Warmth",
+  directness: "Directness",
+}
+
+/** One tap on a decision the Observer made for you: it learns from it, and a "not me" counts for more. */
+function Verdict({ entry }: { entry: ObserverEntry }) {
+  const [mine, setMine] = useState(entry.verdict)
+  const [busy, setBusy] = useState(false)
+  if (entry.id === undefined || entry.chosen === "" || (entry.result === "skipped" && entry.chosen !== "wait")) return null
+  const id = entry.id
+  const tap = async (verdict: "right" | "wrong") => {
+    setBusy(true)
+    try {
+      await sendVerdict(id, verdict)
+      setMine(verdict)
+      toast.success(verdict === "right" ? "Noted. It will do more like this." : "Noted. It will lean the other way.")
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save that.")
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div role="group" aria-label="Was this the call you would have made" className="flex items-center gap-1">
+      <Button type="button" size="sm" variant={mine === "right" ? "default" : "ghost"} disabled={busy} aria-pressed={mine === "right"} onClick={() => void tap("right")}>
+        <ThumbsUp aria-hidden weight={mine === "right" ? "fill" : "regular"} /> Right call
+      </Button>
+      <Button type="button" size="sm" variant={mine === "wrong" ? "default" : "ghost"} disabled={busy} aria-pressed={mine === "wrong"} onClick={() => void tap("wrong")}>
+        <ThumbsDown aria-hidden weight={mine === "wrong" ? "fill" : "regular"} /> Not me
+      </Button>
+    </div>
+  )
 }
 
 const resultLabels: Record<Exclude<ObserverResult, "done">, string> = { failed: "Failed", skipped: "Skipped" }
@@ -90,7 +140,7 @@ function Considered({ entry }: { entry: ObserverEntry }) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded text-xs outline-none">
-        <CaretRight className={cn("size-3 transition-transform", open && "rotate-90")} aria-hidden />
+        <CaretRight className={cn("size-3 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
         {weighed ? "Options and evidence" : "Details"}
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -175,8 +225,20 @@ export function ObserverEntryCard({ entry, showRequest = true, showProject = tru
         </span>
       </div>
       <div className="grid gap-1 ps-[1.375rem]">
+        {entry.question && <p className="line-clamp-2 text-xs text-pretty break-words">{entry.question}</p>}
         {entry.reason && <p className="text-muted-foreground line-clamp-1 text-xs break-words">{entry.reason}</p>}
+        {(entry.leaned_on?.length ?? 0) > 0 && (
+          <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
+            Leaned on
+            {entry.leaned_on?.map((t) => (
+              <Badge key={t} variant="outline" className="px-1.5 py-0 text-xs font-normal">
+                {traitNames[t] ?? t}
+              </Badge>
+            ))}
+          </p>
+        )}
         <Considered entry={entry} />
+        <Verdict entry={entry} />
       </div>
     </li>
   )

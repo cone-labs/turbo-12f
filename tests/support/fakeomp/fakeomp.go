@@ -93,6 +93,9 @@ func (f *fake) emit(obj frame) {
 	if _, err := f.out.Write(buf.Bytes()); err != nil {
 		panic(exitStatus(141))
 	}
+	if ms, _ := strconv.Atoi(f.env("FAKE_OMP_PAUSE_MS")); ms > 0 {
+		f.sleep(time.Duration(ms) * time.Millisecond)
+	}
 }
 
 func (f *fake) log(record frame) {
@@ -237,6 +240,7 @@ func (f *fake) respond(in frame, data frame) {
 
 func (f *fake) turn() {
 	f.emit(frame{"type": "turn_start"})
+	f.thinking()
 	if cost := f.env("FAKE_OMP_COST"); cost != "" {
 		f.emit(frame{"type": "message_end", "message": assistantMessage(cost)})
 	}
@@ -245,6 +249,32 @@ func (f *fake) turn() {
 			"outcome": "miss", "usage": usage(cost)})
 	}
 	f.emit(frame{"type": "turn_end"})
+}
+
+// thinking replays FAKE_OMP_THINKING, a JSON list of {"text", "stream"}: each thought is one assistant message whose
+// thinking block is streamed (thinking_start, thinking_end) unless "stream" is false, then ended with the full message.
+func (f *fake) thinking() {
+	text := f.env("FAKE_OMP_THINKING")
+	if text == "" {
+		return
+	}
+	var items []map[string]any
+	if err := decode(text, &items); err != nil {
+		f.die(1, "fake omp: bad FAKE_OMP_THINKING: %v", err)
+	}
+	for i, item := range items {
+		id := fmt.Sprintf("msg-%d", i+1)
+		thought, _ := item["text"].(string)
+		message := frame{"role": "assistant", "model": "fake-model", "content": []any{frame{"type": "thinking", "thinking": thought}}}
+		f.emit(frame{"type": "message_start", "messageId": id, "message": frame{"role": "assistant"}})
+		if stream, ok := item["stream"].(bool); !ok || stream {
+			f.emit(frame{"type": "message_update", "messageId": id, "message": message,
+				"assistantMessageEvent": frame{"type": "thinking_start", "contentIndex": 0}})
+			f.emit(frame{"type": "message_update", "messageId": id, "message": message,
+				"assistantMessageEvent": frame{"type": "thinking_end", "contentIndex": 0, "content": thought}})
+		}
+		f.emit(frame{"type": "message_end", "messageId": id, "message": message})
+	}
 }
 
 func usage(cost string) frame {
@@ -457,14 +487,22 @@ func (f *fake) builtinTools() {
 	for _, item := range items {
 		if id, ok := item["start"]; ok {
 			f.toolNames[fmt.Sprint(id)] = item["tool"]
+			args, _ := item["args"].(map[string]any)
+			if args == nil {
+				args = map[string]any{}
+			}
 			f.emit(frame{"type": "tool_execution_start", "toolCallId": id, "toolName": item["tool"],
-				"args": map[string]any{}, "intent": "fake"})
+				"args": args, "intent": "fake"})
 			continue
 		}
 		id := item["end"]
 		isError, _ := item["error"].(bool)
+		output, ok := item["output"].(string)
+		if !ok {
+			output = "fake result"
+		}
 		f.emit(frame{"type": "tool_execution_end", "toolCallId": id, "toolName": f.toolNames[fmt.Sprint(id)],
-			"isError": isError, "result": frame{"content": []any{frame{"type": "text", "text": "fake result"}}}})
+			"isError": isError, "result": frame{"content": []any{frame{"type": "text", "text": output}}}})
 	}
 }
 

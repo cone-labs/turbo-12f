@@ -154,7 +154,7 @@ export function CommandMenu({ user }: { user: SignedIn }) {
               Feedback
             </Item>
           )}
-          <Item icon={<PlugsConnected />} onSelect={() => go("/connections")} value="Connections GitHub agy omp OAuth API key credentials">
+          <Item icon={<PlugsConnected />} onSelect={() => go("/connections")} value="Connections GitHub Gemini Claude GPT agy omp OAuth API key credentials">
             Connections
           </Item>
           <Item icon={<Sparkle />} onSelect={() => go("/changelog")} value="Changelog version release notes whats new">

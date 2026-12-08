@@ -188,7 +188,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
             {kind === "agy" ? (
               <>
                 <fieldset className="bg-muted/60 grid min-w-0 grid-cols-1 gap-1 rounded-lg border p-1 sm:grid-cols-3">
-                  <legend className="sr-only">How to connect agy</legend>
+                  <legend className="sr-only">How to connect Gemini</legend>
                   {(
                     [
                       ["key", "Gemini API key", "Recommended"],
@@ -278,13 +278,13 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                     ) : null}
                     {pasteInstead ? (
                       <div className="grid gap-1.5">
-                        <Label htmlFor="connection-agy-token">agy sign-in file contents</Label>
+                        <Label htmlFor="connection-agy-token">Gemini sign-in file contents</Label>
                         <Textarea id="connection-agy-token" value={draft.token} onChange={(e) => set({ token: e.target.value }, "signin")} {...fieldFeedback(error, "signin", errorId)} rows={4} spellCheck={false} className="field-sizing-fixed font-mono text-xs break-all" />
                       </div>
                     ) : (
                       <FilePick
                         id="connection-agy-file"
-                        label="agy sign-in file"
+                        label="Gemini sign-in file"
                         as="base64"
                         path="~/.gemini/antigravity-cli/antigravity-oauth-token"
                         onValue={(v) => set({ tokenFile: v }, "signin")}
@@ -306,7 +306,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                     </button>
                     <FilePick
                       id="connection-agy-scope"
-                      label="Credential scope (only if agy created one)"
+                      label="Credential scope (only if the Gemini sign-in made one)"
                       as="base64"
                       path="~/.config/antigravity/credential-user-scope"
                       onValue={(v) => set({ scopeFile: v })}
@@ -316,7 +316,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
               </>
             ) : (
               <fieldset className="grid min-w-0 gap-4" aria-describedby={error?.field === "credentials" ? errorId : undefined}>
-                <legend className="sr-only">omp credentials</legend>
+                <legend className="sr-only">Claude and GPT credentials</legend>
                 <Key
                   id="connection-omp-anthropic"
                   label="Anthropic API key"
@@ -343,7 +343,7 @@ export function ConnectDialog({ connection, kind, onOpenChange, onChanged }: { c
                 />
                 <FilePick
                   id="connection-omp-file"
-                  label="Or omp's own sign-in file"
+                  label="Or the Claude and GPT sign-in file"
                   as="text"
                   path="~/.omp/profiles/t12-worker/auth.json"
                   hint="Saved by `omp --profile t12-worker` after /login."

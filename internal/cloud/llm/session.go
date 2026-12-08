@@ -71,7 +71,7 @@ func ResolveConfig(cfg Config) Config {
 		case "anthropic":
 			cfg.Model = "claude-sonnet-4-5"
 		case "gemini":
-			cfg.Model = "gemini-2.5-pro"
+			cfg.Model = "gemini-3.8-flash"
 		}
 	}
 	return cfg

@@ -248,6 +248,10 @@
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 transparent;
 }
+/* A field inside a box that shows focus for the whole box (the composer's border) keeps no second ring of its own. */
+[data-focus-contained]:focus-visible {
+  outline: none;
+}
 :is(
     [role="menuitem"],
     [role="menuitemcheckbox"],
@@ -328,6 +332,147 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* Warm-up previews that show motion (the loading round and Feel it). Each plays three times when it appears, then rests,
+   like the active edges above: a loop that never ends repaints for as long as the page is open. Reduced motion and
+   Pause animations keep them still. Replay (.feel-now) plays one run on request, even then: the person asked to see
+   it, and the difference being asked about is the motion itself. Only transform and opacity; the springs are the
+   product's own tokens. */
+.feel-none {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .feel-sweep {
+    animation: feel-sweep var(--motion-effects-slow-duration) linear 3;
+  }
+  :root:not([data-motion="paused"]) .feel-pulse {
+    animation: feel-pulse var(--motion-effects-slow-duration) var(--motion-effects-slow) 3 alternate;
+  }
+  :root:not([data-motion="paused"]) .feel-hop {
+    animation: feel-hop var(--motion-spatial-default-duration) var(--motion-spatial-default) 3;
+  }
+  :root:not([data-motion="paused"]) .feel-move {
+    animation: feel calc(var(--feel-dur) / 0.4) var(--feel-ease) 3;
+  }
+  :root:not([data-motion="paused"]) .coin-bump {
+    animation: coin-bump var(--motion-spatial-fast-duration) var(--motion-spatial-fast);
+  }
+}
+:root .feel-now .feel-sweep {
+  animation: feel-sweep var(--motion-effects-slow-duration) linear 1;
+}
+:root .feel-now .feel-pulse {
+  animation: feel-pulse var(--motion-effects-slow-duration) var(--motion-effects-slow) 1 alternate;
+}
+:root .feel-now .feel-hop {
+  animation: feel-hop var(--motion-spatial-default-duration) var(--motion-spatial-default) 1;
+}
+:root .feel-now .feel-move {
+  animation: feel calc(var(--feel-dur) / 0.4) var(--feel-ease) 1;
+}
+:root .feel-now .feel-none {
+  animation: none;
+}
+@keyframes feel-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes feel-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes feel-hop {
+  0% {
+    transform: translateY(-5px);
+  }
+  40%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes feel {
+  0% {
+    transform: var(--feel-from, none);
+    opacity: var(--feel-opacity, 1);
+  }
+  40%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes coin-bump {
+  from {
+    transform: scale(1.15);
+  }
+  to {
+    transform: none;
+  }
+}
+.feel-grow {
+  --feel-from: scale(0.95);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-default-duration);
+  --feel-ease: var(--motion-spatial-default);
+  transform-origin: top left;
+}
+.feel-fade {
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-effects-default-duration);
+  --feel-ease: var(--motion-effects-default);
+}
+.feel-slide {
+  --feel-from: translateX(-12px);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-fast-duration);
+  --feel-ease: var(--motion-spatial-fast);
+}
+.feel-push {
+  --feel-from: translateY(-10px);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-default-duration);
+  --feel-ease: var(--motion-spatial-default);
+}
+.feel-spring {
+  --feel-from: translateY(-10px) scale(0.9);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-slow-duration);
+  --feel-ease: var(--motion-spatial-slow);
+}
+.feel-squeeze {
+  --feel-from: scale(0.97);
+  --feel-dur: var(--motion-spatial-fast-duration);
+  --feel-ease: var(--motion-spatial-fast);
+}
+.feel-glow {
+  --feel-opacity: 0.5;
+  --feel-dur: var(--motion-effects-fast-duration);
+  --feel-ease: var(--motion-effects-fast);
+}
+.feel-bounce {
+  --feel-from: scale(0.9);
+  --feel-dur: var(--motion-spatial-slow-duration);
+  --feel-ease: var(--motion-spatial-slow);
+}
+.feel-settle {
+  --feel-from: scale(1.08);
+  --feel-dur: var(--motion-spatial-default-duration);
+  --feel-ease: var(--motion-spatial-default);
+}
+.feel-pop {
+  --feel-from: scale(0.6);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-slow-duration);
+  --feel-ease: var(--motion-spatial-slow);
 }
 
 @layer components {

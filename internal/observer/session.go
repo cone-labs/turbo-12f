@@ -10,6 +10,7 @@ import (
 	"time"
 
 	factory "github.com/huyle-gradion/turbo-12f/assets"
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 	"github.com/huyle-gradion/turbo-12f/internal/schema"
@@ -65,11 +66,12 @@ func decide(home record.Home, o readonlysession.Options, it Item) (Choice, error
 		Prompt:    string(role) + "\n--- the item (JSON) ---\n" + string(ctx) + "\n",
 		Tool:      Tool, Description: "Decide the item: the action, its text, the options you considered, the reason and the files you read. Call it once.",
 		Args: schema.Object(map[string]any{
-			"action":   schema.Enum(names...),
-			"text":     schema.Described(schema.String(), "the text the action takes; empty when it takes none"),
-			"options":  schema.Described(schema.NonEmptyArray(schema.Text()), "every option you considered, the chosen one included"),
-			"reason":   schema.Described(schema.Text(), "why this option and not the others, in one or two sentences"),
-			"evidence": schema.Described(schema.NonEmptyArray(schema.Text()), "full paths of the files you read for this decision"),
+			"action":    schema.Enum(names...),
+			"text":      schema.Described(schema.String(), "the text the action takes; empty when it takes none"),
+			"options":   schema.Described(schema.NonEmptyArray(schema.Text()), "every option you considered, the chosen one included"),
+			"reason":    schema.Described(schema.Text(), "why this option and not the others, in one or two sentences"),
+			"leaned_on": schema.Described(schema.Array(schema.Enum(strings.Split(TraitIDs(), ", ")...), len(access.Axes)), "the traits of the person (user_profile.traits) this decision rested on; an empty list when none did"),
+			"evidence":  schema.Described(schema.NonEmptyArray(schema.Text()), "full paths of the files you read for this decision"),
 		}, "action", "text", "options", "reason", "evidence"),
 		Check: func(args map[string]any) string {
 			raw, _ := json.Marshal(args)

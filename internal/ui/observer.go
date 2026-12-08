@@ -57,6 +57,7 @@ func (s *Server) observerEntries() ([]observer.Entry, error) {
 		if err := json.Unmarshal(l.Line, &e); err != nil {
 			return nil, fmt.Errorf("the observer log line %d is unreadable: %w", l.ID, err)
 		}
+		e.ID = l.ID
 		c.entries = append(c.entries, e)
 		c.lastID = l.ID
 	}
@@ -101,6 +102,16 @@ func (s *Server) stopObserver() {
 }
 
 func (s *Server) observerDecide(it observer.Item) (observer.Choice, error) {
+	// What the person has done since the Observer last looked counts too: read it in before deciding.
+	if email := cmp.Or(it.UserProfileFor, it.For); email != "" {
+		if prof, err := s.learnHabits(email); err != nil {
+			if s.Log != nil {
+				fmt.Fprintf(s.Log, "t12 ui: observer: reading the habits of %s: %v\n", email, err)
+			}
+		} else if prof.HasContent() {
+			it.UserProfile, it.UserProfileFor = prof.PromptSummary(), email
+		}
+	}
 	rm, _, err := s.agentSetting()
 	if err != nil {
 		return observer.Choice{}, err
@@ -278,7 +289,8 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		convs     []uistate.Conversation
 		connected []record.ConnectedProject
 		ready     bool
-		errs      [5]error
+		verdicts  map[int64]observer.Verdict
+		errs      [6]error
 		wg        sync.WaitGroup
 	)
 	wg.Go(func() { set, errs[0] = observer.ReadSetting(s.Home) })
@@ -286,6 +298,7 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 	wg.Go(func() { st, errs[2] = s.Access.Read() })
 	wg.Go(func() { convs, errs[3] = s.state().Conversations(s.ctx()) })
 	wg.Go(func() { connected, errs[4] = s.Home.ConnectedProjects() })
+	wg.Go(func() { verdicts, errs[5] = observer.ReadVerdicts(s.Home) })
 	wg.Go(func() { _, ready, _ = s.readProfile("observer profile", v.User.Email) })
 	wg.Wait()
 	if err := errors.Join(errs[:]...); err != nil {
@@ -415,6 +428,7 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		if projectFilter != "" && e.Project != projectFilter {
 			continue
 		}
+		e.Verdict = verdicts[e.ID].Verdict
 		page.Log = append(page.Log, e)
 	}
 	writeJSON(w, http.StatusOK, page)

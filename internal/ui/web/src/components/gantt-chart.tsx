@@ -80,7 +80,7 @@ function wallTimeRange(start: number, end: number | null) {
 }
 
 function spanSentence(s: TimelineSpan, end: number): string {
-  const parts = [`${ownerOf(s.role).name}, ${stepLabel(s.role)}${s.mode ? `, ${s.mode}` : ""}`, `${harnessLabel(s.harness) || "unknown harness"}${s.model ? ` ${formatModelName(s.model)}` : ""}`]
+  const parts = [`${ownerOf(s.role).name}, ${stepLabel(s.role)}${s.mode ? `, ${s.mode}` : ""}`, s.model ? formatModelName(s.model) : harnessLabel(s.harness) || "unknown model"]
   parts.push(s.endMs === null ? `running since ${clock(s.startMs)}` : `${formatDuration((end - s.startMs) / 1000)}`)
   parts.push(`${formatNumber(spanTokens(s))} tokens`, formatUsd(s.costUsd), `${s.toolCalls} tool calls, ${s.toolFailures} failed`)
   if (failedExit(s)) parts.push(`ended ${s.exit}`)
@@ -152,8 +152,7 @@ function SpanTip({ span: s, domainEnd }: { span: TimelineSpan; domainEnd: number
           {s.mode ? <span className="text-muted-foreground font-normal"> · {s.mode}</span> : null}
         </p>
         <p className="text-muted-foreground">
-          {harnessLabel(s.harness) || "Unknown harness"}
-          {s.model ? ` · ${formatModelName(s.model)}` : ""}
+          {s.model ? formatModelName(s.model) : harnessLabel(s.harness) || "Unknown model"}
         </p>
         <p className="text-muted-foreground tabular-nums">{wallTimeRange(s.startMs, s.endMs)}</p>
       </div>
@@ -187,7 +186,7 @@ const LaneStrip = memo(function LaneStrip({ lane, hideWaits }: { lane: LaneSumma
       <summary className="hover:bg-muted/40 block list-none space-y-2 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-sm font-medium">
-            <CaretRight className="text-muted-foreground size-3 transition-transform group-open:rotate-90" aria-hidden />
+            <CaretRight className="text-muted-foreground size-3 transition-transform spring-spatial-fast group-open:rotate-90" aria-hidden />
             {laneLabel(lane.lane)}
           </span>
           <span className="text-muted-foreground text-xs tabular-nums">
@@ -619,7 +618,7 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
                   <tr key={s.id}>
                     <td className="px-3 py-1.5">{laneLabel(s.lane)}</td>
                     <td className="px-3 py-1.5">{stepLabel(s.role)}</td>
-                    <td className="px-3 py-1.5">{[harnessLabel(s.harness), formatModelName(s.model)].filter(Boolean).join(" · ") || "Unknown"}</td>
+                    <td className="px-3 py-1.5">{formatModelName(s.model) || harnessLabel(s.harness) || "Unknown"}</td>
                     <td className="px-3 py-1.5 text-end">{clock(s.startMs)}</td>
                     <td className="px-3 py-1.5 text-end">{s.endMs === null ? "running" : formatDuration((s.endMs - s.startMs) / 1000)}</td>
                     <td className="px-3 py-1.5 text-end">{formatNumber(spanTokens(s))}</td>

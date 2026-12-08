@@ -167,11 +167,11 @@ func connectionFields(kind string, r *http.Request) (map[string]string, error) {
 		if auth != "" {
 			var obj map[string]any
 			if json.Unmarshal([]byte(auth), &obj) != nil || len(obj) == 0 {
-				return nil, errors.New("that is not omp's sign-in file: it is a JSON object")
+				return nil, errors.New("that is not a Claude and GPT sign-in file: it is a JSON object")
 			}
 		}
 		if anthropic == "" && openai == "" && auth == "" {
-			return nil, errors.New("add an Anthropic key, an OpenAI key or omp's sign-in file")
+			return nil, errors.New("add an Anthropic key, an OpenAI key or a sign-in file")
 		}
 		return map[string]string{connections.FieldAnthropicKey: anthropic, connections.FieldOpenAIKey: openai, connections.FieldAuthJSON: auth}, nil
 	case connections.Cloudflare:
@@ -216,6 +216,19 @@ func (s *Server) connectionSave(w http.ResponseWriter, r *http.Request, v viewer
 	if err != nil {
 		deny(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if r.PostFormValue("check") == "1" {
+		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+		defer cancel()
+		for _, f := range []string{connections.FieldGeminiKey, connections.FieldAnthropicKey, connections.FieldOpenAIKey} {
+			if vals[f] == "" {
+				continue
+			}
+			if msg := s.ConnVerifier.CheckKey(ctx, f, vals[f]); msg != "" {
+				deny(w, http.StatusBadRequest, msg)
+				return
+			}
+		}
 	}
 	store := connections.Open(s.Home)
 	if kind == connections.Omp || slices.Contains(connections.DeployKinds, kind) || (kind == connections.Agy && vals[connections.FieldGeminiKey] == "" && vals[connections.FieldOAuthToken] == "") {

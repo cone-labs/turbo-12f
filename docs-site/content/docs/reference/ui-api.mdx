@@ -164,6 +164,11 @@ A conversation that waits on a person (an unanswered question, a part that needs
 | `POST /api/approvals/{id}` | `signedIn` + `Acceptor` of its conversation, or `operator` | Form `decision` (`allow` or `deny`), optional `reason`. `403` when only visible, `404` when hidden, `409` when already decided. |
 | `GET /api/observer` | `signedIn` | Query `project`. Returns `on`, `status`, scoped `projects` and `conversations`, the available ones, `current`, up to `50` `log` entries, and `profileReady`. |
 | `POST /api/observer` | `signedIn` + `operator` | Form `on` (`true` or `false`), `projects` or `project`, `conversations` or `conversation`. At least one target is required when `on=true`. |
+| `GET /api/observer/taste` | `signedIn` | The Observer's read of the caller: one `traits` entry per axis, fourteen in all (`score` from -1 to 1, `confidence`, the `why` evidence, the `sources` that split the reading by warm-ups, habits, taps and what the person `said`: `low`, `high`, `middle` or empty), a plain-sentence `portrait`, how much is `known`, the warm-up `games`, when each was `plays`ed, and `voice` and `favourites`. Reading it also reads the caller's habits (answers that took the recommendation, commands they allowed or denied, how they write) into their profile; reading twice changes nothing. |
+| `POST /api/observer/taste/play` | `signedIn` | Form `game` plus `pick` (`round:id`, one per round; `round:id,id,id` for What matters), or `pump` and `popped` per balloon, and optional `sample`. Returns what the Observer `noticed`, a few `stats`, and the new `taste`. `400` for an unfinished game. |
+| `POST /api/observer/taste/self` | `signedIn` | Form `axis` and `is` (`low`, `high` or `middle`). Each outweighs play and habits and stays when the habits are read again. |
+| `POST /api/observer/taste/guess` | `signedIn` | Form `axis`, `high` (`true` or `false`: which end the guess named) and `answer` (`yes` or `no`). "That's me" backs the guess and "not really" points the other way, at less weight than `self`; answering again replaces the answer. Returns the new `taste`. |
+| `POST /api/observer/verdict` | `signedIn`, the person the decision was made for | Form `id` (the decision's `id` in the `log`) and `verdict` (`right` or `wrong`). Kept apart from the decision and read as evidence about the person; `403` for anyone else, including whoever switched the Observer on. |
 
 </Tab>
 
@@ -274,6 +279,7 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 | `POST /api/c/{id}/answer` | `signedIn` + `Editor` | `text`, `decide=1` (`"Decide for me."`), up to `5` images. Runs `t12 ask --answer` and `--image`. |
 | `POST /api/c/{id}/issues` | `signedIn` + `Editor` | Repeatable `issue` refs (none clears), `note`. Refused after confirmation (`409`). Runs `t12 request issues`. |
 | `POST /api/c/{id}/repo-name` | `signedIn` + `Editor` | Form `name` (lower-case letters, digits, dashes). Sets the new repository's name before confirmation. |
+| `POST /api/c/{id}/rate` | `signedIn` + `Editor` | Form `turn`, `rating` (`up`, `down`, or empty to clear). Records `message-rated` for the signed-in person on that factory reply. |
 | `POST /api/c/{id}/rename` | `signedIn` + `Editor` | Form `title`. |
 | `POST /api/c/{id}/pin` | `signedIn` + `Editor` | Form `pinned` (`0` unpins). |
 | `POST /api/c/{id}/archive` | `signedIn` + `Editor` | Form `archived` (`0` restores). `409` while the factory works on it. |

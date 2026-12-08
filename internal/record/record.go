@@ -159,6 +159,7 @@ const (
 
 	EvRepoNameSuggested = "repo-name-suggested"
 	EvRepoNameConfirmed = "repo-name-confirmed"
+	EvMessageRated      = "message-rated"
 
 	FallbackRepoName = "new-project"
 )

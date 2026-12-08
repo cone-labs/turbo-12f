@@ -3,9 +3,9 @@ import type { ContextMode } from "@/api/types"
 export type { ContextMode }
 
 export const CONTEXT_MODES: readonly { value: ContextMode; label: string; description: string }[] = [
-  { value: "daily", label: "Daily user", description: "Quick questions about features and screens." },
-  { value: "technical", label: "Technical user", description: "Architecture, stack, performance and scale, with numbers." },
-  { value: "business", label: "Business user", description: "Goals, KPIs, stakeholders, data and rollout." },
+  { value: "daily", label: "Daily", description: "Quick questions about features and screens." },
+  { value: "technical", label: "Technical", description: "Architecture, stack, performance and scale, with numbers." },
+  { value: "business", label: "Business", description: "Goals, KPIs, stakeholders, data and rollout." },
 ]
 
 export const DEFAULT_CONTEXT_MODE: ContextMode = "daily"

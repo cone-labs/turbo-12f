@@ -43,6 +43,7 @@ const sampleMode: ModePage = {
 beforeEach(() => {
   setupShellTestEnv("2026-11-26T10:00:00Z")
   vi.useRealTimers()
+  window.localStorage.clear()
   resetAppStore(operatorUser)
 })
 
@@ -89,7 +90,7 @@ test("renders two-tier composer with project, + menu, agent picker, mode switch,
   expect(startBtn.disabled).toBe(true)
 
   fireEvent.click(screen.getByRole("button", { name: /Agent:/ }))
-  fireEvent.click(await screen.findByRole("button", { name: "Omp" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Claude and GPT" }))
   fireEvent.click(await screen.findByRole("option", { name: /Claude Opus 5 5/ }))
   fireEvent.click(screen.getByRole("button", { name: "High" }))
 
@@ -128,7 +129,40 @@ test("renders two-tier composer with project, + menu, agent picker, mode switch,
     model: "anthropic/claude-opus-5-5",
     thinking: "high",
   })
+  expect(JSON.parse(window.localStorage.getItem("t12.last-agent") ?? "null")).toEqual({ harness: "omp", model: "anthropic/claude-opus-5-5", thinking: "high" })
   expect(await screen.findByTestId("conv-route")).toBeTruthy()
+})
+
+function renderNewConversation() {
+  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path === "/api/mode") return sampleMode as never
+    return Promise.reject(new Error(`unexpected GET ${path}`))
+  })
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <Routes>
+        <Route path="/" element={<PromptBar mode="new" projects={["factory"]} projectRepos={{ factory: "acme/factory" }} initialProject="factory" operator agent={sampleAgent} />} />
+        <Route path="/c/:id" element={<div data-testid="conv-route">Started</div>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+test("a new conversation starts on the model last used and sends it", async () => {
+  window.localStorage.setItem("t12.last-agent", JSON.stringify({ harness: "agy", model: "gemini-4-hydrogen", thinking: "high" }))
+  const post = vi.spyOn(api, "post").mockResolvedValue({ id: "r-new-11" } as never)
+  renderNewConversation()
+  expect(await screen.findByLabelText("Agent: Gemini 4 Hydrogen · High")).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("What do you want?"), { target: { value: "Add a footer" } })
+  fireEvent.click(screen.getByRole("button", { name: "Start" }))
+  await act(async () => {})
+  expect(post).toHaveBeenCalledWith("/api/conversations", expect.objectContaining({ harness: "agy", model: "gemini-4-hydrogen", thinking: "high" }))
+})
+
+test("a last used model the factory no longer lists is ignored and the default stays", async () => {
+  window.localStorage.setItem("t12.last-agent", JSON.stringify({ harness: "agy", model: "gemini-2.5-pro", thinking: "high" }))
+  renderNewConversation()
+  expect(await screen.findByLabelText("Agent: Gemini 4 Neon · Extra high")).toBeTruthy()
 })
 
 test("renders read-only agent for non-operator and validates agent model spaces", async () => {
@@ -149,8 +183,8 @@ test("renders read-only agent for non-operator and validates agent model spaces"
     </MemoryRouter>,
   )
 
-  expect(await screen.findByLabelText("Agent: Agy · Gemini 4 Neon · Extra high")).toBeTruthy()
-  expect(screen.getByLabelText("Agent: Agy · Gemini 4 Neon · Extra high").tagName).toBe("SPAN")
+  expect(await screen.findByLabelText("Agent: Gemini 4 Neon · Extra high")).toBeTruthy()
+  expect(screen.getByLabelText("Agent: Gemini 4 Neon · Extra high").tagName).toBe("SPAN")
 
   view.unmount()
   render(
@@ -217,18 +251,18 @@ test("the mode select starts at the conversation's mode, sends the one picked, a
   const { rerender } = render(reply(false))
 
   const select = screen.getByRole("combobox", { name: "Who you are" })
-  expect(select.textContent).toContain("Business user")
+  expect(select.textContent).toContain("Business")
   await act(async () => {
     fireEvent.mouseDown(select)
     fireEvent.click(select)
   })
-  const technical = await screen.findByRole("option", { name: /Technical user/ })
+  const technical = await screen.findByRole("option", { name: /Technical/ })
   expect(technical.textContent).toContain("Architecture, stack, performance and scale")
   await act(async () => {
     fireEvent.pointerDown(technical, { pointerType: "mouse" })
     fireEvent.click(technical)
   })
-  expect(select.textContent).toContain("Technical user")
+  expect(select.textContent).toContain("Technical")
 
   fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "Use Go" } })
   await act(async () => {

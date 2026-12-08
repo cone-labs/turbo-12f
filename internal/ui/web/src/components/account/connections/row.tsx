@@ -1,4 +1,4 @@
-import { CheckCircle, CloudArrowUp, GithubLogo, Spinner, TerminalWindow, Triangle, XCircle, Sparkle, type Icon } from "@phosphor-icons/react"
+import { CheckCircle, CloudArrowUp, GithubLogo, Spinner, Triangle, XCircle, Sparkle, type Icon } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
 import type { ConnectionKind, ConnectionTestResult, ConnectionView } from "@/api/types"
@@ -7,7 +7,7 @@ import { StatusDot, type Tone } from "@/components/status"
 import { InfoTip } from "@/components/ui-kit"
 import { cn } from "@/lib/utils"
 
-const glyph: Record<ConnectionKind, Icon> = { github: GithubLogo, agy: Sparkle, omp: TerminalWindow, cloudflare: CloudArrowUp, vercel: Triangle }
+const glyph: Record<ConnectionKind, Icon> = { github: GithubLogo, agy: Sparkle, omp: Sparkle, cloudflare: CloudArrowUp, vercel: Triangle }
 
 type State = "connected" | "expired" | "idle" | "unavailable"
 
@@ -56,12 +56,15 @@ export function ConnectionRow({
   detailed,
   action,
   outcome,
+  description,
 }: {
   connection: ConnectionView
   unavailable?: boolean
   detailed: boolean
   action: ReactNode
   outcome?: ReactNode
+  /** What the connection is used for, when its kind says it for more than one thing (Claude and GPT share one). */
+  description?: string
 }) {
   const state = stateOf(connection, unavailable)
   const Glyph = glyph[connection.kind]
@@ -95,7 +98,7 @@ export function ConnectionRow({
             </span>
             {state === "unavailable" && <InfoTip label={`${connection.name} status`}>Ask the Operator to set up GitHub sign-in.</InfoTip>}
           </div>
-          <p className="text-muted-foreground mt-0.5 text-xs text-pretty">{usedFor[connection.kind]}</p>
+          <p className="text-muted-foreground mt-0.5 text-xs text-pretty">{description ?? usedFor[connection.kind]}</p>
           {facts.length > 0 && <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs">{facts}</p>}
           {outcome}
           {detailed && dates.length > 0 && (

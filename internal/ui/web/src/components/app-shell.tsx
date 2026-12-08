@@ -7,6 +7,7 @@ import type { Session } from "@/api/types"
 import { AppSidebar } from "@/components/app-sidebar"
 import { CommandMenu } from "@/components/command-menu"
 import { ExplainBubble } from "@/components/explain-bubble"
+import { ConnectAIHost } from "@/components/account/connections/connect-ai-host"
 import { FeedbackDialog } from "@/components/feedback/feedback-dialog"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { Toaster } from "@/components/cone-labs/sonner"
@@ -133,6 +134,7 @@ export function AppShell({ user }: { user: SignedIn }) {
       </SidebarInset>
       <CommandMenu user={user} />
       <FeedbackDialog />
+      <ConnectAIHost />
       <ExplainBubble />
       <ObserverBubble operator={user.operator} />
       <ProjectSync />

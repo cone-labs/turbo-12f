@@ -1,6 +1,15 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react"
 
-import { setExplainSlot, setObserverDrawerSlot, setObserverRoom, setObserverSlot, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import {
+  setChoicesSlot,
+  setExplainSlot,
+  setObserverDrawerSlot,
+  setObserverRoom,
+  setObserverSlot,
+  useChoicesDrawerOpen,
+  useObserverDock,
+  useObserverDrawerOpen,
+} from "@/components/conversation/observer-slot"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
 import { cn } from "@/lib/utils"
 
@@ -10,8 +19,9 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
   const frame = useRef<HTMLDivElement>(null)
   const observerOpen = useObserverDrawerOpen()
   const { open: explainOpen } = useExplainDrawer()
+  const choicesOpen = useChoicesDrawerOpen()
   const { room } = useObserverDock()
-  const beside = (observerOpen || explainOpen) && room
+  const beside = (observerOpen || explainOpen || choicesOpen) && room
 
   useEffect(() => {
     const el = frame.current
@@ -32,7 +42,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
       ref={frame}
       style={{ "--observer-w": "clamp(22rem, 28cqw, 30rem)" } as CSSProperties}
       className={cn(
-        "grid w-full min-w-0 grid-cols-1 @4xl:transition-[grid-template-columns] @4xl:spring-effects-default motion-reduce:transition-none",
+        "grid w-full min-w-0 grid-cols-1",
         beside
           ? "@4xl:grid-cols-[0px_calc(100%-var(--observer-w))_var(--observer-w)]"
           : "@4xl:grid-cols-[0px_calc(100%-11rem)_11rem] @7xl:grid-cols-[11rem_calc(100%-22rem)_11rem]",
@@ -40,7 +50,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
       )}
     >
       <aside
-        aria-label="Observer and Ask why"
+        aria-label="Observer, Ask why and Choices"
         className={cn(
           "flex justify-end pb-2 @4xl:col-start-3 @4xl:row-start-1 @4xl:min-h-0 @4xl:flex-col @4xl:items-stretch @4xl:overflow-x-clip",
           explainOpen && room ? "@4xl:p-0" : "@4xl:py-1 @4xl:pe-1 @4xl:pb-1 @4xl:ps-4",
@@ -49,6 +59,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 @4xl:sticky @4xl:top-3 @4xl:flex-col @4xl:items-stretch">
           <div ref={setObserverSlot} className="contents" />
           <div ref={setExplainSlot} className="contents" />
+          <div ref={setChoicesSlot} className="contents" />
         </div>
         <div
           ref={setObserverDrawerSlot}

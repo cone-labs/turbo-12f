@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 import { useLocation } from "react-router"
 
 import { ExplainChat } from "@/components/conversation/explain-chat"
-import { useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import { setDrawerLeaving, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { TitleTip } from "@/components/title-tip"
@@ -149,6 +149,7 @@ function DockedDrawer({
       data-slot="explain-drawer"
       data-phase={phase}
       className={cn(
+        // design-check: allow the spring is chosen by phase on the next line
         "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-s outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
         phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
       )}
@@ -168,7 +169,9 @@ export function ExplainBubble() {
   const routeConversation = convMatch?.[1] ? decodeSegment(convMatch[1]) : undefined
   const dock = useObserverDock()
   const observerOpen = useObserverDrawerOpen()
+  const choicesOpen = useChoicesDrawerOpen()
   const { open, context, sessionKey } = useExplainDrawer()
+  const anyLeaving = useAnyDrawerLeaving()
   const triggerSlot = dock.explainTrigger ?? dock.trigger
   const docked = triggerSlot !== null
   const beside = docked && dock.room && dock.drawer !== null
@@ -186,6 +189,7 @@ export function ExplainBubble() {
       returnFocus.current = focusButton
       setEntering(false)
       setLeaving(!reduceMotion)
+      setDrawerLeaving("explain", !reduceMotion)
       closeExplainDrawer()
     },
     [reduceMotion],
@@ -207,9 +211,14 @@ export function ExplainBubble() {
 
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
+    const t = window.setTimeout(() => {
+      setLeaving(false)
+      setDrawerLeaving("explain", false)
+    }, EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
+
+  useEffect(() => () => setDrawerLeaving("explain", false), [])
 
   useEffect(() => {
     if (!beside || mounted) return
@@ -239,6 +248,7 @@ export function ExplainBubble() {
   const openFromTrigger = () => {
     if (beside) {
       setLeaving(false)
+      setDrawerLeaving("explain", false)
       setEntering(true)
     }
     openExplainDrawer(
@@ -261,7 +271,7 @@ export function ExplainBubble() {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-2.5 rounded-xl border p-1.5 text-start @4xl:pe-3 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Ask why</span>
@@ -272,7 +282,7 @@ export function ExplainBubble() {
   if (beside) {
     return (
       <>
-        {!mounted && !observerOpen && triggerSlot
+        {!mounted && !observerOpen && !choicesOpen && !anyLeaving && triggerSlot
           ? createPortal(
               <button ref={trigger} type="button" aria-label="Ask why" aria-expanded={false} onClick={openFromTrigger} className={dockedClass}>
                 {icon}

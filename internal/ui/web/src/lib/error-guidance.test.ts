@@ -102,7 +102,7 @@ test("classifyError requires word boundaries for harness names so words like pro
   const legacy = classifyError("legacy project slug is reserved", { status: 409, isOperator: true })
   expect(legacy.category).toBe("unknown")
 
-  const noAI = classifyError("Connect agy or omp under Your connections to start a conversation.", { status: 409, isOperator: true })
+  const noAI = classifyError("Connect Gemini, Claude or GPT under Your connections to start a conversation.", { status: 409, isOperator: true })
   expect(noAI.category).toBe("ai-provider")
 
   const tooLong = classifyError("prompt is too long: 250000 tokens > 200000 maximum", { status: 400, isOperator: true })

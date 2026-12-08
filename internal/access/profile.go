@@ -36,7 +36,12 @@ type UserProfile struct {
 	GeneralContext    string        `json:"generalContext,omitempty"`
 	Learned           []LearnedItem `json:"learned,omitempty"`
 	Dismissed         []string      `json:"dismissed,omitempty"`
-	UpdatedAt         string        `json:"updatedAt,omitempty"`
+	// What the Observer has picked up about how the person decides, without a form: see taste.go.
+	Signals    []Signal          `json:"signals,omitempty"`
+	Voice      []string          `json:"voice,omitempty"`
+	Favourites []Favourite       `json:"favourites,omitempty"`
+	Plays      map[string]string `json:"plays,omitempty"`
+	UpdatedAt  string            `json:"updatedAt,omitempty"`
 }
 
 type LearnedItem struct {
@@ -148,6 +153,7 @@ func (s Store) SaveProfile(email string, p UserProfile, completeOnboarding bool)
 	clean.Learned, clean.Dismissed = nil, nil
 	if prev, ok, err := s.ReadProfile(email); err == nil && ok {
 		clean.Learned, clean.Dismissed = prev.Learned, prev.Dismissed
+		clean.Signals, clean.Voice, clean.Favourites, clean.Plays = prev.Signals, prev.Voice, prev.Favourites, prev.Plays
 	}
 	clean.UpdatedAt = s.now().UTC().Format(time.RFC3339)
 	if err := s.writeProfile(email, clean); err != nil {
@@ -234,6 +240,15 @@ func (p UserProfile) PromptSummary() map[string]any {
 	}
 	if len(learned) > 0 {
 		out["learned_from_their_answers"] = learned
+	}
+	if traits := p.traitsForPrompt(); len(traits) > 0 {
+		out["traits"] = traits
+	}
+	if len(p.Voice) > 0 {
+		out["how_they_write"] = p.Voice
+	}
+	if len(p.Favourites) > 0 {
+		out["favourites"] = p.FavouriteTags()
 	}
 	return out
 }

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { ApiError } from "@/api/client"
-import { setObserver } from "@/api/observer"
+import { setObserver, useObserverTaste } from "@/api/observer"
 import type { Approval, ObserverPage } from "@/api/types"
 import { CommandApprovals, RequestLink } from "@/components/command-approvals"
 import { ObserverEntryCard, ObserverProjectBadge, ObserverStatusDot, observerKinds, observerStatusLook } from "@/components/observer-shared"
@@ -41,9 +41,23 @@ function WatchHere({ observer, project, conversation }: { observer: ObserverPage
   }
 
   return (
-    <Button type="button" size="sm" variant={watching ? "outline" : "default"} disabled={saving} onClick={() => void toggle()} className="w-fit">
-      {watching ? "Stop watching" : `Watch ${label}`}
-    </Button>
+    <div className="grid gap-2">
+      <Button type="button" size={watching ? "sm" : "default"} variant={watching ? "outline" : "default"} disabled={saving} onClick={() => void toggle()} className={watching ? "w-fit" : "w-full"}>
+        {watching ? "Stop watching" : `Watch ${label}`}
+      </Button>
+      {!watching && <p className="text-muted-foreground text-xs text-pretty">When you are away it answers and approves here the way you would, and tells you what it did.</p>}
+    </div>
+  )
+}
+
+function TeachNudge({ onNavigate }: { onNavigate?: () => void }) {
+  const taste = useObserverTaste().data
+  if (!taste || Object.keys(taste.plays).length >= 3) return null
+  return (
+    <Link to="/observer#observer-warm-ups-title" onClick={onNavigate} className="bg-muted/35 hover:bg-accent grid gap-0.5 rounded-lg border p-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <span className="font-medium">Teach it how you decide</span>
+      <span className="text-muted-foreground text-xs text-pretty">Four short games. The more it knows you, the fewer calls it gets wrong.</span>
+    </Link>
   )
 }
 
@@ -151,6 +165,7 @@ export function ObserverPanel({
               </Link>
             )}
             <DoingNow observer={observer} operator={operator} project={activeProject} conversation={activeConversation} />
+            <TeachNudge onNavigate={onNavigate} />
             <Block title="Recent decisions">
               {log.length === 0 ? (
                 <p className="text-muted-foreground text-sm">{scopeName ? `No decisions in ${scopeName} yet` : "No decisions yet"}</p>

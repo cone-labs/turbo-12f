@@ -40,6 +40,7 @@ function mount(observer: ObserverPage, pending: Approval[], { profile = {}, lear
       return { email: "lan@example.com", needsOnboarding: false, profileReady: Object.keys(profile).length > 0, profile, limits: { short: 120, long: 600, learned: 240 } }
     }
     if (path === "/api/account/learned") return learned
+    if (path === "/api/observer/taste") return { traits: [], portrait: [], known: 0, games: [{ id: "balloons", kind: "balloons", title: "Balloons", blurb: "Pump to earn.", seconds: 30, rounds: [] }], plays: {}, voice: [], favourites: [] }
     throw new Error(`unexpected GET ${path}`)
   }) as typeof api.get)
   render(
@@ -253,4 +254,13 @@ test("a refused save keeps the form open with the server's message under the fie
     fireEvent.click(screen.getByRole("button", { name: "Save profile" }))
   })
   await waitFor(() => expect(postSpy).toHaveBeenLastCalledWith("/api/account/profile", expect.objectContaining({ tradeoffPriority: "Fast over polished", riskTolerance: "bold", askStyle: "rarely" })))
+})
+
+test("the page offers warm-ups and says plainly that the Observer does not know you yet", async () => {
+  resetAppStore(operatorUser)
+  mount(observerOff, [])
+
+  expect(await screen.findByRole("heading", { name: "Warm-ups" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy()
+  expect(screen.getByText(/It does not know you yet/)).toBeTruthy()
 })

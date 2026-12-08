@@ -1,6 +1,6 @@
-import { CaretRight, CheckCircle, MagicWand } from "@phosphor-icons/react"
+import { CheckCircle, MagicWand, PencilSimple, ThumbsDown, ThumbsUp } from "@phosphor-icons/react"
 import { useReducedMotion } from "motion/react"
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react"
 
 import type { Form } from "@/api/client"
 import { useLive } from "@/api/live"
@@ -8,10 +8,12 @@ import type { ContextQuestion, ConversationPage } from "@/api/types"
 import { type Agent } from "@/components/agent-tile"
 import { FailedBanner } from "@/components/banners"
 import { BrandMark } from "@/components/brand"
+import { ChoicesBubble } from "@/components/conversation/choices-bubble"
 import { ConversationColumns } from "@/components/conversation/columns"
 import { DeliveryMark, OfflineBanner } from "@/components/conversation/delivery"
 import { ReplyStamp } from "@/components/conversation/reply-stamp"
 import { useChatScrollbar } from "@/components/conversation/scroll-gutter"
+import { WorkTrace } from "@/components/conversation/work-trace"
 import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
 import { Plan } from "@/components/overview/actions/plan-card"
 import { WorkControls } from "@/components/overview/actions/work-controls"
@@ -28,13 +30,13 @@ import { RepoNameCard } from "@/components/repo-name-card"
 import { Bubble, BubbleContent } from "@/components/cone-labs/bubble"
 import { Button } from "@/components/cone-labs/button"
 import { Card } from "@/components/cone-labs/card"
-import { MessageAvatar } from "@/components/cone-labs/message"
+import { Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader } from "@/components/cone-labs/message"
 import { Spinner } from "@/components/cone-labs/spinner"
 import { Tip, Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Chat, ChatContent, ChatFooter, ChatScrollButton, ChatTurn, ChatViewport } from "@/components/cone-labs/ai-elements/chat"
-import { AIMessage, AIMessageContent } from "@/components/cone-labs/ai-elements/message"
+import { AIMessageAction, AIMessageActions, AIMessageCopyButton } from "@/components/cone-labs/ai-elements/message"
 import { useMessageScroller, useMessageScrollerVisibility } from "@/components/cone-labs/message-scroller"
 import { ImagePreviewDialog, MessageImages, type PreviewImage } from "@/components/image-attachments"
 import { IssuePicker, mergeDraftIssue, type SelectedIssue } from "@/components/issue-picker"
@@ -73,7 +75,7 @@ function Clamped({ children, fade }: { children: string; fade: string }) {
   return (
     <div>
       <div ref={ref} className={cn("relative", long && !open && "max-h-80 overflow-hidden")}>
-        <Markdown className="text-sm [&_p]:my-1.5 [&_p]:leading-6 [&_li]:leading-6 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h2]:text-base">
+        <Markdown className="text-base [&_p]:my-3 [&_p]:leading-7 [&_li]:leading-7 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_h1]:text-2xl [&_h2]:text-lg">
           {children}
         </Markdown>
         {long && !open && <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t to-transparent", fade)} />}
@@ -94,7 +96,7 @@ function Clamped({ children, fade }: { children: string; fade: string }) {
 
 function FactoryAvatar() {
   return (
-    <MessageAvatar className="self-start bg-transparent">
+    <MessageAvatar className="size-7 min-w-7 self-start bg-transparent">
       <BrandMark className="h-4" />
     </MessageAvatar>
   )
@@ -131,6 +133,14 @@ function messageTitle(m: Message): string {
   return m.answers && m.answers.length > 0 ? `Answered ${m.answers.length} ${m.answers.length === 1 ? "question" : "questions"}` : plainTitle(m.text)
 }
 
+type Rating = "up" | "down" | ""
+
+type TurnActions = {
+  canRate: boolean
+  onRate: (turn: number, rating: Rating) => void
+  onReuse?: (text: string) => void
+}
+
 function Turn({
   m,
   hasInlinePlan,
@@ -138,6 +148,7 @@ function Turn({
   questionsById,
   showAsked = false,
   detailed = false,
+  actions,
   onPreview,
 }: {
   m: Message
@@ -146,6 +157,7 @@ function Turn({
   questionsById: QuestionIndex
   showAsked?: boolean
   detailed?: boolean
+  actions: TurnActions
   onPreview: (img: PreviewImage) => void
 }) {
   if (m.from === "person") {
@@ -159,39 +171,76 @@ function Turn({
       )
     }
     return (
-      <AIMessage from="user">
-        <MessageAvatar className="bg-secondary text-secondary-foreground size-7 min-w-7 self-start text-xs font-semibold" aria-hidden>
-          {m.writer.slice(0, 1).toUpperCase()}
-        </MessageAvatar>
-        <AIMessageContent
-          className="min-w-0 max-w-full *:data-[slot=bubble]:@max-xl:max-w-[94%]"
-          header={
-            <span>
+      <Message align="end">
+        <MessageContent className="items-end gap-1">
+          <Bubble align="end" variant="muted" className="max-w-[85%] @max-xl:max-w-[94%]">
+            <BubbleContent className="rounded-3xl px-4 py-2">
+              {m.text && <Clamped fade="from-muted">{m.text}</Clamped>}
+              {hasImages && m.images && <MessageImages images={m.images} hasText={Boolean(m.text)} onPreview={onPreview} />}
+            </BubbleContent>
+          </Bubble>
+          <MessageFooter
+            className={cn(
+              "gap-1 px-0 transition-opacity [@media(hover:none)]:opacity-100",
+              m.delivery ? "opacity-100" : "opacity-0 group-hover/message:opacity-100 group-focus-within/message:opacity-100",
+            )}
+          >
+            <span className="me-2">
               {m.writer}
               {m.ts > 0 && <time dateTime={new Date(m.ts * 1000).toISOString()}> · {formatTime(m.ts)}</time>}
               {m.delivery && <DeliveryMark delivery={m.delivery} />}
             </span>
-          }
-        >
-          {m.text && <Clamped fade="from-muted">{m.text}</Clamped>}
-          {hasImages && m.images && <MessageImages images={m.images} hasText={Boolean(m.text)} onPreview={onPreview} />}
-        </AIMessageContent>
-      </AIMessage>
+            {m.text && <AIMessageCopyButton value={m.text} tooltip="Copy message" />}
+            {m.text && actions.onReuse && (
+              <AIMessageAction label="Edit message" onClick={() => actions.onReuse?.(m.text)}>
+                <PencilSimple aria-hidden />
+              </AIMessageAction>
+            )}
+          </MessageFooter>
+        </MessageContent>
+      </Message>
     )
   }
   const asked = m.questions ?? []
+  const reply = cleanFactoryMessage(m.text, hasInlinePlan, stripQuestions || asked.length > 0)
   return (
     <div className="grid min-w-0 gap-3">
-      <AIMessage from="assistant">
+      <Message className="gap-3">
         <FactoryAvatar />
-        <AIMessageContent header={<span>{m.writer}<ReplyStamp ts={m.ts} took={m.took} /></span>}>
-          <Bubble variant="outline" className="@max-xl:max-w-[94%]">
-            <BubbleContent>
-              <Clamped fade="from-background">{cleanFactoryMessage(m.text, hasInlinePlan, stripQuestions || asked.length > 0)}</Clamped>
-            </BubbleContent>
-          </Bubble>
-        </AIMessageContent>
-      </AIMessage>
+        <MessageContent className="gap-2">
+          <MessageHeader className="px-0">
+            <span>
+              {m.writer}
+              <ReplyStamp ts={m.ts} took={m.took} />
+            </span>
+          </MessageHeader>
+          {m.trace && <WorkTrace trace={m.trace} />}
+          <Clamped fade="from-background">{reply}</Clamped>
+          <AIMessageActions className="-ms-2">
+            <AIMessageCopyButton value={reply} tooltip="Copy reply" />
+            {actions.canRate && (
+              <>
+                <AIMessageAction
+                  label="Good reply"
+                  tooltip={m.rating === "up" ? "Remove your rating" : "Good reply"}
+                  aria-pressed={m.rating === "up"}
+                  onClick={() => actions.onRate(m.turn, m.rating === "up" ? "" : "up")}
+                >
+                  <ThumbsUp weight={m.rating === "up" ? "fill" : "regular"} aria-hidden />
+                </AIMessageAction>
+                <AIMessageAction
+                  label="Bad reply"
+                  tooltip={m.rating === "down" ? "Remove your rating" : "Bad reply"}
+                  aria-pressed={m.rating === "down"}
+                  onClick={() => actions.onRate(m.turn, m.rating === "down" ? "" : "down")}
+                >
+                  <ThumbsDown weight={m.rating === "down" ? "fill" : "regular"} aria-hidden />
+                </AIMessageAction>
+              </>
+            )}
+          </AIMessageActions>
+        </MessageContent>
+      </Message>
       {showAsked && asked.length > 0 && <QABlock questions={asked} byId={questionsById} detailed={detailed} />}
     </div>
   )
@@ -390,31 +439,6 @@ function IssueEditor({
   )
 }
 
-function InheritedChoices({ choices, editable }: { choices: ConversationPage["mustHaves"]; editable?: boolean }) {
-  const carried = choices?.filter((choice) => choice.inherited)
-  if (!carried?.length) return null
-  return (
-    <details className="group/choices min-w-0 border-y py-2">
-      <summary className="text-muted-foreground hover:text-foreground flex min-h-7 list-none items-center gap-2 rounded-sm text-sm font-medium [&::-webkit-details-marker]:hidden">
-        <CaretRight className="size-3.5 shrink-0 group-open/choices:rotate-90" aria-hidden />
-        Choices from the last build
-        <span className="tabular-nums">{carried.length}</span>
-      </summary>
-      <div role="region" aria-label="Choices carried over" tabIndex={0} className="my-2 max-h-48 overflow-auto">
-        <dl className="divide-y text-sm">
-          {carried.map((choice) => (
-            <div key={choice.key} className="grid gap-1 py-2 [overflow-wrap:anywhere]">
-              <dt className="font-medium">{choice.label}</dt>
-              <dd className="text-muted-foreground">{choice.summary}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      {editable && <p className="text-muted-foreground pb-2 text-sm">Tell the factory in chat if you want to change any of these choices.</p>}
-    </details>
-  )
-}
-
 function Conversation({
   d,
   id,
@@ -429,6 +453,14 @@ function Conversation({
   run: RunAction
 }) {
   const [preview, setPreview] = useState<PreviewImage | null>(null)
+  const [reuse, setReuse] = useState<{ text: string; id: number; append?: boolean } | null>(null)
+  const choiceLabels = useMemo(() => (d.mustHaves ?? []).filter((c) => c.inherited).map((c) => c.label), [d.mustHaves])
+  const mentionChoice = (label: string) => setReuse((r) => ({ text: `@${label} `, id: (r?.id ?? 0) + 1, append: true }))
+  const turnActions: TurnActions = {
+    canRate: d.access.run,
+    onRate: (turn, rating) => void run(`/api/c/${id}/rate`, { turn: String(turn), rating }),
+  }
+  const chatActions: TurnActions = { ...turnActions, onReuse: (text) => setReuse((r) => ({ text, id: (r?.id ?? 0) + 1 })) }
   const [editingIssues, setEditingIssues] = useState(false)
   const [projectNameDraft, setProjectNameDraft] = useState<string | null>(null)
   const [skipMockUI, setSkipMockUI] = useState(false)
@@ -491,10 +523,10 @@ function Conversation({
         <ConversationColumns>
           <div className="w-full min-w-0 space-y-4">
             {offline && <OfflineBanner />}
-            <InheritedChoices choices={d.mustHaves} />
+            <ChoicesBubble choices={d.mustHaves} editable={false} />
             {d.messages.length > 0 && (
               <Tile id="transcript" title="Transcript" meta={d.messages.length}>
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {d.messages.map((m, i) => (
                     <Turn
                       key={`${m.turn}-${i}`}
@@ -503,6 +535,7 @@ function Conversation({
                       questionsById={questionsById}
                       showAsked={askedUnanswered(d.messages, i)}
                       detailed={detailed}
+                      actions={turnActions}
                       onPreview={setPreview}
                     />
                   ))}
@@ -573,7 +606,7 @@ function Conversation({
           <div className="relative flex min-h-0 flex-1 flex-col">
             <MessageNav messages={d.messages} />
             <ChatViewport aria-label="Conversation" className="[scrollbar-color:var(--color-border)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
-              <ChatContent className={cn("py-4 pe-4 ps-0", navShown && "ps-7")}>
+              <ChatContent className={cn("mx-auto w-full max-w-3xl py-6", navShown ? "px-7" : "px-4")}>
                 {d.messages.map((m, i) => (
                   <ChatTurn key={`${m.turn}-${i}`} messageId={`${turnPrefix}${i}`} scrollAnchor={m.from === "person"}>
                     <Turn
@@ -583,6 +616,7 @@ function Conversation({
                       questionsById={questionsById}
                       showAsked={askedUnanswered(d.messages, i)}
                       detailed={detailed}
+                      actions={chatActions}
                       onPreview={setPreview}
                     />
                   </ChatTurn>
@@ -640,7 +674,7 @@ function Conversation({
                     (showPlanCard ? (
                       <Plan d={d} id={id} pending={pending} confirming={confirming} run={run} name={projectName} onNameChange={setProjectName} />
                     ) : (
-                      !d.plain && !working && !interrupted && activeQuestions.length === 0 && d.gate.reason && <NotReady reason={d.gate.reason} />
+                      !d.plain && !working && !interrupted && activeQuestions.length === 0 && action.kind !== "human" && d.gate.reason && <NotReady reason={d.gate.reason} />
                     ))}
                   {!d.busy && !working && !d.plain && activeQuestions.length > 0 && (
                     <InteractiveQuestionCard
@@ -663,11 +697,11 @@ function Conversation({
             </ChatViewport>
           </div>
           <ChatScrollButton />
-          <ChatFooter className={cn("pe-[calc(var(--chat-scrollbar,0px)+1rem)] pb-3 ps-0", navShown && "ps-7")}>
-            {offline && <OfflineBanner />}
-            {!d.job && !offline && workControls}
-            <InheritedChoices choices={d.mustHaves} editable={d.access.run} />
-            <>
+          <ChatFooter className="pb-3 pe-[var(--chat-scrollbar,0px)] ps-0 pt-2">
+            <div className={cn("mx-auto w-full max-w-3xl", navShown ? "px-7" : "px-4")}>
+              {offline && <OfflineBanner />}
+              {!d.job && !offline && workControls}
+              <ChoicesBubble choices={d.mustHaves} editable={d.access.run} onMention={d.access.run ? mentionChoice : undefined} />
               {editingIssues && !offline && (
                 <IssueEditor
                   key={attachedIssues.map((i) => i.ref).join(",")}
@@ -694,6 +728,8 @@ function Conversation({
                 }
                 onPreview={setPreview}
                 note={action.kind === "human" ? action.hint : null}
+                reuse={reuse}
+                mentions={choiceLabels}
                 attachmentsOff={offline ? "Pictures, files and issues need the factory, which is unreachable" : undefined}
                 contextMode={contextModeOf(d.mode)}
                 contextModeLocked={Boolean(d.confirmed)}
@@ -730,7 +766,7 @@ function Conversation({
                 }
                 onSubmitReply={({ text, images, mode }) => run(`/api/c/${id}/answer`, buildTurnFormData({ text, mode }, images), "Sent.")}
               />
-            </>
+            </div>
           </ChatFooter>
         </Chat>
       </ConversationColumns>

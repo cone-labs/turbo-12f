@@ -37,6 +37,7 @@ type session struct {
 	usage         []omprpc.ModelUsage
 	toolCalls     []omprpc.ToolCall
 	open          map[string]int
+	trace         omprpc.Recorder
 }
 
 func RunWorker(spec omprpc.Spec) omprpc.Outcome {
@@ -67,6 +68,7 @@ func RunWorker(spec omprpc.Spec) omprpc.Outcome {
 		spec: spec, wp: wp, mcpTools: mcpTools, messages: map[string]bool{},
 		calls: []omprpc.Call{}, toolCalls: []omprpc.ToolCall{}, open: map[string]int{},
 	}
+	s.trace.Notify = spec.Trace
 	wp.Send(frame{"type": "control_request", "request_id": "init",
 		"request": frame{"subtype": "initialize", "sdkMcpServers": []any{Server}}})
 	return s.run()
@@ -105,7 +107,7 @@ func (s *session) sendUser(text string, images []omprpc.Image) {
 
 func (s *session) outcome(status, detail string) omprpc.Outcome {
 	return omprpc.Outcome{Status: status, Detail: detail, Turns: s.turns, Calls: s.calls, Tools: s.tools, Usage: s.usage,
-		ToolCalls: s.toolCalls}
+		ToolCalls: s.toolCalls, Trace: s.trace.Steps()}
 }
 
 func (s *session) run() omprpc.Outcome {
@@ -209,6 +211,7 @@ func (s *session) onFrame(f frame) *verdict {
 		if f["error"] == nil {
 			s.rateError = ""
 		}
+		s.traceThinking(message)
 		s.onBlocks(message, "tool_use")
 		if id == "" || !s.messages[id] {
 			s.messages[id] = true
@@ -236,8 +239,14 @@ func (s *session) onBlocks(message map[string]any, kind string) {
 		if kind == "tool_use" {
 			id, _ := block["id"].(string)
 			name, _ := block["name"].(string)
+			short, host := strings.CutPrefix(name, "mcp__"+Server+"__")
 			s.open[id] = len(s.toolCalls)
-			s.toolCalls = append(s.toolCalls, omprpc.ToolCall{Name: strings.TrimPrefix(name, "mcp__"+Server+"__"), Started: s.wp.Clock.Now()})
+			s.toolCalls = append(s.toolCalls, omprpc.ToolCall{Name: short, Started: s.wp.Clock.Now()})
+			command := ""
+			if input, ok := block["input"].(map[string]any); ok && !host {
+				command = omprpc.CommandOf(short, input)
+			}
+			s.trace.ToolStart(id, short, command)
 			continue
 		}
 		id, _ := block["tool_use_id"].(string)
@@ -245,8 +254,28 @@ func (s *session) onBlocks(message map[string]any, kind string) {
 			delete(s.open, id)
 			failed, _ := block["is_error"].(bool)
 			s.toolCalls[i].Failed, s.toolCalls[i].Duration = failed, s.wp.Clock.Now().Sub(s.toolCalls[i].Started)
+			s.trace.ToolEnd(id, s.toolCalls[i].Name, resultText(block["content"]), failed)
 		}
 	}
+}
+
+// traceThinking keeps the thinking blocks of an assistant message.
+func (s *session) traceThinking(message map[string]any) {
+	blocks, _ := message["content"].([]any)
+	for _, b := range blocks {
+		if block, _ := b.(map[string]any); block["type"] == "thinking" {
+			text, _ := block["thinking"].(string)
+			s.trace.Thought(0, text)
+		}
+	}
+}
+
+// resultText reads a tool result's content, which Claude sends as a string or as a list of text parts.
+func resultText(content any) string {
+	if text, ok := content.(string); ok {
+		return text
+	}
+	return omprpc.ResultText(map[string]any{"content": content})
 }
 
 func (s *session) onResult(f frame) *verdict {

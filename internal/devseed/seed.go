@@ -35,6 +35,7 @@ const (
 	ConvBuilding  = "r-20261201-090000-0003"
 	ConvSignoff   = "r-20261201-090000-0004"
 	ConvDelivered = "r-20261201-090000-0005"
+	ConvDrafting  = "r-20261201-090000-0006"
 
 	SeedApprovalID = "1796120000000000000-000001"
 

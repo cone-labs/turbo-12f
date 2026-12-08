@@ -1,7 +1,7 @@
 import { CaretDown, Check, Cpu, PlugsConnected, WarningCircle } from "@phosphor-icons/react"
 import { useId, useState, type FormEvent } from "react"
-import { Link } from "react-router"
 import { api } from "@/api/client"
+import { openConnectAI } from "@/lib/connect-ai"
 import type { Agent } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
@@ -26,8 +26,8 @@ export type AgentSelection = {
 }
 
 export const HARNESS_LABELS: Record<string, string> = {
-  agy: "Agy",
-  omp: "Omp",
+  agy: "Gemini",
+  omp: "Claude and GPT",
 }
 
 const UPPER_WORDS = new Set(["gpt", "oss", "llm", "ai"])
@@ -90,16 +90,19 @@ export function harnessUnavailableReason(agent: Pick<Agent, "availability">, har
   return agent.availability?.[harness]?.reason || `Connect ${harnessLabel(harness)} in Connections.`
 }
 
-function ConnectLink({ harness, onNavigate }: { harness: string; onNavigate?: () => void }) {
+function ConnectLink({ harness, onNavigate }: { harness?: string; onNavigate?: () => void }) {
   return (
-    <Link
-      to="/connections"
-      onClick={onNavigate}
+    <button
+      type="button"
+      onClick={() => {
+        onNavigate?.()
+        openConnectAI(harness === "agy" ? "gemini" : harness === "omp" ? "claude" : null)
+      }}
       className="text-warning inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium outline-none hover:underline"
     >
       <PlugsConnected className="size-3.5 shrink-0" aria-hidden />
-      Connect {harnessLabel(harness)}
-    </Link>
+      Connect{harness ? ` ${harnessLabel(harness)}` : ""}
+    </button>
   )
 }
 
@@ -290,7 +293,7 @@ export function AgentPicker({
   const reasoningValue = current.thinking || harnessDefault
   const reasoningText = current.thinking ? formatReasoning(current.thinking) : ""
   const modelText = current.model ? formatModelName(current.model) : "No model"
-  const summaryParts = [harnessLabel(current.harness), modelText, reasoningText].filter(Boolean)
+  const summaryParts = [modelText, reasoningText].filter(Boolean)
   const summary = summaryParts.join(" · ")
   const modelError = validateModelName(current.model)
   const modelInvalid = modelError !== null
@@ -301,12 +304,9 @@ export function AgentPicker({
     agent.error !== ""
 
   if (!currentConnected && (connected.length === 0 || !operator || readOnly)) {
-    const missing = connected.length === 0 ? agent.harnesses : [current.harness]
     return (
-      <span className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 px-2 text-xs font-medium">
-        {missing.map((h) => (
-          <ConnectLink key={h} harness={h} />
-        ))}
+      <span className="inline-flex min-h-8 max-w-full min-w-0 items-center px-2 text-xs font-medium">
+        <ConnectLink />
       </span>
     )
   }
@@ -319,9 +319,6 @@ export function AgentPicker({
           className="text-muted-foreground inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium"
         >
           {agent.error && <WarningCircle className="text-danger size-3.5 shrink-0" aria-hidden />}
-          <span className="bg-muted text-foreground/80 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium">
-            {harnessLabel(current.harness)}
-          </span>
           <span className="text-foreground truncate font-medium">{modelText}</span>
           {reasoningText && <span className="text-muted-foreground shrink-0">{reasoningText}</span>}
         </span>
@@ -376,9 +373,6 @@ export function AgentPicker({
         >
           {(agent.error || !currentConnected) && <WarningCircle className="size-3.5 shrink-0" aria-hidden />}
           <span className="flex max-w-52 min-w-0 items-center gap-1.5 sm:max-w-80">
-            <span className="bg-muted text-foreground/80 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium">
-              {harnessLabel(current.harness)}
-            </span>
             <span className="text-foreground truncate font-medium">{modelText}</span>
             {reasoningText && <span className="text-muted-foreground shrink-0">{reasoningText}</span>}
             {!currentConnected && <span className="text-warning shrink-0 text-xs">Not connected</span>}

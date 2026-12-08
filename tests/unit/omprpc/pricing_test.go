@@ -34,6 +34,11 @@ func TestEstimateCostUSDByModelFamily(t *testing.T) {
 			want:  0.30 + 2.50,
 		},
 		{
+			name:  "gemini 3.8 flash follows its published price, not the older flash or pro rates",
+			usage: omprpc.ModelUsage{Model: "gemini-3.8-flash", Input: 1_000_000, Output: 100_000, CacheRead: 1_000_000, CacheWrite: 100_000},
+			want:  1.50 + 0.75 + 0.15 + 0.15,
+		},
+		{
 			name:  "claude sonnet with cache",
 			usage: omprpc.ModelUsage{Model: "claude-sonnet-4-5", Input: 1_000_000, Output: 100_000, CacheRead: 1_000_000, CacheWrite: 100_000},
 			want:  3.0 + 1.50 + 0.30 + 0.375,

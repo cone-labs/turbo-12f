@@ -242,7 +242,7 @@ export function ProjectBoardPage() {
             <div aria-live="assertive" className="sr-only">
               {dnd.announcement}
             </div>
-            {d.canEdit && !startGate.allowed && <ConnectGate reason={startGate.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" className="mb-3" />}
+            {d.canEdit && !startGate.allowed && <ConnectGate reason={startGate.reason ?? "Connect Gemini, Claude or GPT under Your connections to start a conversation."} action="Connect an AI" ai className="mb-3" />}
             <div
               ref={boardRef}
               className="grid auto-cols-[minmax(17rem,82%)] snap-x snap-mandatory scroll-px-1 grid-flow-col gap-3 overflow-x-auto pe-3 pb-4 @2xl/main:auto-cols-[minmax(17rem,46%)] @4xl/main:snap-none @4xl/main:auto-cols-auto @4xl/main:grid-flow-row @4xl/main:grid-cols-4 @4xl/main:overflow-visible"

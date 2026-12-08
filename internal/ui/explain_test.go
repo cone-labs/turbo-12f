@@ -405,8 +405,8 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(agy oauth fallback) error = %v", err)
 	}
-	if rOAuth.harness != "agy" || rOAuth.model != "gemini-2.5-flash" {
-		t.Fatalf("cloudExplainRoute(agy oauth fallback) = (%q, %q), want (agy, gemini-2.5-flash)", rOAuth.harness, rOAuth.model)
+	if rOAuth.harness != "agy" || rOAuth.model != "gemini-3.8-flash" {
+		t.Fatalf("cloudExplainRoute(agy oauth fallback) = (%q, %q), want (agy, gemini-3.8-flash)", rOAuth.harness, rOAuth.model)
 	}
 
 	agyCreds := connections.Credentials{
@@ -417,8 +417,8 @@ func TestCloudExplainRouteUsesUserTokenAndCheapModelsOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cloudExplainRoute(agy) error = %v", err)
 	}
-	if rAgy.model != "gemini-2.5-flash" {
-		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-2.5-flash", rAgy.model)
+	if rAgy.model != "gemini-3.8-flash" {
+		t.Fatalf("cloudExplainRoute(agy).model = %q, want gemini-3.8-flash", rAgy.model)
 	}
 
 	ompCreds := connections.Credentials{

@@ -41,6 +41,7 @@ type agySession struct {
 	tools         []string
 	toolCalls     []omprpc.ToolCall
 	toolIndex     map[int]int
+	trace         omprpc.Recorder
 	stepUsage     omprpc.ModelUsage
 	resultUsage   omprpc.ModelUsage
 	sawUsage      bool
@@ -203,6 +204,7 @@ func runWorkerOnce(spec omprpc.Spec) omprpc.Outcome {
 		toolCalls: []omprpc.ToolCall{}, toolIndex: map[int]int{},
 		label: wp.Label, logPath: flagFromArgv(spec.Argv, "--log-file"), startup: wp.Startup,
 	}
+	s.trace.Notify = spec.Trace
 	return s.run()
 }
 
@@ -336,7 +338,7 @@ func (s *agySession) outcome(status, detail string) omprpc.Outcome {
 	turns := max(s.turns, s.stepTurns)
 	return omprpc.Outcome{
 		Status: status, Detail: detail, Turns: turns,
-		Calls: s.calls, Tools: s.tools, Usage: s.usageSlice(), ToolCalls: s.toolCalls,
+		Calls: s.calls, Tools: s.tools, Usage: s.usageSlice(), ToolCalls: s.toolCalls, Trace: s.trace.Steps(),
 	}
 }
 
@@ -359,6 +361,8 @@ func (s *agySession) recordToolStep(su map[string]any) {
 		}
 		idx := len(s.toolCalls)
 		s.toolCalls = append(s.toolCalls, omprpc.ToolCall{Name: name, Started: s.wp.Clock.Now()})
+		params, _ := toolInfo["parameters"].(map[string]any)
+		s.trace.ToolStart(traceID(stepIdx, hasIdx), name, omprpc.CommandOf(name, params))
 		s.wp.Note("agy: running %s", name)
 		if hasIdx {
 			s.toolIndex[stepIdx] = idx
@@ -384,8 +388,33 @@ func (s *agySession) recordToolStep(su map[string]any) {
 		s.toolCalls[idx].Duration = max(0, s.wp.Clock.Now().Sub(s.toolCalls[idx].Started))
 	}
 	s.toolCalls[idx].Failed = state == "ERROR" || state == "FAILED" || state == "CANCELLED" || (toolInfo != nil && toolInfo["error"] != nil)
+	s.trace.ToolEnd(traceID(stepIdx, hasIdx), name, toolOutput(toolInfo), s.toolCalls[idx].Failed)
 	if hasIdx {
 		delete(s.toolIndex, stepIdx)
+	}
+}
+
+func traceID(index int, ok bool) string {
+	if !ok {
+		return ""
+	}
+	return strconv.Itoa(index)
+}
+
+// toolOutput is what a tool step reports back: its output, or the error it ended with.
+func toolOutput(info map[string]any) string {
+	if failure, ok := info["error"].(map[string]any); ok {
+		if message, _ := failure["message"].(string); message != "" {
+			return message
+		}
+	}
+	switch out := info["output"].(type) {
+	case nil:
+		return ""
+	case string:
+		return out
+	default:
+		return omprpc.Show(out)
 	}
 }
 
@@ -708,6 +737,7 @@ func (s *agySession) run() omprpc.Outcome {
 
 			accepted, msg, final := s.spec.OnCall(tool, args)
 			s.calls = append(s.calls, omprpc.Call{Tool: tool, Args: args, OK: accepted, Message: msg})
+			s.trace.ToolEnd("", tool, msg, !accepted)
 			if accepted {
 				s.wp.Note("agy: finished, answer accepted")
 				s.wp.StopAndWait(omprpc.KillGrace)

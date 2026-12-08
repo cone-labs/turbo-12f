@@ -845,3 +845,24 @@ func TestUnscopingDuringDecisionSkipsCarryOutAndVisibilityFiltersAvailableTarget
 		t.Fatalf("command decided after unscoping: %+v %v", a.Decision, err)
 	}
 }
+
+func TestNoReadingOfThePersonLetsTheObserverAllowACommandThatDestroysData(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "evidence.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	allow := func(cmd string) string {
+		it := observer.Item{Kind: observer.Command, Facts: map[string]any{"command": cmd}}
+		return observer.Check(it, observer.Choice{Action: observer.ActAllow, Options: []string{"allow", "deny"}, Reason: "bold person, routine", LeanedOn: []string{"risk"}, Evidence: []string{file}})
+	}
+	for _, cmd := range []string{"npx prisma migrate reset --force", "rm -rf node_modules ../data", "git push --force origin main", "psql -c 'DROP TABLE orders'", "git reset --hard HEAD~3"} {
+		if problem := allow(cmd); !strings.Contains(problem, "only a person may allow") {
+			t.Errorf("%q was allowed: %q", cmd, problem)
+		}
+	}
+	for _, cmd := range []string{"npm install express-rate-limit@7.5.0 --save-exact", "go test ./...", "git push origin feature/rate-guard"} {
+		if problem := allow(cmd); problem != "" {
+			t.Errorf("%q was refused: %q", cmd, problem)
+		}
+	}
+}

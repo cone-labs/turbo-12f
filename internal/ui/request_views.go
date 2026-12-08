@@ -390,6 +390,8 @@ type message struct {
 	Questions []rolecontext.Question    `json:"questions,omitempty"`
 	Answers   []rolecontext.GivenAnswer `json:"answers,omitempty"`
 	Delivery  string                    `json:"delivery,omitempty"`
+	Trace     *rolecontext.Trace        `json:"trace,omitempty"`
+	Rating    string                    `json:"rating,omitempty"`
 }
 
 type gateView struct {
@@ -633,6 +635,7 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		}
 	}
 	repliedAt, took := replyTimes(events)
+	rated := ratingsBy(events, v.User.Email)
 	for _, m := range c.Messages {
 		writer, ts, tookS := "The factory", repliedAt[m.Turn], took[m.Turn]
 		if m.From == "person" {
@@ -647,10 +650,31 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 				URL:      fmt.Sprintf("/api/c/%s/images/%s", a.ID, filepath.Base(im.Ref.Path)),
 			})
 		}
-		page.Messages = append(page.Messages, message{From: m.From, Text: m.Text, Turn: m.Turn, Writer: writer, TS: ts, Took: tookS, Images: imgs, Questions: m.Questions, Answers: m.Answers})
+		msg := message{From: m.From, Text: m.Text, Turn: m.Turn, Writer: writer, TS: ts, Took: tookS, Images: imgs, Questions: m.Questions, Answers: m.Answers, Trace: m.Trace}
+		if m.From == "factory" {
+			msg.Rating = rated[m.Turn]
+		}
+		page.Messages = append(page.Messages, msg)
 	}
 	s.chatAfterPage(v, a, c.Messages, events, &page)
 	writeJSON(w, http.StatusOK, page)
+}
+
+// ratingsBy is the reader's latest rating per turn, in the order they gave it.
+func ratingsBy(events []record.Event, email string) map[int]string {
+	out := map[int]string{}
+	for _, e := range events {
+		if e.Type != record.EvMessageRated {
+			continue
+		}
+		if by, _ := e.Detail["by"].(string); by != email {
+			continue
+		}
+		turn, _ := e.Detail["turn"].(float64)
+		rating, _ := e.Detail["rating"].(string)
+		out[int(turn)] = rating
+	}
+	return out
 }
 
 func replyTimes(events []record.Event) (repliedAt, took map[int]int64) {

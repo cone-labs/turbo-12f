@@ -100,7 +100,7 @@ function ArchivedList({ entry, actions, onNavigate }: { entry: Scope; actions: C
       >
         <Archive className="size-4 shrink-0" aria-hidden />
         <span className="flex-1">Archived ({entry.archived.length})</span>
-        <CaretRight className={cn("size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
+        <CaretRight className={cn("size-3.5 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
       </button>
       {open && (
         <ul className="mt-px flex flex-col gap-px ps-2">

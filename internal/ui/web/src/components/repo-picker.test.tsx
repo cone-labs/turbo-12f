@@ -193,5 +193,5 @@ test("repo rows show the top four languages with marks, linguist colors and a pr
   const first = bar.firstElementChild as HTMLElement
   expect(first.style.width).toBe("50%")
   expect(first.style.backgroundColor).toBe("rgb(0, 173, 216)")
-  expect(row.textContent).toContain("Private")
+  expect(row.querySelector("svg[aria-label='Private']")).toBeTruthy()
 })

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -129,21 +130,27 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 }
 
 type Entry struct {
+	// ID is the log line's number: set when the entry is read, never stored.
+	ID        int64    `json:"id,omitempty"`
 	At        string   `json:"at"`
 	Request   string   `json:"request"`
 	Project   string   `json:"project,omitempty"`
 	Kind      Kind     `json:"kind"`
 	Item      string   `json:"item"`
+	Question  string   `json:"question,omitempty"`
 	Options   []string `json:"options"`
 	Chosen    Action   `json:"chosen"`
 	Text      string   `json:"text"`
 	Reason    string   `json:"reason"`
+	LeanedOn  []string `json:"leaned_on,omitempty"`
 	Evidence  []string `json:"evidence"`
 	Result    Result   `json:"result"`
 	Error     string   `json:"error"`
 	By        string   `json:"by"`
 	For       string   `json:"for"`
 	EnabledBy string   `json:"enabled_by"`
+	// Verdict is the person's tap on the decision (right or wrong): set when the page is built, never stored here.
+	Verdict string `json:"verdict,omitempty"`
 }
 
 func (e Entry) key() string { return key(e.Kind, e.Request, e.Item) }
@@ -159,16 +166,19 @@ func ReadLog(h record.Home) ([]Entry, error) {
 		if err := json.Unmarshal(l.Line, &e); err != nil {
 			return nil, fmt.Errorf("the observer log line %d is unreadable: %w", l.ID, err)
 		}
+		e.ID = l.ID
 		entries = append(entries, e)
 	}
 	return entries, nil
 }
 
 type Choice struct {
-	Action   Action   `json:"action"`
-	Text     string   `json:"text"`
-	Options  []string `json:"options"`
-	Reason   string   `json:"reason"`
+	Action  Action   `json:"action"`
+	Text    string   `json:"text"`
+	Options []string `json:"options"`
+	Reason  string   `json:"reason"`
+	// LeanedOn names the traits of the person (see access.Axes) the decision rested on; empty when none did.
+	LeanedOn []string `json:"leaned_on"`
 	Evidence []string `json:"evidence"`
 }
 
@@ -197,6 +207,16 @@ func Check(it Item, c Choice) string {
 	if strings.TrimSpace(c.Reason) == "" {
 		return "reason says why you chose this option"
 	}
+	if c.Action == ActAllow {
+		if cmd, _ := it.Facts["command"].(string); destructive.MatchString(cmd) {
+			return "this command can delete or overwrite data, so only a person may allow it: choose deny, however the person leans"
+		}
+	}
+	for _, id := range c.LeanedOn {
+		if _, ok := access.AxisByID(id); !ok {
+			return fmt.Sprintf("leaned_on lists trait ids only, such as %s; %q is not one", TraitIDs(), id)
+		}
+	}
 	if len(c.Evidence) == 0 {
 		return "evidence lists the files you read for this decision"
 	}
@@ -206,6 +226,19 @@ func Check(it Item, c Choice) string {
 		}
 	}
 	return ""
+}
+
+// destructive matches shell commands that delete, reset or overwrite data. The Observer never allows one, whatever
+// the person is like: a bold or delegating reading is about routine, reversible work.
+var destructive = regexp.MustCompile(`(?i)(\brm\s+-[a-z]*[rf]|\bmigrate\s+reset\b|\breset\s+--(hard|force)|\bdrop\s+(table|database|schema)\b|\btruncate\s+table\b|\bgit\s+push\b.*(--force|\s-f\b)|\bgit\s+clean\s+-[a-z]*f|--force\b|\bmkfs\b|\bdd\s+if=|>\s*/dev/)`)
+
+// TraitIDs lists the traits a decision may lean on.
+func TraitIDs() string {
+	ids := make([]string, len(access.Axes))
+	for i, a := range access.Axes {
+		ids[i] = a.ID
+	}
+	return strings.Join(ids, ", ")
 }
 
 func joinActions(as []Action) string {
@@ -569,9 +602,9 @@ func chosen(c Choice) string {
 
 func entryOf(it Item, c *Choice) Entry {
 	e := Entry{At: time.Now().UTC().Format(time.RFC3339), Request: it.Request, Project: it.Project, Kind: it.Kind, Item: it.Source,
-		Options: []string{}, Evidence: []string{}, By: "observer", For: it.For, EnabledBy: it.EnabledBy}
+		Question: it.Question, Options: []string{}, Evidence: []string{}, By: "observer", For: it.For, EnabledBy: it.EnabledBy}
 	if c != nil {
-		e.Options, e.Chosen, e.Text, e.Reason, e.Evidence = c.Options, c.Action, c.Text, c.Reason, c.Evidence
+		e.Options, e.Chosen, e.Text, e.Reason, e.Evidence, e.LeanedOn = c.Options, c.Action, c.Text, c.Reason, c.Evidence, c.LeanedOn
 	}
 	return e
 }

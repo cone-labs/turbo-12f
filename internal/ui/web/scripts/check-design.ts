@@ -19,6 +19,9 @@
  *    motion/react and springCss() for WAAPI
  *  - a spatial spring on a layout property (width, height, margin, grid-template-rows, ...): its overshoot and longer
  *    settle re-lay out the page for longer; layout transitions use the effects spring of the same speed (v0.3.1)
+ *  - a transform transition (transform, translate, scale, rotate) with no spring: it would settle on the effects-fast
+ *    default, but position and orientation are spatial; name spring-spatial-<speed> (the vendored cone-labs
+ *    components are the design system's own and are left as published)
  *
  * A line (or the line after a `design-check: allow <reason>` comment) can opt out on purpose.
  * Run: bun scripts/check-design.ts
@@ -144,6 +147,12 @@ const rules: Array<{
     message: "Spatial spring on a layout property; use spring-effects-<speed> (no overshoot, shorter), or move it with transform",
     test: /^(?=.*\bspring-spatial-).*transition-\[[^\]]*\b(?:width|height|top|left|right|bottom|margin|padding|inset[\w-]*|grid-template[\w-]*)\b/,
     allowlisted: () => false,
+  },
+  {
+    id: "spring-spatial",
+    message: "A transform transition with no spring; name spring-spatial-<speed> (position, scale and orientation are spatial motion)",
+    test: /^(?!.*\bspring-)(?=.*\btransition-(?:transform|\[[^\]]*\b(?:transform|translate|scale|rotate)\b[^\]]*\]))/,
+    allowlisted: (file) => file.startsWith("src/components/cone-labs/") || !/\.tsx?$/.test(file),
   },
 ]
 

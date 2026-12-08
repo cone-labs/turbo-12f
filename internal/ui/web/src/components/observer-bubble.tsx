@@ -6,7 +6,7 @@ import { useLocation } from "react-router"
 
 import { useApprovals, useObserver } from "@/api/observer"
 import type { ObserverStatus } from "@/api/types"
-import { useObserverDock, useObserverDrawerOpen, setObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import { setDrawerLeaving, setObserverDrawerOpen, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { ObserverPanel } from "@/components/observer/panel"
 import { observerStatusLook } from "@/components/observer-shared"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle, SheetTrigger } from "@/components/cone-labs/sheet"
@@ -50,6 +50,7 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
       data-slot="observer-drawer"
       data-phase={phase}
       className={cn(
+        // design-check: allow the spring is chosen by phase on the next line
         "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
         phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
       )}
@@ -94,6 +95,8 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const dock = useObserverDock()
   const drawerOpen = useObserverDrawerOpen()
   const { open: explainOpen } = useExplainDrawer()
+  const choicesOpen = useChoicesDrawerOpen()
+  const anyLeaving = useAnyDrawerLeaving()
   const label = bubbleLabel(status, pending.length)
   const docked = dock.trigger !== null
   const beside = docked && dock.room && dock.drawer !== null
@@ -109,6 +112,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const openDrawer = () => {
     dismissOverlays("observer")
     setLeaving(false)
+    setDrawerLeaving("observer", false)
     setEntering(true)
     setObserverDrawerOpen(true)
   }
@@ -117,6 +121,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
       returnFocus.current = focusButton
       setEntering(false)
       setLeaving(!reduceMotion)
+      setDrawerLeaving("observer", !reduceMotion)
       setObserverDrawerOpen(false)
     },
     [reduceMotion],
@@ -137,9 +142,14 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
     return () => window.clearTimeout(t)
   }, [entering])
 
+  useEffect(() => () => setDrawerLeaving("observer", false), [])
+
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
+    const t = window.setTimeout(() => {
+      setLeaving(false)
+      setDrawerLeaving("observer", false)
+    }, EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
 
@@ -189,7 +199,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2.5 rounded-xl border p-1.5 text-start @4xl:pe-3 outline-none transition-colors @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Observer</span>
@@ -200,7 +210,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   if (beside) {
     return (
       <>
-        {!mounted && !explainOpen && dock.trigger
+        {!mounted && !explainOpen && !choicesOpen && !anyLeaving && dock.trigger
           ? createPortal(
               <button ref={trigger} type="button" aria-label={label} aria-expanded={false} data-on={on ? "true" : "false"} onClick={openDrawer} className={dockedClass}>
                 {eye}

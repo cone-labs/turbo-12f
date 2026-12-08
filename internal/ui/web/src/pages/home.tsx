@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import type { Home } from "@/api/types"
+import { useOnConnectionsChanged } from "@/lib/connect-ai"
 import { type Agent } from "@/components/agent-tile"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
 import { Loaded, PageSkeleton } from "@/components/page"
@@ -20,6 +21,7 @@ export function HomePage() {
   const early = useMemo<Home | null>(() => (seen.length > 0 ? { requests: [], projects: seen, seen, inbox: [], testing: [], projectStats: [] } : null), [seen])
   const page = { ...fetched, data: cachedHome ?? fetched.data ?? early }
   const agent = usePage<Agent>("/api/agent")
+  useOnConnectionsChanged(agent.refetch)
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const [params] = useSearchParams()
   const initialProject = params.get("project") ?? undefined

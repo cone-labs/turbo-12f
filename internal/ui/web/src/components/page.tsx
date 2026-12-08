@@ -179,7 +179,7 @@ function RefreshErrorBanner({
             onClick={() => setDetailsOpen((o) => !o)}
             className="text-muted-foreground hover:text-foreground -ms-2.5"
           >
-            <CaretRight aria-hidden className={cn("size-3.5 transition-transform", detailsOpen && "rotate-90")} />
+            <CaretRight aria-hidden className={cn("size-3.5 transition-transform spring-spatial-fast", detailsOpen && "rotate-90")} />
             Technical details
           </Button>
           {feedbackMounted && <span aria-hidden className="h-3.5 w-px bg-border" />}

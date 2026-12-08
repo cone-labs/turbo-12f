@@ -4,7 +4,10 @@ import { afterEach, expect, test, vi } from "vite-plus/test"
 import { api } from "@/api/client"
 import { MemoryRouter } from "react-router"
 import { AgentPicker, AgentTile, type Agent } from "@/components/agent-tile"
+import { openConnectAI } from "@/lib/connect-ai"
 import type { Page } from "@/lib/use-page"
+
+vi.mock("@/lib/connect-ai", async (original) => ({ ...(await original<typeof import("@/lib/connect-ai")>()), openConnectAI: vi.fn() }))
 
 afterEach(() => {
   cleanup()
@@ -70,7 +73,7 @@ test("AgentTile resets reasoning to Harness default when switching from agy to o
     fireEvent.mouseDown(harness)
     fireEvent.click(harness)
   })
-  const ompOption = await screen.findByRole("option", { name: "Omp" })
+  const ompOption = await screen.findByRole("option", { name: "Claude and GPT" })
   await act(async () => {
     fireEvent.pointerDown(ompOption, { pointerType: "mouse" })
     fireEvent.click(ompOption)
@@ -122,9 +125,9 @@ test("AgentTile lists unconnected harnesses/models and unsupported reasoning as 
     fireEvent.mouseDown(harness)
     fireEvent.click(harness)
   })
-  const ompOpt = await screen.findByRole("option", { name: /Omp.*Not connected/i })
+  const ompOpt = await screen.findByRole("option", { name: /Claude and GPT.*Not connected/i })
   expect(ompOpt.getAttribute("aria-disabled")).toBe("true")
-  expect(screen.queryByRole("option", { name: /Claude/i })).toBeNull()
+  expect(screen.queryByRole("option", { name: /Claude Sonnet/i })).toBeNull()
 
   const reasoning = screen.getByRole("combobox", { name: "Reasoning" })
   await act(async () => {
@@ -158,31 +161,32 @@ test("the composer picker offers only the harnesses the person connected and lin
   renderPicker(ompOnly)
   fireEvent.click(screen.getByRole("button", { name: /Agent:/ }))
   const group = await screen.findByRole("group", { name: "Harness" })
-  expect(group.querySelector("button")?.textContent).toBe("Omp")
+  expect(group.querySelector("button")?.textContent).toBe("Claude and GPT")
   expect(group.querySelectorAll("button")).toHaveLength(1)
-  const connect = screen.getByRole("link", { name: "Connect Agy" })
-  expect(connect.getAttribute("href")).toBe("/connections")
+  const connect = screen.getByRole("button", { name: "Connect Gemini" })
   expect(connect.className).toContain("text-warning")
+  fireEvent.click(connect)
+  expect(openConnectAI).toHaveBeenCalledWith("gemini")
   expect(screen.queryByText(/Gemini 4 Hydrogen/)).toBeNull()
   expect(screen.queryByText(/Unavailable/)).toBeNull()
 })
 
-test("the composer picker with nothing connected shows only amber Connect links", () => {
+test("the composer picker with nothing connected shows one amber Connect link", () => {
   renderPicker({ ...initialAgent, availability: { agy: { connected: false, installed: true }, omp: { connected: false, installed: true } } })
   expect(screen.queryByRole("button", { name: /Agent:/ })).toBeNull()
-  expect(screen.getByRole("link", { name: "Connect Agy" }).getAttribute("href")).toBe("/connections")
-  expect(screen.getByRole("link", { name: "Connect Omp" }).getAttribute("href")).toBe("/connections")
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }))
+  expect(openConnectAI).toHaveBeenCalledWith(null)
   expect(screen.queryByText(/Gemini 4/)).toBeNull()
 })
 
 test("a person who is not an Operator sees a Connect link, not the default harness they have not connected", () => {
   renderPicker({ ...initialAgent, availability: { agy: { connected: false, installed: true }, omp: { connected: true, installed: true } } }, false)
-  expect(screen.getByRole("link", { name: "Connect Agy" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy()
   expect(screen.queryByText(/Gemini 4 Neon/)).toBeNull()
 })
 
 test("a connected default keeps the plain summary for a non-Operator", () => {
   renderPicker({ ...initialAgent, availability: { agy: { connected: true, installed: true }, omp: { connected: false, installed: true } } }, false)
-  expect(screen.getByLabelText(/Agent: Agy · Gemini 4 Neon/)).toBeTruthy()
+  expect(screen.getByLabelText(/Agent: Gemini 4 Neon/)).toBeTruthy()
   expect(screen.queryByRole("link")).toBeNull()
 })

@@ -1,6 +1,7 @@
 import { Link } from "react-router"
 
 import { ApiError } from "@/api/client"
+import { openConnectAI } from "@/lib/connect-ai"
 import type { Capability, TeamRoleCaps } from "@/api/types"
 import { cantSendReason } from "@/lib/roles"
 import { useApp } from "@/lib/store"
@@ -27,16 +28,22 @@ export function isGitHubNotConnected(err: unknown): boolean {
   return err instanceof ApiError && err.status === 409
 }
 
-export function ConnectGate({ reason, action, className, onNavigate }: { reason: string; action: string; className?: string; onNavigate?: () => void }) {
+export function ConnectGate({ reason, action, className, onNavigate, ai = false }: { reason: string; action: string; className?: string; onNavigate?: () => void; ai?: boolean }) {
   return (
     <div role="status" className={cn("text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm", className)}>
       <span className="inline-flex items-center gap-1.5 text-pretty">
         <span className="bg-warning size-1.5 shrink-0 rounded-full" aria-hidden />
         {reason}
       </span>
-      <Link to="/connections" onClick={onNavigate} className="text-foreground rounded-sm font-medium underline underline-offset-4 outline-none">
-        {action}
-      </Link>
+      {ai ? (
+        <button type="button" onClick={() => openConnectAI()} className="text-foreground rounded-sm font-medium underline underline-offset-4 outline-none">
+          {action}
+        </button>
+      ) : (
+        <Link to="/connections" onClick={onNavigate} className="text-foreground rounded-sm font-medium underline underline-offset-4 outline-none">
+          {action}
+        </Link>
+      )}
     </div>
   )
 }

@@ -256,6 +256,39 @@ func TestTestingAConnectionAsksTheProviderAndReturnsOnlyWords(t *testing.T) {
 	}
 }
 
+func TestACheckedKeyIsKeptOnlyWhenItsProviderAcceptsIt(t *testing.T) {
+	projectenvtest.UseKey(t)
+	f := newAccountFixture(t)
+	f.addUser(t, "ada@example.com")
+	ada := viewerOf(f, t, "ada@example.com")
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") == "sk-ant-ada-0123456789-good" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(provider.Close)
+	f.srv.ConnVerifier = connections.Verifier{AnthropicURL: provider.URL}
+	save := func(key string) *httptest.ResponseRecorder {
+		return postForm(f.srv.connectionSave, "/api/connections/omp", ada, url.Values{"anthropicKey": {key}, "check": {"1"}}, map[string]string{"kind": "omp"})
+	}
+
+	rec := save("sk-ant-ada-0123456789-bad!")
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Anthropic did not accept this key") || strings.Contains(rec.Body.String(), "sk-ant") {
+		t.Fatalf("a refused key = %d %s", rec.Code, rec.Body.String())
+	}
+	if page, raw := connectionsOf(t, f, ada); connected(page, "omp") {
+		t.Fatalf("a refused key was kept: %s", raw)
+	}
+	if rec := save("sk-ant-ada-0123456789-good"); rec.Code != http.StatusOK {
+		t.Fatalf("an accepted key = %d %s", rec.Code, rec.Body.String())
+	}
+	if page, raw := connectionsOf(t, f, ada); !connected(page, "omp") {
+		t.Fatalf("an accepted key was not kept: %s", raw)
+	}
+}
+
 func TestTheAgentPickerOffersAgyAndOmpForWhatThePersonConnected(t *testing.T) {
 	projectenvtest.UseKey(t)
 	t.Setenv(connections.SharedEnv, "")

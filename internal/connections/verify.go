@@ -75,6 +75,38 @@ func (v Verifier) ask(ctx context.Context, target string, header map[string]stri
 	return false, fmt.Sprintf("%s answered HTTP %d.", who, resp.StatusCode)
 }
 
+// keyCall is the cheapest authenticated read each AI provider offers, and who answers it.
+func (v Verifier) keyCall(field, key string) (target string, header map[string]string, who string, ok bool) {
+	switch field {
+	case FieldGeminiKey:
+		return base(v.GeminiURL, "https://generativelanguage.googleapis.com") + "/v1beta/models?pageSize=1", map[string]string{"x-goog-api-key": key}, "Google", true
+	case FieldAnthropicKey:
+		return base(v.AnthropicURL, "https://api.anthropic.com") + "/v1/models?limit=1", map[string]string{"x-api-key": key, "anthropic-version": "2023-06-01"}, "Anthropic", true
+	case FieldOpenAIKey:
+		return base(v.OpenAIURL, "https://api.openai.com") + "/v1/models", map[string]string{"Authorization": "Bearer " + key}, "OpenAI", true
+	}
+	return "", nil, "", false
+}
+
+// CheckKey asks the provider whether an AI key a person just pasted works, before it is kept. An empty message means
+// it works, or that the field has no key to check; otherwise the message says, in plain words, what to do.
+func (v Verifier) CheckKey(ctx context.Context, field, key string) string {
+	target, header, who, ok := v.keyCall(field, key)
+	if !ok {
+		return ""
+	}
+	good, msg := v.ask(ctx, target, header, who)
+	switch {
+	case good:
+		return ""
+	case strings.HasSuffix(msg, "refused it. Replace it with a working one."):
+		return who + " did not accept this key. Check that you copied all of it, or create a new one."
+	case strings.HasPrefix(msg, "Could not reach "):
+		return "Could not reach " + who + " to check the key. Try again in a moment."
+	}
+	return msg
+}
+
 func (s Store) Test(ctx context.Context, email, kind string, app GitHubApp, v Verifier) ([]TestResult, error) {
 	email = normalize(email)
 	if !validKind(kind) {
@@ -109,14 +141,9 @@ func (s Store) Test(ctx context.Context, email, kind string, app GitHubApp, v Ve
 			}
 			okk, msg := v.ask(ctx, base(v.GitHubURL, "https://api.github.com")+"/user", map[string]string{"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}, "GitHub")
 			add(f, okk, true, msg)
-		case FieldAnthropicKey:
-			okk, msg := v.ask(ctx, base(v.AnthropicURL, "https://api.anthropic.com")+"/v1/models?limit=1", map[string]string{"x-api-key": val, "anthropic-version": "2023-06-01"}, "Anthropic")
-			add(f, okk, true, msg)
-		case FieldOpenAIKey:
-			okk, msg := v.ask(ctx, base(v.OpenAIURL, "https://api.openai.com")+"/v1/models", map[string]string{"Authorization": "Bearer " + val}, "OpenAI")
-			add(f, okk, true, msg)
-		case FieldGeminiKey:
-			okk, msg := v.ask(ctx, base(v.GeminiURL, "https://generativelanguage.googleapis.com")+"/v1beta/models?pageSize=1", map[string]string{"x-goog-api-key": val}, "Google")
+		case FieldAnthropicKey, FieldOpenAIKey, FieldGeminiKey:
+			target, header, who, _ := v.keyCall(f, val)
+			okk, msg := v.ask(ctx, target, header, who)
 			add(f, okk, true, msg)
 		case FieldCloudflareToken:
 			okk, msg := v.ask(ctx, base(v.CloudflareURL, "https://api.cloudflare.com/client/v4")+"/accounts/"+url.PathEscape(c[FieldCloudflareAccount]),

@@ -27,6 +27,7 @@ func ContractTypes() []ContractBinding {
 		{Route: "GET /api/mode", TSType: "ModePage", Types: []reflect.Type{reflect.TypeFor[modePage]()}},
 		{Route: "GET /api/approvals", TSType: "ApprovalsPage", Types: []reflect.Type{reflect.TypeFor[approvalsPage]()}},
 		{Route: "GET /api/observer", TSType: "ObserverPage", Types: []reflect.Type{reflect.TypeFor[observerView]()}},
+		{Route: "GET /api/observer/taste", TSType: "ObserverTaste", Types: []reflect.Type{reflect.TypeFor[tastePage]()}},
 		{Route: "GET /api/github/repos", TSType: "GitHubReposResponse", Types: []reflect.Type{reflect.TypeFor[githubReposResponse]()}},
 		{Route: "GET /api/github/owners", TSType: "GitHubOwnersResponse", Types: []reflect.Type{reflect.TypeFor[githubOwnersResponse]()}},
 		{Route: "GET /api/github/issues", TSType: "GitHubIssuesResponse", Types: []reflect.Type{reflect.TypeFor[githubIssuesResponse]()}},

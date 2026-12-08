@@ -150,7 +150,7 @@ func TestTheSessionCarriesWhatThePersonMayStart(t *testing.T) {
 	f.addUser(t, "ada@example.com")
 	c := f.srv.capabilitiesOf("ada@example.com")
 	raw, err := jsonOf(c)
-	if err != nil || !strings.Contains(raw, `"startConversation":{"allowed":false,"reason":"Connect agy or omp`) || !strings.Contains(raw, `"createProject":{"allowed":false,"reason":"Connect GitHub`) {
+	if err != nil || !strings.Contains(raw, `"startConversation":{"allowed":false,"reason":"Connect Gemini, Claude or GPT`) || !strings.Contains(raw, `"createProject":{"allowed":false,"reason":"Connect GitHub`) {
 		t.Fatalf("capabilities JSON = %s %v", raw, err)
 	}
 }

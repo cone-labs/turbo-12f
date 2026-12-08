@@ -102,7 +102,7 @@ export function QABlock({
                 {ts && ts > 0 ? <time dateTime={new Date(ts * 1000).toISOString()}> · {formatTime(ts)}</time> : null}
               </span>
             )}
-            <CaretDown className={cn("size-3.5 shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
+            <CaretDown className={cn("size-3.5 shrink-0 transition-transform spring-spatial-fast motion-reduce:transition-none", open && "rotate-180")} aria-hidden />
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>

@@ -3,8 +3,8 @@ import type { FormIssue } from "@/lib/form-feedback"
 
 export const usedFor: Record<ConnectionKind, string> = {
   github: "Creating repositories, pushing branches, opening pull requests and issues",
-  agy: "Runs on the agy agent (Gemini)",
-  omp: "Runs on the omp agent (Anthropic and OpenAI models) and direct conversation turns",
+  agy: "Runs Gemini models",
+  omp: "Runs Claude and GPT models, and direct conversation turns",
   cloudflare: "Putting your project online on your own Cloudflare account when you release it",
   vercel: "Putting your project online on your own Vercel account when you release it",
 }

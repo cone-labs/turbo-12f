@@ -38,7 +38,7 @@ const (
 	explainRole                       = "explainer"
 	explainTool                       = "explain_answer"
 	explainDefaultAgyModel            = "gemini-4-hydrogen"
-	explainDefaultCloudGeminiModel    = "gemini-2.5-flash"
+	explainDefaultCloudGeminiModel    = "gemini-3.8-flash"
 	explainDefaultOmpModel            = "anthropic/claude-sonnet-5-5"
 	explainDefaultCloudAnthropicModel = "claude-sonnet-4-5"
 	explainDefaultThinking            = "low"
@@ -60,7 +60,7 @@ const (
 	explainTimeout                    = 90 * time.Second
 )
 
-const reasonExplainNeedsKey = "Ask why runs on your own agent. Connect agy or omp under Your connections."
+const reasonExplainNeedsKey = "Ask why runs on your own agent. Connect Gemini, Claude or GPT under Your connections."
 
 const (
 	explainWorkerWait = 5 * time.Minute

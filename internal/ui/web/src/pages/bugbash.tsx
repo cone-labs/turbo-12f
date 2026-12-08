@@ -87,7 +87,7 @@ function Step({ s, id, current, canTest, detailed, pending, run }: { s: BugbashS
           {s.whenSomethingGoesWrong && <span className="text-muted-foreground ms-2 text-xs font-normal">when something goes wrong</span>}
         </span>
         {s.result && <span className={cn("text-xs font-medium", s.result === "pass" ? "text-success" : "text-danger")}>{s.result === "pass" ? "Passed" : "Failed"}</span>}
-        <CaretDown aria-hidden className={cn("text-muted-foreground size-4 shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+        <CaretDown aria-hidden className={cn("text-muted-foreground size-4 shrink-0 transition-transform spring-spatial-fast motion-reduce:transition-none", open && "rotate-180")} />
       </button>
       {open && (
         <div id={panelId} className="space-y-3 px-4 pb-4 ps-14">

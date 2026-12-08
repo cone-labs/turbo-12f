@@ -123,7 +123,7 @@ func (b *Backend) llmConfig(agent *project.RoleModel) llm.Config {
 			}
 		case "agy":
 			cfg.Provider = "gemini"
-			if strings.HasPrefix(agent.Model, "gemini-2.") {
+			if strings.HasPrefix(agent.Model, "gemini-3.") {
 				cfg.Model = agent.Model
 			}
 		}

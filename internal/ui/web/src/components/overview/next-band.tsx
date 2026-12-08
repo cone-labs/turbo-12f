@@ -162,7 +162,7 @@ function NeedRow({ need, here, ...ctx }: Ctx & { need: Need; here: number }) {
       </div>
       <NeedAction need={need} here={here} panel={panel} {...ctx} />
       {!can.allowed && (need.kind === "build" || need.kind === "failed") && (
-        <ConnectGate reason={can.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" className="basis-full md:ps-12" />
+        <ConnectGate reason={can.reason ?? "Connect Gemini, Claude or GPT under Your connections to start a conversation."} action="Connect an AI" ai className="basis-full md:ps-12" />
       )}
       {open && (
         <div id={panelId} className="basis-full pt-1 md:ps-12">

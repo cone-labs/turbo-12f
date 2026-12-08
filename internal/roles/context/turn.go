@@ -456,7 +456,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 		st.MockUI = m.MockUI
 		st.MockRev++
 	}
-	st.Messages = append(st.Messages, message{From: "factory", Text: text, Turn: st.Turns, Questions: slices.Clone(m.Questions)})
+	st.Messages = append(st.Messages, message{From: "factory", Text: text, Turn: st.Turns, Questions: slices.Clone(m.Questions), Trace: traceOf(outcome, m.MustHaves, ended.Sub(started))})
 	if err := saveState(home, req, st); err != nil {
 		return Result{}, err
 	}

@@ -42,7 +42,7 @@ export function ArchivedProjects() {
           <Archive className="text-muted-foreground size-4" aria-hidden />
           Archived
           <span className="text-muted-foreground text-sm font-normal tabular-nums">{list.length}</span>
-          <CaretRight className={cn("text-muted-foreground size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
+          <CaretRight className={cn("text-muted-foreground size-3.5 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
         </button>
       </h2>
       {open && (

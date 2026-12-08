@@ -73,7 +73,7 @@ func FieldTitle(field string) string {
 	case FieldGCPProject:
 		return "Google Cloud project"
 	case FieldAuthJSON:
-		return "omp sign-in"
+		return "Claude and GPT sign-in"
 	case FieldAnthropicKey:
 		return "Anthropic API key"
 	case FieldOpenAIKey:
@@ -119,9 +119,9 @@ func Title(kind string) string {
 	case GitHub:
 		return "GitHub"
 	case Agy:
-		return "agy"
+		return "Gemini"
 	case Omp:
-		return "omp"
+		return "Claude and GPT"
 	case Cloudflare:
 		return "Cloudflare"
 	case Vercel:
@@ -236,7 +236,7 @@ func (c credential) validate(kind string) error {
 		}
 	}
 	if kind == Agy && c[FieldGeminiKey] != "" && c[FieldOAuthToken] != "" {
-		return fmt.Errorf("%w: agy takes a Gemini API key or a Google sign-in, not both", ErrBadInput)
+		return fmt.Errorf("%w: Gemini takes an API key or a Google sign-in, not both", ErrBadInput)
 	}
 	if c[FieldScope] != "" && c[FieldOAuthToken] == "" {
 		return fmt.Errorf("%w: a credential scope belongs with a Google sign-in", ErrBadInput)

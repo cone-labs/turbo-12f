@@ -117,6 +117,8 @@ type fakeHarness struct {
 	gateFailWith string
 	gate         []string
 	judgeFails   int
+	trace        []omprpc.TraceStep
+	whileRunning func(omprpc.Spec)
 	mu           sync.Mutex
 }
 
@@ -134,6 +136,9 @@ func (f *fakeHarness) session(spec omprpc.Spec) omprpc.Outcome {
 		return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 1, Calls: []omprpc.Call{}, Usage: []omprpc.ModelUsage{{Model: "fake", Input: 10, Output: 5}}}
 	}
 	f.specs = append(f.specs, spec)
+	if f.whileRunning != nil {
+		f.whileRunning(spec)
+	}
 	n := len(f.specs) - 1
 	if f.failWith != "" {
 		return omprpc.Outcome{Status: omprpc.StatusError, Detail: f.failWith, Calls: []omprpc.Call{}}
@@ -147,7 +152,7 @@ func (f *fakeHarness) session(spec omprpc.Spec) omprpc.Outcome {
 		msgs = append(msgs, msg)
 		if ok {
 			f.messages = append(f.messages, msgs)
-			return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 1, Calls: []omprpc.Call{}, Usage: []omprpc.ModelUsage{{Model: "fake", Input: 100, Output: 50, CostUSD: 0.01}}}
+			return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 1, Calls: []omprpc.Call{}, Trace: f.trace, Usage: []omprpc.ModelUsage{{Model: "fake", Input: 100, Output: 50, CostUSD: 0.01}}}
 		}
 	}
 	f.messages = append(f.messages, msgs)

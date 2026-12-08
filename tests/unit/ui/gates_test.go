@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	noAI     = "Connect agy or omp under Your connections to start a conversation."
+	noAI     = "Connect Gemini, Claude or GPT under Your connections to start a conversation."
 	noGitHub = "Connect GitHub under Your connections to create the project."
 )
 

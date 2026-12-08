@@ -46,7 +46,7 @@ function Version({ c, latest, detailed }: { c: CICandidate; latest: boolean; det
           </span>
           <span className="text-muted-foreground flex items-center gap-2 text-xs tabular-nums">
             {formatAgo(c.at)}
-            <CaretDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+            <CaretDown className="size-4 transition-transform spring-spatial-fast group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
           </span>
         </summary>
         <ul className="grid gap-x-8 px-4 pt-1 pb-4 @2xl/main:grid-cols-2 @5xl/main:grid-cols-3">
