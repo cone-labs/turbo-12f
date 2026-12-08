@@ -16,7 +16,7 @@ import (
 var agentHarnesses = []string{"agy", "omp"}
 
 var agentModels = map[string][]string{
-	"agy": {"gemini-4-neon", "gemini-4-hydrogen", "gemini-2.5-pro", "gemini-2.5-flash"},
+	"agy": {"gemini-4-neon", "gemini-4-hydrogen", "gemini-3.8-flash"},
 	"omp": {"anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5", "anthropic/claude-haiku-4-5", "openai/gpt-5", "openai/o3"},
 }
 

@@ -2,67 +2,24 @@ import type { FlowGraph, FlowLane, NodeStatus, ReworkEdge, StageNode, StepCell, 
 import { ownerOf, type OwnerId } from "@/lib/owners"
 import { stepLabel } from "@/lib/steps"
 
-export type LayoutMode = "simple" | "detailed"
-
-type Dims = {
-  PAD: number
-  STAGE_W: number
-  STAGE_H: number
-  STAGE_GAP: number
-  ZONE_GAP: number
-  LAYER_GAP_X: number
-  LANE_GAP_Y: number
-  LANE_PAD_X: number
-  LANE_HEADER_H: number
-  LANE_PAD_TOP: number
-  LANE_PAD_BOTTOM: number
-  STEP_W: number
-  STEP_H: number
-  STEP_GAP: number
-  GLYPH_W: number
-  GLYPH_MID: number
-  REWORK_LANE_STRIDE: number
-}
-
-export const FLOW_LAYOUT: Record<LayoutMode, Dims> = {
-  detailed: {
-    PAD: 48,
-    STAGE_W: 164,
-    STAGE_H: 74,
-    STAGE_GAP: 44,
-    ZONE_GAP: 64,
-    LAYER_GAP_X: 72,
-    LANE_GAP_Y: 28,
-    LANE_PAD_X: 16,
-    LANE_HEADER_H: 42,
-    LANE_PAD_TOP: 12,
-    LANE_PAD_BOTTOM: 16,
-    STEP_W: 132,
-    STEP_H: 58,
-    STEP_GAP: 22,
-    GLYPH_W: 132,
-    GLYPH_MID: 29,
-    REWORK_LANE_STRIDE: 22,
-  },
-  simple: {
-    PAD: 32,
-    STAGE_W: 132,
-    STAGE_H: 60,
-    STAGE_GAP: 28,
-    ZONE_GAP: 40,
-    LAYER_GAP_X: 48,
-    LANE_GAP_Y: 20,
-    LANE_PAD_X: 12,
-    LANE_HEADER_H: 42,
-    LANE_PAD_TOP: 10,
-    LANE_PAD_BOTTOM: 12,
-    STEP_W: 56,
-    STEP_H: 56,
-    STEP_GAP: 6,
-    GLYPH_W: 36,
-    GLYPH_MID: 18,
-    REWORK_LANE_STRIDE: 22,
-  },
+export const FLOW_LAYOUT = {
+  PAD: 32,
+  STAGE_W: 132,
+  STAGE_H: 60,
+  STAGE_GAP: 28,
+  ZONE_GAP: 40,
+  LAYER_GAP_X: 48,
+  LANE_GAP_Y: 20,
+  LANE_PAD_X: 12,
+  LANE_HEADER_H: 42,
+  LANE_PAD_TOP: 10,
+  LANE_PAD_BOTTOM: 12,
+  STEP_W: 56,
+  STEP_H: 56,
+  STEP_GAP: 6,
+  GLYPH_W: 36,
+  GLYPH_MID: 18,
+  REWORK_LANE_STRIDE: 22,
 }
 
 export type PositionedStage = {
@@ -122,7 +79,6 @@ export type PositionedEdge = {
 }
 
 export type LayoutResult = {
-  mode: LayoutMode
   width: number
   height: number
   stages: PositionedStage[]
@@ -174,8 +130,8 @@ function cueOf(status: NodeStatus, laneState: string): DisplayStep["cue"] {
   return null
 }
 
-function prepareLaneSteps(lane: FlowLane, flowSteps: string[], mode: LayoutMode): PreparedLane {
-  const inFlow = mode === "simple" && flowSteps.length > 0 ? new Set(flowSteps) : null
+function prepareLaneSteps(lane: FlowLane, flowSteps: string[]): PreparedLane {
+  const inFlow = flowSteps.length > 0 ? new Set(flowSteps) : null
   const raw = inFlow ? lane.steps.filter((s) => inFlow.has(s.id)) : lane.steps
   const present = new Set(raw.map((s) => s.id))
 
@@ -220,7 +176,7 @@ function chainStatus(from: NodeStatus, to: NodeStatus): NodeStatus {
   return from === "done" ? "done" : "pending"
 }
 
-export function layoutFlowGraph(graph: FlowGraph, mode: LayoutMode): LayoutResult {
+export function layoutFlowGraph(graph: FlowGraph): LayoutResult {
   const {
     PAD,
     STAGE_W,
@@ -239,10 +195,10 @@ export function layoutFlowGraph(graph: FlowGraph, mode: LayoutMode): LayoutResul
     GLYPH_W,
     GLYPH_MID,
     REWORK_LANE_STRIDE,
-  } = FLOW_LAYOUT[mode]
+  } = FLOW_LAYOUT
   const glyphInset = (STEP_W - GLYPH_W) / 2
 
-  const prepared = graph.lanes.map((l) => prepareLaneSteps(l, graph.steps, mode))
+  const prepared = graph.lanes.map((l) => prepareLaneSteps(l, graph.steps))
   const laneById = new Map(prepared.map((p) => [p.lane.id, p]))
   const splitChildren = new Map<string, string[]>()
   for (const p of prepared) {
@@ -564,7 +520,7 @@ export function layoutFlowGraph(graph: FlowGraph, mode: LayoutMode): LayoutResul
     }
   }
 
-  return { mode, width, height, stages, lanes, edges }
+  return { width, height, stages, lanes, edges }
 }
 
 export type FocusKind = "active" | "attention" | "all"
@@ -584,18 +540,6 @@ type Rect = { x: number; y: number; width: number; height: number }
 const ATTENTION_STATUSES = new Set<NodeStatus>(["stopped", "parked", "sent-back"])
 const POST_ATTENTION_STATUSES = new Set<NodeStatus>(["stopped", "sent-back"])
 
-function laneFocusRect(pl: PositionedLane, matchingSteps: DisplayStep[], mode: LayoutMode): Rect {
-  if (mode === "simple") {
-    return { x: pl.x, y: pl.y, width: pl.width, height: pl.height }
-  }
-  const minStepX = Math.min(...matchingSteps.map((s) => s.x))
-  const maxStepX = Math.max(...matchingSteps.map((s) => s.x + s.width))
-  const expand = FLOW_LAYOUT.detailed.STEP_W + FLOW_LAYOUT.detailed.STEP_GAP + 16
-  const x1 = Math.max(pl.x, minStepX - expand)
-  const x2 = Math.min(pl.x + pl.width, maxStepX + expand)
-  return { x: x1, y: pl.y, width: Math.max(1, x2 - x1), height: pl.height }
-}
-
 function unionRects(rects: Rect[], pad: number, maxW: number, maxH: number): Rect {
   const minX = Math.max(0, Math.min(...rects.map((r) => r.x)) - pad)
   const minY = Math.max(0, Math.min(...rects.map((r) => r.y)) - pad)
@@ -606,7 +550,6 @@ function unionRects(rects: Rect[], pad: number, maxW: number, maxH: number): Rec
 
 function collectFocus(
   layout: LayoutResult,
-  mode: LayoutMode,
   matchStage: (ps: PositionedStage) => boolean,
   matchStep: (st: DisplayStep) => boolean,
   formatStageKey: (ps: PositionedStage) => string,
@@ -624,17 +567,16 @@ function collectFocus(
     if (pl.isSplit) continue
     const hits = pl.steps.filter(matchStep)
     if (hits.length > 0) {
-      rects.push(laneFocusRect(pl, hits, mode))
+      rects.push({ x: pl.x, y: pl.y, width: pl.width, height: pl.height })
       keys.push(`l:${pl.lane.id}:${hits.map(formatStepKey).join(",")}`)
     }
   }
   return { rects, keys }
 }
 
-export function computeFocusBox(layout: LayoutResult, mode: LayoutMode): FocusBox {
+export function computeFocusBox(layout: LayoutResult): FocusBox {
   const active = collectFocus(
     layout,
-    mode,
     (ps) => ps.stage.status === "running",
     (s) => s.status === "running",
     (ps) => `s:${ps.stage.id}`,
@@ -647,7 +589,6 @@ export function computeFocusBox(layout: LayoutResult, mode: LayoutMode): FocusBo
 
   const attention = collectFocus(
     layout,
-    mode,
     (ps) => (ps.zone === "pre" ? ATTENTION_STATUSES.has(ps.stage.status) : POST_ATTENTION_STATUSES.has(ps.stage.status)),
     (s) => ATTENTION_STATUSES.has(s.status),
     (ps) => `s:${ps.stage.id}:${ps.stage.status}`,

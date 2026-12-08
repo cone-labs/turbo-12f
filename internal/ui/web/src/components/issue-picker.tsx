@@ -7,6 +7,7 @@ import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/cone-labs/command"
 import { Input } from "@/components/cone-labs/input"
+import { EmptyState } from "@/components/empty-state"
 import { Label } from "@/components/cone-labs/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { readCache, writeCache } from "@/lib/cache"
@@ -418,7 +419,9 @@ export function IssuePicker({
                       </button>
                     </div>
                   )}
-                  <CommandEmpty>No matching issues in {repo}.</CommandEmpty>
+                  <CommandEmpty>
+                    <EmptyState variant="inline" icon={GithubLogo} title={`No issue in ${repo} matches`} className="justify-center" />
+                  </CommandEmpty>
                   {visibleItems.length > 0 && (
                     <CommandGroup heading={`Issues (${repo})`}>
                       {visibleItems.map((item) => {

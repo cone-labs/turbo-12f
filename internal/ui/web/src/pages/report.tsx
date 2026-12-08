@@ -1,22 +1,26 @@
 import NumberFlow from "@number-flow/react"
+import { CheckCircle, ListBullets } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
+import { Link } from "react-router"
 
 import type { ReportPage } from "@/api/types"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Tip } from "@/components/cone-labs/tooltip"
+import { EmptyState } from "@/components/empty-state"
 import { ScrollRegion } from "@/components/scroll-region"
 import { SectorBar, type Sector } from "@/components/signoff/sector-bar"
+import { Limited, SignoffSection } from "@/components/signoff/section"
 import { StepLabel } from "@/components/step-name"
-import { StateChip, StatusDot, VerdictBadge, VerdictIcon, stateInfo } from "@/components/status"
-import { ClampText, Tile } from "@/components/ui-kit"
+import { StateChip, StatusDot, VerdictBadge, VerdictIcon, stateInfo, type Tone } from "@/components/status"
+import { ClampText } from "@/components/ui-kit"
 import { formatNumber, formatPercent } from "@/lib/format"
-import { apiPath } from "@/lib/request-tabs"
+import { conversationPath } from "@/lib/request-tabs"
 import { stepLabel } from "@/lib/steps"
 import { useApp } from "@/lib/store"
 import { plainTitle } from "@/lib/text"
-import { usePage } from "@/lib/use-page"
+import type { Page } from "@/lib/use-page"
 
 const READY = new Set(["Ready to try on the test site", "Live"])
 const NEEDS_PERSON = new Set(["Stuck: needs you", "Waiting for your OK"])
@@ -25,9 +29,9 @@ const sectorOf = (state: string): Sector => (READY.has(state) ? "pass" : state =
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-3">
-      <h2 id={`${id}-title`} className="text-sm font-medium">
+      <h3 id={`${id}-title`} className="text-sm font-medium">
         {title}
-      </h2>
+      </h3>
       {children}
     </section>
   )
@@ -61,71 +65,112 @@ function Part({ title, lane, state, reason }: { title: string; lane: string; sta
   )
 }
 
-function Summary({ d, detailed }: { d: ReportPage; detailed: boolean }) {
+function standing(d: ReportPage | null): { count?: string; tone: Tone; word: string } {
+  if (!d || d.tasks.length === 0) return { tone: "neutral", word: "No parts yet" }
+  const count = `${formatNumber(d.ready)}/${formatNumber(d.tasks.length)}`
+  const stuck = d.tasks.filter((t) => t.state === "Stuck: needs you").length
+  const waiting = d.tasks.filter((t) => t.state === "Waiting for your OK").length
+  const open = d.tasks.filter((t) => !READY.has(t.state)).length
+  if (stuck > 0) return { count, tone: "danger", word: `${formatNumber(stuck)} stuck` }
+  if (waiting > 0) return { count, tone: "warn", word: `${formatNumber(waiting)} wait for you` }
+  if (open > 0) return { count, tone: "info", word: `${formatNumber(open)} in progress` }
+  return { count, tone: "success", word: "All ready" }
+}
+
+function Summary({ id, d, detailed }: { id: string; d: ReportPage; detailed: boolean }) {
   const [showReady, setShowReady] = useState(false)
   const ready = d.tasks.filter((t) => READY.has(t.state))
   const open = d.tasks.filter((t) => !READY.has(t.state))
   const visible = detailed || showReady ? d.tasks : open
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <>
       {d.asked.length > 0 && (
-        <Tile id="asked" title="Request">
-          <div className="space-y-3">
-            {d.asked.map((a, i) => (
-              <blockquote key={i} className="border-s-2 ps-4 text-base leading-snug text-balance">
-                <ClampText text={plainTitle(a)} title="Request" lines={4} />
-              </blockquote>
-            ))}
-          </div>
-        </Tile>
-      )}
-
-      <Tile id="parts" title="Parts">
-        <div className="space-y-2.5">
-          <div>
-            <p className="text-muted-foreground text-xs">Ready to try</p>
-            <p className="text-3xl leading-tight font-semibold tabular-nums">
-              <NumberFlow value={d.ready} locales="en-US" />/<NumberFlow value={d.tasks.length} locales="en-US" />
-            </p>
-          </div>
-          <SectorBar sectors={d.tasks.map((t) => sectorOf(t.state))} label={`${d.ready}/${d.tasks.length} ready to try`} />
-        </div>
-        <ul className="divide-y">
-          {visible.map((t) => (
-            <Part key={t.lane} title={t.title} lane={t.lane} state={t.state} reason={t.reason} />
-          ))}
-        </ul>
-        {!detailed && !showReady && ready.length > 0 && (
-          <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowReady(true)}>
-            Show the {formatNumber(ready.length)} ready {ready.length === 1 ? "part" : "parts"}
-          </Button>
-        )}
-      </Tile>
-    </div>
-  )
-}
-
-function Detail({ d, detail, operator }: { d: ReportPage; detail: NonNullable<ReportPage["detail"]>; operator: boolean }) {
-  return (
-    <div className="space-y-8 pt-8">
-      {d.checks.length > 0 && (
-        <Block id="checked" title="How we checked it">
-          <ul className="bg-card divide-y rounded-xl border px-4">
-            {d.checks.map((c, i) => (
-              <li key={i} className="flex items-start gap-3 py-2.5">
-                <VerdictIcon verdict={c.verdict} className="mt-0.5" />
-                <div className="min-w-0 text-sm">
-                  <p className="text-pretty">{c.text}</p>
-                  {c.result && <p className="text-muted-foreground text-xs">{c.result}</p>}
-                </div>
-              </li>
-            ))}
-          </ul>
+        <Block id="report-asked" title="Request">
+          <Limited items={d.asked} noun="requests" limit={1}>
+            {(rows) =>
+              rows.map((a, i) => (
+                <blockquote key={i} className="border-s-2 ps-4 text-base leading-snug text-balance">
+                  <ClampText text={plainTitle(a)} title="Request" lines={3} />
+                </blockquote>
+              ))
+            }
+          </Limited>
         </Block>
       )}
 
-      {!operator && d.catchRate !== null && (
-        <Block id="quality" title="Quality">
+      <Block id="report-parts" title="Parts">
+        {d.tasks.length === 0 ? (
+          <EmptyState
+            variant="inline"
+            icon={ListBullets}
+            title="No parts yet"
+            action={
+              <Button variant="ghost" render={<Link to={conversationPath(id, "overview", detailed)} />}>
+                See progress
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <div className="space-y-2">
+              <p className="text-muted-foreground flex items-baseline gap-1.5 text-xs">
+                Ready to try
+                <span className="text-foreground text-sm font-medium tabular-nums">
+                  <NumberFlow value={d.ready} locales="en-US" />/<NumberFlow value={d.tasks.length} locales="en-US" />
+                </span>
+              </p>
+              <SectorBar sectors={d.tasks.map((t) => sectorOf(t.state))} label={`${d.ready}/${d.tasks.length} ready to try`} />
+            </div>
+            {visible.length === 0 ? (
+              <EmptyState variant="inline" icon={CheckCircle} title="Every part is ready to try" />
+            ) : (
+              <Limited items={visible} noun="parts">
+                {(rows) => (
+                  <ul className="divide-y">
+                    {rows.map((t) => (
+                      <Part key={t.lane} title={t.title} lane={t.lane} state={t.state} reason={t.reason} />
+                    ))}
+                  </ul>
+                )}
+              </Limited>
+            )}
+            {!detailed && !showReady && ready.length > 0 && (
+              <Button variant="ghost" className="-ms-3 self-start" onClick={() => setShowReady(true)}>
+                Show the {formatNumber(ready.length)} ready {ready.length === 1 ? "part" : "parts"}
+              </Button>
+            )}
+          </>
+        )}
+      </Block>
+    </>
+  )
+}
+
+function Detail({ d, detail, operator, qualityShown }: { d: ReportPage; detail: NonNullable<ReportPage["detail"]>; operator: boolean; qualityShown: boolean }) {
+  return (
+    <div className="space-y-6 border-t pt-4">
+      {d.checks.length > 0 && (
+        <Block id="report-checked" title="How we checked it">
+          <Limited items={d.checks} noun="checks">
+            {(rows) => (
+              <ul className="divide-y">
+                {rows.map((c, i) => (
+                  <li key={i} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+                    <VerdictIcon verdict={c.verdict} className="mt-0.5" />
+                    <div className="min-w-0 text-sm">
+                      <p className="text-pretty">{c.text}</p>
+                      {c.result && <p className="text-muted-foreground text-xs">{c.result}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Limited>
+        </Block>
+      )}
+
+      {!operator && !qualityShown && d.catchRate !== null && (
+        <Block id="report-quality" title="Quality">
           <div>
             <p className="text-muted-foreground text-xs">Caught before release</p>
             <p className="text-3xl leading-tight font-semibold tabular-nums">{formatPercent(d.catchRate)}</p>
@@ -136,77 +181,91 @@ function Detail({ d, detail, operator }: { d: ReportPage; detail: NonNullable<Re
         </Block>
       )}
 
-      <Block id="roles" title="Role results">
-        <ScrollRegion label="Role results" className="bg-card rounded-xl border">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
-                <th scope="col" className="px-3 py-2 font-medium">Role</th>
-                <th scope="col" className="px-3 py-2 font-medium">Step</th>
-                <th scope="col" className="px-3 py-2 font-medium">Verdict</th>
-                <th scope="col" className="px-3 py-2 text-end font-medium">Findings</th>
-              </tr>
-            </thead>
-            <tbody>
-              {detail.roleResults.map((r, i) => (
-                <tr key={`${r.role}-${r.step}-${i}`} className="border-t">
-                  <td className="px-3 py-2"><StepLabel id={r.role} /></td>
-                  <td className="text-muted-foreground px-3 py-2"><StepLabel id={r.step} /></td>
-                  <td className="px-3 py-2">
-                    <VerdictBadge verdict={r.verdict} />
-                    {r.stub && <Badge variant="outline" className="ms-2">stub</Badge>}
-                  </td>
-                  <td className="px-3 py-2 text-end tabular-nums">{formatNumber(r.findings)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollRegion>
+      <Block id="report-roles" title="Role results">
+        <Limited items={detail.roleResults} noun="results">
+          {(rows) => (
+            <ScrollRegion label="Role results" className="rounded-lg border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="bg-muted/50 text-muted-foreground text-start text-xs">
+                    <th scope="col" className="px-3 py-2 font-medium">Role</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Step</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Verdict</th>
+                    <th scope="col" className="px-3 py-2 text-end font-medium">Findings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={`${r.role}-${r.step}-${i}`} className="border-t">
+                      <td className="px-3 py-2"><StepLabel id={r.role} /></td>
+                      <td className="text-muted-foreground px-3 py-2"><StepLabel id={r.step} /></td>
+                      <td className="px-3 py-2">
+                        <VerdictBadge verdict={r.verdict} />
+                        {r.stub && <Badge variant="outline" className="ms-2">stub</Badge>}
+                      </td>
+                      <td className="px-3 py-2 text-end tabular-nums">{formatNumber(r.findings)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
+          )}
+        </Limited>
       </Block>
 
       {detail.needsOk.length > 0 && (
-        <Block id="needsok" title="Waiting for a person">
-          <ul className="bg-card divide-y rounded-xl border px-4">
-            {detail.needsOk.map((n) => (
-              <li key={`${n.lane}-${n.rule}`} className="py-2.5">
-                <p className="text-sm">
-                  <span className="font-mono text-xs">{n.lane}</span> <span className="text-muted-foreground font-mono text-xs">{n.rule}</span>
-                </p>
-                <ClampText text={n.text} title={n.rule} lines={2} className="text-muted-foreground text-sm" />
-              </li>
-            ))}
-          </ul>
+        <Block id="report-needsok" title="Waiting for a person">
+          <Limited items={detail.needsOk} noun="items">
+            {(rows) => (
+              <ul className="divide-y">
+                {rows.map((n) => (
+                  <li key={`${n.lane}-${n.rule}`} className="py-2.5 first:pt-0 last:pb-0">
+                    <p className="text-sm">
+                      <span className="font-mono text-xs">{n.lane}</span> <span className="text-muted-foreground font-mono text-xs">{n.rule}</span>
+                    </p>
+                    <ClampText text={n.text} title={n.rule} lines={2} className="text-muted-foreground text-sm" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Limited>
         </Block>
       )}
 
       {detail.notDoneByRole.length > 0 && (
-        <Block id="notdonerole" title="Left undone, by role">
-          <ul className="bg-card divide-y rounded-xl border px-4">
-            {detail.notDoneByRole.map((n, i) => (
-              <li key={i} className="py-2.5">
-                <StepLabel id={n.role} className="text-xs" />
-                <ClampText text={n.text} title={stepLabel(n.role)} lines={2} className="text-sm" />
-              </li>
-            ))}
-          </ul>
+        <Block id="report-notdonerole" title="Left undone, by role">
+          <Limited items={detail.notDoneByRole} noun="items">
+            {(rows) => (
+              <ul className="divide-y">
+                {rows.map((n, i) => (
+                  <li key={i} className="py-2.5 first:pt-0 last:pb-0">
+                    <StepLabel id={n.role} className="text-xs" />
+                    <ClampText text={n.text} title={stepLabel(n.role)} lines={2} className="text-sm" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Limited>
         </Block>
       )}
     </div>
   )
 }
 
-export function ReportSection({ id, detailed }: { id: string; detailed: boolean }) {
-  const page = usePage<ReportPage>(apiPath(id, "report", detailed), 5000)
+export function ReportSection({ id, detailed, page, qualityShown }: { id: string; detailed: boolean; page: Page<ReportPage>; qualityShown: boolean }) {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+  const st = standing(page.data)
 
   return (
-    <Loaded page={page} skeleton={<PageSkeleton rows={4} />}>
-      {(d) => (
-        <>
-          <Summary d={d} detailed={detailed} />
-          {d.detail && <Detail d={d} detail={d.detail} operator={operator} />}
-        </>
-      )}
-    </Loaded>
+    <SignoffSection anchor="report" title="Report" count={st.count} tone={st.tone} word={st.word}>
+      <Loaded page={page} skeleton={<PageSkeleton rows={1} />}>
+        {(d) => (
+          <>
+            <Summary id={id} d={d} detailed={detailed} />
+            {d.detail && <Detail d={d} detail={d.detail} operator={operator} qualityShown={qualityShown} />}
+          </>
+        )}
+      </Loaded>
+    </SignoffSection>
   )
 }

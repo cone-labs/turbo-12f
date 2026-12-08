@@ -812,3 +812,28 @@ func TestTestingAHostingAccountAsksTheProviderForItsOwnAccount(t *testing.T) {
 		t.Fatalf("a refused token must say what scopes it needs and show nothing secret: %s", raw)
 	}
 }
+
+func TestCheckKeyTellsARefusedKeyFromAProviderThatCouldNotAnswer(t *testing.T) {
+	t.Parallel()
+	for status, want := range map[int]Verdict{
+		http.StatusOK:                  Accepted,
+		http.StatusTooManyRequests:     Accepted,
+		http.StatusUnauthorized:        Refused,
+		http.StatusForbidden:           Refused,
+		http.StatusBadGateway:          Unreachable,
+		http.StatusServiceUnavailable:  Unreachable,
+		http.StatusInternalServerError: Unreachable,
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) }))
+		verdict, msg := Verifier{AnthropicURL: srv.URL}.CheckKey(context.Background(), FieldAnthropicKey, "sk-ant-secret")
+		srv.Close()
+		if verdict != want || strings.Contains(msg, "sk-ant-secret") {
+			t.Errorf("HTTP %d gave verdict %d %q, want %d", status, verdict, msg, want)
+		}
+	}
+	srv := httptest.NewServer(http.NotFoundHandler())
+	srv.Close()
+	if verdict, msg := (Verifier{AnthropicURL: srv.URL}).CheckKey(context.Background(), FieldAnthropicKey, "sk-ant-secret"); verdict != Unreachable || msg == "" {
+		t.Errorf("a provider nobody can reach gave %d %q, want unreachable with words", verdict, msg)
+	}
+}

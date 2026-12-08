@@ -25,7 +25,6 @@ export function questionsHeadline(qs: QuestionEntry[]): Headline {
   const by = { open: 0, "own-words": 0, answered: 0, decided: 0 } satisfies Record<QuestionGroup, number>
   for (const q of qs) by[questionGroup(q)]++
   const answered = by.answered + by["own-words"]
-  if (qs.length === 0) return { headline: "The factory has not asked anything", sub: "Questions and your answers are kept here when it does.", attention: "none" }
   if (by.open > 0) {
     return {
       headline: `${count(by.open, "question")} waiting for you`,
@@ -60,8 +59,7 @@ export function decisionsHeadline(ds: Decision[]): Headline {
     return { headline: `The factory made ${count(c["for-you"], "choice")} for you${mine}`, sub, attention: "none" }
   }
   if (c["by-you"] > 0) return { headline: `You made ${count(c["by-you"], "decision")}`, attention: "none" }
-  if (c.team > 0) return { headline: `${count(c.team, "decision")} made along the way`, sub: "The factory's own roles made them. None was left to you.", attention: "none" }
-  return { headline: "No decisions yet", sub: "When something is chosen for you, it is kept here with the reason.", attention: "none" }
+  return { headline: `${count(c.team, "decision")} made along the way`, sub: "The factory's own roles made them. None was left to you.", attention: "none" }
 }
 
 export function decisionsForShortList(ds: Decision[]): Decision[] {
@@ -116,7 +114,7 @@ export function planHeadline(lanes: Pick<Lane, "state">[], confirmed: boolean): 
 }
 
 export function factoryHeadline(f: { roles: number; retries: number; stuck: number; seconds: number; usd: number; ran: boolean }): Headline {
-  if (!f.ran) return { headline: "Nothing has run yet", sub: "Each role's work shows up here once the factory starts.", attention: "none" }
+  if (!f.ran) return { headline: "Waiting to start", sub: "Each role's work shows up here once it runs.", attention: "none" }
   const retries = f.retries === 0 ? "no retries" : count(f.retries, "retry", "retries")
   const spent = `${formatUsd(f.usd)} spent over ${formatDuration(f.seconds)} of work.`
   return {
@@ -127,7 +125,6 @@ export function factoryHeadline(f: { roles: number; retries: number; stuck: numb
 }
 
 export function logsHeadline(events: EventRow[], problems: number): Headline {
-  if (events.length === 0) return { headline: "Nothing has been logged yet", attention: "none" }
   const first = events[0]?.ts ?? 0
   const last = events[events.length - 1]?.ts ?? first
   return {

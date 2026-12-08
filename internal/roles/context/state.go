@@ -36,6 +36,7 @@ type message struct {
 	Mode      Mode              `json:"mode,omitempty"`
 	Images    []ImageAttachment `json:"images,omitempty"`
 	Questions []Question        `json:"questions,omitempty"`
+	Trace     *Trace            `json:"trace,omitempty"`
 }
 
 type state struct {
@@ -214,6 +215,7 @@ type Message struct {
 	Images     []ImageAttachment
 	Questions  []Question
 	Answers    []GivenAnswer
+	Trace      *Trace
 }
 
 type Conversation struct {

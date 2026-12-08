@@ -23,7 +23,7 @@ export function QuestionsTab() {
           <div className="space-y-4">
             {d.busy && <BusyBanner>The factory is working on this. This page refreshes by itself.</BusyBanner>}
             <FailedBanner conversationId={id} failed={d.failed} details={d.failedLines} />
-            {detailed ? <QuestionsDetailed questions={d.questions} /> : <QuestionsSimple conversation={id} questions={d.questions} />}
+            {detailed ? <QuestionsDetailed conversation={id} questions={d.questions} /> : <QuestionsSimple conversation={id} questions={d.questions} />}
           </div>
         )}
       </Loaded>

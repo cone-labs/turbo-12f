@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/cone-labs/alert"
 import { Badge } from "@/components/cone-labs/badge"
 import { ConnectGate, GITHUB_NOT_CONNECTED, isGitHubNotConnected, useCan } from "@/components/connect-gate"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
@@ -300,7 +301,7 @@ function ConnectProjectDialogForm({
             </div>
             <div className="max-h-44 overflow-y-auto rounded-lg border divide-y">
               {availableRepos.length === 0 ? (
-                <p className="text-muted-foreground px-3 py-4 text-center text-xs">No unconnected matching repositories.</p>
+                <EmptyState variant="inline" icon={GithubLogo} title="No unconnected repository matches" className="justify-center px-3 py-4" />
               ) : (
                 availableRepos.map((r) => {
                   const selected = repoInput.trim().toLowerCase() === r.fullName.toLowerCase()

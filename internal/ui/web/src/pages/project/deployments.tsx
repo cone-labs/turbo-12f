@@ -8,7 +8,8 @@ import { Button } from "@/components/cone-labs/button"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { ReleaseGate } from "@/components/project/release-gate"
-import { DotWord, EmptyLine } from "@/components/project/standing"
+import { DotWord } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import { siteHost, TrySiteLine } from "@/components/project/try-online"
 import { ScrollRegion } from "@/components/scroll-region"
 import type { Tone } from "@/components/status"
@@ -363,8 +364,8 @@ function Deployments({ d, titleOf, repo, detailed }: { d: DeploymentsPage; title
         {rows.length > 0 && <Chips label="Show" value={filter} onChange={setFilter} options={options} />}
       </div>
       {rows.length === 0 ? (
-        <div className="bg-card rounded-xl border p-4">
-          <EmptyLine icon={Rocket}>Nothing deployed or built yet</EmptyLine>
+        <div className="bg-card rounded-xl border">
+          <EmptyState variant="card" icon={Rocket} title="Nothing deployed or built yet" />
         </div>
       ) : (
         <ScrollRegion label="Deployment list" className="bg-card rounded-xl border">

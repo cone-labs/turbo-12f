@@ -9,6 +9,7 @@ import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Card } from "@/components/cone-labs/card"
 import { Spinner } from "@/components/cone-labs/spinner"
+import { TraceSteps } from "@/components/conversation/work-trace"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { SnapshotStrip } from "@/components/signoff/snapshot-strip"
 import { TryOnline } from "@/components/project/try-online"
@@ -34,6 +35,7 @@ export function LiveActivityCard({ d, children }: { d: ConversationPage; childre
   }, [working, startedAt])
 
   const lines = d.activity?.lines ?? []
+  const steps = d.activity?.steps ?? []
   useEffect(() => {
     if (open && logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight
@@ -77,6 +79,11 @@ export function LiveActivityCard({ d, children }: { d: ConversationPage; childre
         </div>
       </div>
 
+      {steps.length > 0 && (
+        <div className="border-t pt-3">
+          <TraceSteps steps={steps} />
+        </div>
+      )}
       {open && (
         <div ref={logRef} className="bg-background/90 max-h-56 overflow-y-auto rounded-lg border px-3 py-2 text-xs">
           {lines.length > 0 ? (

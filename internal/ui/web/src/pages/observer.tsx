@@ -1,12 +1,16 @@
 import { Eye, EyeClosed } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { useLocation } from "react-router"
 
-import { setObserver, useApprovals, useObserver } from "@/api/observer"
+import { refreshLive } from "@/api/live"
+import { paths, setObserver, useApprovals, useObserver, useObserverTaste } from "@/api/observer"
 import type { ObserverPage } from "@/api/types"
 import { ObserverHistory } from "@/components/account/observer-history"
 import { ObserverScope } from "@/components/account/observer-scope"
 import { CommandApprovals, RequestLink } from "@/components/command-approvals"
 import { Section } from "@/components/evidence/frame"
+import { Portrait } from "@/components/observer/portrait"
+import { WarmUps } from "@/components/observer/warm-up/warm-ups"
 import { Learned } from "@/components/observer-profile/learned"
 import { YourProfile } from "@/components/observer-profile/your-profile"
 import { ObserverStatusDot, observerKinds, observerStatusLook } from "@/components/observer-shared"
@@ -60,8 +64,15 @@ function Watching({ data, operator }: { data: ObserverPage; operator: boolean })
 export function ObserverPageView() {
   const observer = useObserver()
   const approvals = useApprovals()
+  const tasteFeed = useObserverTaste()
+  const taste = tasteFeed.data
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const [toggling, setToggling] = useState(false)
+  const { hash } = useLocation()
+  const ready = taste !== undefined
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" })
+  }, [ready, hash])
 
   const data = observer.data
   const pending = approvals.data?.pending ?? []
@@ -118,6 +129,27 @@ export function ObserverPageView() {
             </Section>
           )}
           <Watching data={data} operator={operator} />
+          {!taste && tasteFeed.error && (
+            <Tile
+              id="observer-warm-ups"
+              title="Warm-ups"
+              action={
+                <Button type="button" size="sm" variant="outline" onClick={() => void refreshLive(paths.taste)}>
+                  Reload
+                </Button>
+              }
+            >
+              <p role="alert" className="text-sm text-pretty">
+                The warm-ups did not load: {tasteFeed.error.message}
+              </p>
+            </Tile>
+          )}
+          {taste && (
+            <>
+              <WarmUps taste={taste} />
+              <Portrait taste={taste} />
+            </>
+          )}
           <div className="grid items-start gap-4 @4xl/main:grid-cols-2">
             <YourProfile />
             <Learned />

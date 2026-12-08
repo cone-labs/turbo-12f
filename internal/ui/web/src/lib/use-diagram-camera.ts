@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react"
 
-import type { FocusBox, LayoutMode, LayoutResult } from "@/lib/flow-layout"
+import type { FocusBox, LayoutResult } from "@/lib/flow-layout"
 
 export type Transform = { x: number; y: number; scale: number }
 
@@ -38,13 +38,12 @@ function computeFocusTransform(vpW: number, vpH: number, focus: FocusBox): Trans
 
 export function useDiagramCamera(opts: {
   id: string
-  mode: LayoutMode
   fullscreen: boolean
   layout: LayoutResult | null
   focus: FocusBox | null
   viewportRef: RefObject<HTMLDivElement | null>
 }) {
-  const { id, mode, fullscreen, layout, focus, viewportRef } = opts
+  const { id, fullscreen, layout, focus, viewportRef } = opts
   const [dragging, setDragging] = useState(false)
   const [isManual, setIsManual] = useState(false)
   const [transform, setTransform] = useState<Transform>({ x: 0, y: 0, scale: 1 })
@@ -85,15 +84,15 @@ export function useDiagramCamera(opts: {
     const rect = vp.getBoundingClientRect()
     const vpKey = `${Math.round(rect.width)}x${Math.round(rect.height)}`
     const boxKey = `${Math.round(focus.x)},${Math.round(focus.y)},${Math.round(focus.width)},${Math.round(focus.height)}`
-    appliedFocusRef.current = `${id}|${mode}|${fullscreen}|${focus.targetKey}|${boxKey}|${vpKey}`
+    appliedFocusRef.current = `${id}|${fullscreen}|${focus.targetKey}|${boxKey}|${vpKey}`
     setInstant(false)
     setTransform(computeFocusTransform(rect.width, rect.height, focus))
-  }, [focus, fullscreen, id, mode, setCameraMode, viewportRef])
+  }, [focus, fullscreen, id, setCameraMode, viewportRef])
 
   useEffect(() => {
     const vp = viewportRef.current
     if (!vp || !layout || !focus) return
-    const baseSignature = `${id}|${mode}|${fullscreen}`
+    const baseSignature = `${id}|${fullscreen}`
     const boxKey = `${Math.round(focus.x)},${Math.round(focus.y)},${Math.round(focus.width)},${Math.round(focus.height)}`
     const apply = () => {
       const rect = vp.getBoundingClientRect()
@@ -118,7 +117,7 @@ export function useDiagramCamera(opts: {
       cancelAnimationFrame(raf)
       observer.disconnect()
     }
-  }, [focus, fullscreen, id, layout, mode, setCameraMode, viewportRef])
+  }, [focus, fullscreen, id, layout, setCameraMode, viewportRef])
 
   const hasViewport = layout !== null
   useEffect(() => {

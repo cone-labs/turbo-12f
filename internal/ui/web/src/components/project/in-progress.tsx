@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import type { ProjectPage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { inProgress, isFinished } from "@/components/project/needs"
 import { requestStage, stages } from "@/lib/client-view"
@@ -70,9 +71,7 @@ export function InProgressBand({ d, canStart, onStart }: { d: Pick<ProjectPage, 
           In progress
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 pe-5 ps-7">
-          <p className="text-muted-foreground flex items-center gap-2 text-sm">
-            <Tray className="size-4" aria-hidden /> No conversations yet
-          </p>
+          <EmptyState variant="inline" icon={Tray} title="No conversations yet" className="w-auto" />
           {canStart && (
             <Button type="button" size="sm" onClick={onStart}>
               <Plus aria-hidden /> Start first conversation

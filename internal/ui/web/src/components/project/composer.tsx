@@ -167,7 +167,7 @@ export function ProjectComposer({
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>
         )}
-        {!can.allowed && <ConnectGate reason={can.reason ?? "Connect agy or omp under Your connections to start a conversation."} action="Connect an AI" />}
+        {!can.allowed && <ConnectGate reason={can.reason ?? "Connect Gemini, Claude or GPT under Your connections to start a conversation."} action="Connect an AI" ai />}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <ContextModeSelect value={mode} onChange={setMode} disabled={sending} />
           <span className="flex-1" aria-hidden />

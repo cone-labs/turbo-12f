@@ -8,6 +8,63 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.5 (2026-12-08)
+
+### Added
+
+- The Observer learns how you decide: six warm-ups (with Play all) teach it fourteen leanings, and a portrait with
+  an evidence heatmap shows what it learned and why.
+- Every Observer decision keeps its question, options, reason and the traits it leaned on, with Right call and Not
+  me beside it. The reason, the traits it leaned on and your tap stay private to you.
+- Pause, Stop and Resume sit on the conversation title on every tab; they grey out, with the reason, when nothing is
+  running.
+- Type a name in the project picker to create a project, or paste a GitHub link to use a repository.
+- Gemini, Claude and GPT show their own icons, and connecting one needs no terminal: a short guide takes a pasted
+  key and checks it first.
+- Every new factory reply records the work behind it (how long, its thinking, each tool and its answer) behind a
+  Worked for line, and streams live while it drafts.
+- One empty-state design (page, card and inline) used by every screen that can have nothing to show.
+
+### Changed
+
+- Warm-ups fill the screen, Ship it? is a stack of decision cards, Feel it has Play, Pause and Replay for each card
+  and for all, and Balloons squash, pop and play sounds (can be muted).
+- The conversation reads like a chat app: right-aligned bubbles for you, plain replies for the factory, copy and
+  thumbs under replies, edit under yours.
+- Ask why is the same card as the Observer, and both sit at the top of the right column, level with the notification
+  button.
+- Sign-off is one page: the verdict, checklist, Bug bash, Checks, Report and Quality are sections with a jump list
+  instead of five tabs.
+- Preferences are themed sections of controls (steppers, switches, segmented choices, model chips) with Customised
+  only and search; changes still ask why.
+- The board's progress track spans the whole board, GitHub sync shows as one quiet notice instead of a red line on
+  every card, and automation is a popover per column.
+- Evidence > Plan shows the whole plan with an outline, and Evidence > Factory draws the same map as Overview, with
+  a loading skeleton and a wait cursor.
+- The project picker is one search field: it lists projects and repositories, takes a pasted link and creates a
+  project from a typed name.
+- The chatbox starts taller, the profile card uses its width, the portrait radar is centred, and the Released card
+  is centred.
+- Choices is a tile beside the chat under the Observer and Ask why; each choice has an @ button that mentions it as
+  one block in your answer.
+- No screen asks you to ask an Operator any more: copy says what is true, and the Operator badge is gone from menus
+  and profile.
+- Connections and the agent picker say Gemini, Claude and GPT; Gemini 2.x models are gone from the list and Gemini
+  3.8 Flash runs Ask why.
+- A new conversation starts on the model you last started one with, in this browser; a model the factory no longer
+  lists is never brought back.
+- Deploy no longer repeats a description under its title, and turning chevrons animate smoothly.
+
+### Fixed
+
+- A profile save can no longer overwrite another one made at the same moment.
+- The Observer cannot allow a command that deletes, resets, force-pushes or overwrites data, however well it knows
+  you.
+- The Observer trusts play less: a few seconds of games never settle a reading, conflicting evidence earns less, and
+  taste picks write no personality traits.
+- Warm-ups are accessible: named replies, pressed states, kept answers when a save fails, and keyboard focus that
+  stays on Pump in Balloons.
+
 ## 0.3.4 (2026-12-07)
 
 ### Fixed

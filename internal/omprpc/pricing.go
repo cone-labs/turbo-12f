@@ -40,6 +40,8 @@ func ratesForModel(model string) (tokenRates, bool) {
 		return tokenRates{3.0, 15.0, 0.30, 3.75}, true
 	case strings.Contains(m, "claude-haiku"):
 		return tokenRates{0.80, 4.0, 0.08, 1.00}, true
+	case strings.Contains(m, "gemini-3.8-flash"):
+		return tokenRates{1.50, 7.50, 0.15, 1.50}, true
 	case strings.Contains(m, "gemini-2.5-flash") || strings.Contains(m, "gemini-3-flash") ||
 		strings.Contains(m, "gemini-flash") || m == "flash":
 		return tokenRates{0.30, 2.50, 0.075, 0}, true

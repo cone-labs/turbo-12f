@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -129,21 +130,25 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 }
 
 type Entry struct {
+	ID        int64    `json:"id,omitempty"`
 	At        string   `json:"at"`
 	Request   string   `json:"request"`
 	Project   string   `json:"project,omitempty"`
 	Kind      Kind     `json:"kind"`
 	Item      string   `json:"item"`
+	Question  string   `json:"question,omitempty"`
 	Options   []string `json:"options"`
 	Chosen    Action   `json:"chosen"`
 	Text      string   `json:"text"`
 	Reason    string   `json:"reason"`
+	LeanedOn  []string `json:"leaned_on,omitempty"`
 	Evidence  []string `json:"evidence"`
 	Result    Result   `json:"result"`
 	Error     string   `json:"error"`
 	By        string   `json:"by"`
 	For       string   `json:"for"`
 	EnabledBy string   `json:"enabled_by"`
+	Verdict   string   `json:"verdict,omitempty"`
 }
 
 func (e Entry) key() string { return key(e.Kind, e.Request, e.Item) }
@@ -159,6 +164,7 @@ func ReadLog(h record.Home) ([]Entry, error) {
 		if err := json.Unmarshal(l.Line, &e); err != nil {
 			return nil, fmt.Errorf("the observer log line %d is unreadable: %w", l.ID, err)
 		}
+		e.ID = l.ID
 		entries = append(entries, e)
 	}
 	return entries, nil
@@ -169,6 +175,7 @@ type Choice struct {
 	Text     string   `json:"text"`
 	Options  []string `json:"options"`
 	Reason   string   `json:"reason"`
+	LeanedOn []string `json:"leaned_on"`
 	Evidence []string `json:"evidence"`
 }
 
@@ -197,6 +204,16 @@ func Check(it Item, c Choice) string {
 	if strings.TrimSpace(c.Reason) == "" {
 		return "reason says why you chose this option"
 	}
+	if c.Action == ActAllow {
+		if cmd, _ := it.Facts["command"].(string); destroysData(cmd) {
+			return "this command can delete or overwrite data, so only a person may allow it: choose deny, however the person leans"
+		}
+	}
+	for _, id := range c.LeanedOn {
+		if _, ok := access.AxisByID(id); !ok {
+			return fmt.Sprintf("leaned_on lists trait ids only, such as %s; %q is not one", strings.Join(TraitIDs(), ", "), id)
+		}
+	}
 	if len(c.Evidence) == 0 {
 		return "evidence lists the files you read for this decision"
 	}
@@ -206,6 +223,22 @@ func Check(it Item, c Choice) string {
 		}
 	}
 	return ""
+}
+
+var destructive = regexp.MustCompile(`(?i)(\brm\b[^|;&]*\s-(-recursive|-force|[a-z]*[rf])|\bmigrate\s+reset\b|\breset\b[^|;&]*--(hard|force)|\bdrop\s+(table|database|schema)\b|\bdelete\s+from\b|\btruncate\b|\bflush(all|db)\b|\bgit\s+push\b[^|;&]*(--force|--delete|\s-[a-z]*[fd]\b|\s[+:]\S)|\bgit\s+clean\s+(-[a-z]*f|--force)|\bgit\s+branch\b[^|;&]*(\s-(?-i:[a-zA-Z]*D)|--delete)|\bgit\s+(checkout\s+(-f\b|--\s|\.(\s|$))|restore\s+\.)|\bfind\b[^|;&]*\s-delete\b|\bsed\b[^|;&]*\s-[a-z]*i\b|\bmv\s|--accept-data-loss|\bprisma\b[^|;&]*--force|\bmkfs\b|\bdd\s+if=|>\s*/dev/(sd|nvme|disk|hd))`)
+
+var plainSearch = regexp.MustCompile("^\\s*(grep|rg|ag|ack)\\s[^|;&<>`$(\\n]*$")
+
+func destroysData(cmd string) bool {
+	return !plainSearch.MatchString(cmd) && destructive.MatchString(cmd)
+}
+
+func TraitIDs() []string {
+	ids := make([]string, len(access.Axes))
+	for i, a := range access.Axes {
+		ids[i] = a.ID
+	}
+	return ids
 }
 
 func joinActions(as []Action) string {
@@ -490,10 +523,19 @@ func (l *Loop) attachUserProfile(it *Item) {
 		if !ok || !prof.HasContent() {
 			continue
 		}
-		it.UserProfile = prof.PromptSummary()
+		it.UserProfile = ProfileSummary(prof, email, it.For)
 		it.UserProfileFor = email
 		return
 	}
+}
+
+func ProfileSummary(prof access.UserProfile, email, forEmail string) map[string]any {
+	out := prof.PromptSummary()
+	if !strings.EqualFold(email, forEmail) {
+		delete(out, "traits")
+		delete(out, "how_they_write")
+	}
+	return out
 }
 
 func (l *Loop) handle(act Actor, it Item) error {
@@ -517,6 +559,9 @@ func (l *Loop) handle(act Actor, it Item) error {
 	}
 	if l.stopped() {
 		return l.clearInflight()
+	}
+	if it.UserProfileFor != "" && !strings.EqualFold(it.UserProfileFor, it.For) {
+		c.LeanedOn = nil
 	}
 	if err := l.mark(inflight{Item: it, Choice: &c}); err != nil {
 		return err
@@ -569,9 +614,9 @@ func chosen(c Choice) string {
 
 func entryOf(it Item, c *Choice) Entry {
 	e := Entry{At: time.Now().UTC().Format(time.RFC3339), Request: it.Request, Project: it.Project, Kind: it.Kind, Item: it.Source,
-		Options: []string{}, Evidence: []string{}, By: "observer", For: it.For, EnabledBy: it.EnabledBy}
+		Question: it.Question, Options: []string{}, Evidence: []string{}, By: "observer", For: it.For, EnabledBy: it.EnabledBy}
 	if c != nil {
-		e.Options, e.Chosen, e.Text, e.Reason, e.Evidence = c.Options, c.Action, c.Text, c.Reason, c.Evidence
+		e.Options, e.Chosen, e.Text, e.Reason, e.Evidence, e.LeanedOn = c.Options, c.Action, c.Text, c.Reason, c.Evidence, c.LeanedOn
 	}
 	return e
 }

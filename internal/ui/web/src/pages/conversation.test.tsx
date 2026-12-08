@@ -47,7 +47,7 @@ const conversation: ConversationPage = {
   releaseActions: { canSignOff: false, canHold: false, canRelease: false },
 }
 
-function renderConversation(page: ConversationPage = conversation, laneQuestions: QuestionEntry[] = []) {
+function renderConversation(page: ConversationPage = conversation, laneQuestions: QuestionEntry[] = [], url = "/c/r1") {
   Element.prototype.scrollIntoView = () => undefined
   vi.stubGlobal(
     "ResizeObserver",
@@ -88,24 +88,13 @@ function renderConversation(page: ConversationPage = conversation, laneQuestions
     return Promise.resolve(page)
   }) as never)
   render(
-    <MemoryRouter initialEntries={["/c/r1"]}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes>
         <Route path="/c/:id" element={<ConversationTab />} />
       </Routes>
     </MemoryRouter>,
   )
 }
-
-test("the composer takes the chat's width, level with the blocks above it, and the Observer reserves no room beside it", async () => {
-  renderConversation(conversation)
-  await act(async () => {})
-  const send = await screen.findByRole("button", { name: "Send" })
-  const footer = send.closest('[data-slot="chat-footer"]')
-  const classes = footer?.className.split(" ") ?? []
-  expect(classes).toContain("ps-0")
-  expect(classes.filter((c) => /(^|:)pe-/.test(c))).toEqual(["pe-[calc(var(--chat-scrollbar,0px)+1rem)]"])
-  expect(screen.queryByRole("navigation", { name: "Conversation journey" })).toBeNull()
-})
 
 test("the conversation names the choices still carried over, even when there are no open questions", async () => {
   renderConversation({
@@ -115,11 +104,11 @@ test("the conversation names the choices still carried over, even when there are
       { key: "users", label: "Users", given: true, summary: "Store staff only" },
     ],
   })
-  const summary = await screen.findByText("Choices from the last build")
-  expect(summary.closest("details")?.open).toBe(false)
-  fireEvent.click(summary)
-  expect(summary.closest("details")?.open).toBe(true)
-  expect(screen.getByText("Warm paper tones")).toBeTruthy()
+  const trigger = await screen.findByRole("button", { name: "Choices from the last build, 1" })
+  expect(screen.queryByText("Warm paper tones")).toBeNull()
+  fireEvent.click(trigger)
+  expect(await screen.findByText("Warm paper tones")).toBeTruthy()
+  expect(screen.getByRole("heading", { name: "Choices" })).toBeTruthy()
   expect(screen.queryByText("Store staff only")).toBeNull()
   expect(screen.getByText(/change any of these choices/i)).toBeTruthy()
 })
@@ -185,11 +174,151 @@ test("a message the factory has not taken is marked queued, or not sent when it 
   expect(marks[0]?.className).not.toContain("text-destructive")
 })
 
+const workedChat: ConversationPage = {
+  ...conversation,
+  messages: [
+    { from: "person", text: "Add a basket", turn: 1, writer: "You", ts: 1000 },
+    {
+      from: "factory",
+      text: "The basket holds books and bread.",
+      turn: 1,
+      writer: "The factory",
+      ts: 1010,
+      trace: {
+        worked: 62,
+        todo: [
+          { text: "Read the shop pages", status: "done" },
+          { text: "Write the plan", status: "active" },
+        ],
+        steps: [
+          { kind: "thought", seconds: 9, text: "A basket needs a limit on its size." },
+          { kind: "tool", title: "Searched the shop pages", command: "rg basket src", output: "src/cart.tsx:3" },
+        ],
+      },
+    },
+  ],
+}
+
+test("the work behind a reply stays folded until asked for, then shows thoughts, commands and the steps", async () => {
+  renderConversation(workedChat)
+  const worked = await screen.findByRole("button", { name: /Worked for\s*1m 2s/ })
+  expect(worked.getAttribute("aria-expanded")).toBe("false")
+  expect(screen.queryByText("Searched the shop pages")).toBeNull()
+
+  fireEvent.click(worked)
+  expect(await screen.findByText("Searched the shop pages")).toBeTruthy()
+  expect(screen.queryByText("rg basket src")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: /Thinking\s*9s/ }))
+  expect(await screen.findByText("A basket needs a limit on its size.")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: /Searched the shop pages/ }))
+  expect(await screen.findByText("rg basket src")).toBeTruthy()
+  expect(screen.getByText("src/cart.tsx:3")).toBeTruthy()
+
+  expect(screen.queryByRole("list", { name: "Steps" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: /Steps\s*1\/2/ }))
+  const steps = screen.getByRole("list", { name: "Steps" })
+  expect(within(steps).getByText(/Read the shop pages/).textContent).toContain("Done")
+  expect(within(steps).getByText(/Write the plan/).textContent).toContain("In progress")
+})
+
+test("a reply without recorded work shows no work line", async () => {
+  renderConversation(queuedChat)
+  await act(async () => {})
+  expect(screen.queryByRole("button", { name: /Worked/ })).toBeNull()
+})
+
+test("a refused answer shows the factory's reason when opened, though it has no command to show", async () => {
+  const reason = "the draft breaks the contract: BLOG-REQ-001 has no scenario"
+  renderConversation({
+    ...workedChat,
+    messages: workedChat.messages.map((m) =>
+      m.from === "factory" ? { ...m, trace: { worked: 20, steps: [{ kind: "tool" as const, title: "Draft check", output: reason, failed: true }] } } : m,
+    ),
+  })
+  fireEvent.click(await screen.findByRole("button", { name: /Worked for\s*20s/ }))
+  const step = await screen.findByRole("button", { name: /Draft check/ })
+  expect(step.textContent).toContain("Failed")
+  fireEvent.click(step)
+  expect(await screen.findByText(reason)).toBeTruthy()
+  expect(screen.queryByRole("region", { name: "Command" })).toBeNull()
+})
+
+test("a reply can be rated up or down, and pressing the chosen rating again clears it", async () => {
+  const post = vi.spyOn(api, "post").mockResolvedValue({} as never)
+  renderConversation({ ...workedChat, messages: workedChat.messages.map((m) => (m.from === "factory" ? { ...m, rating: "up" as const } : m)) })
+  const good = await screen.findByRole("button", { name: "Good reply" })
+  const bad = screen.getByRole("button", { name: "Bad reply" })
+  expect(good.getAttribute("aria-pressed")).toBe("true")
+  expect(bad.getAttribute("aria-pressed")).toBe("false")
+
+  fireEvent.click(bad)
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/rate", { turn: "1", rating: "down" }))
+  fireEvent.click(good)
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/rate", { turn: "1", rating: "" }))
+})
+
+test("without permission to answer a reply cannot be rated, but it can still be copied", async () => {
+  renderConversation({ ...workedChat, access: { ...workedChat.access, run: false } })
+  await screen.findByRole("button", { name: "Copy reply" })
+  expect(screen.queryByRole("button", { name: "Good reply" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Bad reply" })).toBeNull()
+})
+
+test("a sent message can be reused in the chatbox when it is empty", async () => {
+  renderConversation(queuedChat)
+  fireEvent.click((await screen.findAllByRole("button", { name: "Reuse message" }))[0]!)
+  const box = screen.getByRole("textbox", { name: "Your answer" }) as HTMLTextAreaElement
+  await waitFor(() => expect(box.value).toBe("Add a basket"))
+  expect(document.activeElement).toBe(box)
+})
+
+test("reusing a message adds to what is already typed instead of replacing it", async () => {
+  renderConversation(queuedChat)
+  const box = (await screen.findByRole("textbox", { name: "Your answer" })) as HTMLTextAreaElement
+  fireEvent.change(box, { target: { value: "Also" } })
+  fireEvent.click((await screen.findAllByRole("button", { name: "Reuse message" }))[0]!)
+  await waitFor(() => expect(box.value).toBe("Also Add a basket"))
+})
+
+test("only your own messages can be reused", async () => {
+  renderConversation({
+    ...queuedChat,
+    messages: [
+      { from: "person", text: "Mine", turn: 1, writer: "You", ts: 1000 },
+      { from: "person", text: "Lan's", turn: 2, writer: "Lan", ts: 1020 },
+    ],
+  })
+  await screen.findByText("Lan's")
+  expect(screen.getAllByRole("button", { name: "Reuse message" })).toHaveLength(1)
+})
+
+test("the title bar reuses the conversation the page already loaded instead of fetching it again", async () => {
+  renderConversation(queuedChat)
+  await screen.findByRole("textbox", { name: "Your answer" })
+  await act(async () => {})
+  const reads = vi.mocked(api.get).mock.calls.filter(([path]) => path === "/api/c/r1/conversation")
+  expect(reads).toHaveLength(1)
+})
+
+test("a carried choice can be mentioned in the chatbox from the Choices panel", async () => {
+  renderConversation({
+    ...queuedChat,
+    mustHaves: [{ key: "look", label: "How it looks", given: true, inherited: true, summary: "Warm paper tones" }],
+  })
+  const box = (await screen.findByRole("textbox", { name: "Your answer" })) as HTMLTextAreaElement
+  fireEvent.change(box, { target: { value: "Please change" } })
+  fireEvent.click(await screen.findByRole("button", { name: "Choices from the last build, 1" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Mention How it looks" }))
+  await waitFor(() => expect(box.value).toBe("Please change @How it looks "))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(box))
+})
+
 test("offline, a banner says chat still works, the words still send, and the factory's extras are off", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({} as never)
   renderConversation({ ...queuedChat, offline: true })
   await act(async () => {})
-  expect(screen.getByRole("status", { name: "" }).textContent).toContain("Chat still works")
+  expect(screen.getByText(/Chat still works/)).toBeTruthy()
   const add = screen.getByRole("button", { name: "Add attachment" }) as HTMLButtonElement
   expect(add.disabled || add.getAttribute("aria-disabled") === "true").toBe(true)
   const box = screen.getByRole("textbox", { name: "Your answer" }) as HTMLTextAreaElement
@@ -515,6 +644,43 @@ test("renders session visual snapshots and routes production release to project 
   expect(screen.getByRole("button", { name: "Compare before and after: Home screen at 1,280 × 720" })).toBeTruthy()
   expect(screen.getByRole("link", { name: "Manage release on shop" }).getAttribute("href")).toBe("/p/shop#project-release")
   expect(screen.getByRole("link", { name: "Open Screens" }).getAttribute("href")).toBe("/c/r1/signoff")
+})
+
+test("while the factory drafts, the activity card follows its thinking and commands as they happen", async () => {
+  renderConversation({
+    ...conversation,
+    busy: true,
+    job: "ask",
+    activity: {
+      action: "ask",
+      label: "Drafting",
+      detail: "",
+      startedAt: Math.floor(Date.now() / 1000) - 5,
+      steps: [
+        { kind: "thought", seconds: 4, text: "A cake order needs a daily limit." },
+        { kind: "tool", title: "Opening days search", command: "rg closed src", running: true },
+        { kind: "thought", running: true },
+      ],
+    },
+  })
+  await act(async () => {})
+
+  const done = await screen.findByRole("button", { name: /Thinking\s*4s/ })
+  fireEvent.click(done)
+  expect(await screen.findByText("A cake order needs a daily limit.")).toBeTruthy()
+
+  const running = screen.getByRole("button", { name: /Opening days search/ })
+  expect(running.textContent).toContain("In progress")
+  fireEvent.click(running)
+  expect(await screen.findByText("rg closed src")).toBeTruthy()
+  expect(screen.getAllByText(/In progress/).length).toBe(2)
+})
+
+test("a drafting turn that has taken no steps yet shows the card without a step list", async () => {
+  renderConversation({ ...conversation, busy: true, job: "ask", activity: { action: "ask", label: "Drafting", detail: "", startedAt: Math.floor(Date.now() / 1000) } })
+  await act(async () => {})
+  expect(await screen.findByText("Drafting")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /Thinking/ })).toBeNull()
 })
 
 test("renders live step activity lines while setup or devops is running and actionable error guidance on failure", async () => {
@@ -1049,12 +1215,32 @@ test.each([false, true])("a plan (detailed=%s) links to blocker details without 
   expect(parts.textContent).not.toMatch(/\[blocking\]|per-viewport output/)
   expect(within(parts).getByRole("link", { name: "See why" }).getAttribute("href")).toBe("/c/r1/evidence/factory?view=detailed#part-t1")
   const text = screen.getByRole("region", { name: "The plan in plain words" })
-  const summary = within(text).getByText("Read the whole plan")
-  const disclosure = summary.closest("details")
-  expect(disclosure?.open).toBe(false)
-  fireEvent.click(summary)
-  expect(disclosure?.open).toBe(true)
+  expect(text.querySelector("details")).toBeNull()
   expect(within(text).getByRole("heading", { name: "What you asked for" })).toBeTruthy()
+  expect(within(text).getByText("A pickup form.")).toBeTruthy()
+})
+
+test("the written plan is open on the page with an outline that jumps to each section", async () => {
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  render(
+    <MemoryRouter>
+      <PlanView conversation="r1" detailed={false} plan={{ confirmed: true, lanes: [], text: "# Basket\n\n## What you asked for\n\nA pickup form.\n\n## Pages\n\nBasket.\n\n## Pages\n\nAgain.", understood: [] }} />
+    </MemoryRouter>,
+  )
+  const outline = await screen.findByRole("navigation", { name: "In this plan" })
+  const links = within(outline).getAllByRole("link")
+  expect(links.map((l) => l.textContent)).toEqual(["Basket", "What you asked for", "Pages", "Pages"])
+  const ids = links.map((l) => l.getAttribute("href")!.slice(1))
+  expect(new Set(ids).size).toBe(4)
+  for (const id of ids) expect(document.getElementById(id)).toBeTruthy()
+  expect(document.getElementById(ids[1]!)?.textContent).toBe("What you asked for")
+  expect(links[0]?.getAttribute("aria-current")).toBe("location")
+
+  fireEvent.click(links[2]!)
+  expect(scroll).toHaveBeenCalledOnce()
+  expect(links[2]?.getAttribute("aria-current")).toBe("location")
+  expect(links[0]?.getAttribute("aria-current")).toBeNull()
 })
 
 test("a draft with no parts or written plan can still be reviewed", () => {
@@ -1064,7 +1250,7 @@ test("a draft with no parts or written plan can still be reviewed", () => {
     </MemoryRouter>,
   )
   expect(within(screen.getByRole("region", { name: "Summary" })).getByRole("link", { name: "Review and confirm" }).getAttribute("href")).toBe("/c/r1")
-  expect(screen.getByText("There is no written plan.")).toBeTruthy()
+  expect(screen.getByText("No written plan yet")).toBeTruthy()
   expect(screen.queryByRole("region", { name: "Parts" })).toBeNull()
 })
 
@@ -1302,7 +1488,7 @@ test("conversation columns drop the left gutter on mid-size desktop containers s
   renderConversation(conversation)
   await act(async () => {})
 
-  const aside = screen.getByRole("complementary", { name: "Observer and Ask why" })
+  const aside = screen.getByRole("complementary", { name: "Observer, Ask why and Choices" })
   const grid = aside.parentElement
   expect(grid?.className).toContain("@4xl:grid-cols-[0px_calc(100%-11rem)_11rem]")
   expect(grid?.className).toContain("@7xl:grid-cols-[11rem_calc(100%-22rem)_11rem]")

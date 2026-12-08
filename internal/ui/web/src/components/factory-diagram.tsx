@@ -8,6 +8,7 @@ import { cellSentence } from "@/components/lane-grid"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Skeleton } from "@/components/cone-labs/skeleton"
+import { Spinner } from "@/components/cone-labs/spinner"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import { CellIcon, StateChip, toneClasses } from "@/components/status"
 import { useModalFocus, wrapTab } from "@/lib/modal-focus"
@@ -80,6 +81,43 @@ function FullscreenFrame({ title, subtitle, onExit, children }: { title: string;
   )
 }
 
+const frameClass = "flow-grid bg-background/80 relative overflow-hidden rounded-xl border select-none touch-none"
+
+const frameSize = { preview: "h-64 min-h-56 w-full", full: "h-80 w-full" }
+
+function PipelinePill({ label, dot, chip, busy }: { label: string; dot: string; chip: string; busy: boolean }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", chip)}>
+      {busy ? <Spinner size="size-3" aria-hidden /> : <span aria-hidden className={cn("size-2 rounded-full", dot)} />}
+      {label}
+    </span>
+  )
+}
+
+function DiagramSkeleton({ variant }: { variant: "full" | "preview" }) {
+  const neutral = toneClasses.neutral
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading live pipeline" className={cn("flow-loading grid place-items-center", frameClass, frameSize[variant])}>
+      <div className="absolute top-3 inset-s-3 z-10">
+        <PipelinePill label="Loading" dot={neutral.dot} chip={neutral.chip} busy />
+      </div>
+      <div className="flex max-w-full items-center gap-3">
+        {[0, 1, 2].map((n) => (
+          <Skeleton key={`pre-${n}`} className="h-14 w-24 shrink-0 rounded-xl" />
+        ))}
+        <div className="bg-card/80 flex shrink-0 gap-1.5 rounded-xl border p-3">
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <Skeleton key={`step-${n}`} className="size-9 rounded-lg" />
+          ))}
+        </div>
+        {[0, 1, 2].map((n) => (
+          <Skeleton key={`post-${n}`} className="h-14 w-24 shrink-0 rounded-xl" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function FactoryDiagram({
   id,
   detailed,
@@ -93,12 +131,11 @@ export function FactoryDiagram({
   onSeqAdvance?: () => void
   refreshKey?: string | number
 }) {
-  const mode = variant === "preview" ? "simple" : detailed ? "detailed" : "simple"
-  const { data, error, loading, connection, updatedAt, refetch } = useFlowStream(id, mode === "detailed", onSeqAdvance, refreshKey)
-  const layout = useMemo(() => (data ? layoutFlowGraph(data, mode) : null), [data, mode])
+  const { data, error, loading, refreshing, connection, updatedAt, refetch } = useFlowStream(id, onSeqAdvance, refreshKey)
+  const layout = useMemo(() => (data ? layoutFlowGraph(data) : null), [data])
   const flowSteps = data?.steps
   const team = useMemo(() => ownerOrder.filter((o) => flowSteps?.some((s) => ownerOf(s).id === o)).map((o) => owners[o]), [flowSteps])
-  const focus = useMemo(() => (layout ? computeFocusBox(layout, mode) : null), [layout, mode])
+  const focus = useMemo(() => (layout ? computeFocusBox(layout) : null), [layout])
 
   const viewportRef = useRef<HTMLDivElement>(null)
   const [fullscreen, setFullscreen] = useState(false)
@@ -113,7 +150,7 @@ export function FactoryDiagram({
     return () => clearInterval(timer)
   }, [connection])
 
-  const camera = useDiagramCamera({ id, mode, fullscreen, layout, focus, viewportRef })
+  const camera = useDiagramCamera({ id, fullscreen, layout, focus, viewportRef })
 
   useEffect(() => {
     if (wasFullscreen.current && !fullscreen) fullscreenToggle.current?.focus()
@@ -142,9 +179,7 @@ export function FactoryDiagram({
     return lane && step ? { kind: "step", lane, step } : null
   }, [layout, selected])
 
-  if (loading) {
-    return <Skeleton className={cn("w-full rounded-xl", variant === "preview" ? "h-64" : "h-[30rem]")} role="status" aria-hidden={false} aria-label="Loading live pipeline" />
-  }
+  if (loading || (refreshing && !layout)) return <DiagramSkeleton variant={variant} />
 
   if (error && !layout) {
     return (
@@ -167,6 +202,7 @@ export function FactoryDiagram({
       ref={viewportRef}
       role="region"
       aria-label="Live factory pipeline diagram"
+      aria-busy={refreshing}
       onPointerDownCapture={camera.onPointerDown}
       onPointerMove={camera.onPointerMove}
       onPointerUp={camera.endDrag}
@@ -178,16 +214,13 @@ export function FactoryDiagram({
         }
       }}
       className={cn(
-        "flow-grid bg-background/80 relative overflow-hidden rounded-xl border select-none touch-none",
-        camera.dragging ? "cursor-grabbing" : "cursor-grab",
-        fullscreen ? "min-h-0 flex-1" : compact ? "h-64 min-h-56 w-full" : "h-[32rem] min-h-[26rem] w-full",
+        frameClass,
+        refreshing ? "" : camera.dragging ? "cursor-grabbing" : "cursor-grab",
+        fullscreen ? "min-h-0 flex-1" : frameSize[variant],
       )}
     >
       <div data-flow-toolbar className="absolute top-3 inset-s-3 z-10 flex items-center gap-2">
-        <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium", pill.chip)}>
-          <span aria-hidden className={cn("size-2 rounded-full", pill.dot)} />
-          {pill.label}
-        </span>
+        <PipelinePill label={refreshing ? "Updating" : pill.label} dot={pill.dot} chip={pill.chip} busy={refreshing} />
       </div>
 
       <div
@@ -326,7 +359,7 @@ function NodeFrame({ owner, status }: { owner: Owner; status: NodeStatus }) {
 function StepBlock({ st, selected, onSelect }: { st: DisplayStep; selected: boolean; onSelect: () => void }) {
   const owner = owners[st.owner]
   const sentence = stepSentence(st)
-  const { GLYPH_W } = FLOW_LAYOUT.simple
+  const { GLYPH_W } = FLOW_LAYOUT
   return (
     <Tooltip>
       <TooltipTrigger
@@ -521,45 +554,14 @@ const DiagramScene = memo(function DiagramScene({ layout, selected, onSelect }: 
         })}
 
         {layout.lanes.flatMap((pl) =>
-          pl.steps.map((st) => {
-            const isSel = selected?.kind === "step" && selected.laneId === pl.lane.id && selected.stepKey === st.key
-            const select = () => onSelect({ kind: "step", laneId: pl.lane.id, stepKey: st.key })
-            if (layout.mode === "simple") return <StepBlock key={`${pl.lane.id}:${st.key}`} st={st} selected={isSel} onSelect={select} />
-            const info = stepInfo(st.key)
-            const meta = statusMeta[st.status]
-            return (
-              <button
-                key={`${pl.lane.id}:${st.key}`}
-                type="button"
-                onClick={select}
-                style={{ left: st.x, top: st.y, width: st.width, height: st.height }}
-                className={cn(
-                  "bg-background hover:bg-accent/60 absolute flex flex-col justify-between rounded-lg px-2.5 py-2 text-start outline-none transition-colors",
-                  st.status === "running" && "shadow-sm",
-                  isSel && "ring-ring ring-2",
-                )}
-              >
-                <NodeFrame owner={owners[st.owner]} status={st.status} />
-                <div className="flex items-center justify-between gap-1">
-                  <span className="flex min-w-0 items-center gap-1 text-xs font-medium">
-                    <info.icon className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">{st.label}</span>
-                  </span>
-                  <NodeGlyph status={st.status} className="size-3.5" />
-                </div>
-                <div className="flex items-center justify-between gap-1 text-xs">
-                  <span className="text-muted-foreground truncate">{st.detail}</span>
-                  {st.findingCount > 0 ? (
-                    <Badge variant="outline" className="h-4 px-1 text-xs tabular-nums">
-                      {st.findingCount}
-                    </Badge>
-                  ) : st.seconds > 0 ? (
-                    <span className="text-muted-foreground shrink-0 tabular-nums">{formatDuration(st.seconds)}</span>
-                  ) : null}
-                </div>
-              </button>
-            )
-          }),
+          pl.steps.map((st) => (
+            <StepBlock
+              key={`${pl.lane.id}:${st.key}`}
+              st={st}
+              selected={selected?.kind === "step" && selected.laneId === pl.lane.id && selected.stepKey === st.key}
+              onSelect={() => onSelect({ kind: "step", laneId: pl.lane.id, stepKey: st.key })}
+            />
+          )),
         )}
     </>
   )

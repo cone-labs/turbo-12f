@@ -27,7 +27,7 @@ func historyOf(stored []message) []Message {
 	out := make([]Message, 0, len(stored))
 	var asked []Question
 	for _, m := range stored {
-		h := Message{From: m.From, Text: m.Text, Turn: m.Turn, Images: append([]ImageAttachment(nil), m.Images...)}
+		h := Message{From: m.From, Text: m.Text, Turn: m.Turn, Images: append([]ImageAttachment(nil), m.Images...), Trace: m.Trace}
 		if m.From == "person" {
 			h.Answers = parseAnswers(m.Text, asked, len(m.Images) == 0)
 			asked = nil

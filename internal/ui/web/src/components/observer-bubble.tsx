@@ -6,7 +6,8 @@ import { useLocation } from "react-router"
 
 import { useApprovals, useObserver } from "@/api/observer"
 import type { ObserverStatus } from "@/api/types"
-import { useObserverDock, useObserverDrawerOpen, setObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
+import { setDrawerLeaving, setObserverDrawerOpen, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { ObserverPanel } from "@/components/observer/panel"
 import { observerStatusLook } from "@/components/observer-shared"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle, SheetTrigger } from "@/components/cone-labs/sheet"
@@ -39,21 +40,8 @@ const ENTER_MS = springCss("spatial-default").duration
 const EXIT_MS = springCss("spatial-fast").duration
 
 function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" | "out"; focusOnMount: boolean; onClose: () => void; panel: PanelProps }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (focusOnMount) ref.current?.focus()
-  }, [focusOnMount])
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      data-slot="observer-drawer"
-      data-phase={phase}
-      className={cn(
-        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
-      )}
-    >
+    <BubbleDrawer slot="observer-drawer" phase={phase} focusOnMount={focusOnMount}>
       <ObserverPanel
         {...panel}
         heading={<h2 className="text-base font-semibold">Observer</h2>}
@@ -68,7 +56,7 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
           </button>
         }
       />
-    </div>
+    </BubbleDrawer>
   )
 }
 
@@ -94,6 +82,8 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const dock = useObserverDock()
   const drawerOpen = useObserverDrawerOpen()
   const { open: explainOpen } = useExplainDrawer()
+  const choicesOpen = useChoicesDrawerOpen()
+  const anyLeaving = useAnyDrawerLeaving()
   const label = bubbleLabel(status, pending.length)
   const docked = dock.trigger !== null
   const beside = docked && dock.room && dock.drawer !== null
@@ -109,6 +99,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const openDrawer = () => {
     dismissOverlays("observer")
     setLeaving(false)
+    setDrawerLeaving("observer", false)
     setEntering(true)
     setObserverDrawerOpen(true)
   }
@@ -117,6 +108,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
       returnFocus.current = focusButton
       setEntering(false)
       setLeaving(!reduceMotion)
+      setDrawerLeaving("observer", !reduceMotion)
       setObserverDrawerOpen(false)
     },
     [reduceMotion],
@@ -137,9 +129,14 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
     return () => window.clearTimeout(t)
   }, [entering])
 
+  useEffect(() => () => setDrawerLeaving("observer", false), [])
+
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
+    const t = window.setTimeout(() => {
+      setLeaving(false)
+      setDrawerLeaving("observer", false)
+    }, EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
 
@@ -164,43 +161,41 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const eye = (
     <span className={cn("relative grid shrink-0 place-items-center rounded-full", docked ? "bg-muted size-9" : "size-full")}>
       <Glyph className="size-5" weight={on ? "fill" : "regular"} aria-hidden />
-      <span
-        aria-hidden
-        data-slot="observer-dot"
-        className={cn(
-          "ring-background absolute inset-e-0.5 bottom-0.5 size-3 rounded-full ring-2",
-          on ? "bg-success" : "bg-muted-foreground",
-          status === "deciding" && "animate-pulse motion-reduce:animate-none",
-        )}
-      />
-      {pending.length > 0 && (
+      {pending.length > 0 ? (
         <span
           aria-hidden
           data-slot="observer-count"
-          className={cn(
-            "absolute -top-1 -inset-e-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-semibold text-warning tabular-nums",
-            toneClasses.warn.dot,
-          )}
+          className={cn("ring-background absolute -bottom-1 -inset-e-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-xs leading-none font-medium tabular-nums ring-2", toneClasses.warn.chip)}
         >
           {pending.length > 99 ? "99+" : pending.length}
         </span>
+      ) : (
+        <span
+          aria-hidden
+          data-slot="observer-dot"
+          className={cn(
+            "ring-background absolute inset-e-0.5 bottom-0.5 size-3 rounded-full ring-2",
+            on ? "bg-success" : "bg-muted-foreground",
+            status === "deciding" && "animate-pulse motion-reduce:animate-none",
+          )}
+        />
       )}
     </span>
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2.5 rounded-xl border p-1.5 text-start @4xl:pe-3 outline-none transition-colors @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Observer</span>
-      <span className="truncate text-xs">{pending.length > 0 ? `${pending.length} waiting for an OK` : observerStatusLook[status].label}</span>
+      <span className="truncate text-xs">{pending.length > 0 ? "Needs your OK" : observerStatusLook[status].label}</span>
     </span>
   )
 
   if (beside) {
     return (
       <>
-        {!mounted && !explainOpen && dock.trigger
+        {!mounted && !explainOpen && !choicesOpen && !anyLeaving && dock.trigger
           ? createPortal(
               <button ref={trigger} type="button" aria-label={label} aria-expanded={false} data-on={on ? "true" : "false"} onClick={openDrawer} className={dockedClass}>
                 {eye}

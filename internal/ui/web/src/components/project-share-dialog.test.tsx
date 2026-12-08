@@ -337,7 +337,7 @@ test("uses team.memberCount when all team members are already direct members and
     </MemoryRouter>,
   )
 
-  expect(await screen.findByText("Every team member has a direct role below.")).toBeTruthy()
+  expect(await screen.findByText("Every team member has a direct role below")).toBeTruthy()
   expect(screen.getByText("Team: Admin")).toBeTruthy()
 })
 

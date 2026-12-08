@@ -41,9 +41,9 @@ export function Plan({
   const can = useCan()
   const newProject = Boolean(d.needsName) || (!d.project && !d.bound)
   const gate = !can.startConversation.allowed
-    ? { reason: can.startConversation.reason ?? "Connect agy or omp under Your connections to start a conversation.", action: "Connect an AI" }
+    ? { reason: can.startConversation.reason ?? "Connect Gemini, Claude or GPT under Your connections to start a conversation.", action: "Connect an AI", ai: true }
     : newProject && !can.createProject.allowed
-      ? { reason: can.createProject.reason ?? "Connect GitHub under Your connections to create the project.", action: "Connect GitHub" }
+      ? { reason: can.createProject.reason ?? "Connect GitHub under Your connections to create the project.", action: "Connect GitHub", ai: false }
       : null
   const [showFull, setShowFull] = useState(false)
   const [changing, setChanging] = useState(false)
@@ -138,7 +138,7 @@ export function Plan({
               </Button>
             </div>
           </form>
-          {gate && <ConnectGate reason={gate.reason} action={gate.action} />}
+          {gate && <ConnectGate reason={gate.reason} action={gate.action} ai={gate.ai} />}
           {changing && (
             <form onSubmit={sendChange} className="grid gap-2 rounded-xl border p-4">
               <Label htmlFor="plan-change">What should change in the plan?</Label>

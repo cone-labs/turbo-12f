@@ -1,10 +1,10 @@
-import { Cpu, FolderSimple, Pulse, type Icon } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
+import { Cpu, FolderSimple, Pulse } from "@phosphor-icons/react"
 import { Link } from "react-router"
 
 import type { ScorecardPage } from "@/api/types"
 import { DaysChart, compactNumber, type DayKey } from "@/components/charts"
 import { Tip } from "@/components/cone-labs/tooltip"
+import { EmptyState } from "@/components/empty-state"
 import { barTone, RankRow } from "@/components/rank-row"
 import { toneClasses } from "@/components/status"
 import { plural } from "@/components/telemetry/section"
@@ -96,14 +96,6 @@ export function Daily({ d, metric, setMetric }: { d: ScorecardPage; metric: DayK
   )
 }
 
-function Empty({ icon: Icon, children }: { icon: Icon; children: ReactNode }) {
-  return (
-    <p className="text-muted-foreground flex items-center gap-2 text-sm">
-      <Icon className="size-4" aria-hidden /> {children}
-    </p>
-  )
-}
-
 export function Models({ d }: { d: ScorecardPage }) {
   const rows = (d.models ?? [])
     .filter((m) => m.tokens > 0 || m.usd > 0)
@@ -115,7 +107,7 @@ export function Models({ d }: { d: ScorecardPage }) {
   return (
     <Tile id="usage-models" title="Models" meta={ranked.length > 0 ? (byTokens ? "tokens" : "runs") : undefined}>
       {ranked.length === 0 ? (
-        <Empty icon={Cpu}>No model used in this window</Empty>
+        <EmptyState variant="inline" icon={Cpu} title="No model used in this window" />
       ) : (
         <ul className="-mx-2 flex flex-col">
           {ranked.map((r) => (
@@ -153,7 +145,7 @@ export function Runs({ d }: { d: ScorecardPage }) {
   return (
     <Tile id="usage-runs" title="Runs" meta={runs > 0 ? `${formatNumber(passed)}/${formatNumber(runs)} passed` : undefined}>
       {ranked.length === 0 ? (
-        <Empty icon={Pulse}>Nothing ran in this window</Empty>
+        <EmptyState variant="inline" icon={Pulse} title="Nothing ran in this window" />
       ) : (
         <ul className="-mx-2 flex flex-col">
           {ranked.map((r) => (
@@ -208,7 +200,7 @@ export function Projects({ d, detailedHref, detailed }: { d: ScorecardPage; deta
       to={truncated ? detailedHref : undefined}
     >
       {rows.length === 0 ? (
-        <Empty icon={FolderSimple}>No project used the factory in this window</Empty>
+        <EmptyState variant="inline" icon={FolderSimple} title="No project used the factory in this window" />
       ) : detailed ? (
         <DataTable
           label="Usage by project"

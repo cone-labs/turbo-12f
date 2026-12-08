@@ -57,6 +57,7 @@ func (s *Server) observerEntries() ([]observer.Entry, error) {
 		if err := json.Unmarshal(l.Line, &e); err != nil {
 			return nil, fmt.Errorf("the observer log line %d is unreadable: %w", l.ID, err)
 		}
+		e.ID = l.ID
 		c.entries = append(c.entries, e)
 		c.lastID = l.ID
 	}
@@ -101,6 +102,15 @@ func (s *Server) stopObserver() {
 }
 
 func (s *Server) observerDecide(it observer.Item) (observer.Choice, error) {
+	if email := cmp.Or(it.UserProfileFor, it.For); email != "" {
+		if prof, err := s.learnHabits(email); err != nil {
+			if s.Log != nil {
+				fmt.Fprintf(s.Log, "t12 ui: observer: reading the habits of %s: %v\n", email, err)
+			}
+		} else if prof.HasContent() {
+			it.UserProfile, it.UserProfileFor = observer.ProfileSummary(prof, email, it.For), email
+		}
+	}
 	rm, _, err := s.agentSetting()
 	if err != nil {
 		return observer.Choice{}, err
@@ -278,7 +288,8 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		convs     []uistate.Conversation
 		connected []record.ConnectedProject
 		ready     bool
-		errs      [5]error
+		verdicts  map[int64]observer.Verdict
+		errs      [6]error
 		wg        sync.WaitGroup
 	)
 	wg.Go(func() { set, errs[0] = observer.ReadSetting(s.Home) })
@@ -286,6 +297,7 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 	wg.Go(func() { st, errs[2] = s.Access.Read() })
 	wg.Go(func() { convs, errs[3] = s.state().Conversations(s.ctx()) })
 	wg.Go(func() { connected, errs[4] = s.Home.ConnectedProjects() })
+	wg.Go(func() { verdicts, errs[5] = observer.ReadVerdicts(s.Home) })
 	wg.Go(func() { _, ready, _ = s.readProfile("observer profile", v.User.Email) })
 	wg.Wait()
 	if err := errors.Join(errs[:]...); err != nil {
@@ -415,9 +427,18 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		if projectFilter != "" && e.Project != projectFilter {
 			continue
 		}
-		page.Log = append(page.Log, e)
+		page.Log = append(page.Log, ownDecision(e, v.User.Email, verdicts[e.ID].Verdict))
 	}
 	writeJSON(w, http.StatusOK, page)
+}
+
+func ownDecision(e observer.Entry, email, verdict string) observer.Entry {
+	if strings.EqualFold(e.For, email) {
+		e.Verdict = verdict
+	} else {
+		e.Reason, e.LeanedOn, e.Verdict = "", nil, ""
+	}
+	return e
 }
 
 func (s *Server) setObserver(w http.ResponseWriter, r *http.Request, v viewer) {

@@ -181,14 +181,14 @@ export function SignInPage() {
             <EnvelopeSimple className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
             If that address has an account, a sign-in link is on its way. It works once, for 15 minutes.
           </p>
-          {!mail && <p className="text-muted-foreground text-pretty">Email is not set up on this factory: the link is in the factory's terminal. Ask the Operator for it.</p>}
+          {!mail && <p className="text-muted-foreground text-pretty">Email is not set up on this factory: the link is in the factory's terminal. Ask whoever runs this factory for it.</p>}
         </div>
       )}
       {!showForm && (
         <p role="status" className="text-muted-foreground mt-6 text-sm text-pretty">
           {showGithub
             ? "Signing up with an email address needs this factory to send mail. Continue with GitHub, or ask a team admin for an invite link."
-            : "Signing up with an email address needs this factory to send mail. Ask a team admin or the Operator for an invite link."}
+            : "Signing up with an email address needs this factory to send mail. Ask a team admin for an invite link."}
         </p>
       )}
       {showForm && (

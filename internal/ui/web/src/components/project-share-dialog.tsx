@@ -19,7 +19,7 @@ import { Alert, AlertDescription } from "@/components/cone-labs/alert"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogDescription, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
@@ -374,19 +374,19 @@ export function ProjectAccessPanel({
 
   const teamContent = data.team && (
     inherited.length === 0 ? (
-      <p className="text-muted-foreground border-t py-2.5 text-sm">
-        {totalTeamMembers > 0 ? (
-          "Every team member has a direct role below."
-        ) : (
-          <>
-            No team members yet. Add members at{" "}
-            <Link to={`/t/${encodeURIComponent(data.team.slug)}`} onClick={onClose} className="underline underline-offset-4">
-              team settings
-            </Link>
-            .
-          </>
-        )}
-      </p>
+      <EmptyState
+        variant="inline"
+        icon={UsersThree}
+        className="border-t py-2.5"
+        title={totalTeamMembers > 0 ? "Every team member has a direct role below" : "No team members yet"}
+        action={
+          totalTeamMembers > 0 ? undefined : (
+            <Button variant="outline" size="sm" render={<Link to={`/t/${encodeURIComponent(data.team.slug)}`} onClick={onClose} />}>
+              Team settings
+            </Button>
+          )
+        }
+      />
     ) : (
       <ul className="divide-y border-t">
         {inherited.map((tm) => (
@@ -403,21 +403,7 @@ export function ProjectAccessPanel({
 
   const membersContent =
     data.members.length === 0 ? (
-      isPage ? (
-        <p className="text-muted-foreground border-t pt-3 text-sm text-pretty">
-          No project members yet. Invite someone above to give them a role on this project alone.
-        </p>
-      ) : (
-        <Empty className="border border-dashed py-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <UsersThree />
-            </EmptyMedia>
-            <EmptyTitle>No project members yet</EmptyTitle>
-            <EmptyDescription>Invite someone above to give them a role on this project alone.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )
+      <EmptyState variant="card" icon={UsersThree} title="No project members yet" description="Invite someone above to give them a role on this project alone." className="py-6" />
     ) : (
       <ul className="divide-y border-t">
         {data.members.map((m) => {

@@ -1,19 +1,20 @@
 import { useSyncExternalStore } from "react"
 
-type Dock = { trigger: HTMLElement | null; explainTrigger: HTMLElement | null; drawer: HTMLElement | null; room: boolean }
+type Dock = { trigger: HTMLElement | null; explainTrigger: HTMLElement | null; choicesTrigger: HTMLElement | null; drawer: HTMLElement | null; room: boolean }
 
-let dock: Dock = { trigger: null, explainTrigger: null, drawer: null, room: false }
+let dock: Dock = { trigger: null, explainTrigger: null, choicesTrigger: null, drawer: null, room: false }
 const dockListeners = new Set<() => void>()
 
 function patchDock(next: Partial<Dock>): void {
   const merged = { ...dock, ...next }
-  if (merged.trigger === dock.trigger && merged.explainTrigger === dock.explainTrigger && merged.drawer === dock.drawer && merged.room === dock.room) return
+  if (merged.trigger === dock.trigger && merged.explainTrigger === dock.explainTrigger && merged.choicesTrigger === dock.choicesTrigger && merged.drawer === dock.drawer && merged.room === dock.room) return
   dock = merged
   for (const l of dockListeners) l()
 }
 
 export const setObserverSlot = (el: HTMLElement | null): void => patchDock({ trigger: el })
 export const setExplainSlot = (el: HTMLElement | null): void => patchDock({ explainTrigger: el })
+export const setChoicesSlot = (el: HTMLElement | null): void => patchDock({ choicesTrigger: el })
 export const setObserverDrawerSlot = (el: HTMLElement | null): void => patchDock({ drawer: el })
 export const setObserverRoom = (room: boolean): void => patchDock({ room })
 
@@ -63,6 +64,53 @@ export function useObserverDrawerOpen(): boolean {
   return useSyncExternalStore(
     subscribeOpen,
     () => open,
+    () => false,
+  )
+}
+
+let choicesOpen = false
+const choicesListeners = new Set<() => void>()
+
+export function setChoicesDrawerOpen(next: boolean): void {
+  if (choicesOpen === next) return
+  choicesOpen = next
+  for (const l of choicesListeners) l()
+}
+
+const subscribeChoices = (l: () => void) => {
+  choicesListeners.add(l)
+  return () => choicesListeners.delete(l)
+}
+
+export function useChoicesDrawerOpen(): boolean {
+  return useSyncExternalStore(
+    subscribeChoices,
+    () => choicesOpen,
+    () => false,
+  )
+}
+
+const leavingIds = new Set<string>()
+const leavingListeners = new Set<() => void>()
+let anyLeaving = false
+
+export function setDrawerLeaving(id: string, on: boolean): void {
+  if (on === leavingIds.has(id)) return
+  if (on) leavingIds.add(id)
+  else leavingIds.delete(id)
+  anyLeaving = leavingIds.size > 0
+  for (const l of leavingListeners) l()
+}
+
+const subscribeLeaving = (l: () => void) => {
+  leavingListeners.add(l)
+  return () => leavingListeners.delete(l)
+}
+
+export function useAnyDrawerLeaving(): boolean {
+  return useSyncExternalStore(
+    subscribeLeaving,
+    () => anyLeaving,
     () => false,
   )
 }

@@ -1,4 +1,4 @@
-import { FolderPlus, Hourglass } from "@phosphor-icons/react"
+import { FolderPlus, FolderSimple, Hourglass } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
@@ -9,6 +9,7 @@ import { PersonAvatar } from "@/components/avatar"
 import { PersonLink } from "@/components/person/person-link"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
 import { Button, buttonVariants } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { toast } from "@/components/cone-labs/sonner"
 import { NeedsCount } from "@/components/shell/marks"
@@ -189,7 +190,7 @@ export function TeamOverview({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
             {detailed && <MetricCell label="Work time" value={formatDuration(d.spend.seconds)} />}
           </MetricRow>
         )}
-        {d.projects.length === 0 ? <p className="text-muted-foreground text-sm">None</p> : <ProjectRows d={d} detailed={detailed} busy={busy} onRemove={(name) => void assignProject(name, "remove")} />}
+        {d.projects.length === 0 ? <EmptyState variant="inline" icon={FolderSimple} title="No projects yet" /> : <ProjectRows d={d} detailed={detailed} busy={busy} onRemove={(name) => void assignProject(name, "remove")} />}
       </Tile>
 
       <Members d={d} />

@@ -7,7 +7,8 @@ import type { ProjectPage } from "@/api/types"
 import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/cone-labs/button"
 import { toast } from "@/components/cone-labs/sonner"
-import { checksStanding, DotWord, EmptyLine, releaseStanding } from "@/components/project/standing"
+import { checksStanding, DotWord, releaseStanding } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import type { Tone } from "@/components/status"
 import { Tile } from "@/components/ui-kit"
 import { fetchHome } from "@/lib/home"
@@ -48,9 +49,7 @@ export function ReleaseGate({ project, d, onRefetch }: { project: string; d: Pro
   if (rel.requests.length === 0) {
     return (
       <Tile id="release-waiting" title="Waiting">
-        <EmptyLine icon={CheckCircle} tone="success">
-          Nothing is waiting
-        </EmptyLine>
+        <EmptyState variant="inline" icon={CheckCircle} tone="success" title="Nothing is waiting" />
       </Tile>
     )
   }

@@ -10,7 +10,7 @@ import {
   X,
 } from "@phosphor-icons/react"
 import { ConnectGate, useCan } from "@/components/connect-gate"
-import { useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useNavigate } from "react-router"
 
 import { api } from "@/api/client"
@@ -25,13 +25,14 @@ import { Button } from "@/components/cone-labs/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { Label } from "@/components/cone-labs/label"
 import { toast } from "@/components/cone-labs/sonner"
-import { Textarea } from "@/components/cone-labs/textarea"
+import { MentionTextarea } from "@/components/mention-textarea"
 import { Tooltip, TooltipContent, TooltipTrigger, Tip } from "@/components/cone-labs/tooltip"
 import { RepoPicker, type RepoTarget } from "@/components/repo-picker"
 import { attachAccept, readAttachment, withAttachment } from "@/lib/attach"
 import { buildTurnFormData, formatImageBytes, IMAGE_ACCEPT, IMAGE_MAX_PER_TURN, type DraftImage } from "@/lib/image-attach"
 import { DEFAULT_CONTEXT_MODE, type ContextMode } from "@/lib/context-mode"
 import { DEFAULT_MAX_ISSUES, parseGitHubIssueRefInRepo, revalidateIssueDraft } from "@/lib/github-issue"
+import { usableLastAgent, writeLastAgent } from "@/lib/last-agent"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
 import { cn } from "@/lib/utils"
@@ -69,8 +70,7 @@ type PromptBarNewProps = PromptBarSharedProps & {
   maxIssues?: number
   targetOverride?: RepoTarget | null
   onTargetOverrideConsumed?: () => void
-  onConnectProject?: () => void
-  onCreateProject?: () => void
+  onCreateProject?: (name: string) => void
   initialProject?: string
 }
 
@@ -82,8 +82,12 @@ type PromptBarReplyProps = PromptBarSharedProps & {
   issueCount?: number
   issueCap?: number
   note?: string | null
+  reuse?: { text: string; id: number } | null
+  mentions?: readonly string[]
   onSubmitReply: (payload: { text: string; images: DraftImage[]; mode: ContextMode }) => Promise<boolean>
 }
+
+const noMentions: readonly string[] = []
 
 export type PromptBarProps = PromptBarNewProps | PromptBarReplyProps
 
@@ -129,7 +133,25 @@ export function PromptBar(props: PromptBarProps) {
   const [sending, setSending] = useState(false)
   const [localPreview, setLocalPreview] = useState<PreviewImage | null>(null)
   const [agentSelection, setAgentSelection] = useState<AgentSelection | null>(null)
+  const lastAgent = useMemo(
+    () => (props.mode === "new" && operator && isValidAgent(agent) ? usableLastAgent(agent) : null),
+    [props.mode, operator, agent],
+  )
+  const selection = agentSelection ?? lastAgent
   const [pickedMode, setPickedMode] = useState<ContextMode | null>(null)
+  const reuse = props.mode === "reply" ? props.reuse : null
+  const mentions = (props.mode === "reply" ? props.mentions : undefined) ?? noMentions
+  const [reusedId, setReusedId] = useState<number | null>(null)
+  if (reuse && reuse.id !== reusedId) {
+    setReusedId(reuse.id)
+    setText((cur) => (cur.trim() ? `${cur}${/\s$/.test(cur) ? "" : " "}${reuse.text}` : reuse.text))
+  }
+  useEffect(() => {
+    if (!reuse) return
+    const field = document.getElementById(inputId) as HTMLTextAreaElement | null
+    field?.focus()
+    field?.setSelectionRange(field.value.length, field.value.length)
+  }, [reuse, inputId])
   const mode = pickedMode ?? contextMode
 
   const newTargetProjects = props.mode === "new" ? props.projects : []
@@ -317,14 +339,14 @@ export function PromptBar(props: PromptBarProps) {
 
     const activeAgent = isValidAgent(agent) ? agent : null
     if (operator && activeAgent) {
-      const selectedHarness = agentSelection?.harness ?? activeAgent.harness
+      const selectedHarness = selection?.harness ?? activeAgent.harness
       if (!isHarnessConnected(activeAgent, selectedHarness)) {
         setSubmitError(`${harnessLabel(selectedHarness)} is not connected. Connect it in Connections or choose another harness.`)
         return
       }
     }
-    if (operator && agentSelection) {
-      const modelErr = validateModelName(agentSelection.model)
+    if (operator && selection) {
+      const modelErr = validateModelName(selection.model)
       if (modelErr) {
         setSubmitError(modelErr)
         return
@@ -345,17 +367,20 @@ export function PromptBar(props: PromptBarProps) {
       if (
         operator &&
         activeAgent &&
-        agentSelection &&
-        (agentSelection.harness !== activeAgent.harness ||
-          agentSelection.model.trim() !== activeAgent.model ||
-          agentSelection.thinking !== activeAgent.thinking)
+        selection &&
+        (selection.harness !== activeAgent.harness ||
+          selection.model.trim() !== activeAgent.model ||
+          selection.thinking !== activeAgent.thinking)
       ) {
-        fields.harness = agentSelection.harness
-        fields.model = agentSelection.model.trim()
-        fields.thinking = agentSelection.thinking
+        fields.harness = selection.harness
+        fields.model = selection.model.trim()
+        fields.thinking = selection.thinking
       }
       const payload = buildTurnFormData(fields, draft.images)
       const { id } = await api.post<{ id: string }>("/api/conversations", payload)
+      if (operator && activeAgent && props.mode === "new") {
+        writeLastAgent(selection ? { ...selection, model: selection.model.trim() } : { harness: activeAgent.harness, model: activeAgent.model, thinking: activeAgent.thinking })
+      }
       draft.clearImages()
       setFiles([])
       setText("")
@@ -380,16 +405,33 @@ export function PromptBar(props: PromptBarProps) {
   const hasChips = files.length > 0 || draft.images.length > 0 || (props.mode === "new" && !issueTrayOpen && issues.length > 0)
   const submitLabel = props.mode === "new" ? "Start" : "Send"
   const topVisible = props.mode === "new" || Boolean(props.lockedProject)
+  const modeSelect = (
+    <ContextModeSelect value={mode} onChange={setPickedMode} disabled={blocked} lockedReason={contextModeLocked ? CONTEXT_MODE_LOCKED : undefined} inline />
+  )
 
   return (
     <>
+      {props.mode === "reply" && props.note && (
+        <p role="note" className="text-muted-foreground mb-3 flex items-center gap-2 px-1 text-sm text-pretty">
+          <span className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" aria-hidden />
+          {props.note}
+        </p>
+      )}
+      {disabledReason ? (
+        <p role="status" className="text-muted-foreground mb-3 flex items-center gap-2 px-1 text-sm text-pretty">
+          <span className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" aria-hidden />
+          {disabledReason}
+        </p>
+      ) : (
+        !can.allowed && !isValidAgent(agent) && <ConnectGate reason="Please connect AI" action="Connect" ai className="mb-3 px-1" />
+      )}
       <form
         onSubmit={handleSubmit}
         onDragOver={draft.dropProps.onDragOver}
         onDragLeave={draft.dropProps.onDragLeave}
         onDrop={handleDrop}
         className={cn(
-          "bg-muted/40 dark:bg-muted/25 rounded-2xl border p-1.5 transition-shadow",
+          "bg-card border-input focus-within:border-ring rounded-3xl border p-3 shadow-sm transition-[border-color,box-shadow]",
           draft.dragging && "ring-ring ring-2",
         )}
       >
@@ -423,7 +465,7 @@ export function PromptBar(props: PromptBarProps) {
         />
 
         {topVisible && (
-          <div className="flex flex-wrap items-center gap-1 px-1.5 pt-0.5 pb-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-1 pb-1">
             {props.mode === "new" ? (
               <RepoPicker
                 variant="inline"
@@ -433,7 +475,6 @@ export function PromptBar(props: PromptBarProps) {
                 projectRepos={props.projectRepos}
                 canConnect
                 disabled={blocked}
-                onConnectProject={props.onConnectProject}
                 onCreateProject={props.onCreateProject}
               />
             ) : (
@@ -446,10 +487,11 @@ export function PromptBar(props: PromptBarProps) {
                 </Tip>
               )
             )}
+            <div className="ms-auto">{modeSelect}</div>
           </div>
         )}
 
-        <div className="bg-card focus-within:border-ring rounded-xl border p-2.5 shadow-xs transition-colors">
+        <div>
           {hasChips && (
             <div className="mb-2 flex flex-wrap gap-2">
               {files.map((f) => (
@@ -531,12 +573,13 @@ export function PromptBar(props: PromptBarProps) {
           <Label htmlFor={inputId} className="sr-only">
             {textLabel}
           </Label>
-          <Textarea
+          <MentionTextarea
             id={inputId}
             value={text}
+            mentions={mentions}
             disabled={disabled}
-            onChange={(e) => {
-              setText(e.target.value)
+            onValueChange={(next) => {
+              setText(next)
               setSubmitError(null)
             }}
             onPaste={attachmentsOff ? undefined : draft.onPaste}
@@ -546,17 +589,11 @@ export function PromptBar(props: PromptBarProps) {
                 void submitForm()
               }
             }}
-            rows={2}
+            rows={1}
             required={props.mode === "new" && !hasIssues && draft.images.length === 0 && files.length === 0}
             placeholder={placeholderText}
-            className="max-h-64 min-h-14 resize-none border-0 bg-transparent px-1 py-1 shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
+            className="max-h-60 min-h-16 resize-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
           />
-
-          {props.mode === "reply" && props.note && (
-            <p role="note" className="text-muted-foreground px-1 pt-1 text-xs text-pretty">
-              {props.note}
-            </p>
-          )}
 
           {submitError && (
             <Alert variant="destructive" role="alert" className="mt-2">
@@ -565,7 +602,7 @@ export function PromptBar(props: PromptBarProps) {
             </Alert>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex min-w-0 items-center gap-1">
               <LockTip reason={lockReason} className="flex min-w-0 items-center gap-1">
               <DropdownMenu>
@@ -613,7 +650,7 @@ export function PromptBar(props: PromptBarProps) {
               <AgentPicker
                 operator={operator}
                 agent={agent}
-                value={agentSelection}
+                value={selection}
                 onChange={setAgentSelection}
                 onSaved={(saved) => {
                   setAgentSelection(saved)
@@ -622,12 +659,12 @@ export function PromptBar(props: PromptBarProps) {
                 disabled={blocked}
                 readOnly={props.mode === "reply"}
               />
-              <ContextModeSelect value={mode} onChange={setPickedMode} disabled={blocked} lockedReason={contextModeLocked ? CONTEXT_MODE_LOCKED : undefined} inline />
+              {!topVisible && modeSelect}
               </LockTip>
             </div>
 
-            <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1.5">
-              <LockTip reason={lockReason} className="flex flex-wrap items-center gap-1.5">
+            <div className="ms-auto flex shrink-0 flex-wrap items-center gap-2">
+              <LockTip reason={lockReason} className="flex flex-wrap items-center gap-2">
               {props.mode === "reply" && props.replyActions}
               <ModeSwitch compact disabled={blocked} />
               <Tip label={`${submitLabel} (Ctrl+Enter)`}>
@@ -647,14 +684,6 @@ export function PromptBar(props: PromptBarProps) {
           </div>
         </div>
       </form>
-      {disabledReason ? (
-        <p role="status" className="text-muted-foreground mt-3 flex items-center gap-1.5 px-1 text-sm text-pretty">
-          <span className="bg-muted-foreground/60 size-1.5 shrink-0 rounded-full" aria-hidden />
-          {disabledReason}
-        </p>
-      ) : (
-        !can.allowed && <ConnectGate reason="No AI connected" action="Connect" className="mt-3 px-1" />
-      )}
       <ImagePreviewDialog image={localPreview} onClose={() => setLocalPreview(null)} />
     </>
   )

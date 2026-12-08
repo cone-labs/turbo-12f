@@ -31,6 +31,7 @@ func seedConversations(ctx context.Context, cfg Config, repos map[string]repoInf
 		fn func() error
 	}{
 		{ConvAsking, func() error { return seedConvAsking(cfg, repos[ProjectBakery]) }},
+		{ConvDrafting, func() error { return seedConvDrafting(cfg, repos[ProjectBakery]) }},
 		{ConvMockUI, func() error { return seedConvMockUI(cfg, repos[ProjectBakery]) }},
 		{ConvBuilding, func() error { return seedConvBuilding(cfg, repos[ProjectBakery], rec) }},
 		{ConvSignoff, func() error { return seedConvSignoff(cfg, repos[ProjectBakery], op, rec) }},

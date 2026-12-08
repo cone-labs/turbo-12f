@@ -6,7 +6,7 @@ import { api, ApiError } from "@/api/client"
 import type { FeedbackItem, FeedbackPage, FeedbackStatus } from "@/api/types"
 import { ImagePreviewDialog, MessageImages, type PreviewImage } from "@/components/image-attachments"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { toast } from "@/components/cone-labs/sonner"
 import { Tip } from "@/components/cone-labs/tooltip"
@@ -20,7 +20,12 @@ import { cn } from "@/lib/utils"
 
 type Filter = FeedbackStatus | "all"
 
-const nothing: Record<Filter, string> = { new: "Nothing new.", seen: "Nothing seen and waiting.", done: "Nothing done yet.", all: "No feedback yet." }
+const nothing: Record<Filter, { title: string; description?: string }> = {
+  new: { title: "Nothing new" },
+  seen: { title: "Nothing seen and waiting" },
+  done: { title: "Nothing done yet" },
+  all: { title: "No feedback yet", description: "Reports sent from the feedback button land here." },
+}
 
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -156,14 +161,7 @@ export function FeedbackPageView() {
               {(d) => (
                 <>
                   {d.items.length === 0 ? (
-                    <Empty className="border">
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <ChatCircleDots />
-                        </EmptyMedia>
-                        <EmptyTitle>{nothing[d.status]}</EmptyTitle>
-                      </EmptyHeader>
-                    </Empty>
+                    <EmptyState icon={ChatCircleDots} title={nothing[d.status].title} description={nothing[d.status].description} />
                   ) : (
                     <ul className="grid gap-3" aria-label="Reports, newest first">
                       {d.items.map((item) => (

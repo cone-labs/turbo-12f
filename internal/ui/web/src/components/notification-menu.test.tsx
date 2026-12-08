@@ -59,5 +59,5 @@ test.each(["Accept", "Decline"] as const)("the recipient can %s a pending invita
     fireEvent.click(screen.getByRole("button", { name: choice }))
   })
   expect(post).toHaveBeenCalledWith("/api/t/bakery/invites/respond", { action: choice.toLowerCase(), invite: "abc" })
-  expect(await screen.findByText("Nothing is waiting for you.")).toBeTruthy()
+  expect(await screen.findByText("Nothing is waiting for you")).toBeTruthy()
 })

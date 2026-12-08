@@ -2,6 +2,7 @@ import { CheckCircle, XCircle } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
 import type { TimelineSpan } from "@/api/types"
+import { EmptyState } from "@/components/empty-state"
 import { formatNumber } from "@/lib/format"
 import type { Page } from "@/lib/use-page"
 import { stepLabel } from "@/lib/steps"
@@ -26,14 +27,7 @@ export function failingSpans(spans: TimelineSpan[]): TimelineSpan[] {
 
 export function FailingSpans({ spans, none }: { spans: TimelineSpan[]; none: string }) {
   const bad = failingSpans(spans)
-  if (bad.length === 0) {
-    return (
-      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <CheckCircle className="size-4 text-success" weight="fill" aria-hidden />
-        {none}
-      </p>
-    )
-  }
+  if (bad.length === 0) return <EmptyState variant="inline" icon={CheckCircle} tone="success" title={none} />
   return (
     <ul className="divide-y">
       {bad.slice(0, 8).map((s) => (

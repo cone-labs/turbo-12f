@@ -18,7 +18,7 @@ test("classifyError classifies AI provider errors differently for operators vs m
   const member = classifyError("agy session ended failed: quota exceeded", { isOperator: false })
   expect(member.category).toBe("ai-provider")
   expect(member.suggestedLink).toBeUndefined()
-  expect(member.steps[0]).toMatch(/Operator/i)
+  expect(member.steps[0]).toMatch(/whoever runs this factory/)
 })
 
 test("classifyError classifies container runtime, github, network, auth, csrf, conflict, timeout, and fallback errors", () => {
@@ -102,9 +102,17 @@ test("classifyError requires word boundaries for harness names so words like pro
   const legacy = classifyError("legacy project slug is reserved", { status: 409, isOperator: true })
   expect(legacy.category).toBe("unknown")
 
-  const noAI = classifyError("Connect agy or omp under Your connections to start a conversation.", { status: 409, isOperator: true })
+  const noAI = classifyError("Connect Gemini, Claude or GPT under Your connections to start a conversation.", { status: 409, isOperator: true })
   expect(noAI.category).toBe("ai-provider")
 
   const tooLong = classifyError("prompt is too long: 250000 tokens > 200000 maximum", { status: 400, isOperator: true })
   expect(tooLong.category).toBe("ai-provider")
+})
+
+test("classifyError explains a failed certificate check without the transport text", () => {
+  const raw = 'Get "https://api.github.com/user/repos?sort=updated&per_page=100": tls: failed to verify certificate: x509: OSStatus -26276'
+  const tls = classifyError(raw, { phase: "load" })
+  expect(tls.category).toBe("tls")
+  expect(tls.what).not.toMatch(/x509|api\.github\.com/)
+  expect(tls.canRetry).toBe(true)
 })

@@ -6,7 +6,7 @@ import { CommandApprovals } from "@/components/command-approvals"
 import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/cone-labs/button"
 import { projectNeeds, type Need } from "@/components/project/needs"
-import { EmptyLine } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import { useLanding } from "@/lib/landing"
 import { plainTitle } from "@/lib/text"
 import { useActions } from "@/lib/use-actions"
@@ -124,9 +124,7 @@ export function NeedsYouBand({
       </h2>
       {total === 0 ? (
         <div className="py-3.5 pe-5 ps-7">
-          <EmptyLine icon={CheckCircle} tone="success">
-            {d.requests.length === 0 && canStart ? "Nothing yet" : "Nothing is waiting for you"}
-          </EmptyLine>
+          <EmptyState variant="inline" icon={CheckCircle} tone="success" title={d.requests.length === 0 && canStart ? "Nothing needs you yet" : "Nothing is waiting for you"} />
         </div>
       ) : (
         <div className="divide-y">

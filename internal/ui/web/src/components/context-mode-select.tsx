@@ -38,7 +38,7 @@ export function ContextModeSelect({
   return (
     <Select value={value} onValueChange={(v) => onChange(contextModeOf(String(v)))} items={items} disabled={disabled} readOnly={Boolean(lockedReason)}>
       {lockedReason ? <Tip label={lockedReason}>{trigger}</Tip> : trigger}
-      <SelectContent align="start" className="w-72 max-w-[calc(100vw-2rem)]">
+      <SelectContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
         {CONTEXT_MODES.map((m) => (
           <SelectItem key={m.value} value={m.value} className="items-start py-1.5">
             <span className="block font-medium">{m.label}</span>

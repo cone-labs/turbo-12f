@@ -1,9 +1,10 @@
-import { PencilSimple } from "@phosphor-icons/react"
+import { Eye, PencilSimple } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import type { ProfileResponse, UserProfile } from "@/api/types"
 import { ProfileForm, askStyles, risks, standards } from "@/components/observer-profile/profile-form"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { ErrorState, PageSkeleton } from "@/components/page"
 import { Tile } from "@/components/ui-kit"
 import { usePage } from "@/lib/use-page"
@@ -76,12 +77,17 @@ export function YourProfile() {
             </p>
           )}
           {rows.length === 0 ? (
-            <div className="grid justify-items-start gap-3">
-              <p className="text-muted-foreground text-sm text-pretty">It uses its own judgement until you tell it how you decide.</p>
-              <Button type="button" onClick={() => setEditing(true)}>
-                Tell it how you decide
-              </Button>
-            </div>
+            <EmptyState
+              variant="card"
+              icon={Eye}
+              title="It uses its own judgement"
+              description="Until you tell it how you decide."
+              action={
+                <Button type="button" onClick={() => setEditing(true)}>
+                  Tell it how you decide
+                </Button>
+              }
+            />
           ) : (
             <>
               <dl className="divide-y">

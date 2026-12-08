@@ -1,13 +1,14 @@
-import { ArrowUUpLeft, CaretDown, CaretRight, CheckCircle, Circle, HandPalm, LinkSimple, UserCircle, WarningOctagon } from "@phosphor-icons/react"
+import { ArrowUUpLeft, CaretDown, CaretRight, CheckCircle, Circle, HandPalm, LinkSimple, Terminal, UserCircle, WarningOctagon } from "@phosphor-icons/react"
 import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { EventRow } from "@/api/types"
 import { proofPath, useAnchor, useCapped } from "@/components/evidence/anchor"
 import { eventNote, eventTitle, keyMoments, shortHash, weightOf, type Weight } from "@/components/evidence/events"
-import { EvidenceHeadline, MoreButton, ProofLink, Row, Rows } from "@/components/evidence/frame"
+import { EvidenceHeadline, MoreButton, NoMatch, ProofLink, Row, Rows } from "@/components/evidence/frame"
 import { logsHeadline } from "@/components/evidence/summary"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
 import { StepLabel } from "@/components/step-name"
@@ -44,10 +45,15 @@ function MomentLine({ e, conversation }: { e: EventRow; conversation: string }) 
   )
 }
 
+function NoLogs() {
+  return <EmptyState icon={Terminal} title="Nothing logged yet" description="Every step the factory takes is recorded here, in order." />
+}
+
 export function LogsSimple({ conversation, events }: { conversation: string; events: EventRow[] }) {
   const head = logsHeadline(events, problemCount(events))
   const moments = useMemo(() => keyMoments(events), [events])
   const { visible, hidden, open, toggle } = useCapped(moments, 6)
+  if (events.length === 0) return <NoLogs />
   return (
     <div className="space-y-4">
       <EvidenceHeadline
@@ -207,73 +213,77 @@ export function LogsDetailed({ events }: { events: EventRow[] }) {
       return next
     })
 
+  if (events.length === 0) return <NoLogs />
   return (
     <div className="space-y-4">
       <EvidenceHeadline {...head} />
-      {events.length > 0 && (
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchInput value={text} onChange={setText} label="Search the log" placeholder="Search the log" className="w-full @2xl/main:w-64" />
+        <Chips
+          label="Which events"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: "all", label: "Every event", count: events.length },
+            { value: "key", label: "Moments worth a look", count: key },
+            ...(trouble > 0 ? [{ value: "trouble" as const, label: "Problems and retries", count: trouble }] : []),
+          ]}
+        />
+        {lanes.length > 0 && (
+          <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
+            <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {laneItems.map((i) => (
+                <SelectItem key={i.value} value={i.value}>
+                  {i.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+      <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+        <LinkSimple className="size-3.5 shrink-0" aria-hidden />
+        Each event is sealed with a hash of the event before it, so changing one breaks the chain after it.
+        <span className="ms-auto tabular-nums" aria-live="polite">
+          {rows.length.toLocaleString("en-US")} of {events.length.toLocaleString("en-US")} events
+        </span>
+      </p>
+      {rows.length === 0 ? (
+        <NoMatch
+          noun="event"
+          onClear={() => {
+            setText("")
+            setScope("all")
+            setLane(all)
+          }}
+        />
+      ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchInput value={text} onChange={setText} label="Search the log" placeholder="Search the log" className="w-full @2xl/main:w-64" />
-            <Chips
-              label="Which events"
-              value={scope}
-              onChange={setScope}
-              options={[
-                { value: "all", label: "Every event", count: events.length },
-                { value: "key", label: "Moments worth a look", count: key },
-                ...(trouble > 0 ? [{ value: "trouble" as const, label: "Problems and retries", count: trouble }] : []),
-              ]}
-            />
-            {lanes.length > 0 && (
-              <Select value={lane} onValueChange={(v) => setLane(String(v))} items={laneItems}>
-                <SelectTrigger aria-label="Part" className="w-full @2xl/main:w-56">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {laneItems.map((i) => (
-                    <SelectItem key={i.value} value={i.value}>
-                      {i.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+          <div className="overflow-hidden rounded-xl border">
+            <Table containerLabel="Events">
+              <TableHeader className="@max-2xl/main:hidden">
+                <TableRow>
+                  <TableHead>No.</TableHead>
+                  <TableHead>When</TableHead>
+                  <TableHead>What happened</TableHead>
+                  <TableHead>Step</TableHead>
+                  <TableHead>Hash</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map((e) => (
+                  <EventTableRow key={e.seq} e={e} open={open.has(e.seq)} active={target === e.seq} onToggle={() => toggle(e.seq)} />
+                ))}
+              </TableBody>
+            </Table>
           </div>
-          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <LinkSimple className="size-3.5 shrink-0" aria-hidden />
-            Each event is sealed with a hash of the event before it, so changing one breaks the chain after it.
-            <span className="ms-auto tabular-nums" aria-live="polite">
-              {rows.length.toLocaleString("en-US")} of {events.length.toLocaleString("en-US")} events
-            </span>
-          </p>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center text-sm">No event matches.</p>
-          ) : (
-            <>
-              <div className="overflow-hidden rounded-xl border">
-                <Table containerLabel="Events">
-                  <TableHeader className="@max-2xl/main:hidden">
-                    <TableRow>
-                      <TableHead>No.</TableHead>
-                      <TableHead>When</TableHead>
-                      <TableHead>What happened</TableHead>
-                      <TableHead>Step</TableHead>
-                      <TableHead>Hash</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {visible.map((e) => (
-                      <EventTableRow key={e.seq} e={e} open={open.has(e.seq)} active={target === e.seq} onToggle={() => toggle(e.seq)} />
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              {newest.length > visible.length && (
-                <Button variant="outline" size="sm" onClick={() => setExtra((n) => n + pageSize)}>
-                  Show older events ({(newest.length - visible.length).toLocaleString("en-US")} more)
-                </Button>
-              )}
-            </>
+          {newest.length > visible.length && (
+            <Button variant="outline" size="sm" onClick={() => setExtra((n) => n + pageSize)}>
+              Show older events ({(newest.length - visible.length).toLocaleString("en-US")} more)
+            </Button>
           )}
         </>
       )}

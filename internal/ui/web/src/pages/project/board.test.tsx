@@ -167,13 +167,17 @@ function mount(initial = "/p/bakery-blog/board") {
   )
 }
 
+async function openAutomation(column: string) {
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${column} automation`) }))
+  return screen.findByRole("dialog")
+}
+
 test("the board reads as a track of four lanes, and each card shows what it is, who has it and where it stands", async () => {
   mockApi()
   mount()
 
   expect(await screen.findByRole("heading", { name: "Board" })).toBeTruthy()
   for (const name of ["Backlog", "Implement", "Verify", "Done"]) expect(screen.getByRole("heading", { name })).toBeTruthy()
-  expect(screen.getByText("Runs the Implement agent")).toBeTruthy()
   expect(screen.queryByRole("switch")).toBeNull()
 
   const backlog = screen.getByRole("list", { name: "Backlog cards" })
@@ -187,7 +191,8 @@ test("the board reads as a track of four lanes, and each card shows what it is, 
   const dark = screen.getByText("Dark mode").closest("li")
   expect(within(dark as HTMLElement).getByRole("img", { name: "Assigned to Implement agent" })).toBeTruthy()
   expect(within(dark as HTMLElement).getByText("Being built")).toBeTruthy()
-  expect(screen.getAllByText("Empty")).toHaveLength(2)
+  expect(screen.getByText("Nothing being checked")).toBeTruthy()
+  expect(screen.getByText("Nothing done yet")).toBeTruthy()
 })
 
 test("the board names the project's GitHub repository and links to its issues and pull requests", async () => {
@@ -228,16 +233,17 @@ test("a card with a conversation links to it", async () => {
   expect(within(dark as HTMLElement).getByRole("link", { name: "Open conversation" }).getAttribute("href")).toBe("/c/r-20261129-000001-aa00")
 })
 
-test("Detailed shows every lane's automations with their switches, last runs and each card's confidence", async () => {
+test("each lane keeps its automations behind one control, and Detailed adds every card's confidence", async () => {
   mockApi()
   mount("/p/bakery-blog/board?view=detailed")
   await screen.findByRole("heading", { name: "Board" })
-  for (const label of ["Listens to GitHub issues", "Plans new tasks", "Runs the Implement agent", "Addresses pull request comments", "Fixes failing status checks", "Closes tasks when pull requests merge"]) {
-    expect(screen.getByText(label)).toBeTruthy()
-  }
-  expect(screen.getByRole("switch", { name: "Plans new tasks: off" })).toBeTruthy()
-  expect(screen.getByRole("switch", { name: "Runs the Implement agent: on" })).toBeTruthy()
-  expect(screen.queryByText(/Closed #9/)).toBeNull()
+  expect(screen.queryByRole("switch")).toBeNull()
+  expect(screen.queryByText("Listens to GitHub issues")).toBeNull()
+  expect(screen.getByRole("button", { name: "Backlog automation, 1 on" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Verify automation, 0 on" })).toBeTruthy()
+  const menu = await openAutomation("Backlog")
+  for (const label of ["Listens to GitHub issues", "Plans new tasks"]) expect(within(menu).getByText(label)).toBeTruthy()
+  expect(within(menu).getByRole("switch", { name: "Plans new tasks: off" })).toBeTruthy()
   const wish = screen.getByText("Add wish list").closest("li")
   expect(within(wish as HTMLElement).getByRole("meter").getAttribute("aria-valuenow")).toBe("3")
 })
@@ -309,7 +315,8 @@ test("a card moves with the pointer", async () => {
 
 test("turning an automation on posts it and shows the new state", async () => {
   const { post } = mockApi()
-  mount("/p/bakery-blog/board?view=detailed")
+  mount()
+  await openAutomation("Backlog")
   const toggle = await screen.findByRole("switch", { name: "Plans new tasks: off" })
   await act(async () => {
     fireEvent.click(toggle)
@@ -508,7 +515,7 @@ test("a client sees the board in plain words: tickets and comments, no Start, no
   expect(screen.queryByRole("button", { name: "Settings" })).toBeNull()
   expect(screen.queryByRole("switch")).toBeNull()
   expect(screen.queryByText("Runs the Implement agent")).toBeNull()
-  expect(screen.queryByRole("button", { name: /column menu/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /automation/ })).toBeNull()
   expect(document.querySelector("[data-drag-handle]")).toBeNull()
   expect(screen.getAllByText("Waiting for the team to pick it up").length).toBeGreaterThan(0)
   expect(screen.getByText("The team is working on it")).toBeTruthy()
@@ -568,18 +575,22 @@ test("a viewer reads the board but cannot file, comment, start or change anythin
   expect(screen.queryByRole("button", { name: /^Start work on/ })).toBeNull()
   fireEvent.keyDown(document.body, { key: "n" })
   expect(screen.queryByRole("dialog")).toBeNull()
+  await openAutomation("Backlog")
   expect(screen.getByRole("switch", { name: "Plans new tasks: off" }).hasAttribute("data-disabled")).toBe(true)
 })
 
 test("an empty Backlog tells a client to send a ticket and a team member to create one", async () => {
   mockApi({ board: () => ({ ...page(), ...client, total: 0, columns: columns().map((c) => ({ ...c, cards: [] })) }) })
   const first = mount()
-  expect(await screen.findByText(/Nothing filed yet. Send the team your first ticket./)).toBeTruthy()
+  expect(await screen.findByText("Nothing filed yet")).toBeTruthy()
+  expect(screen.getByText("Send the team your first ticket.")).toBeTruthy()
+  expect(screen.getAllByRole("button", { name: "New ticket" }).length).toBeGreaterThan(1)
   first.unmount()
   vi.restoreAllMocks()
   mockApi({ board: () => ({ ...page(), total: 0, columns: columns().map((c) => ({ ...c, cards: [] })) }) })
   mount()
   expect(await screen.findByText("No tickets yet")).toBeTruthy()
+  expect(screen.getAllByRole("button", { name: "New ticket" }).length).toBeGreaterThan(1)
 })
 
 const gitHubNotRead = { ...syncResult, warnings: ["Could not read GitHub issues: github: HTTP 404: Not Found"] }
@@ -677,4 +688,32 @@ test("a card the factory opened shows its lane, hides its own labels and offers 
   expect(within(lane).queryByText("status:in-qc")).toBeNull()
   expect(within(lane).queryByText("t12:factory")).toBeNull()
   expect(within(lane).queryByRole("button", { name: /^Mark .* ready/ })).toBeNull()
+})
+
+test("the progress track is one row of the board's own grid, with a stop for every lane and the flag at the far end", async () => {
+  mockApi()
+  mount()
+  await screen.findByText("Add wish list")
+  const track = document.querySelector<HTMLElement>("[data-board-track]")
+  if (!track) throw new Error("no track")
+  const grid = track.parentElement as HTMLElement
+  expect(grid.querySelectorAll(":scope > [data-board-column]")).toHaveLength(4)
+  expect(track.children).toHaveLength(4)
+  expect(track.lastElementChild?.querySelector("svg")).toBeTruthy()
+  expect(track.querySelectorAll("svg")).toHaveLength(1)
+})
+
+test("GitHub being behind is one quiet notice for the whole board, not a red line on every card", async () => {
+  mockApi({
+    board: () => {
+      const p = page()
+      return { ...p, columns: p.columns.map((c) => ({ ...c, cards: c.cards.map((x) => ({ ...x, syncError: "HTTP 403" })) })) }
+    },
+  })
+  mount()
+  await screen.findByText("Add wish list")
+  expect(screen.getAllByText("GitHub behind")).toHaveLength(1)
+  expect(screen.queryByText(/GitHub has not taken the latest change/)).toBeNull()
+  expect(document.querySelector(".kerb-danger")).toBeNull()
+  for (const li of document.querySelectorAll("[data-board-card]")) expect(li.querySelector("[class*='text-danger']")).toBeNull()
 })

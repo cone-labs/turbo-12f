@@ -157,6 +157,7 @@ print_banner() {
 
   Seeded pages to explore:
     Asking questions : $browser_url/c/r-20261201-090000-0001
+    Drafting chat    : $browser_url/c/r-20261201-090000-0006
     Mock UI review   : $browser_url/c/r-20261201-090000-0002
     Building + lanes : $browser_url/c/r-20261201-090000-0003/overview
     Release + bash   : $browser_url/c/r-20261201-090000-0004/signoff

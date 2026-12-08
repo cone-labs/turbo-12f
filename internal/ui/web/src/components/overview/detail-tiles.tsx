@@ -1,4 +1,4 @@
-import { ArrowsClockwise, CheckCircle, WarningCircle } from "@phosphor-icons/react"
+import { ArrowsClockwise, CheckCircle, Pulse, WarningCircle } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
@@ -8,6 +8,7 @@ import { ActivityLog } from "@/components/activity-log"
 import { Confirm } from "@/components/confirm"
 import { FactoryDiagram } from "@/components/factory-diagram"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { groupFindings } from "@/components/conversation/blocker"
 import { FindingGroupList } from "@/components/conversation/technical-details"
 import { isMerged, LaneGrid, ModelUseTable } from "@/components/lane-grid"
@@ -211,9 +212,7 @@ export function BlockersTile({ id, d, detailed }: { id: string; d: OverviewPage;
   return (
     <Tile id="findings" title="Blockers" meta={formatNumber(groups.length)} to={conversationPath(id, "evidence/factory", detailed)}>
       {groups.length === 0 ? (
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
-          <CheckCircle className="text-success size-4" weight="fill" aria-hidden /> Nothing is blocking.
-        </p>
+        <EmptyState variant="inline" icon={CheckCircle} tone="success" title="Nothing is blocking" />
       ) : (
         <FindingGroupList groups={groups.slice(0, 4)} />
       )}
@@ -229,7 +228,7 @@ export function BlockersTile({ id, d, detailed }: { id: string; d: OverviewPage;
 export function ActivityTile({ id, d, detailed }: { id: string; d: OverviewPage; detailed: boolean }) {
   return (
     <Tile id="recent" title="Activity" to={conversationPath(id, "evidence/logs", detailed)}>
-      {d.recent.length === 0 ? <p className="text-muted-foreground text-sm">Nothing yet.</p> : <ActivityLog events={d.recent} filters={false} pageSize={8} />}
+      {d.recent.length === 0 ? <EmptyState variant="inline" icon={Pulse} title="No activity yet" /> : <ActivityLog events={d.recent} filters={false} pageSize={8} />}
     </Tile>
   )
 }
@@ -271,9 +270,7 @@ export function ToolErrorsTile({ id, detailed, timeline }: { id: string; detaile
   return (
     <Tile id="tool-errors" title="Tool errors" to={to}>
       {failed === 0 && ended.size === 0 ? (
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
-          <CheckCircle className="text-success size-4" weight="fill" aria-hidden /> No tool call failed.
-        </p>
+        <EmptyState variant="inline" icon={CheckCircle} tone="success" title="No tool call failed" />
       ) : (
         <>
           <MetricRow label="Tool errors">

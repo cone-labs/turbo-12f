@@ -1,12 +1,14 @@
 import { Pause, Play, Stop } from "@phosphor-icons/react"
 
 import type { ConversationPage } from "@/api/types"
+import { useConversation } from "@/components/overview/actions/use-conversation"
 import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/cone-labs/button"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { Spinner } from "@/components/cone-labs/spinner"
 import { formatTime } from "@/lib/format"
 import { useApp } from "@/lib/store"
-import type { RunAction } from "@/lib/use-actions"
+import { useActions, type RunAction } from "@/lib/use-actions"
 
 type Props = {
   d: ConversationPage
@@ -55,7 +57,39 @@ export function JobButtons({ d, id, pendingPath, run }: Omit<Props, "interrupted
   )
 }
 
-export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
+export function HeaderControls({ d, id, interrupted, pendingPath, run }: Props) {
+  if (d.job) return <JobButtons d={d} id={id} pendingPath={pendingPath} run={run} />
+  const allowed = d.paused ? (d.paused.job === "run" ? d.access.run : d.access.editor) : interrupted && d.access.editor
+  if (!allowed) {
+    if (!d.access.run && !d.access.editor) return null
+    const why = d.paused
+      ? `${d.paused.job === "run" ? "The build" : "The answer"} is paused${d.paused.by ? ` by ${d.paused.by}` : ""}. Someone who can ${d.paused.job === "run" ? "run builds" : "send messages"} can resume it.`
+      : "Nothing is running right now."
+    return (
+      <div className="flex gap-2">
+        <Tip label={why}>
+          <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled>
+            <Pause aria-hidden /> Pause
+          </Button>
+        </Tip>
+        <Tip label={why}>
+          <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled>
+            <Stop aria-hidden /> Stop
+          </Button>
+        </Tip>
+      </div>
+    )
+  }
+  const resuming = pendingPath === `/api/c/${id}/resume`
+  const ending = Boolean(d.paused) && d.working
+  return (
+    <Button type="button" size="sm" disabled={pendingPath !== null || ending} aria-busy={resuming} onClick={() => void run(`/api/c/${id}/resume`, {}, "Resumed.")}>
+      {resuming ? <Spinner size="size-4" aria-hidden /> : <Play aria-hidden />} {ending ? "Pausing…" : "Resume"}
+    </Button>
+  )
+}
+
+export function WorkStatus({ d, id, interrupted, pendingPath, run, showResume = true }: Props & { showResume?: boolean }) {
   const pending = pendingPath !== null
   const resuming = pendingPath === `/api/c/${id}/resume`
   const me = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
@@ -70,7 +104,7 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
         <span className="flex-1 text-pretty">
           {d.paused.job === "run" ? "The build" : "The answer"} was paused by {who(d.paused.by)} at {formatTime(d.paused.at)}.
         </span>
-        {allowed && (
+        {allowed && showResume && (
           <Button type="button" size="sm" disabled={pending || ending} aria-busy={resuming} onClick={() => void run(`/api/c/${id}/resume`, {}, "Resumed.")}>
             {resuming ? <Spinner size="size-4" aria-hidden /> : <Play aria-hidden />} {ending ? "Pausing…" : "Resume"}
           </Button>
@@ -94,7 +128,7 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
       <div role="status" className="bg-card mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-sm">
         <Stop className="size-4 shrink-0" aria-hidden />
         <span className="flex-1 text-pretty">The factory stopped before it answered.</span>
-        {d.access.editor && (
+        {d.access.editor && showResume && (
           <Button type="button" size="sm" disabled={pending} aria-busy={resuming} onClick={() => void run(`/api/c/${id}/resume`, {}, "Resumed.")}>
             {resuming ? <Spinner size="size-4" aria-hidden /> : <Play aria-hidden />} Resume
           </Button>
@@ -105,10 +139,13 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
   return null
 }
 
-export function WorkControls(props: Props) {
-  return props.d.job ? <JobButtons {...props} /> : <WorkStatus {...props} />
-}
-
 export function isInterrupted(d: ConversationPage): boolean {
   return d.pending && !d.busy && d.job === "" && !d.paused && !d.stopped
+}
+
+export function ConversationControls({ id }: { id: string }) {
+  const conv = useConversation(id)
+  const { pendingPath, run } = useActions(conv.refetch)
+  if (!conv.data) return null
+  return <HeaderControls d={conv.data} id={id} interrupted={isInterrupted(conv.data)} pendingPath={pendingPath} run={run} />
 }

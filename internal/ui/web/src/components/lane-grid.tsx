@@ -1,10 +1,11 @@
-import { CaretDown, CaretUp, CaretUpDown, CheckCircle, FlagCheckered, WarningCircle } from "@phosphor-icons/react"
+import { CaretDown, CaretUp, CaretUpDown, CheckCircle, CircleDashed, CurrencyDollar, FlagCheckered, MagnifyingGlass, WarningCircle } from "@phosphor-icons/react"
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
 
 import type { CellRun, Lane, OpenFinding, RoleCost, StepCell } from "@/api/types"
 import { harnessLabel } from "@/components/agent-tile"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
 import { CellIcon, StateChip, cellMeta } from "@/components/status"
@@ -173,7 +174,7 @@ function ownerGroups(steps: string[]): { owner: Owner; span: number }[] {
 }
 
 export function LaneGrid({ steps, lanes }: { steps: string[]; lanes: Lane[] }) {
-  if (lanes.length === 0) return <p className="text-muted-foreground text-sm">No parts yet.</p>
+  if (lanes.length === 0) return <EmptyState variant="inline" icon={CircleDashed} title="No parts yet" />
   const count = steps.length + 1
   return (
     <div className="space-y-3">
@@ -339,7 +340,7 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
       harness: [{ value: "", label: "All harnesses" }, ...harnesses.map((h) => ({ value: h, label: harnessLabel(h) }))],
     }
   }, [all, allScripts])
-  if (all.length === 0 && allScripts.length === 0) return <p className="text-muted-foreground text-sm">No spend yet.</p>
+  if (all.length === 0 && allScripts.length === 0) return <EmptyState variant="inline" icon={CurrencyDollar} title="No spend yet" />
   const set = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }))
   const onSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: firstDirection(key) }))
   const grouped = sort.key === "owner"
@@ -375,8 +376,8 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
             <tbody>
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={columns.length} className="text-muted-foreground px-3 py-6 text-center">
-                    No rows match.
+                  <td colSpan={columns.length} className="px-3 py-3">
+                    <EmptyState variant="inline" icon={MagnifyingGlass} title="No row matches" className="justify-center" />
                   </td>
                 </tr>
               )}
@@ -426,7 +427,7 @@ export function ModelUseTable({ roles, label = "Models" }: { roles: RoleCost[]; 
         </div>
       )}
       {scripts.length > 0 && <ScriptedChecks rows={scripts} />}
-      {all.length === 0 && scripts.length === 0 && <p className="text-muted-foreground text-sm">No rows match.</p>}
+      {all.length === 0 && scripts.length === 0 && <EmptyState variant="inline" icon={MagnifyingGlass} title="No row matches" />}
     </div>
   )
 }
@@ -489,13 +490,8 @@ function ScriptedChecks({ rows }: { rows: UseRow[] }) {
   )
 }
 
-export function FindingsList({ findings, empty = "No open findings." }: { findings: OpenFinding[]; empty?: string }) {
-  if (findings.length === 0)
-    return (
-      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <CheckCircle className="size-4 text-success" weight="fill" aria-hidden /> {empty}
-      </p>
-    )
+export function FindingsList({ findings, empty = "No open findings" }: { findings: OpenFinding[]; empty?: string }) {
+  if (findings.length === 0) return <EmptyState variant="inline" icon={CheckCircle} tone="success" title={empty} />
   return (
     <ul className="divide-y">
       {findings.map((f, i) => (

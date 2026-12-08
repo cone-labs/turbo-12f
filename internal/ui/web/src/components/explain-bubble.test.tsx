@@ -51,6 +51,9 @@ function mockObserverApis() {
         log: [],
       })
     }
+    if (path === "/api/observer/taste") {
+      return Promise.resolve({ traits: [], portrait: [], known: 0, games: [], plays: {}, voice: [], favourites: [] })
+    }
     if (path === "/api/approvals") {
       return Promise.resolve({ pending: [], recent: [] })
     }
@@ -207,9 +210,9 @@ test("Ask why supports attaching an image, sends multipart FormData, and preview
 
 test("Ask why model selector sends selected cheap harness and model", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({
-    answer: "Answered with Gemini 2.5 Flash.",
+    answer: "Answered with Gemini 3.8 Flash.",
     harness: "agy",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
     durationMs: 120,
   })
 
@@ -228,7 +231,7 @@ test("Ask why model selector sends selected cheap harness and model", async () =
     fireEvent.mouseDown(trigger)
     fireEvent.click(trigger)
   })
-  const flashOption = await screen.findByRole("option", { name: /Gemini 2\.5 Flash/ })
+  const flashOption = await screen.findByRole("option", { name: /Gemini 3\.8 Flash/ })
   await act(async () => {
     fireEvent.pointerDown(flashOption, { pointerType: "mouse" })
     fireEvent.click(flashOption)
@@ -237,13 +240,13 @@ test("Ask why model selector sends selected cheap harness and model", async () =
     fireEvent.click(screen.getByRole("button", { name: "Why did this fail?" }))
   })
 
-  expect(await screen.findByText("Answered with Gemini 2.5 Flash.")).toBeTruthy()
+  expect(await screen.findByText("Answered with Gemini 3.8 Flash.")).toBeTruthy()
   expect(post).toHaveBeenCalledWith("/api/c/r1/explain", {
     lane: "",
     question: "Why did this fail?",
     history: "[]",
     harness: "agy",
-    model: "gemini-2.5-flash",
+    model: "gemini-3.8-flash",
   })
 })
 

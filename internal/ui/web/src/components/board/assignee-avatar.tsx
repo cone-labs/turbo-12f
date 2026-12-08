@@ -2,6 +2,7 @@ import { Robot } from "@phosphor-icons/react"
 
 import type { BoardAssignee } from "@/api/types"
 import { assigneeView, initials } from "@/lib/board"
+import { ownerOf } from "@/lib/owners"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
 
@@ -21,7 +22,7 @@ function hue(id: string): string {
 
 export function AssigneeAvatar({ id, assignees, size = "sm", className }: { id: string; assignees: BoardAssignee[]; size?: "sm" | "md"; className?: string }) {
   const who = assigneeView(id, assignees)
-  const box = size === "md" ? "size-7 text-[0.7rem]" : "size-5 text-xs"
+  const box = size === "md" ? "size-7 text-[0.7rem]" : "size-6 text-xs"
   if (who.kind === "none") {
     return (
       <Tip label="Unassigned">
@@ -34,7 +35,7 @@ export function AssigneeAvatar({ id, assignees, size = "sm", className }: { id: 
       <span
         role="img"
         aria-label={`Assigned to ${who.name}`}
-        className={cn("grid shrink-0 place-items-center rounded-full font-medium", box, who.kind === "agent" ? "bg-info text-background" : hue(id), className)}
+        className={cn("grid shrink-0 place-items-center rounded-full font-medium", box, who.kind === "agent" ? cn(ownerOf(id.replace(/^agent:/, "")).bg, "text-background") : hue(id), className)}
       >
         {who.kind === "agent" ? <Robot className={size === "md" ? "size-4" : "size-3"} weight="fill" aria-hidden /> : initials(who.name)}
       </span>

@@ -1,9 +1,11 @@
 import NumberFlow from "@number-flow/react"
+import { Pulse } from "@phosphor-icons/react"
 import { useEffect, useMemo, useState } from "react"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { GanttChart } from "@/components/gantt-chart"
 import { Skeleton } from "@/components/cone-labs/skeleton"
+import { EmptyState } from "@/components/empty-state"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { pollUnlessAway } from "@/lib/away"
 import { formatDuration, formatNumber, formatUsd } from "@/lib/format"
@@ -120,7 +122,7 @@ export function TimelineView({ page, working = false, cost, className }: { page:
           <Skeleton className="h-40 w-full" />
         )
       ) : page.data.spans.length === 0 && page.data.waits.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No agent has started yet.</p>
+        <EmptyState variant="inline" icon={Pulse} title="No agent has started yet" />
       ) : (
         <>
           <TimelineSummary page={page.data} cost={cost} />
