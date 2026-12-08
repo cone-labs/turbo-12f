@@ -363,7 +363,10 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 		return Result{}, failTurn(home, req, st, opts, outcome, started, ended, err)
 	}
 	return finishTurn(home, req, st, cat, opts, *got, outcome, handedBack, thisTurn, mockCommentIDs(pinned), pendingRedraw,
-		designTurn{Pins: pinned, PersonAsked: redrawReason != ""}, started, ended)
+		designTurn{
+			Pins: pinned, Earlier: earlierMockComments(events), PersonAsked: redrawReason != "", Images: len(turnImages) > 0,
+			Spent: costOf(opts, outcome, started, ended).USD,
+		}, started, ended)
 }
 
 func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, opts Options, m merged, outcome omprpc.Outcome,
@@ -375,7 +378,11 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 		}
 	}
 	restoreQuotedCopy(&m.Change, &m.MustHaves, said)
+	dt.Said = said
 	applyDesigner(home, req, st, opts, &m, dt)
+	if opts.designerOn() {
+		ended = opts.now()
+	}
 	m.Change.Attachments = allAttachments(st)
 	if err := home.DeleteFiles(record.RequestScope(req), DraftPrefix); err != nil {
 		return Result{}, err
