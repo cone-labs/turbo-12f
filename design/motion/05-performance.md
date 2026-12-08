@@ -65,7 +65,7 @@ The two instruments disagree on the worst single frame: rAF deltas show the ship
 
 **5. Comment pin pop-in: `scale` and `opacity` only.** [NOT MEASURED] in the browser (no pin was placed on a real screenshot comparison). Property tier checked from code: `transition-[scale,opacity]`, centring on the separate `translate` property, so nothing animates layout.
 
-**6. Removed loops.** Each deleted loop was an infinite animation on a long-lived element: 3 `animate-ping` rings (scale and opacity), the sidebar pulse on every running conversation, the Observer rail pulse, and `DotWord pulse` in 6 places (a list of CI runs or deployments carried one per running row). All were composite (`opacity`, `scale`); the saving is compositor and style bookkeeping, not frames. Not measured against a "before" build.
+**6. Removed loops.** Each deleted loop was an infinite animation on a long-lived element: 3 `animate-ping` rings (scale and opacity), the sidebar pulse on every running conversation (replaced by a static "Running" line), and `DotWord pulse` in 6 places (a list of CI runs or deployments carried one per running row). The Observer rail pulse was removed and then restored after review, so it is not part of the saving. All were composite (`opacity`, `scale`); the saving is compositor and style bookkeeping, not frames. Not measured against a "before" build.
 
 ## Fixes made
 
@@ -75,8 +75,15 @@ The two instruments disagree on the worst single frame: rAF deltas show the ship
 
 Nothing else needed a fix: no layout property outside the disclosure panel, no animated blur, no `transition: all` (`bun run design` rejects it), no per-frame React state (the marker and line take their values from one render and the browser does the rest), no `will-change`.
 
+## After the review
+
+- The track's `motion-safe:` gate did not work (the `spring-*` utility sets a duration and the default `transition-property` is `all`), so the marker still slid under reduced motion. It is `motion-reduce:transition-none` now. In the browser (Vite dev build, `prefers-reduced-motion` emulated): normal, `translate` over 0.435 s with 2 transitions running; reduced, transition-property `none`, 0 transitions, marker at its final x on the first sampled frame. The production-build tables above were taken without reduced motion and are unchanged by this.
+- The disclosure panels got `-my-1 py-1` for focus outlines. That adds 8 px of padding and -8 px of margin on the clip box (net layout size unchanged). Not re-traced; the per-frame cost above was measured before it.
+- The Pause rule for the trace shimmer and the gantt pulse were fixed in `index.css` and `gantt-chart.tsx`; those stop animations, so they cannot add frame cost.
+
 ## Still to check on a device
 
 - The first frame of the theme swap on a real GPU and on a phone.
 - Disclosure panels on a phone at 120 Hz.
 - Marker overshoot feel at 10% playback speed.
+- A real running trace line under Pause (no seeded page has one; a fixture with the component's classes was used).

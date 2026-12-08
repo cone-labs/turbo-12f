@@ -110,6 +110,7 @@ export function ConversationNode({
             <span className="line-clamp-2 break-words">{label}</span>
             {conv.needs && <span className="text-muted-foreground mt-0.5 block truncate text-xs font-normal">{conv.needs}</span>}
             {conv.paused && <span className="text-muted-foreground mt-0.5 block truncate text-xs font-normal">Paused</span>}
+            {conv.running && !conv.paused && !conv.needs && <span className="text-muted-foreground mt-0.5 block truncate text-xs font-normal">Running</span>}
           </span>
         </Link>
       </Tip>

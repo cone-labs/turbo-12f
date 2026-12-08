@@ -11,12 +11,14 @@ export type Pin = {
   y: number
   note: string
   issue?: { number: number; url: string }
+  /** When this session placed the pin; the compare pane pops a pin in only for a moment after this. */
+  placedAt?: number
 }
 
 export type Pins = {
   of: (p: Pair) => Pin[]
   count: (p: Pair) => number
-  add: (p: Pair, pin: Omit<Pin, "id" | "n">) => void
+  add: (p: Pair, pin: Omit<Pin, "id" | "n" | "placedAt">) => void
   remove: (p: Pair, id: string) => void
   filed: (p: Pair, ids: string[], issue: NonNullable<Pin["issue"]>) => void
 }
@@ -24,11 +26,11 @@ export type Pins = {
 export function usePins(): Pins {
   const [all, setAll] = useState<{ pins: Record<string, Pin[]>; used: Record<string, number> }>({ pins: {}, used: {} })
 
-  const add = useCallback((p: Pair, pin: Omit<Pin, "id" | "n">) => {
+  const add = useCallback((p: Pair, pin: Omit<Pin, "id" | "n" | "placedAt">) => {
     const key = pairKey(p)
     setAll((s) => {
       const n = (s.used[key] ?? 0) + 1
-      return { pins: { ...s.pins, [key]: [...(s.pins[key] ?? []), { ...pin, id: `pin-${key}-${n}`, n }] }, used: { ...s.used, [key]: n } }
+      return { pins: { ...s.pins, [key]: [...(s.pins[key] ?? []), { ...pin, id: `pin-${key}-${n}`, n, placedAt: Date.now() }] }, used: { ...s.used, [key]: n } }
     })
   }, [])
   const remove = useCallback((p: Pair, id: string) => {

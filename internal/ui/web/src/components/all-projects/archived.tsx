@@ -41,7 +41,7 @@ export function ArchivedProjects() {
           <CaretRight className={cn("text-muted-foreground size-3.5 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
         </CollapsibleTrigger>
       </h2>
-      <CollapsibleContent>
+      <CollapsibleContent className="-my-1 py-1">
         <ul className="mt-1 divide-y">
           {list.map((p) => (
             <li key={p.name} className="flex items-center gap-3 py-2">
