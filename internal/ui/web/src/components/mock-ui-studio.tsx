@@ -8,6 +8,7 @@ import { Button } from "@/components/cone-labs/button"
 import { Card } from "@/components/cone-labs/card"
 import { WIREFRAME_IMAGE_NOTE } from "@/components/mock/comments-panel"
 import { readMockDesign } from "@/components/mock/designs"
+import { cn } from "@/lib/utils"
 import { MockUIViewer, approvalTokens, approvedNotice, mockFrameUrl, mockTemplateLabels } from "@/components/mock-ui-viewer"
 
 const THUMB_W = 1280
@@ -19,6 +20,7 @@ export function MockUIStudio({
   mockUI,
   canApprove,
   earlyPreview = false,
+  framed = true,
   disabled,
   run,
   onSendFeedback,
@@ -29,6 +31,8 @@ export function MockUIStudio({
   repoSlug?: string
   canApprove: boolean
   earlyPreview?: boolean
+  /** `false` drops the card chrome and stacks the preview above the text, for the side panel that already frames it. */
+  framed?: boolean
   disabled: boolean
   run: (path: string, form?: Form, notice?: string) => Promise<boolean>
   onSendFeedback: (text: string) => void
@@ -43,10 +47,10 @@ export function MockUIStudio({
 
   return (
     <>
-      <Card className="flex-row items-stretch gap-4 p-3 sm:p-4" aria-label="Mock UI">
+      <Card className={cn(framed ? "flex-row items-stretch gap-4 p-3 sm:p-4" : "gap-3 rounded-none border-0 bg-transparent p-0 shadow-none ring-0")} aria-label="Mock UI">
         <div
           aria-hidden
-          className="relative hidden h-28 w-48 shrink-0 overflow-hidden rounded-lg border shadow-sm sm:block"
+          className={cn("relative h-28 w-48 shrink-0 overflow-hidden rounded-lg border shadow-sm", framed && "hidden sm:block")}
           style={{ background: `linear-gradient(135deg, ${primary}, ${secondary})`, borderColor: bg }}
         >
           <iframe

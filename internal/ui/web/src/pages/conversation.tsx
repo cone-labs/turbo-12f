@@ -1,15 +1,21 @@
-import { CheckCircle, MagicWand, PencilSimple, ThumbsDown, ThumbsUp } from "@phosphor-icons/react"
+import { Browsers, CheckCircle, ClipboardText, FolderSimple, MagicWand, PencilSimple, Scales, ThumbsDown, ThumbsUp } from "@phosphor-icons/react"
 import { useReducedMotion } from "motion/react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { useNavigate } from "react-router"
 
 import type { Form } from "@/api/client"
 import { useLive } from "@/api/live"
-import type { ContextQuestion, ConversationPage } from "@/api/types"
+import type { ContextQuestion, ConversationPage, DecisionsPage } from "@/api/types"
 import { type Agent } from "@/components/agent-tile"
 import { FailedBanner } from "@/components/banners"
 import { BrandMark } from "@/components/brand"
 import { ChoicesBubble } from "@/components/conversation/choices-bubble"
 import { ConversationColumns } from "@/components/conversation/columns"
+import { DecisionsPanel } from "@/components/conversation/rail-decisions"
+import { ConversationRail, type RailPanel } from "@/components/conversation/rail"
+import { tokenOf } from "@/components/conversation/rail-seen"
+import { useBatch } from "@/components/evidence/decisions"
+import { count } from "@/components/evidence/summary"
 import { DeliveryMark, OfflineBanner } from "@/components/conversation/delivery"
 import { ReplyStamp } from "@/components/conversation/reply-stamp"
 import { useChatScrollbar } from "@/components/conversation/scroll-gutter"
@@ -17,7 +23,7 @@ import { WorkTrace } from "@/components/conversation/work-trace"
 import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
 import { Plan } from "@/components/overview/actions/plan-card"
 import { WorkStatus } from "@/components/overview/actions/work-controls"
-import { ConfirmedPlanCard, DeliveryWorkspace, LiveActivityCard } from "@/components/conversation-workspace"
+import { DeliveryWorkspace, LiveActivityCard } from "@/components/conversation-workspace"
 import { InteractiveQuestionCard } from "@/components/interactive-question-card"
 import { Markdown } from "@/components/markdown"
 import { MockUIStudio } from "@/components/mock-ui-studio"
@@ -51,6 +57,8 @@ import { useApp } from "@/lib/store"
 import { plainTitle } from "@/lib/text"
 import { useActions, type RunAction } from "@/lib/use-actions"
 import { useRequestPage } from "@/lib/use-request"
+import { apiPath, conversationPath } from "@/lib/request-tabs"
+import { usePage } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
 
 type Message = ConversationPage["messages"][number]
@@ -105,7 +113,10 @@ function FactoryAvatar() {
 function cleanFactoryMessage(text: string, hasInlinePlan: boolean, stripQuestions = false): string {
   let cleaned = text
   if (hasInlinePlan) {
-    cleaned = cleaned.replace(/\n*The plan is ready\. Read it in plain words in [^\n]+\. If it is right, confirm it and we start\./g, "")
+    cleaned = cleaned.replace(
+      /\n*The plan is ready\. Read it in plain words in [^\n]+\. If it is right, confirm it and we start\./g,
+      "\n\nThe plan is ready. Open Plan to read it and confirm it if it is right.",
+    )
   }
   if (stripQuestions) {
     const withoutWall = cleaned.replace(/\n*To start, I still need:[\s\S]*$/m, "").trim()
@@ -445,12 +456,15 @@ function Conversation({
   detailed,
   pendingPath,
   run,
+  live,
 }: {
   d: ConversationPage
   id: string
   detailed: boolean
   pendingPath: string | null
   run: RunAction
+  /** The page data came from the server, not from the copy saved at the last visit. */
+  live: boolean
 }) {
   const [preview, setPreview] = useState<PreviewImage | null>(null)
   const [reuse, setReuse] = useState<{ text: string; id: number } | null>(null)
@@ -493,6 +507,9 @@ function Conversation({
   const lastFactoryIdx = d.messages.reduce((acc, m, i) => (m.from !== "person" ? i : acc), -1)
   const reduceMotion = useReducedMotion() ?? false
   const { parts, commands } = useNeeds(id, d.lanes)
+  const decisionsPage = usePage<DecisionsPage>(apiPath(id, "decisions", true), 5000)
+  const batch = useBatch()
+  const navigate = useNavigate()
   const paused = d.waitPaused ? d.now : ""
   const laneQuestions = useLaneQuestions(id, paused !== "")
   const needsYou = parts.length > 0 || commands.length > 0
@@ -517,10 +534,115 @@ function Conversation({
 
   const workControls = <WorkStatus d={d} id={id} interrupted={interrupted} pendingPath={pendingPath} run={run} showResume={false} />
 
+  const mock = !d.confirmed && !d.busy && (d.plain || (composer && (d.mockUI?.screens.length ?? 0) > 0)) ? d.mockUI : undefined
+  const earlyMock = !d.plain
+  const decisionList = decisionsPage.data?.decisions
+  const planReady = d.confirmed ? Boolean(d.confirmedPlain) : !d.busy && showPlanCard
+  const panels: RailPanel[] = []
+  if (showDraftRepoCard || (detailed && d.draft)) {
+    panels.push({
+      id: "project",
+      title: "Project",
+      sub: !showDraftRepoCard ? "Draft files" : d.repoConfirmed ? "Name set" : "Needs a name",
+      icon: FolderSimple,
+      description: "The local draft project and the GitHub repository name it will get.",
+      fresh: showDraftRepoCard && !d.repoConfirmed ? `repo:${d.suggestedRepoName ?? ""}` : null,
+      children: (
+        <div className="space-y-4">
+          {showDraftRepoCard && (
+            <RepoNameCard
+              framed={false}
+              id={id}
+              suggestedName={d.suggestedRepoName || "new-project"}
+              confirmed={Boolean(d.repoConfirmed)}
+              githubOwner={d.githubOwner}
+              value={projectName}
+              onValueChange={setProjectName}
+              disabled={blocked}
+              saving={pendingPath === `/api/c/${id}/repo-name`}
+              run={run}
+            />
+          )}
+          {detailed && d.draft && <DraftFiles path={d.draft} />}
+        </div>
+      ),
+    })
+  }
+  if (mock) {
+    panels.push({
+      id: "mock",
+      title: "Mock UI",
+      sub: mock.approved ? "Approved" : earlyMock ? "Early draft" : "Needs your OK",
+      icon: Browsers,
+      description: "The mock of the screens and what you can do with it.",
+      fresh: mock.approved || skipMockUI ? null : `mock:${mock.rev}:${earlyMock ? "early" : "plan"}`,
+      children: (
+        <MockUIStudio
+          framed={false}
+          id={id}
+          mockUI={mock}
+          repoSlug={projectName || d.suggestedRepoName || "preview"}
+          canApprove={!earlyMock && d.access.acceptor}
+          earlyPreview={earlyMock}
+          disabled={blocked}
+          run={run}
+          onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
+          onSkipToPlan={() => setSkipMockUI(true)}
+        />
+      ),
+    })
+  }
+  if (planReady) {
+    panels.push({
+      id: "plan",
+      title: "Plan",
+      sub: d.confirmed ? "Confirmed" : d.access.acceptor ? "Needs your OK" : "Ready to read",
+      icon: ClipboardText,
+      description: d.confirmed ? "The plan that was confirmed." : "The plan in plain words, to confirm or change.",
+      fresh: d.confirmed ? null : `plan:${tokenOf(d.plain ?? "")}`,
+      children: d.confirmed ? (
+        <div className="space-y-3">
+          <p className="text-muted-foreground text-xs">Confirmed by {d.confirmed}</p>
+          <Markdown>{d.confirmedPlain ?? ""}</Markdown>
+        </div>
+      ) : (
+        <Plan d={d} id={id} pending={pending} confirming={confirming} run={run} name={projectName} onNameChange={setProjectName} framed={false} compact />
+      ),
+    })
+  }
+  panels.push({
+    id: "decisions",
+    title: "Decisions",
+    sub: count(decisionList?.length ?? 0, "decision"),
+    icon: Scales,
+    description: "What was decided for you and by you in this conversation.",
+    fresh: decisionList && decisionList.length > 0 ? `decisions:${decisionList.length}` : null,
+    ready: decisionsPage.fresh,
+    show: decisionList !== undefined && decisionList.length > 0,
+    children: decisionsPage.data && (
+      <DecisionsPanel
+        decisions={decisionsPage.data.decisions}
+        batch={batch}
+        a={{
+          acceptor: d.access.acceptor,
+          busy: d.busy,
+          confirmed: Boolean(d.confirmed),
+          pending,
+          run,
+          conversation: id,
+          maxChanges: decisionsPage.data.maxChanges,
+          onNavigate: (newId) => void navigate(conversationPath(newId, "", detailed)),
+        }}
+      />
+    ),
+  })
+  const rail = <ConversationRail conversation={id} live={live} panels={panels} />
+
   if (!composer) {
     return (
       <div className="@container w-full min-w-0 pb-18">
         <ConversationColumns>
+          {rail}
           <div className="w-full min-w-0 space-y-4">
             {offline && <OfflineBanner />}
             <ChoicesBubble choices={d.mustHaves} editable={false} />
@@ -542,7 +664,6 @@ function Conversation({
                 </div>
               </Tile>
             )}
-            <ConfirmedPlanCard d={d} />
             <div ref={nextAnchor} className="scroll-mt-4 space-y-4 empty:hidden">
               {!d.job && workControls}
               {showFailures && (
@@ -570,28 +691,9 @@ function Conversation({
               )}
               <LiveActivityCard d={d} />
               <NeedsYou id={id} lanes={d.lanes} access={d.access} working={anyWorking} pending={pending} run={run} paused={paused} />
-              {!d.confirmed && !d.busy && d.plain && d.mockUI && (
-                <MockUIStudio
-                  id={id}
-                  mockUI={d.mockUI}
-                  repoSlug={projectName || d.suggestedRepoName || "preview"}
-                  canApprove={d.access.acceptor}
-                  disabled={blocked}
-                  run={run}
-                  onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
-                  onSkipToPlan={() => setSkipMockUI(true)}
-                />
-              )}
-              {!d.confirmed &&
-                !d.busy &&
-                (showPlanCard ? (
-                  <Plan d={d} id={id} pending={pending} confirming={confirming} run={run} name={projectName} onNameChange={setProjectName} />
-                ) : (
-                  !d.plain && !working && !interrupted && activeQuestions.length === 0 && d.gate.reason && <NotReady reason={d.gate.reason} />
-                ))}
+              {!d.confirmed && !d.busy && !d.plain && !working && !interrupted && activeQuestions.length === 0 && d.gate.reason && <NotReady reason={d.gate.reason} />}
               {!offline && <DeliveryWorkspace d={d} id={id} detailed={detailed} pending={pending} working={anyWorking} needsYou={needsYou} run={run} />}
             </div>
-            {detailed && d.draft && <DraftFiles path={d.draft} />}
             <ImagePreviewDialog image={preview} onClose={() => setPreview(null)} />
           </div>
         </ConversationColumns>
@@ -602,11 +704,12 @@ function Conversation({
   return (
     <div ref={chatFrame} className="@container flex min-h-0 w-full flex-1 flex-col">
       <ConversationColumns fill>
+        {rail}
         <Chat className="min-w-0 flex-1">
           <div className="relative flex min-h-0 flex-1 flex-col">
             <MessageNav messages={d.messages} />
             <ChatViewport aria-label="Conversation" className="[scrollbar-color:var(--color-border)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
-              <ChatContent className={cn("mx-auto w-full max-w-3xl py-6", navShown ? "px-7" : "px-4")}>
+              <ChatContent className={cn("w-full py-6", navShown ? "px-7" : "px-4")}>
                 {d.messages.map((m, i) => (
                   <ChatTurn key={`${m.turn}-${i}`} messageId={`${turnPrefix}${i}`} scrollAnchor={m.from === "person"}>
                     <Turn
@@ -622,19 +725,6 @@ function Conversation({
                   </ChatTurn>
                 ))}
                 <ChatTurn messageId="last" className="space-y-4 empty:hidden">
-                  {showDraftRepoCard && (
-                    <RepoNameCard
-                      id={id}
-                      suggestedName={d.suggestedRepoName || "new-project"}
-                      confirmed={Boolean(d.repoConfirmed)}
-                      githubOwner={d.githubOwner}
-                      value={projectName}
-                      onValueChange={setProjectName}
-                      disabled={blocked}
-                      saving={pendingPath === `/api/c/${id}/repo-name`}
-                      run={run}
-                    />
-                  )}
                   <LiveActivityCard d={d} />
                   <FailedBanner
                     conversationId={id}
@@ -645,37 +735,7 @@ function Conversation({
                     retryLabel={retryLabel}
                     retryDisabled={blocked}
                   />
-                  {!d.busy && d.plain && d.mockUI && (
-                    <MockUIStudio
-                      id={id}
-                      mockUI={d.mockUI}
-                      repoSlug={projectName || d.suggestedRepoName || "preview"}
-                      canApprove={d.access.acceptor}
-                      disabled={blocked}
-                      run={run}
-                      onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
-                      onSkipToPlan={() => setSkipMockUI(true)}
-                    />
-                  )}
-                  {!d.busy && !d.plain && d.mockUI && d.mockUI.screens.length > 0 && (
-                    <MockUIStudio
-                      id={id}
-                      mockUI={d.mockUI}
-                      repoSlug={projectName || d.suggestedRepoName || "preview"}
-                      canApprove={false}
-                      earlyPreview
-                      disabled={blocked}
-                      run={run}
-                      onSendFeedback={(txt) => sendQuick({ text: txt, redraw_mock: "1" }, "Sent UI feedback.")}
-                      onSkipToPlan={() => setSkipMockUI(true)}
-                    />
-                  )}
-                  {!d.busy &&
-                    (showPlanCard ? (
-                      <Plan d={d} id={id} pending={pending} confirming={confirming} run={run} name={projectName} onNameChange={setProjectName} />
-                    ) : (
-                      !d.plain && !working && !interrupted && activeQuestions.length === 0 && action.kind !== "human" && d.gate.reason && <NotReady reason={d.gate.reason} />
-                    ))}
+                  {!d.busy && !d.plain && !working && !interrupted && activeQuestions.length === 0 && action.kind !== "human" && d.gate.reason && <NotReady reason={d.gate.reason} />}
                   {!d.busy && !working && !d.plain && activeQuestions.length > 0 && (
                     <InteractiveQuestionCard
                       key={`${d.messages.length}-${activeQuestions.map((q) => q.id ?? q.text).join("|")}`}
@@ -691,14 +751,13 @@ function Conversation({
                   )}
                   <NeedsYou id={id} lanes={d.lanes} access={d.access} working={anyWorking} pending={pending} run={run} paused={paused} />
                   {!offline && <DeliveryWorkspace d={d} id={id} detailed={detailed} pending={pending} working={anyWorking} run={run} />}
-                  {detailed && d.draft && <DraftFiles path={d.draft} />}
                 </ChatTurn>
               </ChatContent>
             </ChatViewport>
           </div>
           <ChatScrollButton />
           <ChatFooter className="pb-3 pe-[var(--chat-scrollbar,0px)] ps-0 pt-2">
-            <div className={cn("mx-auto w-full max-w-3xl", navShown ? "px-7" : "px-4")}>
+            <div className={cn("w-full", navShown ? "px-7" : "px-4")}>
               {offline && <OfflineBanner />}
               {!d.job && !offline && workControls}
               <ChoicesBubble choices={d.mustHaves} editable={d.access.run} onMention={d.access.run ? mentionChoice : undefined} />
@@ -783,7 +842,7 @@ export function ConversationTab() {
   return (
     <RequestFrame id={id} page={page} fill={fill} work={{ d: page.data, pendingPath, run }}>
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
-        {(d) => <Conversation key={id} d={d} id={id} detailed={detailed} pendingPath={pendingPath} run={run} />}
+        {(d) => <Conversation key={id} d={d} id={id} detailed={detailed} pendingPath={pendingPath} run={run} live={page.fresh} />}
       </Loaded>
     </RequestFrame>
   )

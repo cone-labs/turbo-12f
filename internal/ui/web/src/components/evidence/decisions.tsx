@@ -20,7 +20,7 @@ import { conversationPath } from "@/lib/request-tabs"
 import type { RunAction } from "@/lib/use-actions"
 import { cn } from "@/lib/utils"
 
-type Actions = {
+export type Actions = {
   acceptor: boolean
   busy: boolean
   confirmed: boolean
@@ -47,7 +47,7 @@ const BUSY_CHANGE_TIP = "Wait for the running step to finish before sending chan
 
 const changes = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "change" : "changes"}`
 
-function ChangeForm({ d, staged, onSave, onDone }: { d: Decision; staged: string; onSave: (to: string) => void; onDone: () => void }) {
+export function ChangeForm({ d, staged, onSave, onDone }: { d: Decision; staged: string; onSave: (to: string) => void; onDone: () => void }) {
   const [to, setTo] = useState(staged)
   const inputId = `change-${d.id}`
   return (
@@ -78,7 +78,7 @@ function ChangeForm({ d, staged, onSave, onDone }: { d: Decision; staged: string
   )
 }
 
-function ChangeTo({ from, to, className }: { from: string; to: string; className?: string }) {
+export function ChangeTo({ from, to, className }: { from: string; to: string; className?: string }) {
   return (
     <p className={cn("flex flex-wrap items-center gap-x-1.5 text-sm [overflow-wrap:anywhere]", className)}>
       <span className="text-muted-foreground line-through">{from}</span>
@@ -88,7 +88,7 @@ function ChangeTo({ from, to, className }: { from: string; to: string; className
   )
 }
 
-function PendingChanges({ decisions, batch, a }: { decisions: Decision[]; batch: Batch; a: Actions }) {
+export function PendingChanges({ decisions, batch, a }: { decisions: Decision[]; batch: Batch; a: Actions }) {
   const n = batch.changes.length
   if (n === 0) return null
   const byId = new Map(decisions.map((d) => [d.id, d]))

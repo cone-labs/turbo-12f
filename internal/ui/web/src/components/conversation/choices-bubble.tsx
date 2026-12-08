@@ -11,6 +11,7 @@ import {
   useChoicesDrawerOpen,
   useObserverDock,
   useObserverDrawerOpen,
+  useRailDrawer,
 } from "@/components/conversation/observer-slot"
 import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
@@ -91,6 +92,7 @@ export function ChoicesBubble({ choices, editable, onMention }: { choices: Conve
   const isMobile = useIsMobile()
   const dock = useObserverDock()
   const open = useChoicesDrawerOpen()
+  const railOpen = useRailDrawer() !== null
   const observerOpen = useObserverDrawerOpen()
   const { open: explainOpen } = useExplainDrawer()
   const anyLeaving = useAnyDrawerLeaving()
@@ -199,7 +201,7 @@ export function ChoicesBubble({ choices, editable, onMention }: { choices: Conve
   if (beside) {
     return (
       <>
-        {!mounted && !observerOpen && !explainOpen && !anyLeaving ? createPortal(button, triggerSlot) : null}
+        {!mounted && !observerOpen && !explainOpen && !railOpen && !anyLeaving ? createPortal(button, triggerSlot) : null}
         {mounted && dock.drawer
           ? createPortal(
               <Drawer phase={open ? (entering ? "in" : "idle") : "out"} focusOnMount={entering} onClose={() => closeDrawer(true)}>

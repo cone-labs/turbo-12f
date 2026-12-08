@@ -107,6 +107,39 @@ func TestTryItOnlineAtALimitIsAnsweredAtOnceAndShownAsRefused(t *testing.T) {
 	}
 }
 
+func TestAProjectTriesItOnlineOnceInTenHoursAndSaysWhenItIsAvailableAgain(t *testing.T) {
+	f, cloud := tryFixture(t)
+	op := viewerOf(f, t, "op@example.com")
+	now := time.Now().UTC()
+	seedSite(t, f, "cloud-snap", "live", "https://try-cloud-snap.vercel.app", now.Add(-3*time.Hour), now.Add(-time.Hour))
+	rec := postForm(f.srv.tryPublish, "/api/c/"+tryReq+"/try", op, url.Values{}, map[string]string{"id": tryReq})
+	if rec.Code != http.StatusTooManyRequests || !strings.Contains(errorOf(t, rec), "once every 10 hours") || !strings.Contains(errorOf(t, rec), "available again at") {
+		t.Fatalf("a second publish three hours after the first = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("Retry-After") == "" || len(cloud.dispatched) != 0 {
+		t.Fatalf("the refusal must say when to retry and start no worker run: %q, %v", rec.Header().Get("Retry-After"), cloud.dispatched)
+	}
+	st := trySiteState(t, f, op)
+	if st.State != "expired" || st.IntervalHours != 10 || st.AvailableAt.Before(now.Add(7*time.Hour-time.Minute)) || st.AvailableAt.After(now.Add(7*time.Hour+time.Minute)) {
+		t.Fatalf("the page keeps the site's own state and carries when it may publish again: %+v", st)
+	}
+}
+
+func TestTheTenHourWaitIsPerProjectAndAFailedPublishDoesNotStartIt(t *testing.T) {
+	f, cloud := tryFixture(t)
+	op := viewerOf(f, t, "op@example.com")
+	now := time.Now().UTC()
+	seedSite(t, f, "another-project", "live", "https://x.test", now.Add(-time.Hour), now.Add(time.Hour))
+	seedSite(t, f, "cloud-snap", "failed", "", now.Add(-30*time.Minute), now.Add(-30*time.Minute))
+	if st := trySiteState(t, f, op); !st.AvailableAt.IsZero() {
+		t.Fatalf("a publish that failed before going live does not count: %+v", st)
+	}
+	rec := postForm(f.srv.tryPublish, "/api/c/"+tryReq+"/try", op, url.Values{}, map[string]string{"id": tryReq})
+	if rec.Code != http.StatusOK || !slices.Equal(cloud.dispatched, []string{"try-publish:cloud-snap:try:cloud-snap"}) {
+		t.Fatalf("another project's publish and this project's failure must not block it: %d %s %v", rec.Code, rec.Body.String(), cloud.dispatched)
+	}
+}
+
 func TestTheLimitsAreConfigurable(t *testing.T) {
 	t.Setenv("T12_TRY_MAX_LIVE", "1")
 	t.Setenv("T12_TRY_TTL", "30m")

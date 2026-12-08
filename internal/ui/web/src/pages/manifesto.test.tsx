@@ -51,6 +51,7 @@ test("SignoffTab renders AI authorship disclosure, incomplete slop warnings, and
     pairs: [],
     standing: "signed off",
     inRelease: true,
+    runComplete: true,
     canSignOff: false,
     canHold: true,
     canRelease: true,

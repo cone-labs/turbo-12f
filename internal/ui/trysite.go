@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/trysite"
@@ -14,6 +15,8 @@ type trySiteView struct {
 	Busy       bool `json:"busy"`
 	CanPublish bool `json:"canPublish"`
 	TTLMinutes int  `json:"ttlMinutes"`
+	// IntervalHours is how long a project waits between two test sites; Status.AvailableAt says when it ends.
+	IntervalHours int `json:"intervalHours"`
 }
 
 func (s *Server) trySiteOfProject(project string, canPublish bool) *trySiteView {
@@ -28,7 +31,7 @@ func (s *Server) trySiteOfProject(project string, canPublish bool) *trySiteView 
 	if err != nil {
 		return nil
 	}
-	view := &trySiteView{Status: st, CanPublish: canPublish, TTLMinutes: int(limits.TTL / time.Minute)}
+	view := &trySiteView{Status: st, CanPublish: canPublish, TTLMinutes: int(limits.TTL / time.Minute), IntervalHours: int(trysite.ProjectInterval / time.Hour)}
 	if j := s.cloudJob(trysite.Slot(project)); j.running {
 		view.Busy = true
 		view.State, view.URL, view.Reason = trysite.Building, "", ""
@@ -79,6 +82,11 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	if refusal != nil {
+		if refusal.Cooldown {
+			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(time.Until(refusal.FreesAt).Seconds()))))
+			deny(w, http.StatusTooManyRequests, refusal.Reason)
+			return
+		}
 		if err := store.RecordRefusal(context.Background(), a.Project, a.ID, v.User.Email, refusal.Reason); err != nil {
 			s.fail(w, err)
 			return

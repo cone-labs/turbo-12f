@@ -88,7 +88,7 @@ test("the deployments list joins attempts, unshipped builds and the test site, n
   renderDeployments({
     ...deployments,
     builds: [...deployments.builds, { tree: "bbbb4444cccc", commit: "dddd5555eeee", request: "r-20261125-100000-aa01", at: 1699999000 }],
-    trySite: { state: "expired", url: "https://try-bakery-blog.vercel.app", busy: false, canPublish: false, ttlMinutes: 120, at: "2023-11-14T22:00:00Z" },
+    trySite: { state: "expired", url: "https://try-bakery-blog.vercel.app", busy: false, canPublish: false, ttlMinutes: 120, intervalHours: 10, at: "2023-11-14T22:00:00Z" },
   })
   const region = await screen.findByRole("region", { name: "Deployment list" })
   const words = within(region)
@@ -140,7 +140,7 @@ test("a connected account with nothing deployed yet does not ask to connect agai
 })
 
 test("the test site tile carries the one state line of the free site online", async () => {
-  const site = { busy: false, canPublish: false, ttlMinutes: 120 } as const
+  const site = { busy: false, canPublish: false, ttlMinutes: 120, intervalHours: 10 } as const
   renderDeployments({ ...deployments, trySite: { ...site, state: "refused", reason: "This project already published 3 test sites in the last 24 hours (the limit); it can publish again at 10:00 UTC (in 5 h)." } })
   const tile = within(await screen.findByRole("region", { name: "Test site" }))
   expect(tile.getByText("Refused")).toBeTruthy()

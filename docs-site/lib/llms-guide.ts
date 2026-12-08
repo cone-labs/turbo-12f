@@ -88,11 +88,12 @@ export const LLMS_TASK_ROUTES: readonly TaskRouteSpec[] = [
     ],
   },
   {
-    summary: 'Look up CLI flags (`t12 repo init`, `t12 eval`), `T12_AUTONOMY` and `.t12/` schemas, state-home directories, catalogues, `/api/c/{id}` endpoints, or agent feeds',
+    summary: 'Look up CLI flags (`t12 repo init`, `t12 eval`), `T12_AUTONOMY` and `.t12/` schemas, state-home directories, how connections are sealed and revoked, catalogues, `/api/c/{id}` endpoints, or agent feeds',
     slugs: [
       'reference/cli',
       'reference/configuration',
       'reference/state-home',
+      'reference/connections-security',
       'reference/catalogues',
       'reference/ui-api',
       'reference/llms-and-agents',

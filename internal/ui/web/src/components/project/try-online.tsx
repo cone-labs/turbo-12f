@@ -74,19 +74,42 @@ export function TrySiteLine({ site }: { site: TrySite }) {
   return <DotWord tone="neutral">Expired</DotWord>
 }
 
-export function TryOnlineButton({ site, pending, onPublish }: { site: TrySite; pending: boolean; onPublish: () => void }) {
-  if (!site.canPublish) return null
-  const busy = pending || site.busy || site.state === "building"
+const explain = (site: TrySite) =>
+  `Puts the latest build online on the factory's account for a short time. A project can do this once every ${site.intervalHours} hours.`
+
+export function tryBlock(site: TrySite, now: number, sent: boolean): string | null {
+  if (sent || site.busy || site.state === "building") return "Publishing…"
+  if (site.state === "live") {
+    const left = secondsLeft(site, now)
+    if (left > 0) return `Live for ${formatDuration(left)}`
+  }
+  const next = site.availableAt ? Date.parse(site.availableAt) : Number.NaN
+  if (!Number.isNaN(next) && next > now) return `Available again in ${formatDuration((next - now) / 1000)}`
+  return null
+}
+
+export function TryOnlineButton({ site, ready, pending, onPublish }: { site: TrySite; ready: boolean; pending: boolean; onPublish: () => Promise<boolean> | void }) {
+  // Blocked from the click until the next payload of the site arrives: that one already says Publishing, Live or when it is available again.
+  const [sentOn, setSentOn] = useState<TrySite | null>(null)
+  const now = useNow(site.state === "live" || Boolean(site.availableAt))
+  if (!site.canPublish || !ready) return null
+  const reason = pending ? "Publishing…" : tryBlock(site, now, sentOn === site)
+  const publish = () => {
+    setSentOn(site)
+    void Promise.resolve(onPublish()).then((ok) => {
+      if (ok === false) setSentOn(null)
+    })
+  }
   return (
-    <Tip label="Puts the latest build online on the factory's account for a short time. The factory allows only a few live sites at once, and a few publishes a day for each project.">
-      <Button variant="outline" size="sm" disabled={busy} onClick={onPublish}>
+    <Tip label={reason ?? explain(site)}>
+      <Button variant="outline" size="sm" disabled={reason !== null} focusableWhenDisabled onClick={publish}>
         <Globe aria-hidden /> Try it online for {lifetime(site.ttlMinutes)}
       </Button>
     </Tip>
   )
 }
 
-export function TryOnline(props: { site: TrySite; pending: boolean; onPublish: () => void }) {
+export function TryOnline(props: { site: TrySite; ready: boolean; pending: boolean; onPublish: () => Promise<boolean> | void }) {
   return (
     <div className="grid justify-items-start gap-2">
       <TryOnlineButton {...props} />

@@ -13,7 +13,7 @@ import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
 import { projectApi } from "@/pages/project/shared"
 
-function DeleteProjectDialog({ project, open, onOpenChange }: { project: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function DeleteProjectDialog({ project, open, onOpenChange }: { project: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const navigate = useNavigate()
   const [confirmName, setConfirmName] = useState("")
   const [deleteConversations, setDeleteConversations] = useState(false)
@@ -124,6 +124,12 @@ function DangerRow({ title, detail, action }: { title: string; detail: ReactNode
   )
 }
 
+export async function setProjectArchived(project: string, archived: boolean): Promise<string> {
+  const res = await api.post<{ ok: boolean; archived: boolean; notice: string }>(`${projectApi(project)}/archive`, { archived: archived ? "1" : "0" })
+  await Promise.all([fetchHome().catch(() => undefined), refreshProjects()])
+  return res.notice
+}
+
 export function DangerZone({ project, archived, archivedAt, onChanged }: { project: string; archived: boolean; archivedAt?: string; onChanged: () => void }) {
   const [archiving, setArchiving] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -131,9 +137,7 @@ export function DangerZone({ project, archived, archivedAt, onChanged }: { proje
   const toggleArchive = async (next: boolean) => {
     setArchiving(true)
     try {
-      const res = await api.post<{ ok: boolean; archived: boolean; notice: string }>(`${projectApi(project)}/archive`, { archived: next ? "1" : "0" })
-      toast.success(res.notice)
-      await Promise.all([fetchHome().catch(() => undefined), refreshProjects()])
+      toast.success(await setProjectArchived(project, next))
       onChanged()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update archive status.")

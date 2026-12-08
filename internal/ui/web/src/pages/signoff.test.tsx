@@ -36,12 +36,13 @@ const release: ReleasePage = {
   pairs: [],
   standing: "waiting for sign-off",
   inRelease: true,
+  runComplete: true,
   canSignOff: true,
   canHold: true,
   canRelease: false,
 }
 
-function serve(steps: BugbashStep[]) {
+function serve(steps: BugbashStep[], page: ReleasePage = release) {
   vi.spyOn(api, "get").mockImplementation((path: string) => {
     if (path.includes("/bugbash")) return Promise.resolve({ ...base, tester: false, canTest: false, notYet: "", summary: "", steps, backlog: [], testers: [], job: null } as never)
     if (path.includes("/acceptance"))
@@ -51,7 +52,8 @@ function serve(steps: BugbashStep[]) {
     if (path.includes("/quality"))
       return Promise.resolve({ ...base, catchRate: 0.5, found: 2, questions: 0, escaped: [], roles: [], findingsBySeverity: { blocking: 0, shouldFix: 0, note: 0 }, reworkByStep: [], extraTries: { used: 1, free: 2 }, openFindings: [] } as never)
     if (path.includes("/settings")) return Promise.resolve({ canPreview: false, preview: { running: false, url: "", other: "", failed: "" } } as never)
-    return Promise.resolve(release as never)
+    if (path === "/api/home") return Promise.resolve({ inbox: [], testing: [], seen: [], notifications: [], requests: [], projects: [] } as never)
+    return Promise.resolve(page as never)
   })
 }
 
@@ -147,4 +149,29 @@ test("an old ?section= link scrolls to that section", async () => {
   await section("Checks")
   await act(async () => {})
   expect(scrolled).toContain("checks")
+})
+
+test("while the factory is still building the page offers no sign-off, hold back or checklist", async () => {
+  Element.prototype.scrollIntoView = () => undefined
+  serve([step(1, "")], { ...release, busy: true, runComplete: false, canSignOff: false, canHold: false, canRelease: false })
+  open("/c/r1/signoff")
+  await act(async () => {})
+
+  expect(await screen.findByRole("heading", { name: "Still building." })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Sign off" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Hold back" })).toBeNull()
+  expect(screen.queryByRole("heading", { name: "Waiting for your sign-off." })).toBeNull()
+  expect(screen.queryByRole("heading", { level: 2, name: "Checklist" })).toBeNull()
+})
+
+test("signing off asks the server for the notification list again, so the sign-off notification goes", async () => {
+  Element.prototype.scrollIntoView = () => undefined
+  serve([step(1, "pass")])
+  const post = vi.spyOn(api, "post").mockResolvedValue({})
+  open("/c/r1/signoff")
+  await act(async () => {})
+
+  fireEvent.click(await screen.findByRole("button", { name: "Sign off" }))
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/signoff", {}))
+  await vi.waitFor(() => expect(vi.mocked(api.get).mock.calls.some(([path]) => path === "/api/home")).toBe(true))
 })

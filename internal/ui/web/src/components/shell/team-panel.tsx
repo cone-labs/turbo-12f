@@ -1,14 +1,13 @@
-import { Buildings, ChatCircleDots, Eye, Gauge, GearSix, ListChecks, PlugsConnected, ShieldCheck, SquaresFour, Trash, UsersThree } from "@phosphor-icons/react"
-import { useState } from "react"
+import { Buildings, ChatCircleDots, Eye, Gauge, GearSix, ListChecks, PlugsConnected, ShieldCheck, SquaresFour, UsersThree } from "@phosphor-icons/react"
 import { Link, useLocation } from "react-router"
 
 import { useApprovals, useObserver } from "@/api/observer"
 import type { Session } from "@/api/types"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/cone-labs/sidebar"
 import { Tip } from "@/components/cone-labs/tooltip"
-import { DeleteDialog } from "@/components/shell/conversation-dialogs"
-import { DraftMark, NeedsCount } from "@/components/shell/marks"
-import { BackHeader, DrillRow, NavLink, Panel, focusRing, rail } from "@/components/shell/nav-rows"
+import { NeedsCount } from "@/components/shell/marks"
+import { BackHeader, DrillRow, NavLink, Panel, rail } from "@/components/shell/nav-rows"
+import { ProjectRowActions, hideOnRowAction, useRowPerms } from "@/components/shell/project-actions"
 import type { DraftEntry, ProjectEntry, Scope } from "@/components/shell/sidebar-model"
 import type { ConversationActions } from "@/lib/conversation-actions"
 import { cn } from "@/lib/utils"
@@ -21,58 +20,48 @@ export function inTeam(pathname: string): boolean {
 }
 
 function ProjectRow({ entry, pathname, collapsed, actions, onNavigate }: Shared & { entry: Scope; pathname: string; actions?: ConversationActions }) {
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const draft = entry.kind === "draft"
+  const perms = useRowPerms(entry, actions)
+  const acts = !collapsed && (perms.archive || perms.remove)
   const base = draft ? `/c/${entry.conv.id}` : `/p/${encodeURIComponent(entry.name)}`
   const active = pathname === base || pathname.startsWith(`${base}/`) || (!draft && entry.convs.some((c) => pathname.startsWith(`/c/${c.id}`)))
   const label = draft ? `${entry.name} (draft)` : entry.name
   return (
-    <>
-      <SidebarMenuItem className="group/project-row relative flex items-center">
-        <SidebarMenuButton
-          isActive={active}
-          tooltip={{ children: label, hidden: false }}
-          className={cn(rail, "h-9 flex-1 gap-2.5 px-2.5 text-sm")}
-          render={<Link to={base} aria-label={collapsed ? label : undefined} aria-current={active ? "page" : undefined} onClick={onNavigate} />}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "grid size-5 shrink-0 place-items-center rounded-md border font-mono text-xs font-semibold group-data-[collapsible=icon]:size-6",
-              draft && "border-dashed",
-              active ? "border-primary/50 bg-primary/15 text-primary" : "border-sidebar-border bg-sidebar-accent/60 text-sidebar-foreground/80",
-            )}
-          >
-            {entry.name.slice(0, 1).toUpperCase()}
-          </span>
-          {!collapsed && (
-            <>
-              <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem]">{entry.name}</span>
-              {draft && <DraftMark />}
-              {entry.needs > 0 && <NeedsCount count={entry.needs} label="waiting on you" />}
-            </>
+    <SidebarMenuItem className="group/project-row">
+      <SidebarMenuButton
+        isActive={active}
+        tooltip={{ children: label, hidden: false }}
+        className={cn(rail, "h-9 gap-2.5 px-2.5 text-sm")}
+        render={<Link to={base} aria-label={collapsed ? label : undefined} aria-current={active ? "page" : undefined} onClick={onNavigate} />}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-5 shrink-0 place-items-center rounded-md border font-mono text-xs font-semibold group-data-[collapsible=icon]:size-6",
+            draft && "border-dashed",
+            active ? "border-primary/50 bg-primary/15 text-primary" : "border-sidebar-border bg-sidebar-accent/60 text-sidebar-foreground/80",
           )}
-        </SidebarMenuButton>
-        {draft && !collapsed && actions && entry.conv.canDelete && (
-          <Tip label="Delete draft project">
-            <button
-              type="button"
-              aria-label={`Delete draft project ${entry.name}`}
-              onClick={() => setConfirmDelete(true)}
-              className={cn(
-                "text-muted-foreground hover:bg-destructive/15 hover:text-destructive grid size-7 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-hover/project-row:opacity-100 group-focus-within/project-row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
-                focusRing,
-              )}
-            >
-              <Trash className="size-3.5" aria-hidden />
-            </button>
-          </Tip>
+        >
+          {entry.name.slice(0, 1).toUpperCase()}
+        </span>
+        {!collapsed && (
+          <>
+            <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem]">{entry.name}</span>
+            {entry.needs > 0 && (
+              <span className={cn("shrink-0", acts && hideOnRowAction)}>
+                <NeedsCount count={entry.needs} label="waiting on you" />
+              </span>
+            )}
+          </>
         )}
-      </SidebarMenuItem>
-      {draft && confirmDelete && actions && (
-        <DeleteDialog id={entry.conv.id} title={entry.name} project="" onClose={() => setConfirmDelete(false)} actions={actions} />
+      </SidebarMenuButton>
+      {draft && !collapsed && (
+        <Tip label="Draft" side="right">
+          <span role="img" aria-label="Draft" className="border-muted-foreground absolute inset-y-1.5 inset-s-0 w-1.5 border-s-3 border-dashed" />
+        </Tip>
       )}
-    </>
+      {acts && <ProjectRowActions entry={entry} perms={perms} actions={actions} />}
+    </SidebarMenuItem>
   )
 }
 

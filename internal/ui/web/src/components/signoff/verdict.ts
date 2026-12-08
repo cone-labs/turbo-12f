@@ -1,7 +1,7 @@
 import type { GateInfo, ReleasePage } from "@/api/types"
 import type { Tone } from "@/components/status"
 
-export type VerdictKind = "released" | "ready" | "signed" | "held" | "your-signoff" | "waiting" | "idle"
+export type VerdictKind = "released" | "ready" | "signed" | "held" | "your-signoff" | "waiting" | "building" | "idle"
 
 export type Verdict = {
   kind: VerdictKind
@@ -43,6 +43,17 @@ export function verdictOf(d: ReleasePage, g: GateInfo): Verdict {
   const base = { reasons, failedCheck, needsYou: false, finished: false }
 
   if (d.delivered) return { ...base, ...releasedAs(d.delivered), kind: "released", support: d.delivered, reasons: [], failedCheck: false }
+  if (!d.runComplete) {
+    return {
+      ...base,
+      kind: "building",
+      headline: d.busy ? "Still building." : "Not every part is built.",
+      support: "Sign-off opens when the factory has built every part.",
+      reasons: [],
+      failedCheck: false,
+      tone: "neutral",
+    }
+  }
   if (d.canRelease) return { ...base, kind: "ready", headline: "Ready to release.", support: "Everything passes and you have signed off.", tone: "success", needsYou: true }
   if (d.standing === "held back")
     return {

@@ -75,7 +75,7 @@ export function Checklist({
       })
   }
 
-  if (settings?.canPreview && !signedOff) {
+  if (d.runComplete && settings?.canPreview && !signedOff) {
     const p = settings.preview
     items.push({
       key: "site",
@@ -95,7 +95,7 @@ export function Checklist({
     })
   }
 
-  if (bugbash && !bugbash.notYet && bugbash.steps.length > 0) {
+  if (d.runComplete && bugbash && !bugbash.notYet && bugbash.steps.length > 0) {
     const steps = bugbash.steps
     const tried = steps.filter((s) => s.result !== "").length
     const failed = steps.filter((s) => s.result === "fail").length
@@ -110,7 +110,7 @@ export function Checklist({
     })
   }
 
-  if (checks && checks.rows.length > 0) {
+  if (d.runComplete && checks && checks.rows.length > 0) {
     const kinds = checks.rows.map(resultKind)
     const fail = kinds.filter((k) => k === "fail").length
     const notRun = kinds.filter((k) => k === "pending").length
@@ -126,7 +126,7 @@ export function Checklist({
   }
 
   const review = d.review
-  if (review) {
+  if (d.runComplete && review) {
     const failedGates = review.gates.filter((g) => g.status === "failed")
     const incomplete = review.gates.filter((g) => g.status === "incomplete").length + review.warnings.length + review.proposalErrors.length
     const risks = review.focus.risksTotal
@@ -153,7 +153,7 @@ export function Checklist({
     })
   }
 
-  if (review && review.outcomes.tasksTotal > 0) {
+  if (d.runComplete && review && review.outcomes.tasksTotal > 0) {
     const { tasksReady, tasksTotal } = review.outcomes
     const ready = tasksReady >= tasksTotal
     items.push({

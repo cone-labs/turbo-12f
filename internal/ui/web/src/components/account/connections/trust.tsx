@@ -2,7 +2,7 @@ import { ArrowSquareOut } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 
-export const securityDocsUrl = "https://github.com/huyle-gradion/turbo-12f/blob/main/docs/connections-security.md"
+export const securityDocsUrl = "https://docs.turbo-12f.ggff.net/docs/reference/connections-security"
 
 export function SecurityNote({ className }: { className?: string }) {
   return (

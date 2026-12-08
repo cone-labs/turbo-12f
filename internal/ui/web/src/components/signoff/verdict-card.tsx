@@ -7,6 +7,7 @@ import { Button } from "@/components/cone-labs/button"
 import { toneClasses } from "@/components/status"
 import { cn } from "@/lib/utils"
 import { useFinishReveal } from "@/lib/use-finish-reveal"
+import { fetchHome } from "@/lib/home"
 import type { RunAction } from "@/lib/use-actions"
 import type { Verdict, VerdictKind } from "./verdict"
 
@@ -17,15 +18,17 @@ const icons: Record<VerdictKind, Icon> = {
   held: Pause,
   "your-signoff": HandPalm,
   waiting: Hourglass,
+  building: Hourglass,
   idle: Hourglass,
 }
 
 export function ReleaseButtons({ d, id, pending, run, size = "lg" }: { d: Pick<ReleasePage, "canSignOff" | "canRelease" | "canHold">; id: string; pending: boolean; run: RunAction; size?: "lg" | "default" | "sm" }) {
   if (!d.canSignOff && !d.canRelease && !d.canHold) return null
+  const act: RunAction = (path, form, success) => run(path, form, success, () => void fetchHome().catch(() => undefined))
   return (
     <div className="flex flex-wrap items-center gap-2 pt-1">
       {d.canSignOff && (
-        <Button size={size} disabled={pending} onClick={() => void run(`/api/c/${id}/signoff`, {}, "Signed off.")}>
+        <Button size={size} disabled={pending} onClick={() => void act(`/api/c/${id}/signoff`, {}, "Signed off.")}>
           <CheckCircle aria-hidden /> Sign off
         </Button>
       )}
@@ -40,7 +43,7 @@ export function ReleaseButtons({ d, id, pending, run, size = "lg" }: { d: Pick<R
           description="This puts the conversation on the live site for everyone. It cannot be undone from this page."
           confirmLabel="Release to everyone"
           destructive
-          onConfirm={() => run(`/api/c/${id}/merge`, {}, "Released.")}
+          onConfirm={() => act(`/api/c/${id}/merge`, {}, "Released.")}
         />
       )}
       {d.canHold && (
@@ -55,7 +58,7 @@ export function ReleaseButtons({ d, id, pending, run, size = "lg" }: { d: Pick<R
           confirmLabel="Hold back"
           destructive
           field={{ label: "Hold it back because", hint: "The reason is saved with the conversation." }}
-          onConfirm={(why) => run(`/api/c/${id}/hold`, { why }, "Held back.")}
+          onConfirm={(why) => act(`/api/c/${id}/hold`, { why }, "Held back.")}
         />
       )}
     </div>

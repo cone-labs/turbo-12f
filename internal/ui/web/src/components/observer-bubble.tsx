@@ -7,7 +7,15 @@ import { useLocation } from "react-router"
 import { useApprovals, useObserver } from "@/api/observer"
 import type { ObserverStatus } from "@/api/types"
 import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
-import { setDrawerLeaving, setObserverDrawerOpen, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import {
+  setDrawerLeaving,
+  setObserverDrawerOpen,
+  useAnyDrawerLeaving,
+  useChoicesDrawerOpen,
+  useObserverDock,
+  useObserverDrawerOpen,
+  useRailDrawer,
+} from "@/components/conversation/observer-slot"
 import { ObserverPanel } from "@/components/observer/panel"
 import { observerStatusLook } from "@/components/observer-shared"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle, SheetTrigger } from "@/components/cone-labs/sheet"
@@ -83,6 +91,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const drawerOpen = useObserverDrawerOpen()
   const { open: explainOpen } = useExplainDrawer()
   const choicesOpen = useChoicesDrawerOpen()
+  const railOpen = useRailDrawer() !== null
   const anyLeaving = useAnyDrawerLeaving()
   const label = bubbleLabel(status, pending.length)
   const docked = dock.trigger !== null
@@ -195,7 +204,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   if (beside) {
     return (
       <>
-        {!mounted && !explainOpen && !choicesOpen && !anyLeaving && dock.trigger
+        {!mounted && !explainOpen && !choicesOpen && !railOpen && !anyLeaving && dock.trigger
           ? createPortal(
               <button ref={trigger} type="button" aria-label={label} aria-expanded={false} data-on={on ? "true" : "false"} onClick={openDrawer} className={dockedClass}>
                 {eye}
