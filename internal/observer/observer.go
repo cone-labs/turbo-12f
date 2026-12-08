@@ -130,7 +130,6 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 }
 
 type Entry struct {
-	// ID is the log line's number: set when the entry is read, never stored.
 	ID        int64    `json:"id,omitempty"`
 	At        string   `json:"at"`
 	Request   string   `json:"request"`
@@ -149,8 +148,7 @@ type Entry struct {
 	By        string   `json:"by"`
 	For       string   `json:"for"`
 	EnabledBy string   `json:"enabled_by"`
-	// Verdict is the person's tap on the decision (right or wrong): set when the page is built, never stored here.
-	Verdict string `json:"verdict,omitempty"`
+	Verdict   string   `json:"verdict,omitempty"`
 }
 
 func (e Entry) key() string { return key(e.Kind, e.Request, e.Item) }
@@ -173,11 +171,10 @@ func ReadLog(h record.Home) ([]Entry, error) {
 }
 
 type Choice struct {
-	Action  Action   `json:"action"`
-	Text    string   `json:"text"`
-	Options []string `json:"options"`
-	Reason  string   `json:"reason"`
-	// LeanedOn names the traits of the person (see access.Axes) the decision rested on; empty when none did.
+	Action   Action   `json:"action"`
+	Text     string   `json:"text"`
+	Options  []string `json:"options"`
+	Reason   string   `json:"reason"`
 	LeanedOn []string `json:"leaned_on"`
 	Evidence []string `json:"evidence"`
 }
@@ -228,11 +225,8 @@ func Check(it Item, c Choice) string {
 	return ""
 }
 
-// destructive matches shell commands that delete, reset or overwrite data, so the Observer cannot allow one.
-// shortcut: a pattern list, not a shell parser; extend it when a new destructive tool appears.
 var destructive = regexp.MustCompile(`(?i)(\brm\s+-[a-z]*[rf]|\bmigrate\s+reset\b|\breset\s+--(hard|force)|\bdrop\s+(table|database|schema)\b|\bdelete\s+from\b|\btruncate\s+table\b|\bflush(all|db)\b|\bgit\s+push\b.*(--force|\s-f\b|\s\+\S)|\bgit\s+clean\s+-[a-z]*f|\bgit\s+branch\b.*(\s-(?-i:[a-zA-Z]*D)|--delete)|\bgit\s+(checkout\s+(-f\b|--\s)|restore\s+\.)|\bfind\b.*\s-delete\b|\bsed\b.*\s-[a-z]*i\b|\bmv\s|--accept-data-loss|--force\b|\bmkfs\b|\bdd\s+if=|>\s*/dev/)`)
 
-// TraitIDs lists the traits a decision may lean on.
 func TraitIDs() string {
 	ids := make([]string, len(access.Axes))
 	for i, a := range access.Axes {

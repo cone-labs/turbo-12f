@@ -2,7 +2,6 @@ import { useEffect, useSyncExternalStore } from "react"
 
 import type { AiProviderId } from "@/lib/ai-providers"
 
-/** Whether the Connect an AI dialog is open, and which AI it opened on. One dialog, shared by every Connect button. */
 type State = { open: boolean; provider: AiProviderId | null }
 
 let state: State = { open: false, provider: null }
@@ -35,7 +34,6 @@ export function useConnectAI(): State {
   )
 }
 
-/** Something that connected or disconnected an AI: pages that show connections or capabilities read them again. */
 export function notifyConnectionsChanged(): void {
   for (const l of [...changed]) l()
 }

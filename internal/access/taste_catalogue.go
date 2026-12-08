@@ -1,16 +1,11 @@
 package access
 
-// The catalogue of warm-ups. Every option says what it shows (a screen, a message, a choice) and what choosing it
-// tells the Observer, in effects on axes. An option can touch several axes, and a round has three or four options, so
-// one tap reads more than "this end or that end".
-
 func fx(axis string, v float64) effect { return effect{axis, v} }
 
 func o(id, title, hint, tag string, style map[string]string, fx ...effect) Option {
 	return Option{ID: id, Title: title, Hint: hint, Style: style, effects: fx, tag: tag}
 }
 
-// st builds a style from key, value pairs.
 func st(kv ...string) map[string]string {
 	m := make(map[string]string, len(kv)/2)
 	for i := 0; i+1 < len(kv); i += 2 {
@@ -19,7 +14,6 @@ func st(kv ...string) map[string]string {
 	return m
 }
 
-// screen is a small real screen of an imaginary bakery: the style says how it looks and what it says.
 func screen(layout, bg, ink, accent, radius, density, font string, kv ...string) map[string]string {
 	m := st("layout", layout, "bg", bg, "ink", ink, "accent", accent, "radius", radius, "density", density, "font", font)
 	for i := 0; i+1 < len(kv); i += 2 {
@@ -28,7 +22,6 @@ func screen(layout, bg, ink, accent, radius, density, font string, kv ...string)
 	return m
 }
 
-// mv is a small moving preview: the scene it happens in and how it moves.
 func mv(scene, move string) map[string]string {
 	return st("layout", "motion", "scene", scene, "move", move)
 }

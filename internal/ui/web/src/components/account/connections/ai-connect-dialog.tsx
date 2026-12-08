@@ -14,10 +14,6 @@ import { cn } from "@/lib/utils"
 
 const errorId = "connect-ai-error"
 
-/**
- * Connect Gemini, Claude or GPT without a terminal: pick the AI, open the provider's key page, paste the key. The
- * server asks the provider whether the key works before it keeps it, so a typo is caught here, not in a failed run.
- */
 export function AiConnectDialog({
   connections,
   initial,
@@ -29,7 +25,6 @@ export function AiConnectDialog({
   initial: AiProviderId | null
   onOpenChange: (open: boolean) => void
   onConnected: (notice: string) => void
-  /** The sign-in file and Google Cloud project ways, for people who already have one. */
   onAdvanced: (kind: "agy" | "omp") => void
 }) {
   const [choice, setChoice] = useState<AiProviderId | null>(initial)

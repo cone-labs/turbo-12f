@@ -259,7 +259,6 @@ func (s *session) onBlocks(message map[string]any, kind string) {
 	}
 }
 
-// traceThinking keeps the thinking blocks of an assistant message.
 func (s *session) traceThinking(message map[string]any) {
 	blocks, _ := message["content"].([]any)
 	for _, b := range blocks {
@@ -270,7 +269,6 @@ func (s *session) traceThinking(message map[string]any) {
 	}
 }
 
-// resultText reads a tool result's content, which Claude sends as a string or as a list of text parts.
 func resultText(content any) string {
 	if text, ok := content.(string); ok {
 		return text

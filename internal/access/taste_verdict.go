@@ -2,8 +2,6 @@ package access
 
 import "strconv"
 
-// What a decision says about the person if they agree with it. A "wrong call" says the opposite. The table is the one
-// place that turns a tap on the Observer's decision into evidence about how the person leans.
 var verdictMeaning = map[string][]effect{
 	"allow":         {{"risk", 0.8}},
 	"deny":          {{"risk", -0.8}},
@@ -25,7 +23,6 @@ const (
 	wrongWeight = 1.5
 )
 
-// VerdictSignals reads a tap on the Observer's decision number id, which chose action: the right call, or not me.
 func VerdictSignals(action string, right bool, id int64) []Signal {
 	var out []Signal
 	for _, e := range verdictMeaning[action] {

@@ -25,24 +25,23 @@ var (
 )
 
 type UserProfile struct {
-	DisplayName       string        `json:"displayName,omitempty"`
-	Role              string        `json:"role,omitempty"`
-	TradeoffPriority  string        `json:"tradeoffPriority,omitempty"`
-	RiskTolerance     string        `json:"riskTolerance,omitempty"`
-	AskStyle          string        `json:"askStyle,omitempty"`
-	AlwaysAccept      string        `json:"alwaysAccept,omitempty"`
-	NonNegotiables    string        `json:"nonNegotiables,omitempty"`
-	ObserverMayAnswer string        `json:"observerMayAnswer,omitempty"`
-	ObserverMustWait  string        `json:"observerMustWait,omitempty"`
-	GeneralContext    string        `json:"generalContext,omitempty"`
-	Learned           []LearnedItem `json:"learned,omitempty"`
-	Dismissed         []string      `json:"dismissed,omitempty"`
-	// What the Observer has picked up about how the person decides, without a form: see taste.go.
-	Signals    []Signal          `json:"signals,omitempty"`
-	Voice      []string          `json:"voice,omitempty"`
-	Favourites []Favourite       `json:"favourites,omitempty"`
-	Plays      map[string]string `json:"plays,omitempty"`
-	UpdatedAt  string            `json:"updatedAt,omitempty"`
+	DisplayName       string            `json:"displayName,omitempty"`
+	Role              string            `json:"role,omitempty"`
+	TradeoffPriority  string            `json:"tradeoffPriority,omitempty"`
+	RiskTolerance     string            `json:"riskTolerance,omitempty"`
+	AskStyle          string            `json:"askStyle,omitempty"`
+	AlwaysAccept      string            `json:"alwaysAccept,omitempty"`
+	NonNegotiables    string            `json:"nonNegotiables,omitempty"`
+	ObserverMayAnswer string            `json:"observerMayAnswer,omitempty"`
+	ObserverMustWait  string            `json:"observerMustWait,omitempty"`
+	GeneralContext    string            `json:"generalContext,omitempty"`
+	Learned           []LearnedItem     `json:"learned,omitempty"`
+	Dismissed         []string          `json:"dismissed,omitempty"`
+	Signals           []Signal          `json:"signals,omitempty"`
+	Voice             []string          `json:"voice,omitempty"`
+	Favourites        []Favourite       `json:"favourites,omitempty"`
+	Plays             map[string]string `json:"plays,omitempty"`
+	UpdatedAt         string            `json:"updatedAt,omitempty"`
 }
 
 type LearnedItem struct {

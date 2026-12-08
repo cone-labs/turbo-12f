@@ -8,10 +8,6 @@ import (
 	"unicode"
 )
 
-// The warm-ups: short games that show the Observer how a person leans, by what they do and not by what they tick in
-// a form. Each lives here, with the meaning of every choice, so the page only draws them and the meaning is in one
-// place. A person cannot score a game; they send what they picked and the server reads it.
-
 const (
 	GameThisOrThat = "this-or-that"
 	GameShipIt     = "ship-it"
@@ -43,17 +39,15 @@ type Round struct {
 }
 
 type Game struct {
-	ID      string `json:"id"`
-	Kind    string `json:"kind"`
-	Title   string `json:"title"`
-	Blurb   string `json:"blurb"`
-	Seconds int    `json:"seconds"`
-	// Pick is how many of the options a "pick" game asks for.
-	Pick   int     `json:"pick,omitempty"`
-	Rounds []Round `json:"rounds,omitempty"`
+	ID      string  `json:"id"`
+	Kind    string  `json:"kind"`
+	Title   string  `json:"title"`
+	Blurb   string  `json:"blurb"`
+	Seconds int     `json:"seconds"`
+	Pick    int     `json:"pick,omitempty"`
+	Rounds  []Round `json:"rounds,omitempty"`
 }
 
-// Games is the catalogue the page draws.
 func Games() []Game { return games }
 
 func gameByID(id string) (Game, bool) {
@@ -65,8 +59,6 @@ func gameByID(id string) (Game, bool) {
 	return Game{}, false
 }
 
-// PlayInput is what a person sends after a game: round id to the option picked (its id), or for a "pick" game the
-// ids it picked joined by commas, the pumps and pops of each balloon, or the free-text line.
 type PlayInput struct {
 	Picks  map[string]string
 	Pumps  []int
@@ -79,12 +71,9 @@ type Stat struct {
 	Value string `json:"value"`
 }
 
-// PlayResult is what a game taught the Observer, ready to record: the signals, what it noticed (plain sentences to
-// show the person at once), a few numbers to show beside them, and any favourites and voice sample to keep.
 type PlayResult struct {
-	Signals []Signal
-	Noticed []string
-	// Guesses are the lines of Noticed that name a trait, so the person can answer them.
+	Signals    []Signal
+	Noticed    []string
 	Guesses    []Guess
 	Stats      []Stat
 	Favourites []Favourite
@@ -125,7 +114,6 @@ func Play(game string, in PlayInput) (PlayResult, error) {
 			}
 			seen[id] = true
 			o := r.Options[i]
-			// One pick is one piece of evidence, however many things it says: its weight is shared out.
 			share := 1.0
 			if g.Kind == "pick" {
 				share = 1.5
@@ -203,8 +191,6 @@ func (r *PlayResult) addVoice(sample string, ev evidence) {
 	ev.add("voice", voice, "your own line")
 }
 
-// casualness reads one line of writing: below zero is casual, above is formal. Whole words only: "they" is not "hey",
-// and every script that is not a symbol counts as writing, not as an emoji.
 func casualness(s string) float64 {
 	words := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '\'' })
 	padded := " " + strings.Join(words, " ") + " "
@@ -277,10 +263,8 @@ func playBalloons(g Game, in PlayInput) (PlayResult, error) {
 	return res, nil
 }
 
-// noticeAt is how far a game must lean on an axis before the Observer says it noticed.
 const noticeAt = 0.3
 
-// shortTitle keeps a long reply or option readable inside a sentence.
 func shortTitle(s string) string {
 	if r := []rune(s); len(r) > 36 {
 		return strings.TrimSpace(string(r[:35])) + "\u2026"
@@ -288,10 +272,8 @@ func shortTitle(s string) string {
 	return s
 }
 
-// maxNoticed is the most the Observer says after one game: a few guesses, not a verdict.
 const maxNoticed = 3
 
-// Guess is one thing the Observer thinks it noticed, which the person can answer: that's me, or not really.
 type Guess struct {
 	Axis string `json:"axis"`
 	High bool   `json:"high"`
@@ -303,15 +285,12 @@ type pick struct {
 	title string
 }
 
-// evidence collects, per axis, the picks that moved it, so a line can name them.
 type evidence map[string][]pick
 
 func (e evidence) add(axis string, value float64, title string) {
 	e[axis] = append(e[axis], pick{value, title})
 }
 
-// noticed says what the picks suggest, as guesses that name the picks. A line needs two picks that agree and a lean
-// of at least noticeAt; one tap is not enough to say anything about a person.
 func (e evidence) noticed() []Guess {
 	type line struct {
 		strength float64

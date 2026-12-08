@@ -1,6 +1,5 @@
 import type { TasteSource, TasteTrait } from "@/api/types"
 
-// Readings are averages of picks worth less than one; a bar is full at this much.
 const FULL = 0.8
 
 const columns: { source: TasteSource; label: string }[] = [
@@ -11,11 +10,6 @@ const columns: { source: TasteSource; label: string }[] = [
   { source: "self", label: "You said" },
 ]
 
-/**
- * Where each reading comes from, and where the sources disagree: one cell per trait and kind of evidence. A cell is a
- * bar from the middle, to the left for the first word of the pair and to the right for the second, so direction is
- * position and never colour alone.
- */
 export function EvidenceHeat({ traits }: { traits: TasteTrait[] }) {
   return (
     <div className="min-w-0 overflow-x-auto">

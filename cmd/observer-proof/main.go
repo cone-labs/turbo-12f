@@ -1,9 +1,3 @@
-// Command observer-proof shows what knowing a person changes. It takes the items the factory is waiting on right now,
-// asks the real Observer (a real model) to decide each one for three different people, and writes what each chose and
-// why. It acts on nothing and writes nothing to the Observer's log.
-//
-//	set -a; . ~/.local/share/t12/dev/env; set +a
-//	go run ./cmd/observer-proof --out docs/evidence/observer-taste-2026-12-08/counterfactual
 package main
 
 import (
@@ -81,7 +75,6 @@ func same(game, letter string) map[string]string {
 	return nil
 }
 
-// The two people are played through the same games a real person would play, with scripted picks.
 func personas() []persona {
 	var cara, bo access.UserProfile
 	play(&cara, access.GameShipIt, access.PlayInput{Picks: shipIt(false)})

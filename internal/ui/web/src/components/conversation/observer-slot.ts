@@ -94,7 +94,6 @@ const leavingIds = new Set<string>()
 const leavingListeners = new Set<() => void>()
 let anyLeaving = false
 
-/** A drawer is sliding out. Neither trigger comes back until every drawer has gone, so both appear together. */
 export function setDrawerLeaving(id: string, on: boolean): void {
   if (on === leavingIds.has(id)) return
   if (on) leavingIds.add(id)

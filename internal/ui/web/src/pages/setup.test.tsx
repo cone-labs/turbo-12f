@@ -43,7 +43,6 @@ function renderPage(page: ConnectionsPage, url = "/connections", owners?: () => 
   )
 }
 
-/** Connect a Gemini, Claude or GPT from the guided dialog, then take the way for people who hold a sign-in file. */
 async function openAdvanced(name: string) {
   fireEvent.click(await screen.findByRole("button", { name: `Connect ${name}` }))
   const guided = await screen.findByRole("dialog")

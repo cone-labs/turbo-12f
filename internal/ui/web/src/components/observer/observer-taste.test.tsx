@@ -188,7 +188,6 @@ test("picking three of many needs exactly three and sends them together", async 
   const done = within(dialog).getByRole("button", { name: "Done" }) as HTMLButtonElement
   expect(done.disabled).toBe(true)
   expect(within(dialog).getByText("Pick three to finish")).toBeTruthy()
-  // A fourth tap replaces the oldest pick instead of doing nothing.
   for (const name of [/^Speed/, /^Safety/, /^Order/, /^Quality/]) fireEvent.click(within(dialog).getByRole("button", { name }))
   expect(within(dialog).getAllByRole("button", { pressed: true })).toHaveLength(3)
   expect((within(dialog).getByRole("button", { name: /^Speed/ })).getAttribute("aria-pressed")).toBe("false")
@@ -273,7 +272,6 @@ test("each guess in the reflection can be answered, and the answer is sent with 
   fireEvent.click(await within(dialog).findByRole("button", { name: "Light" }))
 
   await within(dialog).findByText(quietGuess.text)
-  // Only the line that names a trait has the two taps.
   expect(within(dialog).getAllByRole("button", { name: "That's me" })).toHaveLength(1)
   fireEvent.click(within(dialog).getByRole("button", { name: "Not really" }))
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/observer/taste/guess", { axis: "look", high: "false", answer: "no" }))

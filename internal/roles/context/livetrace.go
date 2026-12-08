@@ -10,7 +10,6 @@ import (
 )
 
 const (
-	// LiveTraceKind is the document kind that holds a running turn's steps, keyed by request.
 	LiveTraceKind  = "live-trace"
 	liveTraceEvery = 600 * time.Millisecond
 	liveTraceLimit = 5 * time.Second
@@ -20,8 +19,6 @@ type liveTrace struct {
 	Steps []TraceStep `json:"steps"`
 }
 
-// LiveSteps is what the factory's agent has done so far in the turn it is working on, or nothing when no turn is
-// running. It is read from the shared database, so a page served by any process sees a turn run by any other.
 func LiveSteps(home record.Home, req string) []TraceStep {
 	ctx, cancel := context.WithTimeout(context.Background(), liveTraceLimit)
 	defer cancel()
@@ -44,8 +41,6 @@ func clearLiveSteps(home record.Home, req string) {
 	}
 }
 
-// liveWriter keeps the live steps in the database while a turn runs. It writes at most once every liveTraceEvery:
-// each write moves the conversation's revision, which is what makes an open page fetch it again.
 type liveWriter struct {
 	home record.Home
 	req  string
@@ -99,7 +94,6 @@ func (w *liveWriter) flushLocked() {
 	}
 }
 
-// close ends the live view: the steps now belong to the reply, or to nothing if the turn failed.
 func (w *liveWriter) close() {
 	w.mu.Lock()
 	w.closed = true

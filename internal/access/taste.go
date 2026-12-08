@@ -9,8 +9,6 @@ import (
 	"strings"
 )
 
-// An axis is one way people differ in how they would decide: the Observer leans on it when it stands in for them.
-// A score runs from -1 (the Low end) to +1 (the High end).
 type Axis struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
@@ -43,8 +41,6 @@ func AxisByID(id string) (Axis, bool) {
 	return Axes[i], true
 }
 
-// Where a signal came from. A habit is read from what the person already does; a game is a few seconds of play; a
-// verdict is a tap on one of the Observer's decisions; self is the person saying "this is me" or "this is not me".
 const (
 	SourceHabit   = "habit"
 	SourceGame    = "game"
@@ -54,25 +50,19 @@ const (
 )
 
 const (
-	MaxSignals   = 400
-	MaxVoice     = 6
-	MaxVoiceLen  = 200
-	MaxFavourite = 40
-	selfWeight   = 10.0
-	priorWeight  = 1.0
-	// A reading is trusted by the Observer once about this much evidence has weighed in.
+	MaxSignals     = 400
+	MaxVoice       = 6
+	MaxVoiceLen    = 200
+	MaxFavourite   = 40
+	selfWeight     = 10.0
+	middleWeight   = 2 * selfWeight
+	priorWeight    = 1.0
 	confidenceHalf = 3.0
-	// Play alone counts for at most this much weight towards trust, so the Observer treats it as a hint until a habit,
-	// a tap or the person's own word backs it.
-	gameWeightCap = 2.4
-	// guessWeight is what answering a guess is worth: more than a tap on a game, less than saying "I am more".
-	guessWeight = 3.0
-	// maxPortrait is how many sentences the portrait says.
-	maxPortrait = 6
+	gameWeightCap  = 2.4
+	guessWeight    = 3.0
+	maxPortrait    = 6
 )
 
-// A signal is one small piece of evidence about one axis. Its key makes it replaceable: playing a game again, or
-// reading the habits again, rewrites the same signal instead of piling up copies.
 type Signal struct {
 	Key    string  `json:"key"`
 	Axis   string  `json:"axis"`
@@ -102,8 +92,6 @@ func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
 
 func round2(v float64) float64 { return math.Round(v*100) / 100 }
 
-// Readings turns the signals into one reading per axis: a weighted mean pulled gently towards the middle, and how
-// much evidence stands behind it.
 func (p UserProfile) Readings() []Reading {
 	out := make([]Reading, 0, len(Axes))
 	for _, ax := range Axes {
@@ -126,8 +114,6 @@ func (p UserProfile) Readings() []Reading {
 		r := Reading{Axis: ax, Signals: n, Lean: LeanMiddle}
 		if weight > 0 {
 			r.Score = round2(clamp(sum/(weight+priorWeight), -1, 1))
-			// A few seconds of play never make a reading trusted on their own, and evidence that points both ways
-			// earns less trust than evidence that agrees. What the person said about themselves settles it.
 			trusted := weight - game + math.Min(game, gameWeightCap)
 			agreement := 1.0
 			if !said && spread > 0 {
@@ -146,7 +132,6 @@ func (p UserProfile) Readings() []Reading {
 	return out
 }
 
-// Known is the share of axes the Observer has a trustworthy reading of.
 func (p UserProfile) Known() float64 {
 	if len(Axes) == 0 {
 		return 0
@@ -182,7 +167,6 @@ var middleSentences = map[string]string{
 	"pace": "On pace you balance: not rushed, not endlessly polished.",
 }
 
-// SaidOf is what the person said about themselves on an axis: "low", "high", "middle", or "" when nothing.
 func (p UserProfile) SaidOf(axis string) string {
 	for _, s := range p.Signals {
 		if s.Axis == axis && s.Source == SourceSelf && s.Weight > 0 {
@@ -198,7 +182,6 @@ func (p UserProfile) SaidOf(axis string) string {
 	return ""
 }
 
-// Sentence says in plain words what leaning to one end of an axis means.
 func Sentence(axis string, high bool) string {
 	if high {
 		return sentences[axis][1]
@@ -206,7 +189,6 @@ func Sentence(axis string, high bool) string {
 	return sentences[axis][0]
 }
 
-// Portrait is what the Observer thinks of the person, in plain sentences, for the axes it has evidence on.
 func (p UserProfile) Portrait() []string {
 	type line struct {
 		strength float64
@@ -229,7 +211,6 @@ func (p UserProfile) Portrait() []string {
 			}
 		}
 	}
-	// The strongest few: the radar shows the rest, and a long list reads like a verdict.
 	slices.SortStableFunc(lines, func(a, b line) int { return -cmp.Compare(a.strength, b.strength) })
 	var out []string
 	for _, l := range lines[:min(len(lines), maxPortrait)] {
@@ -238,7 +219,6 @@ func (p UserProfile) Portrait() []string {
 	return out
 }
 
-// Why lists, strongest first, what the Observer's reading of an axis rests on.
 func (p UserProfile) Why(axis string, n int) []Signal {
 	var sigs []Signal
 	for _, s := range p.Signals {
@@ -258,15 +238,12 @@ func (p UserProfile) Why(axis string, n int) []Signal {
 	return sigs[:min(len(sigs), n)]
 }
 
-// Source is what one kind of evidence says about an axis.
 type SourceReading struct {
 	Source string
 	Value  float64
 	Weight float64
 }
 
-// Sources splits the evidence on one axis by where it came from, in a fixed order, so the person can see where a
-// reading comes from and where the sources disagree.
 func (p UserProfile) Sources(axis string) []SourceReading {
 	out := []SourceReading{}
 	for _, src := range []string{SourceGame, SourceHabit, SourceVerdict, SourceGuess, SourceSelf} {
@@ -294,8 +271,6 @@ func (s Signal) valid() error {
 	return nil
 }
 
-// AddSignals records signals on the profile. A signal with a key already there replaces it. The oldest signals go
-// first once there are too many; what the person said about themselves stays.
 func (p *UserProfile) AddSignals(at string, sigs ...Signal) error {
 	for _, s := range sigs {
 		s.Value, s.Weight, s.At = round2(clamp(s.Value, -1, 1)), round2(s.Weight), at
@@ -319,7 +294,6 @@ func (p *UserProfile) AddSignals(at string, sigs ...Signal) error {
 	return nil
 }
 
-// SetSelf records what the person says about themselves on one axis: -1 or +1, or 0 to clear it.
 func (p *UserProfile) SetSelf(at, axis string, value float64) error {
 	if _, ok := AxisByID(axis); !ok {
 		return fmt.Errorf("%q is not something the Observer reads: %w", axis, ErrBadInput)
@@ -332,19 +306,15 @@ func (p *UserProfile) SetSelf(at, axis string, value float64) error {
 	return p.AddSignals(at, Signal{Key: key, Axis: axis, Value: value, Weight: selfWeight, Source: SourceSelf, Note: "you said so"})
 }
 
-// SayMiddle records that the person says they sit in the middle of an axis: it carries twice the weight of "I am
-// more X" because it has to cancel the lean of everything else, not just add to it, and unlike forgetting, a re-read of the habits cannot undo it.
 func (p *UserProfile) SayMiddle(at, axis string) error {
 	if _, ok := AxisByID(axis); !ok {
 		return fmt.Errorf("%q is not something the Observer reads: %w", axis, ErrBadInput)
 	}
 	key := "self:" + axis
 	p.Signals = slices.DeleteFunc(p.Signals, func(s Signal) bool { return s.Key == key })
-	return p.AddSignals(at, Signal{Key: key, Axis: axis, Value: 0, Weight: 2 * selfWeight, Source: SourceSelf, Note: "you said in between"})
+	return p.AddSignals(at, Signal{Key: key, Axis: axis, Value: 0, Weight: middleWeight, Source: SourceSelf, Note: "you said in between"})
 }
 
-// AnswerGuess records the person's answer to one of the Observer's guesses about them. The guess named the high or the
-// low end of an axis; "that's me" backs it and "not really" points the other way. Answering again replaces the answer.
 func (p *UserProfile) AnswerGuess(at, axis string, high, thatsMe bool) error {
 	if _, ok := AxisByID(axis); !ok {
 		return fmt.Errorf("%q is not something the Observer reads: %w", axis, ErrBadInput)
@@ -360,12 +330,10 @@ func (p *UserProfile) AnswerGuess(at, axis string, high, thatsMe bool) error {
 	return p.AddSignals(at, Signal{Key: "guess:" + axis, Axis: axis, Value: toward, Weight: guessWeight, Source: SourceGuess, Note: note})
 }
 
-// ClearAxis forgets everything read about one axis, including what the person said about it.
 func (p *UserProfile) ClearAxis(axis string) {
 	p.Signals = slices.DeleteFunc(p.Signals, func(s Signal) bool { return s.Axis == axis })
 }
 
-// Remember keeps a short free-text sample of how the person writes, newest last.
 func (p *UserProfile) AddVoice(sample string) {
 	sample = clampRunes(strings.Join(strings.Fields(sample), " "), MaxVoiceLen)
 	if sample == "" || slices.Contains(p.Voice, sample) {
@@ -377,13 +345,11 @@ func (p *UserProfile) AddVoice(sample string) {
 	}
 }
 
-// Favourite is one taste the person showed, and the round that showed it, so playing the round again replaces it.
 type Favourite struct {
 	Key string `json:"key"`
 	Tag string `json:"tag"`
 }
 
-// UnmarshalJSON also reads the older form, a bare tag.
 func (f *Favourite) UnmarshalJSON(b []byte) error {
 	var tag string
 	if err := json.Unmarshal(b, &tag); err == nil {
@@ -408,7 +374,6 @@ func (p *UserProfile) AddFavourites(favs ...Favourite) {
 	}
 }
 
-// FavouriteTags lists what the person likes, once each.
 func (p UserProfile) FavouriteTags() []string {
 	var out []string
 	for _, f := range p.Favourites {
@@ -419,7 +384,6 @@ func (p UserProfile) FavouriteTags() []string {
 	return out
 }
 
-// RecordPlay notes when a game was last played.
 func (p *UserProfile) RecordPlay(game, at string) {
 	if p.Plays == nil {
 		p.Plays = map[string]string{}
@@ -431,7 +395,6 @@ func (p UserProfile) hasTaste() bool {
 	return len(p.Signals) > 0 || len(p.Voice) > 0 || len(p.Favourites) > 0
 }
 
-// traitsForPrompt is what the Observer is told about how the person leans: only axes with some evidence, in words.
 func (p UserProfile) traitsForPrompt() []map[string]any {
 	var out []map[string]any
 	for _, r := range p.Readings() {
@@ -457,7 +420,6 @@ func (p UserProfile) traitsForPrompt() []map[string]any {
 	return out
 }
 
-// ClearGame forgets what an earlier play of one game taught, so playing again replaces it.
 func (p *UserProfile) ClearGame(game string) {
 	prefix := "game:" + game
 	p.Signals = slices.DeleteFunc(p.Signals, func(s Signal) bool {
@@ -466,7 +428,6 @@ func (p *UserProfile) ClearGame(game string) {
 	p.Favourites = slices.DeleteFunc(p.Favourites, func(f Favourite) bool { return strings.HasPrefix(f.Key, prefix+":") })
 }
 
-// RecordPlay keeps what a game taught the Observer on the person's profile.
 func (s Store) RecordPlay(email, game string, res PlayResult) (UserProfile, error) {
 	at := s.now().UTC().Format("2006-01-02T15:04:05Z")
 	return s.editProfile(email, func(p *UserProfile) error {
@@ -481,7 +442,6 @@ func (s Store) RecordPlay(email, game string, res PlayResult) (UserProfile, erro
 	})
 }
 
-// EditTaste changes the person's signals under the profile's own edit rules, for the callers that read or tap.
 func (s Store) EditTaste(email string, edit func(p *UserProfile, at string) error) (UserProfile, error) {
 	at := s.now().UTC().Format("2006-01-02T15:04:05Z")
 	return s.editProfile(email, func(p *UserProfile) error { return edit(p, at) })

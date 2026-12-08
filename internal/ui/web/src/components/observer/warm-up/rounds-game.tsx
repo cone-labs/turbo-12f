@@ -1,6 +1,6 @@
 import { ArrowCounterClockwise } from "@phosphor-icons/react"
 import { useReducedMotion } from "motion/react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import type { TasteGame, TasteOption } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
@@ -13,7 +13,6 @@ export type RoundsAnswer = { picks: string[]; sample: string }
 
 const SAMPLE_MAX = 200
 
-// The server lists options in a fixed order; a person who always sees the same one first leans towards it.
 function shuffled<T>(items: readonly T[]): T[] {
   const out = [...items]
   for (let i = out.length - 1; i > 0; i--) {
@@ -42,8 +41,6 @@ function Choice({ option, prompt, dim, replay, onPick }: { option: TasteOption; 
       {chat ? (
         <ChatPreview incoming={prompt} text={option.title} />
       ) : option.style ? (
-        // A new key restarts the preview's animation; feel-now lets a person who asked to see it play it once, even when
-        // their device asks for less motion.
         <span key={replay} className={cn("block", replay > 0 && "feel-now")}>
           {option.style.layout === "motion" ? <MotionPreview style={option.style} /> : <MiniScreen style={option.style} />}
         </span>
@@ -58,15 +55,12 @@ function Choice({ option, prompt, dim, replay, onPick }: { option: TasteOption; 
   )
 }
 
-/**
- * Three or four cards a round, one tap each. Used by Pick your screen, Feel it, Ship it? and Say it your way: the page
- * only draws the rounds the server sent and returns what was picked; the server decides what a pick means.
- */
 export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer: RoundsAnswer) => void }) {
   const [index, setIndex] = useState(0)
   const [picks, setPicks] = useState<string[]>([])
   const [sample, setSample] = useState("")
-  const [chosen, setChosen] = useState<{ id: string; beatMs: number } | null>(null)
+  const [chosen, setChosen] = useState<string | null>(null)
+  const beat = useRef(0)
   const [replays, setReplays] = useState<Record<string, number>>({})
   const [order] = useState(() => game.rounds.map((r) => shuffled(r.options)))
   const reduce = useReducedMotion() ?? false
@@ -83,15 +77,16 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
     else setIndex(index + 1)
   }
 
-  // A short beat on the card you tapped, then on to the next round. The others dim; taps during the beat are ignored.
-  useEffect(() => {
-    if (!chosen) return
-    const t = window.setTimeout(() => {
+  useEffect(() => () => window.clearTimeout(beat.current), [])
+
+  const choose = (id: string, beatMs: number) => {
+    if (chosen) return
+    setChosen(id)
+    beat.current = window.setTimeout(() => {
       setChosen(null)
-      pick(chosen.id)
-    }, chosen.beatMs)
-    return () => window.clearTimeout(t)
-  }, [chosen]) // eslint-disable-line react-hooks/exhaustive-deps -- pick reads the state the beat froze
+      pick(id)
+    }, beatMs)
+  }
 
   return (
     <div className="grid gap-4">
@@ -107,7 +102,7 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
           <div className="grid gap-3 sm:grid-cols-2">
             {(order[index] ?? round.options).map((o) => (
               <div key={o.id} className="relative">
-                <Choice option={o} prompt={round.prompt} replay={replays[o.id] ?? 0} dim={chosen !== null && chosen.id !== o.id} onPick={(beatMs) => !chosen && setChosen({ id: o.id, beatMs })} />
+                <Choice option={o} prompt={round.prompt} replay={replays[o.id] ?? 0} dim={chosen !== null && chosen !== o.id} onPick={(beatMs) => choose(o.id, beatMs)} />
                 {moves(o) && (
                   <button
                     type="button"

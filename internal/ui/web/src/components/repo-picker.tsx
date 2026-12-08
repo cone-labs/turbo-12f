@@ -34,7 +34,6 @@ export function repoTargetLabel(target: RepoTarget): string {
   }
 }
 
-/** What a row says about its repository at the right edge: private, archived, and what it is written in. */
 function RepoTail({ repo }: { repo?: GitHubRepo }) {
   if (!repo) return null
   const languages = repoLanguages(repo)
@@ -58,7 +57,6 @@ function RepoTail({ repo }: { repo?: GitHubRepo }) {
 
 const LINK_LIKE = /:\/\/|github\.com|^git@/i
 
-/** What the search box holds when it is a repository: its slug, a message when it is a broken link, or nothing when it is a plain search. */
 function repoRefOf(text: string): { slug: string; error?: undefined } | { slug?: undefined; error: string } | null {
   try {
     return { slug: parseGitHubRepoRef(text).slug }
@@ -67,7 +65,6 @@ function repoRefOf(text: string): { slug: string; error?: undefined } | { slug?:
   }
 }
 
-/** GitHub could not be listed: say what happened and what to do in the factory's words, never the raw transport error. */
 function RepoLoadError({ message, loading, onRetry }: { message: string; loading: boolean; onRetry: () => void }) {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const guidance = classifyError(message, { phase: "load", isOperator: operator })

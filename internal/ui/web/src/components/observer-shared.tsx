@@ -64,7 +64,6 @@ const traitNames: Record<string, string> = {
   directness: "Directness",
 }
 
-/** One tap on a decision the Observer made for you: it learns from it, and a "not me" counts for more. */
 function Verdict({ entry }: { entry: ObserverEntry }) {
   const [mine, setMine] = useState(entry.verdict)
   const [busy, setBusy] = useState(false)

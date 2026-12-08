@@ -63,7 +63,6 @@ export function ConnectionRow({
   detailed: boolean
   action: ReactNode
   outcome?: ReactNode
-  /** What the connection is used for, when its kind says it for more than one thing (Claude and GPT share one). */
   description?: string
 }) {
   const state = stateOf(connection, unavailable)

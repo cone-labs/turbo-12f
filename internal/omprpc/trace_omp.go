@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// msgKey names the message a frame belongs to: omp's messageId, else the count of messages started so far.
 func (s *session) msgKey(f frame) string {
 	if id, _ := f["messageId"].(string); id != "" {
 		return id
@@ -14,7 +13,6 @@ func (s *session) msgKey(f frame) string {
 	return fmt.Sprintf("m%d", s.messageSeq)
 }
 
-// traceMessageUpdate times a thinking block from its start to its end and records it when it ends.
 func (s *session) traceMessageUpdate(f frame) {
 	event, _ := f["assistantMessageEvent"].(map[string]any)
 	kind, _ := event["type"].(string)
@@ -43,7 +41,6 @@ func (s *session) traceMessageUpdate(f frame) {
 	s.trace.ThoughtEnd(key, took, text)
 }
 
-// traceMessageEnd keeps the thinking of a finished reply that no thinking_end frame already gave.
 func (s *session) traceMessageEnd(f frame) {
 	message, _ := f["message"].(map[string]any)
 	if message["role"] != "assistant" {
@@ -98,7 +95,6 @@ func (s *session) traceToolEnd(f frame) {
 	s.trace.ToolEnd(Show(f["toolCallId"]), name, ResultText(f["result"]), failed)
 }
 
-// ResultText is the text a tool answered with: the text parts of its result, joined.
 func ResultText(result any) string {
 	object, _ := result.(map[string]any)
 	parts, _ := object["content"].([]any)

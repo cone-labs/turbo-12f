@@ -4,10 +4,6 @@ import { cn } from "@/lib/utils"
 
 const rows = ["w-4/5", "w-3/5", "w-2/3"]
 
-/**
- * A tiny scene that moves the way its option says, on the product's own springs. It plays a few times when the round
- * appears, then rests. It is decorative: the title and hint under it say the same in words, and Replay plays it again.
- */
 export function MotionPreview({ style }: { style: Record<string, string> }) {
   const move = cn("feel-move", `feel-${style.move ?? "none"}`)
   return (

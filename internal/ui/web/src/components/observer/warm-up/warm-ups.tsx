@@ -10,7 +10,6 @@ import { formatAgoAt } from "@/lib/format"
 
 const icons: Record<string, Icon> = { duel: Layout, scenario: Rocket, balloons: Balloon, voice: ChatCircleDots, pick: Heart }
 
-/** The games that teach the Observer how you decide. Each takes about half a minute and ends with what it noticed. */
 export function WarmUps({ taste }: { taste: ObserverTaste }) {
   const [playing, setPlaying] = useState<TasteGame | null>(null)
   return (

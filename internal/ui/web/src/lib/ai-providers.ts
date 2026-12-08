@@ -1,17 +1,13 @@
 import type { ConnectionKind, ConnectionView } from "@/api/types"
 
-/** The AIs a person can connect, named for what they are, not for the agent program that runs them. */
 export type AiProviderId = "gemini" | "claude" | "gpt"
 
 export type AiProvider = {
   id: AiProviderId
   name: string
   by: string
-  /** The connection that holds this AI's credentials. Claude and GPT share one. */
   kind: Extract<ConnectionKind, "agy" | "omp">
-  /** The form field the connection takes this AI's key in. */
   field: "apiKey" | "anthropicKey" | "openaiKey"
-  /** The credential parts of the connection that make this AI usable. */
   held: readonly string[]
   keyLabel: string
   placeholder: string
@@ -74,13 +70,11 @@ export function isAiProviderId(value: string | null | undefined): value is AiPro
   return AI_PROVIDERS.some((p) => p.id === value)
 }
 
-/** Whether a person already holds credentials this AI can run on. */
 export function providerHeld(provider: AiProvider, connections: readonly ConnectionView[]): boolean {
   const c = connections.find((x) => x.kind === provider.kind)
   return Boolean(c?.connected && (c.provides ?? []).some((part) => provider.held.includes(part.field)))
 }
 
-/** Which AI a pasted key belongs to, judged by its look, or null when it looks like none of them. */
 export function guessProvider(key: string): AiProvider | null {
   const trimmed = key.trim()
   if (trimmed === "") return null

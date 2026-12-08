@@ -321,7 +321,6 @@ func (s *Server) setRepoName(w http.ResponseWriter, r *http.Request, v viewer) {
 	okJSON(w, fields{"name": name})
 }
 
-// rateMessage records the reader's thumbs up or down on one factory reply, or clears it.
 func (s *Server) rateMessage(w http.ResponseWriter, r *http.Request, v viewer) {
 	a, ok := s.requestOf(w, r, v)
 	if !ok {

@@ -75,7 +75,6 @@ func (v Verifier) ask(ctx context.Context, target string, header map[string]stri
 	return false, fmt.Sprintf("%s answered HTTP %d.", who, resp.StatusCode)
 }
 
-// keyCall is the cheapest authenticated read each AI provider offers, and who answers it.
 func (v Verifier) keyCall(field, key string) (target string, header map[string]string, who string, ok bool) {
 	switch field {
 	case FieldGeminiKey:
@@ -88,8 +87,6 @@ func (v Verifier) keyCall(field, key string) (target string, header map[string]s
 	return "", nil, "", false
 }
 
-// CheckKey asks the provider whether an AI key a person just pasted works, before it is kept. An empty message means
-// it works, or that the field has no key to check; otherwise the message says, in plain words, what to do.
 func (v Verifier) CheckKey(ctx context.Context, field, key string) string {
 	target, header, who, ok := v.keyCall(field, key)
 	if !ok {

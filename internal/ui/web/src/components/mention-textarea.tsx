@@ -7,11 +7,9 @@ import { cn } from "@/lib/utils"
 type Props = Omit<ComponentProps<typeof Textarea>, "value" | "onChange"> & {
   value: string
   onValueChange: (next: string) => void
-  /** Labels that may be mentioned with `@label`; each mention is one block to edit. */
   mentions: readonly string[]
 }
 
-// The text sits in the textarea; a copy behind it paints the blocks. Both must wrap the same way.
 const TEXT = "px-1 py-1 text-base md:text-base/relaxed [scrollbar-gutter:stable]"
 
 export function MentionTextarea({ value, onValueChange, mentions, className, onKeyDown, onScroll, onSelect, ...rest }: Props) {

@@ -660,7 +660,6 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 	writeJSON(w, http.StatusOK, page)
 }
 
-// ratingsBy is the reader's latest rating per turn, in the order they gave it.
 func ratingsBy(events []record.Event, email string) map[int]string {
 	out := map[int]string{}
 	for _, e := range events {

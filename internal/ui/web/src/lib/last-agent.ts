@@ -1,6 +1,5 @@
 import type { Agent } from "@/api/types"
 
-/** The agent a person last started a conversation with, kept in this browser so the next one begins there. */
 export type LastAgent = { harness: string; model: string; thinking: string }
 
 const KEY = "t12.last-agent"
@@ -27,10 +26,6 @@ function readLastAgent(): LastAgent | null {
   }
 }
 
-/**
- * The last agent, if it still runs here: its harness is offered and connected and its model is one the factory lists
- * (an Operator may also have typed a model of their own). A model since removed from the list never comes back.
- */
 export function usableLastAgent(agent: Agent, operator: boolean): LastAgent | null {
   const last = readLastAgent()
   if (!last || !agent.harnesses.includes(last.harness)) return null

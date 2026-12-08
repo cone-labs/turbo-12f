@@ -89,7 +89,6 @@ func TestWarmUpsTeachTheObserverAndTheOnlyWayToScoreAGameIsToPlayIt(t *testing.T
 		t.Fatalf("unknown axis = %d", rec.Code)
 	}
 
-	// A guess the Observer made after the game can be answered, and the answer shows up as its own source.
 	if len(played.Guesses) == 0 {
 		t.Fatalf("a bold week should come with guesses to answer: %+v", played)
 	}

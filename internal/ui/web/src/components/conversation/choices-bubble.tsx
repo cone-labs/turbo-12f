@@ -99,7 +99,6 @@ function Drawer({ phase, focusOnMount, onClose, children }: { phase: "in" | "idl
   )
 }
 
-/** The choices the last build carried into this conversation, kept beside the chat like the Observer and Ask why. */
 export function ChoicesBubble({ choices, editable, onMention }: { choices: ConversationPage["mustHaves"]; editable: boolean; onMention?: (label: string) => void }) {
   const carried = choices?.filter((choice) => choice.inherited) ?? []
   const count = carried.length

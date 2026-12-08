@@ -201,7 +201,7 @@ type sessionKind struct {
 	args                              schema.S
 	rejections                        int
 	mode                              Mode
-	live                              bool // its steps are shown to the person while it works
+	live                              bool
 }
 
 func turnSession() sessionKind {

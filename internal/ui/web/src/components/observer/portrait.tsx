@@ -93,7 +93,6 @@ function TraitRow({ trait }: { trait: TasteTrait }) {
   )
 }
 
-/** The Observer's read of you in plain sentences, with the evidence under each trait and a way to correct it. */
 export function Portrait({ taste }: { taste: ObserverTaste }) {
   const none = taste.portrait.length === 0
   return (

@@ -83,9 +83,7 @@ type PromptBarReplyProps = PromptBarSharedProps & {
   issueCount?: number
   issueCap?: number
   note?: string | null
-  /** Puts text in the box and focuses it; a new `id` does it again. `append` adds it after what is already typed instead of replacing it. */
   reuse?: { text: string; id: number; append?: boolean } | null
-  /** Labels the person can mention with `@label`; each one is a single block in the box. */
   mentions?: readonly string[]
   onSubmitReply: (payload: { text: string; images: DraftImage[]; mode: ContextMode }) => Promise<boolean>
 }

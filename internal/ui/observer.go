@@ -102,7 +102,6 @@ func (s *Server) stopObserver() {
 }
 
 func (s *Server) observerDecide(it observer.Item) (observer.Choice, error) {
-	// What the person has done since the Observer last looked counts too: read it in before deciding.
 	if email := cmp.Or(it.UserProfileFor, it.For); email != "" {
 		if prof, err := s.learnHabits(email); err != nil {
 			if s.Log != nil {

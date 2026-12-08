@@ -286,8 +286,6 @@ type draftTurn struct {
 	trace   *rolecontext.Trace
 }
 
-// seedConvDrafting seeds a multi-turn drafting chat with no open question, so the
-// composer is the only thing waiting on the reader. It spends no model tokens.
 func seedConvDrafting(cfg Config, ri repoInfo) error {
 	h := cfg.Home
 	if err := openConversation(h, ConvDrafting, OperatorEmail, "Birthday cake pre-orders page", ri); err != nil {

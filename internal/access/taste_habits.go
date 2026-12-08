@@ -6,15 +6,10 @@ import (
 	"strings"
 )
 
-// Habits are what a person already does in the factory, counted without asking them anything. They become signals
-// of low weight each, so a few habits only tilt the reading and many of them settle it.
 type Habits struct {
-	// Answers to questions that came with a recommended option, and how many took the recommendation.
 	Recommended, Followed int
-	// Commands the person allowed or denied themselves (not the Observer).
-	Allowed, Denied int
-	// Messages the person wrote to the factory.
-	Messages []string
+	Allowed, Denied       int
+	Messages              []string
 }
 
 const (
@@ -67,7 +62,6 @@ func (h Habits) Signals() []Signal {
 	return out
 }
 
-// Has reports whether every signal is already on the profile as it is now, so a re-read of the habits can skip a write.
 func (p UserProfile) Has(sigs []Signal) bool {
 	for _, s := range sigs {
 		s.Value, s.Weight = round2(clamp(s.Value, -1, 1)), round2(s.Weight)

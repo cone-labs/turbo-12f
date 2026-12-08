@@ -8,10 +8,6 @@ import { toast } from "@/components/cone-labs/sonner"
 import { closeConnectAI, notifyConnectionsChanged, useConnectAI } from "@/lib/connect-ai"
 import { useApp } from "@/lib/store"
 
-/**
- * The one Connect an AI dialog. Any Connect button opens it where the person is, so nothing they typed is lost, and
- * when a key is kept the capabilities that gate starting a conversation are read again.
- */
 export function ConnectAIHost() {
   const { open, provider } = useConnectAI()
   const [connections, setConnections] = useState<ConnectionView[]>([])

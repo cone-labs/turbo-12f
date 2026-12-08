@@ -20,7 +20,6 @@ func picks(game string, letter string) map[string]string {
 	return m
 }
 
-// shipItPicks is a player who is bold (or careful) all the way through the week's dilemmas.
 func shipItPicks(bold bool) map[string]string {
 	pick := func(a bool) string {
 		if a == bold {
@@ -482,7 +481,6 @@ func TestAnsweringAGuessBacksOrFlipsItAtWeightBetweenPlayAndSaying(t *testing.T)
 	if r := reading(p, "pace"); r.Score <= 0 || p.SaidOf("pace") != "" {
 		t.Fatalf("that's me to a high guess: %+v, said %q", r, p.SaidOf("pace"))
 	}
-	// Answering again replaces the answer instead of adding one.
 	if err := p.AnswerGuess("t", "pace", true, false); err != nil {
 		t.Fatal(err)
 	}
@@ -492,7 +490,6 @@ func TestAnsweringAGuessBacksOrFlipsItAtWeightBetweenPlayAndSaying(t *testing.T)
 	if src := p.Sources("pace"); len(src) != 1 || src[0].Source != SourceGuess {
 		t.Fatalf("sources = %+v", src)
 	}
-	// Play still counts: one guess does not outweigh a whole game, and "I am more" outweighs the guess.
 	var q UserProfile
 	playAll(t, &q, GameShipIt, PlayInput{Picks: shipItPicks(true)})
 	q.AnswerGuess("t", "risk", false, true)

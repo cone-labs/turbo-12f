@@ -11,7 +11,6 @@ import { BalloonsGame, type BalloonsAnswer } from "@/components/observer/warm-up
 import { PickGame } from "@/components/observer/warm-up/pick-game"
 import { RoundsGame, type RoundsAnswer } from "@/components/observer/warm-up/rounds-game"
 
-/** One guess, with two taps that answer it. "That's me" backs it and "Not really" points the other way. */
 function GuessAnswer({ guess }: { guess: TasteGuess }) {
   const [answer, setAnswer] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
@@ -87,7 +86,6 @@ function Reflection({ result, onAgain, onClose }: { result: TastePlayResult; onA
   )
 }
 
-/** One warm-up in a dialog: play, send what was picked, then show what the Observer noticed. */
 export function WarmUpDialog({ game, onClose }: { game: TasteGame; onClose: () => void }) {
   const [round, setRound] = useState(0)
   const [saving, setSaving] = useState(false)
@@ -100,7 +98,6 @@ export function WarmUpDialog({ game, onClose }: { game: TasteGame; onClose: () =
     try {
       setResult(await playWarmUp(game.id, form))
     } catch {
-      // Keep the answers: a failed save must not cost a person the minute they spent.
       setFailed(form)
     } finally {
       setSaving(false)

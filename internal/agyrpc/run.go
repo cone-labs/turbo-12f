@@ -401,7 +401,6 @@ func traceID(index int, ok bool) string {
 	return strconv.Itoa(index)
 }
 
-// toolOutput is what a tool step reports back: its output, or the error it ended with.
 func toolOutput(info map[string]any) string {
 	if failure, ok := info["error"].(map[string]any); ok {
 		if message, _ := failure["message"].(string); message != "" {

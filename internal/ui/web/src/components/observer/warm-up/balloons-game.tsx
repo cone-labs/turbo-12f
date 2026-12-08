@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils"
 export type BalloonsAnswer = { pumps: number[]; popped: boolean[] }
 
 const BALLOONS = 5
-// A balloon can take between 1 and this many pumps before it pops, drawn fresh for each one.
 const MOST_PUMPS = 16
 
 function pumpLimit(): number {
@@ -16,10 +15,6 @@ function pumpLimit(): number {
   return 1 + (buf[0] ?? 0) % MOST_PUMPS
 }
 
-/**
- * Pump to earn a coin a pump, collect before it pops. How far a person pushes a balloon that might pop is a plain
- * read of how much risk they take on, and the server reads it from the pumps and pops.
- */
 export function BalloonsGame({ onDone }: { onDone: (answer: BalloonsAnswer) => void }) {
   const [index, setIndex] = useState(0)
   const [pumps, setPumps] = useState(0)
@@ -30,7 +25,6 @@ export function BalloonsGame({ onDone }: { onDone: (answer: BalloonsAnswer) => v
   const limit = useRef(pumpLimit())
   const pumpButton = useRef<HTMLButtonElement>(null)
 
-  // Collect disables itself while it has focus: put focus back on Pump for the next balloon.
   useEffect(() => {
     if (!popped) pumpButton.current?.focus()
   }, [index, popped])

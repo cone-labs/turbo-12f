@@ -248,7 +248,6 @@
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 transparent;
 }
-/* A field inside a box that shows focus for the whole box (the composer's border) keeps no second ring of its own. */
 [data-focus-contained]:focus-visible {
   outline: none;
 }
@@ -334,11 +333,6 @@
   }
 }
 
-/* Warm-up previews that show motion (the loading round and Feel it). Each plays three times when it appears, then rests,
-   like the active edges above: a loop that never ends repaints for as long as the page is open. Reduced motion and
-   Pause animations keep them still. Replay (.feel-now) plays one run on request, even then: the person asked to see
-   it, and the difference being asked about is the motion itself. Only transform and opacity; the springs are the
-   product's own tokens. */
 .feel-none {
   animation: none;
 }

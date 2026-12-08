@@ -25,7 +25,6 @@ function TodoMark({ status }: { status: TodoItem["status"] }) {
   return <CircleDashed className="size-4" aria-hidden />
 }
 
-/** A noun, then its muted number: the design system's label and meta. */
 function Label({ title, meta }: { title: string; meta?: string }) {
   return (
     <>
@@ -112,7 +111,6 @@ function Step({ step }: { step: TraceStep }) {
   )
 }
 
-/** The steps of one session, each folded until asked for; one that is still running shows as running. */
 export function TraceSteps({ steps }: { steps: TraceStep[] }) {
   return (
     <div className="grid gap-2">
@@ -123,7 +121,6 @@ export function TraceSteps({ steps }: { steps: TraceStep[] }) {
   )
 }
 
-/** What the factory did before a reply: the work, its thinking, the commands it ran and its checklist. */
 export function WorkTrace({ trace }: { trace: MessageTrace }) {
   const [open, setOpen] = useState(false)
   const [todoOpen, setTodoOpen] = useState(false)

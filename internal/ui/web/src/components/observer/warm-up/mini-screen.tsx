@@ -233,7 +233,6 @@ function Body({ look, style }: { look: Look; style: Record<string, string> }) {
   }
 }
 
-/** A small real screen of an imaginary bakery, drawn from the style the server sent: real text, real type, real colour. */
 export function MiniScreen({ style }: { style: Record<string, string> }) {
   const look: Look = { bg: style.bg ?? "var(--card)", ink: style.ink ?? "var(--foreground)", accent: style.accent ?? "var(--foreground)", radius: Number(style.radius ?? "8"), dense: style.density === "dense" }
   const box: CSSProperties = { background: look.bg, color: look.ink, borderRadius: `${look.radius}px`, fontFamily: FONTS[style.font ?? "sans"] ?? FONTS.sans }
@@ -244,7 +243,6 @@ export function MiniScreen({ style }: { style: Record<string, string> }) {
   )
 }
 
-/** A reply as a chat bubble under the message it answers. */
 export function ChatPreview({ incoming, text }: { incoming: string; text: string }) {
   return (
     <span className="bg-muted/35 grid w-full gap-2 rounded-xl border p-3 text-xs">

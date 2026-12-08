@@ -7,7 +7,6 @@ const CX = W / 2
 const CY = H / 2
 const R = 112
 const LABEL = R + 14
-// Readings are pulled towards the middle, so a lean of this much already fills a spoke.
 const FULL = 0.6
 
 function pole(t: TasteTrait): string {
@@ -19,10 +18,6 @@ function at(i: number, n: number, r: number): [number, number] {
   return [CX + Math.cos(a) * r, CY + Math.sin(a) * r]
 }
 
-/**
- * Every trait is a spoke; the further out, the stronger the lean (a spoke is full at 0.6), and the label is the end it leans to. A shape
- * says at a glance what stands out about a person, which a column of two-ended bars cannot.
- */
 export function TraitRadar({ traits }: { traits: TasteTrait[] }) {
   const n = traits.length
   const points = traits.map((t, i) => at(i, n, R * (t.signals === 0 ? 0 : Math.max(0.05, Math.min(1, Math.abs(t.score) / FULL)))))

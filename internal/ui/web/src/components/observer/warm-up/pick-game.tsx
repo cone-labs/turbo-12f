@@ -34,13 +34,11 @@ const icons: Record<string, Icon> = {
   candour: Megaphone,
 }
 
-/** Pick a few of many cards. What a person protects first says more than what they rank in a list. */
 export function PickGame({ game, onDone }: { game: TasteGame; onDone: (picks: string[]) => void }) {
   const round = game.rounds[0]
   const want = game.pick ?? 3
   const [chosen, setChosen] = useState<string[]>([])
   if (!round) return null
-  // A tap always does something: with the picks full, a new card replaces the oldest.
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < want ? [...c, id] : [...c.slice(1), id]))
   return (
     <div className="grid gap-4">

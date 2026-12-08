@@ -17,8 +17,6 @@ const (
 	VerdictWrong = "wrong"
 )
 
-// A Verdict is the person's one-tap judgement of one decision the Observer made for them: right call, or not me,
-// and what they would have done. It is kept apart from the decision, which is never rewritten.
 type Verdict struct {
 	ID      int64  `json:"id"`
 	Verdict string `json:"verdict"`

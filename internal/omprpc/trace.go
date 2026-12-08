@@ -13,9 +13,6 @@ const (
 	TraceTool    = "tool"
 )
 
-// TraceStep is one thing a worker did that a reader may want to see: a thought
-// (Text, Seconds) or a tool call (Title, Command, Output). A step still in
-// progress has Running set; a finished session has none.
 type TraceStep struct {
 	Kind    string `json:"kind"`
 	Seconds int    `json:"seconds,omitempty"`
@@ -34,8 +31,6 @@ const (
 	maxOutputText  = 4000
 )
 
-// Recorder collects the steps of one session in the order they happened. Notify, when set, is handed the steps so far
-// after every change, so a reader can follow the session live.
 type Recorder struct {
 	Notify func([]TraceStep)
 
@@ -53,7 +48,6 @@ func (r *Recorder) changed() {
 	}
 }
 
-// ThoughtStart opens a thought that is still being thought; ThoughtEnd under the same key fills it in.
 func (r *Recorder) ThoughtStart(key string) {
 	if r.full() {
 		return
@@ -69,7 +63,6 @@ func (r *Recorder) ThoughtStart(key string) {
 	r.changed()
 }
 
-// ThoughtEnd finishes the thought opened under key, or records one that was never opened.
 func (r *Recorder) ThoughtEnd(key string, seconds int, text string) {
 	i, ok := r.thinking[key]
 	if !ok {
@@ -82,7 +75,6 @@ func (r *Recorder) ThoughtEnd(key string, seconds int, text string) {
 	r.changed()
 }
 
-// Thought records a thought that arrives whole.
 func (r *Recorder) Thought(seconds int, text string) {
 	text = strings.TrimSpace(text)
 	if text == "" || r.full() {
@@ -92,7 +84,6 @@ func (r *Recorder) Thought(seconds int, text string) {
 	r.changed()
 }
 
-// ToolStart opens a tool step; a repeated id (the same call reported twice) is ignored.
 func (r *Recorder) ToolStart(id, title, command string) {
 	_, opened := r.open[id]
 	if id != "" && (opened || r.closed[id]) || r.full() {
@@ -108,8 +99,6 @@ func (r *Recorder) ToolStart(id, title, command string) {
 	r.changed()
 }
 
-// ToolEnd closes the step opened under id with what the tool answered. An end with no start is kept as a step of its
-// own, and a call that was already closed (reported again after its result was taken from elsewhere) is ignored.
 func (r *Recorder) ToolEnd(id, title, output string, failed bool) {
 	if id != "" {
 		if r.closed[id] {
@@ -135,7 +124,6 @@ func (r *Recorder) ToolEnd(id, title, output string, failed bool) {
 	r.changed()
 }
 
-// Steps is the finished record: nothing is running, and a thought that came to nothing is left out.
 func (r *Recorder) Steps() []TraceStep { return r.snapshot(false) }
 
 func (r *Recorder) snapshot(live bool) []TraceStep {
@@ -166,8 +154,6 @@ func clip(s string, limit int) string {
 	return s[:cut] + "…"
 }
 
-// CommandOf is how a tool call's arguments read on screen: the shell line for a shell tool, else the tool and its
-// arguments as one line of JSON. Calls with no arguments have nothing to show.
 func CommandOf(tool string, args map[string]any) string {
 	if len(args) == 0 {
 		return ""

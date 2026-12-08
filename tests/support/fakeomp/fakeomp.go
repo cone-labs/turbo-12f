@@ -251,8 +251,6 @@ func (f *fake) turn() {
 	f.emit(frame{"type": "turn_end"})
 }
 
-// thinking replays FAKE_OMP_THINKING, a JSON list of {"text", "stream"}: each thought is one assistant message whose
-// thinking block is streamed (thinking_start, thinking_end) unless "stream" is false, then ended with the full message.
 func (f *fake) thinking() {
 	text := f.env("FAKE_OMP_THINKING")
 	if text == "" {

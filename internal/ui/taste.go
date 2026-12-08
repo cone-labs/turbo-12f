@@ -14,9 +14,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// The Observer's read of a person, and the ways the person teaches it: warm-up games, corrections, and a tap on each
-// decision it made. See access/taste.go for what an axis is and how a reading is formed.
-
 type tasteReason struct {
 	Note   string  `json:"note"`
 	Source string  `json:"source"`
@@ -38,7 +35,6 @@ type tasteTrait struct {
 	Sources    []tasteSource `json:"sources"`
 }
 
-// tasteSource is what one kind of evidence says about an axis: its weighted mean and how much weight stands behind it.
 type tasteSource struct {
 	Source string  `json:"source"`
 	Value  float64 `json:"value"`
@@ -128,7 +124,6 @@ func evidenceBySource(p access.UserProfile, axis string) []tasteSource {
 	return out
 }
 
-// habitsOf counts what the person already does: answers to questions, commands they decided, and what they wrote.
 func (s *Server) habitsOf(email string) (access.Habits, error) {
 	var h access.Habits
 	answers, err := s.answersOf(email)
@@ -161,7 +156,6 @@ func (s *Server) habitsOf(email string) (access.Habits, error) {
 		return h, err
 	}
 	slices.Reverse(ids)
-	// What the Observer wrote for the person in a conversation is not how the person writes.
 	entries, err := s.observerEntries()
 	if err != nil {
 		return h, err
@@ -193,7 +187,6 @@ func (s *Server) habitsOf(email string) (access.Habits, error) {
 	return h, nil
 }
 
-// learnHabits reads the person's habits into their profile and returns it. Reading twice changes nothing.
 func (s *Server) learnHabits(email string) (access.UserProfile, error) {
 	prof, _, err := s.Access.ReadProfile(email)
 	if err != nil {
@@ -210,11 +203,8 @@ func (s *Server) learnHabits(email string) (access.UserProfile, error) {
 	return s.Access.EditTaste(email, func(p *access.UserProfile, at string) error { return p.AddSignals(at, sigs...) })
 }
 
-// learnHabitsEvery is how long a person's habits are left alone between two reads of the taste page.
 const learnHabitsEvery = 30 * time.Second
 
-// observerTaste serves the page every open tab polls: it re-learns habits at most once per learnHabitsEvery per person.
-// shortcut: the memory of when is per process, so a restart relearns.
 func (s *Server) observerTaste(w http.ResponseWriter, _ *http.Request, v viewer) {
 	key := strings.ToLower(v.User.Email)
 	s.learnedMu.Lock()
@@ -284,7 +274,6 @@ func (s *Server) observerPlay(w http.ResponseWriter, r *http.Request, v viewer) 
 	writeJSON(w, http.StatusOK, playResponse{Noticed: nonNil(res.Noticed), Guesses: nonNil(res.Guesses), Stats: nonNil(res.Stats), Taste: tasteOf(prof)})
 }
 
-// observerSelf lets the person correct one reading: "this is me" (high or low) or "not me" (forget it).
 func (s *Server) observerSelf(w http.ResponseWriter, r *http.Request, v viewer) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxProfileBodyBytes)
 	if err := r.ParseForm(); err != nil {
@@ -310,7 +299,6 @@ func (s *Server) observerSelf(w http.ResponseWriter, r *http.Request, v viewer) 
 	writeJSON(w, http.StatusOK, tasteOf(prof))
 }
 
-// observerVerdict records the person's tap on one decision the Observer made for them.
 func (s *Server) observerVerdict(w http.ResponseWriter, r *http.Request, v viewer) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxProfileBodyBytes)
 	if err := r.ParseForm(); err != nil {
@@ -360,7 +348,6 @@ func (s *Server) tasteFailure(w http.ResponseWriter, err error) {
 	s.fail(w, err)
 }
 
-// observerGuess records the person's answer to one guess the Observer made after a warm-up.
 func (s *Server) observerGuess(w http.ResponseWriter, r *http.Request, v viewer) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxProfileBodyBytes)
 	if err := r.ParseForm(); err != nil {
