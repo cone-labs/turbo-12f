@@ -14,6 +14,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - Switching between Light and Dark fades the whole page at once instead of piece by piece.
 - Comment pins pop in where you click, and a "Needs you" item that appears while you are looking fades in.
 - Archived lists and "Technical details" open and close smoothly.
+- A designer reviews each new or redrawn mock: it can tune mood, font, colors and page layout, and writes a design
+  brief for the builders. It never changes your words, and a failed pass keeps the mock as it was.
+- Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
+  light and dark at 375, 768 and 1280 px.
 
 ### Changed
 
