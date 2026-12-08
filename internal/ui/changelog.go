@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.6"
+const CurrentVersion = "0.3.7"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,19 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.7",
+		Date:    "2026-12-08",
+		Title:   "One connect dialog and side panels in the chat",
+		Summary: "Fixes from running a real project on production: Gemini, Claude and GPT connect in one dialog, the chat hands its cards to side panels, and sign-off and the test site wait until every part is built.",
+		Changes: []string{
+			"Connected Gemini, Claude and GPT in one dialog with an API key or a sign-in file, and linked the security note to the factory docs.",
+			"Moved the project name, the mock, the plan and the factory's decisions into side panels beside the chat that open when something new arrives, and made the chat as wide as a finished conversation.",
+			"Held Sign off, Hold back, Release and the sign-off notification, the test site and Try it online until every part is built, cleared the notification once you sign off, and limited a project to one test site every 10 hours.",
+			"Showed the Observer as off to anyone it is not watching for, instead of naming who switched it on.",
+			"Gave menu rows equal padding, marked draft projects with a dashed edge, and showed Archive and Delete when you hover or focus a project.",
+		},
+	},
 	{
 		Version: "0.3.6",
 		Date:    "2026-12-08",

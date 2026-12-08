@@ -8,6 +8,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.7 (2026-12-08)
+
 ### Added
 
 - Side panels beside the chat hold the project name, the mock, the plan and the factory's decisions, and open when
