@@ -41,7 +41,7 @@ export function PickGame({ game, onDone }: { game: TasteGame; onDone: (picks: st
   if (!round) return null
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < want ? [...c, id] : [...c.slice(1), id]))
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 fit:gap-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xl font-medium">{round.prompt}</p>
         <span className="text-muted-foreground text-base tabular-nums" role="status" aria-label="Picked so far">
@@ -59,14 +59,14 @@ export function PickGame({ game, onDone }: { game: TasteGame; onDone: (picks: st
               aria-pressed={on}
               onClick={() => toggle(o.id)}
               className={cn(
-                "focus-visible:ring-ring/50 grid min-h-32 content-start gap-1.5 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px]",
+                "focus-visible:ring-ring/50 grid min-h-32 content-start gap-1.5 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px] fit:min-h-24 fit:grid-cols-[auto_1fr] fit:items-center fit:gap-x-2 fit:gap-y-1 fit:p-3 short:fit:min-h-20",
                 "transition-colors spring-effects-fast",
                 on ? "border-primary bg-primary/10" : "bg-card hover:bg-accent",
               )}
             >
-              <Glyph aria-hidden weight={on ? "fill" : "regular"} className={cn("size-7 transition-transform spring-spatial-fast motion-reduce:scale-100", on ? "text-primary scale-110" : "text-muted-foreground")} />
+              <Glyph aria-hidden weight={on ? "fill" : "regular"} className={cn("size-7 fit:size-6 transition-transform spring-spatial-fast motion-reduce:scale-100", on ? "text-primary scale-110" : "text-muted-foreground")} />
               <span className="text-base font-medium">{o.title}</span>
-              <span className="text-muted-foreground text-sm text-pretty">{o.hint}</span>
+              <span className="text-muted-foreground text-sm text-pretty fit:col-span-2">{o.hint}</span>
             </button>
           )
         })}

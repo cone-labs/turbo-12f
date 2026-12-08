@@ -5,6 +5,8 @@
 @import "../../../../design/tokens/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant fit (&:is([data-fit] *));
+@custom-variant short (@media (height < 48rem));
 
 @theme inline {
   --font-sans: "Geist", "Noto Sans Variable", "Noto Sans", "Symbols Nerd Font Mono", "Noto Sans CJK SC",

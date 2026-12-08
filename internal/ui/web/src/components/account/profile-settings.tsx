@@ -82,7 +82,7 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
             }}
           />
         </div>
-        <form onSubmit={(e) => void submit(e)} className="grid content-start gap-4 @3xl/main:grid-cols-2" aria-labelledby="you-title">
+        <form onSubmit={(e) => void submit(e)} className="grid content-start gap-4 @3xl/main:grid-cols-2 @3xl/main:items-start" aria-labelledby="you-title">
           <div className="grid gap-1.5">
             <Label htmlFor="settings-name">Name</Label>
             <Input
@@ -122,22 +122,24 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
                 aria-invalid={(handleChanged && cleanHandle !== "" && check?.ok === false) || error?.field === "handle" || undefined}
               />
             </div>
-            {handleChanged && check && cleanHandle !== "" && (
-              <p id="settings-handle-status" role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
-                {check.ok ? (
-                  <>
-                    <StatusDot tone="success" /> Free
-                  </>
-                ) : (
-                  check.reason
-                )}{" "}
-                {!check.ok && check.suggestion && (
-                  <button type="button" className="text-foreground underline underline-offset-4" onClick={() => setHandle(check.suggestion ?? "")}>
-                    Use @{check.suggestion}
-                  </button>
-                )}
-              </p>
-            )}
+            <div className="min-h-5">
+              {handleChanged && check && cleanHandle !== "" && (
+                <p id="settings-handle-status" role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
+                  {check.ok ? (
+                    <>
+                      <StatusDot tone="success" /> Free
+                    </>
+                  ) : (
+                    check.reason
+                  )}{" "}
+                  {!check.ok && check.suggestion && (
+                    <button type="button" className="text-foreground underline underline-offset-4" onClick={() => setHandle(check.suggestion ?? "")}>
+                      Use @{check.suggestion}
+                    </button>
+                  )}
+                </p>
+              )}
+            </div>
           </div>
           <div className="grid gap-1.5 @3xl/main:col-span-2">
             <Label htmlFor="settings-email">Email</Label>

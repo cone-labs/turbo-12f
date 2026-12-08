@@ -58,7 +58,6 @@ export function YourProfile() {
         )
       ) : editing ? (
         <ProfileForm
-          mode="settings"
           onCancel={() => {
             setEditing(false)
             leave()

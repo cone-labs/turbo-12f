@@ -7,7 +7,7 @@ const rows = ["w-4/5", "w-3/5", "w-2/3"]
 export function MotionPreview({ style }: { style: Record<string, string> }) {
   const move = cn("feel-move", `feel-${style.move ?? "none"}`)
   return (
-    <span aria-hidden className="bg-muted/35 grid min-h-44 w-full place-items-center overflow-hidden rounded-xl border p-4">
+    <span aria-hidden className="bg-muted/35 grid min-h-44 w-full place-items-center overflow-hidden rounded-xl border p-4 fit:min-h-28 fit:p-3 fit:@5xl:min-h-44 short:fit:min-h-24">
       {style.scene === "menu" && (
         <span className="grid w-48 gap-2">
           <span className="bg-primary text-primary-foreground w-fit rounded-md px-3.5 py-1.5 text-sm">Menu</span>

@@ -111,7 +111,7 @@ function Reflection({ result, step, onAgain, onClose }: { result: TastePlayResul
   )
 }
 
-function Session({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; onClose: () => void }) {
+function Session({ game, step, inline = false, onClose }: { game: TasteGame; step?: WarmUpStep; inline?: boolean; onClose: () => void }) {
   const [round, setRound] = useState(0)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState<Record<string, string | string[]> | null>(null)
@@ -139,17 +139,29 @@ function Session({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; 
   const picked = (ids: string[]) => void send({ pick: [`${game.rounds[0]?.id ?? "values"}:${ids.join(",")}`] })
   const balloons = (a: BalloonsAnswer) => void send({ pump: a.pumps.map(String), popped: a.popped.map((p) => (p ? "1" : "0")) })
 
+  const heading = (
+    <>
+      {step && (
+        <p role="status" className={inline ? "sr-only" : "text-muted-foreground text-sm tabular-nums"}>
+          Warm-up {step.at + 1} of {step.of}
+        </p>
+      )}
+      {inline ? <h2 className="text-2xl leading-tight font-semibold short:text-xl">{game.title}</h2> : <DialogTitle>{game.title}</DialogTitle>}
+      {!result && !failed && <p className="text-muted-foreground text-sm text-pretty">{game.blurb}</p>}
+    </>
+  )
+
   return (
     <>
-      <DialogHeader ref={header} tabIndex={-1} data-focus-contained>
-        {step && (
-          <p role="status" className="text-muted-foreground text-sm tabular-nums">
-            Warm-up {step.at + 1} of {step.of}
-          </p>
-        )}
-        <DialogTitle>{game.title}</DialogTitle>
-        {!result && !failed && <p className="text-muted-foreground text-sm text-pretty">{game.blurb}</p>}
-      </DialogHeader>
+      {inline ? (
+        <div ref={header} tabIndex={-1} data-focus-contained className="grid gap-1.5">
+          {heading}
+        </div>
+      ) : (
+        <DialogHeader ref={header} tabIndex={-1} data-focus-contained>
+          {heading}
+        </DialogHeader>
+      )}
       {saving ? (
         <p className="text-muted-foreground flex items-center gap-2 py-8 text-sm" role="status">
           <Spinner aria-hidden /> Reading your answers
@@ -204,5 +216,13 @@ export function WarmUpDialog({ game, step, onClose }: { game: TasteGame; step?: 
         <Session key={game.id} game={game} step={step} onClose={onClose} />
       </DialogPopup>
     </Dialog>
+  )
+}
+
+export function WarmUpInline({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; onClose: () => void }) {
+  return (
+    <div data-fit className="@container grid gap-4">
+      <Session key={game.id} game={game} step={step} inline onClose={onClose} />
+    </div>
   )
 }
