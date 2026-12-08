@@ -6,9 +6,11 @@ import {
   setObserverDrawerSlot,
   setObserverRoom,
   setObserverSlot,
+  setRailSlot,
   useChoicesDrawerOpen,
   useObserverDock,
   useObserverDrawerOpen,
+  useRailDrawer,
 } from "@/components/conversation/observer-slot"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
 import { cn } from "@/lib/utils"
@@ -20,8 +22,9 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
   const observerOpen = useObserverDrawerOpen()
   const { open: explainOpen } = useExplainDrawer()
   const choicesOpen = useChoicesDrawerOpen()
+  const railOpen = useRailDrawer() !== null
   const { room } = useObserverDock()
-  const beside = (observerOpen || explainOpen || choicesOpen) && room
+  const beside = (observerOpen || explainOpen || choicesOpen || railOpen) && room
 
   useEffect(() => {
     const el = frame.current
@@ -50,7 +53,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
       )}
     >
       <aside
-        aria-label="Observer, Ask why and Choices"
+        aria-label="Side panels"
         className={cn(
           "flex justify-end pb-2 @4xl:col-start-3 @4xl:row-start-1 @4xl:min-h-0 @4xl:flex-col @4xl:items-stretch @4xl:justify-start @4xl:overflow-x-clip @4xl:-mt-1 @4xl:-me-3 @5xl/main:-me-5",
           "@4xl:ps-4 @4xl:pb-1",
@@ -60,6 +63,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
           <div ref={setObserverSlot} className="contents" />
           <div ref={setExplainSlot} className="contents" />
           <div ref={setChoicesSlot} className="contents" />
+          <div ref={setRailSlot} className="contents" />
         </div>
         <div
           ref={setObserverDrawerSlot}

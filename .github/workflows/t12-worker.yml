@@ -206,7 +206,6 @@ jobs:
           T12_TRY_DOMAIN: ${{ vars.T12_TRY_DOMAIN || '' }}
           T12_TRY_TTL: ${{ vars.T12_TRY_TTL || '' }}
           T12_TRY_MAX_LIVE: ${{ vars.T12_TRY_MAX_LIVE || '' }}
-          T12_TRY_PER_PROJECT_DAY: ${{ vars.T12_TRY_PER_PROJECT_DAY || '' }}
           T12_INPUT_ACTION: ${{ inputs.action }}
           T12_INPUT_REQUEST_ID: ${{ inputs.request_id }}
           T12_INPUT_PROJECT: ${{ inputs.project }}

@@ -445,14 +445,15 @@ func (s *Server) projectReleaseState(v viewer, ids []string, entries map[string]
 		signedOff := strings.HasPrefix(standing, "signed off")
 		a, aerr := s.accessTo(id, v)
 		acceptor := aerr == nil && a.Caps.SignOff
+		complete := s.tasksComplete(id, tasks)
 		return projectReleaseView{
 			State:          state,
 			Green:          g.Green,
 			Tree:           g.Tree,
 			PrimaryRequest: id,
-			CanSignOff:     acceptor && inRelease && !signedOff,
-			CanHold:        acceptor && inRelease && standing != "held back",
-			CanRelease:     acceptor && g.Green && signedOff && lastSigner && !s.buildBusy(id),
+			CanSignOff:     acceptor && complete && inRelease && !signedOff,
+			CanHold:        acceptor && complete && inRelease && standing != "held back",
+			CanRelease:     acceptor && complete && g.Green && signedOff && lastSigner,
 			Reasons:        nonNil(g.Reasons),
 			Requests:       reqs,
 			Checks:         nonNil(checksOut),

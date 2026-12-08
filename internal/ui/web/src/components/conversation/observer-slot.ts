@@ -1,13 +1,28 @@
 import { useSyncExternalStore } from "react"
 
-type Dock = { trigger: HTMLElement | null; explainTrigger: HTMLElement | null; choicesTrigger: HTMLElement | null; drawer: HTMLElement | null; room: boolean }
+type Dock = {
+  trigger: HTMLElement | null
+  explainTrigger: HTMLElement | null
+  choicesTrigger: HTMLElement | null
+  railTrigger: HTMLElement | null
+  drawer: HTMLElement | null
+  room: boolean
+}
 
-let dock: Dock = { trigger: null, explainTrigger: null, choicesTrigger: null, drawer: null, room: false }
+let dock: Dock = { trigger: null, explainTrigger: null, choicesTrigger: null, railTrigger: null, drawer: null, room: false }
 const dockListeners = new Set<() => void>()
 
 function patchDock(next: Partial<Dock>): void {
   const merged = { ...dock, ...next }
-  if (merged.trigger === dock.trigger && merged.explainTrigger === dock.explainTrigger && merged.choicesTrigger === dock.choicesTrigger && merged.drawer === dock.drawer && merged.room === dock.room) return
+  if (
+    merged.trigger === dock.trigger &&
+    merged.explainTrigger === dock.explainTrigger &&
+    merged.choicesTrigger === dock.choicesTrigger &&
+    merged.railTrigger === dock.railTrigger &&
+    merged.drawer === dock.drawer &&
+    merged.room === dock.room
+  )
+    return
   dock = merged
   for (const l of dockListeners) l()
 }
@@ -15,6 +30,7 @@ function patchDock(next: Partial<Dock>): void {
 export const setObserverSlot = (el: HTMLElement | null): void => patchDock({ trigger: el })
 export const setExplainSlot = (el: HTMLElement | null): void => patchDock({ explainTrigger: el })
 export const setChoicesSlot = (el: HTMLElement | null): void => patchDock({ choicesTrigger: el })
+export const setRailSlot = (el: HTMLElement | null): void => patchDock({ railTrigger: el })
 export const setObserverDrawerSlot = (el: HTMLElement | null): void => patchDock({ drawer: el })
 export const setObserverRoom = (room: boolean): void => patchDock({ room })
 
@@ -87,6 +103,30 @@ export function useChoicesDrawerOpen(): boolean {
     subscribeChoices,
     () => choicesOpen,
     () => false,
+  )
+}
+
+export type RailId = "project" | "mock" | "plan" | "decisions"
+
+let railOpen: RailId | null = null
+const railListeners = new Set<() => void>()
+
+export function setRailDrawerOpen(next: RailId | null): void {
+  if (railOpen === next) return
+  railOpen = next
+  for (const l of railListeners) l()
+}
+
+const subscribeRail = (l: () => void) => {
+  railListeners.add(l)
+  return () => railListeners.delete(l)
+}
+
+export function useRailDrawer(): RailId | null {
+  return useSyncExternalStore(
+    subscribeRail,
+    () => railOpen,
+    () => null,
   )
 }
 

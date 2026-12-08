@@ -8,10 +8,12 @@ import { Input } from "@/components/cone-labs/input"
 import { Spinner } from "@/components/cone-labs/spinner"
 import { Label } from "@/components/cone-labs/label"
 import { type Form } from "@/api/client"
+import { cn } from "@/lib/utils"
 import { GitHubAppNotice, useGitHubOwners } from "@/components/github-owners"
 
 const selectClass =
   "bg-background focus-visible:border-ring min-h-9 max-w-40 min-w-0 shrink-0 rounded-md border px-2 py-1 font-mono text-xs outline-none disabled:opacity-50"
+const flat = "gap-3 rounded-none border-0 bg-transparent p-0 shadow-none ring-0"
 
 export function RepoNameCard({
   id,
@@ -22,6 +24,7 @@ export function RepoNameCard({
   onValueChange,
   disabled,
   saving,
+  framed = true,
   run,
 }: {
   id: string
@@ -32,6 +35,8 @@ export function RepoNameCard({
   onValueChange: (next: string) => void
   disabled: boolean
   saving: boolean
+  /** `false` drops the card chrome and stacks the controls, for the side panel that already frames it. */
+  framed?: boolean
   run: (path: string, form?: Form, notice?: string) => Promise<boolean>
 }) {
   const [editing, setEditing] = useState(!confirmed)
@@ -58,8 +63,8 @@ export function RepoNameCard({
 
   if (confirmed && !editing) {
     return (
-      <Card className="bg-muted/30 gap-2 px-3 py-2">
-        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <Card className={cn(framed ? "bg-muted/30 gap-2 px-3 py-2" : flat)}>
+        <div className={cn("flex flex-col items-start gap-2", framed && "sm:flex-row sm:items-center sm:justify-between")}>
           <div className="flex min-w-0 items-center gap-2.5 text-sm">
             <CheckCircle className="text-success size-4 shrink-0" weight="fill" aria-hidden />
             <div className="min-w-0">
@@ -82,7 +87,7 @@ export function RepoNameCard({
   }
 
   return (
-    <Card className="bg-card gap-3 p-4">
+    <Card className={cn(framed ? "bg-card gap-3 p-4" : flat)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <GithubLogo className="size-4 shrink-0" aria-hidden />
@@ -94,7 +99,7 @@ export function RepoNameCard({
       <p className="text-muted-foreground text-xs text-pretty">
         No project was picked, so the factory starts a new one. Confirm the GitHub repository name below or change it.
       </p>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <form onSubmit={(e) => void submit(e)} className={cn("flex flex-col gap-2", framed && "sm:flex-row sm:items-end")}>
         <div className="grid flex-1 gap-1">
           <Label htmlFor="draft-repo-name" className="text-xs">
             Suggested GitHub repository name (lower-case letters, digits and dashes)

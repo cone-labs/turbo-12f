@@ -37,6 +37,9 @@ const advisoryLock = 7412030
 type Refusal struct {
 	Reason  string
 	FreesAt time.Time
+	// Cooldown marks the once-per-interval limit of one project. It is not recorded as a refusal row: a row would
+	// replace the project's live site as its latest status.
+	Cooldown bool
 }
 
 func (r *Refusal) Error() string { return r.Reason }
@@ -67,34 +70,45 @@ func plural(n int, one, many string) string {
 	return strconv.Itoa(n) + " " + many
 }
 
+func (s Store) nextStart(ctx context.Context, project string) (time.Time, error) {
+	now := s.now()
+	// A publish that failed or never finished does not count: only one that went live, or is still being built.
+	res, err := s.DB.Query(ctx, `SELECT max(created_at) FROM try_sites
+WHERE project = $1::text AND created_at > $2::timestamptz AND (state = 'live' OR (state = 'building' AND expires_at > $3::timestamptz))`,
+		project, now.Add(-ProjectInterval), now)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var last *time.Time
+	if res.Len() == 0 {
+		return time.Time{}, nil
+	}
+	if err := res.Row(0).Scan(&last); err != nil || last == nil {
+		return time.Time{}, err
+	}
+	return last.Add(ProjectInterval), nil
+}
+
 func (s Store) Check(ctx context.Context, project string, l Limits) (*Refusal, error) {
 	now := s.now()
-	res, err := s.DB.Batch(ctx,
-		db.S(`SELECT project, max(expires_at) FROM try_sites
-WHERE state IN ('building', 'live') AND expires_at > $1::timestamptz AND project <> $2::text GROUP BY project ORDER BY 2`, now, project),
-		db.S(`SELECT created_at FROM try_sites
-WHERE project = $1::text AND state IN ('building', 'live') AND created_at > $2::timestamptz ORDER BY created_at`, project, now.Add(-Window)))
+	if frees, err := s.nextStart(ctx, project); err != nil {
+		return nil, err
+	} else if !frees.IsZero() {
+		return &Refusal{FreesAt: frees, Cooldown: true, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
+			int(ProjectInterval.Hours()), clock(frees), until(now, frees))}, nil
+	}
+	res, err := s.DB.Query(ctx, `SELECT project, max(expires_at) FROM try_sites
+WHERE state IN ('building', 'live') AND expires_at > $1::timestamptz AND project <> $2::text GROUP BY project ORDER BY 2`, now, project)
 	if err != nil {
 		return nil, err
 	}
-	live := res[0]
-	if live.Len() >= l.MaxLive {
+	if res.Len() >= l.MaxLive {
 		var first *time.Time
-		if err := live.Row(live.Len()-l.MaxLive).Scan(new(string), &first); err != nil {
+		if err := res.Row(res.Len()-l.MaxLive).Scan(new(string), &first); err != nil {
 			return nil, err
 		}
 		return &Refusal{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
 			plural(l.MaxLive, "site", "sites"), clock(*first), until(now, *first))}, nil
-	}
-	today := res[1]
-	if today.Len() >= l.PerProjectDay {
-		var at time.Time
-		if err := today.Row(today.Len() - l.PerProjectDay).Scan(&at); err != nil {
-			return nil, err
-		}
-		frees := at.Add(Window)
-		return &Refusal{FreesAt: frees, Reason: fmt.Sprintf("This project already published %s in the last 24 hours (the limit); it can publish again at %s (%s).",
-			plural(l.PerProjectDay, "test site", "test sites"), clock(frees), until(now, frees))}, nil
 	}
 	return nil, nil
 }
@@ -106,10 +120,10 @@ func (s Store) reserve(ctx context.Context, a attempt, l Limits) (int64, error) 
 		db.S(`INSERT INTO try_sites (project, provider, state, tree, resource, extra, request_id, requested_by, created_at, expires_at)
 SELECT $1::text, $2::text, 'building', $3::text, $4::text, $5::text, $6::text, $7::text, $8::timestamptz, $9::timestamptz
 WHERE (SELECT count(DISTINCT project) FROM try_sites WHERE state IN ('building', 'live') AND expires_at > $8::timestamptz AND project <> $1::text) < $10::int
-  AND (SELECT count(*) FROM try_sites WHERE project = $1::text AND state IN ('building', 'live') AND created_at > $11::timestamptz) < $12::int
+  AND NOT EXISTS (SELECT 1 FROM try_sites WHERE project = $1::text AND created_at > $11::timestamptz AND (state = 'live' OR (state = 'building' AND expires_at > $8::timestamptz)))
 RETURNING id`,
 			a.project, a.provider, a.tree, a.resource, strings.Join(a.databases, ","), a.requestID, a.by,
-			now, now.Add(l.TTL+BuildGrace), l.MaxLive, now.Add(-Window), l.PerProjectDay))
+			now, now.Add(l.TTL+BuildGrace), l.MaxLive, now.Add(-ProjectInterval)))
 	if err != nil {
 		return 0, err
 	}
@@ -258,6 +272,8 @@ type Status struct {
 	Reason           string    `json:"reason,omitempty"`
 	Provider         string    `json:"provider,omitempty"`
 	At               time.Time `json:"at,omitzero"`
+	// AvailableAt is when the project may publish again; absent when it may now.
+	AvailableAt time.Time `json:"availableAt,omitzero"`
 }
 
 func Slot(project string) string { return "try:" + project }
@@ -294,6 +310,9 @@ WHERE project = $1::text ORDER BY created_at DESC, id DESC LIMIT 1`, project)
 		if st.ExpiresAt.Before(now) {
 			st.State, st.Reason = Failed, "The publish did not finish."
 		}
+	}
+	if st.AvailableAt, err = s.nextStart(ctx, project); err != nil {
+		return Status{}, err
 	}
 	return st, nil
 }

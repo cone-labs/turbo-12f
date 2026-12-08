@@ -8,6 +8,29 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.7 (2026-12-08)
+
+### Added
+
+- Side panels beside the chat hold the project name, the mock, the plan and the factory's decisions, and open when
+  something new arrives.
+- Draft projects show a dashed edge in the sidebar; hover a project to archive or delete it.
+
+### Changed
+
+- Gemini, Claude and GPT connect in one dialog: an API key or a sign-in file, and Manage shows what is connected.
+- The security note on Connections links to the factory docs.
+- The chat is as wide as a finished conversation.
+- "Try it online" and the test site appear once every part is built; a project can publish once every 10 hours.
+- Sign off, Hold back and Release, and the sign-off notification, wait until every part is built.
+- The Observer portrait no longer repeats each reading above its chart.
+
+### Fixed
+
+- The Observer shows as off to anyone it is not watching for, and no longer names who switched it on.
+- Menu rows had twice the padding on the left that they had on the right.
+- The sign-off notification clears once you sign off.
+
 ## 0.3.6 (2026-12-08)
 
 ### Changed

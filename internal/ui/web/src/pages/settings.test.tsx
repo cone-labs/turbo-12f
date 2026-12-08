@@ -30,6 +30,7 @@ const baseSettings: SettingsPage = {
   canBuild: true,
   canPreview: true,
   canInviteTesters: true,
+  runComplete: true,
 }
 
 const basePrefs: PrefsPage = {

@@ -21,7 +21,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
   const inScope = plan.scope.filter((r) => r.in)
   const outScope = plan.scope.filter((r) => !r.in)
   return (
-    <div className="grid gap-6">
+    <div className="@container grid gap-6">
       <section aria-label="Summary" className="grid gap-1.5">
         {plan.title && <p className="text-lg leading-snug font-semibold text-balance">{plan.title}</p>}
         {plan.summary && <p className="text-muted-foreground text-sm leading-6 text-pretty">{plan.summary}</p>}
@@ -38,7 +38,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
                 <th scope="col" className="px-3 py-2 font-medium">
                   What
                 </th>
-                <th scope="col" className="hidden px-3 py-2 font-medium sm:table-cell">
+                <th scope="col" className="hidden px-3 py-2 font-medium @lg:table-cell">
                   Details
                 </th>
               </tr>
@@ -51,11 +51,11 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
                       <CheckCircle className="size-3 text-success" weight="fill" aria-hidden /> In
                     </Badge>
                   </td>
-                  <th scope="row" className="px-3 py-2 align-top font-medium">
+                  <th scope="row" className="px-3 py-2 text-start align-top font-medium">
                     {r.name}
-                    {r.detail && <span className="text-muted-foreground mt-0.5 block text-xs font-normal sm:hidden">{r.detail}</span>}
+                    {r.detail && <span className="text-muted-foreground mt-0.5 block text-xs font-normal @lg:hidden">{r.detail}</span>}
                   </th>
-                  <td className="text-muted-foreground hidden px-3 py-2 align-top text-xs sm:table-cell">{r.detail}</td>
+                  <td className="text-muted-foreground hidden px-3 py-2 align-top text-xs @lg:table-cell">{r.detail}</td>
                 </tr>
               ))}
               {outScope.map((r) => (
@@ -65,10 +65,10 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
                       <Circle className="size-3" aria-hidden /> Out
                     </Badge>
                   </td>
-                  <th scope="row" className="text-muted-foreground px-3 py-2 align-top font-medium">
+                  <th scope="row" className="text-muted-foreground px-3 py-2 text-start align-top font-medium">
                     {r.name}
                   </th>
-                  <td className="text-muted-foreground hidden px-3 py-2 align-top text-xs sm:table-cell">Left out for now.</td>
+                  <td className="text-muted-foreground hidden px-3 py-2 align-top text-xs @lg:table-cell">Left out for now.</td>
                 </tr>
               ))}
             </tbody>
@@ -108,7 +108,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
       </Section>
 
       {(plan.risks.length > 0 || plan.assumptions.length > 0) && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 @2xl:grid-cols-2">
           <Section icon={Warning} title="Risks">
             {plan.risks.length > 0 ? (
               <ul className="grid gap-1.5 text-sm">
@@ -142,7 +142,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
 
       {plan.acceptance.length > 0 && (
         <Section icon={ListChecks} title="How we will know it is done">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 @2xl:grid-cols-2">
             {plan.acceptance.map((g) => (
               <div key={g.name} className="grid content-start gap-1.5 rounded-xl border p-3">
                 <p className="text-sm font-medium">{g.name}</p>

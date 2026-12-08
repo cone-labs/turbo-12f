@@ -1,10 +1,9 @@
-import { CaretDown, CaretRight, Eye, Hammer, Rocket, Sparkle, TerminalWindow } from "@phosphor-icons/react"
+import { Eye, Hammer, Rocket, TerminalWindow } from "@phosphor-icons/react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 
 import type { ConversationPage } from "@/api/types"
 import { FailedBanner } from "@/components/banners"
-import { Markdown } from "@/components/markdown"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Card } from "@/components/cone-labs/card"
@@ -112,37 +111,6 @@ export function LiveActivityCard({ d, children }: { d: ConversationPage; childre
   )
 }
 
-export function ConfirmedPlanCard({ d }: { d: ConversationPage }) {
-  const defaultOpen = !d.building && d.lanes.length === 0
-  const [open, setOpen] = useState(defaultOpen)
-  if (!d.confirmed || !d.confirmedPlain) return null
-  const by = `Confirmed by ${d.confirmed}`
-  return (
-    <Card className="gap-3 p-4">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-2 text-start outline-none"
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <Sparkle className="size-4 shrink-0 text-success" aria-hidden />
-          <span className="font-medium text-sm">Plan</span>
-          <Tip label={by}>
-            <span className="text-muted-foreground truncate text-xs">{by}</span>
-          </Tip>
-        </div>
-        {open ? <CaretDown className="text-muted-foreground size-4 shrink-0" aria-hidden /> : <CaretRight className="text-muted-foreground size-4 shrink-0" aria-hidden />}
-      </button>
-      {open && (
-        <div className="border-t pt-3">
-          <Markdown>{d.confirmedPlain}</Markdown>
-        </div>
-      )}
-    </Card>
-  )
-}
-
 const release: Record<ConversationPage["release"]["state"], { word: string; tone: Tone }> = {
   none: { word: "Nothing to release yet", tone: "neutral" },
   red: { word: "Not ready", tone: "warn" },
@@ -211,6 +179,7 @@ export function DeliveryWorkspace({
             </Button>
           )}
           {d.bound &&
+            d.runComplete &&
             (d.preview.running ? (
               <Button variant="outline" size="sm" nativeButton={false} render={<a href={d.preview.url} target="_blank" rel="noopener noreferrer" />}>
                 <Eye aria-hidden /> Open the test site
@@ -225,7 +194,7 @@ export function DeliveryWorkspace({
         </div>
 
         {d.bound && d.trySite && (
-          <TryOnline site={d.trySite} pending={pending} onPublish={() => void run(`/api/c/${id}/try`, {}, "Publishing the test site. It takes a few minutes.")} />
+          <TryOnline site={d.trySite} ready={d.runComplete} pending={pending} onPublish={() => run(`/api/c/${id}/try`, {}, "Publishing the test site. It takes a few minutes.")} />
         )}
 
         <FailedBanner
@@ -233,7 +202,7 @@ export function DeliveryWorkspace({
           failed={d.preview.failed}
           lead="The test site did not start"
           phase="preview"
-          onRetry={d.bound ? () => void run(`/api/c/${id}/preview`, {}, "The test site is starting.") : undefined}
+          onRetry={d.bound && d.runComplete ? () => void run(`/api/c/${id}/preview`, {}, "The test site is starting.") : undefined}
           retryDisabled={pending}
         />
       </Tile>

@@ -289,7 +289,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `T12_TRY_VERCEL_TOKEN`, `T12_TRY_VERCEL_TEAM` | Empty | `t12 try`, `t12-cloud-worker` | The factory's own Vercel account for test sites (the team is optional). Cloudflare is tried first, because it can run a project's Worker. |
 | `T12_TRY_DOMAIN` | Empty | `t12 try` | Base domain test sites are served under (`<project>.<domain>`); empty uses the provider's own address. |
 | `T12_TRY_TTL` | `2h` | `internal/trysite` | How long a test site lives (a Go duration of at least `1m`). |
-| `T12_TRY_MAX_LIVE`, `T12_TRY_PER_PROJECT_DAY` | `3`, `3` | `internal/trysite` | Most test sites live at once across the factory, and most one project may publish in 24 hours (whole numbers of at least `1`). |
+| `T12_TRY_MAX_LIVE` | `3` | `internal/trysite` | Most test sites live at once across the factory (a whole number of at least `1`). A project may put a test site online once every 10 hours; that is fixed. |
 
 </Tab>
 

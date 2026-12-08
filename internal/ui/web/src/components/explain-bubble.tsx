@@ -6,7 +6,7 @@ import { useLocation } from "react-router"
 
 import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
 import { ExplainChat } from "@/components/conversation/explain-chat"
-import { setDrawerLeaving, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import { setDrawerLeaving, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen, useRailDrawer } from "@/components/conversation/observer-slot"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { TitleTip } from "@/components/title-tip"
@@ -152,6 +152,7 @@ export function ExplainBubble() {
   const dock = useObserverDock()
   const observerOpen = useObserverDrawerOpen()
   const choicesOpen = useChoicesDrawerOpen()
+  const railOpen = useRailDrawer() !== null
   const { open, context, sessionKey } = useExplainDrawer()
   const anyLeaving = useAnyDrawerLeaving()
   const triggerSlot = dock.explainTrigger ?? dock.trigger
@@ -264,7 +265,7 @@ export function ExplainBubble() {
   if (beside) {
     return (
       <>
-        {!mounted && !observerOpen && !choicesOpen && !anyLeaving && triggerSlot
+        {!mounted && !observerOpen && !choicesOpen && !railOpen && !anyLeaving && triggerSlot
           ? createPortal(
               <button ref={trigger} type="button" aria-label="Ask why" aria-expanded={false} onClick={openFromTrigger} className={dockedClass}>
                 {icon}

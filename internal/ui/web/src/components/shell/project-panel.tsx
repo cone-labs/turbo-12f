@@ -48,19 +48,29 @@ export function ProjectRoot({ entry, pathname, collapsed, client, actions, onNav
           ) : (
             <DrillRow label={projectSettingsLink.label} icon={projectSettingsLink.icon} active={inSettings} collapsed={collapsed} onOpen={onOpenSettings} />
           ))}
-        {draft && !collapsed && actions && entry.conv.canDelete && (
-          <li className="mt-2 border-t pt-2">
+        {draft && !collapsed && actions && (
+          <li className="mt-2 flex flex-col gap-0.5 border-t pt-2">
             <button
               type="button"
-              onClick={() => setConfirmDelete(true)}
-              className={cn(
-                "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium transition-colors",
-                focusRing,
-              )}
+              onClick={() => void actions.archive(entry.conv.id, true)}
+              className={cn("text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium transition-colors", focusRing)}
             >
-              <Trash className="size-4 shrink-0" aria-hidden />
-              <span>Delete draft project</span>
+              <Archive className="size-4 shrink-0" aria-hidden />
+              <span>Archive draft project</span>
             </button>
+            {entry.conv.canDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className={cn(
+                  "text-destructive hover:bg-destructive/10 flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-sm font-medium transition-colors",
+                  focusRing,
+                )}
+              >
+                <Trash className="size-4 shrink-0" aria-hidden />
+                <span>Delete draft project</span>
+              </button>
+            )}
           </li>
         )}
       </SidebarMenu>

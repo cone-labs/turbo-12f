@@ -373,12 +373,13 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 			return ok
 		})
 	}
+	// One switch serves the whole factory, so a person sees it as on only when it watches something they can see,
+	// and never learns who else switched it on.
+	watching := len(activeProjects)+len(activeConversations) > 0
 	projectFilter := strings.TrimSpace(r.URL.Query().Get("project"))
 	profileReady := ready
 	page := observerView{
-		On:                     effectiveOn,
-		By:                     set.By,
-		Since:                  set.Since,
+		On:                     watching,
 		Status:                 observer.Off,
 		Projects:               activeProjects,
 		Conversations:          activeConversations,
@@ -387,11 +388,14 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		Log:                    []observer.Entry{},
 		ProfileReady:           profileReady,
 	}
+	if watching {
+		page.By, page.Since = set.By, set.Since
+	}
 	if loop := s.observerLoop(); loop != nil {
 		page.Status, page.Current = loop.Status()
 	}
-	if page.Status == observer.Watching && !effectiveOn {
-		page.Status = observer.Off
+	if !watching {
+		page.Status, page.Current = observer.Off, nil
 	}
 	if page.Current != nil {
 		prod, ok := visible[page.Current.Request]
@@ -404,11 +408,7 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 			if projectFilter != "" && page.Current.Project != projectFilter {
 				page.Current = nil
 				if page.Status == observer.Deciding {
-					if effectiveOn {
-						page.Status = observer.Watching
-					} else {
-						page.Status = observer.Off
-					}
+					page.Status = observer.Watching
 				}
 			}
 		}

@@ -98,19 +98,9 @@ export function Portrait({ taste }: { taste: ObserverTaste }) {
   const none = taste.portrait.length === 0
   return (
     <Tile id="observer-portrait" title="How the Observer reads you" icon={<Eye className="size-4" aria-hidden />} meta={taste.known > 0 ? `${Math.round(taste.known * 100)}% known` : undefined}>
-      {none ? (
-        <EmptyState variant="card" icon={Eye} title="Not known yet" description="Play a warm-up, or just keep working: it learns from what you answer, allow and write." />
-      ) : (
-        <ul className="grid gap-1.5 text-sm">
-          {taste.portrait.map((line) => (
-            <li key={line} className="text-pretty">
-              {line}
-            </li>
-          ))}
-        </ul>
-      )}
+      {none && <EmptyState variant="card" icon={Eye} title="Not known yet" description="Play a warm-up, or just keep working: it learns from what you answer, allow and write." />}
       {!none && (
-        <div className="grid items-center gap-6 border-t pt-4 @5xl/main:grid-cols-2">
+        <div className="grid items-center gap-6 @5xl/main:grid-cols-2">
           <div className="hidden @xl/main:block">
             <TraitRadar traits={taste.traits} />
           </div>

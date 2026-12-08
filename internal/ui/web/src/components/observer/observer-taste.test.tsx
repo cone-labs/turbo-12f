@@ -117,11 +117,10 @@ test("a balloon that pops cannot be collected and counts as popped", async () =>
   expect(post).toHaveBeenCalledWith("/api/observer/taste/play", { game: "balloons", pump: ["1", "1", "1", "1", "1"], popped: ["1", "1", "1", "1", "1"] })
 })
 
-test("the portrait says it in sentences and lets the person say 'I am more' on a trait", async () => {
+test("a trait opens to its sentence and lets the person say 'I am more'", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true })
   render(<Portrait taste={taste()} />)
 
-  expect(screen.getAllByText("You would rather move and fix forward than wait for certainty.").length).toBeGreaterThan(0)
   fireEvent.click(screen.getByRole("button", { name: /Risk/ }))
   expect(screen.getByText("From a warm-up")).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: "Careful" }))

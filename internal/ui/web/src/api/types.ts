@@ -453,6 +453,8 @@ export type TrySite = {
   busy: boolean
   canPublish: boolean
   ttlMinutes: number
+  availableAt?: string
+  intervalHours: number
 }
 
 export type OutcomeSummary = {
@@ -538,6 +540,7 @@ export type OverviewPage = PageBase &
     building: boolean
     preview: Preview
     costSource: CostSource
+    runComplete: boolean
   }
 
 export type ProgressPage = PageBase &
@@ -790,6 +793,7 @@ export type ConversationPage = PageBase &
     releaseActions: ReleaseActions
     pairs?: VisualPair[]
     activity?: LiveActivity
+    runComplete: boolean
   }
 
 export type DecisionsPage = PageBase &
@@ -889,6 +893,7 @@ export type SettingsPage = PageBase &
     canDelete?: boolean
     canPreview: boolean
     canInviteTesters: boolean
+    runComplete: boolean
   }
 
 export type AcceptancePage = PageBase & {
@@ -923,6 +928,7 @@ export type ReleasePage = PageBase &
     review?: ReviewBrief
     standing: string
     inRelease: boolean
+    runComplete: boolean
     canSignOff: boolean
     canHold: boolean
     canRelease: boolean
