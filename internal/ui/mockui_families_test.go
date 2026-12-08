@@ -320,3 +320,18 @@ func TestRacingCuesAppearOnlyWithTheirMeanings(t *testing.T) {
 		}
 	}
 }
+
+// A mobile-app mock used to draw a phone whatever the device: Desktop showed a 24rem phone on a wide canvas.
+func TestMobileAppIsAPhoneOnlyOnTheMobileDevice(t *testing.T) {
+	spec := todoMock()
+	spec.Template = rolecontext.TemplateMobileApp
+	for _, device := range []string{"desktop", "tablet"} {
+		doc := renderMockUI(spec, "today", device, "", "n", mockNow)
+		if strings.Contains(doc, `class="phone"`) || !strings.Contains(doc, `class="app"`) {
+			t.Fatalf("%s draws the app at its own width, not a phone", device)
+		}
+	}
+	if doc := renderMockUI(spec, "today", "mobile", "", "n", mockNow); !strings.Contains(doc, `class="phone"`) || !strings.Contains(doc, `class="tabbar"`) {
+		t.Fatal("mobile draws the phone with its tab bar")
+	}
+}
