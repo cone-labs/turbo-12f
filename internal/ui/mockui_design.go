@@ -58,12 +58,16 @@ func (d mockDesign) theme(factory rolecontext.MockTheme) rolecontext.MockTheme {
 	}
 }
 
-func (d mockDesign) statusVars(background string) string {
+func (d mockDesign) statusVars(th rolecontext.MockTheme) string {
 	p := d.pal
-	if d.Brand && readableOn(background) == "#ffffff" {
-		p = tokens.Dark
+	plum := p.PlumRule
+	if d.Brand {
+		if readableOn(th.Background) == "#ffffff" {
+			p = tokens.Dark
+		}
+		plum = mix(th.Background, th.Primary, .4)
 	}
-	return fmt.Sprintf(`--ok:%s;--warn:%s;--bad:%s;--info:%s;--plum:%s;--on-ok:#0c0c0c`, p.Success, p.Warning, p.Danger, p.Info, p.PlumRule)
+	return fmt.Sprintf(`--ok:%s;--warn:%s;--bad:%s;--info:%s;--plum:%s;--on-ok:#0c0c0c`, p.Success, p.Warning, p.Danger, p.Info, plum)
 }
 
 func (d mockDesign) font(factory string) string {

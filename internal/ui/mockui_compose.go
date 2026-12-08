@@ -399,6 +399,24 @@ func bar(pct float64, over bool, label string) string {
 	return fmt.Sprintf(`<div class="bar" role="img" aria-label="%s: %.0f%%"><i%s style="width:%.1f%%"></i></div>`, esc(label), pct, cls, math.Min(pct, 100))
 }
 
+func wholeDays(q quantity) bool {
+	return q.Ratio && q.Unit == "" && q.Max == math.Trunc(q.Max) && q.Max >= 2 && q.Max <= 14 && q.Value == math.Trunc(q.Value) && q.Value <= q.Max
+}
+
+func tally(q quantity, label string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<div class="seg" role="img" aria-label="%s: %.0f of %.0f">`, esc(label), q.Value, q.Max)
+	for i := range int(q.Max) {
+		if float64(i) < q.Value {
+			b.WriteString(`<i class="on"></i>`)
+		} else {
+			b.WriteString(`<i></i>`)
+		}
+	}
+	b.WriteString(`</div>`)
+	return b.String()
+}
+
 func (c *mockCtx) chartBody() string {
 	items := c.scr.Items
 	qs, ok := quantities(items)
@@ -443,8 +461,12 @@ func (c *mockCtx) chartBody() string {
 		if whole > 0 {
 			pct = q.Value / whole * 100
 		}
+		gauge := bar(pct, q.Ratio && q.Value > q.Max, it.Title)
+		if wholeDays(q) {
+			gauge = tally(q, it.Title)
+		}
 		fmt.Fprintf(&b, `<li class="row row-toggle"><div class="rt"><div class="hd"><b>%s</b><span class="meta num">%s</span></div>%s%s</div></li>`,
-			esc(it.Title), esc(it.Meta), small(it.Text), bar(pct, q.Ratio && q.Value > q.Max, it.Title))
+			esc(it.Title), esc(it.Meta), small(it.Text), gauge)
 	}
 	b.WriteString(`</ul></div>`)
 	return b.String()
@@ -453,18 +475,33 @@ func (c *mockCtx) chartBody() string {
 func (c *mockCtx) formBody() string {
 	var b strings.Builder
 	b.WriteString(`<div class="form" data-k="form">`)
-	for _, it := range c.scr.Items {
-		tall := ""
-		if hasAny(words(it.Title), "message", "note", "comment", "description", "reflection", "details", "bio", "reason") {
-			tall = " tall"
+	items := c.scr.Items
+	col := 0
+	for i, it := range items {
+		cls := ""
+		switch {
+		case tallField(it):
+			cls, col = " tall", 0
+		case col == 0 && (i == len(items)-1 || tallField(items[i+1])):
+			cls = " wide"
+		default:
+			col = 1 - col
 		}
-		fmt.Fprintf(&b, `<div class="fld%s"><span class="lbl">%s</span><div class="inp">%s</div>%s</div>`, tall, esc(it.Title), esc(it.Meta), small(it.Text))
+		body, hint := esc(it.Meta), small(it.Text)
+		if it.Meta == "" && it.Text != "" {
+			body, hint = esc(it.Text), ""
+		}
+		fmt.Fprintf(&b, `<div class="fld%s"><span class="lbl">%s</span><div class="inp">%s</div>%s</div>`, cls, esc(it.Title), body, hint)
 	}
 	if c.scr.Cta != "" {
-		fmt.Fprintf(&b, `<div class="acts"><button type="button" class="btn">%s</button></div>`, esc(c.scr.Cta))
+		fmt.Fprintf(&b, `<div class="acts"><button type="button" class="btn lg">%s</button></div>`, esc(c.scr.Cta))
 	}
 	b.WriteString(`</div>`)
 	return b.String()
+}
+
+func tallField(it rolecontext.MockItem) bool {
+	return hasAny(words(it.Title), "message", "note", "comment", "description", "reflection", "details", "bio", "reason")
 }
 
 func (c *mockCtx) detailBody() string {
@@ -569,7 +606,7 @@ func (c *mockCtx) feedBody() string {
 	rest := items
 	if len(items) >= 3 {
 		f := items[0]
-		fmt.Fprintf(&b, `<article class="feat row-toggle" data-k="featured">%s<h2>%s</h2>%s<span class="more">%s%s</span></article>`, feedMeta(f), esc(f.Title), pText(f.Text, "lede"), esc(cmpStr(c.scr.Cta, "Read post")), iconArrow)
+		fmt.Fprintf(&b, `<article class="feat row-toggle" data-k="featured" data-vis><div class="ft">%s<h2>%s</h2>%s<span class="more">%s%s</span></div>%s</article>`, feedMeta(f), esc(f.Title), pText(f.Text, "lede"), esc(cmpStr(c.scr.Cta, "Read post")), iconArrow, plate(1))
 		rest = items[1:]
 	}
 	b.WriteString(`<div class="posts" data-k="posts">`)

@@ -93,9 +93,9 @@ func TestACountdownIsTheTimeLeftOnItsTarget(t *testing.T) {
 
 func TestAnUnreadableColorNeverReachesTheStylesheet(t *testing.T) {
 	spec := sampleMock(rolecontext.TemplateLanding, "calm")
-	spec.Theme.Primary = "red;} body{display:none"
+	spec.Theme.Primary = "red;} body{injected-by-theme:1"
 	doc := renderMockUI(spec, "home", "desktop", "", "n", time.Now())
-	if strings.Contains(doc, "display:none") {
+	if strings.Contains(doc, "injected-by-theme") {
 		t.Fatal("a color was written into the stylesheet unchecked")
 	}
 }

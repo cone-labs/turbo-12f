@@ -8,6 +8,12 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- Mock previews look finished at every width: apps with three or more screens get a side menu, shops and portfolios keep
+  their pictures in even rows, landing pages show an app window, and forms, streaks and countdowns read more clearly.
+- A mock in the project's own colours draws its divider in those colours instead of the factory's purple.
+
 ## 0.3.7 (2026-12-08)
 
 ### Added

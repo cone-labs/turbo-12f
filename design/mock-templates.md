@@ -77,6 +77,28 @@ Used sparingly, at most one or two per screen, each as in the factory (`index.cs
 
 Do not use a cue as decoration. No cue means nothing is wrong, nothing is being waited on, nothing is finished.
 
+## Rules per template (second pass)
+
+Found by rendering every template at 1280, 820 and 390 in the three designs and reading each against the factory UI and the
+cone-labs components it is drawn from (`sidebar`, `progress`). Marketing, shop and blog layouts follow the common patterns of
+the shadcn registries (hero with a product picture, shelf grids, featured post); they are patterns, not code the mock installs.
+`TestEveryDesignKeepsItsTextReadable`, `TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt` and the tests beside them hold these.
+
+| Template | Rule | Why |
+| :--- | :--- | :--- |
+| All, Project colours | The dashed divider is the project's own primary mixed 40% into its background, never the factory plum. | A purple line under a bakery or wedding page belongs to a different brand. Dark and Light keep the factory plum. |
+| All | Hero headings may run `24ch`; the hero splits into text and picture from `40rem` of page width (tablet), not `52rem`. Short copy wraps with `text-wrap: pretty`. | `We are getting / married` and a 470px picture stacked under the text at 820. |
+| Dashboard, three screens or more | At `64rem` and up the screens are a `16rem` sticky side nav as in cone-labs `sidebar` (active item: muted fill and a 2px primary edge); below that, the top bar scrolls sideways, brings the current tab into view and fades the edge that has more. | The top bar overflowed at 390 and could hide the current tab; an app with several places keeps them in a rail. |
+| Dashboard, budget | The total stays in view (`position: sticky`) beside its list. | A short total beside a long list left the column empty. |
+| Landing | The hero picture is an app window drawn from the page's own colours. Point titles are 18px, their text 16px muted. | A lone circle says nothing about the product; 14px marketing copy under a 16px title was too small to read as the point. |
+| Landing, shop, portfolio | Columns follow the item count (`gridCols`): three items in three, four in four (two on a tablet, one on a phone), six in three, and the shop is two across on a phone. | No orphan tile at 1280, no full-screen square per product at 390. |
+| Shop | The product page centres its text beside the picture; product plates are `5/4`. | A tall square left a large empty area under three short rows. |
+| Countdown | The action sits in the hero, above the clock. The caption `Counting down to <date>` belongs to the clock; times in the schedule are text colour, weight 500. | The reader should reach the action before the numbers, and the schedule's key fact is its time. |
+| Blog | Post titles are 24px / 600, their text 16px; the featured story has a picture beside it from `48rem`. | A 16px title under an 18px lede reversed the hierarchy. |
+| Habit streaks, any ratio of 2 to 14 whole days | One pip per day, filled for the days kept; money and large totals stay a single bar. | `6 / 7 days` is seven things, and a continuous bar hides that. |
+| Forms | A field with only a hint shows the hint inside the box; a field alone on its row spans it; the submit button is large. | An empty box with its hint under it looked broken, and half rows looked unfinished. |
+| Rows | The `kerb` edge on a row is 6px wide. | At 3px the slanted stripes read as noise. |
+
 ## What to avoid (each one was in an earlier mock)
 
 - Boxes inside boxes, heavy borders everywhere, a card per row.

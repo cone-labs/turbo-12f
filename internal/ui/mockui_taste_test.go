@@ -1,0 +1,178 @@
+package ui
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/huyle-gradion/turbo-12f/design/tokens"
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+)
+
+var rootVar = regexp.MustCompile(`--([a-z-]+):(#[0-9a-f]{6})[;}]`)
+
+func rootColours(doc string) map[string]string {
+	root := doc[strings.Index(doc, ":root{") : strings.Index(doc, "}")+1]
+	out := map[string]string{}
+	for _, m := range rootVar.FindAllStringSubmatch(root, -1) {
+		out[m[1]] = m[2]
+	}
+	return out
+}
+
+func TestEveryDesignKeepsItsTextReadable(t *testing.T) {
+	everyScreen(t, func(t *testing.T, name string, spec rolecontext.MockUISpec, screen, design, device, doc string) {
+		if device != "desktop" {
+			return
+		}
+		v := rootColours(doc)
+		id := name + "/" + screen + "/" + design
+		if v["bg"] == "" || v["on-p"] == "" || v["ok"] == "" {
+			t.Fatalf("%s: the stylesheet names no colours to check", id)
+		}
+		for _, p := range []struct{ what, fg, bg string }{
+			{"text on the page", "text", "bg"}, {"muted text on the page", "muted", "bg"}, {"text on a field", "text", "field"},
+			{"muted text on a field", "muted", "field"}, {"button label on its fill", "on-p", "primary"}, {"link on the page", "primary", "bg"},
+			{"status words: done", "ok", "bg"}, {"status words: needs attention", "bad", "bg"},
+		} {
+			if got := rolecontext.Contrast(v[p.fg], v[p.bg]); got < 4.5 {
+				t.Errorf("%s: %s is %.2f:1 (%s on %s), AA needs 4.5", id, p.what, got, v[p.fg], v[p.bg])
+			}
+		}
+	})
+}
+
+func TestProjectColoursDrawTheDividerInTheProjectsOwnColour(t *testing.T) {
+	for name, spec := range map[string]rolecontext.MockUISpec{"shop": shopSpec(), "wedding": weddingSpec(), "landing": landingSpec()} {
+		doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", designBrand, "n", mockNow)
+		want := mix(spec.Theme.Background, spec.Theme.Primary, .4)
+		if got := rootColours(doc)["plum"]; got != want {
+			t.Errorf("%s: the divider is %s, want %s from the project's own primary", name, got, want)
+		}
+		for _, factory := range []string{tokens.Light.PlumRule, tokens.Dark.PlumRule} {
+			if strings.Contains(doc, "--plum:"+factory) {
+				t.Errorf("%s: the project's page carries the factory plum %s", name, factory)
+			}
+		}
+	}
+	for design, want := range map[string]string{designCircuit: tokens.Dark.PlumRule, designPaddock: tokens.Light.PlumRule} {
+		doc := renderMockUI(plannerMock(), "tasks-matrix", "desktop", design, "n", mockNow)
+		if rootColours(doc)["plum"] != want {
+			t.Errorf("%s keeps the factory plum", design)
+		}
+	}
+}
+
+func TestADashboardOfThreeScreensOrMoreGetsASideNav(t *testing.T) {
+	for name, spec := range map[string]rolecontext.MockUISpec{"planner": plannerMock(), "todo": todoMock()} {
+		doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow)
+		if !strings.Contains(doc, `<div class="app" data-nav="side">`) || strings.Count(doc, `aria-current="page"`) != 1 {
+			t.Errorf("%s: %d screens should be a side nav with one current item", name, len(spec.Screens))
+		}
+	}
+	two := todoMock()
+	two.Screens = two.Screens[:2]
+	for name, spec := range map[string]rolecontext.MockUISpec{"two screens": two, "shop": shopSpec(), "blog": bakeryMock(), "wedding": weddingSpec()} {
+		if doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow); strings.Contains(doc, `data-nav="side"`) {
+			t.Errorf("%s keeps its top bar", name)
+		}
+	}
+}
+
+func TestAWholeOfAFewDaysIsOnePipPerDayAndMoneyStaysABar(t *testing.T) {
+	streaks := renderMockUI(sproutSpec(), "streaks", "desktop", designCircuit, "n", mockNow)
+	for _, want := range []string{`aria-label="Water: 6 of 7"`, `aria-label="Walking: 7 of 7"`, `aria-label="Stretching: 2 of 7"`} {
+		if !strings.Contains(streaks, want) {
+			t.Errorf("the streaks lack %q", want)
+		}
+	}
+	if n, on := countOf(streaks, `<div class="seg"`), countOf(streaks, `<i class="on"></i>`); n != 4 || on != 6+4+2+7 {
+		t.Errorf("four tallies with %d lit pips, got %d tallies and %d lit", 19, n, on)
+	}
+	budget := renderMockUI(plannerMock(), "budget-planner", "desktop", designCircuit, "n", mockNow)
+	if strings.Contains(budget, `class="seg"`) || countOf(budget, `class="bar"`) != 5 {
+		t.Error("a budget is dollars against a limit: one total bar and one bar per line")
+	}
+	for _, q := range []quantity{{Value: 3, Max: 30, Ratio: true}, {Value: 1, Max: 1, Ratio: true}, {Value: 3, Max: 7, Unit: "$", Ratio: true}, {Value: 2.5, Max: 7, Ratio: true}} {
+		if wholeDays(q) {
+			t.Errorf("%+v is not a small whole number of days", q)
+		}
+	}
+}
+
+func TestFormFieldsFillTheirRowsAndAHintIsThePlaceholder(t *testing.T) {
+	doc := renderMockUI(weddingSpec(), "rsvp", "desktop", designBrand, "n", mockNow)
+	form := doc[strings.Index(doc, `class="form"`):]
+	for _, want := range []string{
+		`<div class="fld"><span class="lbl">Full name</span>`, `<div class="fld"><span class="lbl">Guests</span>`,
+		`<div class="fld wide"><span class="lbl">Dietary needs</span><div class="inp">Anything the kitchen should know</div></div>`,
+		`<div class="fld tall"><span class="lbl">Message</span><div class="inp">A note for the couple</div></div>`, `class="btn lg">Send reply`,
+	} {
+		if !strings.Contains(form, want) {
+			t.Errorf("the reservation form lacks %q", want)
+		}
+	}
+	if strings.Contains(form, "<small>") {
+		t.Error("a field with only a hint has no caption under an empty box")
+	}
+	both := todoMock()
+	both.Screens[1].Items = []rolecontext.MockItem{{Title: "Email", Meta: "ana@example.com", Text: "We only write about the day"}}
+	hint := renderMockUI(both, "new-task", "desktop", designBrand, "n", mockNow)
+	if !strings.Contains(hint, `<div class="inp">ana@example.com</div><small>We only write about the day</small>`) {
+		t.Error("a field with a value keeps the value in the box and its hint under it")
+	}
+}
+
+func TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt(t *testing.T) {
+	for n := 1; n <= 12; n++ {
+		wide, mid := gridCols(n)
+		if n <= 4 || n%3 == 0 || n%4 == 0 {
+			if n%wide != 0 {
+				t.Errorf("%d items in %d columns leave an orphan row", n, wide)
+			}
+		}
+		if mid > wide || mid > 3 || mid < 1 {
+			t.Errorf("%d items: %d wide, %d at tablet width", n, wide, mid)
+		}
+	}
+	for _, c := range []struct {
+		doc, want string
+	}{
+		{renderMockUI(shopSpec(), "products", "desktop", designBrand, "n", mockNow), `class="shelf" data-k="products" style="--c:3;--cm:3;--cs:2"`},
+		{renderMockUI(portfolioSpec(), "work", "desktop", designBrand, "n", mockNow), `class="work" data-k="work" style="--c:4;--cm:2;--cs:1"`},
+		{renderMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow), `class="points" data-k="points" style="--c:3;--cm:3;--cs:1"`},
+		{renderMockUI(landingSpec(), "pricing", "desktop", designBrand, "n", mockNow), `class="plans" data-k="plans" style="--c:3;--cm:3;--cs:1"`},
+	} {
+		if !strings.Contains(c.doc, c.want) {
+			t.Errorf("a grid lacks %s", c.want)
+		}
+	}
+}
+
+func TestTheLandingHeroShowsTheProductAndTheBlogLeadsWithAPicture(t *testing.T) {
+	home := renderMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	hero := home[strings.Index(home, `class="hero split"`):strings.Index(home, `class="points"`)]
+	if !strings.Contains(hero, `<div class="plate"><svg`) || !strings.Contains(hero, `<rect x="104" y="90" width="36" height="10" rx="5"`) || strings.Contains(hero, "<circle cx=\"108\"") {
+		t.Error("the landing hero draws an app window, not a loose circle")
+	}
+	blog := renderMockUI(bakeryMock(), "home", "desktop", designBrand, "n", mockNow)
+	feat := blog[strings.Index(blog, `class="feat row-toggle"`):strings.Index(blog, `class="posts"`)]
+	if !strings.Contains(feat, "data-vis>") || !strings.Contains(feat, `class="ft"`) || !strings.Contains(feat, `class="plate"`) {
+		t.Error("the featured post has its text and a picture")
+	}
+	if tag := renderMockUI(bakeryMock(), "tag-page", "desktop", designBrand, "n", mockNow); strings.Contains(tag, `data-k="featured"`) {
+		t.Error("a plain list of two posts has no featured picture")
+	}
+}
+
+func TestACountdownPutsItsActionBeforeTheClockAndNamesWhatItCountsTo(t *testing.T) {
+	doc := renderMockUI(weddingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	action, clock, schedule := strings.Index(doc, ">Send your RSVP<"), strings.Index(doc, `class="clock"`), strings.Index(doc, `class="rows sched"`)
+	if !(action > 0 && action < clock && clock < schedule) || countOf(doc, ">Send your RSVP<") != 1 {
+		t.Errorf("one action, then the clock, then the day (%d %d %d)", action, clock, schedule)
+	}
+	if want := fmt.Sprintf(`<p class="when">Counting down to 12 June 2027, 16:00</p>`); !strings.Contains(doc, want) {
+		t.Errorf("the clock's caption lacks %q", want)
+	}
+}

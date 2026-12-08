@@ -199,7 +199,7 @@ func TestCountdownIsTheTimeLeftAndWhatHappensWhenItRunsOut(t *testing.T) {
 	for _, want := range []string{
 		`data-layout="countdown"`, `class="clock" data-k="clock" data-target="2027-01-01T00:00:00" role="timer"`,
 		`<b data-u="d">01</b><span>Days</span>`, `<b data-u="h">01</b>`, `<b data-u="m">29</b>`, `<b data-u="s">45</b><span>Seconds</span>`,
-		`<p class="when">1 January 2027, 00:00</p>`, `<span class="t num">21:00</span>`, `<b>Fireworks</b>`, `>Reserve a spot<`,
+		`<p class="when">Counting down to 1 January 2027, 00:00</p>`, `<span class="t num">21:00</span>`, `<b>Fireworks</b>`, `>Reserve a spot<`,
 	} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the countdown lacks %q", want)
@@ -209,7 +209,7 @@ func TestCountdownIsTheTimeLeftAndWhatHappensWhenItRunsOut(t *testing.T) {
 		t.Error("four schedule rows, one primary action, and no finish flag before the time is up")
 	}
 	done := renderMockUI(countdownSpec(), "home", "desktop", designCircuit, "n", time.Date(2027, 1, 1, 0, 0, 1, 0, time.UTC))
-	if !strings.Contains(done, `<b data-u="d">00</b>`) || !strings.Contains(done, `<p class="when"><i class="flag" aria-hidden="true"></i>`) {
+	if !strings.Contains(done, `<b data-u="d">00</b>`) || !strings.Contains(done, `<p class="when"><i class="flag" aria-hidden="true"></i>Started `) {
 		t.Error("a countdown that has run out shows zeros and the chequered flag")
 	}
 	if rsvp := renderMockUI(countdownSpec(), "rsvp", "desktop", designCircuit, "n", now); !strings.Contains(rsvp, `class="form"`) || strings.Contains(rsvp, `class="clock"`) {

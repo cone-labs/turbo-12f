@@ -10,8 +10,12 @@ import (
 )
 
 func (c *mockCtx) frame(right, main, familyCSS string) (css, body string) {
-	return layoutsCSS + familyCSS, fmt.Sprintf(`<div class="app"><header class="tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn">%s</main></div>`,
-		c.brandMark(), c.nav(""), right, main)
+	shell := ""
+	if c.spec.Template == rolecontext.TemplateDashboard && len(c.spec.Screens) >= 3 {
+		shell = ` data-nav="side"`
+	}
+	return layoutsCSS + familyCSS, fmt.Sprintf(`<div class="app"%s><header class="tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn">%s</main></div>`,
+		shell, c.brandMark(), c.nav(""), right, main)
 }
 
 func (c *mockCtx) appPage() (css, body string) { return c.frame("", c.composeScreen(), "") }
@@ -29,7 +33,7 @@ func (c *mockCtx) template() (css, body string) {
 		return c.gameTemplate(layout)
 	case rolecontext.TemplateLanding:
 		if layout == layoutList || layout == layoutChart {
-			return c.frame("", c.landingMain(), landingCSS)
+			return c.frame("", c.landingMain(), plateCSS+landingCSS)
 		}
 	case rolecontext.TemplatePortfolio:
 		switch layout {
@@ -123,6 +127,39 @@ func plate(i int) string {
 	return `<div class="plate"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` + shapes + `</svg></div>`
 }
 
+func windowPlate() string {
+	return `<div class="plate"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` +
+		`<rect x="12" y="12" width="136" height="96" rx="8" style="fill:var(--bg);stroke:var(--line)"/>` +
+		`<path d="M20 12h26v96H20a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z" style="fill:var(--field)"/>` +
+		`<rect x="20" y="26" width="18" height="4" rx="2" style="fill:var(--primary)"/><rect x="20" y="38" width="18" height="4" rx="2" style="fill:var(--text);opacity:.2"/><rect x="20" y="50" width="18" height="4" rx="2" style="fill:var(--text);opacity:.2"/>` +
+		`<circle cx="62" cy="30" r="4" style="fill:none;stroke:var(--muted)"/><rect x="72" y="27" width="60" height="6" rx="3" style="fill:var(--text);opacity:.16"/>` +
+		`<rect x="54" y="42" width="86" height="20" rx="5" style="fill:var(--primary);opacity:.14"/><circle cx="62" cy="52" r="4" style="fill:var(--primary)"/><rect x="72" y="49" width="44" height="6" rx="3" style="fill:var(--primary);opacity:.6"/>` +
+		`<circle cx="62" cy="74" r="4" style="fill:none;stroke:var(--muted)"/><rect x="72" y="71" width="52" height="6" rx="3" style="fill:var(--text);opacity:.16"/>` +
+		`<rect x="104" y="90" width="36" height="10" rx="5" style="fill:var(--primary)"/></svg></div>`
+}
+
+func gridCols(n int) (wide, mid int) {
+	switch {
+	case n <= 4:
+		wide = max(n, 1)
+	case n%3 == 0:
+		wide = 3
+	case n%4 == 0:
+		wide = 4
+	default:
+		wide = 3
+	}
+	if mid = min(wide, 3); wide == 4 {
+		mid = 2
+	}
+	return wide, mid
+}
+
+func gridStyle(n, small int) string {
+	wide, mid := gridCols(n)
+	return fmt.Sprintf(`--c:%d;--cm:%d;--cs:%d`, wide, mid, min(small, mid))
+}
+
 var priceHead = regexp.MustCompile(`^\s*[$€£¥]?\s*\d[\d,]*(?:\.\d+)?\s*[kKmM]?`)
 
 func priceOf(it rolecontext.MockItem) (q quantity, per string, ok bool) {
@@ -156,12 +193,12 @@ func priceTag(it rolecontext.MockItem, class string) string {
 }
 
 const landingCSS = `
-.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 var(--s6);border-top:1px solid var(--line)}
-.pt{padding:var(--s5) 0}
+.points{gap:0 var(--s6);border-top:1px solid var(--line)}
+.pt{padding:var(--s6) 0}
 .pt .idx{color:var(--muted);font-size:var(--t-sm)}
-.pt h3{margin:var(--s2) 0 var(--s1)}
-.pt p{color:var(--muted);font-size:var(--t-sm)}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 var(--s6)}
+.pt h3{margin:var(--s2) 0 var(--s2);font-size:var(--t-lg);line-height:1.3;letter-spacing:-.01em}
+.pt p{color:var(--muted)}
+.plans{gap:0 var(--s6)}
 .plan{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2);padding:var(--s5) 0;border-top:1px solid var(--line)}
 .plan p{color:var(--muted);font-size:var(--t-sm)}
 .price{font-size:var(--t-title);font-weight:600;letter-spacing:-.03em}
@@ -175,18 +212,18 @@ func (c *mockCtx) landingMain() string {
 	b.WriteString(`<div class="page" data-layout="landing">`)
 	plans := pricedCount(s.Items) >= 2
 	if c.idx == 0 {
-		b.WriteString(c.opening(c.ctaButton("lg")+c.nextLink(), plate(0)))
+		b.WriteString(c.opening(c.ctaButton("lg")+c.nextLink(), windowPlate()))
 	} else {
 		b.WriteString(c.pageHeader(layoutList, !plans))
 	}
 	if plans {
-		b.WriteString(`<div class="plans" data-k="plans">`)
+		fmt.Fprintf(&b, `<div class="plans" data-k="plans" style="%s">`, gridStyle(len(s.Items), 1))
 		for _, it := range s.Items {
 			fmt.Fprintf(&b, `<article class="plan row-toggle"><h3>%s</h3>%s%s%s</article>`, esc(it.Title), priceTag(it, ""), pText(it.Text, ""), ghostIf(s.Cta))
 		}
 		b.WriteString(`</div>`)
 	} else if len(s.Items) > 0 {
-		b.WriteString(`<div class="points" data-k="points">`)
+		fmt.Fprintf(&b, `<div class="points" data-k="points" style="%s">`, gridStyle(len(s.Items), 1))
 		for i, it := range s.Items {
 			fmt.Fprintf(&b, `<article class="pt row-toggle"><span class="idx num">%02d</span><h3>%s</h3>%s</article>`, i+1, esc(it.Title), pText(it.Text, ""))
 		}
@@ -214,12 +251,13 @@ func ghostIf(cta string) string {
 }
 
 const plateCSS = `
-.plate{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:var(--r);background:var(--field)}
-.plate svg{position:absolute;inset:0;width:100%;height:100%}
+.shelf,.work,.points,.plans{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:var(--s6) var(--s5)}
+@container (max-width:60rem){.shelf,.work,.points,.plans{grid-template-columns:repeat(var(--cm),minmax(0,1fr))}}
+@container (max-width:36rem){.shelf,.work,.points,.plans{grid-template-columns:repeat(var(--cs),minmax(0,1fr));gap:var(--s5) var(--s3)}}
 `
 
 const portfolioCSS = `
-.work{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:var(--s6) var(--s5)}
+@container (max-width:36rem){.work .plate{aspect-ratio:16/10}}
 .tile .tl{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-top:var(--s3)}
 .tile p{color:var(--muted);font-size:var(--t-sm)}
 .plate.wide{aspect-ratio:21/9}
@@ -228,7 +266,7 @@ const portfolioCSS = `
 .case .prose{font-size:var(--t-xl)}
 .facts{list-style:none;border-top:1px solid var(--line)}
 .facts li{display:flex;flex-direction:column;gap:2px;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
-@container (max-width:48rem){.case{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
+@container (max-width:40rem){.case{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
 `
 
 func (c *mockCtx) portfolioMain() string {
@@ -241,7 +279,7 @@ func (c *mockCtx) portfolioMain() string {
 		b.WriteString(c.pageHeader(layoutList, true))
 	}
 	if len(s.Items) > 0 {
-		b.WriteString(`<div class="work" data-k="work">`)
+		fmt.Fprintf(&b, `<div class="work" data-k="work" style="%s">`, gridStyle(len(s.Items), 1))
 		for i, it := range s.Items {
 			fmt.Fprintf(&b, `<article class="tile row-toggle">%s<div class="tl"><h3>%s</h3><span class="meta num">%s</span></div>%s</article>`, plate(i), esc(it.Title), esc(it.Meta), pText(it.Text, ""))
 		}
@@ -274,19 +312,18 @@ func (c *mockCtx) caseMain() string {
 }
 
 const shopCSS = `
-.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:var(--s6) var(--s5)}
-.product .plate{aspect-ratio:1}
+.product .plate{aspect-ratio:5/4}
 .product h3{margin-top:var(--s3)}
 .product p{color:var(--muted);font-size:var(--t-sm)}
 .buy{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s3)}
 .price{font-size:var(--t-md);font-weight:500}
 .per{color:var(--muted);font-size:var(--t-sm)}
-.pdp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s7);align-items:start}
+.pdp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s7);align-items:center}
 .pdp .plate{aspect-ratio:1}
 .pdp .info{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4)}
 .pdp .info .rows{align-self:stretch}
 .price.big{font-size:var(--t-xl);font-weight:600}
-@container (max-width:48rem){.pdp{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
+@container (max-width:40rem){.pdp{grid-template-columns:minmax(0,1fr);gap:var(--s5)}}
 `
 
 func (c *mockCtx) shelfMain() string {
@@ -294,7 +331,7 @@ func (c *mockCtx) shelfMain() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="page" data-layout="shelf">%s`, c.pageHeader(layoutList, true))
 	if len(s.Items) > 0 {
-		b.WriteString(`<div class="shelf" data-k="products">`)
+		fmt.Fprintf(&b, `<div class="shelf" data-k="products" style="%s">`, gridStyle(len(s.Items), 2))
 		for i, it := range s.Items {
 			fmt.Fprintf(&b, `<article class="product row-toggle">%s<h3>%s</h3>%s<div class="buy">%s<button type="button" class="btn ghost" data-add>Add</button></div></article>`,
 				plate(i), esc(it.Title), pText(it.Text, ""), cmpStr(priceTag(it, ""), `<span class="meta num">`+esc(it.Meta)+`</span>`))
@@ -350,8 +387,9 @@ const countdownCSS = `
 .clock>div+div{border-left:1px solid var(--line)}
 .clock b{display:block;font-size:var(--t-numeral);font-weight:600;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .clock span{display:block;margin-top:var(--s3);color:var(--muted);font-size:var(--t-sm)}
+.clk{display:flex;flex-direction:column;gap:var(--s3)}
 .when{display:flex;align-items:center;gap:var(--s2);color:var(--muted);font-size:var(--t-sm)}
-.sched .t{flex:none;width:6rem;color:var(--muted);font-size:var(--t-sm)}
+.sched .t{flex:none;width:6rem;font-weight:500}
 @container (max-width:36rem){.clock{grid-template-columns:repeat(2,minmax(0,1fr))}.clock>div:nth-child(3){border-left:0}.clock>div:nth-child(n+3){border-top:1px solid var(--line)}.sched .t{width:4.5rem}}
 `
 
@@ -376,8 +414,8 @@ func (c *mockCtx) countdownMain() string {
 	left = max(left, 0)
 	var b strings.Builder
 	b.WriteString(`<div class="page" data-layout="countdown">`)
-	b.WriteString(c.opening("", ""))
-	fmt.Fprintf(&b, `<div class="clock" data-k="clock" data-target="%s" role="timer">`, t.Format("2006-01-02T15:04:05"))
+	b.WriteString(c.opening(c.ctaButton("lg")+c.nextLink(), ""))
+	fmt.Fprintf(&b, `<div class="clk"><div class="clock" data-k="clock" data-target="%s" role="timer">`, t.Format("2006-01-02T15:04:05"))
 	for _, u := range []struct {
 		k, label string
 		v        int
@@ -385,20 +423,17 @@ func (c *mockCtx) countdownMain() string {
 		fmt.Fprintf(&b, `<div><b data-u="%s">%02d</b><span>%s</span></div>`, u.k, u.v, u.label)
 	}
 	b.WriteString(`</div>`)
-	flag := ""
+	when := "Counting down to "
 	if started {
-		flag = `<i class="flag" aria-hidden="true"></i>`
+		when = `<i class="flag" aria-hidden="true"></i>Started `
 	}
-	fmt.Fprintf(&b, `<p class="when">%s%s</p>`, flag, esc(t.Format("2 January 2006, 15:04")))
+	fmt.Fprintf(&b, `<p class="when">%s%s</p></div>`, when, esc(t.Format("2 January 2006, 15:04")))
 	if len(s.Items) > 0 {
 		b.WriteString(`<ul class="rows sched" data-k="schedule">`)
 		for _, it := range s.Items {
 			fmt.Fprintf(&b, `<li class="row row-toggle"><span class="t num">%s</span><div class="rt"><b>%s</b>%s</div></li>`, esc(it.Meta), esc(it.Title), small(it.Text))
 		}
 		b.WriteString(`</ul>`)
-	}
-	if cta := c.ctaButton("lg"); cta != "" {
-		fmt.Fprintf(&b, `<div class="acts-row">%s%s</div>`, cta, c.nextLink())
 	}
 	b.WriteString(`</div>`)
 	return b.String()
