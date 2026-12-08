@@ -24,7 +24,7 @@ func TestADesignPassChangesDesignFieldsAndNothingElse(t *testing.T) {
 	out, err := mergeDesign(before, designPass{
 		System: "turbo-12f", Brief: "Type: Geist.", Mood: "bold", Font: "mono", Theme: &theme,
 		Screens: []designScreen{{ID: "today", Layout: "board", Eyebrow: new("")}},
-	}, designLocks{})
+	}, designLocks{}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestADesignPassThatBreaksARuleLeavesTheMockAsItWas(t *testing.T) {
 		want string
 	}{
 		"quiet text too faint":     {designPass{System: "turbo-12f", Brief: "x", Theme: &bad}, designLocks{}, "quiet text"},
-		"accent invisible":         {designPass{System: "turbo-12f", Brief: "x", Theme: &faint}, designLocks{}, "accent"},
+		"primary invisible":        {designPass{System: "turbo-12f", Brief: "x", Theme: &faint}, designLocks{}, "primary color"},
 		"empty brief":              {designPass{System: "turbo-12f", Brief: "  "}, designLocks{}, "brief"},
 		"long brief":               {designPass{System: "turbo-12f", Brief: strings.Repeat("é", maxDesignBrief+1)}, designLocks{}, "brief"},
 		"same source twice":        {designPass{System: "geist", Second: "geist", Brief: "x"}, designLocks{}, "second"},
@@ -71,7 +71,7 @@ func TestADesignPassThatBreaksARuleLeavesTheMockAsItWas(t *testing.T) {
 				mock.Template = TemplateLanding
 			}
 			orig := mustJSON(mock)
-			out, err := mergeDesign(mock, tc.pass, tc.lock)
+			out, err := mergeDesign(mock, tc.pass, tc.lock, "")
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("wanted a refusal naming %q, got %v", tc.want, err)
 			}
@@ -101,7 +101,7 @@ func TestThePersonsWordsLockWhatTheDesignerMayChange(t *testing.T) {
 }
 
 func TestTheDesignBriefReplacesItselfAndKeepsTheContextsNotes(t *testing.T) {
-	block := designBlock(designPass{System: "turbo-12f", Second: "geist", Brief: "# Type: Geist.\n\n## Colour: one accent."})
+	block := designBlock(designPass{System: "turbo-12f", Second: "geist", Brief: "# Type: Geist.\n\n## Colour: one accent."}, designerMock(), designerMock())
 	for _, want := range []string{"## Design direction\n", "Source: the turbo-12f design system, with Vercel Geist as the second source.", "\nType: Geist.\nColour: one accent."} {
 		if !strings.Contains(block, want) {
 			t.Fatalf("the block lacks %q:\n%s", want, block)
@@ -112,7 +112,7 @@ func TestTheDesignBriefReplacesItselfAndKeepsTheContextsNotes(t *testing.T) {
 	}
 	notes := "Warm page.\n\n## Footer\n\nSmall text."
 	once := withDesignBlock(notes, block)
-	next := designBlock(designPass{System: "client-brand", Brief: "Type: DM Sans."})
+	next := designBlock(designPass{System: "client-brand", Brief: "Type: DM Sans."}, designerMock(), designerMock())
 	twice := withDesignBlock(once, next)
 	if strings.Count(twice, designHeading) != 1 || strings.Contains(twice, "Geist") || !strings.Contains(twice, "Type: DM Sans.") ||
 		!strings.HasPrefix(twice, "Warm page.") || !strings.Contains(twice, "## Footer\n\nSmall text.") {
@@ -124,5 +124,97 @@ func TestTheDesignBriefReplacesItselfAndKeepsTheContextsNotes(t *testing.T) {
 	mid := "Top.\n\n" + block + "\n\n## After\n\nTail."
 	if got := stripDesignBlock(mid); got != "Top.\n\n## After\n\nTail." {
 		t.Fatalf("stripping a brief from the middle: %q", got)
+	}
+}
+
+func TestTheBlockRestatesEveryValueTheDesignerChangedAndOverridesTheNotesAbove(t *testing.T) {
+	before := designerMock()
+	after := designerMock()
+	after.Theme = MockTheme{Background: "#0b0f1a", Surface: "#141a2b", Text: "#f5f7ff", Muted: "#aab4d4", Primary: "#e8b84a", Secondary: "#8f9bd0", Accent: "#e8b84a"}
+	after.Mood, after.Font = "bold", "mono"
+	after.Screens = append([]MockScreen(nil), before.Screens...)
+	after.Screens[0].Layout = "board"
+	block := designBlock(designPass{System: "turbo-12f", Brief: "#0b0f1a page with one accent."}, before, after)
+	for _, want := range []string{
+		"replace any colour, mood, font style or layout named in the notes above",
+		"Colour: background #0b0f1a, surface #141a2b, text #f5f7ff, muted #aab4d4, primary #e8b84a, secondary #8f9bd0, accent #e8b84a.",
+		"Mood: bold.", "Font style: mono.", "Layout of today: board.",
+		"\n#0b0f1a page with one accent.",
+	} {
+		if !strings.Contains(block, want) {
+			t.Errorf("the block lacks %q:\n%s", want, block)
+		}
+	}
+	if quiet := designBlock(designPass{System: "geist", Brief: "x"}, before, before); strings.Contains(quiet, "replace any") {
+		t.Fatalf("a pass that changed nothing claims to override the notes:\n%s", quiet)
+	}
+}
+
+func TestADesignerMayOnlyRemoveDecorativeEyebrowsAndNeverThePersonsWords(t *testing.T) {
+	mock := designerMock()
+	pass := func(s string) designPass {
+		return designPass{System: "geist", Brief: "x", Screens: []designScreen{{ID: "today", Eyebrow: &s}}}
+	}
+	if _, err := mergeDesign(mock, pass("Your day, planned"), designLocks{}, ""); err == nil || !strings.Contains(err.Error(), "empty string") {
+		t.Fatalf("new eyebrow words were accepted: %v", err)
+	}
+	if _, err := mergeDesign(mock, pass(""), designLocks{}, "I want it to say your day on top"); err == nil || !strings.Contains(err.Error(), "the person said") {
+		t.Fatalf("an eyebrow the person asked for was removed: %v", err)
+	}
+	out, err := mergeDesign(mock, pass(""), designLocks{}, "a planner for my week")
+	if err != nil || out.Screens[0].Eyebrow != "" {
+		t.Fatalf("a decorative eyebrow was not removed: %+v %v", out.Screens[0], err)
+	}
+}
+
+func TestTheAccentAndThePrimaryColourBothNeedThreeToOneOnTheBackground(t *testing.T) {
+	for _, field := range []string{"primary", "accent"} {
+		theme := designerMock().Theme
+		if field == "primary" {
+			theme.Primary = "#1a1a1a"
+		} else {
+			theme.Accent = "#1a1a1a"
+		}
+		_, err := mergeDesign(designerMock(), designPass{System: "geist", Brief: "x", Theme: &theme}, designLocks{}, "")
+		if err == nil || !strings.Contains(err.Error(), "the "+field+" color") {
+			t.Errorf("a %s with no contrast was accepted: %v", field, err)
+		}
+	}
+}
+
+func TestEveryThingThePersonSaidOrPinnedLocksTheColoursAndTheLocksStick(t *testing.T) {
+	none := spec.MustHaves{}
+	for name, dt := range map[string]designTurn{
+		"a long hex in a message":  {Said: []string{"make the button #ff3b30"}},
+		"a short hex in a message": {Said: []string{"I like #f00 for buttons"}},
+		"a hex in an earlier pin":  {Earlier: []MockComment{{Note: "background #000000"}}},
+	} {
+		if l := locksFor(none, dt); !l.Theme || l.Mood || l.Font || l.Screens {
+			t.Errorf("%s: locked %+v, want the theme only", name, l)
+		}
+	}
+	if l := locksFor(none, designTurn{Images: true}); !l.Theme || !l.Mood || !l.Font || l.Screens {
+		t.Errorf("a reference image locked %+v, want theme, mood and font", l)
+	}
+	sticky := designLocks{Theme: true, Mood: true, Font: true, Screens: true}
+	if l := locksFor(none, designTurn{Locked: sticky}); l != sticky {
+		t.Errorf("a later quiet turn dropped the locks: %+v", l)
+	}
+}
+
+func TestTheDesignerSwitchesOffWithOffZeroOrFalse(t *testing.T) {
+	on := Options{Designer: true}
+	if !on.designerOn() || (Options{}).designerOn() {
+		t.Fatal("the option alone does not decide")
+	}
+	for _, v := range []string{"off", "OFF", " 0 ", "false", "False"} {
+		t.Setenv(DesignerOffEnv, v)
+		if on.designerOn() {
+			t.Errorf("%s=%q left the designer on", DesignerOffEnv, v)
+		}
+	}
+	t.Setenv(DesignerOffEnv, "on")
+	if !on.designerOn() {
+		t.Errorf("%s=on turned the designer off", DesignerOffEnv)
 	}
 }

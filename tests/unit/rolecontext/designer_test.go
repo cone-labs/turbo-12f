@@ -4,19 +4,22 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
 type designerFake struct {
-	f        *fakeHarness
-	answers  [][]map[string]any
-	failWith string
-	status   string
-	prompts  []string
-	messages [][]string
-	mu       sync.Mutex
+	f         *fakeHarness
+	answers   [][]map[string]any
+	failWith  string
+	failAfter int
+	status    string
+	prompts   []string
+	maxCosts  []*float64
+	messages  [][]string
+	mu        sync.Mutex
 }
 
 func (d *designerFake) opts() rolecontext.Options {
@@ -33,8 +36,9 @@ func (d *designerFake) session(spec omprpc.Spec) omprpc.Outcome {
 	d.mu.Lock()
 	n := len(d.prompts)
 	d.prompts = append(d.prompts, spec.Prompt)
+	d.maxCosts = append(d.maxCosts, spec.MaxCost)
 	d.mu.Unlock()
-	if d.failWith != "" {
+	if d.failWith != "" && n >= d.failAfter {
 		return omprpc.Outcome{Status: d.status, Detail: d.failWith, Calls: []omprpc.Call{}}
 	}
 	if n >= len(d.answers) {
@@ -132,7 +136,7 @@ func TestADesignerAnswerThatBreaksARuleIsRefusedAndTheContextsMockSurvives(t *te
 			th := nightTheme()
 			th["primary"] = "#10162a"
 			m["theme"] = th
-		}, "accent"},
+		}, "primary color"},
 		"a screen that is not in the mock": {set("screens", []any{map[string]any{"id": "pricing", "eyebrow": "x"}}), "not a screen of the mock"},
 		"a layout on a countdown":          {set("screens", []any{map[string]any{"id": "home", "layout": "list"}}), "layout"},
 		"the same source twice":            {set("second", "turbo-12f"), "second"},
@@ -303,5 +307,202 @@ func TestTheDesignersBriefAndTheContextsDesignNotesLiveSideBySide(t *testing.T) 
 	}
 	if !strings.Contains(d.prompts[0], "<design_notes>\nWarm cream page") {
 		t.Fatalf("the designer did not read the Context creator's notes:\n%s", d.prompts[0])
+	}
+}
+
+func withDesignNotes(notes string) func(map[string]any) {
+	return func(m map[string]any) { m["change"].(map[string]any)["design"] = notes }
+}
+
+func TestAStaleBriefNeverSurvivesARedrawTheDesignerDidNotAnswer(t *testing.T) {
+	const oldBlock = "## Design direction\n\nSource: the turbo-12f design system.\nOLD-PALETTE: gold on night blue."
+	for name, tc := range map[string]struct {
+		off      bool
+		failWith string
+		second   []map[string]any
+	}{
+		"refused": {second: []map[string]any{designArgs(set("second", "turbo-12f"))}},
+		"failed":  {failWith: "the model went away", second: nil},
+		"off":     {off: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHome(t)
+			redrawn := countdownMock("Welcome 2027, with fireworks", set("mood", "dark"))
+			f := &fakeHarness{t: t, turns: [][]map[string]any{
+				{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))},
+				{completeDraft(t), completeDraft(t, set("mock_ui", redrawn), withDesignNotes("Warm cream.\n\n"+oldBlock))},
+			}}
+			d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("brief", "Type: Geist.\nOLD-PALETTE: gold on night blue."))}, tc.second},
+				failWith: tc.failWith, failAfter: 1, status: omprpc.StatusError}
+			if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := rolecontext.AddMockComment(h, "r-1", pin("Make it moodier")); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := rolecontext.SubmitMockComments(h, "r-1", "rosa@example.com"); err != nil {
+				t.Fatal(err)
+			}
+			o := d.opts()
+			o.Designer = !tc.off
+			if _, err := rolecontext.Answer(h, "r-1", answerText, o); err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(f.specs[1].Prompt, "OLD-PALETTE") {
+				t.Fatal("the Context creator was shown the factory's own design section")
+			}
+			c, _ := rolecontext.View(h, "r-1")
+			if strings.Contains(c.Draft.Design, "OLD-PALETTE") || strings.Contains(c.Draft.Design, "## Design direction") || !strings.HasPrefix(c.Draft.Design, "Warm cream.") {
+				t.Fatalf("the old brief outlived the mock it described:\n%s", c.Draft.Design)
+			}
+			if c.MockUI.Mood != "dark" {
+				t.Fatalf("the redrawn mock was not kept: %+v", c.MockUI)
+			}
+		})
+	}
+}
+
+func TestAPinnedColourStaysPinnedOnTheTurnsAfterIt(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{
+		{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))},
+		{completeDraft(t), completeDraft(t, set("mock_ui", countdownMock("Welcome 2027, with fireworks", set("mood", "dark"))))},
+		{completeDraft(t, set("mock_ui", countdownMock("Welcome 2027, again", set("mood", "dark"))))},
+	}}
+	d := &designerFake{f: f, answers: [][]map[string]any{
+		{designArgs()},
+		{designArgs()},
+		{designArgs(set("theme", nightTheme())), designArgs()},
+	}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.AddMockComment(h, "r-1", pin("Black background, red button #ff3b30")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.SubmitMockComments(h, "r-1", "rosa@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.Answer(h, "r-1", answerText, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.Answer(h, "r-1", "yes", d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.prompts) != 3 || !strings.Contains(d.prompts[2], "<locked>") || !strings.Contains(d.prompts[2], "theme") || !strings.Contains(d.prompts[2], "#ff3b30") {
+		t.Fatalf("the third turn's designer was not told about the pin:\n%v", d.prompts[len(d.prompts)-1])
+	}
+	if len(d.messages[2]) != 2 || !strings.Contains(d.messages[2][0], "leave theme out") {
+		t.Fatalf("a later turn re-themed what the person pinned: %v", d.messages[2])
+	}
+	c, _ := rolecontext.View(h, "r-1")
+	if c.MockUI.Theme.Background != "#12062b" {
+		t.Fatalf("the pinned look was lost: %+v", c.MockUI.Theme)
+	}
+}
+
+func TestAColourNamedInAMessageLocksTheThemeButNotTheRest(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{
+		{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))},
+		{completeDraft(t, set("mock_ui", countdownMock("Welcome 2027, again")))},
+	}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs()}, {designArgs(set("theme", nightTheme())), designArgs(set("mood", "elegant"))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.Answer(h, "r-1", answerText+" Our brand red is #ff3b30.", d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(d.prompts[1], "Leave out: theme.") || !strings.Contains(d.messages[1][0], "leave theme out") {
+		t.Fatalf("a hex color in the person's message did not lock the theme: %v %v", d.prompts[1], d.messages[1])
+	}
+	if c, _ := rolecontext.View(h, "r-1"); c.MockUI.Mood != "elegant" || c.MockUI.Theme.Background != "#12062b" {
+		t.Fatalf("the unlocked mood was not applied, or the theme moved: %+v", c.MockUI)
+	}
+}
+
+func TestAReferenceImageOnTheFirstTurnLocksTheLookBeforeAnyMockExists(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("theme", nightTheme())), designArgs()}}}
+	o := d.opts()
+	o.Images = []string{writeTestPNG(t, t.TempDir(), "reference.png")}
+	if _, err := rolecontext.Start(h, "r-1", request, o); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(d.prompts[0], "Leave out: font, mood, theme.") || !strings.Contains(d.messages[0][0], "leave theme out") {
+		t.Fatalf("a reference image did not lock the look: %v %v", d.prompts[0], d.messages[0])
+	}
+	if c, _ := rolecontext.View(h, "r-1"); c.MockUI.Theme.Background != "#12062b" {
+		t.Fatalf("the designer re-themed the person's reference: %+v", c.MockUI.Theme)
+	}
+}
+
+func TestADesignerThatChangedTheThemeMakesTheBriefOverrideTheNotesAbove(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")), withDesignNotes("Palette: purple #7c3aed on #12062b."))}}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("theme", nightTheme()), set("mood", "elegant"))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := rolecontext.View(h, "r-1")
+	design := c.Draft.Design
+	for _, want := range []string{
+		"Palette: purple #7c3aed on #12062b.", "replace any colour, mood, font style or layout named in the notes above",
+		"Colour: background #0b0f1a, surface #141a2b, text #f5f7ff", "Mood: elegant.",
+	} {
+		if !strings.Contains(design, want) {
+			t.Errorf("design.md lacks %q:\n%s", want, design)
+		}
+	}
+	if strings.Index(design, "Palette: purple") > strings.Index(design, "Colour: background") {
+		t.Fatalf("the override comes before the notes it overrides:\n%s", design)
+	}
+}
+
+func TestTheDesignerSharesTheTurnsCostCapAndItsTimeCountsInTheTurn(t *testing.T) {
+	capped := func(limit float64) (*designerFake, rolecontext.Options) {
+		f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
+		d := &designerFake{f: f, answers: [][]map[string]any{{designArgs()}}}
+		o := d.opts()
+		o.MaxCost = &limit
+		return d, o
+	}
+	d, o := capped(1.0)
+	if _, err := rolecontext.Start(newHome(t), "r-1", request, o); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.maxCosts) != 1 || d.maxCosts[0] == nil || *d.maxCosts[0] < 0.98 || *d.maxCosts[0] > 0.995 {
+		t.Fatalf("the designer got a full cap instead of what the turn had left: %v", d.maxCosts)
+	}
+	h := newHome(t)
+	d, o = capped(0.005)
+	if _, err := rolecontext.Start(h, "r-1", request, o); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := rolecontext.View(h, "r-1"); len(d.prompts) != 0 || c.Draft.Design != "" {
+		t.Fatalf("the designer ran after the turn used its cap: %d calls, %q", len(d.prompts), c.Draft.Design)
+	}
+
+	worked := func(on bool) int {
+		f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
+		d := &designerFake{f: f, answers: [][]map[string]any{{designArgs()}}}
+		o := d.opts()
+		o.Designer = on
+		tick := 0
+		o.Now = func() time.Time {
+			tick++
+			return time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC).Add(time.Duration(tick) * 10 * time.Second)
+		}
+		h := newHome(t)
+		if _, err := rolecontext.Start(h, "r-1", request, o); err != nil {
+			t.Fatal(err)
+		}
+		c, _ := rolecontext.View(h, "r-1")
+		return c.Messages[len(c.Messages)-1].Trace.Worked
+	}
+	if with, without := worked(true), worked(false); with <= without {
+		t.Fatalf("the turn's time leaves out the designer: %d s with, %d s without", with, without)
 	}
 }
