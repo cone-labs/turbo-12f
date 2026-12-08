@@ -653,13 +653,12 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   )
 
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  const pasteInput = await screen.findByLabelText("Paste GitHub repository")
-  fireEvent.change(pasteInput, { target: { value: "https://github.com/acme/shop/issues/1" } })
-  fireEvent.click(screen.getByRole("button", { name: "Use repo" }))
+  const search = await screen.findByRole("combobox", { name: "Search projects or repos" })
+  fireEvent.change(search, { target: { value: "https://github.com/acme/shop/issues/1" } })
   expect(await screen.findByText(/not an issue or pull request/)).toBeTruthy()
 
-  fireEvent.change(pasteInput, { target: { value: "https://github.com/acme/pasted-repo" } })
-  fireEvent.click(screen.getByRole("button", { name: "Use repo" }))
+  fireEvent.change(search, { target: { value: "https://github.com/acme/pasted-repo" } })
+  fireEvent.click(await screen.findByText("Use acme/pasted-repo"))
   expect((await screen.findAllByText("acme/pasted-repo")).length).toBeGreaterThanOrEqual(1)
 
   fireEvent.click(screen.getByRole("combobox", { name: "Project" }))
@@ -913,8 +912,8 @@ test("respects per-project projectMaxIssues cap above default 5 in StartRequest"
   )
 
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.change(await screen.findByLabelText("Paste GitHub repository"), { target: { value: "acme/other-repo" } })
-  fireEvent.click(screen.getByRole("button", { name: "Use repo" }))
+  fireEvent.change(await screen.findByRole("combobox", { name: "Search projects or repos" }), { target: { value: "acme/other-repo" } })
+  fireEvent.click(await screen.findByText("Use acme/other-repo"))
 
   const issueInput2 = await openIssueTray()
   fireEvent.change(issueInput2, { target: { value: "acme/shop#1" } })

@@ -108,3 +108,11 @@ test("classifyError requires word boundaries for harness names so words like pro
   const tooLong = classifyError("prompt is too long: 250000 tokens > 200000 maximum", { status: 400, isOperator: true })
   expect(tooLong.category).toBe("ai-provider")
 })
+
+test("classifyError explains a failed certificate check without the transport text", () => {
+  const raw = 'Get "https://api.github.com/user/repos?sort=updated&per_page=100": tls: failed to verify certificate: x509: OSStatus -26276'
+  const tls = classifyError(raw, { phase: "load" })
+  expect(tls.category).toBe("tls")
+  expect(tls.what).not.toMatch(/x509|api\.github\.com/)
+  expect(tls.canRetry).toBe(true)
+})

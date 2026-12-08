@@ -298,7 +298,7 @@ test("where a page offers a side slot the eye docks there instead of floating, a
     const button = screen.getByRole("button", { name: /^Observer: Watching/ })
     expect(slot.contains(button)).toBe(true)
     expect(button.className).not.toContain("fixed")
-    expect(button.textContent).toContain("1 waiting for an OK")
+    expect(button.textContent).toContain("Needs your OK")
     fireEvent.click(button)
     expect(await screen.findByText("Recent decisions")).toBeTruthy()
   } finally {

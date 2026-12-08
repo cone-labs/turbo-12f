@@ -18,6 +18,7 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { ObserverEntry, ObserverKind, ObserverResult, ObserverStatus } from "@/api/types"
+import { useApp } from "@/lib/store"
 import { sendVerdict } from "@/api/observer"
 import { RequestLink } from "@/components/command-approvals"
 import { toast } from "@/components/cone-labs/sonner"
@@ -67,7 +68,9 @@ const traitNames: Record<string, string> = {
 function Verdict({ entry }: { entry: ObserverEntry }) {
   const [mine, setMine] = useState(entry.verdict)
   const [busy, setBusy] = useState(false)
+  const me = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
   if (entry.id === undefined || entry.chosen === "" || (entry.result === "skipped" && entry.chosen !== "wait")) return null
+  if (entry.for.toLowerCase() !== me.toLowerCase()) return null
   const id = entry.id
   const tap = async (verdict: "right" | "wrong") => {
     setBusy(true)

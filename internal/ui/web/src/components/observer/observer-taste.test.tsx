@@ -3,6 +3,8 @@ import { MemoryRouter } from "react-router"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
+import { resetAppStore } from "@/lib/store"
+import { operatorUser } from "@/lib/test-utils"
 import type { ObserverEntry, ObserverTaste, TasteGame, TastePlayResult } from "@/api/types"
 import { ObserverEntryCard } from "@/components/observer-shared"
 import { Portrait } from "@/components/observer/portrait"
@@ -150,6 +152,7 @@ const entry: ObserverEntry = {
 
 test("a decision shows its question, what it leaned on, and takes a one-tap verdict", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true })
+  resetAppStore({ ...operatorUser, email: entry.for })
   render(
     <MemoryRouter>
       <ul>

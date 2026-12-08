@@ -294,6 +294,17 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     })
   }
 
+  if (/x509|certificate|\btls\b/i.test(message)) {
+    return makeGuidance({
+      category: "tls",
+      what: "A secure connection could not be made.",
+      why: "This computer did not trust the certificate of the server it tried to reach.",
+      nextAction: "Check this computer's date, VPN or proxy, then retry. If it keeps failing, ask an Operator.",
+      canRetry: true,
+      raw: message,
+    })
+  }
+
   if (/github|gh auth|\bissue\b|repository/i.test(message)) {
     const nextAction = isOperator
       ? "Check GitHub authentication and repository permissions in Connections, then retry."

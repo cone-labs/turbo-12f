@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api, ApiError } from "@/api/client"
 import { RepoPicker } from "@/components/repo-picker"
+import { clearCache } from "@/lib/cache"
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -194,4 +195,19 @@ test("repo rows show the top four languages with marks, linguist colors and a pr
   expect(first.style.width).toBe("50%")
   expect(first.style.backgroundColor).toBe("rgb(0, 173, 216)")
   expect(row.querySelector("svg[aria-label='Private']")).toBeTruthy()
+})
+
+test("a failed GitHub list says what happened and what to do, not the transport error", async () => {
+  clearCache()
+  vi.spyOn(api, "get").mockRejectedValue(new ApiError(502, 'Get "https://api.github.com/user/repos": tls: failed to verify certificate: x509: OSStatus -26276'))
+  render(
+    <MemoryRouter>
+      <RepoPicker target={{ kind: "none" }} onChange={vi.fn()} projects={[]} canConnect />
+    </MemoryRouter>,
+  )
+  fireEvent.click(screen.getByRole("combobox", { name: "On" }))
+  const alert = await screen.findByRole("alert")
+  expect(within(alert).getByText("A secure connection could not be made.")).toBeTruthy()
+  expect(within(alert).getByRole("button", { name: /Retry/ })).toBeTruthy()
+  expect(screen.queryByText(/x509|OSStatus/)).toBeNull()
 })

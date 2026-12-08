@@ -60,7 +60,7 @@ function TraitRow({ trait }: { trait: TasteTrait }) {
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="bg-muted/35 mt-2 grid gap-3 rounded-lg border p-3 text-xs">
+          <div className="mt-2 grid gap-3 border-t pt-3 text-xs">
             {trait.sentence && <p className="text-sm text-pretty">{trait.sentence}</p>}
             {trait.why.length > 0 ? (
               <ul className="grid gap-1">

@@ -7,7 +7,6 @@ import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { ConnectGate, GITHUB_NOT_CONNECTED, isGitHubNotConnected } from "@/components/connect-gate"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/cone-labs/command"
-import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { readCache, writeCache } from "@/lib/cache"
@@ -15,6 +14,9 @@ import { LanguageBar, LanguageMark, repoLanguages } from "@/components/language-
 import { parseGitHubRepoRef } from "@/lib/github-repo"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
+import { ProblemSummaryList } from "@/components/conversation/technical-details"
+import { classifyError } from "@/lib/error-guidance"
+import { useApp } from "@/lib/store"
 
 export type RepoTarget =
   | { kind: "none" }
@@ -54,6 +56,34 @@ function RepoTail({ repo }: { repo?: GitHubRepo }) {
   )
 }
 
+const LINK_LIKE = /:\/\/|github\.com|^git@/i
+
+/** What the search box holds when it is a repository: its slug, a message when it is a broken link, or nothing when it is a plain search. */
+function repoRefOf(text: string): { slug: string; error?: undefined } | { slug?: undefined; error: string } | null {
+  try {
+    return { slug: parseGitHubRepoRef(text).slug }
+  } catch (err) {
+    return LINK_LIKE.test(text) ? { error: err instanceof Error ? err.message : "Enter a valid GitHub repository." } : null
+  }
+}
+
+/** GitHub could not be listed: say what happened and what to do in the factory's words, never the raw transport error. */
+function RepoLoadError({ message, loading, onRetry }: { message: string; loading: boolean; onRetry: () => void }) {
+  const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
+  const guidance = classifyError(message, { phase: "load", isOperator: operator })
+  return (
+    <div role="alert" className="bg-card relative m-1 overflow-hidden rounded-lg border">
+      <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />
+      <div className="grid justify-items-start gap-2 py-2.5 pe-3 ps-4">
+        <ProblemSummaryList what={guidance.what} why={guidance.why} nextAction={guidance.nextAction} className="text-xs" />
+        <Button type="button" size="xs" variant="outline" disabled={loading} onClick={onRetry}>
+          <ArrowClockwise aria-hidden /> Retry
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function RepoPicker({
   target,
   onChange,
@@ -62,10 +92,6 @@ export function RepoPicker({
   canConnect,
   disabled = false,
   variant = "field",
-  pasteText: pasteTextProp,
-  onPasteTextChange,
-  pasteError: pasteErrorProp,
-  onPasteErrorChange,
   onConnectProject,
   onCreateProject,
 }: {
@@ -76,10 +102,6 @@ export function RepoPicker({
   canConnect: boolean
   disabled?: boolean
   variant?: "field" | "inline"
-  pasteText?: string
-  onPasteTextChange?: (next: string) => void
-  pasteError?: string | null
-  onPasteErrorChange?: (next: string | null) => void
   onConnectProject?: () => void
   onCreateProject?: () => void
 }) {
@@ -92,27 +114,9 @@ export function RepoPicker({
     initialCache && !initialCache.authenticated ? initialCache.error || GITHUB_NOT_CONNECTED : null,
   )
   const [fetchError, setFetchError] = useState<string | null>(null)
-  const [internalPasteText, setInternalPasteText] = useState("")
-  const [internalPasteError, setInternalPasteError] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
   const reqSeq = useRef(0)
   const abortRef = useRef<AbortController | null>(null)
-
-  const pasteText = pasteTextProp ?? internalPasteText
-  const setPasteText = useCallback(
-    (next: string) => {
-      if (pasteTextProp === undefined) setInternalPasteText(next)
-      onPasteTextChange?.(next)
-    },
-    [onPasteTextChange, pasteTextProp],
-  )
-  const pasteError = pasteErrorProp !== undefined ? pasteErrorProp : internalPasteError
-  const setPasteError = useCallback(
-    (next: string | null) => {
-      if (pasteErrorProp === undefined) setInternalPasteError(next)
-      onPasteErrorChange?.(next)
-    },
-    [onPasteErrorChange, pasteErrorProp],
-  )
 
   useEffect(
     () => () => {
@@ -172,6 +176,7 @@ export function RepoPicker({
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
+    setSearch("")
     if (nextOpen && canConnect && !loading) {
       void loadRepos(loaded)
     }
@@ -191,22 +196,10 @@ export function RepoPicker({
     return undefined
   }
 
-  const applyPastedRepo = (rawValue: string): boolean => {
-    const trimmed = rawValue.trim()
-    if (!trimmed) {
-      setPasteError(null)
-      return false
-    }
-    try {
-      const parsed = parseGitHubRepoRef(trimmed)
-      onChange({ kind: "repo", repo: parsed.slug, project: findConnectedProject(parsed.slug) })
-      setPasteText("")
-      setPasteError(null)
-      return true
-    } catch (err) {
-      setPasteError(err instanceof Error ? err.message : "Enter a valid GitHub repository.")
-      return false
-    }
+  const applyRepo = (raw: string) => {
+    const parsed = parseGitHubRepoRef(raw)
+    onChange({ kind: "repo", repo: parsed.slug, project: findConnectedProject(parsed.slug) })
+    setOpen(false)
   }
 
   const connectedSet = new Set(projects)
@@ -222,60 +215,8 @@ export function RepoPicker({
   const targetHasGitHub = target.kind === "repo" || (target.kind === "project" && Boolean(target.repo))
 
   const inline = variant === "inline"
-
-  const applyAndMaybeClose = (rawValue: string): boolean => {
-    const ok = applyPastedRepo(rawValue)
-    if (ok && inline) setOpen(false)
-    return ok
-  }
-
-  const pasteControls = canConnect ? (
-    <div className={cn("flex items-center gap-1.5", inline ? "min-w-0 flex-1" : "min-w-0 flex-1 sm:min-w-60")}>
-      <Input
-        aria-label="Paste GitHub repository"
-        value={pasteText}
-        disabled={disabled}
-        aria-invalid={Boolean(pasteError)}
-        onChange={(e) => {
-          setPasteText(e.target.value)
-          if (pasteError) setPasteError(null)
-        }}
-        onPaste={(e) => {
-          const pasted = e.clipboardData.getData("text")
-          if (!pasted) return
-          try {
-            parseGitHubRepoRef(pasted)
-            e.preventDefault()
-            applyAndMaybeClose(pasted)
-          } catch {
-            return
-          }
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault()
-            if (e.nativeEvent.isComposing || e.keyCode === 229) return
-            applyAndMaybeClose(pasteText)
-          }
-        }}
-        onBlur={() => {
-          if (pasteText.trim()) applyAndMaybeClose(pasteText)
-        }}
-        placeholder="Paste owner/repo or URL"
-        autoComplete="off"
-        className={cn("font-mono text-xs", inline && "h-8")}
-      />
-      <Button
-        type="button"
-        variant="secondary"
-        size={inline ? "xs" : "sm"}
-        disabled={disabled || !pasteText.trim()}
-        onClick={() => applyAndMaybeClose(pasteText)}
-      >
-        Use repo
-      </Button>
-    </div>
-  ) : null
+  const query = search.trim()
+  const pasted = canConnect && query ? repoRefOf(query) : null
 
   const popover = (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -332,48 +273,57 @@ export function RepoPicker({
         collisionAvoidance={{ side: "none" }}
         className="w-[min(24rem,calc(100vw-2rem))] max-h-[min(28rem,var(--available-height,28rem))] overflow-hidden p-0"
       >
-        <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
-          <span className="text-sm font-medium">Project</span>
-          {canConnect && (
-            <Tip label="Refresh GitHub repositories">
-              <button
-                type="button"
-                disabled={loading}
-                aria-label="Refresh repositories"
-                aria-busy={loading}
-                onClick={() => void loadRepos(false)}
-                className="text-muted-foreground hover:text-foreground hover:bg-muted grid size-6 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-50"
-              >
-                <ArrowClockwise className={cn("size-3.5", loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
-              </button>
-            </Tip>
+        <Command className="rounded-lg [&_[data-slot=command-input-wrapper]]:p-1">
+          <CommandInput
+            aria-label="Search projects or repos"
+            placeholder={canConnect ? "Search projects, or paste a GitHub link…" : "Search projects…"}
+            value={search}
+            onValueChange={setSearch}
+            aria-invalid={Boolean(pasted?.error)}
+            onPaste={(e) => {
+              const text = e.clipboardData.getData("text").trim()
+              if (!canConnect || !repoRefOf(text)?.slug) return
+              e.preventDefault()
+              applyRepo(text)
+            }}
+            endAdornment={
+              canConnect && (
+                <Tip label="Refresh GitHub repositories">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    aria-label="Refresh repositories"
+                    aria-busy={loading}
+                    onClick={() => void loadRepos(false)}
+                    className="text-muted-foreground hover:text-foreground hover:bg-muted grid size-7 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-50"
+                  >
+                    <ArrowClockwise className={cn("size-3.5", loading && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
+                  </button>
+                </Tip>
+              )
+            }
+          />
+          {pasted?.error && (
+            <p role="alert" className="text-danger border-b px-3 py-1.5 text-xs text-pretty">
+              {pasted.error}
+            </p>
           )}
-        </div>
-        <Command className="rounded-lg">
-          <CommandInput aria-label="Search projects or repos" placeholder="Search projects or repos…" />
           <CommandList className="max-h-56">
             {authNotice && <ConnectGate reason={authNotice} action="Connect" onNavigate={() => setOpen(false)} className="px-3 py-2 text-xs" />}
-            {fetchError && (
-              <div className="bg-danger/10 text-danger mx-2 my-1.5 flex items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs">
-                <span>{fetchError}</span>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => void loadRepos(false)}
-                  className="inline-flex items-center gap-1 font-medium underline disabled:opacity-50"
-                >
-                  <ArrowClockwise className="size-3" aria-hidden /> Retry
-                </button>
-              </div>
-            )}
+            {fetchError && <RepoLoadError message={fetchError} loading={loading} onRetry={() => void loadRepos(false)} />}
             {!loading && !authNotice && !fetchError && <CommandEmpty>No matching project or repository.</CommandEmpty>}
             <CommandGroup>
+              {pasted?.slug && (
+                <CommandItem value={`${query} use repo`} className="gap-2 py-1" onSelect={() => applyRepo(query)}>
+                  <GithubLogo className="size-3.5 shrink-0" aria-hidden />
+                  <span className="min-w-0 truncate font-mono text-xs">Use {pasted.slug}</span>
+                </CommandItem>
+              )}
               <CommandItem
                 value="new project auto suggested name"
                 className="gap-2 py-1"
                 onSelect={() => {
                   onChange({ kind: "none" })
-                  setPasteError(null)
                   setOpen(false)
                 }}
               >
@@ -392,7 +342,6 @@ export function RepoPicker({
                     className="gap-2 py-1"
                     onSelect={() => {
                       onChange({ kind: "project", project: p, repo: repoSlug })
-                      setPasteError(null)
                       setOpen(false)
                     }}
                   >
@@ -423,7 +372,6 @@ export function RepoPicker({
                     className="gap-2 py-1"
                     onSelect={() => {
                       onChange({ kind: "repo", repo: r.fullName, project: r.connectedProject })
-                      setPasteError(null)
                       setOpen(false)
                     }}
                   >
@@ -445,49 +393,37 @@ export function RepoPicker({
             )}
           </CommandList>
         </Command>
-        {canConnect && (inline || onCreateProject || onConnectProject) && (
-          <div className="grid gap-1 border-t p-1.5">
-            {(onCreateProject || onConnectProject) && (
-              <div className="flex items-center gap-1">
-                {onCreateProject && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="gap-1.5"
-                    onClick={() => {
-                      setPasteError(null)
-                      setOpen(false)
-                      onCreateProject()
-                    }}
-                  >
-                    <Plus className="size-3.5" aria-hidden />
-                    Create new project
-                  </Button>
-                )}
-                {onConnectProject && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className="gap-1.5"
-                    onClick={() => {
-                      setPasteError(null)
-                      setOpen(false)
-                      onConnectProject()
-                    }}
-                  >
-                    <GithubLogo className="size-3.5" aria-hidden />
-                    Connect repo
-                  </Button>
-                )}
-              </div>
+        {canConnect && (onCreateProject || onConnectProject) && (
+          <div className="flex items-center gap-1 border-t p-1.5">
+            {onCreateProject && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="gap-1.5"
+                onClick={() => {
+                  setOpen(false)
+                  onCreateProject()
+                }}
+              >
+                <Plus className="size-3.5" aria-hidden />
+                Create new project
+              </Button>
             )}
-            {inline && pasteControls}
-            {inline && pasteError && (
-              <p role="alert" className="text-danger text-xs">
-                {pasteError}
-              </p>
+            {onConnectProject && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="gap-1.5"
+                onClick={() => {
+                  setOpen(false)
+                  onConnectProject()
+                }}
+              >
+                <GithubLogo className="size-3.5" aria-hidden />
+                Connect repo
+              </Button>
             )}
           </div>
         )}
@@ -506,14 +442,7 @@ export function RepoPicker({
           <Label id="project-label">On</Label>
           {popover}
         </div>
-        {pasteControls}
       </div>
-
-      {pasteError && (
-        <p role="alert" className="text-danger text-xs">
-          {pasteError}
-        </p>
-      )}
 
       {target.kind === "repo" && (
         <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">

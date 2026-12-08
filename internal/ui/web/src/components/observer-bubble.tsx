@@ -174,26 +174,24 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const eye = (
     <span className={cn("relative grid shrink-0 place-items-center rounded-full", docked ? "bg-muted size-9" : "size-full")}>
       <Glyph className="size-5" weight={on ? "fill" : "regular"} aria-hidden />
-      <span
-        aria-hidden
-        data-slot="observer-dot"
-        className={cn(
-          "ring-background absolute inset-e-0.5 bottom-0.5 size-3 rounded-full ring-2",
-          on ? "bg-success" : "bg-muted-foreground",
-          status === "deciding" && "animate-pulse motion-reduce:animate-none",
-        )}
-      />
-      {pending.length > 0 && (
+      {pending.length > 0 ? (
         <span
           aria-hidden
           data-slot="observer-count"
-          className={cn(
-            "absolute -top-1 -inset-e-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-semibold text-warning tabular-nums",
-            toneClasses.warn.dot,
-          )}
+          className={cn("ring-background absolute -bottom-1 -inset-e-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-xs leading-none font-medium tabular-nums ring-2", toneClasses.warn.chip)}
         >
           {pending.length > 99 ? "99+" : pending.length}
         </span>
+      ) : (
+        <span
+          aria-hidden
+          data-slot="observer-dot"
+          className={cn(
+            "ring-background absolute inset-e-0.5 bottom-0.5 size-3 rounded-full ring-2",
+            on ? "bg-success" : "bg-muted-foreground",
+            status === "deciding" && "animate-pulse motion-reduce:animate-none",
+          )}
+        />
       )}
     </span>
   )
@@ -203,7 +201,7 @@ export function ObserverBubble({ operator }: { operator: boolean }) {
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Observer</span>
-      <span className="truncate text-xs">{pending.length > 0 ? `${pending.length} waiting for an OK` : observerStatusLook[status].label}</span>
+      <span className="truncate text-xs">{pending.length > 0 ? "Needs your OK" : observerStatusLook[status].label}</span>
     </span>
   )
 
