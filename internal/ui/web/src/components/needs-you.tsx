@@ -268,11 +268,10 @@ export function NeedsYou(props: Props) {
               </h2>
               {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
             </div>
-            {parts.length > 0 && (
-              <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
-                <PartNeeds {...props} parts={parts} />
-              </ul>
-            )}
+            {/* Always mounted, hidden while empty: its AnimatePresence must already be there when a part arrives next to commands, or the part skips its fade. */}
+            <ul className="min-w-0 divide-y empty:hidden [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+              <PartNeeds {...props} parts={parts} />
+            </ul>
             {commands.length > 0 && (
               <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
                 <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">

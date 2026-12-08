@@ -143,8 +143,12 @@ export function PaneLabel({ children, className }: { children: ReactNode; classN
   return <span className={cn("bg-foreground/80 text-background pointer-events-none absolute top-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm", className ?? "inset-s-2")}>{children}</span>
 }
 
+/** A pin or the draft `+` pops in only when it was just placed, not each time the viewer or a layout mounts it again. */
+const POP_MS = 1500
+const pop = "transition-[scale,opacity] spring-spatial-fast starting:opacity-0 motion-safe:starting:scale-75"
+
 export function PinMarkers({ pins, view, activeId, draft, onPick }: { pins: Pin[]; view: View; activeId: string; draft: { x: number; y: number } | null; onPick: (pin: Pin) => void }) {
-  const mark = "absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background text-xs font-semibold shadow-md outline-none transition-[scale,opacity] spring-spatial-fast starting:opacity-0 motion-safe:starting:scale-75 focus-visible:ring-2 focus-visible:ring-ring"
+  const mark = "absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background text-xs font-semibold shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <>
       {pins.map((c) => {
@@ -157,7 +161,7 @@ export function PinMarkers({ pins, view, activeId, draft, onPick }: { pins: Pin[
             aria-current={activeId === c.id || undefined}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => onPick(c)}
-            className={cn(mark, "bg-primary text-background", activeId === c.id && "ring-ring ring-2 ring-offset-2 ring-offset-transparent")}
+            className={cn(mark, "bg-primary text-background", c.placedAt !== undefined && Date.now() - c.placedAt < POP_MS && pop, activeId === c.id && "ring-ring ring-2 ring-offset-2 ring-offset-transparent")}
             style={{ left: at.x, top: at.y }}
           >
             {c.n}
@@ -165,7 +169,7 @@ export function PinMarkers({ pins, view, activeId, draft, onPick }: { pins: Pin[
         )
       })}
       {draft && (
-        <span aria-hidden className={cn(mark, "bg-foreground text-background pointer-events-none")} style={{ left: toPane(view, draft.x, draft.y).x, top: toPane(view, draft.x, draft.y).y }}>
+        <span aria-hidden className={cn(mark, pop, "bg-foreground text-background pointer-events-none")} style={{ left: toPane(view, draft.x, draft.y).x, top: toPane(view, draft.x, draft.y).y }}>
           +
         </span>
       )}

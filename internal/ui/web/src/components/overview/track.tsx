@@ -109,7 +109,7 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
           <span aria-hidden className="track-dots absolute inset-x-0 top-1/2 h-1 -translate-y-1/2" />
           <span
             aria-hidden
-            className="racing-line absolute inset-x-0 top-1/2 h-[3px] origin-left -translate-y-1/2 rounded-full transition-[scale] spring-spatial-default rtl:origin-right"
+            className="racing-line absolute inset-x-0 top-1/2 h-[3px] origin-left -translate-y-1/2 rounded-full transition-[scale] spring-spatial-default motion-reduce:transition-none rtl:origin-right"
             style={{ scale: `${position} 1` }}
           />
           {sectors.map((s, i) => (
@@ -118,7 +118,7 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
           {!finished && mood !== "done" && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 start-0 w-full translate-x-[calc(var(--pos)*100%)] transition-[translate] spring-spatial-default rtl:translate-x-[calc(var(--pos)*-100%)]"
+              className="pointer-events-none absolute inset-y-0 start-0 w-full translate-x-[calc(var(--pos)*100%)] transition-[translate] spring-spatial-default motion-reduce:transition-none rtl:translate-x-[calc(var(--pos)*-100%)]"
               style={{ "--pos": position } as CSSProperties}
             >
               <Marker mood={mood} paused={reading.paused} />

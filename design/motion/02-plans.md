@@ -42,7 +42,7 @@ Missed opportunities are in `03-opportunities.md`.
 
 ## P1 - Pause animations stops every long loop
 
-- **Status:** DONE in step 4 (see `04-built.md`)
+- **Status:** DONE in step 4 (see `04-built.md`); the first version of the shimmer selector and the gantt class were wrong and were corrected after review
 - **Commit:** 09ca1b43
 - **Severity:** MEDIUM
 - **Category:** Accessibility
@@ -61,7 +61,7 @@ i.endMs === null && "motion-safe:animate-pulse",
 status === "deciding" && "animate-pulse motion-reduce:animate-none",
 ```
 
-and the `@utility shimmer` (`src/index.css:733`), which runs `animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite`.
+and the shimmer: `@utility shimmer` (`src/index.css:733`) runs `animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite`, but no element has a bare `shimmer` class. `cone-labs/trace.tsx:71` applies it from the running line to its title (`data-[status=running]:*:data-[slot=trace-title]:shimmer`), so the Pause rule has to select that title. The gantt class `motion-safe:animate-pulse` is not matched by `.animate-pulse` either.
 
 ### Target
 
@@ -73,12 +73,14 @@ One block in `src/index.css`, next to the existing Pause hooks, mirroring what r
 :root[data-motion="paused"] .animate-pulse:not([class*="motion-reduce:animate-pulse"]) {
   animation: none;
 }
-:root[data-motion="paused"] .shimmer {
+:root[data-motion="paused"] [data-slot="trace-line"][data-status="running"] > [data-slot="trace-title"] {
   animation: none;
   background-image: none;
   -webkit-text-fill-color: currentColor;
 }
 ```
+
+and in `src/components/gantt-chart.tsx:207`, `i.endMs === null && "animate-pulse motion-reduce:animate-none"` (the kanban pips pattern).
 
 ### Repo conventions to follow
 
@@ -91,7 +93,7 @@ Exemplar: `src/index.css:848-850`, `:root[data-motion="paused"] .flow-loading [d
 
 ### Boundaries
 
-- Do NOT edit the components that carry the pulse classes.
+- Do NOT edit components other than the one gantt class above.
 - Do NOT touch `animate-spin` (a loading cue that ends within seconds).
 - Do NOT add a new dependency.
 
@@ -99,7 +101,7 @@ Exemplar: `src/index.css:848-850`, `:root[data-motion="paused"] .flow-loading [d
 
 - **Mechanical:** from `internal/ui/web`, `bun run typecheck && bun run design`.
 - **Feel check:** open the board with a running card, press Pause animations in the top bar, confirm the "working" pip stops pulsing and shows its filled colour; press again and the pulse returns. Repeat with a running trace line (conversation page) and the shimmer.
-- **Done when:** `getComputedStyle(pip).animationName === "none"` with `data-motion="paused"` on `html`, and `"pulse"` without it.
+- **Done when:** `getComputedStyle(pip).animationName === "none"` with `data-motion="paused"` on `html`, and `"pulse"` without it; the same for a gantt open span and for the title of a `[data-slot="trace-line"][data-status="running"]` line (`tw-shimmer` without Pause).
 
 ---
 
