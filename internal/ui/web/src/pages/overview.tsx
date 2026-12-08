@@ -11,7 +11,7 @@ import { useLaneQuestions } from "@/components/needs-you"
 import { RequestFrame } from "@/components/request-frame"
 import { isMerged } from "@/components/lane-grid"
 import { ActivityTile, BlockersTile, ClosureTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
-import { JobButtons, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
+import { WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { useConversation } from "@/components/overview/actions/use-conversation"
 import { NextBand } from "@/components/overview/next-band"
 import { askFactsOf, etaSeconds, readConversation } from "@/components/overview/stage"
@@ -138,7 +138,6 @@ function OverviewBody({
   const canSync = conv !== null && (conv.confirmed || Boolean(conv.githubBoard)) && (conv.access.acceptor || conv.access.editor)
   const track = (
     <>
-      {conv && <JobButtons d={conv} id={id} pendingPath={pendingPath} run={run} />}
       {canSync && <PlanSyncButton id={id} synced={(conv.githubBoard?.issues.length ?? 0) > 0} disabled={pending || conv.busy} run={run} />}
       {!reading.finished && <PreviewAction id={id} d={d} pending={pending} run={run} />}
       {!reading.finished && conv?.bound && conv.trySite && (
@@ -160,7 +159,7 @@ function OverviewBody({
         <>
           <PreviewFailed id={id} d={d} pending={pending} run={run} />
           {conv?.bound && conv.trySite && <TrySiteLine site={conv.trySite} />}
-          {conv && <WorkStatus d={conv} id={id} interrupted={interrupted} pendingPath={pendingPath} run={run} />}
+          {conv && <WorkStatus d={conv} id={id} interrupted={interrupted} pendingPath={pendingPath} run={run} showResume={false} />}
         </>
       }
     />

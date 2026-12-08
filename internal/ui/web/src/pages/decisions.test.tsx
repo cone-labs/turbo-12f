@@ -104,7 +104,7 @@ test("changes collect in a pending list with undo, and one confirm sends them al
   await waitFor(() => {
     expect(screen.getByTestId("location").textContent).toBe("/c/r-followup-1")
   })
-  expect(get).toHaveBeenCalledTimes(1)
+  expect(get.mock.calls.filter(([path]) => String(path).includes("/decisions"))).toHaveLength(1)
 })
 
 function DetailedLink() {
@@ -164,4 +164,12 @@ test("on an unconfirmed draft the changes go into the same conversation and the 
   expect(post.mock.calls[0]?.[1]).toEqual({ changes: [{ decision: "d-db", to: "PostgreSQL" }] })
   expect(screen.getByTestId("location").textContent).toBe("/c/r1/decisions")
   await waitFor(() => expect(screen.queryByRole("list", { name: "Pending changes" })).toBeNull())
+})
+
+test("a conversation with no decisions says so under its heading and points to the plan", async () => {
+  renderDecisions({ ...basePage, decisions: [] })
+
+  expect(await screen.findByRole("heading", { name: "No decisions yet" })).toBeTruthy()
+  expect(screen.getByRole("link", { name: "See the plan" }).getAttribute("href")).toBe("/c/r1/evidence/plan")
+  expect(screen.queryByRole("list", { name: "Decisions" })).toBeNull()
 })

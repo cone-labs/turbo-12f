@@ -46,14 +46,22 @@ func orDefault(v, d string) string {
 	return v
 }
 
-func (v Verifier) ask(ctx context.Context, target string, header map[string]string, who string) (ok bool, msg string) {
+type Verdict int
+
+const (
+	Accepted Verdict = iota
+	Refused
+	Unreachable
+)
+
+func (v Verifier) ask(ctx context.Context, target string, header map[string]string, who string) (Verdict, string) {
 	u, err := url.Parse(target)
 	if err != nil {
-		return false, "Could not check " + who + "."
+		return Unreachable, "Could not check " + who + "."
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
-		return false, "Could not check " + who + "."
+		return Unreachable, "Could not check " + who + "."
 	}
 	for k, val := range header {
 		req.Header.Set(k, val)
@@ -61,18 +69,45 @@ func (v Verifier) ask(ctx context.Context, target string, header map[string]stri
 	req.Header.Set("User-Agent", "turbo-12f-connection-test")
 	resp, err := v.client().Do(req)
 	if err != nil {
-		return false, "Could not reach " + who + ". Try again in a moment."
+		return Unreachable, "Could not reach " + who + ". Try again in a moment."
 	}
 	_ = resp.Body.Close()
 	switch {
 	case resp.StatusCode/100 == 2:
-		return true, who + " accepted it."
+		return Accepted, who + " accepted it."
 	case resp.StatusCode == http.StatusTooManyRequests:
-		return true, who + " accepted it (it is rate limiting you right now)."
+		return Accepted, who + " accepted it (it is rate limiting you right now)."
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusBadRequest:
-		return false, who + " refused it. Replace it with a working one."
+		return Refused, who + " refused it. Replace it with a working one."
 	}
-	return false, fmt.Sprintf("%s answered HTTP %d.", who, resp.StatusCode)
+	return Unreachable, fmt.Sprintf("%s answered HTTP %d.", who, resp.StatusCode)
+}
+
+func (v Verifier) keyCall(field, key string) (target string, header map[string]string, who string, ok bool) {
+	switch field {
+	case FieldGeminiKey:
+		return base(v.GeminiURL, "https://generativelanguage.googleapis.com") + "/v1beta/models?pageSize=1", map[string]string{"x-goog-api-key": key}, "Google", true
+	case FieldAnthropicKey:
+		return base(v.AnthropicURL, "https://api.anthropic.com") + "/v1/models?limit=1", map[string]string{"x-api-key": key, "anthropic-version": "2023-06-01"}, "Anthropic", true
+	case FieldOpenAIKey:
+		return base(v.OpenAIURL, "https://api.openai.com") + "/v1/models", map[string]string{"Authorization": "Bearer " + key}, "OpenAI", true
+	}
+	return "", nil, "", false
+}
+
+func (v Verifier) CheckKey(ctx context.Context, field, key string) (Verdict, string) {
+	target, header, who, ok := v.keyCall(field, key)
+	if !ok {
+		return Accepted, ""
+	}
+	verdict, _ := v.ask(ctx, target, header, who)
+	switch verdict {
+	case Refused:
+		return Refused, who + " did not accept this key. Check that you copied all of it, or create a new one."
+	case Unreachable:
+		return Unreachable, "Could not check this key with " + who + " right now, so nothing was saved. Try again in a moment."
+	}
+	return Accepted, ""
 }
 
 func (s Store) Test(ctx context.Context, email, kind string, app GitHubApp, v Verifier) ([]TestResult, error) {
@@ -107,26 +142,22 @@ func (s Store) Test(ctx context.Context, email, kind string, app GitHubApp, v Ve
 				add(f, false, true, "Your GitHub sign-in expired: sign in with GitHub again.")
 				continue
 			}
-			okk, msg := v.ask(ctx, base(v.GitHubURL, "https://api.github.com")+"/user", map[string]string{"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}, "GitHub")
-			add(f, okk, true, msg)
-		case FieldAnthropicKey:
-			okk, msg := v.ask(ctx, base(v.AnthropicURL, "https://api.anthropic.com")+"/v1/models?limit=1", map[string]string{"x-api-key": val, "anthropic-version": "2023-06-01"}, "Anthropic")
-			add(f, okk, true, msg)
-		case FieldOpenAIKey:
-			okk, msg := v.ask(ctx, base(v.OpenAIURL, "https://api.openai.com")+"/v1/models", map[string]string{"Authorization": "Bearer " + val}, "OpenAI")
-			add(f, okk, true, msg)
-		case FieldGeminiKey:
-			okk, msg := v.ask(ctx, base(v.GeminiURL, "https://generativelanguage.googleapis.com")+"/v1beta/models?pageSize=1", map[string]string{"x-goog-api-key": val}, "Google")
-			add(f, okk, true, msg)
+			verdict, msg := v.ask(ctx, base(v.GitHubURL, "https://api.github.com")+"/user", map[string]string{"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}, "GitHub")
+			add(f, verdict == Accepted, true, msg)
+		case FieldAnthropicKey, FieldOpenAIKey, FieldGeminiKey:
+			target, header, who, _ := v.keyCall(f, val)
+			verdict, msg := v.ask(ctx, target, header, who)
+			add(f, verdict == Accepted, true, msg)
 		case FieldCloudflareToken:
-			okk, msg := v.ask(ctx, base(v.CloudflareURL, "https://api.cloudflare.com/client/v4")+"/accounts/"+url.PathEscape(c[FieldCloudflareAccount]),
+			verdict, msg := v.ask(ctx, base(v.CloudflareURL, "https://api.cloudflare.com/client/v4")+"/accounts/"+url.PathEscape(c[FieldCloudflareAccount]),
 				map[string]string{"Authorization": "Bearer " + val}, "Cloudflare")
-			if okk {
+			switch verdict {
+			case Accepted:
 				msg = "Cloudflare accepted the token for this account."
-			} else if strings.HasSuffix(msg, "refused it. Replace it with a working one.") {
+			case Refused:
 				msg = "Cloudflare refused the token for this account. Check the account id, and that the token has Account read, Workers Scripts Edit and D1 Edit."
 			}
-			add(f, okk, true, msg)
+			add(f, verdict == Accepted, true, msg)
 		case FieldVercelToken:
 			path := "/v2/user"
 			if team := c[FieldVercelTeam]; team != "" {
@@ -136,8 +167,8 @@ func (s Store) Test(ctx context.Context, email, kind string, app GitHubApp, v Ve
 					path = "/v2/teams?slug=" + url.QueryEscape(team)
 				}
 			}
-			okk, msg := v.ask(ctx, base(v.VercelURL, "https://api.vercel.com")+path, map[string]string{"Authorization": "Bearer " + val}, "Vercel")
-			add(f, okk, true, msg)
+			verdict, msg := v.ask(ctx, base(v.VercelURL, "https://api.vercel.com")+path, map[string]string{"Authorization": "Bearer " + val}, "Vercel")
+			add(f, verdict == Accepted, true, msg)
 		case FieldAuthJSON:
 			var obj map[string]any
 			if json.Unmarshal([]byte(val), &obj) != nil || len(obj) == 0 {

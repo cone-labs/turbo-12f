@@ -1,9 +1,11 @@
+import { CurrencyDollar } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
 import type { ProjectPage } from "@/api/types"
 import { compactNumber } from "@/components/charts"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
 import { Tip } from "@/components/cone-labs/tooltip"
+import { EmptyState } from "@/components/empty-state"
 import { SloppinessMonitor } from "@/components/sloppiness-monitor"
 import { DrivenTrack } from "@/components/telemetry/driven-track"
 import { modelLabel } from "@/components/telemetry/model-label"
@@ -139,7 +141,7 @@ function SpendTile({ d, project }: { d: ProjectPage; project: string }) {
   return (
     <Tile id="spend" title="Spend" meta="Tokens" to={projectPath(project, "usage")}>
       {models.length === 0 ? (
-        <p className="text-muted-foreground text-sm">–</p>
+        <EmptyState variant="inline" icon={CurrencyDollar} title="No spend yet" />
       ) : (
         <ul className="space-y-1">
           {models.map((m, i) => (

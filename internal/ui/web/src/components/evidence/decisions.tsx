@@ -1,13 +1,14 @@
-import { ArrowRight, MagicWand, PencilSimple, User } from "@phosphor-icons/react"
+import { ArrowRight, MagicWand, PencilSimple, Scales, User } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link } from "react-router"
 
 import { JsonBody } from "@/api/client"
 import { Confirm } from "@/components/confirm"
 import { useAnchor, proofPath, useCapped } from "@/components/evidence/anchor"
-import { Brief, EvidenceHeadline, MoreButton, ProofLink, Row, Rows, Section } from "@/components/evidence/frame"
+import { Brief, EvidenceHeadline, MoreButton, NoMatch, ProofLink, Row, Rows, Section } from "@/components/evidence/frame"
 import { decider, decisionKind, decisionsForShortList, decisionsHeadline, type Decision } from "@/components/evidence/summary"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
@@ -205,9 +206,25 @@ function DecisionLine({ d, a, batch }: { d: Decision; a: Actions; batch: Batch }
   )
 }
 
+function NoDecisions({ conversation }: { conversation: string }) {
+  return (
+    <EmptyState
+      icon={Scales}
+      title="No decisions yet"
+      description="When a choice is made for you, it is kept here with the reason."
+      action={
+        <Button render={<Link to={conversationPath(conversation, "evidence/plan")} />} variant="outline">
+          See the plan
+        </Button>
+      }
+    />
+  )
+}
+
 export function DecisionsSimple({ decisions, a, team, batch }: { decisions: Decision[]; a: Actions; team: number; batch: Batch }) {
   const head = decisionsHeadline(decisions)
   const { visible, hidden, open, toggle } = useCapped(decisionsForShortList(decisions), 5)
+  if (decisions.length === 0) return <NoDecisions conversation={a.conversation} />
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <EvidenceHeadline
@@ -296,40 +313,37 @@ export function DecisionsDetailed({ decisions, a, me, batch }: { decisions: Deci
   const [text, setText] = useState("")
   const active = useAnchor(true)
   const rows = decisions.filter((d) => matches(text, d.question, d.choice, d.reason, d.by, ...d.options))
+  if (decisions.length === 0) return <NoDecisions conversation={a.conversation} />
   return (
     <div className="space-y-4">
       <EvidenceHeadline {...head} />
       <PendingChanges decisions={decisions} batch={batch} a={a} />
-      {decisions.length > 0 && (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchInput value={text} onChange={setText} label="Search decisions" placeholder="Search decisions" className="w-full @2xl/main:w-72" />
-            <span className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
-              {rows.length.toLocaleString("en-US")} of {decisions.length.toLocaleString("en-US")}
-            </span>
-          </div>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center text-sm">No decision matches.</p>
-          ) : (
-            <div className="overflow-hidden rounded-xl border">
-              <Table containerLabel="Decisions">
-                <TableHeader className="@max-2xl/main:hidden">
-                  <TableRow>
-                    <TableHead>Question</TableHead>
-                    <TableHead>Chosen</TableHead>
-                    <TableHead>Why</TableHead>
-                    <TableHead>Decided by</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((d) => (
-                    <DecisionRow key={d.id} d={d} a={a} me={me} active={active === `d-${d.id}`} batch={batch} />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </>
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchInput value={text} onChange={setText} label="Search decisions" placeholder="Search decisions" className="w-full @2xl/main:w-72" />
+        <span className="text-muted-foreground text-sm tabular-nums" aria-live="polite">
+          {rows.length.toLocaleString("en-US")} of {decisions.length.toLocaleString("en-US")}
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <NoMatch noun="decision" onClear={() => setText("")} />
+      ) : (
+        <div className="overflow-hidden rounded-xl border">
+          <Table containerLabel="Decisions">
+            <TableHeader className="@max-2xl/main:hidden">
+              <TableRow>
+                <TableHead>Question</TableHead>
+                <TableHead>Chosen</TableHead>
+                <TableHead>Why</TableHead>
+                <TableHead>Decided by</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((d) => (
+                <DecisionRow key={d.id} d={d} a={a} me={me} active={active === `d-${d.id}`} batch={batch} />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </div>
   )

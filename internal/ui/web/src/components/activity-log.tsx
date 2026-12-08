@@ -1,8 +1,9 @@
-import { ArrowUUpLeft, CheckCircle, Circle, Flag, PlayCircle, WarningOctagon } from "@phosphor-icons/react"
+import { ArrowUUpLeft, CheckCircle, Circle, Flag, MagnifyingGlass, PlayCircle, WarningOctagon } from "@phosphor-icons/react"
 import { useMemo, useState, type ReactNode } from "react"
 
 import type { EventRow } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle } from "@/components/cone-labs/trace"
 import { SearchInput } from "@/components/ui-kit"
@@ -105,7 +106,7 @@ export function ActivityLog({ events, filters = true, pageSize = 60, footer }: {
         </div>
       )}
       {rows.length === 0 ? (
-        <p className="text-muted-foreground py-6 text-center text-sm">No events match.</p>
+        <EmptyState variant="card" icon={MagnifyingGlass} title="No event matches" />
       ) : (
         <>
           {rows.length > visible.length && (

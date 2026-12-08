@@ -145,6 +145,12 @@ const rules: Array<{
     test: /^(?=.*\bspring-spatial-).*transition-\[[^\]]*\b(?:width|height|top|left|right|bottom|margin|padding|inset[\w-]*|grid-template[\w-]*)\b/,
     allowlisted: () => false,
   },
+  {
+    id: "spring-spatial",
+    message: "A transform transition with no spring; name spring-spatial-<speed> (position, scale and orientation are spatial motion)",
+    test: /^(?!.*\bspring-)(?=.*\btransition-(?:transform|\[[^\]]*\b(?:transform|translate|scale|rotate)\b[^\]]*\]))/,
+    allowlisted: (file) => file.startsWith("src/components/cone-labs/") || !/\.tsx?$/.test(file),
+  },
 ]
 
 function walk(dir: string, out: Array<string>): void {

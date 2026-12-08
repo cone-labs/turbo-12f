@@ -3,6 +3,7 @@ package access
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -113,15 +114,21 @@ func (s Store) editProfile(email string, edit func(p *UserProfile) error) (UserP
 	if !validEmail(email) {
 		return UserProfile{}, fmt.Errorf("%q is %w", email, ErrBadEmail)
 	}
-	p, _, err := s.ReadProfile(email)
+	var p UserProfile
+	_, err := s.DB.UpdateDoc(bg(), docProfile, email, func(cur json.RawMessage, exists bool) (any, error) {
+		p = UserProfile{}
+		if exists {
+			if err := json.Unmarshal(cur, &p); err != nil {
+				return nil, err
+			}
+		}
+		if err := edit(&p); err != nil {
+			return nil, err
+		}
+		p.UpdatedAt = s.now().UTC().Format(time.RFC3339)
+		return p, nil
+	})
 	if err != nil {
-		return UserProfile{}, err
-	}
-	if err := edit(&p); err != nil {
-		return UserProfile{}, err
-	}
-	p.UpdatedAt = s.now().UTC().Format(time.RFC3339)
-	if err := s.writeProfile(email, p); err != nil {
 		return UserProfile{}, err
 	}
 	return p, nil

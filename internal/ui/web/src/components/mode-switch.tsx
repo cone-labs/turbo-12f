@@ -140,7 +140,7 @@ export function ModeMenu({ page, compact = false, disabled = false }: { page: Mo
         )}
         <DropdownMenuSeparator />
         <p className="text-muted-foreground px-2 py-1.5 text-xs">
-          {page.canChange ? null : "Only an Operator can change permissions. "}
+          {page.canChange ? null : "You do not have permission to change this. "}
           {page.by ? `Set by ${page.by} ${formatAgoAt(page.at)}.` : unread ? null : "Default asks before sensitive operations."}
         </p>
       </DropdownMenuContent>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 
 import type { ConversationPlan } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
+import { EmptyState } from "@/components/empty-state"
 import { cn } from "@/lib/utils"
 
 function Section({ icon: Icon, title, children, className }: { icon: typeof Target; title: string; children: ReactNode; className?: string }) {
@@ -118,7 +119,7 @@ export function PlanOverview({ plan }: { plan: ConversationPlan }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground text-sm">No special risks found in this plan.</p>
+              <EmptyState variant="inline" icon={CheckCircle} tone="success" title="No special risks found" />
             )}
           </Section>
           <Section icon={Lightbulb} title="Assumptions we made for you">

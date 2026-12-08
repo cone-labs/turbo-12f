@@ -16,6 +16,7 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/project"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
 type jobs struct {
@@ -136,11 +137,12 @@ func (j job) failureLines() []string {
 }
 
 type liveActivity struct {
-	Action    string   `json:"action"`
-	Label     string   `json:"label"`
-	Detail    string   `json:"detail"`
-	StartedAt int64    `json:"startedAt,omitempty"`
-	Lines     []string `json:"lines,omitempty"`
+	Action    string                  `json:"action"`
+	Label     string                  `json:"label"`
+	Detail    string                  `json:"detail"`
+	StartedAt int64                   `json:"startedAt,omitempty"`
+	Lines     []string                `json:"lines,omitempty"`
+	Steps     []rolecontext.TraceStep `json:"steps,omitempty"`
 }
 
 func (j *jobs) get(id string) job {
@@ -455,6 +457,9 @@ func (s *Server) liveActivityOf(id string) *liveActivity {
 	}
 	if len(lines) > 0 {
 		act.Lines = lines
+	}
+	if action == "ask" {
+		act.Steps = rolecontext.LiveSteps(s.Home, id)
 	}
 	return act
 }

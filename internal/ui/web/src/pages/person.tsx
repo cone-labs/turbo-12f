@@ -1,11 +1,11 @@
-import { At, Camera, CalendarBlank, Envelope } from "@phosphor-icons/react"
+import { At, Camera, CalendarBlank, Envelope, UserCircle } from "@phosphor-icons/react"
 import { Link, Navigate, useParams } from "react-router"
 
 import type { PersonProfile } from "@/api/types"
 import { PictureEditor } from "@/components/account/avatar-editor"
 import { Avatar, TeamIcon } from "@/components/avatar"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { ActivitySection } from "@/components/person/activity-section"
 import { EditProfile } from "@/components/person/edit-profile"
@@ -103,16 +103,16 @@ export function PersonPageView() {
   if (page.error?.status === 404 && !page.data) {
     return (
       <PageBody narrow>
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyTitle render={<h1 />}>No one has the handle @{handle.replace(/^@/, "")}</EmptyTitle>
-          </EmptyHeader>
-          <EmptyContent>
+        <EmptyState
+          level={1}
+          icon={UserCircle}
+          title={`No one has the handle @${handle.replace(/^@/, "")}`}
+          action={
             <Button render={<Link to="/" />} variant="outline">
               Back to conversations
             </Button>
-          </EmptyContent>
-        </Empty>
+          }
+        />
       </PageBody>
     )
   }

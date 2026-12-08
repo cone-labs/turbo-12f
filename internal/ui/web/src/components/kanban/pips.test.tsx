@@ -35,6 +35,5 @@ test("a card is described in the run's own words, and a client reads the column 
   expect(cardState({ column: "backlog" }, "client").label).toBe("Waiting for the team to pick it up")
   expect(cardState({ column: "backlog" }, "factory").label).toBe("Waiting to start")
   expect(cardState({ column: "done", run })).toEqual({ tone: "success", label: "Done" })
-  expect(cardState({ column: "backlog", syncError: "boom" }, "factory").tone).toBe("danger")
-  expect(cardState({ column: "backlog", syncError: "boom" }, "client").tone).toBe("neutral")
+  expect(cardState({ column: "verify" }).tone).toBe("info")
 })

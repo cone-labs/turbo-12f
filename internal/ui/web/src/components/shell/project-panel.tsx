@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 
 import { SidebarMenu } from "@/components/cone-labs/sidebar"
+import { EmptyState } from "@/components/empty-state"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationNode } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
@@ -100,7 +101,7 @@ function ArchivedList({ entry, actions, onNavigate }: { entry: Scope; actions: C
       >
         <Archive className="size-4 shrink-0" aria-hidden />
         <span className="flex-1">Archived ({entry.archived.length})</span>
-        <CaretRight className={cn("size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
+        <CaretRight className={cn("size-3.5 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
       </button>
       {open && (
         <ul className="mt-px flex flex-col gap-px ps-2">
@@ -136,7 +137,11 @@ export function ConversationsPanel({ entry, pathname, actions, onBack, onNavigat
     <Panel label="Conversations">
       <BackHeader title="Conversations" name="Conversations" onBack={onBack} />
       <ul className="flex flex-col gap-px">
-        {entry.convs.length === 0 && <li className="text-muted-foreground px-2.5 py-1.5 text-xs">No conversations yet.</li>}
+        {entry.convs.length === 0 && (
+          <li>
+            <EmptyState variant="inline" icon={ChatsCircle} title="No conversations yet" className="px-2.5 text-xs" />
+          </li>
+        )}
         {listed.map((c) => (
           <ConversationNode key={c.id} conv={c} project={entry.kind === "draft" ? "" : entry.name} current={c.id === current?.id} pathname={pathname} actions={actions} onNavigate={onNavigate} />
         ))}

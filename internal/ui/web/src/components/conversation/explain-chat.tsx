@@ -2,14 +2,13 @@ import { ArrowUp, Image as ImageIcon } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
-import { formatModelName, harnessLabel } from "@/components/agent-tile"
+import { formatModelName } from "@/components/agent-tile"
 import { BrandMark } from "@/components/brand"
 import { ConnectGate, useCan } from "@/components/connect-gate"
 import { DraftImageStrip, ImagePreviewDialog, type PreviewImage, useDraftImages } from "@/components/image-attachments"
 import { Markdown } from "@/components/markdown"
 import { Chat, ChatContent, ChatFooter, ChatTurn, ChatViewport } from "@/components/cone-labs/ai-elements/chat"
 import { AIMessage, AIMessageActions, AIMessageContent, AIMessageCopyButton } from "@/components/cone-labs/ai-elements/message"
-import { Bubble, BubbleContent } from "@/components/cone-labs/bubble"
 import { Button } from "@/components/cone-labs/button"
 import { Label } from "@/components/cone-labs/label"
 import { MessageAvatar } from "@/components/cone-labs/message"
@@ -28,7 +27,7 @@ const workspaceStarters = ["What can you help me with?", "How do I debug a faile
 
 const maxQuestion = 2000
 
-const noAgent = "Connect agy or omp under Your connections to ask the factory why."
+const noAgent = "Connect Gemini, Claude or GPT under Your connections to ask the factory why."
 
 type ExplainModelOption = {
   value: string
@@ -39,10 +38,10 @@ type ExplainModelOption = {
 
 const EXPLAIN_MODEL_OPTIONS: readonly ExplainModelOption[] = [
   { value: "auto", label: "Auto (cheap)", harness: "", model: "" },
-  { value: "agy:gemini-2.5-flash", label: `${harnessLabel("agy")} · ${formatModelName("gemini-2.5-flash")}`, harness: "agy", model: "gemini-2.5-flash" },
-  { value: "agy:gemini-4-hydrogen", label: `${harnessLabel("agy")} · ${formatModelName("gemini-4-hydrogen")}`, harness: "agy", model: "gemini-4-hydrogen" },
-  { value: "omp:anthropic/claude-haiku-4-5", label: `${harnessLabel("omp")} · ${formatModelName("anthropic/claude-haiku-4-5")}`, harness: "omp", model: "anthropic/claude-haiku-4-5" },
-  { value: "omp:anthropic/claude-sonnet-4-5", label: `${harnessLabel("omp")} · ${formatModelName("anthropic/claude-sonnet-4-5")}`, harness: "omp", model: "anthropic/claude-sonnet-4-5" },
+  { value: "agy:gemini-3.8-flash", label: formatModelName("gemini-3.8-flash"), harness: "agy", model: "gemini-3.8-flash" },
+  { value: "agy:gemini-4-hydrogen", label: formatModelName("gemini-4-hydrogen"), harness: "agy", model: "gemini-4-hydrogen" },
+  { value: "omp:anthropic/claude-haiku-4-5", label: formatModelName("anthropic/claude-haiku-4-5"), harness: "omp", model: "anthropic/claude-haiku-4-5" },
+  { value: "omp:anthropic/claude-sonnet-4-5", label: formatModelName("anthropic/claude-sonnet-4-5"), harness: "omp", model: "anthropic/claude-sonnet-4-5" },
 ]
 
 function ExplainAssistantAvatar() {
@@ -111,13 +110,9 @@ function ExplainTurns({
                   className="min-w-0 max-w-full"
                   header={t.model ? <span>{formatModelName(t.model)}</span> : undefined}
                 >
-                  <Bubble variant="outline" className="max-w-full">
-                    <BubbleContent>
-                      <Markdown className="text-sm [&_p]:my-1.5 [&_p]:leading-6 [&_li]:leading-6 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0">
-                        {t.content}
-                      </Markdown>
-                    </BubbleContent>
-                  </Bubble>
+                  <Markdown className="text-sm [&_p]:my-2 [&_p]:leading-6 [&_li]:leading-6 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0">
+                    {t.content}
+                  </Markdown>
                   <AIMessageActions className="opacity-0 transition-opacity group-hover/message:opacity-100 group-focus-within/message:opacity-100 [@media(hover:none)]:opacity-100">
                     <AIMessageCopyButton value={t.content} tooltip="Copy answer" />
                   </AIMessageActions>
@@ -151,7 +146,6 @@ export function ExplainChat({
   errorSummary,
   variant = "inline",
   surface = "card",
-  docked = false,
 }: {
   id?: string
   lane: string
@@ -161,7 +155,6 @@ export function ExplainChat({
   errorSummary?: string
   variant?: "inline" | "drawer"
   surface?: "card" | "background"
-  docked?: boolean
 }) {
   const can = useCan().startConversation
   const [turns, setTurns] = useState<Turn[]>([])
@@ -193,7 +186,7 @@ export function ExplainChat({
   if (!can.allowed) {
     return (
       <div className={isDrawer ? "p-4" : undefined}>
-        <ConnectGate reason={can.reason ?? noAgent} action="Connect an AI" />
+        <ConnectGate reason={can.reason ?? noAgent} action="Connect an AI" ai />
       </div>
     )
   }
@@ -265,7 +258,7 @@ export function ExplainChat({
       />
       {error && (
         needsAgent ? (
-          <ConnectGate reason={error.message} action="Connect an AI" />
+          <ConnectGate reason={error.message} action="Connect an AI" ai />
         ) : (
           <p role="alert" className="text-danger px-1 text-xs text-pretty">
             {error.message}
@@ -277,7 +270,7 @@ export function ExplainChat({
         {...draft.dropProps}
         className={cn(
           composerSurface,
-          "focus-within:ring-ring rounded-xl border p-2.5 shadow-xs transition-shadow focus-within:ring-2",
+          "focus-within:ring-ring rounded-2xl border p-2.5 shadow-xs transition-shadow focus-within:ring-2",
           draft.dragging && "ring-ring ring-2",
         )}
       >
@@ -361,12 +354,11 @@ export function ExplainChat({
   )
 
   if (isDrawer) {
-    const padX = docked ? "pe-0 ps-4" : "px-4"
     return (
       <>
         <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
           <ChatViewport aria-label="Ask why messages" className="[scrollbar-color:var(--scrollbar-thumb)_transparent] [scrollbar-gutter:stable]">
-            <ChatContent className={cn("flex min-h-full flex-col gap-4 py-4", padX)}>
+            <ChatContent className="flex min-h-full flex-col gap-4 px-4 py-4">
               {turns.length === 0 ? (
                 <div className="my-auto flex flex-col items-center gap-4 py-6 text-center">
                   <BrandMark className="h-5" />
@@ -388,7 +380,7 @@ export function ExplainChat({
               )}
             </ChatContent>
           </ChatViewport>
-          <ChatFooter className={cn("pt-2 pb-3", padX)}>{composer}</ChatFooter>
+          <ChatFooter className="px-4 pt-2 pb-3">{composer}</ChatFooter>
         </Chat>
         <ImagePreviewDialog image={preview} onClose={() => setPreview(null)} />
       </>

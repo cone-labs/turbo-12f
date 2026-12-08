@@ -1,12 +1,13 @@
-import { CheckCircle, HandPalm, MagicWand, Star } from "@phosphor-icons/react"
+import { CheckCircle, ChatsCircle, HandPalm, MagicWand, Star } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link } from "react-router"
 
 import type { QuestionEntry } from "@/api/types"
 import { useAnchor, proofPath, useCapped } from "@/components/evidence/anchor"
-import { Brief, EvidenceHeadline, MoreButton, ProofLink, Row, Rows, Section } from "@/components/evidence/frame"
+import { Brief, EvidenceHeadline, MoreButton, NoMatch, ProofLink, Row, Rows, Section } from "@/components/evidence/frame"
 import { questionGroup, questionsByUrgency, questionsHeadline, type QuestionGroup } from "@/components/evidence/summary"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { StepLabel } from "@/components/step-name"
 import { Chips, ClampText, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
@@ -55,11 +56,27 @@ function QuestionLine({ q, conversation }: { q: QuestionEntry; conversation: str
   )
 }
 
+function NoQuestions({ conversation }: { conversation: string }) {
+  return (
+    <EmptyState
+      icon={ChatsCircle}
+      title="No questions yet"
+      description="Questions the factory asks you, and your answers, are kept here."
+      action={
+        <Button render={<Link to={conversationPath(conversation, "")} />} variant="outline">
+          Open the conversation
+        </Button>
+      }
+    />
+  )
+}
+
 export function QuestionsSimple({ conversation, questions }: { conversation: string; questions: QuestionEntry[] }) {
   const head = questionsHeadline(questions)
   const ordered = questionsByUrgency(questions)
   const open = questions.some((q) => q.status === "open")
   const { visible, hidden, open: expanded, toggle } = useCapped(ordered, 5)
+  if (questions.length === 0) return <NoQuestions conversation={conversation} />
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <EvidenceHeadline
@@ -72,16 +89,12 @@ export function QuestionsSimple({ conversation, questions }: { conversation: str
           )
         }
       />
-      {questions.length > 0 && (
-        <>
-          <Rows label="Questions">
-            {visible.map(({ q }) => (
-              <QuestionLine key={q.id} q={q} conversation={conversation} />
-            ))}
-          </Rows>
-          <MoreButton hidden={hidden} open={expanded} noun={hidden === 1 ? "question" : "questions"} onClick={toggle} />
-        </>
-      )}
+      <Rows label="Questions">
+        {visible.map(({ q }) => (
+          <QuestionLine key={q.id} q={q} conversation={conversation} />
+        ))}
+      </Rows>
+      <MoreButton hidden={hidden} open={expanded} noun={hidden === 1 ? "question" : "questions"} onClick={toggle} />
     </div>
   )
 }
@@ -146,7 +159,7 @@ function QuestionProof({ q, n, active }: { q: QuestionEntry; n: number; active: 
   )
 }
 
-export function QuestionsDetailed({ questions }: { questions: QuestionEntry[] }) {
+export function QuestionsDetailed({ conversation, questions }: { conversation: string; questions: QuestionEntry[] }) {
   const head = questionsHeadline(questions)
   const [text, setText] = useState("")
   const [status, setStatus] = useState<StatusFilter>("all")
@@ -160,26 +173,31 @@ export function QuestionsDetailed({ questions }: { questions: QuestionEntry[] })
     { value: "all", label: "All", count: counts.all },
     ...(["open", "own-words", "answered", "decided"] as const).filter((g) => counts[g] > 0).map((g) => ({ value: g, label: groupText[g], count: counts[g] })),
   ] satisfies { value: StatusFilter; label: string; count: number }[]
+  if (questions.length === 0) return <NoQuestions conversation={conversation} />
   return (
     <div className="space-y-4">
       <EvidenceHeadline {...head} />
-      {questions.length > 0 && (
-        <Section title="Every question" count={counts.all}>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <SearchInput value={text} onChange={setText} label="Search questions" placeholder="Search questions" className="w-full @2xl/main:w-72" />
-            {chips.length > 2 && <Chips label="Question status" value={status} onChange={setStatus} options={chips} />}
-          </div>
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center text-sm">No question matches.</p>
-          ) : (
-            <Rows label="Questions" className="divide-y">
-              {rows.map(({ q, n }) => (
-                <QuestionProof key={q.id} q={q} n={n} active={active === `q-${q.id}`} />
-              ))}
-            </Rows>
-          )}
-        </Section>
-      )}
+      <Section title="Every question" count={counts.all}>
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <SearchInput value={text} onChange={setText} label="Search questions" placeholder="Search questions" className="w-full @2xl/main:w-72" />
+          {chips.length > 2 && <Chips label="Question status" value={status} onChange={setStatus} options={chips} />}
+        </div>
+        {rows.length === 0 ? (
+          <NoMatch
+            noun="question"
+            onClear={() => {
+              setText("")
+              setStatus("all")
+            }}
+          />
+        ) : (
+          <Rows label="Questions" className="divide-y">
+            {rows.map(({ q, n }) => (
+              <QuestionProof key={q.id} q={q} n={n} active={active === `q-${q.id}`} />
+            ))}
+          </Rows>
+        )}
+      </Section>
     </div>
   )
 }

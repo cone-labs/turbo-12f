@@ -25,6 +25,7 @@ const titles: Record<string, string> = {
   "request-opened": "Conversation opened",
   "repo-name-suggested": "Repository name suggested",
   "repo-name-confirmed": "Repository name confirmed",
+  "message-rated": "A reply was rated",
   input: "A message from you",
   question: "The factory asked a question",
   answer: "A question was answered",

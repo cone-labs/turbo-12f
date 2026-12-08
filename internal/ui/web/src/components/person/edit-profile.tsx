@@ -1,9 +1,10 @@
-import { PencilSimple } from "@phosphor-icons/react"
+import { FolderSimple, PencilSimple } from "@phosphor-icons/react"
 import { useState, type FormEvent } from "react"
 
 import { api } from "@/api/client"
 import type { PersonProfile } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from "@/components/cone-labs/dialog"
 import { Label } from "@/components/cone-labs/label"
 import { toast } from "@/components/cone-labs/sonner"
@@ -72,7 +73,7 @@ export function EditProfile({ profile, onSaved }: { profile: PersonProfile; onSa
               Pinned projects <span className="text-muted-foreground font-normal">({pinned.length} of {profile.limits.pinned})</span>
             </legend>
             {options.length === 0 ? (
-              <p className="text-muted-foreground text-sm">You have no projects to pin yet.</p>
+              <EmptyState variant="inline" icon={FolderSimple} title="No projects to pin yet" />
             ) : (
               <ul className="grid max-h-56 gap-1 overflow-y-auto">
                 {options.map((name) => {

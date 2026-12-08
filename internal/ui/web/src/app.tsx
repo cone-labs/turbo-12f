@@ -1,3 +1,4 @@
+import { FileX, WarningCircle } from "@phosphor-icons/react"
 import { lazy, useEffect, useState } from "react"
 import { Link, Navigate, Route, Routes, useLocation, useParams, useSearchParams } from "react-router"
 
@@ -5,7 +6,7 @@ import { ApiError, api } from "@/api/client"
 import { AppShell } from "@/components/app-shell"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { PageSkeleton } from "@/components/page"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/cone-labs/button"
 import { LinkPage, SignInPage } from "@/pages/auth"
 import { HomePage } from "@/pages/home"
@@ -77,17 +78,17 @@ function ProjectSettingsRedirect({ section }: { section?: string }) {
 
 function NotFound() {
   return (
-    <Empty className="border">
-      <EmptyHeader>
-        <EmptyTitle render={<h1 />}>Page not found</EmptyTitle>
-        <EmptyDescription>There is nothing at this address.</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
+    <EmptyState
+      level={1}
+      icon={FileX}
+      title="Page not found"
+      description="There is nothing at this address."
+      action={
         <Button render={<Link to="/" />} variant="outline">
           Back to conversations
         </Button>
-      </EmptyContent>
-    </Empty>
+      }
+    />
   )
 }
 
@@ -136,17 +137,17 @@ export function App() {
     return (
       <div className="grid min-h-screen w-full place-items-center p-6 supports-[height:100dvh]:min-h-dvh [&>*]:w-full [&>*]:max-w-md">
         {failed ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyTitle render={<h1 />}>{failed.reason ? "The factory is up but cannot work right now" : "The factory could not be reached"}</EmptyTitle>
-              <EmptyDescription>{failed.reason ? `${failed.reason[0]?.toUpperCase()}${failed.reason.slice(1)}.` : "Check the connection and reload the page."}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
+          <EmptyState
+            level={1}
+            icon={WarningCircle}
+            title={failed.reason ? "The factory is up but cannot work right now" : "The factory could not be reached"}
+            description={failed.reason ? `${failed.reason[0]?.toUpperCase()}${failed.reason.slice(1)}.` : "Check the connection and reload the page."}
+            action={
               <Button variant="outline" onClick={() => location.reload()}>
                 Reload
               </Button>
-            </EmptyContent>
-          </Empty>
+            }
+          />
         ) : (
           <PageSkeleton />
         )}

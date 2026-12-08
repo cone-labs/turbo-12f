@@ -149,7 +149,7 @@ test("a failed filter can be retried or switched back without losing the tabs", 
 test("an empty status says so in one line", async () => {
   vi.spyOn(api, "get").mockResolvedValue(page("new", []))
   show()
-  expect(await screen.findByText("Nothing new.")).toBeTruthy()
+  expect(await screen.findByText("Nothing new")).toBeTruthy()
 })
 
 test("page errors show a safe cause and a reference, without the request query", async () => {
@@ -201,5 +201,5 @@ test("changing a status posts it and reloads the list", async () => {
   })
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/feedback/1/status", { status: "done" }))
   await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(1))
-  await screen.findByText("Nothing new.")
+  await screen.findByText("Nothing new")
 })

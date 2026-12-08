@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useLocation } from "react-router"
 
+import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
 import { ExplainChat } from "@/components/conversation/explain-chat"
-import { useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
+import { setDrawerLeaving, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { TitleTip } from "@/components/title-tip"
@@ -33,20 +34,18 @@ function ExplainDrawerHeader({
   scope,
   onClose,
   sheetTitle = false,
-  docked = false,
 }: {
   scope?: string
   onClose?: () => void
   sheetTitle?: boolean
-  docked?: boolean
 }) {
   return (
-    <div className={cn("flex shrink-0 items-center justify-between gap-2 border-b py-3", docked ? "pe-0 ps-4" : "px-4")}>
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
       <div className="flex min-w-0 items-baseline gap-2">
         {sheetTitle ? (
-          <SheetTitle className="text-base font-semibold text-balance">Ask why</SheetTitle>
+          <SheetTitle className="shrink-0 text-base font-semibold whitespace-nowrap">Ask why</SheetTitle>
         ) : (
-          <h2 className="text-base font-semibold text-balance">Ask why</h2>
+          <h2 className="shrink-0 text-base font-semibold whitespace-nowrap">Ask why</h2>
         )}
         {scope && <span className="text-muted-foreground truncate font-mono text-xs">{scope}</span>}
       </div>
@@ -86,7 +85,6 @@ function ExplainDrawerBody({
   failed,
   sessionKey,
   surface,
-  docked = false,
 }: {
   conversationId?: string
   project?: string
@@ -96,12 +94,11 @@ function ExplainDrawerBody({
   failed?: string
   sessionKey: number
   surface: "card" | "background"
-  docked?: boolean
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {failed && (
-        <div className={cn("bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 ps-4 text-xs", docked ? "pe-1" : "pe-4")}>
+        <div className="bg-muted/40 relative flex shrink-0 items-center gap-2 border-b px-4 py-2 text-xs">
           <span aria-hidden className="kerb-danger border-danger/60 absolute inset-y-0 inset-s-0 w-1 border-e" />
           <span aria-hidden className="bg-danger size-1.5 shrink-0 rounded-full" />
           <TitleTip shown={failed} className="text-muted-foreground min-w-0 flex-1 truncate">
@@ -119,7 +116,6 @@ function ExplainDrawerBody({
         errorSummary={failed}
         variant="drawer"
         surface={surface}
-        docked={docked}
       />
     </div>
   )
@@ -138,24 +134,11 @@ function DockedDrawer({
   scope?: string
   children: React.ReactNode
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (focusOnMount) ref.current?.focus()
-  }, [focusOnMount])
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      data-slot="explain-drawer"
-      data-phase={phase}
-      className={cn(
-        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-s outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
-      )}
-    >
-      <ExplainDrawerHeader scope={scope} onClose={onClose} docked />
+    <BubbleDrawer slot="explain-drawer" phase={phase} focusOnMount={focusOnMount} className="text-foreground">
+      <ExplainDrawerHeader scope={scope} onClose={onClose} />
       {children}
-    </div>
+    </BubbleDrawer>
   )
 }
 
@@ -168,7 +151,9 @@ export function ExplainBubble() {
   const routeConversation = convMatch?.[1] ? decodeSegment(convMatch[1]) : undefined
   const dock = useObserverDock()
   const observerOpen = useObserverDrawerOpen()
+  const choicesOpen = useChoicesDrawerOpen()
   const { open, context, sessionKey } = useExplainDrawer()
+  const anyLeaving = useAnyDrawerLeaving()
   const triggerSlot = dock.explainTrigger ?? dock.trigger
   const docked = triggerSlot !== null
   const beside = docked && dock.room && dock.drawer !== null
@@ -186,6 +171,7 @@ export function ExplainBubble() {
       returnFocus.current = focusButton
       setEntering(false)
       setLeaving(!reduceMotion)
+      setDrawerLeaving("explain", !reduceMotion)
       closeExplainDrawer()
     },
     [reduceMotion],
@@ -207,9 +193,14 @@ export function ExplainBubble() {
 
   useEffect(() => {
     if (!leaving) return
-    const t = window.setTimeout(() => setLeaving(false), EXIT_MS)
+    const t = window.setTimeout(() => {
+      setLeaving(false)
+      setDrawerLeaving("explain", false)
+    }, EXIT_MS)
     return () => window.clearTimeout(t)
   }, [leaving])
+
+  useEffect(() => () => setDrawerLeaving("explain", false), [])
 
   useEffect(() => {
     if (!beside || mounted) return
@@ -239,6 +230,7 @@ export function ExplainBubble() {
   const openFromTrigger = () => {
     if (beside) {
       setLeaving(false)
+      setDrawerLeaving("explain", false)
       setEntering(true)
     }
     openExplainDrawer(
@@ -261,7 +253,7 @@ export function ExplainBubble() {
   )
 
   const dockedClass =
-    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-2.5 rounded-xl border p-1.5 text-start @4xl:pe-3 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
+    "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
   const dockedLabel = (
     <span className="hidden min-w-0 leading-tight @4xl:grid">
       <span className="text-foreground text-sm font-medium">Ask why</span>
@@ -272,7 +264,7 @@ export function ExplainBubble() {
   if (beside) {
     return (
       <>
-        {!mounted && !observerOpen && triggerSlot
+        {!mounted && !observerOpen && !choicesOpen && !anyLeaving && triggerSlot
           ? createPortal(
               <button ref={trigger} type="button" aria-label="Ask why" aria-expanded={false} onClick={openFromTrigger} className={dockedClass}>
                 {icon}
@@ -293,7 +285,6 @@ export function ExplainBubble() {
                   failed={failed}
                   sessionKey={sessionKey}
                   surface="background"
-                  docked
                 />
               </DockedDrawer>,
               dock.drawer,

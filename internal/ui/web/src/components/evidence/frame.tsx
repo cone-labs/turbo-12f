@@ -1,8 +1,9 @@
-import { CaretDown, CaretRight, CaretUp } from "@phosphor-icons/react"
+import { CaretDown, CaretRight, CaretUp, MagnifyingGlass } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
 import type { Attention, Headline } from "@/components/evidence/summary"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/cone-labs/button"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
@@ -94,5 +95,20 @@ export function Brief({ text, lines = 2, className }: { text: string; lines?: 1 
     <Tip label={text}>
       <p className={cn("break-words text-pretty", lines === 1 ? "line-clamp-1" : lines === 2 ? "line-clamp-2" : "line-clamp-3", className)}>{text}</p>
     </Tip>
+  )
+}
+
+export function NoMatch({ noun, onClear }: { noun: string; onClear: () => void }) {
+  return (
+    <EmptyState
+      variant="card"
+      icon={MagnifyingGlass}
+      title={`No ${noun} matches`}
+      action={
+        <Button variant="outline" onClick={onClear}>
+          Show every {noun}
+        </Button>
+      }
+    />
   )
 }

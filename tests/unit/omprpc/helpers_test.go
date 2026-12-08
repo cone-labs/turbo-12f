@@ -41,6 +41,7 @@ type opts struct {
 	maxCost       *float64
 	tick          time.Duration
 	progress      func(string)
+	trace         func([]omprpc.TraceStep)
 }
 
 func defaults() opts {
@@ -91,7 +92,7 @@ func (r *rig) run(o opts) omprpc.Outcome {
 	return omprpc.RunWorker(omprpc.Spec{
 		Argv: o.argv, Dir: r.dir, Env: env, Prompt: o.prompt, HostTools: o.hostTools, OnCall: o.onCall,
 		MaxTurns: o.maxTurns, Timeout: o.timeout, Transcript: r.transcript, MaxCost: o.maxCost,
-		MaxRejections: o.maxRejections, Nudge: o.nudge, Starter: r.starter, Clock: sessionClock, Progress: o.progress,
+		MaxRejections: o.maxRejections, Nudge: o.nudge, Starter: r.starter, Clock: sessionClock, Progress: o.progress, Trace: o.trace,
 	})
 }
 

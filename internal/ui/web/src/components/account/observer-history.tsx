@@ -1,10 +1,11 @@
-import { Eye } from "@phosphor-icons/react"
+import { Eye, MagnifyingGlass } from "@phosphor-icons/react"
 import { useMemo, useState } from "react"
 
 import type { ObserverEntry, ObserverKind } from "@/api/types"
 import { MoreButton } from "@/components/evidence/frame"
 import { ObserverEntryCard, observerKinds } from "@/components/observer-shared"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
+import { EmptyState } from "@/components/empty-state"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
 
@@ -38,13 +39,7 @@ export function ObserverHistory({ log }: { log: ObserverEntry[] }) {
     [log, kind, project, query],
   )
 
-  if (log.length === 0) {
-    return (
-      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <Eye className="size-4" aria-hidden /> No decisions yet
-      </p>
-    )
-  }
+  if (log.length === 0) return <EmptyState variant="inline" icon={Eye} title="No decisions yet" />
 
   const filtering = query !== "" || kind !== "all" || project !== "all"
   const visible = all || filtering ? shown : shown.slice(0, FIRST_SHOWN)
@@ -84,7 +79,7 @@ export function ObserverHistory({ log }: { log: ObserverEntry[] }) {
       </div>
       )}
       {shown.length === 0 ? (
-        <p className="text-muted-foreground py-2 text-sm">Nothing matches</p>
+        <EmptyState variant="inline" icon={MagnifyingGlass} title="No decision matches" />
       ) : (
         <ul className="grid gap-4 divide-y [&>li]:pt-4 [&>li:first-child]:pt-0">
           {visible.map((e, i) => (

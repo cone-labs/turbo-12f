@@ -45,6 +45,10 @@ type session struct {
 	usage         []ModelUsage
 	toolCalls     []ToolCall
 	toolIndex     map[string]int
+	trace         Recorder
+	thinkingSince map[string]time.Time
+	thoughtDone   map[string]bool
+	messageSeq    int
 	startup       <-chan time.Time
 }
 
@@ -75,6 +79,7 @@ func RunWorker(spec Spec) Outcome {
 		spec: spec, wp: wp, hostTools: hostTools, nudge: spec.Nudge, stage: "starting",
 		calls: []Call{}, toolCalls: []ToolCall{}, toolIndex: map[string]int{}, startup: wp.Startup,
 	}
+	s.trace.Notify = spec.Trace
 	return s.run()
 }
 
@@ -100,7 +105,7 @@ func (s *session) outcome(status, detail string) Outcome {
 		detail += extensionErrorTag + strings.Join(s.extErrors, "; ")
 	}
 	return Outcome{Status: status, Detail: detail, Turns: s.turns, Calls: s.calls,
-		SystemPrompt: s.systemPrompt, Tools: s.tools, Usage: s.usage, ToolCalls: s.toolCalls}
+		SystemPrompt: s.systemPrompt, Tools: s.tools, Usage: s.usage, ToolCalls: s.toolCalls, Trace: s.trace.Steps()}
 }
 
 type readState int
@@ -237,7 +242,12 @@ func (s *session) onFrame(f frame) *verdict {
 		if s.spec.MaxTurns > 0 && s.turns > s.spec.MaxTurns {
 			return &verdict{StatusTurnCap, fmt.Sprintf("more than %d turns without an accepted call", s.spec.MaxTurns), true}
 		}
+	case "message_start":
+		s.messageSeq++
+	case "message_update":
+		s.traceMessageUpdate(f)
 	case "message_end":
+		s.traceMessageEnd(f)
 		s.noteAssistantStop(f)
 		if message, _ := f["message"].(map[string]any); message["role"] == "assistant" {
 			s.addUsage(message["model"], message["usage"])
@@ -265,7 +275,9 @@ func (s *session) onFrame(f frame) *verdict {
 		name, _ := f["toolName"].(string)
 		s.wp.Note("omp: running %s", name)
 		s.startTool(f["toolCallId"], name)
+		s.traceToolStart(f)
 	case "tool_execution_end":
+		s.traceToolEnd(f)
 		if i, ok := s.toolIndex[Show(f["toolCallId"])]; ok {
 			call := &s.toolCalls[i]
 			call.Duration = s.wp.Clock.Now().Sub(call.Started)
@@ -463,6 +475,7 @@ func (s *session) onHostToolCall(f frame) *verdict {
 	tool := s.startTool(f["toolCallId"], name)
 	ok, message, final := s.spec.OnCall(name, arguments)
 	tool.Duration, tool.Failed = s.wp.Clock.Now().Sub(tool.Started), !ok
+	s.trace.ToolEnd(Show(f["toolCallId"]), name, message, !ok)
 	s.calls = append(s.calls, Call{Tool: name, Args: arguments, OK: ok, Message: message})
 	reply := frame{"type": "host_tool_result", "id": f["id"],
 		"result": frame{"content": []any{frame{"type": "text", "text": message}}}}

@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import type { ActivityItem, ActivityKind } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { formatMonth, formatShort } from "@/lib/heat-map"
 import { useLanding } from "@/lib/landing"
 import { Tile } from "@/components/ui-kit"
@@ -100,7 +101,7 @@ export function ActivityFeed({ items, day, onClearDay, hasMore }: { items: Activ
       }
     >
       {months.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Nothing</p>
+        <EmptyState variant="inline" icon={ChatsCircle} title="No activity" />
       ) : (
         months.map((m) => (
           <div key={m.month}>

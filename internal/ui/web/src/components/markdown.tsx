@@ -1,4 +1,4 @@
-import { Children, memo } from "react"
+import { Children, memo, useMemo } from "react"
 import ReactMarkdown, { type Components } from "react-markdown"
 import { Link } from "react-router"
 import remarkGfm from "remark-gfm"
@@ -78,10 +78,37 @@ const components: Components = {
 
 const plugins = [remarkGfm]
 
-export const Markdown = memo(function Markdown({ children, className }: { children: string; className?: string }) {
+type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] }
+
+const textOf = (node: HastNode): string => node.value ?? node.children?.map(textOf).join("") ?? ""
+
+const slugOf = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "") || "section"
+
+function headingIds(prefix: string) {
+  return () => (tree: HastNode) => {
+    const seen = new Map<string, number>()
+    const walk = (node: HastNode) => {
+      if (node.type === "element" && node.tagName && /^h[1-6]$/.test(node.tagName)) {
+        const base = `${prefix}-${slugOf(textOf(node))}`
+        const count = seen.get(base) ?? 0
+        seen.set(base, count + 1)
+        node.properties = { ...node.properties, id: count === 0 ? base : `${base}-${count + 1}` }
+      }
+      node.children?.forEach(walk)
+    }
+    walk(tree)
+  }
+}
+
+export const Markdown = memo(function Markdown({ children, className, headingIdPrefix }: { children: string; className?: string; headingIdPrefix?: string }) {
+  const rehypePlugins = useMemo(() => (headingIdPrefix ? [headingIds(headingIdPrefix)] : []), [headingIdPrefix])
   return (
     <div className={cn("text-foreground text-[0.9375rem] break-words", className)}>
-      <ReactMarkdown remarkPlugins={plugins} components={components}>
+      <ReactMarkdown remarkPlugins={plugins} rehypePlugins={rehypePlugins} components={components}>
         {children}
       </ReactMarkdown>
     </div>

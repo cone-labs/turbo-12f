@@ -7,7 +7,8 @@ import { Badge } from "@/components/cone-labs/badge"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { PersonLink } from "@/components/person/person-link"
 import { isFinished, isStopped, sortUrgentFirst } from "@/components/project/needs"
-import { DotWord, EmptyLine } from "@/components/project/standing"
+import { DotWord } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import { ScrollRegion } from "@/components/scroll-region"
 import { Chips, SearchInput, Tile } from "@/components/ui-kit"
 import { requestStage, stages } from "@/lib/client-view"
@@ -57,7 +58,7 @@ export function ConversationsTable({ d }: { d: ProjectPage }) {
         />
       </div>
       {rows.length === 0 ? (
-        <EmptyLine icon={MagnifyingGlass}>No match</EmptyLine>
+        <EmptyState variant="inline" icon={MagnifyingGlass} title="No conversation matches" />
       ) : (
         <ScrollRegion label="Conversations" className="max-h-[34rem] overflow-y-auto">
           <table className="w-full text-sm">

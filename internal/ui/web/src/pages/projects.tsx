@@ -1,4 +1,4 @@
-import { FolderPlus, Plus } from "@phosphor-icons/react"
+import { FolderPlus, Plus, Tray } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import type { Home } from "@/api/types"
@@ -8,7 +8,7 @@ import { readHome, readProjectRows } from "@/components/all-projects/model"
 import { ProjectStatusList } from "@/components/all-projects/projects"
 import { ConnectProjectDialog } from "@/components/connect-project-dialog"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Loaded, PageBody, PageHeader, PageSkeleton } from "@/components/page"
 import { useSidebarModel } from "@/components/shell/sidebar-model"
 import { fetchHome } from "@/lib/home"
@@ -48,20 +48,16 @@ export function ProjectsPageView() {
           return (
             <>
               {empty ? (
-                <Empty className="border">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <FolderPlus />
-                    </EmptyMedia>
-                    <EmptyTitle render={<h2 />}>No projects yet</EmptyTitle>
-                    <EmptyDescription>Connect one of your GitHub repositories or create a new project, then start a conversation about it. It joins your team.</EmptyDescription>
-                  </EmptyHeader>
-                  <EmptyContent>
+                <EmptyState
+                  icon={FolderPlus}
+                  title="No projects yet"
+                  description="Connect a GitHub repository or create a project, then start a conversation about it."
+                  action={
                     <Button type="button" onClick={() => setConnectOpen(true)}>
                       Connect or create project
                     </Button>
-                  </EmptyContent>
-                </Empty>
+                  }
+                />
               ) : (
                 <div className="grid items-start gap-x-10 gap-y-9 @5xl/main:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
                   <div className="min-w-0 space-y-9">
@@ -70,7 +66,7 @@ export function ProjectsPageView() {
                     <PausedList rows={lists.paused} />
                     <FinishedList rows={lists.finished} />
                     {lists.needs.length + lists.running.length + lists.paused.length + lists.finished.length === 0 && (
-                      <p className="text-muted-foreground text-sm text-pretty">Nothing is waiting on you and nothing is running. Start a conversation to change that.</p>
+                      <EmptyState variant="inline" icon={Tray} title="Nothing waiting and nothing running" />
                     )}
                   </div>
                   <div className="min-w-0 space-y-9 @5xl/main:self-stretch @5xl/main:border-s @5xl/main:ps-10">

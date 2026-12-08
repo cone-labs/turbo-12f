@@ -1,10 +1,11 @@
-import { Plus } from "@phosphor-icons/react"
+import { FolderSimple, Plus, UsersThree } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
 
 import type { AccountSettingsPage } from "@/api/types"
 import { SettingsGroup, SettingsRow, SettingsRows } from "@/components/account/settings-group"
 import { Button, buttonVariants } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { roleLabel } from "@/lib/roles"
 import { useApp } from "@/lib/store"
 import { CreateTeamDialog } from "@/pages/team"
@@ -31,11 +32,17 @@ export function Memberships({ d }: { d: AccountSettingsPage }) {
       />
       <SettingsGroup id="teams" title="Teams" meta={d.teams.length > 0 ? d.teams.length : undefined}>
         {d.teams.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <p className="text-muted-foreground text-sm">None yet.</p>
-            <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
-              <Plus aria-hidden /> Create a team
-            </Button>
+          <div className="border-t pt-4">
+            <EmptyState
+              variant="inline"
+              icon={UsersThree}
+              title="No teams yet"
+              action={
+                <Button type="button" size="sm" onClick={() => setCreateOpen(true)}>
+                  <Plus aria-hidden /> Create a team
+                </Button>
+              }
+            />
           </div>
         ) : (
           <>
@@ -72,7 +79,7 @@ export function Memberships({ d }: { d: AccountSettingsPage }) {
 
       <SettingsGroup id="projects" title="Projects" meta={d.projects.length > 0 ? d.projects.length : undefined}>
         {d.projects.length === 0 ? (
-          <p className="text-muted-foreground border-t pt-4 text-sm">None yet.</p>
+          <EmptyState variant="inline" icon={FolderSimple} title="No projects yet" className="border-t pt-4" />
         ) : (
           <>
             <SettingsRows label="Your projects">

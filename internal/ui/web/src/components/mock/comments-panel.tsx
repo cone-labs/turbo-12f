@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise, CheckCircle, PaperPlaneTilt, Trash, X } from "@phosphor-icons/react"
+import { ArrowCounterClockwise, ChatCircleDots, CheckCircle, PaperPlaneTilt, Trash, X } from "@phosphor-icons/react"
 import { useId, useState } from "react"
 
 import type { Form } from "@/api/client"
@@ -6,6 +6,7 @@ import type { MockUIComment } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
+import { EmptyState } from "@/components/empty-state"
 import { Textarea } from "@/components/cone-labs/textarea"
 import { formatTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -117,7 +118,7 @@ export function CommentsPanel({
           </form>
         )}
 
-        {comments.length === 0 && !draft && <p className="text-muted-foreground text-sm text-pretty">Click the page to drop a pin. Your comments appear here.</p>}
+        {comments.length === 0 && !draft && <EmptyState variant="inline" icon={ChatCircleDots} title="Click the page to drop a pin" />}
 
         <ul className="divide-y">
           {comments.map((c) => {

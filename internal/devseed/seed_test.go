@@ -224,11 +224,11 @@ func TestSeedConversationsVerifyAndApprovalRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Seed: %v", err)
 	}
-	if res.Conversations != 5 {
-		t.Fatalf("expected 5 conversations, got %d", res.Conversations)
+	if res.Conversations != 6 {
+		t.Fatalf("expected 6 conversations, got %d", res.Conversations)
 	}
 
-	allConvs := []string{ConvAsking, ConvMockUI, ConvBuilding, ConvSignoff, ConvDelivered}
+	allConvs := []string{ConvAsking, ConvDrafting, ConvMockUI, ConvBuilding, ConvSignoff, ConvDelivered}
 	for _, id := range allConvs {
 		if !cfg.Home.RequestExists(id) {
 			t.Fatalf("conversation %s does not exist", id)

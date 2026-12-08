@@ -129,7 +129,7 @@ test("people who are not Operators cannot switch the observer", async () => {
   await mount(false)
   fireEvent.click(screen.getByRole("button", { name: /^Observer: Watching/ }))
   await act(async () => {})
-  expect(await screen.findByText("Only an Operator can switch it on or off.")).toBeTruthy()
+  expect(await screen.findByText("You do not have permission to switch it on or off.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: /^Watch / })).toBeNull()
 })
 
@@ -298,7 +298,7 @@ test("where a page offers a side slot the eye docks there instead of floating, a
     const button = screen.getByRole("button", { name: /^Observer: Watching/ })
     expect(slot.contains(button)).toBe(true)
     expect(button.className).not.toContain("fixed")
-    expect(button.textContent).toContain("1 waiting for an OK")
+    expect(button.textContent).toContain("Needs your OK")
     fireEvent.click(button)
     expect(await screen.findByText("Recent decisions")).toBeTruthy()
   } finally {

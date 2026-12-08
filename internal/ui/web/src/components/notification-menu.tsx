@@ -17,6 +17,7 @@ import { Link } from "react-router"
 import { api } from "@/api/client"
 import type { NotificationItem } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/cone-labs/popover"
 import { toast } from "@/components/cone-labs/sonner"
 import { fetchHome } from "@/lib/home"
@@ -253,9 +254,9 @@ export function NotificationMenu() {
 
         <div className="max-h-96 overflow-y-auto">
           {total === 0 ? (
-            <p className="text-muted-foreground px-4 py-8 text-center text-sm">Nothing is waiting for you.</p>
+            <EmptyState variant="card" icon={Checks} title="Nothing is waiting for you" />
           ) : filtered.length === 0 ? (
-            <p className="text-muted-foreground px-4 py-8 text-center text-sm">No {activeFilter} notifications.</p>
+            <EmptyState variant="inline" icon={Bell} title={`No ${activeFilter} notifications`} className="justify-center py-6" />
           ) : (
             <ul className="divide-y">
               {filtered.map((item) => {

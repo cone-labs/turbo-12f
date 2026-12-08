@@ -148,7 +148,7 @@ test("only the three worst runs are listed, a run that ended in an error first, 
 
 test("when no call failed and no run ended in an error the tile says so and lists nothing", () => {
   renderTile([span("a", "engineer", 40, 0)])
-  expect(screen.getByText("No tool call failed.")).toBeTruthy()
+  expect(screen.getByText("No tool call failed")).toBeTruthy()
   expect(screen.queryByRole("heading", { name: "By step" })).toBeNull()
   expect(screen.queryByRole("heading", { name: "Worst runs" })).toBeNull()
 })

@@ -248,6 +248,9 @@
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 transparent;
 }
+[data-focus-contained]:focus-visible {
+  outline: none;
+}
 :is(
     [role="menuitem"],
     [role="menuitemcheckbox"],
@@ -328,6 +331,167 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+.feel-none {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .feel-sweep {
+    animation: feel-sweep var(--motion-effects-slow-duration) linear 3;
+  }
+  :root:not([data-motion="paused"]) .feel-pulse {
+    animation: feel-pulse var(--motion-effects-slow-duration) var(--motion-effects-slow) 3 alternate;
+  }
+  :root:not([data-motion="paused"]) .feel-hop {
+    animation: feel-hop var(--motion-spatial-default-duration) var(--motion-spatial-default) 3;
+  }
+  :root:not([data-motion="paused"]) .feel-move {
+    animation: feel calc(var(--feel-dur) / 0.4) var(--feel-ease) 3;
+  }
+  :root:not([data-motion="paused"]) .coin-bump {
+    animation: coin-bump var(--motion-spatial-fast-duration) var(--motion-spatial-fast);
+  }
+}
+:root .feel-now .feel-sweep {
+  animation: feel-sweep var(--motion-effects-slow-duration) linear 1;
+}
+:root .feel-now .feel-pulse {
+  animation: feel-pulse var(--motion-effects-slow-duration) var(--motion-effects-slow) 1 alternate;
+}
+:root .feel-now .feel-hop {
+  animation: feel-hop var(--motion-spatial-default-duration) var(--motion-spatial-default) 1;
+}
+:root .feel-now .feel-move {
+  animation: feel calc(var(--feel-dur) / 0.4) var(--feel-ease) 1;
+}
+:root .feel-now .feel-none {
+  animation: none;
+}
+.feel-paused,
+.feel-paused * {
+  animation-play-state: paused !important;
+}
+.decision-ring {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .decision-ring {
+    display: block;
+  }
+}
+.decision-ring-arc {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: decision-ring 24s linear forwards;
+}
+.decision-ring[data-held] .decision-ring-arc {
+  animation-play-state: paused;
+}
+@keyframes decision-ring {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes feel-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes feel-pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes feel-hop {
+  0% {
+    transform: translateY(-5px);
+  }
+  40%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes feel {
+  0% {
+    transform: var(--feel-from, none);
+    opacity: var(--feel-opacity, 1);
+  }
+  40%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes coin-bump {
+  from {
+    transform: scale(1.15);
+  }
+  to {
+    transform: none;
+  }
+}
+.feel-grow {
+  --feel-from: scale(0.95);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-default-duration);
+  --feel-ease: var(--motion-spatial-default);
+  transform-origin: top left;
+}
+.feel-fade {
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-effects-default-duration);
+  --feel-ease: var(--motion-effects-default);
+}
+.feel-slide {
+  --feel-from: translateX(-12px);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-fast-duration);
+  --feel-ease: var(--motion-spatial-fast);
+}
+.feel-push {
+  --feel-from: translateY(-10px);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-default-duration);
+  --feel-ease: var(--motion-spatial-default);
+}
+.feel-spring {
+  --feel-from: translateY(-10px) scale(0.9);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-slow-duration);
+  --feel-ease: var(--motion-spatial-slow);
+}
+.feel-squeeze {
+  --feel-from: scale(0.97);
+  --feel-dur: var(--motion-spatial-fast-duration);
+  --feel-ease: var(--motion-spatial-fast);
+}
+.feel-glow {
+  --feel-opacity: 0.5;
+  --feel-dur: var(--motion-effects-fast-duration);
+  --feel-ease: var(--motion-effects-fast);
+}
+.feel-bounce {
+  --feel-from: scale(0.9);
+  --feel-dur: var(--motion-spatial-slow-duration);
+  --feel-ease: var(--motion-spatial-slow);
+}
+.feel-settle {
+  --feel-from: scale(1.08);
+  --feel-dur: var(--motion-spatial-default-duration);
+  --feel-ease: var(--motion-spatial-default);
+}
+.feel-pop {
+  --feel-from: scale(0.6);
+  --feel-opacity: 0;
+  --feel-dur: var(--motion-spatial-slow-duration);
+  --feel-ease: var(--motion-spatial-slow);
 }
 
 @layer components {
@@ -672,4 +836,13 @@ progress.meter::-moz-progress-bar {
   @supports not (animation-timeline: scroll()) {
     --scroll-fade-b: var(--_scroll-fade-size-b);
   }
+}
+
+.flow-loading [data-slot="skeleton"] {
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+:root[data-motion="paused"] .flow-loading [data-slot="skeleton"] {
+  animation: none;
 }

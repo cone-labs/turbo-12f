@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -318,6 +319,37 @@ func (s *Server) setRepoName(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	okJSON(w, fields{"name": name})
+}
+
+func (s *Server) rateMessage(w http.ResponseWriter, r *http.Request, v viewer) {
+	a, ok := s.requestOf(w, r, v)
+	if !ok {
+		return
+	}
+	if !a.Caps.Answer {
+		deny(w, http.StatusForbidden, a.cannot("rate replies", "Developer"))
+		return
+	}
+	turn, err := strconv.Atoi(r.PostFormValue("turn"))
+	rating := r.PostFormValue("rating")
+	if err != nil || (rating != "up" && rating != "down" && rating != "") {
+		deny(w, http.StatusBadRequest, "rate a reply with up, down, or empty to clear it")
+		return
+	}
+	c, err := rolecontext.View(s.Home, a.ID)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if !slices.ContainsFunc(c.Messages, func(m rolecontext.Message) bool { return m.From == "factory" && m.Turn == turn }) {
+		deny(w, http.StatusNotFound, "there is no factory reply for that turn")
+		return
+	}
+	if _, err := s.Home.Append(a.ID, record.Event{Type: record.EvMessageRated, Detail: map[string]any{"turn": turn, "rating": rating, "by": v.User.Email}}); err != nil {
+		s.fail(w, err)
+		return
+	}
+	okJSON(w, fields{"turn": turn, "rating": rating})
 }
 
 func (s *Server) approveMockUI(w http.ResponseWriter, r *http.Request, v viewer) {

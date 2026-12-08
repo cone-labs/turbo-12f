@@ -598,13 +598,13 @@ test("Ask why answers from the part's own findings and sends the earlier message
 })
 
 test("Ask why without a connected agy or omp shows the amber connect state and asks nothing", async () => {
-  resetAppStore({ ...viewerUser, can: { send: { allowed: true }, startConversation: { allowed: false, reason: "Connect agy or omp under Your connections to start a conversation." }, createProject: { allowed: true } } })
+  resetAppStore({ ...viewerUser, can: { send: { allowed: true }, startConversation: { allowed: false, reason: "Connect Gemini, Claude or GPT under Your connections to start a conversation." }, createProject: { allowed: true } } })
   const post = vi.spyOn(api, "post").mockResolvedValue({})
   renderOverview(stuckOnShots)
 
   fireEvent.click(await screen.findByRole("button", { name: "Ask why" }))
-  expect(screen.getByText("Connect agy or omp under Your connections to start a conversation.")).toBeTruthy()
-  expect(screen.getByRole("link", { name: "Connect an AI" }).getAttribute("href")).toBe("/connections")
+  expect(screen.getByText("Connect Gemini, Claude or GPT under Your connections to start a conversation.")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Connect an AI" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Send question" })).toBeNull()
   expect(post).not.toHaveBeenCalled()
 })

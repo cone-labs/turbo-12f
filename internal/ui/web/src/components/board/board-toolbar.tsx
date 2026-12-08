@@ -1,4 +1,4 @@
-import { ArrowsClockwise, Funnel } from "@phosphor-icons/react"
+import { Funnel } from "@phosphor-icons/react"
 
 import type { BoardAssignee } from "@/api/types"
 import { AssigneeSelect } from "@/components/board/assignee-select"
@@ -7,12 +7,10 @@ import { Button } from "@/components/cone-labs/button"
 import { Label } from "@/components/cone-labs/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { ToggleGroup, ToggleGroupItem } from "@/components/cone-labs/toggle-group"
-import { Chips, SearchInput } from "@/components/ui-kit"
-import { toneClasses, type Tone } from "@/components/status"
-import { activeFilterCount, confidenceLabels, githubUnreadable, noFilters, type BoardFilters, type BoardScope } from "@/lib/board"
-import { formatAgo } from "@/lib/format"
-import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
+import { DotWord } from "@/components/project/standing"
+import { Chips, SearchInput } from "@/components/ui-kit"
+import { activeFilterCount, confidenceLabels, noFilters, type BoardFilters, type BoardScope } from "@/lib/board"
 
 const factoryScopes: { value: BoardScope; label: string }[] = [
   { value: "all", label: "All" },
@@ -36,7 +34,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
           <Button type="button" variant="outline" aria-label={count > 0 ? `Filter, ${count} active` : "Filter"}>
             <Funnel aria-hidden /> Filter
             {count > 0 && (
-              <Badge variant="secondary" className="h-4 min-w-4 px-1 text-xs tabular-nums">
+              <Badge variant="secondary" className="min-h-4 min-w-4 px-1 text-xs tabular-nums">
                 {count}
               </Badge>
             )}
@@ -53,7 +51,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
               aria-label="Labels"
               multiple
               variant="outline"
-              size="sm"
+              size="default"
               spacing={1.5}
               className="flex-wrap"
               value={filters.labels}
@@ -90,7 +88,7 @@ export function FilterMenu({ filters, onChange, labels, assignees }: { filters: 
             ))}
           </ToggleGroup>
         </div>
-        <Button type="button" variant="ghost" size="sm" disabled={count === 0} onClick={() => onChange({ ...noFilters, scope: filters.scope, query: filters.query })} className="justify-self-start">
+        <Button type="button" variant="ghost" disabled={count === 0} onClick={() => onChange({ ...noFilters, scope: filters.scope, query: filters.query })} className="justify-self-start">
           Clear filters
         </Button>
       </PopoverContent>
@@ -106,14 +104,6 @@ export function BoardToolbar({
   labels,
   assignees,
   counts,
-  lastSyncedAt,
-  syncError,
-  retryAfter,
-  warnings,
-  failure,
-  syncing,
-  showSync,
-  onSync,
 }: {
   view: "client" | "factory"
   live: boolean
@@ -122,57 +112,21 @@ export function BoardToolbar({
   labels: string[]
   assignees: BoardAssignee[]
   counts: Record<BoardScope, number>
-  lastSyncedAt?: number
-  syncError?: string
-  retryAfter?: number
-  warnings: string[]
-  failure: string
-  syncing: boolean
-  showSync: boolean
-  onSync: () => void
 }) {
-  const status = syncStatus({ syncing, warnings, failure, retryAfter, syncError, lastSyncedAt })
   const client = view === "client"
   const scopes = client ? clientScopes : factoryScopes
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <Chips label="Which cards" value={filters.scope} onChange={(scope) => onChange({ ...filters, scope })} options={scopes.map((s) => ({ ...s, count: counts[s.value] }))} />
       {!client && <FilterMenu filters={filters} onChange={onChange} labels={labels} assignees={assignees} />}
-      <SearchInput value={filters.query} onChange={(query) => onChange({ ...filters, query })} label="Search cards" placeholder="Search cards" className="w-full @2xl/main:w-56" />
-      <div className="text-muted-foreground ms-auto flex items-center gap-3 text-xs">
-        {live && (
-          <span role="status" className="flex items-center gap-1.5">
-            <span aria-hidden className="bg-info size-1.5 animate-pulse rounded-full motion-reduce:animate-none" />
+      <SearchInput value={filters.query} onChange={(query) => onChange({ ...filters, query })} label="Search cards" placeholder="Search cards" className="w-full @2xl/main:w-64 [&_input]:min-h-8" />
+      {live && (
+        <span role="status" className="ms-auto">
+          <DotWord tone="info" pulse className="text-muted-foreground text-xs">
             Updating live
-          </span>
-        )}
-        {showSync && !client && (
-          <div className="flex items-center gap-1.5" role="status">
-            <Tip label={status.tip}>
-              <span className={cn("flex items-center gap-1.5", status.tone === "warn" && "text-foreground")}>
-                <span aria-hidden className={cn("size-1.5 rounded-full", toneClasses[status.tone].dot)} />
-                {status.word}
-              </span>
-            </Tip>
-            <Tip label="Sync with GitHub now">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Sync with GitHub now" aria-busy={syncing || undefined} disabled={syncing} onClick={onSync}>
-                <ArrowsClockwise className={cn(syncing && "motion-safe:animate-spin motion-reduce:animate-pulse")} aria-hidden />
-              </Button>
-            </Tip>
-          </div>
-        )}
-      </div>
+          </DotWord>
+        </span>
+      )}
     </div>
   )
-}
-
-function syncStatus({ syncing, warnings, failure, retryAfter, syncError, lastSyncedAt }: { syncing: boolean; warnings: string[]; failure: string; retryAfter?: number; syncError?: string; lastSyncedAt?: number }): { tone: Tone; word: string; tip?: string } {
-  if (syncing) return { tone: "info", word: "Syncing…" }
-  if (githubUnreadable(warnings)) return { tone: "warn", word: "GitHub not read", tip: warnings.join(" ") }
-  if (failure) return { tone: "warn", word: "Sync failed", tip: failure }
-  if (retryAfter) return { tone: "warn", word: `Paused until ${new Date(retryAfter * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`, tip: "GitHub asked us to wait before the next sync." }
-  if (warnings.length > 0) return { tone: "warn", word: "Sync warning", tip: warnings.join(" ") }
-  if (syncError) return { tone: "warn", word: "Sync problem", tip: syncError }
-  if (lastSyncedAt) return { tone: "neutral", word: `Synced ${formatAgo(lastSyncedAt)}` }
-  return { tone: "neutral", word: "Not synced yet" }
 }

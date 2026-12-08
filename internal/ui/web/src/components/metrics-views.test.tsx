@@ -53,7 +53,7 @@ test("the Gantt chart draws a focusable bar per session and a hatched bar per wa
   const bars = screen.getAllByRole("img").filter((el) => el.getAttribute("tabindex") === "0")
   expect(bars).toHaveLength(4)
   const engineer = bars.find((b) => b.getAttribute("aria-label")?.startsWith("Developer, Build"))
-  expect(engineer?.getAttribute("aria-label")).toContain("Omp")
+  expect(engineer?.getAttribute("aria-label")).toContain("Claude")
   expect(engineer?.getAttribute("aria-label")).toContain("Claude Sonnet 5 5")
   expect(engineer?.getAttribute("aria-label")).toContain("8 min")
   expect(engineer?.getAttribute("aria-label")).toContain("12 tool calls, 2 failed")
@@ -145,7 +145,7 @@ test("the wait toggle is absent with no waits and can restore a waits-only timel
   rendered.rerender(<GanttChart page={{ ...timeline, spans: [] }} now={t0} />)
   const toggle = screen.getByRole("button", { name: "Waiting on a person", pressed: true })
   fireEvent.click(toggle)
-  expect(screen.getByRole("status").textContent).toBe("No agent sessions to show while waiting on a person is hidden.")
+  expect(screen.getByRole("status").textContent).toBe("No agent sessions to show")
   expect(screen.queryByRole("group", { name: /Agent timeline/ })).toBeNull()
   fireEvent.click(toggle)
   expect(screen.getByRole("group", { name: /Agent timeline/ })).toBeTruthy()
@@ -353,5 +353,5 @@ test("when nothing is past its limit the offenders list says so", async () => {
       <SloppinessMonitor />
     </MemoryRouter>,
   )
-  expect(await screen.findByText("Nothing is past its limit in this range.")).toBeTruthy()
+  expect(await screen.findByText("Nothing is past its limit in this range")).toBeTruthy()
 })

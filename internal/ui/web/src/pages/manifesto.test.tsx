@@ -91,6 +91,8 @@ test("SignoffTab renders AI authorship disclosure, incomplete slop warnings, and
   vi.spyOn(api, "get").mockImplementation((path: string) => {
     if (path.includes("bugbash")) return Promise.resolve({ id: "r1", project: "bakery", access: { editor: true, acceptor: true, run: true, signOff: true, manage: true }, detailed: false, title: "Comments", fullTitle: "Comments", now: "", state: "", busy: false, failed: "", tester: false, canTest: false, notYet: "not started", summary: "", steps: [], backlog: [], testers: [] } as never)
     if (path.includes("acceptance")) return Promise.resolve({ rows: [] } as never)
+    if (path.includes("/report")) return Promise.resolve({ asked: [], tasks: [], ready: 0, checks: [], catchRate: null, found: 0, escaped: 0, questions: 0, detail: null } as never)
+    if (path.includes("/quality")) return Promise.resolve({ catchRate: null, found: 0, questions: 0, escaped: [], roles: [], findingsBySeverity: { blocking: 0, shouldFix: 0, note: 0 }, reworkByStep: [], extraTries: { used: 0, free: 0 }, openFindings: [] } as never)
     if (path.includes("settings")) return Promise.resolve({ canPreview: false, preview: { running: false, url: "", other: "", failed: "" } } as never)
     return Promise.resolve(releaseData as never)
   })
@@ -121,6 +123,8 @@ test("SignoffTab renders AI authorship disclosure, incomplete slop warnings, and
   vi.spyOn(api, "get").mockImplementation((path: string) => {
     if (path.includes("bugbash")) return Promise.resolve({ id: "r1", project: "bakery", access: { editor: true, acceptor: true, run: true, signOff: true, manage: true }, detailed: false, title: "Comments", fullTitle: "Comments", now: "", state: "", busy: false, failed: "", tester: false, canTest: false, notYet: "not started", summary: "", steps: [], backlog: [], testers: [] } as never)
     if (path.includes("acceptance")) return Promise.resolve({ rows: [] } as never)
+    if (path.includes("/report")) return Promise.resolve({ asked: [], tasks: [], ready: 0, checks: [], catchRate: null, found: 0, escaped: 0, questions: 0, detail: null } as never)
+    if (path.includes("/quality")) return Promise.resolve({ catchRate: null, found: 0, questions: 0, escaped: [], roles: [], findingsBySeverity: { blocking: 0, shouldFix: 0, note: 0 }, reworkByStep: [], extraTries: { used: 0, free: 0 }, openFindings: [] } as never)
     if (path.includes("settings")) return Promise.resolve({ canPreview: false, preview: { running: false, url: "", other: "", failed: "" } } as never)
     return Promise.resolve(duplicateKeyRelease as never)
   })

@@ -7,10 +7,13 @@ import type { BoardCard, ConversationPage } from "@/api/types"
 import { KanbanCard } from "@/components/kanban/card"
 import { Plan } from "@/components/overview/actions/plan-card"
 import { PromptBar } from "@/components/prompt-bar"
+import { openConnectAI } from "@/lib/connect-ai"
 import { resetAppStore } from "@/lib/store"
 import { operatorUser, viewerUser, type SignedIn } from "@/lib/test-utils"
 
-const noAI = "Connect agy or omp under Your connections to start a conversation."
+vi.mock("@/lib/connect-ai", async (original) => ({ ...(await original<typeof import("@/lib/connect-ai")>()), openConnectAI: vi.fn() }))
+
+const noAI = "Connect Gemini, Claude or GPT under Your connections to start a conversation."
 const noGitHub = "Connect GitHub under Your connections to create the project."
 
 const allowed = { allowed: true }
@@ -44,10 +47,10 @@ test("the composer stays, but sending is off with the reason and a way to connec
   expect(send.disabled).toBe(true)
   fireEvent.keyDown(screen.getByLabelText("What do you want?"), { key: "Enter", ctrlKey: true })
   expect(post).not.toHaveBeenCalled()
-  expect(screen.getByRole("status").textContent).toContain("No AI connected")
+  expect(screen.getByRole("status").textContent).toContain("Please connect AI")
 
   fireEvent.click(screen.getByText("Connect"))
-  expect(screen.getByTestId("connections-page")).toBeTruthy()
+  expect(openConnectAI).toHaveBeenCalledWith()
 })
 
 test("with an AI connected the composer sends and shows no gate", () => {

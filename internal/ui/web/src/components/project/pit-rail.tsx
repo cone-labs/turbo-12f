@@ -3,7 +3,8 @@ import { Link } from "react-router"
 
 import type { ProjectPage } from "@/api/types"
 import { Tip } from "@/components/cone-labs/tooltip"
-import { checksStanding, DotWord, EmptyLine, releaseStanding } from "@/components/project/standing"
+import { checksStanding, DotWord, releaseStanding } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import { Tile } from "@/components/ui-kit"
 import { formatAgo } from "@/lib/format"
 import { plainTitle } from "@/lib/text"
@@ -31,7 +32,7 @@ export function LatestRelease({ project, release }: { project: string; release: 
           </div>
         </div>
       ) : (
-        <EmptyLine icon={Rocket}>Nothing live yet</EmptyLine>
+        <EmptyState variant="inline" icon={Rocket} title="Nothing live yet" />
       )}
       {release.state !== "idle" && <DotWord tone={standing.tone} tip={standing.why}>{standing.word}</DotWord>}
     </Tile>
@@ -45,7 +46,7 @@ export function ChecksHealth({ project, release, showChecks = true }: { project:
     <Tile id="checks-health" title="Checks" to={showChecks ? projectPath(project, "ci") : undefined} className={cn("relative overflow-hidden", failing && "border-s-destructive/60 ps-5")}>
       {failing && <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />}
       {release.checks.length === 0 ? (
-        <EmptyLine icon={CircleDashed}>No checks yet</EmptyLine>
+        <EmptyState variant="inline" icon={CircleDashed} title="No checks yet" />
       ) : (
         <>
           <div className="flex items-center justify-between gap-3">

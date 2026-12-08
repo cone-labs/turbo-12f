@@ -468,7 +468,7 @@ func (s *Server) projectReleaseState(v viewer, ids []string, entries map[string]
 	}
 }
 
-func (s *Server) projectObserverState(name string, idsSet map[string]bool) projectObserverView {
+func (s *Server) projectObserverState(name string, idsSet map[string]bool, v viewer) projectObserverView {
 	set, _ := observer.ReadSetting(s.Home)
 	watchingProject := set.WatchesProject(name)
 	watchedConvs := []string{}
@@ -515,7 +515,7 @@ func (s *Server) projectObserverState(name string, idsSet map[string]bool) proje
 			if e.Project == "" {
 				e.Project = name
 			}
-			out.Recent = append(out.Recent, e)
+			out.Recent = append(out.Recent, ownDecision(e, v.User.Email, ""))
 		}
 	}
 	return out
@@ -675,7 +675,7 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 		Approvals:       pendingApprovals,
 		Preview:         s.previewOfProject(name),
 		Release:         s.projectReleaseState(v, ids, entryMap, repoView.Healthy, repoView.Diagnostic, name),
-		Observer:        s.projectObserverState(name, idsSet),
+		Observer:        s.projectObserverState(name, idsSet, v),
 		Requests:        reqRows,
 		Started:         roll.Started,
 		Updated:         roll.Updated,

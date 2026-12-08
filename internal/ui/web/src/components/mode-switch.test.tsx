@@ -34,7 +34,7 @@ test("non-Operators see the modes but no way to change them", async () => {
   await open(page(false))
   expect(await screen.findByText("Every command requires approval")).toBeTruthy()
   expect(screen.queryAllByRole("menuitemradio")).toHaveLength(0)
-  expect(screen.getByText(/Only an Operator can change permissions/)).toBeTruthy()
+  expect(screen.getByText(/You do not have permission to change this/)).toBeTruthy()
 })
 
 test("Operators pick a mode and it is posted", async () => {

@@ -62,6 +62,8 @@ test("you group saves name and handle through /api/account/general", async () =>
   expect(await screen.findByRole("heading", { level: 1, name: "Account" })).toBeTruthy()
   expect(screen.getByLabelText("Email")).toBeTruthy()
   expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe("lan@example.com")
+  expect(screen.getByText(/Member since/).closest("section")?.textContent).toBeTruthy()
+  expect(screen.getByText(/Member since/).closest("section")?.textContent).not.toMatch(/Operator/)
   expect(screen.getByRole("link", { name: "Open connections" })).toBeTruthy()
   expect(screen.queryByRole("link", { name: "Open Observer" })).toBeNull()
   expect(screen.queryByRole("link", { name: /People/ })).toBeNull()

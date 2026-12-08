@@ -55,7 +55,7 @@ test("zero-lane graph has finite positive dimensions and a pre-to-post edge", ()
     post: [mkStage("release"), mkStage("bugbash"), mkStage("live")],
   }
 
-  const res = layoutFlowGraph(graph, "simple")
+  const res = layoutFlowGraph(graph)
   expect(Number.isFinite(res.width) && res.width > 0).toBe(true)
   expect(Number.isFinite(res.height) && res.height > 0).toBe(true)
   expect(res.lanes).toHaveLength(0)
@@ -78,7 +78,7 @@ test("multi-layer dependsOn and splitInto place dependent lanes to the right wit
     post: [mkStage("release"), mkStage("bugbash"), mkStage("live")],
   }
 
-  const res = layoutFlowGraph(graph, "simple")
+  const res = layoutFlowGraph(graph)
   const byId = new Map(res.lanes.map((l) => [l.lane.id, l]))
 
   const t1 = byId.get("t1")!
@@ -121,7 +121,7 @@ test("a team lane shows the team's six steps with the states, owners and cues Pa
     rework: [{ from: "qa", to: "engineer", kind: "fix-attempt", count: 1 }],
   })
 
-  const res = layoutFlowGraph({ lastSeq: 7, active: true, steps: TEAM_STEPS, pre: [], lanes: [lane], post: [] }, "simple")
+  const res = layoutFlowGraph({ lastSeq: 7, active: true, steps: TEAM_STEPS, pre: [], lanes: [lane], post: [] })
   const steps = res.lanes[0]!.steps
 
   expect(steps.map((s) => s.key)).toEqual(TEAM_STEPS)
@@ -137,7 +137,7 @@ test("a team lane shows the team's six steps with the states, owners and cues Pa
   for (let i = 1; i < steps.length; i++) expect(steps[i]!.x).toBeGreaterThanOrEqual(steps[i - 1]!.x + steps[i - 1]!.width)
   expect(new Set(steps.map((s) => s.y)).size).toBe(1)
   expect(res.edges.filter((e) => e.id.startsWith("step:t1:"))).toHaveLength(5)
-  expect(computeFocusBox(res, "simple").kind).toBe("active")
+  expect(computeFocusBox(res).kind).toBe("active")
 })
 
 test("a step waiting on a person has no cell but a kerb, a stopped one a danger kerb, as the grid marks them", () => {
@@ -145,13 +145,13 @@ test("a step waiting on a person has no cell but a kerb, a stopped one a danger 
     state: "Waiting for your OK",
     steps: [mkStep("analyze", "done"), mkStep("engineer", "stopped"), mkStep("qa", "sent-back"), mkStep("merge-policy", "parked"), mkStep("merge"), mkStep("deploy-dry-run")],
   })
-  const steps = layoutFlowGraph({ lastSeq: 1, active: false, steps: TEAM_STEPS, pre: [], lanes: [lane], post: [] }, "simple").lanes[0]!.steps
+  const steps = layoutFlowGraph({ lastSeq: 1, active: false, steps: TEAM_STEPS, pre: [], lanes: [lane], post: [] }).lanes[0]!.steps
 
   expect(steps.map((s) => s.cell)).toEqual(["done", "stopped", "sent-back", "", "", ""])
   expect(steps.map((s) => s.cue)).toEqual([null, "kerb-danger", "kerb", "kerb", null, null])
 })
 
-test("simple mode shows the 11 classic steps one by one in a lane narrower than detailed cards, and hides a step the flow does not have", () => {
+test("a lane shows the flow's 11 classic steps one by one and hides a step the flow does not have", () => {
   const lane = mkLane("t1", {
     steps: [
       mkStep("analyze", "done"),
@@ -170,16 +170,12 @@ test("simple mode shows the 11 classic steps one by one in a lane narrower than 
   })
   const graph: FlowGraph = { lastSeq: 1, active: true, steps: ALL_STEPS, pre: [], lanes: [lane], post: [] }
 
-  const simple = layoutFlowGraph(graph, "simple")
-  expect(simple.lanes[0]!.steps.map((s) => s.key)).toEqual(ALL_STEPS)
-  expect(simple.lanes[0]!.steps[3]).toMatchObject({ label: "Screens", cell: "running", owner: "qa" })
-
-  const detailed = layoutFlowGraph(graph, "detailed")
-  expect(detailed.lanes[0]!.steps.map((s) => s.key)).toEqual([...ALL_STEPS, "custom-gate"])
-  expect(simple.lanes[0]!.width).toBeLessThan(detailed.lanes[0]!.width / 2)
+  const res = layoutFlowGraph(graph)
+  expect(res.lanes[0]!.steps.map((s) => s.key)).toEqual(ALL_STEPS)
+  expect(res.lanes[0]!.steps[3]).toMatchObject({ label: "Screens", cell: "running", owner: "qa" })
 })
 
-test("detailed mode renders all 11 steps and distinct non-overlapping rework arc labels", () => {
+test("a lane renders all 11 steps and distinct non-overlapping rework arc labels", () => {
   const lane = mkLane("t1", {
     rework: [
       { from: "qc", to: "engineer", kind: "fix-attempt", count: 2 },
@@ -187,7 +183,7 @@ test("detailed mode renders all 11 steps and distinct non-overlapping rework arc
     ],
   })
 
-  const res = layoutFlowGraph({ lastSeq: 1, active: false, steps: ALL_STEPS, pre: [], lanes: [lane], post: [] }, "detailed")
+  const res = layoutFlowGraph({ lastSeq: 1, active: false, steps: ALL_STEPS, pre: [], lanes: [lane], post: [] })
   expect(res.lanes[0]?.steps).toHaveLength(11)
 
   const reworks = res.edges.filter((e) => e.kind === "rework")
@@ -220,8 +216,8 @@ test("computeFocusBox frames running lane tightly in a multi-layer graph", () =>
     post: [mkStage("release"), mkStage("bugbash"), mkStage("live")],
   }
 
-  const layout = layoutFlowGraph(graph, "simple")
-  const focus = computeFocusBox(layout, "simple")
+  const layout = layoutFlowGraph(graph)
+  const focus = computeFocusBox(layout)
   const targetLane = layout.lanes.find((l) => l.lane.id === "t1-1-1")!
   expect(focus.kind).toBe("active")
   expect(focus.width).toBeLessThan(layout.width / 2)
@@ -252,15 +248,14 @@ test("computeFocusBox ignores split parent sent-back and focuses on stopped non-
     post: [mkStage("release"), mkStage("bugbash"), mkStage("live")],
   }
 
-  const layout = layoutFlowGraph(graph, "detailed")
-  const focus = computeFocusBox(layout, "detailed")
+  const layout = layoutFlowGraph(graph)
+  const focus = computeFocusBox(layout)
   const stoppedLane = layout.lanes.find((l) => l.lane.id === "t1-1-1")!
-  const splitParent = layout.lanes.find((l) => l.lane.id === "t1-1")!
   expect(focus.kind).toBe("attention")
   expect(focus.targetKey).toContain("l:t1-1-1:")
   expect(focus.targetKey).not.toContain("t1-1:")
-  expect(focus.x).toBeGreaterThan(splitParent.x)
-  expect(focus.width).toBeLessThan(stoppedLane.width)
+  expect(focus.x).toBeLessThanOrEqual(stoppedLane.x)
+  expect(focus.x + focus.width).toBeGreaterThanOrEqual(stoppedLane.x + stoppedLane.width)
 })
 
 test("computeFocusBox zooms out to full pipeline when build is done", () => {
@@ -276,8 +271,8 @@ test("computeFocusBox zooms out to full pipeline when build is done", () => {
     post: [mkStage("release", "done"), mkStage("bugbash", "parked"), mkStage("live", "parked")],
   }
 
-  const layout = layoutFlowGraph(graph, "simple")
-  const focus = computeFocusBox(layout, "simple")
+  const layout = layoutFlowGraph(graph)
+  const focus = computeFocusBox(layout)
   expect(focus).toEqual({
     kind: "all",
     label: "Full pipeline",
@@ -304,7 +299,7 @@ test("split parent resolves downstream dependsOn to terminal child leaf for laye
     post: [mkStage("release"), mkStage("bugbash"), mkStage("live")],
   }
 
-  const res = layoutFlowGraph(graph, "simple")
+  const res = layoutFlowGraph(graph)
   const byId = new Map(res.lanes.map((l) => [l.lane.id, l]))
   expect(byId.get("t1")?.layer).toBe(0)
   expect(byId.get("t1-1")?.layer).toBe(1)
@@ -329,7 +324,7 @@ test("a merged part joins the release only once its last step is done, not while
       lanes: [mkLane("t1", { merged: true, steps })],
       post: [mkStage("release"), mkStage("bugbash"), mkStage("live")],
     }
-    return layoutFlowGraph(graph, "simple").edges.find((e) => e.kind === "join")?.status
+    return layoutFlowGraph(graph).edges.find((e) => e.kind === "join")?.status
   }
   expect(join("pending")).toBe("pending")
   expect(join("running")).toBe("pending")

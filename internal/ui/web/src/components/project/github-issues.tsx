@@ -6,7 +6,7 @@ import type { GitHubIssuesResponse, GitHubIssueSummary } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Tip } from "@/components/cone-labs/tooltip"
-import { EmptyLine } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import { Tile } from "@/components/ui-kit"
 import { readCache, writeCache } from "@/lib/cache"
 import { formatNumber } from "@/lib/format"
@@ -91,9 +91,7 @@ export function GitHubIssues({
       }
     >
       {openIssues.length === 0 ? (
-        <EmptyLine icon={GithubLogo} tip={emptyReason}>
-          No open issues loaded
-        </EmptyLine>
+        <EmptyState variant="inline" icon={GithubLogo} tip={emptyReason} title="No open issues loaded" />
       ) : (
         <ul className="divide-y">
           {openIssues.slice(0, 8).map((iss) => (

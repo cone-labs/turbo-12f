@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	reasonNoAI     = "Connect agy or omp under Your connections to start a conversation."
+	reasonNoAI     = "Connect Gemini, Claude or GPT under Your connections to start a conversation."
 	reasonNoGitHub = "Connect GitHub under Your connections to create the project."
 	reasonGitHubIn = "Sign in with GitHub again under Your connections to create the project."
 )

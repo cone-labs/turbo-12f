@@ -48,6 +48,7 @@ type Outcome struct {
 	Tools        []string
 	Usage        []ModelUsage
 	ToolCalls    []ToolCall
+	Trace        []TraceStep
 }
 
 type ToolCall struct {
@@ -102,6 +103,7 @@ type Spec struct {
 	Clock          Clock
 	Label          string
 	Progress       func(string)
+	Trace          func([]TraceStep)
 	StartupTimeout time.Duration
 }
 

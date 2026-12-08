@@ -10,6 +10,7 @@ type SeedMessage struct {
 	Text      string
 	Turn      int
 	Questions []Question
+	Trace     *Trace
 }
 
 type SeedConfirmation struct {
@@ -53,6 +54,7 @@ func SeedState(home record.Home, req string, in SeedInput) error {
 			Text:      m.Text,
 			Turn:      m.Turn,
 			Questions: m.Questions,
+			Trace:     m.Trace,
 		}
 	}
 	st := &state{

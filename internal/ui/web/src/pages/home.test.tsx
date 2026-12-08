@@ -301,7 +301,7 @@ test("renders empty home cleanly for operator and non-operator viewer", async ()
   expect(screen.getByLabelText("What do you want?")).toBeTruthy()
   expect(screen.queryByPlaceholderText("Search conversations")).toBeNull()
   expect(screen.queryByText("Start a conversation")).toBeNull()
-  expect(screen.queryByText("Nothing is waiting for you.")).toBeNull()
+  expect(screen.queryByText("Nothing is waiting for you")).toBeNull()
 
   view.unmount()
   resetAppStore(viewerUser)
@@ -653,20 +653,17 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   )
 
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  const pasteInput = await screen.findByLabelText("Paste GitHub repository")
-  fireEvent.change(pasteInput, { target: { value: "https://github.com/acme/shop/issues/1" } })
-  fireEvent.click(screen.getByRole("button", { name: "Use repo" }))
+  const search = await screen.findByRole("combobox", { name: "Search projects or repos" })
+  fireEvent.change(search, { target: { value: "https://github.com/acme/shop/issues/1" } })
   expect(await screen.findByText(/not an issue or pull request/)).toBeTruthy()
 
-  fireEvent.change(pasteInput, { target: { value: "https://github.com/acme/pasted-repo" } })
-  fireEvent.click(screen.getByRole("button", { name: "Use repo" }))
+  fireEvent.change(search, { target: { value: "https://github.com/acme/pasted-repo" } })
+  fireEvent.click(await screen.findByText("Use acme/pasted-repo"))
   expect((await screen.findAllByText("acme/pasted-repo")).length).toBeGreaterThanOrEqual(1)
 
   fireEvent.click(screen.getByRole("combobox", { name: "Project" }))
   expect(await screen.findByText(/Run gh auth login/)).toBeTruthy()
   expect(screen.queryByRole("option", { name: "New Project" })).toBeNull()
-  expect(screen.getByRole("button", { name: /Create new project/ })).toBeTruthy()
-  expect(screen.getByRole("button", { name: /Connect repo/ })).toBeTruthy()
   fireEvent.click(screen.getByRole("option", { name: /shop/ }))
 
   fireEvent.change(screen.getByLabelText("What do you want?"), { target: { value: "Shop follow-up" } })
@@ -706,7 +703,7 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   expect(await screen.findByTestId("draft-started")).toBeTruthy()
 })
 
-test("connects GitHub repository and initializes local repository via ConnectProjectDialog", async () => {
+test("typing a new name in the project picker creates that project and selects it", async () => {
   vi.useRealTimers()
   resetAppStore(operatorUser)
   vi.spyOn(api, "get").mockImplementation(async (path: string) => {
@@ -715,14 +712,7 @@ test("connects GitHub repository and initializes local repository via ConnectPro
     if (path === "/api/observer") return observerOff as never
     if (path === "/api/approvals") return { pending: [], recent: [] } as never
     if (path === "/api/projects") return { seen: [] } as never
-    if (path.startsWith("/api/github/repos")) {
-      return {
-        authenticated: true,
-        repos: [
-          { fullName: "acme/storefront", owner: "acme", name: "storefront", defaultBranch: "main", htmlUrl: "https://github.com/acme/storefront", private: false },
-        ],
-      } as never
-    }
+    if (path.startsWith("/api/github/repos")) return { authenticated: true, repos: [] } as never
     return Promise.reject(new Error(`unexpected GET ${path}`))
   })
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({
@@ -737,25 +727,11 @@ test("connects GitHub repository and initializes local repository via ConnectPro
   )
 
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.click(await screen.findByRole("button", { name: /Create new project/ }))
-  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "bakery-blog" } })
+  fireEvent.change(await screen.findByRole("combobox", { name: "Search projects or repos" }), { target: { value: "Bakery Blog" } })
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Create repository" }))
+    fireEvent.click(await screen.findByText("bakery-blog"))
   })
   expect(postSpy).toHaveBeenCalledWith("/api/projects", { name: "bakery-blog", type: "web-app" })
-
-  postSpy.mockResolvedValueOnce({
-    ok: true,
-    project: { name: "shop", repository: "acme/storefront", defaultBranch: "main", stagingBranch: "staging", projectType: "web-app" },
-  } as never)
-  fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.click(await screen.findByRole("button", { name: /Connect repo/ }))
-  fireEvent.change(await screen.findByLabelText("GitHub repository"), { target: { value: "acme/storefront" } })
-  fireEvent.change(screen.getByLabelText("Name (optional)"), { target: { value: "shop" } })
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Connect repository" }))
-  })
-  expect(postSpy).toHaveBeenCalledWith("/api/projects", { repo: "acme/storefront", name: "shop" })
 })
 
 test("supports multi-issue selection up to limit and drops mismatched issues when switching repositories", async () => {
@@ -913,8 +889,8 @@ test("respects per-project projectMaxIssues cap above default 5 in StartRequest"
   )
 
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.change(await screen.findByLabelText("Paste GitHub repository"), { target: { value: "acme/other-repo" } })
-  fireEvent.click(screen.getByRole("button", { name: "Use repo" }))
+  fireEvent.change(await screen.findByRole("combobox", { name: "Search projects or repos" }), { target: { value: "acme/other-repo" } })
+  fireEvent.click(await screen.findByText("Use acme/other-repo"))
 
   const issueInput2 = await openIssueTray()
   fireEvent.change(issueInput2, { target: { value: "acme/shop#1" } })
@@ -958,33 +934,3 @@ test("a signed-in operator with no team sees the composer while /api/home is sti
   expect(useApp.getState().home?.requests).toHaveLength(1)
 })
 
-test("without GitHub the New project dialog says so once, with the way to connect, and cannot submit", async () => {
-  vi.useRealTimers()
-  resetAppStore({ ...operatorUser, can: { send: { allowed: true }, startConversation: { allowed: true }, createProject: { allowed: false, reason: "Connect GitHub under Your connections to create the project." } } })
-  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
-    if (path === "/api/home") return emptyHome as never
-    if (path === "/api/agent") return sampleAgent as never
-    if (path === "/api/observer") return observerOff as never
-    if (path === "/api/approvals") return { pending: [], recent: [] } as never
-    if (path === "/api/projects") return { seen: [] } as never
-    if (path.startsWith("/api/github/repos")) throw new ApiError(409, "Connect GitHub under Your connections first: runs use your own credentials.")
-    return Promise.reject(new Error(`unexpected GET ${path}`))
-  })
-
-  render(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
-  )
-  fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.click(await screen.findByRole("button", { name: /Connect repo/ }))
-  const dialog = await screen.findByRole("dialog")
-  await within(dialog).findByLabelText("GitHub repository")
-  await act(async () => {})
-  const lines = within(dialog).getAllByRole("status")
-  expect(lines).toHaveLength(1)
-  expect(lines[0]!.textContent).toContain("GitHub is not connected")
-  expect(within(lines[0]!).getByRole("link", { name: "Connect" }).getAttribute("href")).toBe("/connections")
-  expect(within(dialog).queryByRole("button", { name: "Retry" })).toBeNull()
-  expect((within(dialog).getByRole("button", { name: "Connect repository" }) as HTMLButtonElement).disabled).toBe(true)
-})

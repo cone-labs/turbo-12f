@@ -572,6 +572,7 @@ export type LiveActivity = {
   detail: string
   startedAt?: number
   lines?: string[]
+  steps?: TraceStep[]
 }
 
 export type ReleaseActions = {
@@ -723,6 +724,21 @@ export type ConversationPlan = {
   acceptance: PlanAcceptGroup[]
 }
 
+export type TodoItem = { text: string; status: "done" | "active" | "pending" }
+
+export type TraceStep = {
+  kind: "thought" | "tool"
+  seconds?: number
+  text?: string
+  title?: string
+  command?: string
+  output?: string
+  failed?: boolean
+  running?: boolean
+}
+
+export type MessageTrace = { worked?: number; todo?: TodoItem[]; steps?: TraceStep[] }
+
 export type ConversationPage = PageBase &
   Job & {
     messages: {
@@ -736,6 +752,8 @@ export type ConversationPage = PageBase &
       questions?: ContextQuestion[]
       answers?: GivenAnswer[]
       delivery?: "queued" | "failed"
+      trace?: MessageTrace
+      rating?: "up" | "down"
     }[]
     offline?: boolean
     pending: boolean
@@ -1416,15 +1434,19 @@ export type ObserverKind = "answer" | "confirm" | "build" | "approve-part" | "co
 export type ObserverResult = "done" | "failed" | "skipped"
 
 export type ObserverEntry = {
+  id?: number
   at: string
   request: string
   project?: string
   kind: ObserverKind
   item: string
+  question?: string
   options: string[] | null
   chosen: string
   text: string
   reason: string
+  leaned_on?: string[]
+  verdict?: "right" | "wrong"
   evidence: string[] | null
   result: ObserverResult
   error: string
@@ -1999,4 +2021,55 @@ export type ProjectRulesPage = {
   canManage: boolean
   inheritedRules: ScopedRule[]
   rules: ScopedRule[]
+}
+
+export type TasteLean = "low" | "middle" | "high"
+
+export type TasteTrait = {
+  id: string
+  label: string
+  low: string
+  high: string
+  score: number
+  confidence: number
+  signals: number
+  lean: TasteLean
+  sentence: string
+  said: "low" | "high" | "middle" | ""
+  why: { note: string; source: TasteSource; value: number }[]
+  sources: { source: TasteSource; value: number; weight: number }[]
+}
+
+export type TasteSource = "habit" | "game" | "verdict" | "guess" | "self"
+
+export type TasteOption = { id: string; title: string; hint?: string; style?: Record<string, string> }
+
+export type TasteRound = { id: string; prompt: string; options: TasteOption[] }
+
+export type TasteGameKind = "duel" | "scenario" | "balloons" | "voice" | "pick"
+
+export type TasteGame = {
+  id: string
+  kind: TasteGameKind
+  title: string
+  blurb: string
+  seconds: number
+  pick?: number
+  rounds: TasteRound[]
+}
+
+export type ObserverTaste = {
+  traits: TasteTrait[]
+  portrait: string[]
+  known: number
+  games: TasteGame[]
+  plays: Record<string, string>
+}
+
+export type TasteGuess = { axis: string; high: boolean; text: string }
+
+export type TastePlayResult = {
+  noticed: string[]
+  guesses: TasteGuess[]
+  stats: { label: string; value: string }[]
 }

@@ -279,6 +279,150 @@ func seedConvAsking(cfg Config, ri repoInfo) error {
 	})
 }
 
+type draftTurn struct {
+	by      string
+	request string
+	reply   string
+	trace   *rolecontext.Trace
+}
+
+func seedConvDrafting(cfg Config, ri repoInfo) error {
+	h := cfg.Home
+	if err := openConversation(h, ConvDrafting, OperatorEmail, "Birthday cake pre-orders page", ri); err != nil {
+		return err
+	}
+	turns := []draftTurn{
+		{
+			by:      OperatorEmail,
+			request: "We want a page where regulars can pre-order a birthday cake. Pick a size, a flavour, a pickup day, and leave a short message for the icing.",
+			reply: "Got it: a pre-order page for birthday cakes, with no online payment. A customer picks:\n\n" +
+				"- **Size**: 6, 8 or 10 inch\n" +
+				"- **Flavour**: from the cakes you already bake\n" +
+				"- **Pickup day**: a day at least 48 hours ahead\n" +
+				"- **Icing message**: up to 40 characters\n\n" +
+				"You get an email for every order. Is that the right shape?",
+		},
+		{
+			by:      MemberEmail,
+			request: "Yes. Also the bakery is closed on Mondays, so no pickup then.",
+			reply: "Noted: **Monday is never offered** as a pickup day, and the 48 hour rule counts from the order.\n\n" +
+				"One more thing I would add, tell me if you disagree: when a day already has **five cakes**, it shows as full so the kitchen is not overbooked.",
+			trace: &rolecontext.Trace{
+				Worked: 6,
+				Steps: []rolecontext.TraceStep{{
+					Kind:    rolecontext.TraceThought,
+					Seconds: 6,
+					Text:    "The bakery is closed on Mondays, so a 48 hour rule alone could still land on a Monday. The rule has to skip closed days when it counts, and the page must never offer one.\n\nA per-day limit is the usual way to keep a small kitchen from being overbooked, so I will suggest one instead of asking an open question.",
+				}},
+			},
+		},
+		{
+			by:      OperatorEmail,
+			request: "Five is too low for weekends, make it eight on Saturday and Sunday. Weekdays stay at five.\n\nCustomers should also get a confirmation page with the order number, and we want to be able to see all open orders in one list.",
+			reply: "Updated. The limits are now:\n\n" +
+				"| Day | Cakes per day |\n| --- | --- |\n| Tuesday to Friday | 5 |\n| Saturday and Sunday | 8 |\n| Monday | closed |\n\n" +
+				"After sending, the customer lands on a confirmation page with the **order number** and the pickup day. You get an **orders list** with the newest first, and an order can be marked as picked up.\n\n" +
+				"Left out for now: payment, delivery and accounts.",
+			trace: &rolecontext.Trace{
+				Worked: 62,
+				Todo: []rolecontext.TodoItem{
+					{Text: "Check what the page already offers for weekends", Status: rolecontext.TodoDone},
+					{Text: "Change the daily limits and write them down", Status: rolecontext.TodoDone},
+					{Text: "Add the confirmation page and the orders list to the plan", Status: rolecontext.TodoDone},
+				},
+				Steps: []rolecontext.TraceStep{
+					{
+						Kind:    rolecontext.TraceThought,
+						Seconds: 9,
+						Text:    "Two limits are needed now: weekdays and weekends. Saturday and Sunday are the busy days for birthdays, so they get a higher cap. Monday stays closed from the previous turn.",
+					},
+					{
+						Kind:    rolecontext.TraceTool,
+						Title:   "Opening days search",
+						Command: "rg -n \"closed|opening|pickup\" src/pages src/content",
+						Output:  "src/pages/hours.tsx:14:  { day: \"Monday\", closed: true },\nsrc/pages/hours.tsx:15:  { day: \"Tuesday\", opens: \"07:00\", closes: \"17:00\" },\nsrc/content/hours.json:3:  \"pickup\": \"Weekends 08:00 to 14:00\"\n3 matches in 2 files",
+					},
+					{
+						Kind:    rolecontext.TraceThought,
+						Seconds: 5,
+						Text:    "The orders list needs a way to mark an order as picked up, otherwise it only grows. Newest first is the least surprising order for staff.",
+					},
+					{
+						Kind:    rolecontext.TraceTool,
+						Title:   "Plan",
+						Command: "t12 spec write --section limits --section confirmation --section orders",
+						Output:  "limits: 3 rows\nconfirmation: order number, pickup day\norders: list, mark as picked up\nplan written (3 sections)",
+					},
+				},
+			},
+		},
+		{
+			by:      OperatorEmail,
+			request: "Can we also show allergens on each flavour? Some regulars ask every time.",
+			reply: "Yes. Each flavour gets a short allergen line, for example *Contains gluten, eggs and milk*. It shows on the flavour picker and again on the confirmation page.\n\n" +
+				"I need the allergen list for each flavour from you. Send it here in any format and I will add it to the spec.",
+			trace: &rolecontext.Trace{
+				Worked: 35,
+				Todo: []rolecontext.TodoItem{
+					{Text: "Add the allergen line to the flavour picker", Status: rolecontext.TodoDone},
+					{Text: "Show it again on the confirmation page", Status: rolecontext.TodoDone},
+					{Text: "Get the allergen list for each flavour", Status: rolecontext.TodoActive},
+				},
+				Steps: []rolecontext.TraceStep{
+					{
+						Kind:    rolecontext.TraceThought,
+						Seconds: 9,
+						Text:    "Allergens are a safety detail, so a guess is not acceptable. I can describe where they show, but the list itself has to come from the bakery.",
+					},
+					{
+						Kind:    rolecontext.TraceTool,
+						Title:   "Allergen search",
+						Command: "rg -il \"allergen|gluten|nuts\" .",
+						Output:  "no matches",
+						Failed:  true,
+					},
+				},
+			},
+		},
+	}
+	for i, t := range turns {
+		turn := i + 1
+		if _, err := h.Append(ConvDrafting, record.Event{
+			Role:   rolecontext.Role,
+			Type:   record.EvInput,
+			Detail: map[string]any{"text": t.request, "by": t.by, "turn": turn},
+		}); err != nil {
+			return err
+		}
+		if _, err := h.Append(ConvDrafting, record.Event{
+			Role:   rolecontext.Role,
+			Type:   record.EvSpecWritten,
+			Detail: map[string]any{"draft": true, "turn": turn},
+		}); err != nil {
+			return err
+		}
+	}
+	msgs := make([]rolecontext.SeedMessage, 0, 2*len(turns))
+	for i, t := range turns {
+		msgs = append(msgs,
+			rolecontext.SeedMessage{From: "person", Turn: i + 1, Text: t.request},
+			rolecontext.SeedMessage{From: "factory", Turn: i + 1, Text: t.reply, Trace: t.trace},
+		)
+	}
+	return rolecontext.SeedState(h, ConvDrafting, rolecontext.SeedInput{
+		ProjectType: ri.Spec.projectType,
+		Turns:       len(turns),
+		ChangeID:    "birthday-cake-preorders",
+		MustHaves: spec.MustHaves{
+			Goal:       spec.MustHave{Text: "Let regulars pre-order a birthday cake for a pickup day."},
+			Users:      spec.MustHave{Text: "Bakery regulars and the staff who bake and hand over the cakes."},
+			OutOfScope: spec.MustHave{Text: "Online payment, delivery and customer accounts."},
+		},
+		Messages: msgs,
+		Project:  projectCtx(ri),
+	})
+}
+
 func seedConvMockUI(cfg Config, ri repoInfo) error {
 	h := cfg.Home
 	title := "Seasonal holiday storefront mockup"

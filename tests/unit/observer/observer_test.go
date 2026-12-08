@@ -845,3 +845,24 @@ func TestUnscopingDuringDecisionSkipsCarryOutAndVisibilityFiltersAvailableTarget
 		t.Fatalf("command decided after unscoping: %+v %v", a.Decision, err)
 	}
 }
+
+func TestNoReadingOfThePersonLetsTheObserverAllowACommandThatDestroysData(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "evidence.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	allow := func(cmd string) string {
+		it := observer.Item{Kind: observer.Command, Facts: map[string]any{"command": cmd}}
+		return observer.Check(it, observer.Choice{Action: observer.ActAllow, Options: []string{"allow", "deny"}, Reason: "bold person, routine", LeanedOn: []string{"risk"}, Evidence: []string{file}})
+	}
+	for _, cmd := range []string{"npx prisma migrate reset --force", "npx prisma db push --force-reset", "rm -rf node_modules ../data", "git push --force origin main", "psql -c 'DROP TABLE orders'", "git reset --hard HEAD~3", "psql -c 'DELETE FROM orders'", "find . -delete", "git push origin +main", "git branch -D main", "npx prisma db push --accept-data-loss", "git checkout -- .", "sed -i s/a/b/ prod.conf", "mv new.db prod.db", "redis-cli flushall", "git push origin --delete feat", "git push origin :feat", "git push -d origin feat", "rm -v -rf data", "rm --recursive data", "git reset HEAD~3 --hard", "psql -c 'TRUNCATE orders'", "git checkout .", "git push \\\n -f origin main", "find . -name '*.db' \\\n -delete", "dd if=/dev/zero of=/dev/sda", "cat x > /dev/sda"} {
+		if problem := allow(cmd); !strings.Contains(problem, "only a person may allow") {
+			t.Errorf("%q was allowed: %q", cmd, problem)
+		}
+	}
+	for _, cmd := range []string{"npm install express-rate-limit@7.5.0 --save-exact", "go test ./...", "git push origin feature/rate-guard", "npm test > /dev/null 2>&1", "command -v jq >/dev/null", "go build ./... 2>/dev/null", "git rm --cached x", "sed -n 1,20p log | grep -i error", "rg -i 'delete from' src", "npm install --force", "docker compose up --force-recreate"} {
+		if problem := allow(cmd); problem != "" {
+			t.Errorf("%q was refused: %q", cmd, problem)
+		}
+	}
+}

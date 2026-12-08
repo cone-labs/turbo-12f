@@ -4,7 +4,8 @@ import { Link } from "react-router"
 
 import type { ProjectPage, SloppinessMetric } from "@/api/types"
 import { isFinished, sortUrgentFirst } from "@/components/project/needs"
-import { DotWord, EmptyLine } from "@/components/project/standing"
+import { DotWord } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import { nowTone } from "@/components/status"
 import { MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { PanelState, failureRate, roleName } from "@/components/views/factory-panels"
@@ -73,9 +74,7 @@ function SloppinessTile({ id, title, metrics, to }: { id: string; title: string;
   return (
     <Tile id={id} title={title} meta={hot.length > 0 ? formatNumber(hot.length) : undefined} to={to}>
       {hot.length === 0 ? (
-        <EmptyLine icon={CheckCircle} tone="success">
-          Within limits
-        </EmptyLine>
+        <EmptyState variant="inline" icon={CheckCircle} tone="success" title="Within limits" />
       ) : (
         <RankedList label={title} rows={hot.slice(0, 6).map((m) => ({ key: `${m.scope}-${m.metric}`, label: m.title, share: m.breaches / most, right: formatNumber(m.breaches) }))} />
       )}
@@ -139,9 +138,7 @@ function OperatorPanels({ project, d }: { project: string; d: ProjectPage }) {
       <div className="grid gap-4 @5xl/main:grid-cols-2">
         <Tile id="op-queue" title="Queue" meta={open.length > 0 ? formatNumber(open.length) : undefined}>
           {open.length === 0 ? (
-            <EmptyLine icon={CheckCircle} tone="success">
-              Nothing queued
-            </EmptyLine>
+            <EmptyState variant="inline" icon={CheckCircle} tone="success" title="Nothing queued" />
           ) : (
             <ul className="divide-y">
               {open.slice(0, 6).map((r) => (
@@ -173,9 +170,7 @@ function OperatorPanels({ project, d }: { project: string; d: ProjectPage }) {
             {(m) => {
               const failing = m.byRole.filter((g) => g.toolFailures > 0).toSorted((a, b) => b.toolFailures - a.toolFailures)
               return failing.length === 0 ? (
-                <EmptyLine icon={CheckCircle} tone="success">
-                  No failed tool calls
-                </EmptyLine>
+                <EmptyState variant="inline" icon={CheckCircle} tone="success" title="No failed tool calls" />
               ) : (
                 <RankedList label="Failures by role" rows={failing.slice(0, 6).map((g) => ({ key: g.key, label: roleName(g.key), share: g.toolFailures / failing[0]!.toolFailures, right: formatNumber(g.toolFailures) }))} />
               )
@@ -200,7 +195,7 @@ function LeadPanels({ project }: { project: string }) {
           {(m) => {
             const longest = Math.max(1, ...m.phases.map((p) => p.seconds))
             return m.phases.length === 0 ? (
-              <EmptyLine icon={CheckCircle}>No time recorded</EmptyLine>
+              <EmptyState variant="inline" icon={CheckCircle} title="No time recorded" />
             ) : (
               <RankedList label="Time by step" rows={m.phases.map((p) => ({ key: p.phase, label: stepLabel(p.phase), share: p.seconds / longest, right: formatDuration(p.seconds) }))} />
             )

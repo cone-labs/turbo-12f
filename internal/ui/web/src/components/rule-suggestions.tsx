@@ -6,6 +6,7 @@ import { api } from "@/api/client"
 
 import type { ProposalRow, ScopedRule, ScorecardPage } from "@/api/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
+import { EmptyState } from "@/components/empty-state"
 import { Button } from "@/components/cone-labs/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
 import { Tip } from "@/components/cone-labs/tooltip"
@@ -255,9 +256,7 @@ export function RuleSuggestions({ d, id = "rule-suggestions", scope, actions }: 
   return (
     <Tile id={id} title="Rule suggestions" meta={meta}>
       {proposals.length === 0 ? (
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
-          <ListChecks className="size-4" aria-hidden /> Nothing to change
-        </p>
+        <EmptyState variant="inline" icon={ListChecks} title="Nothing to change" />
       ) : (
         <ul className="divide-y">
           {proposals.map((p, i) => {

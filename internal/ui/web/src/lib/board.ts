@@ -188,4 +188,8 @@ export function githubUnreadable(warnings: string[]): boolean {
   return warnings.some((w) => /could not read github/i.test(w))
 }
 
+export function behindCount(columns: BoardColumn[]): number {
+  return columns.reduce((n, c) => n + c.cards.filter((card) => card.syncError).length, 0)
+}
+
 export const confidenceLabels = ["No evidence yet", "Early signs", "Partly proven", "Mostly proven", "Well proven", "Fully proven"]

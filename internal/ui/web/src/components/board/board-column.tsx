@@ -1,15 +1,16 @@
-import { ChatCircleText, DotsThree, FlagCheckered, GearSix, GitMerge, GithubLogo, Lightbulb, Plus, Robot, ShieldCheck, Warning, type Icon } from "@phosphor-icons/react"
-import type { KeyboardEvent, PointerEvent } from "react"
+import { ChatCircleText, FlagCheckered, Funnel, GitMerge, GithubLogo, Hammer, Lightbulb, MagnifyingGlass, Plus, Robot, ShieldCheck, Tray, Warning, type Icon } from "@phosphor-icons/react"
+import { useState, type KeyboardEvent, type PointerEvent } from "react"
 
-import type { BoardAssignee, BoardAutomation, BoardCard, BoardColumn, BoardNeed } from "@/api/types"
+import type { BoardAssignee, BoardAutomation, BoardCard, BoardColumn, BoardColumnId, BoardNeed } from "@/api/types"
 import type { BoardView } from "@/components/board/card-state"
-import { KanbanCard, type CardMode } from "@/components/kanban/card"
 import { Button } from "@/components/cone-labs/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/cone-labs/dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { Switch } from "@/components/cone-labs/switch"
+import { Tip } from "@/components/cone-labs/tooltip"
+import { EmptyState } from "@/components/empty-state"
+import { KanbanCard, type CardMode } from "@/components/kanban/card"
 import { formatAgo } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { Tip } from "@/components/cone-labs/tooltip"
 
 export const automationIcons: Record<string, Icon> = {
   github: GithubLogo,
@@ -22,16 +23,15 @@ export const automationIcons: Record<string, Icon> = {
 
 export function AutomationRow({ automation, canEdit, busy, onToggle }: { automation: BoardAutomation; canEdit: boolean; busy: boolean; onToggle: (key: string, on: boolean) => void }) {
   const Glyph = automationIcons[automation.icon] ?? Robot
-  const detail = !automation.available ? automation.reason : automation.lastNote
-  const when = automation.available && automation.lastRun ? ` · ${formatAgo(automation.lastRun)}` : ""
+  const detail = !automation.available ? automation.reason : automation.lastNote ? `${automation.lastNote}${automation.lastRun ? `, ${formatAgo(automation.lastRun)}` : ""}` : ""
   return (
-    <li className="flex items-center gap-2 py-1">
+    <li className="flex min-h-10 items-center gap-3 py-2">
       <Glyph className={cn("size-4 shrink-0", automation.enabled ? "text-foreground" : "text-muted-foreground")} aria-hidden />
-      <Tip label={detail ? `${detail}${when}` : undefined}>
-        <span className={cn("min-w-0 flex-1 truncate text-xs", automation.enabled ? "text-foreground" : "text-muted-foreground")}>{automation.label}</span>
-      </Tip>
+      <div className="min-w-0 flex-1">
+        <p className={cn("text-sm text-pretty", !automation.enabled && "text-muted-foreground")}>{automation.label}</p>
+        {detail && <p className="text-muted-foreground text-xs text-pretty">{detail}</p>}
+      </div>
       <Switch
-        size="sm"
         checked={automation.enabled}
         disabled={!canEdit || !automation.available || busy}
         onCheckedChange={(on) => onToggle(automation.key, on)}
@@ -42,11 +42,42 @@ export function AutomationRow({ automation, canEdit, busy, onToggle }: { automat
   )
 }
 
+function AutomationMenu({ column, canEdit, busyKey, onToggle, onSettings }: { column: BoardColumn; canEdit: boolean; busyKey: string; onToggle: (key: string, on: boolean) => void; onSettings: () => void }) {
+  const [open, setOpen] = useState(false)
+  const running = column.automations.filter((a) => a.enabled && a.available)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Tip label={running.length > 0 ? `Automation: ${running.map((a) => a.label).join(", ")}` : "Automation: none on"}>
+        <PopoverTrigger render={<Button type="button" variant="ghost" aria-label={`${column.name} automation, ${running.length} on`} />}>
+          <Robot className={cn(running.length === 0 && "text-muted-foreground")} aria-hidden />
+          <span className="text-muted-foreground tabular-nums">{running.length}</span>
+        </PopoverTrigger>
+      </Tip>
+      <PopoverContent align="end" className="w-80 max-w-[calc(100vw-2rem)] gap-2 p-3">
+        <p className="text-sm font-medium">{column.name} automation</p>
+        <ul aria-label={`${column.name} automations`} className="divide-foreground/8 divide-y">
+          {column.automations.map((a) => (
+            <AutomationRow key={a.key} automation={a} canEdit={canEdit} busy={busyKey === a.key} onToggle={onToggle} />
+          ))}
+        </ul>
+        <Button
+          type="button"
+          variant="ghost"
+          className="justify-start"
+          onClick={() => {
+            setOpen(false)
+            onSettings()
+          }}
+        >
+          All settings
+        </Button>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 type Props = {
   column: BoardColumn
-  index: number
-  furthest: number
-  last: boolean
   detailed: boolean
   view: BoardView
   assignees: BoardAssignee[]
@@ -69,90 +100,51 @@ type Props = {
   consumeClick: () => boolean
 }
 
-function LaneTrack({ index, furthest, last }: { index: number; furthest: number; last: boolean }) {
-  const reached = index <= furthest
-  const driven = index < furthest
-  return (
-    <div aria-hidden className="relative h-4">
-      {!last && <span className={cn("absolute top-1/2 inset-s-0 -inset-e-3 h-[3px] -translate-y-1/2", driven ? "racing-line" : "track-dots h-1")} />}
-      {last ? (
-        <FlagCheckered className={cn("absolute top-1/2 inset-s-0 size-4 -translate-y-1/2", reached ? "text-foreground" : "text-muted-foreground/60")} weight={reached ? "fill" : "regular"} />
-      ) : (
-        <span className={cn("ring-background absolute top-1/2 inset-s-0 size-3 -translate-y-1/2 rounded-full ring-4", reached ? "bg-primary" : "bg-border")} />
-      )}
-    </div>
-  )
+const quietEmpty: Record<BoardColumnId, { icon: Icon; title: string }> = {
+  backlog: { icon: Tray, title: "No tickets yet" },
+  implement: { icon: Hammer, title: "Nothing in progress" },
+  verify: { icon: MagnifyingGlass, title: "Nothing being checked" },
+  done: { icon: FlagCheckered, title: "Nothing done yet" },
 }
 
-export function BoardColumnView({ column, index, furthest, last, detailed, view, assignees, canEdit, canCreate, modeOf, busyAutomation, busyCard, filtered, githubUnread, onOpen, onStart, onAct, onReady, onCreate, onSettings, onToggle, onPointerDown, onKeyDown, consumeClick }: Props) {
+function EmptyColumn({ id, filtered, client, githubUnread, canCreate, onCreate }: { id: BoardColumnId; filtered: boolean; client: boolean; githubUnread: boolean; canCreate: boolean; onCreate: () => void }) {
+  if (filtered) return <EmptyState variant="inline" icon={Funnel} title="No cards match the filters." />
+  if (id !== "backlog") return <EmptyState variant="inline" icon={quietEmpty[id].icon} title={quietEmpty[id].title} />
+  const create = canCreate ? (
+    <Button type="button" variant="outline" onClick={onCreate}>
+      <Plus weight="bold" aria-hidden /> New ticket
+    </Button>
+  ) : undefined
+  if (githubUnread && !client) return <EmptyState variant="card" icon={Warning} title="GitHub issues could not be read" action={create} />
+  if (client) return <EmptyState variant="card" icon={Tray} title="Nothing filed yet" description="Send the team your first ticket." action={create} />
+  return create ? <EmptyState variant="card" icon={Tray} title="No tickets yet" action={create} /> : <EmptyState variant="inline" icon={Tray} title="No tickets yet" />
+}
+
+export function BoardColumnView({ column, detailed, view, assignees, canEdit, canCreate, modeOf, busyAutomation, busyCard, filtered, githubUnread, onOpen, onStart, onAct, onReady, onCreate, onSettings, onToggle, onPointerDown, onKeyDown, consumeClick }: Props) {
   const heading = `board-column-${column.id}`
   const client = view === "client"
-  const running = client ? [] : column.automations.filter((a) => a.enabled && a.available)
-  const emptyNote: { text: string; warn?: boolean } = filtered
-    ? { text: "No cards match the filters." }
-    : column.id === "backlog"
-      ? client
-        ? { text: "Nothing filed yet. Send the team your first ticket." }
-        : githubUnread
-          ? { text: "GitHub issues could not be read", warn: true }
-          : { text: "No tickets yet" }
-      : { text: "Empty" }
+  const last = column.id === "done"
   return (
     <section data-board-column={column.id} aria-labelledby={heading} className="flex min-w-0 snap-start flex-col gap-2">
-      <header className="space-y-1.5">
-        <LaneTrack index={index} furthest={furthest} last={last} />
-        <div className="flex items-center gap-2">
-          <h2 id={heading} className="text-base font-semibold">
-            {column.name}
-          </h2>
-          <span className="text-muted-foreground text-sm tabular-nums">
-            {column.cards.length}
-            <span className="sr-only"> cards</span>
-          </span>
-          <div className="ms-auto flex items-center gap-0.5">
-            {column.id === "backlog" && canCreate && (
-              <Tip label="New ticket (N)">
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="New ticket in Backlog" onClick={onCreate}>
-                  <Plus weight="bold" aria-hidden />
-                </Button>
-              </Tip>
-            )}
-            {!client && (
-              <DropdownMenu>
-                <Tip label="More">
-                  <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`${column.name} column menu`} />}>
-                    <DotsThree weight="bold" aria-hidden />
-                  </DropdownMenuTrigger>
-                </Tip>
-                <DropdownMenuContent align="end" className="min-w-44">
-                  {column.id === "backlog" && canCreate && (
-                    <DropdownMenuItem onClick={onCreate}>
-                      <Plus aria-hidden /> New ticket
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={onSettings}>
-                    <GearSix aria-hidden /> Automation settings
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-          </div>
+      <header className="flex min-h-8 items-center gap-2 ps-1">
+        <h2 id={heading} className="text-sm font-medium">
+          {column.name}
+        </h2>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {column.cards.length}
+          <span className="sr-only"> cards</span>
+        </span>
+        <div className="ms-auto flex items-center gap-1">
+          {column.id === "backlog" && canCreate && (
+            <Tip label="New ticket (N)">
+              <Button type="button" variant="ghost" size="icon" aria-label="New ticket in Backlog" onClick={onCreate}>
+                <Plus weight="bold" aria-hidden />
+              </Button>
+            </Tip>
+          )}
+          {!client && <AutomationMenu column={column} canEdit={canEdit} busyKey={busyAutomation} onToggle={onToggle} onSettings={onSettings} />}
         </div>
-        {!detailed && running.length > 0 && (
-          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
-            <Robot className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{running[0]!.label}</span>
-            {running.length > 1 && <span className="shrink-0">+{running.length - 1}</span>}
-          </p>
-        )}
       </header>
-      {detailed && !client && (
-        <ul aria-label={`${column.name} automations`} className="divide-foreground/8 divide-y">
-          {column.automations.map((a) => (
-            <AutomationRow key={a.key} automation={a} canEdit={canEdit} busy={busyAutomation === a.key} onToggle={onToggle} />
-          ))}
-        </ul>
-      )}
       <div className="bg-muted/40 relative flex min-h-24 flex-1 flex-col rounded-xl p-2">
         {last && <span aria-hidden className="chequered pointer-events-none absolute inset-x-0 top-0 h-24 rounded-t-xl [mask-image:linear-gradient(to_bottom,black,transparent)]" />}
         <ul aria-label={`${column.name} cards`} className="relative flex flex-1 flex-col gap-2">
@@ -177,14 +169,8 @@ export function BoardColumnView({ column, index, furthest, last, detailed, view,
             />
           ))}
           {column.cards.length === 0 && (
-            <li className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-2 px-3 py-6 text-center text-sm text-pretty">
-              {emptyNote.warn && <Warning className="text-warning size-5" weight="fill" aria-hidden />}
-              {emptyNote.text}
-              {!filtered && column.id === "backlog" && canCreate && (
-                <Button type="button" variant="outline" size="sm" onClick={onCreate}>
-                  <Plus aria-hidden /> {client ? "New ticket" : "Create the first ticket"}
-                </Button>
-              )}
+            <li className="flex flex-1 flex-col justify-center">
+              <EmptyColumn id={column.id} filtered={filtered} client={client} githubUnread={githubUnread} canCreate={canCreate} onCreate={onCreate} />
             </li>
           )}
         </ul>
