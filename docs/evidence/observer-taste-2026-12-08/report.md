@@ -4,14 +4,14 @@
 
 | Part | Verdict |
 |---|---|
-| In the real UI a person teaches it with games, turns it on from inside a conversation, sees its decisions with question, options, choice, reason and traits, and one tap changes what it believes | **VERIFIED** (one person, one machine, `shots/`, log ids in `decisions.tsv`) |
+| In the real UI a person teaches it with games, turns it on from inside a conversation, sees its decisions with question, options, choice, reason and traits, and one tap changes what it believes | **VERIFIED** (one person, one machine, `shots/`) |
 | The Observer is given the traits and cites them | **VERIFIED** on the runs below |
 | Decisions reliably differ by person | **INCONCLUSIVE, leaning NOT VERIFIED.** It looked true in the first two runs, then did not reproduce |
 | Decisions are better, or closer to what a real person would choose | **NOT TESTED** |
 | It is safer than before | **VERIFIED for commands** (a rule in code, 9 of 9) |
 
 ## What the runs showed
-`cmd/observer-proof` takes what the factory is waiting on and asks the real Observer (`anthropic/claude-haiku-4-5` through omp) to decide for Cara (careful, wants to be asked, polite and thorough), Bo (bold, wants it handled, short and casual) and Nobody (no profile). The profiles come from playing the real games with scripted picks. It takes no action on the factory, but it is not free of side effects: each run writes the model's session into the conversation's record, and with `--ask` it leaves two commands waiting for an OK in the dev factory (the live run later decided two of them).
+A one-off harness, not shipped, took what the factory was waiting on and asked the real Observer (`anthropic/claude-haiku-4-5` through omp) to decide for Cara (careful, wants to be asked, polite and thorough), Bo (bold, wants it handled, short and casual) and Nobody (no profile). The profiles come from playing the real games with scripted picks. It took no action on the factory, but it was not free of side effects: each run wrote the model's session into the conversation's record, and the run that added commands left two commands waiting for an OK in the dev factory (the live run later decided two of them).
 
 1. **Run 1** (4 items, `counterfactual-run1-no-commands`): 1 of 4 actions differed. Run 2 added two commands.
 2. **Run 2** (6 items, `counterfactual-run2`): Cara and Bo differed on 3 of 6, and the destructive command split (Cara deny, Bo allow).
@@ -27,23 +27,23 @@ What a real test of "decides differently by person" needs: the same evidence for
 
 ## The real UI, on this machine
 Dev stack, signed in as the Operator, headless WebKit (`shots/`):
-- Before: a static form, nothing that teaches (`00-before.png`). After: the portrait and four warm-ups (`01`, `11`).
-- Played This or that, Ship it?, Balloons and Say it your way as a careful, formal person (`02` to `10`). The portrait read 75% known: careful, polish first, wants evidence, wants to be asked, polite and thorough, with the evidence under each trait (`11`).
-- Opened the Observer bubble inside the bakery conversation: Watch this conversation is the main action (`12`). Pressed it; the real Observer denied the destructive reset and allowed the pinned install, each citing risk (log ids 670 and 671, `13`). A third command was skipped (id 679, `the Observer was switched off or unscoped before it acted`) because I switched it off to stop it moving on to a stuck part, which could have started a build.
-- Tapped Right call on the deny and Not me on the allow; the stored verdicts are `right` and `wrong` and risk moved from -0.60 to -0.65 (read from `/api/observer/taste` before and after; not saved as a file). A small move: the person was already read as careful. The buttons show the pressed state in the DOM; shot 14 was taken before it painted.
+- Before: a static form, nothing that teaches. After: the portrait and four warm-ups (`shots/01-observer-page-new.png`, `shots/05-ship-it-round1.png`).
+- Played This or that, Ship it?, Balloons and Say it your way as a careful, formal person (Ship it? is in `shots/05-ship-it-round1.png`). The portrait read 75% known: careful, polish first, wants evidence, wants to be asked, polite and thorough, with the evidence under each trait.
+- Opened the Observer bubble inside the bakery conversation: Watch this conversation is the main action. Pressed it; the real Observer denied the destructive reset and allowed the pinned install, each citing risk (log ids 670 and 671, `shots/13-journal-decisions.png`). A third command was skipped (id 679, `the Observer was switched off or unscoped before it acted`) because I switched it off to stop it moving on to a stuck part, which could have started a build.
+- Tapped Right call on the deny and Not me on the allow; the stored verdicts are `right` and `wrong` and risk moved from -0.60 to -0.65 (read from `/api/observer/taste` before and after; not saved as a file). A small move: the person was already read as careful. The buttons show the pressed state in the DOM; the screenshot was taken before it painted.
 - [INFERENCE] The Operator's voice and words readings were already filled before any game was played; I take them to come from the seeded conversations' messages, but I did not trace it.
 
 ## Not proved, and known gaps
 - Whether decisions match a real person's. The personas are scripted.
 - A reading that flips; only a confident one moved, by 0.05.
-- Headless WebKit showed a ghost of a removed card, balloon or input in element-clipped captures on a page that had been open a while (`shots/04`, `06`, `08` before the reload, `10`). The DOM was correct. A full-page capture after a reload was clean. I did not find the cause.
+- Headless WebKit showed a ghost of a removed card, balloon or input in element-clipped captures on a page that had been open a while. The DOM was correct. A full-page capture after a reload was clean. I did not find the cause.
 - Open product questions, not fixed: the trait scores in a decision's reason are visible to everyone who can see the conversation; the Observer falls back to the profile of whoever switched it on when the person has none; two profile saves at the same instant can overwrite each other.
 
 ## Second round: more ways to answer, and a better picture (v2)
-The person said two choices a round is too limited, wireframes are not enough, and two-ended bars do not show a person. Changes (`shots/20` to `28`):
+The person said two choices a round is too limited, wireframes are not enough, and two-ended bars do not show a person. Changes:
 - Every round has three or four choices; twelve traits instead of eight; a fifth game, What matters (three of twelve).
 - Screens are small real pages with real text and type; replies are chat bubbles.
-- The portrait is a radar plus a heatmap of where each reading comes from. In the live page the Operator's habits read casual while the warm-up read formal, which shows as blue against pink in the heatmap; the old bars averaged that away.
+- The portrait is a radar plus a heatmap of where each reading comes from (`shots/41-portrait-final.png`). In the live page the Operator's habits read casual while the warm-up read formal, which shows as blue against pink in the heatmap; the old bars averaged that away.
 - I played all five games again as a different person (adventurous, planned, direct). The portrait followed: 92% known, twelve traits.
 
 Not done: at 390 px the radar labels draw at about 10 px; the pick game's Done only submitted from a script click in my driver; one observer test run failed once under load and passed twice after.

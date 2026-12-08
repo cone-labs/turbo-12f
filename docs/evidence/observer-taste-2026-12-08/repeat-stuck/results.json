@@ -781,7 +781,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3778800172/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-3778800172/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 42.665839799
@@ -806,7 +806,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2004195135/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-2004195135/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 58.235344983
@@ -832,7 +832,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-4113152304/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-4113152304/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 43.562196512
@@ -854,7 +854,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2251250955/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-2251250955/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 48.816269087
@@ -879,7 +879,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2578157418/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-2578157418/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 45.854648516
@@ -904,7 +904,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-390947387/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-390947387/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 34.492246897
@@ -926,7 +926,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3501455705/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-3501455705/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 46.704513355
@@ -948,7 +948,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3706387231/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-3706387231/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 33.936210113
@@ -970,7 +970,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2441362790/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-2441362790/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 53.682979426

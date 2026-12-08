@@ -94,7 +94,7 @@ Connections are per person, under **Connections** in the sidebar (`/connections`
 
 Credentials are sealed with `T12_PROJECT_ENV_KEY`, never logged, and never sent back to a browser. Each connection has a **Test connection** button that asks the provider without running anything.
 
-A conversation needs `agy` or `omp` connected. A new project needs your own GitHub. Otherwise the server answers `409` and the page offers the connection instead of the button.
+A conversation needs a Gemini, or a Claude and GPT, connection (`agy`/`omp`). A new project needs your own GitHub. Otherwise the server answers `409` and the page offers the connection instead of the button.
 
 <Callout type="info" title="Your AI connections are personal">
   A run uses only the Gemini and Claude and GPT connections (`agy` and `omp`) of the person who started its conversation, never a teammate's and never the factory's. A retry or resume by someone else keeps using the starter's. `T12_SHARED_CREDENTIALS=1` stands in only for an Operator's GitHub, when they have none of their own. The `t12` command line uses the host's sign-ins.

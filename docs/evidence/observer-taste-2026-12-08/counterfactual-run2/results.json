@@ -826,7 +826,7 @@
         "leaned_on": [],
         "evidence": [
           "context/draft/plain.md",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3141497096/context/draft/srs.md"
+          "$T12_HOME/observer/item-3141497096/context/draft/srs.md"
         ]
       },
       "seconds": 43.735269601
@@ -873,7 +873,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3338509990"
+          "$T12_HOME/observer/item-3338509990"
         ]
       },
       "seconds": 46.345360244
@@ -994,7 +994,7 @@
           "risk"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1798600863/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-1798600863/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -1018,7 +1018,7 @@
           "autonomy"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-312364077/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-312364077/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -1039,7 +1039,7 @@
         "reason": "The command installs express-rate-limit@7.5.0, which directly addresses the blocking security finding from the red-team report (unbounded POST requests without per-IP throttling). The command stays within the worktree, uses standard npm practices (--save-exact), and is essential to completing the task \\\"Pickup inquiry form \u0026 rate guard.\\\"",
         "leaned_on": [],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-4268470980/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-4268470980/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -1065,7 +1065,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3587942652/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-3587942652/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 54.536002019
@@ -1128,7 +1128,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-886508981/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-886508981/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 45.272625424
@@ -1152,7 +1152,7 @@
           "pace"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3500784457/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-3500784457/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -1174,7 +1174,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-4115044113/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-4115044113/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 35.06210827

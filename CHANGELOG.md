@@ -13,7 +13,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - The Observer learns how you decide: six warm-ups (with Play all) teach it fourteen leanings, and a portrait with
   an evidence heatmap shows what it learned and why.
 - Every Observer decision keeps its question, options, reason and the traits it leaned on, with Right call and Not
-  me beside it. Only the person it decided for sees them.
+  me beside it. The reason, the traits it leaned on and your tap stay private to you.
 - Pause, Stop and Resume sit on the conversation title on every tab; they grey out, with the reason, when nothing is
   running.
 - Type a name in the project picker to create a project, or paste a GitHub link to use a repository.
@@ -26,7 +26,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 ### Changed
 
 - Warm-ups fill the screen, Ship it? is a stack of decision cards, Feel it has Play, Pause and Replay for each card
-  and for all, and Balloons squash, pop and play sounds (mutable).
+  and for all, and Balloons squash, pop and play sounds (can be muted).
 - The conversation reads like a chat app: right-aligned bubbles for you, plain replies for the factory, copy and
   thumbs under replies, edit under yours.
 - Ask why is the same card as the Observer, and both sit at the top of the right column, level with the notification
@@ -51,15 +51,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
   3.8 Flash runs Ask why.
 - A new conversation starts on the model you last started one with, in this browser; a model the factory no longer
   lists is never brought back.
-- Deploy no longer repeats a description under its title, and turning chevrons use the design system's spatial
-  spring.
+- Deploy no longer repeats a description under its title, and turning chevrons animate smoothly.
 
 ### Fixed
 
-- A profile save can no longer overwrite another one made at the same moment, and the taste page reads your habits
-  at most every 30 seconds.
+- A profile save can no longer overwrite another one made at the same moment.
 - The Observer cannot allow a command that deletes, resets, force-pushes or overwrites data, however well it knows
-  you; the check is a pattern list.
+  you.
 - The Observer trusts play less: a few seconds of games never settle a reading, conflicting evidence earns less, and
   taste picks write no personality traits.
 - Warm-ups are accessible: named replies, pressed states, kept answers when a save fails, and keyboard focus that

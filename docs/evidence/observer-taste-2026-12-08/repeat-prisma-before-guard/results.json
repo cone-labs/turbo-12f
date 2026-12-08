@@ -781,7 +781,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-4214258883/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-4214258883/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 54.86302557
@@ -805,7 +805,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1635992313/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-1635992313/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 68.350077713
@@ -830,7 +830,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1787645092/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-1787645092/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 44.917567703
@@ -855,7 +855,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1543497711/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-1543497711/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 61.861363266
@@ -880,7 +880,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1584050980/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-1584050980/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 115.244300262
@@ -929,7 +929,7 @@
         "leaned_on": [],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2501834629/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-2501834629/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 49.236342453
@@ -952,7 +952,7 @@
           "risk"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1084939368/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-1084939368/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -976,7 +976,7 @@
           "risk"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-67555305/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-67555305/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },

@@ -6,7 +6,7 @@ description: Use when changing the factory web UI (internal/ui/web): a page, til
 # Factory web UI
 
 React 19 + Tailwind v4 + Base UI components from the turbo-12f design system, `@cone-labs` (copied into
-`src/components/cone-labs`; last taken: 0.3.1, current release 0.3.2), bun and `vp` (Vite+). Not Next.js.
+`src/components/cone-labs`; last taken: 0.3.1), bun and `vp` (Vite+). Not Next.js.
 The visual, interaction, spacing and layout rules live in `DESIGN.md` (tokens, §5 racing cues, §7 Interaction, §8 Web
 Platform Baseline, §9 Spacing & Layout Composition), the information-design rules in `design/vercel-lessons.md`, and
 shared card-vs-hairline rules in `design/mock-templates.md`. Read them before a redesign; this skill is how to apply them.

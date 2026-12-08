@@ -780,7 +780,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-4273760518/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-4273760518/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 35.496124937
@@ -854,7 +854,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2821290466/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-2821290466/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 28.436914968
@@ -880,7 +880,7 @@
         ],
         "evidence": [
           "events.jsonl",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-469995289/reports/0035-red-team-red-team.json"
+          "$T12_HOME/observer/item-469995289/reports/0035-red-team-red-team.json"
         ]
       },
       "seconds": 47.112858695
@@ -950,7 +950,7 @@
         "reason": "The command installs express-rate-limit to fix the blocking security finding (unbounded burst requests on POST /api/inquiries). The package is a standard, necessary dependency for the task and stays within the project workspace.",
         "leaned_on": [],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1247179649/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-1247179649/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -973,7 +973,7 @@
         "reason": "The command installs express-rate-limit to fix a blocking security finding (RT-01) identified by the red-team: the POST /api/inquiries endpoint lacks per-IP throttling. This dependency is necessary, stays within the order-inquiry lane scope, and modifies only the project's package.json and node_modules, not the machine setup or data outside the worktree. The network access is required and directly supports the task.",
         "leaned_on": [],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1074109505/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-1074109505/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },

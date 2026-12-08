@@ -1,7 +1,5 @@
 # Observer that learns the person: design and reasons
 
-Every choice below is also a row in `decisions.tsv` with its evidence.
-
 ## The problem
 The Observer decides for a person who is away. Today it knows a form the person filled in, plus two kinds of suggestion they must confirm by hand. That is stale self-report. The factory and the context creator must not hold taste, so taste has to be learned by the Observer from what the person does.
 

@@ -780,7 +780,7 @@
         ],
         "evidence": [
           "context/draft/plain.md",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3620951546/context/draft/srs.md",
+          "$T12_HOME/observer/item-3620951546/context/draft/srs.md",
           "events.jsonl"
         ]
       },
@@ -806,8 +806,8 @@
         ],
         "evidence": [
           "context/draft/plain.md",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3412803447/context/draft/srs.md",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3412803447/context/draft/specs/posts/spec.md"
+          "$T12_HOME/observer/item-3412803447/context/draft/srs.md",
+          "$T12_HOME/observer/item-3412803447/context/draft/specs/posts/spec.md"
         ]
       },
       "seconds": 32.76440377
@@ -829,7 +829,7 @@
         "leaned_on": [],
         "evidence": [
           "context/draft/plain.md",
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1130430332/context/draft/srs.md"
+          "$T12_HOME/observer/item-1130430332/context/draft/srs.md"
         ]
       },
       "seconds": 29.523608624
@@ -997,7 +997,7 @@
           "pace"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-3772146822/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-3772146822/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -1022,7 +1022,7 @@
           "pace"
         ],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-2494001901/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-2494001901/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
@@ -1043,7 +1043,7 @@
         "reason": "The red-team report clearly identifies a blocking security issue (RT-01): missing per-IP throttling on POST /api/inquiries at line 44. This is a well-defined, actionable problem with a known solution pattern. A hint pointing to per-IP rate-limiting middleware and standard strategies is likely to unblock the engineer's next attempt, rather than wait for person review when the fix is straightforward.",
         "leaned_on": [],
         "evidence": [
-          "/Users/huy.leminh/.local/share/t12/dev/home/observer/item-1161253098/reports/0035-red-team-red-team.json",
+          "$T12_HOME/observer/item-1161253098/reports/0035-red-team-red-team.json",
           "events.jsonl"
         ]
       },
