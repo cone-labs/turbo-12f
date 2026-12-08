@@ -36,7 +36,7 @@ func mergeLane(t *testing.T, f accountFixture, lane string) {
 
 func twoPartFixture(t *testing.T) (accountFixture, *buildingCloud) {
 	t.Helper()
-	f, base := tryFixture(t)
+	f, base := tryBase(t)
 	base.stagingTree = "tree-abc123"
 	cloud := &buildingCloud{capturingCloudBackend: base}
 	f.srv.Cloud = cloud

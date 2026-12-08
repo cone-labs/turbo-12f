@@ -12,13 +12,25 @@ import (
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/connections"
+	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
 
 const tryReq = "r-20261202-100000-ab12"
 
+// tryFixture is a bound conversation whose one part is built: the state in which a test site may be published.
 func tryFixture(t *testing.T) (accountFixture, *capturingCloudBackend) {
+	t.Helper()
+	f, cloud := tryBase(t)
+	if _, err := f.srv.Home.Append(tryReq, record.Event{Type: orchestrator.EvTaskAdded, Lane: "t0", Detail: map[string]any{"title": "Part t0", "sprint": 1}}); err != nil {
+		t.Fatal(err)
+	}
+	mergeLane(t, f, "t0")
+	return f, cloud
+}
+
+func tryBase(t *testing.T) (accountFixture, *capturingCloudBackend) {
 	t.Helper()
 	f := newAccountFixture(t)
 	cloud := &capturingCloudBackend{}
@@ -34,6 +46,21 @@ func tryFixture(t *testing.T) (accountFixture, *capturingCloudBackend) {
 		t.Fatal(err)
 	}
 	return f, cloud
+}
+
+func TestTryItOnlineIsRefusedWhileAPartIsNotBuilt(t *testing.T) {
+	f, cloud := tryBase(t)
+	if _, err := f.srv.Home.Append(tryReq, record.Event{Type: orchestrator.EvTaskAdded, Lane: "t0", Detail: map[string]any{"title": "Part t0", "sprint": 1}}); err != nil {
+		t.Fatal(err)
+	}
+	op := viewerOf(f, t, "op@example.com")
+	rec := postForm(f.srv.tryPublish, "/api/c/"+tryReq+"/try", op, url.Values{}, map[string]string{"id": tryReq})
+	if rec.Code != http.StatusConflict || !strings.Contains(errorOf(t, rec), "not every part is built") {
+		t.Fatalf("a part that is not built yet refuses the publish: %d %s", rec.Code, rec.Body.String())
+	}
+	if len(cloud.dispatched) != 0 {
+		t.Fatalf("a refused click must not start a worker run: %v", cloud.dispatched)
+	}
 }
 
 func trySiteState(t *testing.T, f accountFixture, v viewer) *trySiteView {

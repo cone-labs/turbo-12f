@@ -142,6 +142,28 @@ test("Gemini offers an API key first and a sign-in file chosen from disk, not pa
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/agy", { tokenFile: btoa('{"t":1}') }))
 })
 
+test("a new Gemini sign-in file asks for the Google Cloud project again, and a file left behind is not sent", async () => {
+  resetAppStore(viewerUser)
+  const held: ConnectionView = { kind: "agy", name: "Gemini", connected: true, provides: [{ field: "oauth_token", title: "Google sign-in" }, { field: "gcp_project", title: "Google Cloud project my-proj" }] }
+  renderPage({ ...none, connections: [idle("github", "GitHub"), held, idle("omp", "Claude and GPT")] })
+  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
+  fireEvent.click(await screen.findByRole("button", { name: "Manage Gemini" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  const pick = () => fireEvent.change(dialog.getByLabelText("Choose the sign-in file"), { target: { files: [new File(["x"], "antigravity-oauth-token")] } })
+  pick()
+  await dialog.findByText(/ready to seal/)
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+  expect((await dialog.findByRole("alert")).textContent).toContain("Enter your Google Cloud project ID again")
+  expect(post).not.toHaveBeenCalled()
+
+  fireEvent.click(dialog.getByRole("radio", { name: /API key/ }))
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+  expect((await dialog.findByRole("alert")).textContent).toContain("Choose a new sign-in file")
+  expect(post).not.toHaveBeenCalled()
+})
+
 test("the method switch is one radio group that shows one method at a time and clears feedback when switching", async () => {
   resetAppStore(viewerUser)
   renderPage(none)

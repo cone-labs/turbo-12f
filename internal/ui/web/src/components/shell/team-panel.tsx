@@ -46,7 +46,10 @@ function ProjectRow({ entry, pathname, collapsed, actions, onNavigate }: Shared 
         </span>
         {!collapsed && (
           <>
-            <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem]">{entry.name}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem]">
+              {entry.name}
+              {draft && <span className="sr-only"> (draft)</span>}
+            </span>
             {entry.needs > 0 && (
               <span className={cn("shrink-0", acts && hideOnRowAction)}>
                 <NeedsCount count={entry.needs} label="waiting on you" />
@@ -57,7 +60,7 @@ function ProjectRow({ entry, pathname, collapsed, actions, onNavigate }: Shared 
       </SidebarMenuButton>
       {draft && !collapsed && (
         <Tip label="Draft" side="right">
-          <span role="img" aria-label="Draft" className="border-muted-foreground absolute inset-y-1.5 inset-s-0 w-1.5 border-s-3 border-dashed" />
+          <span aria-hidden className="border-muted-foreground absolute inset-y-1.5 inset-s-0 w-1.5 border-s-3 border-dashed" />
         </Tip>
       )}
       {acts && <ProjectRowActions entry={entry} perms={perms} actions={actions} />}

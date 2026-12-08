@@ -49,7 +49,6 @@ export function KeyPanel({
           type="password"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          autoFocus
           autoComplete="off"
           spellCheck={false}
           placeholder={provider.placeholder}

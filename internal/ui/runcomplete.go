@@ -39,9 +39,9 @@ func (s *Server) requireRunComplete(id string) error {
 	}
 	switch {
 	case s.buildBusy(id):
-		return conflictErr(errors.New("the factory is still building this conversation; sign-off opens when every part is built"))
+		return conflictErr(errors.New("the factory is still building this conversation; this opens when every part is built"))
 	case !allPartsReady(tasks, taskState):
-		return conflictErr(errors.New("not every part is built yet; sign-off opens when the factory has built them all"))
+		return conflictErr(errors.New("not every part is built yet; this opens when the factory has built them all"))
 	}
 	return nil
 }

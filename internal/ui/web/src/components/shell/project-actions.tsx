@@ -21,8 +21,8 @@ export function useRowPerms(entry: Scope, actions?: ConversationActions): RowPer
   return { archive: admin, remove: admin }
 }
 
-/** Reveal classes shared by whatever the row hides and shows on hover or keyboard focus. */
-export const hideOnRowAction = "group-hover/project-row:invisible group-has-focus-visible/project-row:invisible"
+/** Fades out whatever the row's actions take the place of, while the pointer or keyboard focus is on the row. */
+export const hideOnRowAction = "group-hover/project-row:opacity-0 group-has-focus-visible/project-row:opacity-0"
 
 const button = cn(
   "text-muted-foreground grid min-h-6 min-w-6 place-items-center rounded-md transition-colors pointer-coarse:min-h-10 pointer-coarse:min-w-10",
@@ -41,8 +41,8 @@ export function ProjectRowActions({ entry, perms, actions }: { entry: Scope; per
     <>
       <div
         className={cn(
-          "invisible absolute inset-e-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5 bg-linear-to-l from-sidebar-accent from-75% to-transparent ps-3 opacity-0 transition-opacity spring-effects-fast",
-          "group-hover/project-row:visible group-hover/project-row:opacity-100 group-has-focus-visible/project-row:visible group-has-focus-visible/project-row:opacity-100",
+          "pointer-events-none absolute inset-e-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5 bg-linear-to-l from-sidebar-accent from-75% to-transparent ps-3 opacity-0 transition-opacity spring-effects-fast",
+          "group-hover/project-row:pointer-events-auto group-hover/project-row:opacity-100 group-has-focus-visible/project-row:pointer-events-auto group-has-focus-visible/project-row:opacity-100",
         )}
       >
         {perms.archive &&

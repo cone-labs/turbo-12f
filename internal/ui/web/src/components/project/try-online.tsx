@@ -93,7 +93,8 @@ export function TryOnlineButton({ site, ready, pending, onPublish }: { site: Try
   const [sentOn, setSentOn] = useState<TrySite | null>(null)
   const now = useNow(site.state === "live" || Boolean(site.availableAt))
   if (!site.canPublish || !ready) return null
-  const reason = pending ? "Publishing…" : tryBlock(site, now, sentOn === site)
+  const block = tryBlock(site, now, sentOn === site)
+  const reason = block ?? (pending ? "Another action is running…" : null)
   const publish = () => {
     setSentOn(site)
     void Promise.resolve(onPublish()).then((ok) => {

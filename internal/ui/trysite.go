@@ -70,6 +70,10 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		deny(w, http.StatusConflict, "the conversation has no project yet")
 		return
 	}
+	if err := s.requireRunComplete(a.ID); err != nil {
+		s.writeActionResult(w, err)
+		return
+	}
 	limits, err := trysite.LimitsFromEnv(os.Getenv)
 	if err != nil {
 		s.fail(w, err)

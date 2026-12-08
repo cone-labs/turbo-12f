@@ -155,15 +155,7 @@ export function Checklist({
 
   if (d.runComplete && review && review.outcomes.tasksTotal > 0) {
     const { tasksReady, tasksTotal } = review.outcomes
-    const ready = tasksReady >= tasksTotal
-    items.push({
-      key: "parts",
-      state: ready ? "done" : "todo",
-      label: "Parts",
-      value: ratio(tasksReady, tasksTotal),
-      detail: ready ? undefined : "Still being built",
-      action: ready ? undefined : <GoTo to={section("report")}>See</GoTo>,
-    })
+    items.push({ key: "parts", state: "done", label: "Parts", value: ratio(tasksReady, tasksTotal) })
   }
 
   if (items.length === 0) return null

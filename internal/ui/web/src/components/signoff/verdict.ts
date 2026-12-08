@@ -43,6 +43,9 @@ export function verdictOf(d: ReleasePage, g: GateInfo): Verdict {
   const base = { reasons, failedCheck, needsYou: false, finished: false }
 
   if (d.delivered) return { ...base, ...releasedAs(d.delivered), kind: "released", support: d.delivered, reasons: [], failedCheck: false }
+  if (!d.runComplete && !d.busy && d.access.acceptor && d.needsOk.length > 0) {
+    return { ...base, kind: "waiting", headline: "Waiting for your OK.", support: "A part needs your OK before the factory can build the rest.", reasons: [], failedCheck: false, tone: "warn", needsYou: true }
+  }
   if (!d.runComplete) {
     return {
       ...base,

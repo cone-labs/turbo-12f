@@ -99,7 +99,7 @@ export function FilePick({ id, label, n, hint, path, as, onValue, errorId }: { i
         <div className="bg-muted/40 grid gap-1 rounded-md border px-3 py-2">
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 font-mono text-xs break-all">{where}</code>
-            <CopyButton text={where} label="Copy the file path" />
+            <CopyButton text={where} label={`Copy the path: ${label}`} />
           </div>
           <p className="text-muted-foreground text-xs text-pretty">{stepsFor(os)}</p>
         </div>

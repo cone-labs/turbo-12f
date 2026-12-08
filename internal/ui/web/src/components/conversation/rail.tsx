@@ -171,6 +171,8 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
     if (id === null || !beside) return
     if (observerOpen || explainOpen || choicesOpen || anyLeaving || leaving !== null) return
     if (open !== null && shownPanel?.fresh !== null) return
+    // Opening swaps the dock buttons out, so a person standing on one (or inside a panel) would lose their place.
+    if (dock.drawer?.closest("aside")?.contains(document.activeElement)) return
     if (document.querySelector(OVERLAY)) return
     openPanel(id, true)
     // Only a change in what the panels offer may open one; the other values are read as they stand now.

@@ -87,14 +87,14 @@ export function AiConnectDialog({
     setError(issue)
   }
 
-  const send = async (path: string, body: Record<string, string>, done: (notice: string) => void, notice: string) => {
+  const send = async (path: string, body: Record<string, string>, done: (notice: string) => void, notice: string, field?: ConnectField) => {
     setWorking(true)
     setError(null)
     try {
       const res = await api.post<{ notice?: string }>(path, body)
       done(res.notice ?? notice)
     } catch (err) {
-      setError({ message: err instanceof ApiError ? err.message : "That did not save. Try again." })
+      setError({ field, message: err instanceof ApiError ? err.message : "That did not save. Try again." })
     } finally {
       setWorking(false)
     }
@@ -107,7 +107,7 @@ export function AiConnectDialog({
     const saved = `${provider.name} is connected.`
     if (method === "key") {
       if (key.trim() === "") return fail({ field: "key", message: `Paste your ${provider.name} key first.` })
-      void send(path, { [provider.field]: key.trim(), check: "1" }, onConnected, saved)
+      void send(path, { [provider.field]: key.trim(), check: "1" }, onConnected, saved, "key")
       return
     }
     const { file } = provider.signIn
@@ -123,13 +123,16 @@ export function AiConnectDialog({
         if (signIn.location.trim() !== "") body.gcpLocation = signIn.location.trim()
       }
     }
+    if (value !== "" && holdsProject && !body.gcpProject) {
+      return fail({ field: "project", message: "Enter your Google Cloud project ID again: a new sign-in file replaces it." })
+    }
     if (value === "" && !holdsSignIn) {
       return fail({ field: "signin", message: body.gcpProject ? "Choose your Google sign-in file as well: the project is the licence it runs under." : "Choose your sign-in file first." })
     }
-    if (Object.keys(body).length === 0) {
+    if (value === "" && !body.gcpProject) {
       return fail({ field: "signin", message: provider.signIn.cloudProject ? "Choose a new sign-in file, or add a project under More options." : "Choose a new sign-in file to replace the one you have." })
     }
-    void send(path, body, onConnected, saved)
+    void send(path, body, onConnected, saved, "signin")
   }
 
   const remove = (body: Record<string, string>, closeAfter: boolean) => {
@@ -188,7 +191,7 @@ export function AiConnectDialog({
               </div>
             </div>
           ) : (
-            <div className="scroll-fade-y -mx-1 grid max-h-[calc(100dvh-17rem)] min-w-0 gap-4 overflow-y-auto px-1 py-1 transition-opacity spring-effects-default starting:opacity-0">
+            <div className="scroll-fade-y -mx-1 grid max-h-[max(12rem,calc(100dvh-17rem))] min-w-0 gap-4 overflow-y-auto px-1 py-1 transition-opacity spring-effects-default starting:opacity-0">
               <Button type="button" variant="ghost" size="sm" className="-ms-2 w-fit" disabled={working} onClick={() => choose(null)}>
                 <ArrowLeft aria-hidden /> All AIs
               </Button>
@@ -219,6 +222,8 @@ export function AiConnectDialog({
                   disabled={working}
                   onChange={(next) => {
                     setMethod(next)
+                    setSignIn(emptySignIn)
+                    setPasting(false)
                     setError(null)
                   }}
                 />
