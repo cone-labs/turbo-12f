@@ -127,7 +127,7 @@ test("team scope: a flat list of sections, a Team drill-in, Settings link, Find,
   expect(within(nav).getByRole("link", { name: "bakery-blog" }).getAttribute("href")).toBe("/p/bakery-blog")
   const draft = within(nav).getByRole("link", { name: /bakery-orders/ })
   expect(draft.getAttribute("href")).toBe("/c/c-9")
-  expect(within(draft).getByText("Draft")).toBeTruthy()
+  expect(within(nav).getByRole("img", { name: "Draft" })).toBeTruthy()
   expect(within(nav).queryByRole("link", { name: "Fix checkout tax" })).toBeNull()
   const hrefs = within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))
   expect(hrefs.indexOf("/c/c-9")).toBeLessThan(hrefs.indexOf("/p/bakery-blog"))
@@ -635,7 +635,7 @@ test("a draft project is a row of the team's project list, marked as a draft", a
 
   const draft = within(nav).getByRole("link", { name: /bakery-orders/ })
   expect(draft.getAttribute("href")).toBe("/c/c-9")
-  expect(within(draft).getByText("Draft")).toBeTruthy()
+  expect(within(nav).getByRole("img", { name: "Draft" })).toBeTruthy()
   expect(within(nav).getByText("Projects")).toBeTruthy()
   expect(within(nav).queryByRole("link", { name: "Bakery orders planner" })).toBeNull()
 })
@@ -681,7 +681,7 @@ test("a draft project opens the same project panel as a real one, with the secti
   })
   expect(screen.getByRole("button", { name: /^Project: bakery-orders/ })).toBeTruthy()
   expect(screen.queryByRole("button", { name: /Draft project/ })).toBeNull()
-  expect(within(confirmedNav).queryByText("Draft")).toBeNull()
+  expect(within(confirmedNav).queryByRole("img", { name: "Draft" })).toBeNull()
   expect(within(confirmedNav).getByRole("button", { name: "Back from Bakery orders planner" })).toBeTruthy()
 })
 test("collapsed to icons the rail keeps names for every row, and a drill-in row opens the sidebar", async () => {
