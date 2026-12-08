@@ -368,6 +368,31 @@
 :root .feel-now .feel-none {
   animation: none;
 }
+.feel-paused,
+.feel-paused * {
+  animation-play-state: paused !important;
+}
+.decision-ring {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .decision-ring {
+    display: block;
+  }
+}
+.decision-ring-arc {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: decision-ring 24s linear forwards;
+}
+.decision-ring[data-held] .decision-ring-arc {
+  animation-play-state: paused;
+}
+@keyframes decision-ring {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 @keyframes feel-sweep {
   from {
     transform: translateX(-100%);

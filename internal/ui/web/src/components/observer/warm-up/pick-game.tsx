@@ -41,14 +41,14 @@ export function PickGame({ game, onDone }: { game: TasteGame; onDone: (picks: st
   if (!round) return null
   const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length < want ? [...c, id] : [...c.slice(1), id]))
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-base font-medium">{round.prompt}</p>
-        <span className="text-muted-foreground text-sm tabular-nums" role="status" aria-label="Picked so far">
+        <p className="text-xl font-medium">{round.prompt}</p>
+        <span className="text-muted-foreground text-base tabular-nums" role="status" aria-label="Picked so far">
           {chosen.length} / {want}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {round.options.map((o) => {
           const on = chosen.includes(o.id)
           const Glyph = icons[o.id] ?? Sparkle
@@ -59,14 +59,14 @@ export function PickGame({ game, onDone }: { game: TasteGame; onDone: (picks: st
               aria-pressed={on}
               onClick={() => toggle(o.id)}
               className={cn(
-                "focus-visible:ring-ring/50 grid min-h-24 content-start gap-1 rounded-xl border p-3 text-start outline-none focus-visible:ring-[3px]",
+                "focus-visible:ring-ring/50 grid min-h-32 content-start gap-1.5 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px]",
                 "transition-colors spring-effects-fast",
                 on ? "border-primary bg-primary/10" : "bg-card hover:bg-accent",
               )}
             >
-              <Glyph aria-hidden weight={on ? "fill" : "regular"} className={cn("size-5 transition-transform spring-spatial-fast motion-reduce:scale-100", on ? "text-primary scale-110" : "text-muted-foreground")} />
-              <span className="text-sm font-medium">{o.title}</span>
-              <span className="text-muted-foreground text-xs text-pretty">{o.hint}</span>
+              <Glyph aria-hidden weight={on ? "fill" : "regular"} className={cn("size-7 transition-transform spring-spatial-fast motion-reduce:scale-100", on ? "text-primary scale-110" : "text-muted-foreground")} />
+              <span className="text-base font-medium">{o.title}</span>
+              <span className="text-muted-foreground text-sm text-pretty">{o.hint}</span>
             </button>
           )
         })}

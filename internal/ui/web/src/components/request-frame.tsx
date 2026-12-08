@@ -24,12 +24,14 @@ export function RequestFrame({
   page,
   tester = false,
   fill = false,
+  actions,
   children,
 }: {
   id: string
   page: Page<RequestHead>
   tester?: boolean
   fill?: boolean
+  actions?: ReactNode
   children: ReactNode
 }) {
   useTopBarViewSwitch(!tester)
@@ -118,6 +120,7 @@ export function RequestFrame({
             </Tip>
           )
         })}
+        {actions && <div className="ms-auto flex shrink-0 items-center gap-2">{actions}</div>}
       </header>
       <div className={cn("flex-1 px-4 @3xl/main:px-6 @5xl/main:px-8", fill ? "flex min-h-0 flex-col pt-3" : "py-5")}>{children}</div>
     </div>

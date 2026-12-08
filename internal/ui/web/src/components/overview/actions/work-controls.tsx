@@ -55,7 +55,20 @@ export function JobButtons({ d, id, pendingPath, run }: Omit<Props, "interrupted
   )
 }
 
-export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
+export function HeaderControls({ d, id, interrupted, pendingPath, run }: Props) {
+  if (d.job) return <JobButtons d={d} id={id} pendingPath={pendingPath} run={run} />
+  const allowed = d.paused ? (d.paused.job === "run" ? d.access.run : d.access.editor) : interrupted && d.access.editor
+  if (!allowed) return null
+  const resuming = pendingPath === `/api/c/${id}/resume`
+  const ending = Boolean(d.paused) && d.working
+  return (
+    <Button type="button" size="sm" disabled={pendingPath !== null || ending} aria-busy={resuming} onClick={() => void run(`/api/c/${id}/resume`, {}, "Resumed.")}>
+      {resuming ? <Spinner size="size-4" aria-hidden /> : <Play aria-hidden />} {ending ? "Pausing…" : "Resume"}
+    </Button>
+  )
+}
+
+export function WorkStatus({ d, id, interrupted, pendingPath, run, showResume = true }: Props & { showResume?: boolean }) {
   const pending = pendingPath !== null
   const resuming = pendingPath === `/api/c/${id}/resume`
   const me = useApp((s) => (s.session?.signedIn ? s.session.email : ""))
@@ -70,7 +83,7 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
         <span className="flex-1 text-pretty">
           {d.paused.job === "run" ? "The build" : "The answer"} was paused by {who(d.paused.by)} at {formatTime(d.paused.at)}.
         </span>
-        {allowed && (
+        {allowed && showResume && (
           <Button type="button" size="sm" disabled={pending || ending} aria-busy={resuming} onClick={() => void run(`/api/c/${id}/resume`, {}, "Resumed.")}>
             {resuming ? <Spinner size="size-4" aria-hidden /> : <Play aria-hidden />} {ending ? "Pausing…" : "Resume"}
           </Button>
@@ -94,7 +107,7 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
       <div role="status" className="bg-card mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-sm">
         <Stop className="size-4 shrink-0" aria-hidden />
         <span className="flex-1 text-pretty">The factory stopped before it answered.</span>
-        {d.access.editor && (
+        {d.access.editor && showResume && (
           <Button type="button" size="sm" disabled={pending} aria-busy={resuming} onClick={() => void run(`/api/c/${id}/resume`, {}, "Resumed.")}>
             {resuming ? <Spinner size="size-4" aria-hidden /> : <Play aria-hidden />} Resume
           </Button>
@@ -103,10 +116,6 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run }: Props) {
     )
   }
   return null
-}
-
-export function WorkControls(props: Props) {
-  return props.d.job ? <JobButtons {...props} /> : <WorkStatus {...props} />
 }
 
 export function isInterrupted(d: ConversationPage): boolean {

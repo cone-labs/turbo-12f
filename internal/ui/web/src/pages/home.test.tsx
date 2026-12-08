@@ -664,8 +664,8 @@ test("RepoPicker selects GitHub repo from dropdown, supports paste, shows auth n
   fireEvent.click(screen.getByRole("combobox", { name: "Project" }))
   expect(await screen.findByText(/Run gh auth login/)).toBeTruthy()
   expect(screen.queryByRole("option", { name: "New Project" })).toBeNull()
-  expect(screen.getByRole("button", { name: /Create new project/ })).toBeTruthy()
-  expect(screen.getByRole("button", { name: /Connect repo/ })).toBeTruthy()
+  expect(screen.getByRole("button", { name: /Add project/ })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /Connect repo/ })).toBeNull()
   fireEvent.click(screen.getByRole("option", { name: /shop/ }))
 
   fireEvent.change(screen.getByLabelText("What do you want?"), { target: { value: "Shop follow-up" } })
@@ -736,7 +736,8 @@ test("connects GitHub repository and initializes local repository via ConnectPro
   )
 
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.click(await screen.findByRole("button", { name: /Create new project/ }))
+  fireEvent.click(await screen.findByRole("button", { name: /Add project/ }))
+  fireEvent.click(await screen.findByRole("tab", { name: /Create new project/ }))
   fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "bakery-blog" } })
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Create repository" }))
@@ -748,7 +749,7 @@ test("connects GitHub repository and initializes local repository via ConnectPro
     project: { name: "shop", repository: "acme/storefront", defaultBranch: "main", stagingBranch: "staging", projectType: "web-app" },
   } as never)
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.click(await screen.findByRole("button", { name: /Connect repo/ }))
+  fireEvent.click(await screen.findByRole("button", { name: /Add project/ }))
   fireEvent.change(await screen.findByLabelText("GitHub repository"), { target: { value: "acme/storefront" } })
   fireEvent.change(screen.getByLabelText("Name (optional)"), { target: { value: "shop" } })
   await act(async () => {
@@ -976,7 +977,7 @@ test("without GitHub the New project dialog says so once, with the way to connec
     </MemoryRouter>,
   )
   fireEvent.click(await screen.findByRole("combobox", { name: "Project" }))
-  fireEvent.click(await screen.findByRole("button", { name: /Connect repo/ }))
+  fireEvent.click(await screen.findByRole("button", { name: /Add project/ }))
   const dialog = await screen.findByRole("dialog")
   await within(dialog).findByLabelText("GitHub repository")
   await act(async () => {})

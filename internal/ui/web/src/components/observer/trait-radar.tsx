@@ -27,7 +27,7 @@ export function TraitRadar({ traits }: { traits: TasteTrait[] }) {
     .slice(0, 3)
     .map(pole)
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={strongest.length ? `What stands out: ${strongest.join(", ")}` : "Nothing stands out yet"} className="h-auto w-full max-w-xl justify-self-center">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={strongest.length ? `What stands out: ${strongest.join(", ")}` : "Nothing stands out yet"} className="mx-auto block h-auto w-full max-w-xl">
       {[1 / 3, 2 / 3, 1].map((k) => (
         <polygon key={k} points={traits.map((_, i) => at(i, n, R * k).join(",")).join(" ")} className="fill-none stroke-border" strokeWidth={1} strokeDasharray={k === 1 / 3 ? "2 3" : undefined} />
       ))}

@@ -26,7 +26,6 @@ export function HomePage() {
   const [params] = useSearchParams()
   const initialProject = params.get("project") ?? undefined
   const [connectOpen, setConnectOpen] = useState(false)
-  const [connectMode, setConnectMode] = useState<"github" | "init">("github")
   const scope = useTeamScope()
   const sendReason = useSendGate(scope.current?.slug)
   const [createdTarget, setCreatedTarget] = useState<RepoTarget | null>(null)
@@ -56,20 +55,12 @@ export function HomePage() {
                   initialProject={initialProject}
                   targetOverride={createdTarget}
                   onTargetOverrideConsumed={() => setCreatedTarget(null)}
-                  onConnectProject={() => {
-                    setConnectMode("github")
-                    setConnectOpen(true)
-                  }}
-                  onCreateProject={() => {
-                    setConnectMode("init")
-                    setConnectOpen(true)
-                  }}
+                  onCreateProject={() => setConnectOpen(true)}
                 />
 
                 <ConnectProjectDialog
                   open={connectOpen}
                   onOpenChange={setConnectOpen}
-                  initialMode={connectMode}
                   connectedProjects={d.seen.length > 0 ? d.seen : d.projects}
                   defaultTeam={scope.current?.slug}
                   onCreated={(name) => {

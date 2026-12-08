@@ -1,4 +1,4 @@
-import { Balloon, ChatCircleDots, Heart, Layout, Rocket, type Icon } from "@phosphor-icons/react"
+import { Balloon, ChatCircleDots, Heart, Layout, Play, Rocket, type Icon } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import type { ObserverTaste, TasteGame } from "@/api/types"
@@ -11,9 +11,22 @@ import { formatAgoAt } from "@/lib/format"
 const icons: Record<string, Icon> = { duel: Layout, scenario: Rocket, balloons: Balloon, voice: ChatCircleDots, pick: Heart }
 
 export function WarmUps({ taste }: { taste: ObserverTaste }) {
-  const [playing, setPlaying] = useState<TasteGame | null>(null)
+  const [queue, setQueue] = useState<{ games: TasteGame[]; at: number } | null>(null)
+  const game = queue?.games[queue.at]
+  const minutes = Math.max(1, Math.round(taste.games.reduce((sum, g) => sum + g.seconds, 0) / 60))
   return (
-    <Tile id="observer-warm-ups" title="Warm-ups">
+    <Tile
+      id="observer-warm-ups"
+      title="Warm-ups"
+      meta={taste.games.length > 1 ? `${taste.games.length} games, about ${minutes} min` : undefined}
+      action={
+        taste.games.length > 1 ? (
+          <Button type="button" size="sm" onClick={() => setQueue({ games: taste.games, at: 0 })}>
+            <Play aria-hidden weight="fill" /> Play all
+          </Button>
+        ) : undefined
+      }
+    >
       <ul className="grid gap-4 @3xl/main:grid-cols-2 @3xl/main:gap-x-8">
         {taste.games.map((g) => {
           const Glyph = icons[g.kind] ?? Layout
@@ -32,14 +45,20 @@ export function WarmUps({ taste }: { taste: ObserverTaste }) {
                 </p>
                 <p className="text-muted-foreground text-xs text-pretty">{played ? `Played ${formatAgoAt(played)}` : g.blurb}</p>
               </div>
-              <Button type="button" size="sm" variant={played ? "outline" : "default"} onClick={() => setPlaying(g)}>
+              <Button type="button" size="sm" variant={played ? "outline" : "default"} onClick={() => setQueue({ games: [g], at: 0 })}>
                 {played ? "Play again" : "Play"}
               </Button>
             </li>
           )
         })}
       </ul>
-      {playing && <WarmUpDialog game={playing} onClose={() => setPlaying(null)} />}
+      {queue && game && (
+        <WarmUpDialog
+          game={game}
+          step={queue.games.length > 1 ? { at: queue.at, of: queue.games.length, next: queue.games[queue.at + 1], onNext: () => setQueue({ ...queue, at: queue.at + 1 }) } : undefined}
+          onClose={() => setQueue(null)}
+        />
+      )}
     </Tile>
   )
 }

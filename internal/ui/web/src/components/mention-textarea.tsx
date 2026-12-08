@@ -10,7 +10,7 @@ type Props = Omit<ComponentProps<typeof Textarea>, "value" | "onChange"> & {
   mentions: readonly string[]
 }
 
-const TEXT = "px-1 py-1 text-base md:text-base/relaxed [scrollbar-gutter:stable]"
+const TEXT = "px-1 py-2.5 text-base md:text-base/relaxed [scrollbar-gutter:stable]"
 
 export function MentionTextarea({ value, onValueChange, mentions, className, onKeyDown, onScroll, onSelect, ...rest }: Props) {
   const field = useRef<HTMLTextAreaElement | null>(null)

@@ -16,7 +16,7 @@ import { useChatScrollbar } from "@/components/conversation/scroll-gutter"
 import { WorkTrace } from "@/components/conversation/work-trace"
 import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
 import { Plan } from "@/components/overview/actions/plan-card"
-import { WorkControls } from "@/components/overview/actions/work-controls"
+import { HeaderControls, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { ConfirmedPlanCard, DeliveryWorkspace, LiveActivityCard } from "@/components/conversation-workspace"
 import { InteractiveQuestionCard } from "@/components/interactive-question-card"
 import { Markdown } from "@/components/markdown"
@@ -515,7 +515,7 @@ function Conversation({
   const retryLabel = retry?.label
   const onRetryFailed = retry?.retry
 
-  const workControls = <WorkControls d={d} id={id} interrupted={interrupted} pendingPath={pendingPath} run={run} />
+  const workControls = <WorkStatus d={d} id={id} interrupted={interrupted} pendingPath={pendingPath} run={run} showResume={false} />
 
   if (!composer) {
     return (
@@ -568,7 +568,7 @@ function Conversation({
                   retryDisabled={pending}
                 />
               )}
-              <LiveActivityCard d={d}>{d.job && workControls}</LiveActivityCard>
+              <LiveActivityCard d={d} />
               <NeedsYou id={id} lanes={d.lanes} access={d.access} working={anyWorking} pending={pending} run={run} paused={paused} />
               {!d.confirmed && !d.busy && d.plain && d.mockUI && (
                 <MockUIStudio
@@ -635,7 +635,7 @@ function Conversation({
                       run={run}
                     />
                   )}
-                  <LiveActivityCard d={d}>{d.job && workControls}</LiveActivityCard>
+                  <LiveActivityCard d={d} />
                   <FailedBanner
                     conversationId={id}
                     failed={d.failed}
@@ -781,7 +781,12 @@ export function ConversationTab() {
   const fill = Boolean(page.data && !page.data.confirmed && page.data.access.editor)
 
   return (
-    <RequestFrame id={id} page={page} fill={fill}>
+    <RequestFrame
+      id={id}
+      page={page}
+      fill={fill}
+      actions={page.data && <HeaderControls d={page.data} id={id} interrupted={isInterrupted(page.data)} pendingPath={pendingPath} run={run} />}
+    >
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
         {(d) => <Conversation key={id} d={d} id={id} detailed={detailed} pendingPath={pendingPath} run={run} />}
       </Loaded>

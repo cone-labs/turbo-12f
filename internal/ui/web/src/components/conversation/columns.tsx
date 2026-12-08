@@ -52,7 +52,7 @@ export function ConversationColumns({ fill = false, children }: { fill?: boolean
       <aside
         aria-label="Observer, Ask why and Choices"
         className={cn(
-          "flex justify-end pb-2 @4xl:col-start-3 @4xl:row-start-1 @4xl:min-h-0 @4xl:flex-col @4xl:items-stretch @4xl:overflow-x-clip @4xl:-mt-1 @4xl:-me-3 @5xl/main:-me-5",
+          "flex justify-end pb-2 @4xl:col-start-3 @4xl:row-start-1 @4xl:min-h-0 @4xl:flex-col @4xl:items-stretch @4xl:justify-start @4xl:overflow-x-clip @4xl:-mt-1 @4xl:-me-3 @5xl/main:-me-5",
           explainOpen && room ? "@4xl:p-0" : "@4xl:ps-4 @4xl:pb-1",
         )}
       >

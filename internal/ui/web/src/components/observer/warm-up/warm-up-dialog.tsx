@@ -1,8 +1,8 @@
 import { Eye } from "@phosphor-icons/react"
-import { useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 import { answerGuess, playWarmUp } from "@/api/observer"
-import type { TasteGame, TasteGuess, TastePlayResult } from "@/api/types"
+import type { TasteGame, TasteGameKind, TasteGuess, TastePlayResult } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Spinner } from "@/components/cone-labs/spinner"
@@ -10,6 +10,17 @@ import { toast } from "@/components/cone-labs/sonner"
 import { BalloonsGame, type BalloonsAnswer } from "@/components/observer/warm-up/balloons-game"
 import { PickGame } from "@/components/observer/warm-up/pick-game"
 import { RoundsGame, type RoundsAnswer } from "@/components/observer/warm-up/rounds-game"
+import { ScenarioGame } from "@/components/observer/warm-up/scenario-game"
+
+export type WarmUpStep = { at: number; of: number; next?: TasteGame; onNext: () => void }
+
+const widths: Record<TasteGameKind, string> = {
+  duel: "sm:max-w-[min(72rem,92vw)]",
+  voice: "sm:max-w-[min(72rem,92vw)]",
+  scenario: "sm:max-w-[min(64rem,92vw)]",
+  pick: "sm:max-w-[min(64rem,92vw)]",
+  balloons: "sm:max-w-2xl",
+}
 
 function GuessAnswer({ guess }: { guess: TasteGuess }) {
   const [answer, setAnswer] = useState<boolean | null>(null)
@@ -42,7 +53,7 @@ function GuessAnswer({ guess }: { guess: TasteGuess }) {
   )
 }
 
-function Reflection({ result, onAgain, onClose }: { result: TastePlayResult; onAgain: () => void; onClose: () => void }) {
+function Reflection({ result, step, onAgain, onClose }: { result: TastePlayResult; step?: WarmUpStep; onAgain: () => void; onClose: () => void }) {
   return (
     <div className="grid gap-4 transition-opacity spring-effects-default starting:opacity-0">
       <div className="flex items-center gap-2">
@@ -74,23 +85,35 @@ function Reflection({ result, onAgain, onClose }: { result: TastePlayResult; onA
           ))}
         </dl>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onAgain}>
           Play again
         </Button>
-        <Button type="button" onClick={onClose}>
-          Done
-        </Button>
+        {step?.next ? (
+          <Button type="button" onClick={step.onNext}>
+            Next: {step.next.title}
+          </Button>
+        ) : (
+          <Button type="button" onClick={onClose}>
+            Done
+          </Button>
+        )}
       </div>
     </div>
   )
 }
 
-export function WarmUpDialog({ game, onClose }: { game: TasteGame; onClose: () => void }) {
+function Session({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; onClose: () => void }) {
   const [round, setRound] = useState(0)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState<Record<string, string | string[]> | null>(null)
   const [result, setResult] = useState<TastePlayResult | null>(null)
+  const header = useRef<HTMLDivElement>(null)
+  const later = step !== undefined && step.at > 0
+
+  useEffect(() => {
+    if (later) header.current?.focus({ preventScroll: true })
+  }, [later])
 
   const send = async (form: Record<string, string | string[]>) => {
     setSaving(true)
@@ -109,51 +132,68 @@ export function WarmUpDialog({ game, onClose }: { game: TasteGame; onClose: () =
   const balloons = (a: BalloonsAnswer) => void send({ pump: a.pumps.map(String), popped: a.popped.map((p) => (p ? "1" : "0")) })
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogPopup className="sm:max-w-2xl" containerClassName="sm:max-w-2xl gap-4">
-        <DialogHeader>
-          <DialogTitle>{game.title}</DialogTitle>
-          {!result && !failed && <p className="text-muted-foreground text-sm text-pretty">{game.blurb}</p>}
-        </DialogHeader>
-        {saving ? (
-          <p className="text-muted-foreground flex items-center gap-2 py-8 text-sm" role="status">
-            <Spinner aria-hidden /> Reading your answers
+    <>
+      <DialogHeader ref={header} tabIndex={-1} data-focus-contained>
+        {step && (
+          <p role="status" className="text-muted-foreground text-sm tabular-nums">
+            Warm-up {step.at + 1} of {step.of}
           </p>
-        ) : failed ? (
-          <div role="alert" className="grid gap-3 py-4">
-            <p className="text-sm text-pretty">Couldn&apos;t save your answers. Check your connection and try again.</p>
-            <div className="flex gap-2">
-              <Button type="button" onClick={() => void send(failed)}>
-                Try again
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setFailed(null)
-                  setRound((r) => r + 1)
-                }}
-              >
-                Start over
-              </Button>
-            </div>
-          </div>
-        ) : result ? (
-          <Reflection
-            result={result}
-            onClose={onClose}
-            onAgain={() => {
-              setResult(null)
-              setRound((r) => r + 1)
-            }}
-          />
-        ) : game.kind === "balloons" ? (
-          <BalloonsGame key={round} onDone={balloons} />
-        ) : game.kind === "pick" ? (
-          <PickGame key={round} game={game} onDone={picked} />
-        ) : (
-          <RoundsGame key={round} game={game} onDone={rounds} />
         )}
+        <DialogTitle>{game.title}</DialogTitle>
+        {!result && !failed && <p className="text-muted-foreground text-sm text-pretty">{game.blurb}</p>}
+      </DialogHeader>
+      {saving ? (
+        <p className="text-muted-foreground flex items-center gap-2 py-8 text-sm" role="status">
+          <Spinner aria-hidden /> Reading your answers
+        </p>
+      ) : failed ? (
+        <div role="alert" className="grid gap-3 py-4">
+          <p className="text-sm text-pretty">Couldn&apos;t save your answers. Check your connection and try again.</p>
+          <div className="flex gap-2">
+            <Button type="button" onClick={() => void send(failed)}>
+              Try again
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setFailed(null)
+                setRound((r) => r + 1)
+              }}
+            >
+              Start over
+            </Button>
+          </div>
+        </div>
+      ) : result ? (
+        <Reflection
+          result={result}
+          step={step}
+          onClose={onClose}
+          onAgain={() => {
+            setResult(null)
+            setRound((r) => r + 1)
+          }}
+        />
+      ) : game.kind === "balloons" ? (
+        <BalloonsGame key={round} onDone={balloons} />
+      ) : game.kind === "pick" ? (
+        <PickGame key={round} game={game} onDone={picked} />
+      ) : game.kind === "scenario" ? (
+        <ScenarioGame key={round} game={game} onDone={rounds} />
+      ) : (
+        <RoundsGame key={round} game={game} onDone={rounds} />
+      )}
+    </>
+  )
+}
+
+export function WarmUpDialog({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; onClose: () => void }) {
+  const width = widths[game.kind]
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogPopup className={width} containerClassName={`${width} gap-4 pb-6 sm:max-h-[90dvh] sm:overflow-y-auto`}>
+        <Session key={game.id} game={game} step={step} onClose={onClose} />
       </DialogPopup>
     </Dialog>
   )

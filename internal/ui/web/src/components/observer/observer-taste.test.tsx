@@ -176,7 +176,115 @@ test("a round can offer four ways and the one tapped is sent by its id", async (
   const dialog = await screen.findByRole("dialog")
   expect(within(dialog).getAllByRole("button", { name: /^Way / })).toHaveLength(4)
   fireEvent.click(within(dialog).getByRole("button", { name: "Way c" }))
-  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/observer/taste/play", { game: "ship-it", pick: ["typo:c"], sample: "" }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/observer/taste/play", { game: "ship-it", pick: ["typo:c"], sample: "" }), { timeout: 3000 })
+})
+
+test("Ship it deals one card at a time and a key picks the way in that position", async () => {
+  const post = vi.spyOn(api, "post").mockResolvedValue(played())
+  const ways = (prefix: string) => ["a", "b", "c", "d"].map((id) => ({ id, title: `${prefix} ${id}` }))
+  const two: TasteGame = {
+    ...fourWays,
+    rounds: [
+      { id: "typo", prompt: "Friday, 5pm.", options: ways("Way") },
+      { id: "package", prompt: "An unknown package.", options: ways("Route") },
+    ],
+  }
+  render(<WarmUps taste={taste({ games: [two] })} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "Play" }))
+  const dialog = await screen.findByRole("dialog")
+  expect(within(dialog).getByText("Card 1 of 2")).toBeTruthy()
+  expect(within(dialog).getByText("Friday, 5pm.")).toBeTruthy()
+  const idAt = (prefix: string, position: number) => within(dialog).getAllByRole("button", { name: new RegExp(`^${prefix} `) })[position]!.textContent!.slice(-1)
+
+  const first = idAt("Way", 1)
+  fireEvent.keyDown(document, { key: "2" })
+  expect(await within(dialog).findByText("Card 2 of 2", {}, { timeout: 3000 })).toBeTruthy()
+  expect(post).not.toHaveBeenCalled()
+  expect(within(dialog).getByText("An unknown package.")).toBeTruthy()
+  const second = idAt("Route", 3)
+  fireEvent.keyDown(document, { key: "D" })
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/observer/taste/play", { game: "ship-it", pick: [`typo:${first}`, `package:${second}`], sample: "" }), { timeout: 3000 })
+})
+
+const feelIt: TasteGame = {
+  id: "feel-it",
+  kind: "duel",
+  title: "Feel it",
+  blurb: "Ways to move.",
+  seconds: 60,
+  rounds: [{ id: "menu", prompt: "A menu opens", options: ["grow", "fade", "none"].map((move, i) => ({ id: "abc"[i]!, title: `Menu ${move}`, hint: `${move} hint`, style: { layout: "motion", scene: "menu", move } })) }],
+}
+
+test("Feel it moves can be paused and played one by one or all at once", async () => {
+  const post = vi.spyOn(api, "post").mockResolvedValue(played())
+  render(<WarmUps taste={taste({ games: [feelIt] })} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "Play" }))
+  const dialog = await screen.findByRole("dialog")
+  const frozen = () => dialog.querySelectorAll(".feel-paused").length
+  expect(frozen()).toBe(0)
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Pause Menu grow" }))
+  expect(frozen()).toBe(1)
+  expect(within(dialog).queryByRole("button", { name: "Pause Menu grow" })).toBeNull()
+  fireEvent.click(within(dialog).getByRole("button", { name: "Play Menu grow" }))
+  expect(frozen()).toBe(0)
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Pause all" }))
+  expect(frozen()).toBe(3)
+  fireEvent.click(within(dialog).getByRole("button", { name: "Play all" }))
+  expect(frozen()).toBe(0)
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Pause all" }))
+  fireEvent.click(within(dialog).getByRole("button", { name: "Replay all" }))
+  expect(frozen()).toBe(0)
+  expect(dialog.querySelectorAll(".feel-now")).toHaveLength(3)
+  expect(post).not.toHaveBeenCalled()
+})
+
+test("with animations paused nothing moves until Play or Replay is pressed", async () => {
+  document.documentElement.dataset.motion = "paused"
+  try {
+    render(<WarmUps taste={taste({ games: [feelIt] })} />)
+    fireEvent.click(screen.getByRole("button", { name: "Play" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByText("These only move when you press Play or Replay.")).toBeTruthy()
+    expect(dialog.querySelectorAll(".feel-now")).toHaveLength(0)
+    fireEvent.click(within(dialog).getByRole("button", { name: "Play Menu fade" }))
+    expect(dialog.querySelectorAll(".feel-now")).toHaveLength(1)
+    expect(within(dialog).getByRole("button", { name: "Pause Menu fade" })).toBeTruthy()
+  } finally {
+    delete document.documentElement.dataset.motion
+  }
+})
+
+test("Play all walks through every warm-up in order and the last one ends with Done", async () => {
+  const post = vi.spyOn(api, "post").mockResolvedValue(played())
+  render(<WarmUps taste={taste({ games: [duel, matters] })} />)
+
+  expect(screen.getByText("2 games, about 1 min")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Play all" }))
+  const dialog = await screen.findByRole("dialog")
+  expect(within(dialog).getByText("Warm-up 1 of 2")).toBeTruthy()
+  expect(within(dialog).getByRole("heading", { name: "This or that" })).toBeTruthy()
+  fireEvent.click(within(dialog).getByRole("button", { name: /Quiet/ }))
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Light" }))
+
+  await within(dialog).findByText(quietGuess.text)
+  expect(within(dialog).queryByRole("button", { name: "Done" })).toBeNull()
+  fireEvent.click(within(dialog).getByRole("button", { name: "Next: What matters" }))
+  expect(await within(dialog).findByText("Warm-up 2 of 2")).toBeTruthy()
+  expect(within(dialog).getByRole("heading", { name: "What matters" })).toBeTruthy()
+  for (const name of [/^Speed/, /^Safety/, /^Order/]) fireEvent.click(within(dialog).getByRole("button", { name }))
+  fireEvent.click(within(dialog).getByRole("button", { name: "Done" }))
+
+  await within(dialog).findByText(quietGuess.text)
+  expect(within(dialog).queryByRole("button", { name: /^Next/ })).toBeNull()
+  expect(within(dialog).getByRole("button", { name: "Done" })).toBeTruthy()
+  expect(post).toHaveBeenCalledTimes(2)
+  expect(post).toHaveBeenNthCalledWith(1, "/api/observer/taste/play", { game: "this-or-that", pick: ["calm:a", "light:b"], sample: "" })
+  expect(post).toHaveBeenNthCalledWith(2, "/api/observer/taste/play", { game: "what-matters", pick: ["values:speed,safety,order"] })
 })
 
 test("picking three of many needs exactly three and sends them together", async () => {

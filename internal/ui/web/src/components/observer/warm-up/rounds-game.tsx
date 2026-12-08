@@ -1,4 +1,4 @@
-import { ArrowCounterClockwise } from "@phosphor-icons/react"
+import { ArrowCounterClockwise, Pause, Play } from "@phosphor-icons/react"
 import { useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
@@ -26,14 +26,33 @@ function shuffled<T>(items: readonly T[]): T[] {
 
 const moves = (o: TasteOption) => o.style?.layout === "motion" || o.style?.layout === "loading"
 
-function Choice({ option, prompt, dim, replay, onPick }: { option: TasteOption; prompt: string; dim: boolean; replay: number; onPick: (beatMs: number) => void }) {
+type Feel = { run: number; paused: boolean }
+
+const roundButton =
+  "bg-card/90 text-muted-foreground hover:text-foreground hover:bg-card focus-visible:ring-ring/50 grid size-9 place-items-center rounded-full border outline-none transition-colors spring-effects-fast focus-visible:ring-[3px]"
+
+function Choice({
+  option,
+  prompt,
+  dim,
+  feel,
+  previewRef,
+  onPick,
+}: {
+  option: TasteOption
+  prompt: string
+  dim: boolean
+  feel: Feel
+  previewRef: (el: HTMLElement | null) => void
+  onPick: (beatMs: number) => void
+}) {
   const chat = option.style?.layout === "chat"
   return (
     <button
       type="button"
       onClick={(e) => onPick(parseFloat(getComputedStyle(e.currentTarget).transitionDuration) * 1000 || 0)}
       className={cn(
-        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-16 w-full content-start gap-3 rounded-xl border p-3 text-start outline-none focus-visible:ring-[3px]",
+        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-20 w-full content-start gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px]",
         "active:bg-accent/60 transition-[background-color,opacity] spring-effects-fast",
         dim && "opacity-40",
       )}
@@ -41,14 +60,14 @@ function Choice({ option, prompt, dim, replay, onPick }: { option: TasteOption; 
       {chat ? (
         <ChatPreview incoming={prompt} text={option.title} />
       ) : option.style ? (
-        <span key={replay} className={cn("block", replay > 0 && "feel-now")}>
+        <span key={feel.run} ref={previewRef} className={cn("block", feel.run > 0 && "feel-now", feel.paused && "feel-paused")}>
           {option.style.layout === "motion" ? <MotionPreview style={option.style} /> : <MiniScreen style={option.style} />}
         </span>
       ) : null}
       {!chat && (
         <span className="grid gap-1 px-1">
-          <span className={option.style ? "text-sm font-medium text-pretty" : "text-base text-pretty"}>{option.title}</span>
-          {option.hint && <span className="text-muted-foreground text-xs text-pretty">{option.hint}</span>}
+          <span className={option.style ? "text-base font-medium text-pretty" : "text-lg text-pretty"}>{option.title}</span>
+          {option.hint && <span className="text-muted-foreground text-sm text-pretty">{option.hint}</span>}
         </span>
       )}
     </button>
@@ -61,18 +80,21 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
   const [sample, setSample] = useState("")
   const [chosen, setChosen] = useState<string | null>(null)
   const beat = useRef(0)
-  const [replays, setReplays] = useState<Record<string, number>>({})
+  const [feels, setFeels] = useState<Record<string, Feel>>({})
+  const previews = useRef(new Map<string, HTMLElement>())
   const [order] = useState(() => game.rounds.map((r) => shuffled(r.options)))
   const reduce = useReducedMotion() ?? false
   const round = game.rounds[index]
   const writing = round === undefined && game.kind === "voice"
   const showsMotion = round?.options.some(moves) ?? false
+  const autoplays = !reduce && document.documentElement.dataset.motion !== "paused"
+  const feelOf = (id: string): Feel => feels[id] ?? { run: 0, paused: !autoplays }
 
   const pick = (id: string) => {
     if (!round) return
     const next = [...picks, `${round.id}:${id}`]
     setPicks(next)
-    setReplays({})
+    setFeels({})
     if (index + 1 === game.rounds.length && game.kind !== "voice") onDone({ picks: next, sample: "" })
     else setIndex(index + 1)
   }
@@ -88,33 +110,76 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
     }, beatMs)
   }
 
+  const moving = round ? round.options.filter(moves).map((o) => o.id) : []
+  const alive = (id: string) => {
+    const el = previews.current.get(id)
+    return el?.getAnimations ? el.getAnimations({ subtree: true }).length > 0 : true
+  }
+  const update = (ids: string[], change: (cur: Feel, id: string) => Feel) =>
+    setFeels((all) => {
+      const next = { ...all }
+      for (const id of ids) next[id] = change(all[id] ?? { run: 0, paused: !autoplays }, id)
+      return next
+    })
+  const play = (ids: string[]) => update(ids, (cur, id) => ({ run: cur.run + ((autoplays || cur.run > 0) && alive(id) ? 0 : 1), paused: false }))
+  const pause = (ids: string[]) => update(ids, (cur) => ({ ...cur, paused: true }))
+  const replay = (ids: string[]) => update(ids, (cur) => ({ run: cur.run + 1, paused: false }))
+
   return (
-    <div className="grid gap-4">
-      <div role="progressbar" aria-label={game.title} aria-valuemin={0} aria-valuemax={game.rounds.length} aria-valuenow={Math.min(index, game.rounds.length)} className="flex gap-1">
+    <div className="grid gap-5">
+      <div role="progressbar" aria-label={game.title} aria-valuemin={0} aria-valuemax={game.rounds.length} aria-valuenow={Math.min(index, game.rounds.length)} className="flex gap-1.5">
         {game.rounds.map((r, i) => (
-          <span key={r.id} className={cn("h-1 flex-1 rounded-full transition-colors spring-effects-default", i < index ? "bg-primary" : "bg-muted")} />
+          <span key={r.id} className={cn("h-1.5 flex-1 rounded-full transition-colors spring-effects-default", i < index ? "bg-primary" : "bg-muted")} />
         ))}
       </div>
       {round ? (
-        <div key={round.id} className="grid gap-3 transition-opacity spring-effects-default starting:opacity-0">
-          <p className="text-base font-medium text-balance">{round.prompt}</p>
-          {showsMotion && reduce && <p className="text-muted-foreground text-sm">These only move when you press Replay.</p>}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(order[index] ?? round.options).map((o) => (
-              <div key={o.id} className="relative">
-                <Choice option={o} prompt={round.prompt} replay={replays[o.id] ?? 0} dim={chosen !== null && chosen !== o.id} onPick={(beatMs) => choose(o.id, beatMs)} />
-                {moves(o) && (
-                  <button
-                    type="button"
-                    aria-label={`Replay ${o.title}`}
-                    onClick={() => setReplays((r) => ({ ...r, [o.id]: (r[o.id] ?? 0) + 1 }))}
-                    className="bg-card/80 text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-5 end-5 grid size-8 place-items-center rounded-full border outline-none focus-visible:ring-[3px]"
-                  >
-                    <ArrowCounterClockwise aria-hidden className="size-4" />
-                  </button>
-                )}
+        <div key={round.id} className="grid gap-4 transition-opacity spring-effects-default starting:opacity-0">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xl font-medium text-balance">{round.prompt}</p>
+            {showsMotion && (
+              <div role="group" aria-label="All animations" className="flex flex-wrap gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => play(moving)}>
+                  <Play aria-hidden weight="fill" /> Play all
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => pause(moving)}>
+                  <Pause aria-hidden weight="fill" /> Pause all
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={() => replay(moving)}>
+                  <ArrowCounterClockwise aria-hidden /> Replay all
+                </Button>
               </div>
-            ))}
+            )}
+          </div>
+          {showsMotion && !autoplays && <p className="text-muted-foreground text-sm">These only move when you press Play or Replay.</p>}
+          <div className="grid gap-4 md:grid-cols-2">
+            {(order[index] ?? round.options).map((o) => {
+              const feel = feelOf(o.id)
+              return (
+                <div key={o.id} className="relative">
+                  <Choice
+                    option={o}
+                    prompt={round.prompt}
+                    feel={feel}
+                    dim={chosen !== null && chosen !== o.id}
+                    previewRef={(el) => {
+                      if (el) previews.current.set(o.id, el)
+                      else previews.current.delete(o.id)
+                    }}
+                    onPick={(beatMs) => choose(o.id, beatMs)}
+                  />
+                  {moves(o) && (
+                    <div className="absolute top-6 end-6 flex gap-1.5">
+                      <button type="button" aria-label={`${feel.paused ? "Play" : "Pause"} ${o.title}`} onClick={() => (feel.paused ? play([o.id]) : pause([o.id]))} className={roundButton}>
+                        {feel.paused ? <Play aria-hidden weight="fill" className="size-4" /> : <Pause aria-hidden weight="fill" className="size-4" />}
+                      </button>
+                      <button type="button" aria-label={`Replay ${o.title}`} onClick={() => replay([o.id])} className={roundButton}>
+                        <ArrowCounterClockwise aria-hidden className="size-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
       ) : writing ? (
@@ -125,7 +190,7 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
             onDone({ picks, sample })
           }}
         >
-          <label htmlFor="warm-up-sample" className="text-base font-medium text-balance">
+          <label htmlFor="warm-up-sample" className="text-xl font-medium text-balance">
             A client says the page feels slow. Reply in your own words.
           </label>
           <Input id="warm-up-sample" autoFocus value={sample} maxLength={SAMPLE_MAX} placeholder="For example: Thanks, which page was it?" onChange={(e) => setSample(e.target.value)} />

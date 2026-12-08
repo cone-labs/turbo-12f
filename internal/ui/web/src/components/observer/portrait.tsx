@@ -109,7 +109,7 @@ export function Portrait({ taste }: { taste: ObserverTaste }) {
         </ul>
       )}
       {!none && (
-        <div className="grid items-start gap-6 border-t pt-4 @5xl/main:grid-cols-2">
+        <div className="grid items-center gap-6 border-t pt-4 @5xl/main:grid-cols-2">
           <div className="hidden @xl/main:block">
             <TraitRadar traits={taste.traits} />
           </div>

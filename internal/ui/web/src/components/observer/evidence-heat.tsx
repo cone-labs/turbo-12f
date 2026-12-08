@@ -13,15 +13,18 @@ const columns: { source: TasteSource; label: string }[] = [
 export function EvidenceHeat({ traits }: { traits: TasteTrait[] }) {
   return (
     <div className="min-w-0 overflow-x-auto">
-      <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1 text-xs">
+      <table className="w-full min-w-[34rem] table-fixed border-separate border-spacing-x-1 border-spacing-y-1 text-xs">
         <caption className="sr-only">Evidence for each trait, by where it came from. A bar to the left leans to the first word, to the right to the second.</caption>
+        <colgroup>
+          <col className="w-[30%]" />
+        </colgroup>
         <thead>
           <tr>
             <th scope="col" className="sr-only">
               Trait
             </th>
             {columns.map((c) => (
-              <th key={c.source} scope="col" className="text-muted-foreground px-1 pb-1 text-start font-normal">
+              <th key={c.source} scope="col" className="text-muted-foreground px-1 pb-1 text-center font-normal">
                 {c.label}
               </th>
             ))}

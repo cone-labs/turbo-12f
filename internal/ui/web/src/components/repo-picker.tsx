@@ -89,7 +89,6 @@ export function RepoPicker({
   canConnect,
   disabled = false,
   variant = "field",
-  onConnectProject,
   onCreateProject,
 }: {
   target: RepoTarget
@@ -99,7 +98,6 @@ export function RepoPicker({
   canConnect: boolean
   disabled?: boolean
   variant?: "field" | "inline"
-  onConnectProject?: () => void
   onCreateProject?: () => void
 }) {
   const [open, setOpen] = useState(false)
@@ -390,38 +388,21 @@ export function RepoPicker({
             )}
           </CommandList>
         </Command>
-        {canConnect && (onCreateProject || onConnectProject) && (
+        {canConnect && onCreateProject && (
           <div className="flex items-center gap-1 border-t p-1.5">
-            {onCreateProject && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="gap-1.5"
-                onClick={() => {
-                  setOpen(false)
-                  onCreateProject()
-                }}
-              >
-                <Plus className="size-3.5" aria-hidden />
-                Create new project
-              </Button>
-            )}
-            {onConnectProject && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="gap-1.5"
-                onClick={() => {
-                  setOpen(false)
-                  onConnectProject()
-                }}
-              >
-                <GithubLogo className="size-3.5" aria-hidden />
-                Connect repo
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="gap-1.5"
+              onClick={() => {
+                setOpen(false)
+                onCreateProject()
+              }}
+            >
+              <Plus className="size-3.5" aria-hidden />
+              Add project
+            </Button>
           </div>
         )}
       </PopoverContent>

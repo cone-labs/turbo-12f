@@ -70,7 +70,6 @@ type PromptBarNewProps = PromptBarSharedProps & {
   maxIssues?: number
   targetOverride?: RepoTarget | null
   onTargetOverrideConsumed?: () => void
-  onConnectProject?: () => void
   onCreateProject?: () => void
   initialProject?: string
 }
@@ -476,7 +475,6 @@ export function PromptBar(props: PromptBarProps) {
                 projectRepos={props.projectRepos}
                 canConnect
                 disabled={blocked}
-                onConnectProject={props.onConnectProject}
                 onCreateProject={props.onCreateProject}
               />
             ) : (
@@ -594,7 +592,7 @@ export function PromptBar(props: PromptBarProps) {
             rows={1}
             required={props.mode === "new" && !hasIssues && draft.images.length === 0 && files.length === 0}
             placeholder={placeholderText}
-            className="max-h-48 min-h-9 resize-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 md:text-base/relaxed dark:bg-transparent"
+            className="max-h-60 min-h-16 resize-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 md:text-base/relaxed dark:bg-transparent"
           />
 
           {submitError && (
