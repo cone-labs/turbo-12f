@@ -52,7 +52,7 @@ function Choice({
       type="button"
       onClick={(e) => onPick(parseFloat(getComputedStyle(e.currentTarget).transitionDuration) * 1000 || 0)}
       className={cn(
-        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-20 w-full content-start gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px] fit:gap-2 fit:p-3 short:fit:p-2",
+        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-20 w-full content-start gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px] fit:gap-2 fit:p-3 fit:@5xl:gap-3 short:fit:p-2",
         "active:bg-accent/60 transition-[background-color,opacity] spring-effects-fast",
         dim && "opacity-40",
       )}
@@ -151,7 +151,7 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
             )}
           </div>
           {showsMotion && !autoplays && <p className="text-muted-foreground text-sm">These only move when you press Play or Replay.</p>}
-          <div className="grid gap-4 fit:gap-3 md:grid-cols-2">
+          <div className="grid gap-4 fit:gap-3 md:grid-cols-2 fit:@5xl:grid-cols-4">
             {(order[index] ?? round.options).map((o) => {
               const feel = feelOf(o.id)
               return (

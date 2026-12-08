@@ -36,7 +36,7 @@ const copy: Record<Phase, { title: string; description: string }> = {
 
 function Frame({ phase, rail, actions, children }: { phase: Phase; rail?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
-    <main id="main" className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:gap-12 lg:py-6 short:py-3 short:lg:py-3">
+    <main id="main" className="mx-auto flex min-h-0 w-full max-w-[96rem] flex-1 flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:gap-12 lg:px-8 lg:py-6 short:py-3 short:lg:py-3">
       <div className="shrink-0 space-y-4 lg:w-60 lg:space-y-6">
         <div className="space-y-2">
           <h1 className="text-2xl leading-[1.1] font-semibold lg:text-3xl">{copy[phase].title}</h1>

@@ -113,7 +113,7 @@ function Ticket({ round, options, chosenId, held, fly, onPick }: { round: TasteR
         {round.prompt}
       </p>
       <Perforation />
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2 fit:@5xl:grid-cols-4">
         {options.map((o, i) => (
           <ActionTile key={o.id} option={o} letter={LETTERS[i] ?? ""} shortcut={KEYS[i] ?? ""} state={chosenId === null ? "open" : chosenId === o.id ? "chosen" : "passed"} onPick={() => onPick(o.id, i)} />
         ))}
@@ -188,7 +188,7 @@ export function ScenarioGame({ game, onDone }: { game: TasteGame; onDone: (answe
           ))}
         </div>
       </div>
-      <div className="relative mx-auto grid w-full max-w-4xl pb-7">
+      <div className="relative mx-auto grid w-full max-w-4xl pb-7 fit:max-w-none">
         <span aria-hidden className={cn("bg-card absolute inset-x-0 top-0 bottom-7 translate-y-3.5 scale-[0.97] rounded-3xl border shadow-sm transition-[opacity,translate,scale] spring-effects-default", remaining > 0 ? "opacity-100" : "opacity-0")} />
         <span aria-hidden className={cn("bg-muted absolute inset-x-0 top-0 bottom-7 translate-y-7 scale-[0.94] rounded-3xl border transition-[opacity,translate,scale] spring-effects-default", remaining > 1 ? "opacity-100" : "opacity-0")} />
         <AnimatePresence initial={false} custom={fly}>

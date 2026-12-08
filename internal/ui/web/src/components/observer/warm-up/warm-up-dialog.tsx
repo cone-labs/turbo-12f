@@ -221,7 +221,7 @@ export function WarmUpDialog({ game, step, onClose }: { game: TasteGame; step?: 
 
 export function WarmUpInline({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; onClose: () => void }) {
   return (
-    <div data-fit className="grid gap-4">
+    <div data-fit className="@container grid gap-4">
       <Session key={game.id} game={game} step={step} inline onClose={onClose} />
     </div>
   )

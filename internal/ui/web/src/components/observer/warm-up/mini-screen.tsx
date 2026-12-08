@@ -241,7 +241,7 @@ export function MiniScreen({ style }: { style: Record<string, string> }) {
   const look: Look = { bg: style.bg ?? "var(--card)", ink: style.ink ?? "var(--foreground)", accent: style.accent ?? "var(--foreground)", radius: Number(style.radius ?? "8"), dense: style.density === "dense" }
   const box: CSSProperties = { background: look.bg, color: look.ink, borderRadius: `${look.radius}px`, fontFamily: FONTS[style.font ?? "sans"] ?? FONTS.sans }
   return (
-    <span aria-hidden className={look.dense ? "grid min-h-44 w-full content-center gap-3 overflow-hidden border p-5 fit:min-h-28 fit:p-4 short:fit:min-h-24" : "grid min-h-44 w-full content-center gap-4 overflow-hidden border p-6 fit:min-h-28 fit:gap-3 fit:p-4 short:fit:min-h-24"} style={box}>
+    <span aria-hidden className={look.dense ? "grid min-h-44 w-full content-center gap-3 overflow-hidden border p-5 fit:min-h-28 fit:p-4 fit:@5xl:min-h-44 short:fit:min-h-24" : "grid min-h-44 w-full content-center gap-4 overflow-hidden border p-6 fit:min-h-28 fit:gap-3 fit:p-4 fit:@5xl:min-h-44 short:fit:min-h-24"} style={box}>
       <Body look={look} style={style} />
     </span>
   )
@@ -249,7 +249,7 @@ export function MiniScreen({ style }: { style: Record<string, string> }) {
 
 export function ChatPreview({ incoming, text }: { incoming: string; text: string }) {
   return (
-    <span className="bg-muted/35 grid min-h-44 w-full content-center gap-3 rounded-xl border p-5 text-base fit:min-h-28 fit:p-4 short:fit:min-h-24">
+    <span className="bg-muted/35 grid min-h-44 w-full content-center gap-3 rounded-xl border p-5 text-base fit:min-h-28 fit:p-4 fit:@5xl:min-h-44 short:fit:min-h-24">
       <span aria-hidden className="bg-muted border max-w-[85%] justify-self-start rounded-2xl rounded-es-sm px-4 py-2.5 text-pretty">{incoming}</span>
       <span className="bg-primary text-primary-foreground max-w-[90%] justify-self-end rounded-2xl rounded-ee-sm px-4 py-2.5 text-pretty">{text}</span>
     </span>
