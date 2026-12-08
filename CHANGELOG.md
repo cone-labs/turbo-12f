@@ -12,12 +12,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 - The progress marker and its line glide to the new step when a part finishes.
 - Switching between Light and Dark fades the whole page at once instead of piece by piece.
-- Comment pins pop in where you click, and a new "Needs you" item fades in.
+- Comment pins pop in where you click, and a "Needs you" item that appears while you are looking fades in.
 - Archived lists and "Technical details" open and close smoothly.
 
 ### Changed
 
-- Pulsing rings and dots beside running work are gone: the dot stays, and so do the word and the spinner.
+- Pulsing rings beside running work are gone, and so is the pulse of a dot beside its own word.
+- A running conversation in the sidebar says "Running" under its title.
 - Pause animations also stops the remaining pulses and the shimmer on a running line.
 
 ### Fixed

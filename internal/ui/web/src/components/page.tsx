@@ -188,7 +188,7 @@ function RefreshErrorBanner({
             <ReportProblemLink detail={report} className="text-muted-foreground hover:text-foreground" />
           </div>
           <Collapsible open={detailsOpen}>
-            <CollapsibleContent>
+            <CollapsibleContent className="-my-1 py-1">
               <div className="space-y-2 pt-2.5">
                 <pre className="bg-muted overflow-auto rounded-md p-2 font-mono text-[0.7rem] text-muted-foreground whitespace-pre-wrap break-words">
                   {report}
