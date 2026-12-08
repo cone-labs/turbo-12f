@@ -428,7 +428,11 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		if projectFilter != "" && e.Project != projectFilter {
 			continue
 		}
-		e.Verdict = verdicts[e.ID].Verdict
+		if strings.EqualFold(e.For, v.User.Email) {
+			e.Verdict = verdicts[e.ID].Verdict
+		} else {
+			e.Reason, e.LeanedOn, e.Verdict = "", nil, ""
+		}
 		page.Log = append(page.Log, e)
 	}
 	writeJSON(w, http.StatusOK, page)

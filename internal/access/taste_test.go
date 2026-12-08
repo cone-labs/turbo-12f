@@ -5,6 +5,7 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
@@ -202,6 +203,28 @@ func TestPlaysAreKeptOnTheProfileAndSurviveSavingTheForm(t *testing.T) {
 	}
 	if len(got.Signals) == 0 || got.Plays[GameShipIt] == "" || got.DisplayName != "Ada" {
 		t.Fatalf("saving the form lost what was learned: %+v", got)
+	}
+}
+
+func TestTwoPlaysSavedAtOnceAreBothKept(t *testing.T) {
+	s := Open(dbtest.New(t))
+	for i := range 20 {
+		me := "ada" + strings.Repeat("x", i) + "@example.com"
+		var wg sync.WaitGroup
+		for _, game := range []string{"first", "second"} {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if _, err := s.RecordPlay(me, game, PlayResult{}); err != nil {
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+		got, _, err := s.ReadProfile(me)
+		if err != nil || got.Plays["first"] == "" || got.Plays["second"] == "" {
+			t.Fatalf("round %d: a play was overwritten by the other: %+v %v", i, got.Plays, err)
+		}
 	}
 }
 

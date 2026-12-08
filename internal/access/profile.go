@@ -1,6 +1,7 @@
 package access
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -150,13 +151,21 @@ func (s Store) SaveProfile(email string, p UserProfile, completeOnboarding bool)
 	if err != nil {
 		return UserProfile{}, err
 	}
-	clean.Learned, clean.Dismissed = nil, nil
-	if prev, ok, err := s.ReadProfile(email); err == nil && ok {
-		clean.Learned, clean.Dismissed = prev.Learned, prev.Dismissed
-		clean.Signals, clean.Voice, clean.Favourites, clean.Plays = prev.Signals, prev.Voice, prev.Favourites, prev.Plays
-	}
-	clean.UpdatedAt = s.now().UTC().Format(time.RFC3339)
-	if err := s.writeProfile(email, clean); err != nil {
+	_, err = s.DB.UpdateDoc(bg(), docProfile, email, func(cur json.RawMessage, exists bool) (any, error) {
+		next := clean
+		next.Learned, next.Dismissed = nil, nil
+		if exists {
+			var prev UserProfile
+			if json.Unmarshal(cur, &prev) == nil {
+				next.Learned, next.Dismissed = prev.Learned, prev.Dismissed
+				next.Signals, next.Voice, next.Favourites, next.Plays = prev.Signals, prev.Voice, prev.Favourites, prev.Plays
+			}
+		}
+		next.UpdatedAt = s.now().UTC().Format(time.RFC3339)
+		clean = next
+		return next, nil
+	})
+	if err != nil {
 		return UserProfile{}, err
 	}
 	if completeOnboarding {
@@ -165,11 +174,6 @@ func (s Store) SaveProfile(email string, p UserProfile, completeOnboarding bool)
 		}
 	}
 	return clean, nil
-}
-
-func (s Store) writeProfile(email string, p UserProfile) error {
-	_, err := s.DB.PutDoc(bg(), docProfile, email, p, db.Any)
-	return err
 }
 
 func clampRunes(s string, max int) string {

@@ -99,6 +99,8 @@ type Server struct {
 	waits                  waitLimits
 	gates                  gateCache
 	explain                explainState
+	learnedMu              sync.Mutex
+	learnedAt              map[string]time.Time
 	setupMu                sync.Mutex
 	closeMu                sync.Mutex
 	closed                 chan struct{}

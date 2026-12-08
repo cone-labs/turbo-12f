@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/approvals"
@@ -209,8 +210,29 @@ func (s *Server) learnHabits(email string) (access.UserProfile, error) {
 	return s.Access.EditTaste(email, func(p *access.UserProfile, at string) error { return p.AddSignals(at, sigs...) })
 }
 
+// learnHabitsEvery is how long a person's habits are left alone between two reads of the taste page.
+const learnHabitsEvery = 30 * time.Second
+
+// observerTaste serves the page every open tab polls: it re-learns habits at most once per learnHabitsEvery per person.
+// shortcut: the memory of when is per process, so a restart relearns.
 func (s *Server) observerTaste(w http.ResponseWriter, _ *http.Request, v viewer) {
-	prof, err := s.learnHabits(v.User.Email)
+	key := strings.ToLower(v.User.Email)
+	s.learnedMu.Lock()
+	fresh := time.Since(s.learnedAt[key]) < learnHabitsEvery
+	if !fresh {
+		if s.learnedAt == nil {
+			s.learnedAt = map[string]time.Time{}
+		}
+		s.learnedAt[key] = time.Now()
+	}
+	s.learnedMu.Unlock()
+	var prof access.UserProfile
+	var err error
+	if fresh {
+		prof, _, err = s.Access.ReadProfile(v.User.Email)
+	} else {
+		prof, err = s.learnHabits(v.User.Email)
+	}
 	if err != nil {
 		s.fail(w, err)
 		return

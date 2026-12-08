@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/observer"
 )
 
@@ -169,5 +170,36 @@ func TestATapOnADecisionTeachesTheObserverAndOnlyThePersonItDecidedForMayTap(t *
 	}
 	if seen != 2 {
 		t.Fatalf("the journal should show the question and the verdict: %+v", page.Log)
+	}
+}
+
+func TestAnotherViewerSeesWhatTheObserverDidButNotWhatItKnewAboutThePerson(t *testing.T) {
+	t.Parallel()
+	a := newApp(t)
+	op := a.operator()
+	watcher := a.member(op, "watcher@example.com", "bakery-blog", "developer")
+	if _, err := a.acc.SetProjectVisibility("bakery-blog", access.ProjectVisibility{Draft: []string{access.TeamDeveloper}}); err != nil {
+		t.Fatal(err)
+	}
+	id, err := a.home.DB.AppendLog(t.Context(), observer.LogStream, observer.Entry{At: "2026-12-08T00:00:00Z", Request: bakeryReq, Kind: observer.Command,
+		Question: "Run npm install?", Options: []string{"allow", "deny"}, Chosen: observer.ActAllow, Reason: "Lan is bold", LeanedOn: []string{"risk"}, Result: observer.Done, By: "observer", For: "lan@example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := a.post("/api/observer/verdict", url.Values{"id": {itoa(id)}, "verdict": {"right"}}, op); rec.Code != http.StatusOK {
+		t.Fatalf("tap = %d %s", rec.Code, rec.Body.String())
+	}
+	type logEntry struct {
+		Question, Reason, Verdict string
+		LeanedOn                  []string `json:"leaned_on"`
+	}
+	logOf := func(session string) []logEntry {
+		return decode[struct{ Log []logEntry }](t, a.get("/api/observer", session)).Log
+	}
+	if log := logOf(watcher); len(log) != 1 || log[0].Question != "Run npm install?" || log[0].Reason != "" || len(log[0].LeanedOn) != 0 || log[0].Verdict != "" {
+		t.Fatalf("another viewer should see the decision and nothing about the person: %+v", log)
+	}
+	if log := logOf(op); len(log) != 1 || log[0].Reason != "Lan is bold" || len(log[0].LeanedOn) != 1 || log[0].Verdict != "right" {
+		t.Fatalf("the person it was for should see why and their tap: %+v", log)
 	}
 }

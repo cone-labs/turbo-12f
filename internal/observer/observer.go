@@ -228,9 +228,9 @@ func Check(it Item, c Choice) string {
 	return ""
 }
 
-// destructive matches shell commands that delete, reset or overwrite data. The Observer never allows one, whatever
-// the person is like: a bold or delegating reading is about routine, reversible work.
-var destructive = regexp.MustCompile(`(?i)(\brm\s+-[a-z]*[rf]|\bmigrate\s+reset\b|\breset\s+--(hard|force)|\bdrop\s+(table|database|schema)\b|\btruncate\s+table\b|\bgit\s+push\b.*(--force|\s-f\b)|\bgit\s+clean\s+-[a-z]*f|--force\b|\bmkfs\b|\bdd\s+if=|>\s*/dev/)`)
+// destructive matches shell commands that delete, reset or overwrite data, so the Observer cannot allow one.
+// shortcut: a pattern list, not a shell parser; extend it when a new destructive tool appears.
+var destructive = regexp.MustCompile(`(?i)(\brm\s+-[a-z]*[rf]|\bmigrate\s+reset\b|\breset\s+--(hard|force)|\bdrop\s+(table|database|schema)\b|\bdelete\s+from\b|\btruncate\s+table\b|\bflush(all|db)\b|\bgit\s+push\b.*(--force|\s-f\b|\s\+\S)|\bgit\s+clean\s+-[a-z]*f|\bgit\s+branch\b.*(\s-(?-i:[a-zA-Z]*D)|--delete)|\bgit\s+(checkout\s+(-f\b|--\s)|restore\s+\.)|\bfind\b.*\s-delete\b|\bsed\b.*\s-[a-z]*i\b|\bmv\s|--accept-data-loss|--force\b|\bmkfs\b|\bdd\s+if=|>\s*/dev/)`)
 
 // TraitIDs lists the traits a decision may lean on.
 func TraitIDs() string {

@@ -855,7 +855,7 @@ func TestNoReadingOfThePersonLetsTheObserverAllowACommandThatDestroysData(t *tes
 		it := observer.Item{Kind: observer.Command, Facts: map[string]any{"command": cmd}}
 		return observer.Check(it, observer.Choice{Action: observer.ActAllow, Options: []string{"allow", "deny"}, Reason: "bold person, routine", LeanedOn: []string{"risk"}, Evidence: []string{file}})
 	}
-	for _, cmd := range []string{"npx prisma migrate reset --force", "rm -rf node_modules ../data", "git push --force origin main", "psql -c 'DROP TABLE orders'", "git reset --hard HEAD~3"} {
+	for _, cmd := range []string{"npx prisma migrate reset --force", "rm -rf node_modules ../data", "git push --force origin main", "psql -c 'DROP TABLE orders'", "git reset --hard HEAD~3", "psql -c 'DELETE FROM orders'", "find . -delete", "git push origin +main", "git branch -D main", "npx prisma db push --accept-data-loss", "git checkout -- .", "sed -i s/a/b/ prod.conf", "mv new.db prod.db", "redis-cli flushall"} {
 		if problem := allow(cmd); !strings.Contains(problem, "only a person may allow") {
 			t.Errorf("%q was allowed: %q", cmd, problem)
 		}
