@@ -176,3 +176,41 @@ func TestACountdownPutsItsActionBeforeTheClockAndNamesWhatItCountsTo(t *testing.
 		t.Errorf("the clock's caption lacks %q", want)
 	}
 }
+
+func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
+	doc := renderMockUI(todoMock(), "today", "desktop", designCircuit, "n", mockNow)
+	for _, want := range []string{`<div class="prog" data-k="progress"><p><b class="num">1 of 4</b> done</p>`, `aria-label="Done: 1 of 4"`} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("the list lacks %q", want)
+		}
+	}
+	if strings.Index(doc, `class="prog"`) > strings.Index(doc, `class="compose"`) {
+		t.Error("the progress sits above the quick add, not between it and the rows")
+	}
+	bad := doc[strings.Index(doc, `row row-toggle s-bad`):]
+	bad = bad[:strings.Index(bad, `</li>`)]
+	done := doc[strings.Index(doc, `row row-toggle s-done`):]
+	done = done[:strings.Index(done, `</li>`)]
+	if !strings.Contains(bad, `M3.5 3.5l5 5`) || strings.Contains(bad, `M2.5 6.5l2.5 2.5`) || !strings.Contains(done, `M2.5 6.5l2.5 2.5`) {
+		t.Error("a failed row is marked with a cross and a done row with a tick, so state is not colour alone")
+	}
+	none := todoMock()
+	none.Screens[0].Items = none.Screens[0].Items[1:]
+	few := todoMock()
+	few.Screens[0].Items = few.Screens[0].Items[:2]
+	for name, spec := range map[string]rolecontext.MockUISpec{"nothing done": none, "two rows": few} {
+		if strings.Contains(renderMockUI(spec, "today", "desktop", designCircuit, "n", mockNow), `class="prog"`) {
+			t.Errorf("%s: no progress line", name)
+		}
+	}
+}
+
+func TestEveryBlogPostIsACardWithAPicture(t *testing.T) {
+	for _, screen := range []string{"home", "tag-page"} {
+		doc := renderMockUI(bakeryMock(), screen, "desktop", designBrand, "n", mockNow)
+		posts := doc[strings.Index(doc, `class="posts"`):]
+		if n, m := countOf(posts, `<article class="post row-toggle"><div class="plate">`), countOf(posts, `<article class="post`); n != m || m == 0 {
+			t.Errorf("%s: %d of %d posts have a picture", screen, n, m)
+		}
+	}
+}

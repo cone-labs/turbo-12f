@@ -79,10 +79,10 @@ Do not use a cue as decoration. No cue means nothing is wrong, nothing is being 
 
 ## Rules per template (second pass)
 
-Found by rendering every template at 1280, 820 and 390 in the three designs and reading each against the factory UI and the
-cone-labs components it is drawn from (`sidebar`, `progress`). Marketing, shop and blog layouts follow the common patterns of
-the shadcn registries (hero with a product picture, shelf grids, featured post); they are patterns, not code the mock installs.
-`TestEveryDesignKeepsItsTextReadable`, `TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt` and the tests beside them hold these.
+Found by rendering every template at 1280, 820 and 390 in the three designs and reading each against the factory UI, the
+cone-labs and Optics components it is drawn from, and the registries' own sources (table below). Registries are patterns, not
+code the mock installs. `TestEveryDesignKeepsItsTextReadable`, `TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt` and the tests
+beside them hold these.
 
 | Template | Rule | Why |
 | :--- | :--- | :--- |
@@ -94,10 +94,39 @@ the shadcn registries (hero with a product picture, shelf grids, featured post);
 | Landing, shop, portfolio | Columns follow the item count (`gridCols`): three items in three, four in four (two on a tablet, one on a phone), six in three, and the shop is two across on a phone. | No orphan tile at 1280, no full-screen square per product at 390. |
 | Shop | The product page centres its text beside the picture; product plates are `5/4`. | A tall square left a large empty area under three short rows. |
 | Countdown | The action sits in the hero, above the clock. The caption `Counting down to <date>` belongs to the clock; times in the schedule are text colour, weight 500. | The reader should reach the action before the numbers, and the schedule's key fact is its time. |
-| Blog | Post titles are 24px / 600, their text 16px; the featured story has a picture beside it from `48rem`. | A 16px title under an 18px lede reversed the hierarchy. |
+| Blog | Post titles are 24px / 600, their text 16px; every post is a card with a `2/1` picture, and the featured story has its picture beside it from `48rem`. | A 16px title under an 18px lede reversed the hierarchy, and text-only posts read as a list. |
 | Habit streaks, any ratio of 2 to 14 whole days | One pip per day, filled for the days kept; money and large totals stay a single bar. | `6 / 7 days` is seven things, and a continuous bar hides that. |
-| Forms | A field with only a hint shows the hint inside the box; a field alone on its row spans it; the submit button is large. | An empty box with its hint under it looked broken, and half rows looked unfinished. |
-| Rows | The `kerb` edge on a row is 6px wide. | At 3px the slanted stripes read as noise. |
+| Forms | A field with only a hint shows the hint inside the box; a field alone on its row spans it; the submit button is large, and full width in a narrow container. | An empty box with its hint under it looked broken, half rows looked unfinished, and a small left button is hard to hit on a phone. |
+| Rows | The `kerb` edge on a row is 6px wide. A failed row's mark holds a cross, a done row's a tick. | At 3px the slanted stripes read as noise, and a ring that only changes colour tells a colour-blind reader nothing. |
+| To-do and habit lists | With three to fourteen rows and at least one done, a line `1 of 5 done` with one pip per row sits above the quick add. | A list should say how far along it is without counting; one pip per task, not a chart. |
+
+## Where each pattern comes from
+
+Only what was read for this pass, with what it said. Source code was read for cone-labs, Optics, React Aria, Plate, assistant-ui,
+Supabase, Magic UI and the Astryx centered-hero; the other Astryx templates and the Creative Tim blocks were read as their
+published descriptions and block pages. React Aria is a pattern reference only (it is not Base UI); builders have no network, so
+nothing here is installed by them.
+
+| Move | Source read | What it showed |
+| :--- | :--- | :--- |
+| `16rem` side nav, filled active item | cone-labs `registry/cone-labs/sidebar.tsx`; Optics `registry/optics/sidebar.tsx` | `SIDEBAR_WIDTH = "16rem"` in both; `data-active:bg-sidebar-accent`, `font-medium` |
+| 2px leading edge on the active nav item | React Aria `NavigationTree.tsx`; Creative Tim sidebar blocks | State shown as a leading-edge indicator, not only a row fill; a rail carrying the navigation |
+| 4px track with the racing line, label left and value right | cone-labs and Optics `progress.tsx`; React Aria `Meter.tsx` | `h-1` muted track, indicator in primary; meter row is label, then value on the right |
+| `x of y` with a thin bar, pips for small wholes | assistant-ui `elements/agent-plan.tsx` | Title and `{completed} of {total}` in tabular numerals above a 3px progress bar and the steps |
+| Cross for failed, tick for done | assistant-ui `elements/task-card.tsx` (`TaskStateIcon`) | Each state has its own shape: check, X, ban, hollow dot |
+| Form spacing, full-width submit | Supabase `password-based-auth-react` login form; React Aria `Field.tsx`; Optics `field.tsx` | Label over input with `gap-2`, fields `gap-6`, `w-full` submit; label 14px / 500, description 12px below |
+| Hero: balanced display heading, one action, one picture | Astryx `template-centered-hero`; Creative Tim hero blocks | `textWrap="balance"` display heading, paired actions, one wide picture; badge, headline, lead, action, large image |
+| Shelf and product page | Astryx `template-product-gallery`, `template-product-detail`; Creative Tim product-list block | Uniform tiles of media, title, line, price; gallery beside a selection column with spec rows |
+| Blog cards with a picture | Creative Tim blog blocks | Each card: picture, date or category line, title, short text |
+| Type ladder 36 / 24 / 20 / 18 / 16 | Plate `heading-node.tsx`, `paragraph-node.tsx` | h1 `text-4xl`, h2 `text-2xl`, h3 `text-xl`, h4 `text-lg`, all semibold and tight; paragraph at base size |
+| Landing point titles above muted text | Magic UI `bento-grid.tsx` | Title `text-xl font-semibold` over a muted line (only the hierarchy; its shadows, icons and hover motion are not used) |
+| Sticky total beside the list | Astryx `template-form-two-column`, `template-detail-page` | A persistent context panel and a totals block beside the content |
+
+Read and not taken, on purpose: Magic UI `animated-list`, `number-ticker`, `bento-grid` shadows (motion and drop shadows, see
+"What to avoid"); React Bits (text animations, animated backgrounds, cursor and carousel effects: decoration); Video.js (player
+controls, no field in the mock spec); Sentry Scraps (the registry files only re-export `@sentry/scraps`, so there are no tokens
+to read); a highlighted pricing tier or sale price from Creative Tim (the spec cannot say which plan to highlight or an old price);
+the Optics row hover fill (rows need horizontal padding, which breaks the hairline rows above).
 
 ## What to avoid (each one was in an earlier mock)
 

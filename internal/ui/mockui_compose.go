@@ -44,6 +44,7 @@ func (c *mockCtx) composeScreen() string {
 	case layoutCart:
 		b.WriteString(c.cartBody())
 	default:
+		b.WriteString(c.doneSummary())
 		if composer {
 			fmt.Fprintf(&b, `<div class="compose" data-k="compose">%s<span class="in">%s</span><button type="button" class="btn">%s</button></div>`,
 				iconPlus, esc(composerHint(verb, what)), esc(s.Cta))
@@ -54,10 +55,25 @@ func (c *mockCtx) composeScreen() string {
 	return b.String()
 }
 
+func (c *mockCtx) doneSummary() string {
+	items := c.scr.Items
+	done := 0
+	for _, it := range items {
+		if statusOf(it) == statusDone {
+			done++
+		}
+	}
+	if len(items) < 3 || len(items) > 14 || done == 0 {
+		return ""
+	}
+	return fmt.Sprintf(`<div class="prog" data-k="progress"><p><b class="num">%d of %d</b> done</p>%s</div>`, done, len(items), tally(quantity{Value: float64(done), Max: float64(len(items)), Ratio: true}, "Done"))
+}
+
 const (
 	iconPlus  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
 	iconCheck = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 	iconArrow = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+	iconX     = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
 )
 
 func composerHint(verb, what string) string {
@@ -157,8 +173,11 @@ func (c *mockCtx) listBody() string {
 	for _, it := range items {
 		st := statusOf(it)
 		mark := ""
-		if st == statusDone {
+		switch st {
+		case statusDone:
 			mark = iconCheck
+		case statusBad:
+			mark = iconX
 		}
 		fmt.Fprintf(&b, `<li class="row row-toggle s-%s">%s<span class="mk" aria-hidden="true">%s</span><div class="rt"><b>%s</b>%s</div>%s</li>`,
 			orNone(st), srStatus(st), mark, esc(it.Title), small(it.Text), meta(st, it.Meta))
@@ -610,8 +629,8 @@ func (c *mockCtx) feedBody() string {
 		rest = items[1:]
 	}
 	b.WriteString(`<div class="posts" data-k="posts">`)
-	for _, it := range rest {
-		fmt.Fprintf(&b, `<article class="post row-toggle">%s<h3>%s</h3>%s</article>`, feedMeta(it), esc(it.Title), pText(it.Text, "lede"))
+	for i, it := range rest {
+		fmt.Fprintf(&b, `<article class="post row-toggle">%s%s<h3>%s</h3>%s</article>`, plate(i+2), feedMeta(it), esc(it.Title), pText(it.Text, "lede"))
 	}
 	b.WriteString(`</div>`)
 	return b.String()
