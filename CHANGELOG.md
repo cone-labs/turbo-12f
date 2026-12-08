@@ -8,6 +8,14 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- The sign-up preferences step offers the Observer warm-ups, so a new person can teach it how they decide at once.
+
+### Fixed
+
+- Checking a handle on the Account page no longer pushes the Name and Email fields out of line.
+
 ## 0.3.5 (2026-12-08)
 
 ### Added

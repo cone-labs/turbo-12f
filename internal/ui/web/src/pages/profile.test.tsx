@@ -24,6 +24,9 @@ afterEach(() => {
 function stubProfileLoad(profile: Record<string, unknown> = {}, home: Home = homeWithTeam) {
   return vi.spyOn(api, "get").mockImplementation((path: string) => {
     if (path === "/api/home") return Promise.resolve(home as never)
+    if (path === "/api/observer/taste") {
+      return Promise.resolve({ traits: [], portrait: [], known: 0, games: [{ id: "balloons", kind: "balloons", title: "Balloons", blurb: "Pump to earn.", seconds: 30, rounds: [] }], plays: {} } as never)
+    }
     if (path === "/api/connections") {
       return Promise.resolve({
         githubSignIn: true,
@@ -71,7 +74,9 @@ test("OnboardingPage offers every new user their own connections first, then thr
   fireEvent.click(screen.getByRole("button", { name: "Simple over feature-rich" }))
   fireEvent.click(screen.getByRole("radio", { name: /Careful/ }))
   fireEvent.click(screen.getByRole("radio", { name: /One recommendation/ }))
-  expect(screen.getByText(/The Observer also learns from the answers you give/)).toBeTruthy()
+  expect(await screen.findByRole("heading", { name: "Warm-ups" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy()
+  expect(screen.getByText(/The Observer also learns from your warm-ups/)).toBeTruthy()
   expect(getSpy).not.toHaveBeenCalledWith("/api/account/learned", expect.anything())
 
   await act(async () => {
