@@ -8,6 +8,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.5 (2026-12-08)
+
 ### Added
 
 - The Observer learns how you decide: six warm-ups (with Play all) teach it fourteen leanings, and a portrait with
