@@ -25,7 +25,16 @@ function stubProfileLoad(profile: Record<string, unknown> = {}, home: Home = hom
   return vi.spyOn(api, "get").mockImplementation((path: string) => {
     if (path === "/api/home") return Promise.resolve(home as never)
     if (path === "/api/observer/taste") {
-      return Promise.resolve({ traits: [], portrait: [], known: 0, games: [{ id: "balloons", kind: "balloons", title: "Balloons", blurb: "Pump to earn.", seconds: 30, rounds: [] }], plays: {} } as never)
+      return Promise.resolve({
+        traits: [],
+        portrait: [],
+        known: 0,
+        games: [
+          { id: "balloons", kind: "balloons", title: "Balloons", blurb: "Pump to earn.", seconds: 30, rounds: [] },
+          { id: "balloons-two", kind: "balloons", title: "Second balloons", blurb: "Pump again.", seconds: 30, rounds: [] },
+        ],
+        plays: {},
+      } as never)
     }
     if (path === "/api/connections") {
       return Promise.resolve({
@@ -49,7 +58,7 @@ function stubProfileLoad(profile: Record<string, unknown> = {}, home: Home = hom
   })
 }
 
-test("OnboardingPage offers every new user their own connections first, then three quick questions, and saves the profile", async () => {
+test("OnboardingPage offers connections first, then every warm-up as its own step with nothing to pick, and finishes setup", async () => {
   resetAppStore(viewerUser)
   const getSpy = stubProfileLoad()
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
@@ -69,23 +78,22 @@ test("OnboardingPage offers every new user their own connections first, then thr
   expect(await screen.findByTestId("connections-panel")).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: /Next: Your preferences/ }))
 
-  expect(await screen.findByRole("heading", { name: "How you decide" })).toBeTruthy()
-  expect(screen.queryByText(/Step 1 of/)).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: "Simple over feature-rich" }))
-  fireEvent.click(screen.getByRole("radio", { name: /Careful/ }))
-  fireEvent.click(screen.getByRole("radio", { name: /One recommendation/ }))
-  expect(await screen.findByRole("heading", { name: "Warm-ups" })).toBeTruthy()
-  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy()
-  expect(screen.getByText(/The Observer also learns from your warm-ups/)).toBeTruthy()
-  expect(getSpy).not.toHaveBeenCalledWith("/api/account/learned", expect.anything())
+  expect(await screen.findByRole("heading", { name: "Your preferences" })).toBeTruthy()
+  expect(await screen.findByRole("heading", { name: "Balloons" })).toBeTruthy()
+  expect(screen.getByText("Warm-up 1 of 2")).toBeTruthy()
+  expect(screen.queryByRole("heading", { name: "How you decide" })).toBeNull()
+  expect(screen.getByRole("button", { name: /Second balloons/ })).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("button", { name: "Skip this one" }))
+  expect(await screen.findByRole("heading", { name: "Second balloons" })).toBeTruthy()
+  expect(screen.getByText("Warm-up 2 of 2")).toBeTruthy()
+  expect(getSpy).not.toHaveBeenCalledWith("/api/account/profile", expect.anything())
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Finish setup" }))
   })
-  expect(postSpy).toHaveBeenCalledWith(
-    "/api/account/profile",
-    expect.objectContaining({ tradeoffPriority: "Simple over feature-rich", riskTolerance: "careful", askStyle: "recommend" }),
-  )
+  expect(postSpy).toHaveBeenCalledWith("/api/account/onboarding/skip")
+  expect(postSpy).not.toHaveBeenCalledWith("/api/account/profile", expect.anything())
   expect(sessSpy).toHaveBeenCalled()
   expect(await screen.findByTestId("home-landed")).toBeTruthy()
 })
@@ -110,10 +118,10 @@ test("Operator sign-up opens straight on the connections before the optional pre
 
   fireEvent.click(screen.getByRole("button", { name: /Next: Your preferences/ }))
   expect(await screen.findByRole("heading", { name: "Your preferences" })).toBeTruthy()
-  expect(screen.getByRole("button", { name: "Back to connections" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Back" })).toBeTruthy()
 
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Back to connections" }))
+    fireEvent.click(screen.getByRole("button", { name: "Back" }))
   })
   expect(await screen.findByRole("heading", { name: "Connect your tools" })).toBeTruthy()
 

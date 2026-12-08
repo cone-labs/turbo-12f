@@ -10,7 +10,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ### Changed
 
-- The sign-up preferences step offers the Observer warm-ups, so a new person can teach it how they decide at once.
+- Sign-up setup now takes you through the six Observer warm-ups, one step each, instead of three questions; skip any.
 
 ### Fixed
 

@@ -1,39 +1,33 @@
-import { ArrowRight, Check } from "@phosphor-icons/react"
+import { ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Navigate, useNavigate } from "react-router"
 
+import { refreshLive } from "@/api/live"
 import { api } from "@/api/client"
-import { useObserverTaste } from "@/api/observer"
+import { paths, useObserverTaste } from "@/api/observer"
 import { ThemeSwitch } from "@/components/app-shell"
 import { Brand } from "@/components/brand"
-import { ProfileForm } from "@/components/observer-profile/profile-form"
-import { WarmUps } from "@/components/observer/warm-up/warm-ups"
+import { WarmUpInline } from "@/components/observer/warm-up/warm-up-dialog"
 import { StepsTrack } from "@/components/onboarding/steps-track"
 import { Button } from "@/components/cone-labs/button"
 import { Toaster, toast } from "@/components/cone-labs/sonner"
+import { PageSkeleton } from "@/components/page"
 import { TeamSetupPanel } from "@/components/team-setup-panel"
 import { fetchHome } from "@/lib/home"
 import { useApp } from "@/lib/store"
 import { ConnectionsPanel } from "@/pages/setup"
 
-function ProfileWizard({ onComplete, skipping, backToConnections }: { onComplete: () => void; skipping: boolean; backToConnections: () => void }) {
-  const taste = useObserverTaste().data
-  return (
-    <ProfileForm mode="onboarding" onSaved={onComplete} skipping={skipping} onBack={backToConnections}>
-      {taste && <WarmUps taste={taste} />}
-      <p className="text-muted-foreground text-sm text-pretty">
-        The Observer also learns from your warm-ups, your habits and the answers you give in your conversations. You see and correct what it learned on the Observer page.
-      </p>
-    </ProfileForm>
-  )
-}
-
 export function OnboardingPage() {
   const navigate = useNavigate()
   const setSession = useApp((s) => s.setSession)
   const setActiveTeam = useApp((s) => s.setActiveTeam)
-  const [activePhase, setPhase] = useState<"connections" | "profile" | "team">("connections")
+  const feed = useObserverTaste()
+  const games = feed.data?.games ?? []
+  const [activePhase, setPhase] = useState<"connections" | "warmups" | "team">("connections")
+  const [at, setAt] = useState(0)
   const [skipping, setSkipping] = useState(false)
+  const game = games[at]
+  const isLast = at >= games.length - 1
 
   const goToTeamStep = async () => {
     const home = await fetchHome().catch(() => null)
@@ -54,6 +48,11 @@ export function OnboardingPage() {
       setSkipping(false)
     }
   }
+
+  const finish = () => void completeOnboarding("Workspace setup finished.")
+  const skipOne = () => (isLast ? finish() : setAt(at + 1))
+  const back = () => (at > 0 ? setAt(at - 1) : setPhase("connections"))
+  const steps = [{ id: "connections", title: "Connect your tools" }, ...(games.length > 0 ? games.map((g) => ({ id: g.id, title: g.title })) : [{ id: "warmups", title: "Your preferences" }])]
 
   return (
     <div className="bg-background flex min-h-screen w-full flex-col supports-[height:100dvh]:min-h-dvh">
@@ -85,19 +84,23 @@ export function OnboardingPage() {
               ? "Your account is ready. A team keeps your projects and the people who work on them together. Skip it and set one up later from the team switcher."
               : activePhase === "connections"
                 ? "Runs need at least one agent connection. Connect your own GitHub and an agent now, or skip this and do it later from Your connections."
-                : "Every question is optional. Play the warm-ups to teach the Observer how you decide, and change anything later on the Observer page."}
+                : "Short games teach the Observer how you decide. Play what you like, skip the rest, and change anything later on the Observer page."}
           </p>
         </div>
         {activePhase !== "team" && (
           <div className="mb-8">
             <StepsTrack
               label="Sign-up setup steps"
-              steps={[
-                { id: "connections", title: "Connect your tools" },
-                { id: "profile", title: "Your preferences" },
-              ]}
-              current={activePhase === "profile" ? 1 : 0}
-              onSelect={(i) => setPhase(i === 0 ? "connections" : "profile")}
+              steps={steps}
+              current={activePhase === "warmups" ? 1 + Math.min(at, Math.max(games.length - 1, 0)) : 0}
+              onSelect={(i) => {
+                if (i === 0) {
+                  setPhase("connections")
+                  return
+                }
+                setAt(i - 1)
+                setPhase("warmups")
+              }}
             />
           </div>
         )}
@@ -112,16 +115,39 @@ export function OnboardingPage() {
           <div className="space-y-5">
             <ConnectionsPanel compact />
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-              <Button type="button" variant="outline" disabled={skipping} onClick={() => void completeOnboarding("Workspace setup finished.")}>
+              <Button type="button" variant="outline" disabled={skipping} onClick={finish}>
                 <Check aria-hidden /> Finish setup
               </Button>
-              <Button type="button" disabled={skipping} onClick={() => setPhase("profile")}>
+              <Button type="button" disabled={skipping} onClick={() => setPhase("warmups")}>
                 Next: Your preferences <ArrowRight aria-hidden />
               </Button>
             </div>
           </div>
         ) : (
-          <ProfileWizard onComplete={() => void goToTeamStep()} skipping={skipping} backToConnections={() => setPhase("connections")} />
+          <div className="space-y-6">
+            {game ? (
+              <WarmUpInline game={game} step={{ at, of: games.length, next: games[at + 1], onNext: () => setAt(at + 1) }} onClose={finish} />
+            ) : feed.error ? (
+              <div role="alert" className="grid gap-3">
+                <p className="text-sm text-pretty">The warm-ups did not load: {feed.error.message}</p>
+                <div>
+                  <Button type="button" variant="outline" onClick={() => void refreshLive(paths.taste)}>
+                    Try again
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <PageSkeleton rows={3} />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+              <Button type="button" variant="outline" disabled={skipping} onClick={back}>
+                <ArrowLeft aria-hidden /> Back
+              </Button>
+              <Button type="button" variant="ghost" disabled={skipping} onClick={skipOne}>
+                {isLast ? "Finish setup" : "Skip this one"}
+              </Button>
+            </div>
+          </div>
         )}
       </main>
       <footer aria-hidden className="bg-plum-rule h-2.5 w-full" />

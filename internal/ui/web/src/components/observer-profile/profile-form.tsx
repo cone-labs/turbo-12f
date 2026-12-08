@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, WarningCircle } from "@phosphor-icons/react"
+import { Check, WarningCircle } from "@phosphor-icons/react"
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react"
 
 import { ApiError, api } from "@/api/client"
@@ -125,21 +125,7 @@ function Field({ id, label, value, max, error, children }: { id: string; label: 
   )
 }
 
-export function ProfileForm({
-  mode,
-  onSaved,
-  skipping = false,
-  onBack,
-  onCancel,
-  children,
-}: {
-  mode: "onboarding" | "settings"
-  onSaved?: () => void
-  skipping?: boolean
-  onBack?: () => void
-  onCancel?: () => void
-  children?: ReactNode
-}) {
+export function ProfileForm({ onSaved, onCancel }: { onSaved?: () => void; onCancel?: () => void }) {
   const setSession = useApp((s) => s.setSession)
   const base = useId()
   const [loading, setLoading] = useState(true)
@@ -151,7 +137,7 @@ export function ProfileForm({
   const [submitError, setSubmitError] = useState("")
   const [saving, setSaving] = useState(false)
   const [reloadGen, setReloadGen] = useState(0)
-  const busy = saving || skipping
+  const busy = saving
 
   useEffect(() => {
     const ctl = new AbortController()
@@ -298,15 +284,8 @@ export function ProfileForm({
         </div>
       </details>
 
-      {children}
-
       <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <div className="flex items-center gap-2">
-          {onBack && (
-            <Button type="button" variant="outline" disabled={busy} onClick={onBack}>
-              <ArrowLeft aria-hidden /> Back to connections
-            </Button>
-          )}
           {onCancel && (
             <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
               Cancel
@@ -314,7 +293,7 @@ export function ProfileForm({
           )}
         </div>
         <Button type="submit" disabled={busy}>
-          <Check aria-hidden /> {mode === "onboarding" ? "Finish setup" : "Save profile"}
+          <Check aria-hidden /> Save profile
         </Button>
       </div>
     </form>
