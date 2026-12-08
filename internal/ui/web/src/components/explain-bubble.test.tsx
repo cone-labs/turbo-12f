@@ -51,6 +51,9 @@ function mockObserverApis() {
         log: [],
       })
     }
+    if (path === "/api/observer/taste") {
+      return Promise.resolve({ traits: [], portrait: [], known: 0, games: [], plays: {}, voice: [], favourites: [] })
+    }
     if (path === "/api/approvals") {
       return Promise.resolve({ pending: [], recent: [] })
     }
