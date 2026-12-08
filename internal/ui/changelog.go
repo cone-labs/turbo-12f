@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.4"
+const CurrentVersion = "0.3.5"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,19 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.5",
+		Date:    "2026-12-08",
+		Title:   "The Observer learns how you decide",
+		Summary: "The Observer now learns how you decide from six warm-up games, your habits and your taps, shows what it learned as a portrait you can correct, and never allows a destructive command. The conversation, project picker, Sign-off, Preferences and board were redesigned alongside.",
+		Changes: []string{
+			"Added six warm-ups (with Play all) that teach the Observer fourteen leanings, and a portrait with an evidence heatmap that shows what it learned and why. Each decision keeps its reason and carries Right call and Not me taps; the reason, the traits it leaned on and your tap stay private to you.",
+			"Stopped the Observer from allowing a command that deletes, resets, force-pushes or overwrites data, however well it knows you, and made a profile save safe against another made at the same moment.",
+			"Made the conversation read like a chat app, with a Worked for line under each reply that records the work behind it and streams live while it drafts, @ mentions of Choices, and Pause, Stop and Resume on the title of every tab.",
+			"Turned the project picker into one search field that lists projects and repositories, takes a pasted GitHub link and creates a project from a typed name, and let you connect Gemini, Claude or GPT by pasting a key, with no terminal.",
+			"Made Sign-off one page with a jump list, Preferences themed sections with Customised only and search, the board's progress track span the whole board, and every empty screen use one empty-state design.",
+		},
+	},
 	{
 		Version: "0.3.4",
 		Date:    "2026-12-07",
