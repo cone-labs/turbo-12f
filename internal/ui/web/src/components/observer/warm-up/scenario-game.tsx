@@ -65,7 +65,7 @@ function ActionTile({ option, letter, shortcut, state, onPick }: { option: Taste
       aria-keyshortcuts={`${shortcut} ${letter}`}
       onClick={onPick}
       className={cn(
-        "focus-visible:ring-ring/50 relative flex min-h-24 w-full items-center gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px] md:min-h-28",
+        "focus-visible:ring-ring/50 relative flex min-h-24 w-full items-center gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px] md:min-h-28 fit:md:min-h-20 fit:p-3",
         "transition-[background-color,border-color,opacity,transform] spring-spatial-fast motion-reduce:transition-[background-color,border-color,opacity]",
         state === "open" && "bg-card hover:bg-accent active:bg-accent/60 hover:border-foreground/25 active:scale-[0.985]",
         state === "chosen" && "border-primary bg-primary/10 scale-[1.015] motion-reduce:scale-100",
@@ -101,7 +101,7 @@ function Ticket({ round, options, chosenId, held, fly, onPick }: { round: TasteR
       inert={!present}
       aria-hidden={present ? undefined : true}
       aria-labelledby={`scenario-${round.id}`}
-      className="bg-card relative z-10 col-start-1 row-start-1 grid content-start gap-5 overflow-hidden rounded-3xl border p-6 shadow-md md:p-8"
+      className="bg-card relative z-10 col-start-1 row-start-1 grid content-start gap-5 overflow-hidden rounded-3xl border p-6 shadow-md md:p-8 fit:gap-3 fit:p-5 fit:md:p-5"
     >
       <div className="flex items-center gap-3">
         <Ring icon={topic.icon} held={held} />
@@ -109,7 +109,7 @@ function Ticket({ round, options, chosenId, held, fly, onPick }: { round: TasteR
           {topic.label}
         </Badge>
       </div>
-      <p id={`scenario-${round.id}`} ref={prompt} tabIndex={-1} data-focus-contained className="text-2xl leading-tight font-semibold tracking-tight text-balance md:text-3xl">
+      <p id={`scenario-${round.id}`} ref={prompt} tabIndex={-1} data-focus-contained className="text-2xl leading-tight font-semibold tracking-tight text-balance md:text-3xl fit:md:text-2xl">
         {round.prompt}
       </p>
       <Perforation />
@@ -174,8 +174,8 @@ export function ScenarioGame({ game, onDone }: { game: TasteGame; onDone: (answe
   const fly: Flight = { dir, still }
 
   return (
-    <div className="grid gap-4">
-      <div className="grid gap-3">
+    <div className="grid gap-4 fit:gap-3">
+      <div className="grid gap-3 fit:gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <p role="status" className="text-muted-foreground text-sm tabular-nums">
             Card {Math.min(index + 1, total)} of {total}

@@ -142,11 +142,11 @@ function Session({ game, step, inline = false, onClose }: { game: TasteGame; ste
   const heading = (
     <>
       {step && (
-        <p role="status" className="text-muted-foreground text-sm tabular-nums">
+        <p role="status" className={inline ? "sr-only" : "text-muted-foreground text-sm tabular-nums"}>
           Warm-up {step.at + 1} of {step.of}
         </p>
       )}
-      {inline ? <h2 className="text-2xl leading-tight font-semibold">{game.title}</h2> : <DialogTitle>{game.title}</DialogTitle>}
+      {inline ? <h2 className="text-2xl leading-tight font-semibold short:text-xl">{game.title}</h2> : <DialogTitle>{game.title}</DialogTitle>}
       {!result && !failed && <p className="text-muted-foreground text-sm text-pretty">{game.blurb}</p>}
     </>
   )
@@ -221,7 +221,7 @@ export function WarmUpDialog({ game, step, onClose }: { game: TasteGame; step?: 
 
 export function WarmUpInline({ game, step, onClose }: { game: TasteGame; step?: WarmUpStep; onClose: () => void }) {
   return (
-    <div className="grid gap-4">
+    <div data-fit className="grid gap-4">
       <Session key={game.id} game={game} step={step} inline onClose={onClose} />
     </div>
   )

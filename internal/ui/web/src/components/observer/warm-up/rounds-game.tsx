@@ -52,7 +52,7 @@ function Choice({
       type="button"
       onClick={(e) => onPick(parseFloat(getComputedStyle(e.currentTarget).transitionDuration) * 1000 || 0)}
       className={cn(
-        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-20 w-full content-start gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px]",
+        "bg-card hover:bg-accent focus-visible:ring-ring/50 grid min-h-20 w-full content-start gap-4 rounded-2xl border p-4 text-start outline-none focus-visible:ring-[3px] fit:gap-2 fit:p-3 short:fit:p-2",
         "active:bg-accent/60 transition-[background-color,opacity] spring-effects-fast",
         dim && "opacity-40",
       )}
@@ -126,14 +126,14 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
   const replay = (ids: string[]) => update(ids, (cur) => ({ run: cur.run + 1, paused: false }))
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 fit:gap-3">
       <div role="progressbar" aria-label={game.title} aria-valuemin={0} aria-valuemax={game.rounds.length} aria-valuenow={Math.min(index, game.rounds.length)} className="flex gap-1.5">
         {game.rounds.map((r, i) => (
           <span key={r.id} className={cn("h-1.5 flex-1 rounded-full transition-colors spring-effects-default", i < index ? "bg-primary" : "bg-muted")} />
         ))}
       </div>
       {round ? (
-        <div key={round.id} className="grid gap-4 transition-opacity spring-effects-default starting:opacity-0">
+        <div key={round.id} className="grid gap-4 transition-opacity spring-effects-default starting:opacity-0 fit:gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xl font-medium text-balance">{round.prompt}</p>
             {showsMotion && (
@@ -151,7 +151,7 @@ export function RoundsGame({ game, onDone }: { game: TasteGame; onDone: (answer:
             )}
           </div>
           {showsMotion && !autoplays && <p className="text-muted-foreground text-sm">These only move when you press Play or Replay.</p>}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 fit:gap-3 md:grid-cols-2">
             {(order[index] ?? round.options).map((o) => {
               const feel = feelOf(o.id)
               return (
