@@ -27,7 +27,11 @@ export function setMuted(muted: boolean): void {
   try {
     window.localStorage.setItem(KEY, muted ? "1" : "0")
   } catch {
-    return
+    try {
+      window.localStorage.removeItem(KEY)
+    } catch {
+      return
+    }
   } finally {
     listeners.forEach((l) => l())
   }

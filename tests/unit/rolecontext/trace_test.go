@@ -128,3 +128,35 @@ func TestAFailedTurnLeavesNoLiveStepsBehind(t *testing.T) {
 		t.Errorf("steps left behind by a failed turn: %+v", left)
 	}
 }
+
+func TestOnlyTheLatestReplyKeepsItsSteps(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1)}, {args(t, turn1, withMustHaves(t, turn2Musts))}}}
+	f.trace = []omprpc.TraceStep{{Kind: omprpc.TraceThought, Seconds: 4, Text: "The bakery wants a blog."}}
+	opts := f.opts("omp")
+	if _, err := rolecontext.Start(h, "r-1", request, opts); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.Answer(h, "r-1", answerText, opts); err != nil {
+		t.Fatal(err)
+	}
+	conv, err := rolecontext.View(h, "r-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var replies []rolecontext.Message
+	for _, m := range conv.Messages {
+		if m.From == "factory" {
+			replies = append(replies, m)
+		}
+	}
+	if len(replies) != 2 {
+		t.Fatalf("%d replies, want 2", len(replies))
+	}
+	if first := replies[0].Trace; first == nil || len(first.Steps) != 0 || len(first.Todo) == 0 {
+		t.Errorf("the older reply keeps its plan but not its steps: %+v", first)
+	}
+	if last := replies[1].Trace; last == nil || len(last.Steps) != 1 {
+		t.Errorf("the latest reply keeps its steps: %+v", last)
+	}
+}

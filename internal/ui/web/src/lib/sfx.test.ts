@@ -125,3 +125,13 @@ test("useMuted follows setMuted", () => {
   act(() => loaded.setMuted(true))
   expect(result.current).toBe(true)
 })
+
+test("when storage refuses the write, the mute choice still holds for this tab", async () => {
+  window.localStorage.setItem("t12.sfx-muted", "0")
+  const sfx = await freshSfx()
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("quota")
+  })
+  sfx.setMuted(true)
+  expect(sfx.isMuted()).toBe(true)
+})

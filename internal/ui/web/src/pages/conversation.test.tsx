@@ -264,12 +264,40 @@ test("without permission to answer a reply cannot be rated, but it can still be 
   expect(screen.queryByRole("button", { name: "Bad reply" })).toBeNull()
 })
 
-test("a sent message can be edited and sent again from the chatbox", async () => {
+test("a sent message can be reused in the chatbox when it is empty", async () => {
   renderConversation(queuedChat)
-  fireEvent.click((await screen.findAllByRole("button", { name: "Edit message" }))[0]!)
+  fireEvent.click((await screen.findAllByRole("button", { name: "Reuse message" }))[0]!)
   const box = screen.getByRole("textbox", { name: "Your answer" }) as HTMLTextAreaElement
   await waitFor(() => expect(box.value).toBe("Add a basket"))
   expect(document.activeElement).toBe(box)
+})
+
+test("reusing a message adds to what is already typed instead of replacing it", async () => {
+  renderConversation(queuedChat)
+  const box = (await screen.findByRole("textbox", { name: "Your answer" })) as HTMLTextAreaElement
+  fireEvent.change(box, { target: { value: "Also" } })
+  fireEvent.click((await screen.findAllByRole("button", { name: "Reuse message" }))[0]!)
+  await waitFor(() => expect(box.value).toBe("Also Add a basket"))
+})
+
+test("only your own messages can be reused", async () => {
+  renderConversation({
+    ...queuedChat,
+    messages: [
+      { from: "person", text: "Mine", turn: 1, writer: "You", ts: 1000 },
+      { from: "person", text: "Lan's", turn: 2, writer: "Lan", ts: 1020 },
+    ],
+  })
+  await screen.findByText("Lan's")
+  expect(screen.getAllByRole("button", { name: "Reuse message" })).toHaveLength(1)
+})
+
+test("the title bar reuses the conversation the page already loaded instead of fetching it again", async () => {
+  renderConversation(queuedChat)
+  await screen.findByRole("textbox", { name: "Your answer" })
+  await act(async () => {})
+  const reads = vi.mocked(api.get).mock.calls.filter(([path]) => path === "/api/c/r1/conversation")
+  expect(reads).toHaveLength(1)
 })
 
 test("a carried choice can be mentioned in the chatbox from the Choices panel", async () => {

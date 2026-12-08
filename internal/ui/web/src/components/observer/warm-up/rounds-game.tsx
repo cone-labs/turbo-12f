@@ -13,7 +13,7 @@ export type RoundsAnswer = { picks: string[]; sample: string }
 
 const SAMPLE_MAX = 200
 
-function shuffled<T>(items: readonly T[]): T[] {
+export function shuffled<T>(items: readonly T[]): T[] {
   const out = [...items]
   for (let i = out.length - 1; i > 0; i--) {
     const buf = new Uint32Array(1)

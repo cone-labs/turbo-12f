@@ -348,7 +348,7 @@ func (s *session) onCall(params map[string]any) (frame, *verdict) {
 	}
 	ok, message, final := s.spec.OnCall(name, arguments)
 	s.calls = append(s.calls, omprpc.Call{Tool: name, Args: arguments, OK: ok, Message: message})
-	s.closeToolCall(name, !ok)
+	s.closeToolCall(name, message, !ok)
 	result := frame{"content": []any{frame{"type": "text", "text": message}}}
 	if !ok {
 		result["isError"] = true
@@ -368,7 +368,7 @@ func (s *session) onCall(params map[string]any) (frame, *verdict) {
 	return result, nil
 }
 
-func (s *session) closeToolCall(name string, failed bool) {
+func (s *session) closeToolCall(name, output string, failed bool) {
 	latest, latestID := -1, ""
 	for id, i := range s.open {
 		if s.toolCalls[i].Name == name && i > latest {
@@ -380,6 +380,7 @@ func (s *session) closeToolCall(name string, failed bool) {
 	}
 	delete(s.open, latestID)
 	s.toolCalls[latest].Failed, s.toolCalls[latest].Duration = failed, s.wp.Clock.Now().Sub(s.toolCalls[latest].Started)
+	s.trace.ToolEnd(latestID, name, output, failed)
 }
 
 func count(v any) int {

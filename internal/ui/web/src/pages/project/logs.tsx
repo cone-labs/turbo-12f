@@ -7,8 +7,8 @@ import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
-import type { OutcomeTone } from "@/components/project/outcome"
-import { toneClasses, type Tone } from "@/components/status"
+import { outcomeDot, type OutcomeTone } from "@/components/project/outcome"
+import { toneClasses } from "@/components/status"
 import { isTeamOnly, TeamOnlyPage } from "@/components/team-only"
 import { Chips } from "@/components/ui-kit"
 import { useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
@@ -39,8 +39,6 @@ const plainKinds: Record<string, string> = {
   "lane-issue-synced": "Part linked to GitHub",
   "decision-outcome": "Decision",
 }
-
-const dotTone: Record<OutcomeTone, Tone> = { danger: "danger", warning: "warn", success: "success", info: "info", neutral: "neutral" }
 
 function kindLook(kind: string): { tone: OutcomeTone; label: string } {
   const bad = trouble[kind]
@@ -92,7 +90,7 @@ function EventRow({ r, detailed }: { r: ProjectLogRow; detailed: boolean }) {
         className="group hover:bg-accent/40 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 px-1 py-2.5 outline-none @xl/main:grid-cols-[10.5rem_minmax(0,1fr)_auto]"
       >
         <span className={cn("flex items-center gap-2 text-sm", look.tone === "danger" && "ps-3")}>
-          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", toneClasses[dotTone[look.tone]].dot)} />
+          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", toneClasses[outcomeDot[look.tone]].dot)} />
           <span className={cn(look.tone === "neutral" ? "text-muted-foreground" : "text-foreground font-medium")}>{look.label}</span>
         </span>
         <div className={cn("order-last col-span-2 min-w-0 @xl/main:order-none @xl/main:col-span-1", look.tone === "danger" && "ps-3 @xl/main:ps-0")}>

@@ -40,7 +40,7 @@ function mount(observer: ObserverPage, pending: Approval[], { profile = {}, lear
       return { email: "lan@example.com", needsOnboarding: false, profileReady: Object.keys(profile).length > 0, profile, limits: { short: 120, long: 600, learned: 240 } }
     }
     if (path === "/api/account/learned") return learned
-    if (path === "/api/observer/taste") return { traits: [], portrait: [], known: 0, games: [{ id: "balloons", kind: "balloons", title: "Balloons", blurb: "Pump to earn.", seconds: 30, rounds: [] }], plays: {}, voice: [], favourites: [] }
+    if (path === "/api/observer/taste") return { traits: [], portrait: [], known: 0, games: [{ id: "balloons", kind: "balloons", title: "Balloons", blurb: "Pump to earn.", seconds: 30, rounds: [] }], plays: {} }
     throw new Error(`unexpected GET ${path}`)
   }) as typeof api.get)
   render(

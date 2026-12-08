@@ -207,6 +207,9 @@ export function SettingCard({
   const label = prefLabel(f.key)
   const value = draft ?? raw
   const changed = draft !== null && draft !== raw
+  const { lo, hi } = numberBounds(f)
+  const n = Number(value)
+  const malformed = f.kind === "number" && changed && !(value.trim() !== "" && Number.isInteger(n) && n >= lo && n <= hi)
   const canEdit = editable && !isLocked(f)
   const Editor = control === "text" ? null : editors[control]
   const describedBy = [`${id}-help`, saver.valueError && `${id}-error`].filter(Boolean).join(" ")
@@ -245,7 +248,7 @@ export function SettingCard({
         <ReadValue f={f} />
       ) : Editor ? (
         <>
-          <Editor f={f} id={id} label={label} value={value} onChange={update} disabled={pending} invalid={Boolean(saver.valueError)} describedBy={describedBy} />
+          <Editor f={f} id={id} label={label} value={value} onChange={update} disabled={pending} invalid={malformed || Boolean(saver.valueError)} describedBy={describedBy} />
           {saver.valueError && (
             <p id={`${id}-error`} role="alert" className="text-danger text-xs">
               {saver.valueError}
@@ -255,7 +258,7 @@ export function SettingCard({
       ) : (
         <ValueChip f={f} project={project} pending={pending} run={run} />
       )}
-      {canEdit && changed && (
+      {canEdit && changed && !malformed && (
         <ReasonBar
           key={id}
           f={f}

@@ -20,7 +20,6 @@ const (
 type Verdict struct {
 	ID      int64  `json:"id"`
 	Verdict string `json:"verdict"`
-	Would   string `json:"would,omitempty"`
 	By      string `json:"by"`
 	At      string `json:"at"`
 }

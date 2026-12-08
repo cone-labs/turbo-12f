@@ -94,12 +94,11 @@ func (w *liveWriter) flushLocked() {
 	}
 }
 
-func (w *liveWriter) close() {
+func (w *liveWriter) stop() {
 	w.mu.Lock()
+	defer w.mu.Unlock()
 	w.closed = true
 	if w.timer != nil {
 		w.timer.Stop()
 	}
-	w.mu.Unlock()
-	clearLiveSteps(w.home, w.req)
 }

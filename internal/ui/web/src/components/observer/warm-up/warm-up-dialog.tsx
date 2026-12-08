@@ -54,11 +54,19 @@ function GuessAnswer({ guess }: { guess: TasteGuess }) {
 }
 
 function Reflection({ result, step, onAgain, onClose }: { result: TastePlayResult; step?: WarmUpStep; onAgain: () => void; onClose: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [])
+
   return (
     <div className="grid gap-4 transition-opacity spring-effects-default starting:opacity-0">
       <div className="flex items-center gap-2">
         <Eye className="text-muted-foreground size-5" aria-hidden />
-        <h3 className="text-base font-medium">What I noticed</h3>
+        <h3 ref={heading} tabIndex={-1} data-focus-contained className="text-base font-medium">
+          What I noticed
+        </h3>
       </div>
       <ul className="grid gap-2">
         {result.noticed.map((line, i) => {

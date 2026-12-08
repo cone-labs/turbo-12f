@@ -17,12 +17,14 @@ const errorId = "connect-ai-error"
 
 export function AiConnectDialog({
   connections,
+  loadError,
   initial,
   onOpenChange,
   onConnected,
   onAdvanced,
 }: {
-  connections: readonly ConnectionView[]
+  connections: readonly ConnectionView[] | null
+  loadError: string | null
   initial: AiProviderId | null
   onOpenChange: (open: boolean) => void
   onConnected: (notice: string) => void
@@ -57,8 +59,8 @@ export function AiConnectDialog({
     setWorking(true)
     setError(null)
     try {
-      const res = await api.post<{ notice?: string }>(`/api/connections/${provider.kind}`, { [provider.field]: key.trim(), check: "1" })
-      onConnected(res.notice ?? `${provider.name} is connected.`)
+      await api.post(`/api/connections/${provider.kind}`, { [provider.field]: key.trim(), check: "1" })
+      onConnected(`${provider.name} is connected.`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "That did not save. Try again.")
       setWorking(false)
@@ -78,7 +80,7 @@ export function AiConnectDialog({
               <p className="text-muted-foreground text-sm text-pretty">Pick the AI you want to use. You pay the company for what you use; nothing runs on a shared account.</p>
               <div role="group" aria-label="Choose an AI" className="grid gap-2">
                 {AI_PROVIDERS.map((p) => {
-                  const held = providerHeld(p, connections)
+                  const held = providerHeld(p, connections ?? [])
                   const Mark = AI_ICONS[p.id]
                   return (
                     <button
@@ -155,14 +157,14 @@ export function AiConnectDialog({
             </div>
           )}
 
-          {error && (
+          {(error ?? loadError) && (
             <Alert id={errorId} variant="destructive" role="alert">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>{error ?? loadError}</AlertDescription>
             </Alert>
           )}
           <DialogFooter className={cn(provider && "sm:justify-between")}>
             {provider && (
-              <Button type="button" variant="ghost" size="sm" disabled={working} className="sm:me-auto" onClick={() => onAdvanced(provider.kind)}>
+              <Button type="button" variant="ghost" size="sm" disabled={working || connections === null} className="sm:me-auto" onClick={() => onAdvanced(provider.kind)}>
                 I have a sign-in file
               </Button>
             )}

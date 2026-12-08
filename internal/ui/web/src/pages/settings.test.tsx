@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
 import { api, ApiError } from "@/api/client"
 import type { PrefsPage, SettingsPage } from "@/api/types"
+import { setDetailedPreference } from "@/components/view-switch"
 import { useApp } from "@/lib/store"
 import { operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser, type SignedIn } from "@/lib/test-utils"
 import { SettingsTab } from "@/pages/settings"
@@ -88,6 +89,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  setDetailedPreference(false)
   teardownShellTestEnv()
 })
 
@@ -439,6 +441,107 @@ test("the number stepper stops at the limits", async () => {
   const more = await screen.findByRole<HTMLButtonElement>("button", { name: "Increase Agents at once" })
   expect(more.disabled).toBe(true)
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Decrease Agents at once" }).disabled).toBe(false)
+})
+
+test("a number draft that is empty, fractional or out of range asks nothing and cannot be saved", async () => {
+  const slots: PrefsPage = {
+    ...basePrefs,
+    fields: [{ key: "capacity.agent_slots", file: ".t12/preferences.json", kind: "number", help: "agent sessions", enum: null as never, min: 1, max: 16, safety: false, required: false, value: "4", set: true }],
+  }
+  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path === "/api/c/r-20261126-100000-aaaa/settings") return baseSettings as never
+    if (path === "/api/p/shop/preferences") return slots as never
+    throw new Error(`unexpected GET ${path}`)
+  })
+  mountSettings()
+  const input = await screen.findByRole<HTMLInputElement>("spinbutton", { name: "Agents at once" })
+
+  for (const bad of ["", "4.5", "17", "0"]) {
+    fireEvent.change(input, { target: { value: bad } })
+    expect(screen.queryByLabelText("Why"), bad).toBeNull()
+    expect(screen.queryByRole("button", { name: "Save" }), bad).toBeNull()
+    expect(input.getAttribute("aria-invalid"), bad).toBe("true")
+  }
+
+  fireEvent.change(input, { target: { value: "6" } })
+  expect(screen.getByLabelText("Why")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy()
+  expect(input.getAttribute("aria-invalid")).toBeNull()
+})
+
+test("Customised only counts and keeps only what the editable file sets, not every set field of the repository", async () => {
+  let state: PrefsPage = {
+    ...basePrefs,
+    detailed: true,
+    fields: [
+      { key: "capacity.agent_slots", file: ".t12/preferences.json", kind: "number", help: "agent sessions", enum: null as never, min: 1, max: 16, safety: false, required: false, value: "4", set: true },
+      { key: "repository", file: ".t12/config.json", kind: "text", help: "where the code lives", enum: null as never, min: 0, max: 0, safety: false, required: false, value: '"acme/shop"', set: true },
+    ],
+  }
+  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path.startsWith("/api/c/r-20261126-100000-aaaa/settings")) return { ...baseSettings, detailed: true } as never
+    if (path.startsWith("/api/p/shop/preferences")) return state as never
+    throw new Error(`unexpected GET ${path}`)
+  })
+  vi.spyOn(api, "post").mockImplementation(async () => {
+    state = { ...state, fields: state.fields.map((f) => ({ ...f, set: false })) }
+    return {} as never
+  })
+  mountSettings("/c/r-20261126-100000-aaaa/settings/preferences?view=detailed")
+
+  expect(await screen.findByText("GitHub repository")).toBeTruthy()
+  const chip = screen.getByRole("button", { name: /Customised only/ })
+  expect(chip.textContent).toContain("1")
+  fireEvent.click(chip)
+  expect(screen.getByRole("spinbutton", { name: "Agents at once" })).toBeTruthy()
+  expect(screen.queryByText("GitHub repository")).toBeNull()
+
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Agents at once" }), { target: { value: "5" } })
+  fireEvent.change(screen.getByLabelText("Why"), { target: { value: "reset" } })
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+  })
+  expect(await screen.findByText("Nothing is customised yet")).toBeTruthy()
+  expect(screen.queryByText("GitHub repository")).toBeNull()
+})
+
+test("searching for one step still shows the model it inherits from Every step", async () => {
+  const field = (key: string, value: string, set: boolean, kind = "number", extra: Partial<PrefsPage["fields"][number]> = {}) => ({
+    key,
+    file: ".t12/preferences.json",
+    kind,
+    help: "what it does",
+    enum: null as never,
+    min: 1,
+    max: 16,
+    safety: false,
+    required: false,
+    value,
+    set,
+    ...extra,
+  })
+  const roles: PrefsPage = {
+    ...basePrefs,
+    fields: [
+      field("roles.default.model", '"gpt-5"', true, "text", { min: 0, max: 0 }),
+      field("roles.review.model", "", false, "text", { min: 0, max: 0 }),
+      field("capacity.agent_slots", "4", true),
+      field("capacity.check_slots", "8", false),
+      field("budgets.fix_attempts_per_lane", "3", false),
+      field("context.max_issue_inputs", "5", false),
+      field("qc.unit_timeout_s", "60", false, "number", { min: 0, max: 600 }),
+    ],
+  }
+  vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+    if (path === "/api/c/r-20261126-100000-aaaa/settings") return baseSettings as never
+    if (path === "/api/p/shop/preferences") return roles as never
+    throw new Error(`unexpected GET ${path}`)
+  })
+  mountSettings()
+
+  fireEvent.change(await screen.findByRole("searchbox", { name: "Search preferences" }), { target: { value: "review" } })
+  expect(screen.queryByRole("spinbutton", { name: "Agents at once" })).toBeNull()
+  expect(screen.getByRole("button", { name: "Change Review steps: model" }).textContent).toBe("gpt-5")
 })
 
 test("Customised only hides the settings left at their default, and the search finds a setting by its words", async () => {

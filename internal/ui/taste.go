@@ -11,7 +11,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/access"
 	"github.com/huyle-gradion/turbo-12f/internal/approvals"
 	"github.com/huyle-gradion/turbo-12f/internal/observer"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
 type tasteReason struct {
@@ -126,18 +125,6 @@ func evidenceBySource(p access.UserProfile, axis string) []tasteSource {
 
 func (s *Server) habitsOf(email string) (access.Habits, error) {
 	var h access.Habits
-	answers, err := s.answersOf(email)
-	if err != nil {
-		return h, err
-	}
-	for _, a := range answers {
-		if a.Recommended {
-			h.Recommended++
-			if a.Followed {
-				h.Followed++
-			}
-		}
-	}
 	decided, err := approvals.Recent(s.Home, 200, func(a approvals.Approval) (bool, error) {
 		return a.Decision != nil && !a.Decision.Observer && strings.EqualFold(a.Decision.By, email), nil
 	})
@@ -151,11 +138,6 @@ func (s *Server) habitsOf(email string) (access.Habits, error) {
 			h.Denied++
 		}
 	}
-	ids, err := s.Home.Requests()
-	if err != nil {
-		return h, err
-	}
-	slices.Reverse(ids)
 	entries, err := s.observerEntries()
 	if err != nil {
 		return h, err
@@ -166,24 +148,19 @@ func (s *Server) habitsOf(email string) (access.Habits, error) {
 			actedFor[e.Request] = true
 		}
 	}
-	for _, id := range ids[:min(len(ids), learnedScan)] {
-		if actedFor[id] {
-			continue
-		}
-		opener, err := access.Opener(s.Home, id)
-		if err != nil || !strings.EqualFold(strings.TrimPrefix(opener, "person:"), email) {
-			continue
-		}
-		c, err := rolecontext.View(s.Home, id)
-		if err != nil {
-			continue
-		}
-		for _, m := range c.Messages {
-			if m.From == "person" && strings.TrimSpace(m.Text) != "" {
-				h.Messages = append(h.Messages, m.Text)
+	answers, messages, err := s.learnedOf(email, actedFor)
+	if err != nil {
+		return h, err
+	}
+	for _, a := range answers {
+		if a.Recommended {
+			h.Recommended++
+			if a.Followed {
+				h.Followed++
 			}
 		}
 	}
+	h.Messages = messages
 	return h, nil
 }
 
@@ -234,7 +211,6 @@ type playResponse struct {
 	Noticed []string       `json:"noticed"`
 	Guesses []access.Guess `json:"guesses"`
 	Stats   []access.Stat  `json:"stats"`
-	Taste   tastePage      `json:"taste"`
 }
 
 func (s *Server) observerPlay(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -266,12 +242,11 @@ func (s *Server) observerPlay(w http.ResponseWriter, r *http.Request, v viewer) 
 		s.tasteFailure(w, err)
 		return
 	}
-	prof, err := s.Access.RecordPlay(v.User.Email, game, res)
-	if err != nil {
+	if _, err := s.Access.RecordPlay(v.User.Email, game, res); err != nil {
 		s.tasteFailure(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, playResponse{Noticed: nonNil(res.Noticed), Guesses: nonNil(res.Guesses), Stats: nonNil(res.Stats), Taste: tasteOf(prof)})
+	writeJSON(w, http.StatusOK, playResponse{Noticed: nonNil(res.Noticed), Guesses: nonNil(res.Guesses), Stats: nonNil(res.Stats)})
 }
 
 func (s *Server) observerSelf(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -327,7 +302,7 @@ func (s *Server) observerVerdict(w http.ResponseWriter, r *http.Request, v viewe
 		return
 	}
 	right := verdict == observer.VerdictRight
-	if err := observer.WriteVerdict(s.Home, observer.Verdict{ID: id, Verdict: verdict, Would: strings.TrimSpace(r.PostFormValue("would")), By: v.User.Email}); err != nil {
+	if err := observer.WriteVerdict(s.Home, observer.Verdict{ID: id, Verdict: verdict, By: v.User.Email}); err != nil {
 		s.fail(w, err)
 		return
 	}

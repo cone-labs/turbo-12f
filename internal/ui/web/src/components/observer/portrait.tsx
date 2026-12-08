@@ -23,7 +23,7 @@ const sources: Record<TasteTrait["why"][number]["source"], string> = {
 function Pips({ confidence }: { confidence: number }) {
   const on = confidence >= 0.7 ? 3 : confidence >= 0.4 ? 2 : confidence > 0 ? 1 : 0
   return (
-    <span aria-hidden className="inline-flex gap-0.5">
+    <span role="img" aria-label={`${on} of 3 sure`} className="inline-flex gap-0.5">
       {[0, 1, 2].map((i) => (
         <span key={i} className={cn("size-1.5 rounded-full", i < on ? "bg-primary" : "bg-border")} />
       ))}

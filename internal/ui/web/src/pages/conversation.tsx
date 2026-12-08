@@ -191,8 +191,8 @@ function Turn({
               {m.delivery && <DeliveryMark delivery={m.delivery} />}
             </span>
             {m.text && <AIMessageCopyButton value={m.text} tooltip="Copy message" />}
-            {m.text && actions.onReuse && (
-              <AIMessageAction label="Edit message" onClick={() => actions.onReuse?.(m.text)}>
+            {m.text && m.writer === "You" && actions.onReuse && (
+              <AIMessageAction label="Reuse message" onClick={() => actions.onReuse?.(m.text)}>
                 <PencilSimple aria-hidden />
               </AIMessageAction>
             )}
@@ -453,9 +453,9 @@ function Conversation({
   run: RunAction
 }) {
   const [preview, setPreview] = useState<PreviewImage | null>(null)
-  const [reuse, setReuse] = useState<{ text: string; id: number; append?: boolean } | null>(null)
+  const [reuse, setReuse] = useState<{ text: string; id: number } | null>(null)
   const choiceLabels = useMemo(() => (d.mustHaves ?? []).filter((c) => c.inherited).map((c) => c.label), [d.mustHaves])
-  const mentionChoice = (label: string) => setReuse((r) => ({ text: `@${label} `, id: (r?.id ?? 0) + 1, append: true }))
+  const mentionChoice = (label: string) => setReuse((r) => ({ text: `@${label} `, id: (r?.id ?? 0) + 1 }))
   const turnActions: TurnActions = {
     canRate: d.access.run,
     onRate: (turn, rating) => void run(`/api/c/${id}/rate`, { turn: String(turn), rating }),
@@ -781,7 +781,7 @@ export function ConversationTab() {
   const fill = Boolean(page.data && !page.data.confirmed && page.data.access.editor)
 
   return (
-    <RequestFrame id={id} page={page} fill={fill}>
+    <RequestFrame id={id} page={page} fill={fill} work={{ d: page.data, pendingPath, run }}>
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
         {(d) => <Conversation key={id} d={d} id={id} detailed={detailed} pendingPath={pendingPath} run={run} />}
       </Loaded>

@@ -1,8 +1,11 @@
 import { CheckCircle, CircleDashed, CircleNotch, MinusCircle, WarningOctagon, type Icon } from "@phosphor-icons/react"
 
+import type { Tone } from "@/components/status"
 import { cn } from "@/lib/utils"
 
 export type OutcomeTone = "success" | "danger" | "warning" | "info" | "neutral"
+
+export const outcomeDot: Record<OutcomeTone, Tone> = { success: "success", danger: "danger", warning: "warn", info: "info", neutral: "neutral" }
 
 const look: Record<OutcomeTone, { icon: Icon; text: string; spin?: boolean }> = {
   success: { icon: CheckCircle, text: "text-success" },

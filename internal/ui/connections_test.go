@@ -400,3 +400,31 @@ func TestAgyConnectsToAGoogleCloudProjectAndThePageNamesTheLicence(t *testing.T)
 		t.Fatalf("the page shows the sign-in: %s", raw)
 	}
 }
+
+func TestAKeyThatCouldNotBeCheckedIsNotCalledRefusedAndNotKept(t *testing.T) {
+	projectenvtest.UseKey(t)
+	f := newAccountFixture(t)
+	f.addUser(t, "ada@example.com")
+	ada := viewerOf(f, t, "ada@example.com")
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(`echo ` + r.Header.Get("x-api-key")))
+	}))
+	t.Cleanup(provider.Close)
+	f.srv.ConnVerifier = connections.Verifier{AnthropicURL: provider.URL}
+
+	rec := postForm(f.srv.connectionSave, "/api/connections/omp", ada, url.Values{"anthropicKey": {"sk-ant-ada-0123456789-good"}, "check": {"1"}}, map[string]string{"kind": "omp"})
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "Try again in a moment") ||
+		strings.Contains(rec.Body.String(), "did not accept") || strings.Contains(rec.Body.String(), "sk-ant") {
+		t.Fatalf("a provider outage = %d %s", rec.Code, rec.Body.String())
+	}
+	if page, raw := connectionsOf(t, f, ada); connected(page, "omp") {
+		t.Fatalf("a key nobody could check was kept: %s", raw)
+	}
+
+	provider.Close()
+	rec = postForm(f.srv.connectionSave, "/api/connections/omp", ada, url.Values{"anthropicKey": {"sk-ant-ada-0123456789-good"}, "check": {"1"}}, map[string]string{"kind": "omp"})
+	if rec.Code != http.StatusServiceUnavailable || strings.Contains(rec.Body.String(), "sk-ant") {
+		t.Fatalf("an unreachable provider = %d %s", rec.Code, rec.Body.String())
+	}
+}

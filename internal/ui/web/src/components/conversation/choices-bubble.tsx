@@ -12,13 +12,13 @@ import {
   useObserverDock,
   useObserverDrawerOpen,
 } from "@/components/conversation/observer-slot"
+import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
 import { springCss } from "@/lib/motion"
 import { dismissOverlays, useOverlayDismiss } from "@/lib/overlays"
-import { cn } from "@/lib/utils"
 
 const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"][aria-expanded="true"]'
 const ENTER_MS = springCss("spatial-default").duration
@@ -77,25 +77,11 @@ function List({ choices, editable, onMention }: { choices: Choice[]; editable: b
 }
 
 function Drawer({ phase, focusOnMount, onClose, children }: { phase: "in" | "idle" | "out"; focusOnMount: boolean; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (focusOnMount) ref.current?.focus()
-  }, [focusOnMount])
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      data-slot="choices-drawer"
-      data-phase={phase}
-      className={cn(
-        // design-check: allow the spring is chosen by phase on the next line
-        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
-      )}
-    >
+    <BubbleDrawer slot="choices-drawer" phase={phase} focusOnMount={focusOnMount}>
       <Header onClose={onClose} />
       {children}
-    </div>
+    </BubbleDrawer>
   )
 }
 

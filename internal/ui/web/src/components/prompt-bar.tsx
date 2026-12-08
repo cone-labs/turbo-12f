@@ -82,7 +82,7 @@ type PromptBarReplyProps = PromptBarSharedProps & {
   issueCount?: number
   issueCap?: number
   note?: string | null
-  reuse?: { text: string; id: number; append?: boolean } | null
+  reuse?: { text: string; id: number } | null
   mentions?: readonly string[]
   onSubmitReply: (payload: { text: string; images: DraftImage[]; mode: ContextMode }) => Promise<boolean>
 }
@@ -134,7 +134,7 @@ export function PromptBar(props: PromptBarProps) {
   const [localPreview, setLocalPreview] = useState<PreviewImage | null>(null)
   const [agentSelection, setAgentSelection] = useState<AgentSelection | null>(null)
   const lastAgent = useMemo(
-    () => (props.mode === "new" && operator && isValidAgent(agent) ? usableLastAgent(agent, operator) : null),
+    () => (props.mode === "new" && operator && isValidAgent(agent) ? usableLastAgent(agent) : null),
     [props.mode, operator, agent],
   )
   const selection = agentSelection ?? lastAgent
@@ -144,7 +144,7 @@ export function PromptBar(props: PromptBarProps) {
   const [reusedId, setReusedId] = useState<number | null>(null)
   if (reuse && reuse.id !== reusedId) {
     setReusedId(reuse.id)
-    setText((cur) => (reuse.append && cur.trim() ? `${cur}${/\s$/.test(cur) ? "" : " "}${reuse.text}` : reuse.text))
+    setText((cur) => (cur.trim() ? `${cur}${/\s$/.test(cur) ? "" : " "}${reuse.text}` : reuse.text))
   }
   useEffect(() => {
     if (!reuse) return
@@ -592,7 +592,7 @@ export function PromptBar(props: PromptBarProps) {
             rows={1}
             required={props.mode === "new" && !hasIssues && draft.images.length === 0 && files.length === 0}
             placeholder={placeholderText}
-            className="max-h-60 min-h-16 resize-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 md:text-base/relaxed dark:bg-transparent"
+            className="max-h-60 min-h-16 resize-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent"
           />
 
           {submitError && (

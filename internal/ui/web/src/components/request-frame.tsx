@@ -2,10 +2,11 @@ import { ArrowSquareOut, FolderSimple, GithubLogo } from "@phosphor-icons/react"
 import { useEffect, type ReactNode } from "react"
 import { Link } from "react-router"
 
+import type { ConversationPage } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Skeleton } from "@/components/cone-labs/skeleton"
 import { StatusDot } from "@/components/status"
-import { ConversationControls } from "@/components/overview/actions/work-controls"
+import { ConversationControls, HeaderControls, isInterrupted } from "@/components/overview/actions/work-controls"
 import { TitleTip } from "@/components/title-tip"
 import { CopyButton } from "@/components/ui-kit"
 import { useTopBarViewSwitch } from "@/components/view-switch"
@@ -14,6 +15,7 @@ import { safeGitHubRepoURL } from "@/lib/github-repo"
 import { projectPath } from "@/lib/request-tabs"
 import { useApp, type RequestHead } from "@/lib/store"
 import type { Page } from "@/lib/use-page"
+import type { RunAction } from "@/lib/use-actions"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
 
@@ -25,12 +27,15 @@ export function RequestFrame({
   page,
   tester = false,
   fill = false,
+  work,
   children,
 }: {
   id: string
   page: Page<RequestHead>
   tester?: boolean
   fill?: boolean
+  /** The conversation, its pending action and runner, when the tab already loads them; other tabs fetch their own. */
+  work?: { d: ConversationPage | null; pendingPath: string | null; run: RunAction }
   children: ReactNode
 }) {
   useTopBarViewSwitch(!tester)
@@ -121,7 +126,11 @@ export function RequestFrame({
         })}
         {!tester && (
           <div className="ms-auto flex shrink-0 items-center gap-2">
-            <ConversationControls id={id} />
+            {work ? (
+              work.d && <HeaderControls d={work.d} id={id} interrupted={isInterrupted(work.d)} pendingPath={work.pendingPath} run={work.run} />
+            ) : (
+              <ConversationControls id={id} />
+            )}
           </div>
         )}
       </header>

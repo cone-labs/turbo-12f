@@ -19,7 +19,7 @@ import { Link } from "react-router"
 
 import type { ObserverEntry, ObserverKind, ObserverResult, ObserverStatus } from "@/api/types"
 import { useApp } from "@/lib/store"
-import { sendVerdict } from "@/api/observer"
+import { sendVerdict, useObserverTaste } from "@/api/observer"
 import { RequestLink } from "@/components/command-approvals"
 import { toast } from "@/components/cone-labs/sonner"
 import { Button } from "@/components/cone-labs/button"
@@ -47,21 +47,6 @@ export const observerKinds: Record<ObserverKind, { label: string; icon: Icon; ta
   signoff: { label: "Sign-off", icon: SealCheck, tab: "release" },
   hold: { label: "Hold", icon: Pause, tab: "release" },
   release: { label: "Release to everyone", icon: Rocket, tab: "release" },
-}
-
-const traitNames: Record<string, string> = {
-  risk: "Risk",
-  pace: "Pace",
-  basis: "Basis",
-  autonomy: "Delegation",
-  detail: "Detail",
-  look: "Design",
-  voice: "Voice",
-  brevity: "Words",
-  novelty: "Taste for new",
-  structure: "Structure",
-  warmth: "Warmth",
-  directness: "Directness",
 }
 
 function Verdict({ entry }: { entry: ObserverEntry }) {
@@ -202,6 +187,20 @@ function ResultMark({ entry }: { entry: ObserverEntry }) {
   )
 }
 
+function LeanedOn({ ids }: { ids: string[] }) {
+  const traits = useObserverTaste().data?.traits
+  return (
+    <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
+      Leaned on
+      {ids.map((id) => (
+        <Badge key={id} variant="outline" className="px-1.5 py-0 text-xs font-normal">
+          {traits?.find((t) => t.id === id)?.label ?? id}
+        </Badge>
+      ))}
+    </p>
+  )
+}
+
 export function ObserverEntryCard({ entry, showRequest = true, showProject = true }: { entry: ObserverEntry; showRequest?: boolean; showProject?: boolean }) {
   const kind = observerKinds[entry.kind]
   return (
@@ -229,16 +228,7 @@ export function ObserverEntryCard({ entry, showRequest = true, showProject = tru
       <div className="grid gap-1 ps-[1.375rem]">
         {entry.question && <p className="line-clamp-2 text-xs text-pretty break-words">{entry.question}</p>}
         {entry.reason && <p className="text-muted-foreground line-clamp-1 text-xs break-words">{entry.reason}</p>}
-        {(entry.leaned_on?.length ?? 0) > 0 && (
-          <p className="text-muted-foreground flex flex-wrap items-center gap-1 text-xs">
-            Leaned on
-            {entry.leaned_on?.map((t) => (
-              <Badge key={t} variant="outline" className="px-1.5 py-0 text-xs font-normal">
-                {traitNames[t] ?? t}
-              </Badge>
-            ))}
-          </p>
-        )}
+        {(entry.leaned_on?.length ?? 0) > 0 && <LeanedOn ids={entry.leaned_on ?? []} />}
         <Considered entry={entry} />
         <Verdict entry={entry} />
       </div>

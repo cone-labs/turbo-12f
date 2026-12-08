@@ -73,10 +73,6 @@ export type UserProfile = {
   generalContext?: string
   learned?: LearnedItem[]
   dismissed?: string[]
-  signals?: { key: string; axis: string; value: number; weight: number; source: string; note?: string; at: string }[]
-  voice?: string[]
-  favourites?: { key: string; tag: string }[]
-  plays?: Record<string, string>
   updatedAt?: string
 }
 
@@ -2068,8 +2064,6 @@ export type ObserverTaste = {
   known: number
   games: TasteGame[]
   plays: Record<string, string>
-  voice: string[]
-  favourites: string[]
 }
 
 export type TasteGuess = { axis: string; high: boolean; text: string }
@@ -2078,5 +2072,4 @@ export type TastePlayResult = {
   noticed: string[]
   guesses: TasteGuess[]
   stats: { label: string; value: string }[]
-  taste: ObserverTaste
 }

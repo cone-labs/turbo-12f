@@ -62,14 +62,17 @@ export function HeaderControls({ d, id, interrupted, pendingPath, run }: Props) 
   const allowed = d.paused ? (d.paused.job === "run" ? d.access.run : d.access.editor) : interrupted && d.access.editor
   if (!allowed) {
     if (!d.access.run && !d.access.editor) return null
+    const why = d.paused
+      ? `${d.paused.job === "run" ? "The build" : "The answer"} is paused${d.paused.by ? ` by ${d.paused.by}` : ""}. Someone who can ${d.paused.job === "run" ? "run builds" : "send messages"} can resume it.`
+      : "Nothing is running right now."
     return (
       <div className="flex gap-2">
-        <Tip label="Nothing is running right now.">
+        <Tip label={why}>
           <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled>
             <Pause aria-hidden /> Pause
           </Button>
         </Tip>
-        <Tip label="Nothing is running right now.">
+        <Tip label={why}>
           <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled>
             <Stop aria-hidden /> Stop
           </Button>

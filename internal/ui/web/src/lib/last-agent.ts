@@ -26,13 +26,11 @@ function readLastAgent(): LastAgent | null {
   }
 }
 
-export function usableLastAgent(agent: Agent, operator: boolean): LastAgent | null {
+export function usableLastAgent(agent: Agent): LastAgent | null {
   const last = readLastAgent()
   if (!last || !agent.harnesses.includes(last.harness)) return null
   if (agent.availability && agent.availability[last.harness]?.connected === false) return null
-  const listed = agent.models[last.harness]?.includes(last.model) ?? false
-  const own = operator && last.model.trim() !== "" && !/\s/.test(last.model) && !last.model.startsWith("gemini-2.")
-  if (!listed && !own) return null
+  if (!agent.models[last.harness]?.includes(last.model)) return null
   const levels = agent.thinkingLevels[last.harness] ?? []
   if (last.thinking !== "" && !levels.includes(last.thinking)) return { ...last, thinking: "" }
   return last

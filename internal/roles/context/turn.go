@@ -349,6 +349,7 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 		kind.rejections = max(kind.rejections, omprpc.DefaultMaxRejections) + 2
 	}
 	uiProgress("context: drafting requirements (turn %d)...", st.Turns)
+	defer clearLiveSteps(home, req)
 	outcome, err := runSession(opts, logAt{home, req, fmt.Sprintf("turn-%d", st.Turns)}, kind, sessionID, prompt, turnImages, onCall)
 	ended := opts.now()
 	if err == nil && (outcome.Status != omprpc.StatusAccepted || got == nil) {
@@ -455,6 +456,11 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	if m.MockUI != nil {
 		st.MockUI = m.MockUI
 		st.MockRev++
+	}
+	for i := range st.Messages {
+		if t := st.Messages[i].Trace; t != nil {
+			t.Steps = nil
+		}
 	}
 	st.Messages = append(st.Messages, message{From: "factory", Text: text, Turn: st.Turns, Questions: slices.Clone(m.Questions), Trace: traceOf(outcome, m.MustHaves, ended.Sub(started))})
 	if err := saveState(home, req, st); err != nil {

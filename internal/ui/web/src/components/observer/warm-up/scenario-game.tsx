@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import type { TasteGame, TasteOption, TasteRound } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
-import type { RoundsAnswer } from "@/components/observer/warm-up/rounds-game"
+import { shuffled, type RoundsAnswer } from "@/components/observer/warm-up/rounds-game"
 import { spring, springCss } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
@@ -34,17 +34,6 @@ const flight = {
   enter: ({ still }: Flight) => ({ opacity: 0, y: still ? 0 : 14, scale: still ? 1 : 0.97 }),
   center: { opacity: 1, y: 0, x: 0, rotate: 0, scale: 1 },
   exit: ({ dir, still }: Flight) => (still ? { opacity: 0 } : { x: dir * 560, rotate: dir * 8, opacity: 0 }),
-}
-
-function shuffled<T>(items: readonly T[]): T[] {
-  const out = [...items]
-  for (let i = out.length - 1; i > 0; i--) {
-    const buf = new Uint32Array(1)
-    crypto.getRandomValues(buf)
-    const j = (buf[0] ?? 0) % (i + 1)
-    ;[out[i], out[j]] = [out[j] as T, out[i] as T]
-  }
-  return out
 }
 
 function Perforation() {

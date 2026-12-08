@@ -61,6 +61,7 @@ export function MentionTextarea({ value, onValueChange, mentions, className, onK
             segment.text
           ),
         )}
+        {"\u200b"}
       </div>
       <Textarea
         {...rest}

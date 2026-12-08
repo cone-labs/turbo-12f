@@ -221,9 +221,11 @@ export function ProjectPreferencesPanel({ project, detailed, embedded = false, a
       {(d) => {
         const canManage = d.canManage ?? storeRole === "admin"
         const base = d.fields.filter((f) => d.detailed || f.key !== "schema")
-        const customised = base.filter((f) => f.set && f.file === d.editableFile).length
-        const passes = (f: (typeof base)[number]) => matchesPref(f, query) && (show === "all" || f.set)
+        const customisedHere = (f: (typeof base)[number]) => f.set && f.file === d.editableFile
+        const customised = base.filter(customisedHere).length
+        const passes = (f: (typeof base)[number]) => matchesPref(f, query) && (show === "all" || customisedHere(f))
         const roleHits = new Set(base.filter((f) => roleKey(f.key) && passes(f)).map((f) => roleKey(f.key)!.role))
+        if (roleHits.size > 0) roleHits.add("default")
         const keep = (f: (typeof base)[number]) => {
           const role = roleKey(f.key)
           return role ? roleHits.has(role.role) : passes(f)

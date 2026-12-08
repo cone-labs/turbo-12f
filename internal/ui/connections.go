@@ -224,8 +224,12 @@ func (s *Server) connectionSave(w http.ResponseWriter, r *http.Request, v viewer
 			if vals[f] == "" {
 				continue
 			}
-			if msg := s.ConnVerifier.CheckKey(ctx, f, vals[f]); msg != "" {
+			switch verdict, msg := s.ConnVerifier.CheckKey(ctx, f, vals[f]); verdict {
+			case connections.Refused:
 				deny(w, http.StatusBadRequest, msg)
+				return
+			case connections.Unreachable:
+				deny(w, http.StatusServiceUnavailable, msg)
 				return
 			}
 		}

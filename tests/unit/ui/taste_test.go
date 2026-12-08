@@ -63,13 +63,12 @@ func TestWarmUpsTeachTheObserverAndTheOnlyWayToScoreAGameIsToPlayIt(t *testing.T
 			High bool
 			Text string
 		}
-		Taste tasteView
 	}](t, rec)
-	if len(played.Noticed) == 0 || lean(played.Taste, "risk") != "high" || lean(played.Taste, "autonomy") != "high" || played.Taste.Plays["ship-it"] == "" {
-		t.Fatalf("a bold week should read bold and delegating: %+v", played)
+	if len(played.Noticed) == 0 {
+		t.Fatalf("a bold week should be noticed: %+v", played)
 	}
-	if got := decode[tasteView](t, a.get("/api/observer/taste", op)); lean(got, "risk") != "high" || len(got.Portrait) == 0 {
-		t.Fatalf("what was learned did not stay: %+v", got)
+	if got := decode[tasteView](t, a.get("/api/observer/taste", op)); lean(got, "risk") != "high" || lean(got, "autonomy") != "high" || got.Plays["ship-it"] == "" || len(got.Portrait) == 0 {
+		t.Fatalf("a bold week should read bold and delegating, and stay: %+v", got)
 	}
 
 	if rec := a.post("/api/observer/taste/self", url.Values{"axis": {"risk"}, "is": {"low"}}, op); rec.Code != http.StatusOK {
@@ -200,5 +199,16 @@ func TestAnotherViewerSeesWhatTheObserverDidButNotWhatItKnewAboutThePerson(t *te
 	}
 	if log := logOf(op); len(log) != 1 || log[0].Reason != "Lan is bold" || len(log[0].LeanedOn) != 1 || log[0].Verdict != "right" {
 		t.Fatalf("the person it was for should see why and their tap: %+v", log)
+	}
+	type projectLog struct {
+		Observer struct {
+			Recent []logEntry
+		}
+	}
+	if p := decode[projectLog](t, a.get("/api/p/bakery-blog", watcher)); len(p.Observer.Recent) != 1 || p.Observer.Recent[0].Question != "Run npm install?" || p.Observer.Recent[0].Reason != "" || len(p.Observer.Recent[0].LeanedOn) != 0 {
+		t.Fatalf("a project member should see the decision and nothing about the person: %+v", p.Observer.Recent)
+	}
+	if p := decode[projectLog](t, a.get("/api/p/bakery-blog", op)); len(p.Observer.Recent) != 1 || p.Observer.Recent[0].Reason != "Lan is bold" || len(p.Observer.Recent[0].LeanedOn) != 1 {
+		t.Fatalf("the person it was for should see why on the project page: %+v", p.Observer.Recent)
 	}
 }

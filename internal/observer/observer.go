@@ -205,13 +205,13 @@ func Check(it Item, c Choice) string {
 		return "reason says why you chose this option"
 	}
 	if c.Action == ActAllow {
-		if cmd, _ := it.Facts["command"].(string); destructive.MatchString(cmd) {
+		if cmd, _ := it.Facts["command"].(string); destroysData(cmd) {
 			return "this command can delete or overwrite data, so only a person may allow it: choose deny, however the person leans"
 		}
 	}
 	for _, id := range c.LeanedOn {
 		if _, ok := access.AxisByID(id); !ok {
-			return fmt.Sprintf("leaned_on lists trait ids only, such as %s; %q is not one", TraitIDs(), id)
+			return fmt.Sprintf("leaned_on lists trait ids only, such as %s; %q is not one", strings.Join(TraitIDs(), ", "), id)
 		}
 	}
 	if len(c.Evidence) == 0 {
@@ -225,14 +225,20 @@ func Check(it Item, c Choice) string {
 	return ""
 }
 
-var destructive = regexp.MustCompile(`(?i)(\brm\s+-[a-z]*[rf]|\bmigrate\s+reset\b|\breset\s+--(hard|force)|\bdrop\s+(table|database|schema)\b|\bdelete\s+from\b|\btruncate\s+table\b|\bflush(all|db)\b|\bgit\s+push\b.*(--force|\s-f\b|\s\+\S)|\bgit\s+clean\s+-[a-z]*f|\bgit\s+branch\b.*(\s-(?-i:[a-zA-Z]*D)|--delete)|\bgit\s+(checkout\s+(-f\b|--\s)|restore\s+\.)|\bfind\b.*\s-delete\b|\bsed\b.*\s-[a-z]*i\b|\bmv\s|--accept-data-loss|--force\b|\bmkfs\b|\bdd\s+if=|>\s*/dev/)`)
+var destructive = regexp.MustCompile(`(?i)(\brm\b[^|;&]*\s-(-recursive|-force|[a-z]*[rf])|\bmigrate\s+reset\b|\breset\b[^|;&]*--(hard|force)|\bdrop\s+(table|database|schema)\b|\bdelete\s+from\b|\btruncate\b|\bflush(all|db)\b|\bgit\s+push\b[^|;&]*(--force|--delete|\s-[a-z]*[fd]\b|\s[+:]\S)|\bgit\s+clean\s+(-[a-z]*f|--force)|\bgit\s+branch\b[^|;&]*(\s-(?-i:[a-zA-Z]*D)|--delete)|\bgit\s+(checkout\s+(-f\b|--\s|\.(\s|$))|restore\s+\.)|\bfind\b[^|;&]*\s-delete\b|\bsed\b[^|;&]*\s-[a-z]*i\b|\bmv\s|--accept-data-loss|\bprisma\b[^|;&]*--force|\bmkfs\b|\bdd\s+if=|>\s*/dev/(sd|nvme|disk|hd))`)
 
-func TraitIDs() string {
+var plainSearch = regexp.MustCompile("^\\s*(grep|rg|ag|ack)\\s[^|;&<>`$(\\n]*$")
+
+func destroysData(cmd string) bool {
+	return !plainSearch.MatchString(cmd) && destructive.MatchString(cmd)
+}
+
+func TraitIDs() []string {
 	ids := make([]string, len(access.Axes))
 	for i, a := range access.Axes {
 		ids[i] = a.ID
 	}
-	return strings.Join(ids, ", ")
+	return ids
 }
 
 func joinActions(as []Action) string {
@@ -517,10 +523,19 @@ func (l *Loop) attachUserProfile(it *Item) {
 		if !ok || !prof.HasContent() {
 			continue
 		}
-		it.UserProfile = prof.PromptSummary()
+		it.UserProfile = ProfileSummary(prof, email, it.For)
 		it.UserProfileFor = email
 		return
 	}
+}
+
+func ProfileSummary(prof access.UserProfile, email, forEmail string) map[string]any {
+	out := prof.PromptSummary()
+	if !strings.EqualFold(email, forEmail) {
+		delete(out, "traits")
+		delete(out, "how_they_write")
+	}
+	return out
 }
 
 func (l *Loop) handle(act Actor, it Item) error {
@@ -544,6 +559,9 @@ func (l *Loop) handle(act Actor, it Item) error {
 	}
 	if l.stopped() {
 		return l.clearInflight()
+	}
+	if it.UserProfileFor != "" && !strings.EqualFold(it.UserProfileFor, it.For) {
+		c.LeanedOn = nil
 	}
 	if err := l.mark(inflight{Item: it, Choice: &c}); err != nil {
 		return err

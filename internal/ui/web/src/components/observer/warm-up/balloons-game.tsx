@@ -51,7 +51,7 @@ export function BalloonsGame({ onDone }: { onDone: (answer: BalloonsAnswer) => v
   const [final, setFinal] = useState<BalloonsAnswer | null>(null)
   const [pumpsSoFar, setPumpsSoFar] = useState<number[]>([])
   const [poppedSoFar, setPoppedSoFar] = useState<boolean[]>([])
-  const limit = useRef(pumpLimit())
+  const [limit, setLimit] = useState(pumpLimit)
   const pumpButton = useRef<HTMLButtonElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const balloon = useRef<HTMLDivElement>(null)
@@ -97,7 +97,7 @@ export function BalloonsGame({ onDone }: { onDone: (answer: BalloonsAnswer) => v
     setIndex(index + 1)
     setPumps(0)
     setPopped(false)
-    limit.current = pumpLimit()
+    setLimit(pumpLimit())
   }
 
   const wobble = (tension: number) => {
@@ -114,7 +114,7 @@ export function BalloonsGame({ onDone }: { onDone: (answer: BalloonsAnswer) => v
   const pump = () => {
     const n = pumps + 1
     setPumps(n)
-    if (n >= limit.current) {
+    if (n >= limit) {
       setPopped(true)
       play("pop")
       shake()

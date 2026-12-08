@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useLocation } from "react-router"
 
+import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
 import { ExplainChat } from "@/components/conversation/explain-chat"
 import { setDrawerLeaving, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
@@ -133,25 +134,11 @@ function DockedDrawer({
   scope?: string
   children: React.ReactNode
 }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (focusOnMount) ref.current?.focus()
-  }, [focusOnMount])
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      data-slot="explain-drawer"
-      data-phase={phase}
-      className={cn(
-        // design-check: allow the spring is chosen by phase on the next line
-        "bg-card text-foreground flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
-      )}
-    >
+    <BubbleDrawer slot="explain-drawer" phase={phase} focusOnMount={focusOnMount} className="text-foreground">
       <ExplainDrawerHeader scope={scope} onClose={onClose} />
       {children}
-    </div>
+    </BubbleDrawer>
   )
 }
 

@@ -151,7 +151,7 @@ func runSession(o Options, at logAt, k sessionKind, id, prompt string, images []
 	if k.streamsSteps {
 		live := newLiveWriter(at.home, at.req)
 		spec.Trace = live.update
-		defer live.close()
+		defer live.stop()
 	}
 	rm := o.resolvedRole()
 	harness := rm.Harness

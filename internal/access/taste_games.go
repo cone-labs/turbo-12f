@@ -1,6 +1,7 @@
 package access
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -322,12 +323,12 @@ func (e evidence) noticed() []Guess {
 		if len(agree) < 2 {
 			continue
 		}
-		slices.SortFunc(agree, func(a, b pick) int { return int(math.Copysign(1, math.Abs(b.value)-math.Abs(a.value))) })
+		slices.SortFunc(agree, func(a, b pick) int { return cmp.Compare(math.Abs(b.value), math.Abs(a.value)) })
 		sentence := Sentence(ax.ID, avg > 0)
 		sentence = strings.ToLower(sentence[:1]) + sentence[1:]
 		lines = append(lines, line{math.Abs(avg), Guess{Axis: ax.ID, High: avg > 0, Text: fmt.Sprintf("You chose \u201c%s\u201d and \u201c%s\u201d. I would guess %s", shortTitle(agree[0].title), shortTitle(agree[1].title), sentence)}})
 	}
-	slices.SortStableFunc(lines, func(a, b line) int { return int(math.Copysign(1, b.strength-a.strength)) })
+	slices.SortStableFunc(lines, func(a, b line) int { return cmp.Compare(b.strength, a.strength) })
 	var out []Guess
 	for _, l := range lines[:min(len(lines), maxNoticed)] {
 		out = append(out, l.guess)

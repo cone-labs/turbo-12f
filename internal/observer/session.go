@@ -70,7 +70,7 @@ func decide(home record.Home, o readonlysession.Options, it Item) (Choice, error
 			"text":      schema.Described(schema.String(), "the text the action takes; empty when it takes none"),
 			"options":   schema.Described(schema.NonEmptyArray(schema.Text()), "every option you considered, the chosen one included"),
 			"reason":    schema.Described(schema.Text(), "why this option and not the others, in one or two sentences"),
-			"leaned_on": schema.Described(schema.Array(schema.Enum(strings.Split(TraitIDs(), ", ")...), len(access.Axes)), "the traits of the person (user_profile.traits) this decision rested on; an empty list when none did"),
+			"leaned_on": schema.Described(schema.Array(schema.Enum(TraitIDs()...), len(access.Axes)), "the traits of the person (user_profile.traits) this decision rested on; an empty list when none did"),
 			"evidence":  schema.Described(schema.NonEmptyArray(schema.Text()), "full paths of the files you read for this decision"),
 		}, "action", "text", "options", "reason", "evidence"),
 		Check: func(args map[string]any) string {

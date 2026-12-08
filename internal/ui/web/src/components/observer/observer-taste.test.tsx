@@ -60,13 +60,11 @@ const taste = (over: Partial<ObserverTaste> = {}): ObserverTaste => ({
   known: 0.25,
   games: [duel, balloons, matters, fourWays],
   plays: {},
-  voice: [],
-  favourites: [],
   ...over,
 })
 
 const quietGuess = { axis: "look", high: false, text: "You like it quiet, clear and uncluttered." }
-const played = (): TastePlayResult => ({ noticed: [quietGuess.text, "I will remember what you like: airy layouts."], guesses: [quietGuess], stats: [], taste: taste() })
+const played = (): TastePlayResult => ({ noticed: [quietGuess.text, "I will remember what you like: airy layouts."], guesses: [quietGuess], stats: [] })
 
 test("a duel sends one pick per round and then shows what the Observer noticed", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue(played())
@@ -86,7 +84,7 @@ test("balloons send what was pumped and what popped, five balloons in all", asyn
     a[0] = 15
     return a
   }) as typeof crypto.getRandomValues)
-  const post = vi.spyOn(api, "post").mockResolvedValue({ noticed: ["You took the coins early."], guesses: [], stats: [{ label: "Popped", value: "0 of 5" }], taste: taste() })
+  const post = vi.spyOn(api, "post").mockResolvedValue({ noticed: ["You took the coins early."], guesses: [], stats: [{ label: "Popped", value: "0 of 5" }] })
   render(<WarmUps taste={taste()} />)
 
   fireEvent.click(screen.getAllByRole("button", { name: "Play" })[1]!)
@@ -141,7 +139,7 @@ const entry: ObserverEntry = {
   chosen: "allow",
   text: "",
   reason: "Routine install, and you tend to let routine things run.",
-  leaned_on: ["risk"],
+  leaned_on: ["risk", "motion", "tempo"],
   evidence: [],
   result: "done",
   error: "",
@@ -150,8 +148,17 @@ const entry: ObserverEntry = {
   enabled_by: "lan@example.com",
 }
 
-test("a decision shows its question, what it leaned on, and takes a one-tap verdict", async () => {
+test("a decision shows its question, what it leaned on by the server's names, and takes a one-tap verdict", async () => {
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true })
+  vi.spyOn(api, "get").mockResolvedValue(
+    taste({
+      traits: [
+        { ...taste().traits[0]!, id: "risk", label: "Risk" },
+        { ...taste().traits[0]!, id: "motion", label: "Motion" },
+        { ...taste().traits[0]!, id: "tempo", label: "Pace of motion" },
+      ],
+    }),
+  )
   resetAppStore({ ...operatorUser, email: entry.for })
   render(
     <MemoryRouter>
@@ -162,7 +169,9 @@ test("a decision shows its question, what it leaned on, and takes a one-tap verd
   )
 
   expect(screen.getByText("Run npm install express-rate-limit?")).toBeTruthy()
-  expect(screen.getByText("Risk")).toBeTruthy()
+  expect(await screen.findByText("Risk")).toBeTruthy()
+  expect(screen.getByText("Motion")).toBeTruthy()
+  expect(screen.getByText("Pace of motion")).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: "Not me" }))
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/observer/verdict", { id: "7", verdict: "wrong" }))
   expect(screen.getByRole("button", { name: "Not me" }).getAttribute("aria-pressed")).toBe("true")
@@ -388,4 +397,17 @@ test("each guess in the reflection can be answered, and the answer is sent with 
   fireEvent.click(within(dialog).getByRole("button", { name: "That's me" }))
   await waitFor(() => expect(post).toHaveBeenLastCalledWith("/api/observer/taste/guess", { axis: "look", high: "false", answer: "yes" }))
   expect(within(dialog).getByRole("button", { name: "That's me" }).getAttribute("aria-pressed")).toBe("true")
+})
+
+test("after the last round the reflection heading takes focus, so it is announced", async () => {
+  vi.spyOn(api, "post").mockResolvedValue(played())
+  render(<WarmUps taste={taste()} />)
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Play" })[0]!)
+  const dialog = await screen.findByRole("dialog")
+  fireEvent.click(within(dialog).getByRole("button", { name: /Quiet/ }))
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Light" }))
+
+  const heading = await within(dialog).findByRole("heading", { name: "What I noticed" })
+  expect(document.activeElement).toBe(heading)
 })

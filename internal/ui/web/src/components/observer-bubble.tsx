@@ -6,6 +6,7 @@ import { useLocation } from "react-router"
 
 import { useApprovals, useObserver } from "@/api/observer"
 import type { ObserverStatus } from "@/api/types"
+import { BubbleDrawer } from "@/components/conversation/bubble-drawer"
 import { setDrawerLeaving, setObserverDrawerOpen, useAnyDrawerLeaving, useChoicesDrawerOpen, useObserverDock, useObserverDrawerOpen } from "@/components/conversation/observer-slot"
 import { ObserverPanel } from "@/components/observer/panel"
 import { observerStatusLook } from "@/components/observer-shared"
@@ -39,22 +40,8 @@ const ENTER_MS = springCss("spatial-default").duration
 const EXIT_MS = springCss("spatial-fast").duration
 
 function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" | "out"; focusOnMount: boolean; onClose: () => void; panel: PanelProps }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (focusOnMount) ref.current?.focus()
-  }, [focusOnMount])
   return (
-    <div
-      ref={ref}
-      tabIndex={-1}
-      data-slot="observer-drawer"
-      data-phase={phase}
-      className={cn(
-        // design-check: allow the spring is chosen by phase on the next line
-        "bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
-        phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
-      )}
-    >
+    <BubbleDrawer slot="observer-drawer" phase={phase} focusOnMount={focusOnMount}>
       <ObserverPanel
         {...panel}
         heading={<h2 className="text-base font-semibold">Observer</h2>}
@@ -69,7 +56,7 @@ function Drawer({ phase, focusOnMount, onClose, panel }: { phase: "in" | "idle" 
           </button>
         }
       />
-    </div>
+    </BubbleDrawer>
   )
 }
 

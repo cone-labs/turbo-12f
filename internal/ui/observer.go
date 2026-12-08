@@ -108,7 +108,7 @@ func (s *Server) observerDecide(it observer.Item) (observer.Choice, error) {
 				fmt.Fprintf(s.Log, "t12 ui: observer: reading the habits of %s: %v\n", email, err)
 			}
 		} else if prof.HasContent() {
-			it.UserProfile, it.UserProfileFor = prof.PromptSummary(), email
+			it.UserProfile, it.UserProfileFor = observer.ProfileSummary(prof, email, it.For), email
 		}
 	}
 	rm, _, err := s.agentSetting()
@@ -427,14 +427,18 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		if projectFilter != "" && e.Project != projectFilter {
 			continue
 		}
-		if strings.EqualFold(e.For, v.User.Email) {
-			e.Verdict = verdicts[e.ID].Verdict
-		} else {
-			e.Reason, e.LeanedOn, e.Verdict = "", nil, ""
-		}
-		page.Log = append(page.Log, e)
+		page.Log = append(page.Log, ownDecision(e, v.User.Email, verdicts[e.ID].Verdict))
 	}
 	writeJSON(w, http.StatusOK, page)
+}
+
+func ownDecision(e observer.Entry, email, verdict string) observer.Entry {
+	if strings.EqualFold(e.For, email) {
+		e.Verdict = verdict
+	} else {
+		e.Reason, e.LeanedOn, e.Verdict = "", nil, ""
+	}
+	return e
 }
 
 func (s *Server) setObserver(w http.ResponseWriter, r *http.Request, v viewer) {

@@ -17,7 +17,7 @@ import { Tip } from "@/components/cone-labs/tooltip"
 import { RequestFrame } from "@/components/request-frame"
 import { Disclose, Fold } from "@/components/signoff/fold"
 import { SectorBar } from "@/components/signoff/sector-bar"
-import { ShowAll, SignoffSection } from "@/components/signoff/section"
+import { Limited, ShowAll, SignoffSection } from "@/components/signoff/section"
 import { StatusDot, type Tone } from "@/components/status"
 import { Chips, ClampText, SearchInput, Tile } from "@/components/ui-kit"
 import { formatNumber, matches } from "@/lib/format"
@@ -324,33 +324,32 @@ function Steps({ d, id, detailed, pending, run, compact = false }: { d: BugbashP
 
 function BacklogList({ d }: { d: BugbashPage }) {
   const landing = useLanding()
-  const [all, setAll] = useState(false)
-  const rows = all ? d.backlog : d.backlog.slice(0, STEP_LIMIT)
   return (
-    <>
-      <ul className="divide-y">
-        {rows.map((b) => (
-          <li key={b.request} className="relative flex min-h-10 items-start gap-3 py-2 first:pt-0 last:pb-0">
-            <span className="mt-1.5">
-              <StatusDot tone="warn" />
-            </span>
-            <div className="min-w-0 flex-1">
-              {d.tester ? (
-                <span className="text-sm font-medium">{plainTitle(b.title)}</span>
-              ) : (
-                <Link to={landing(b.request)} className="text-sm font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline">
-                  {plainTitle(b.title)}
-                </Link>
-              )}
-              <p className="text-muted-foreground text-xs">
-                {b.severity} · {b.now}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {!all && d.backlog.length > STEP_LIMIT && <ShowAll total={d.backlog.length} noun="bugs" onClick={() => setAll(true)} />}
-    </>
+    <Limited items={d.backlog} noun="bugs">
+      {(rows) => (
+        <ul className="divide-y">
+          {rows.map((b) => (
+            <li key={b.request} className="relative flex min-h-10 items-start gap-3 py-2 first:pt-0 last:pb-0">
+              <span className="mt-1.5">
+                <StatusDot tone="warn" />
+              </span>
+              <div className="min-w-0 flex-1">
+                {d.tester ? (
+                  <span className="text-sm font-medium">{plainTitle(b.title)}</span>
+                ) : (
+                  <Link to={landing(b.request)} className="text-sm font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline">
+                    {plainTitle(b.title)}
+                  </Link>
+                )}
+                <p className="text-muted-foreground text-xs">
+                  {b.severity} · {b.now}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Limited>
   )
 }
 

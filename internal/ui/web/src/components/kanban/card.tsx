@@ -16,7 +16,7 @@ import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
-import type { Tone } from "@/components/status"
+import { outcomeDot } from "@/components/project/outcome"
 
 export type CardMode = "idle" | "placeholder" | "lifted"
 
@@ -47,8 +47,6 @@ const asks: Record<BoardNeed, { text: string; action: string }> = {
 }
 
 const quiet = "text-muted-foreground hover:text-foreground inline-flex min-h-8 items-center rounded underline-offset-2 outline-none hover:underline"
-
-const tones = { success: "success", danger: "danger", warning: "warn", info: "info", neutral: "neutral" } as const satisfies Record<string, Tone>
 
 export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, detailed = false, busy = false, onOpen, onStart, onAct, onReady, onPointerDown, onKeyDown, consumeClick }: Props) {
   const landing = useLanding()
@@ -146,7 +144,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
           {labels.length > 3 && <li className="text-muted-foreground">+{labels.length - 3}</li>}
         </ul>
       )}
-      <DotWord tone={finished ? "neutral" : tones[state.tone]} className="relative max-w-full min-w-0 items-start text-xs whitespace-normal [&>span:first-child]:mt-1">
+      <DotWord tone={finished ? "neutral" : outcomeDot[state.tone]} className="relative max-w-full min-w-0 items-start text-xs whitespace-normal [&>span:first-child]:mt-1">
         <span className="line-clamp-2 min-w-0 text-pretty">{state.label}</span>
       </DotWord>
       {run && !finished && (

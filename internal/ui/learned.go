@@ -18,16 +18,17 @@ type learnedPage struct {
 	Answers     int                  `json:"answers"`
 }
 
-func (s *Server) answersOf(email string) ([]access.Answer, error) {
+func (s *Server) learnedOf(email string, skipMessages map[string]bool) ([]access.Answer, []string, error) {
 	ids, err := s.Home.Requests()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	slices.Reverse(ids)
 	ids = ids[:min(len(ids), learnedScan)]
 	_ = s.Home.PrimeEvents(ids, nil)
 
 	var out []access.Answer
+	var messages []string
 	take := func(id string, entries []questionEntry, by func(questionEntry) bool) {
 		for i := len(entries) - 1; i >= 0; i-- {
 			e := entries[i]
@@ -49,16 +50,23 @@ func (s *Server) answersOf(email string) ([]access.Answer, error) {
 	for _, id := range ids {
 		events, err := s.Home.Events(id)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		take(id, laneQuestionEntries(events), func(e questionEntry) bool { return strings.EqualFold(e.By, email) })
 		if opener, err := access.Opener(s.Home, id); err == nil && strings.EqualFold(strings.TrimPrefix(opener, "person:"), email) {
 			if c, err := rolecontext.View(s.Home, id); err == nil {
 				take(id, contextQuestionEntries(c.Messages), func(questionEntry) bool { return true })
+				if !skipMessages[id] {
+					for _, m := range c.Messages {
+						if m.From == "person" && strings.TrimSpace(m.Text) != "" {
+							messages = append(messages, m.Text)
+						}
+					}
+				}
 			}
 		}
 	}
-	return out, nil
+	return out, messages, nil
 }
 
 func (s *Server) accountLearned(w http.ResponseWriter, _ *http.Request, v viewer) {
@@ -67,7 +75,7 @@ func (s *Server) accountLearned(w http.ResponseWriter, _ *http.Request, v viewer
 		s.fail(w, err)
 		return
 	}
-	answers, err := s.answersOf(v.User.Email)
+	answers, _, err := s.learnedOf(v.User.Email, nil)
 	if err != nil {
 		s.fail(w, err)
 		return

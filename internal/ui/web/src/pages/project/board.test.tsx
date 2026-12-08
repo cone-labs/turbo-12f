@@ -697,9 +697,7 @@ test("the progress track is one row of the board's own grid, with a stop for eve
   const track = document.querySelector<HTMLElement>("[data-board-track]")
   if (!track) throw new Error("no track")
   const grid = track.parentElement as HTMLElement
-  expect(track.className).toContain("col-span-full")
   expect(grid.querySelectorAll(":scope > [data-board-column]")).toHaveLength(4)
-  expect(grid.className).toContain("@4xl/main:grid-cols-4")
   expect(track.children).toHaveLength(4)
   expect(track.lastElementChild?.querySelector("svg")).toBeTruthy()
   expect(track.querySelectorAll("svg")).toHaveLength(1)

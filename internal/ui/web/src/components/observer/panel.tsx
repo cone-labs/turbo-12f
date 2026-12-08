@@ -57,7 +57,7 @@ function TeachNudge({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link to="/observer#observer-warm-ups-title" onClick={onNavigate} className="bg-muted/35 hover:bg-accent grid gap-0.5 rounded-lg border p-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span className="font-medium">Teach it how you decide</span>
-      <span className="text-muted-foreground text-xs text-pretty">Four short games. The more it knows you, the fewer calls it gets wrong.</span>
+      <span className="text-muted-foreground text-xs text-pretty">A few short games. The more it knows you, the fewer calls it gets wrong.</span>
     </Link>
   )
 }
