@@ -536,12 +536,12 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 			ProjectDir: startProjectDir, Repository: startRepository, ProjectType: *projectType,
 			DraftTeam: *draftTeam,
 			Person:    *by, Mode: mode, Source: sourceRef, Issue: issueInput, Issues: startIssues, MaxIssues: maxCap,
-			Images: images, Session: e.AskSession,
+			Images: images, Designer: true, Session: e.AskSession,
 		})
 	case hasIssueUpdate || *issuesFile != "":
 		res, updatedConv, err = applyRequestIssueUpdate(e, h, *req, addIssues, removeIssues, setIssues, false, *issuesFile, *answer, *by)
 	default:
-		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Mode: mode, Images: images, RedrawMock: *redrawMock, Session: e.AskSession})
+		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Mode: mode, Images: images, RedrawMock: *redrawMock, Designer: true, Session: e.AskSession})
 	}
 	if err != nil {
 		return failErr(err)

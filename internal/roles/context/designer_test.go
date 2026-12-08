@@ -1,0 +1,128 @@
+package rolecontext
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
+)
+
+func designerMock() MockUISpec {
+	return MockUISpec{
+		Template: TemplateDashboard, Mood: "calm", Font: "sans", Brand: "Tasks",
+		Theme: MockTheme{Background: "#0c0c0c", Surface: "#131014", Text: "#ffffff", Muted: "#c2c2c2", Primary: "#ff96ff", Secondary: "#1e1620", Accent: "#ff96ff"},
+		Screens: []MockScreen{
+			{ID: "today", Name: "Today", Eyebrow: "YOUR DAY", Headline: "Today", Items: []MockItem{{Title: "Write report", Meta: "09:00"}}},
+			{ID: "settings", Name: "Settings", Headline: "Settings"},
+		},
+	}
+}
+
+func TestADesignPassChangesDesignFieldsAndNothingElse(t *testing.T) {
+	before := designerMock()
+	theme := MockTheme{Background: "#faf8fa", Surface: "#f3eef4", Text: "#141016", Muted: "#554a59", Primary: "#9e219e", Secondary: "#ede4ef", Accent: "#9e219e"}
+	out, err := mergeDesign(before, designPass{
+		System: "turbo-12f", Brief: "Type: Geist.", Mood: "bold", Font: "mono", Theme: &theme,
+		Screens: []designScreen{{ID: "today", Layout: "board", Eyebrow: new("")}},
+	}, designLocks{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Mood != "bold" || out.Font != "mono" || out.Theme != theme || out.Screens[0].Layout != "board" || out.Screens[0].Eyebrow != "" {
+		t.Fatalf("design fields not applied: %+v", out)
+	}
+	want := designerMock()
+	want.Mood, want.Font, want.Theme = out.Mood, out.Font, out.Theme
+	want.Screens[0].Layout, want.Screens[0].Eyebrow = "board", ""
+	if mustJSON(out) != mustJSON(want) {
+		t.Fatalf("the pass changed more than the design fields:\n%s\n%s", mustJSON(out), mustJSON(want))
+	}
+	if mustJSON(before) != mustJSON(designerMock()) {
+		t.Fatal("the pass edited the mock it was given instead of a copy")
+	}
+}
+
+func TestADesignPassThatBreaksARuleLeavesTheMockAsItWas(t *testing.T) {
+	bad := designerMock().Theme
+	bad.Muted = "#2a2a2a"
+	faint := designerMock().Theme
+	faint.Primary = "#1a1a1a"
+	for name, tc := range map[string]struct {
+		pass designPass
+		lock designLocks
+		want string
+	}{
+		"quiet text too faint":     {designPass{System: "turbo-12f", Brief: "x", Theme: &bad}, designLocks{}, "quiet text"},
+		"accent invisible":         {designPass{System: "turbo-12f", Brief: "x", Theme: &faint}, designLocks{}, "accent"},
+		"empty brief":              {designPass{System: "turbo-12f", Brief: "  "}, designLocks{}, "brief"},
+		"long brief":               {designPass{System: "turbo-12f", Brief: strings.Repeat("é", maxDesignBrief+1)}, designLocks{}, "brief"},
+		"same source twice":        {designPass{System: "geist", Second: "geist", Brief: "x"}, designLocks{}, "second"},
+		"unknown screen":           {designPass{System: "geist", Brief: "x", Screens: []designScreen{{ID: "nope"}}}, designLocks{}, "not a screen"},
+		"screen twice":             {designPass{System: "geist", Brief: "x", Screens: []designScreen{{ID: "today"}, {ID: "today"}}}, designLocks{}, "twice"},
+		"theme when locked":        {designPass{System: "geist", Brief: "x", Theme: &faint}, designLocks{Theme: true}, "leave theme out"},
+		"mood when locked":         {designPass{System: "geist", Brief: "x", Mood: "bold"}, designLocks{Mood: true}, "leave mood out"},
+		"font when locked":         {designPass{System: "geist", Brief: "x", Font: "serif"}, designLocks{Font: true}, "leave font out"},
+		"screens when locked":      {designPass{System: "geist", Brief: "x", Screens: []designScreen{{ID: "today", Layout: "list"}}}, designLocks{Screens: true}, "leave screens out"},
+		"bad layout on a template": {designPass{System: "geist", Brief: "x", Screens: []designScreen{{ID: "today", Layout: "list"}}}, designLocks{}, "only the dashboard and mobile-app templates take a layout"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			mock := designerMock()
+			if name == "bad layout on a template" {
+				mock.Template = TemplateLanding
+			}
+			orig := mustJSON(mock)
+			out, err := mergeDesign(mock, tc.pass, tc.lock)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("wanted a refusal naming %q, got %v", tc.want, err)
+			}
+			if mustJSON(out) != orig || mustJSON(mock) != orig {
+				t.Fatalf("a refused pass changed the mock: %s", mustJSON(out))
+			}
+		})
+	}
+}
+
+func TestThePersonsWordsLockWhatTheDesignerMayChange(t *testing.T) {
+	look := func(text, quote string) spec.MustHaves {
+		return spec.MustHaves{Look: spec.MustHave{Text: text, Quote: quote}}
+	}
+	if l := locksFor(look("Warm and calm", "warm"), designTurn{}); l != (designLocks{}) {
+		t.Fatalf("a look with no colors locked %+v", l)
+	}
+	if l := locksFor(look("Cream with caramel #D97706 buttons", "caramel"), designTurn{}); l != (designLocks{Theme: true}) {
+		t.Fatalf("a look naming a hex color locked %+v", l)
+	}
+	if l := locksFor(look("calm", "calm"), designTurn{PersonAsked: true}); l != (designLocks{Theme: true, Mood: true, Font: true, Screens: true}) {
+		t.Fatalf("a visual request locked %+v", l)
+	}
+	if l := locksFor(look("calm", "calm"), designTurn{Pins: []MockComment{{N: 1}}}); !l.Mood || !l.Theme || !l.Font || !l.Screens {
+		t.Fatalf("a pin locked %+v", l)
+	}
+}
+
+func TestTheDesignBriefReplacesItselfAndKeepsTheContextsNotes(t *testing.T) {
+	block := designBlock(designPass{System: "turbo-12f", Second: "geist", Brief: "# Type: Geist.\n\n## Colour: one accent."})
+	for _, want := range []string{"## Design direction\n", "Source: the turbo-12f design system, with Vercel Geist as the second source.", "\nType: Geist.\nColour: one accent."} {
+		if !strings.Contains(block, want) {
+			t.Fatalf("the block lacks %q:\n%s", want, block)
+		}
+	}
+	if strings.Contains(block[len(designHeading):], "#") {
+		t.Fatalf("the brief carries a heading that would split the notes:\n%s", block)
+	}
+	notes := "Warm page.\n\n## Footer\n\nSmall text."
+	once := withDesignBlock(notes, block)
+	next := designBlock(designPass{System: "client-brand", Brief: "Type: DM Sans."})
+	twice := withDesignBlock(once, next)
+	if strings.Count(twice, designHeading) != 1 || strings.Contains(twice, "Geist") || !strings.Contains(twice, "Type: DM Sans.") ||
+		!strings.HasPrefix(twice, "Warm page.") || !strings.Contains(twice, "## Footer\n\nSmall text.") {
+		t.Fatalf("the brief was not replaced in place:\n%s", twice)
+	}
+	if withDesignBlock("", next) != next || stripDesignBlock(next) != "" {
+		t.Fatalf("a brief with no notes around it: %q", withDesignBlock("", next))
+	}
+	mid := "Top.\n\n" + block + "\n\n## After\n\nTail."
+	if got := stripDesignBlock(mid); got != "Top.\n\n## After\n\nTail." {
+		t.Fatalf("stripping a brief from the middle: %q", got)
+	}
+}
