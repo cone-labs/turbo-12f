@@ -2,6 +2,7 @@ import { Archive, ArrowCounterClockwise, CaretRight, ChatsCircle, Trash } from "
 import { useState } from "react"
 import { Link } from "react-router"
 
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { SidebarMenu } from "@/components/cone-labs/sidebar"
 import { EmptyState } from "@/components/empty-state"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
@@ -102,18 +103,15 @@ function ArchivedList({ entry, actions, onNavigate }: { entry: Scope; actions: C
   const landing = useLanding()
   if (entry.archived.length === 0) return null
   return (
-    <li className="mt-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+    <Collapsible render={<li className="mt-1" />} open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger
         className={cn("text-muted-foreground hover:bg-sidebar-accent hover:text-foreground flex min-h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-xs transition-colors", focusRing)}
       >
         <Archive className="size-4 shrink-0" aria-hidden />
         <span className="flex-1">Archived ({entry.archived.length})</span>
         <CaretRight className={cn("size-3.5 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
-      </button>
-      {open && (
+      </CollapsibleTrigger>
+      <CollapsibleContent>
         <ul className="mt-px flex flex-col gap-px ps-2">
           {entry.archived.map((r) => (
             <li key={r.id} className="flex items-center gap-1">
@@ -133,8 +131,8 @@ function ArchivedList({ entry, actions, onNavigate }: { entry: Scope; actions: C
             </li>
           ))}
         </ul>
-      )}
-    </li>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 

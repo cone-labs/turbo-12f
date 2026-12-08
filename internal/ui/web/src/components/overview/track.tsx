@@ -1,5 +1,5 @@
 import { ChatCircleText, CircleNotch, Clock, FlagCheckered, HandPalm, Hammer, PauseCircle, Rocket, SealCheck, WarningOctagon, type Icon } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 
 import type { Lane, StepCell } from "@/api/types"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/cone-labs/tooltip"
@@ -81,8 +81,7 @@ const pausedLook = { marker: "bg-muted-foreground", icon: PauseCircle, iconClass
 function Marker({ mood, paused }: { mood: Mood; paused: boolean }) {
   const look = paused ? pausedLook : moodLook[mood]
   return (
-    <span className="absolute top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rtl:translate-x-1/2">
-      {mood === "working" && !paused && <span aria-hidden className="bg-info/40 absolute inset-0 animate-ping rounded-full motion-reduce:hidden" />}
+    <span className="absolute start-0 top-1/2 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rtl:translate-x-1/2">
       <span className={cn("text-background ring-card relative grid size-6 place-items-center rounded-full ring-4", look.marker)}>
         <look.icon className={cn("size-3.5", look.iconClass)} weight="bold" aria-hidden />
       </span>
@@ -92,7 +91,6 @@ function Marker({ mood, paused }: { mood: Mood; paused: boolean }) {
 
 export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, actions, status }: { id: string; fresh: boolean; reading: Reading; lanes: Lane[]; detailed: boolean; title: string; actions?: ReactNode; status?: ReactNode }) {
   const { sectors, here, position, finished, mood } = reading
-  const driven = `${position * 100}%`
   const flag = useFinishReveal<HTMLSpanElement>(id, finished, fresh)
   return (
     <section aria-labelledby="track-title" className="bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs md:p-5">
@@ -105,14 +103,24 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
       </div>
 
       <div className="relative mt-5">
-        <div className="relative me-7 h-6">
+        {/* The line and the marker travel with `scale` and `translate` (compositor only) when a step finishes. Keyed by
+            conversation, so opening another one starts at its own position instead of sliding there. */}
+        <div key={id} className="relative me-7 h-6">
           <span aria-hidden className="track-dots absolute inset-x-0 top-1/2 h-1 -translate-y-1/2" />
-          <span aria-hidden className="racing-line absolute top-1/2 start-0 h-[3px] -translate-y-1/2 rounded-full" style={{ width: driven }} />
+          <span
+            aria-hidden
+            className="racing-line absolute inset-x-0 top-1/2 h-[3px] origin-left -translate-y-1/2 rounded-full transition-[scale] spring-spatial-default rtl:origin-right"
+            style={{ scale: `${position} 1` }}
+          />
           {sectors.map((s, i) => (
             <span key={s.key} aria-hidden className={cn("absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full", i <= here ? "bg-primary" : "bg-border")} style={{ insetInlineStart: `${i * 25}%` }} />
           ))}
           {!finished && mood !== "done" && (
-            <span aria-hidden className="absolute top-0 h-6" style={{ insetInlineStart: driven }}>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 start-0 w-full translate-x-[calc(var(--pos)*100%)] transition-[translate] spring-spatial-default rtl:translate-x-[calc(var(--pos)*-100%)]"
+              style={{ "--pos": position } as CSSProperties}
+            >
               <Marker mood={mood} paused={reading.paused} />
             </span>
           )}
