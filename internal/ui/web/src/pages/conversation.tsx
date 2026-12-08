@@ -507,7 +507,7 @@ function Conversation({
   const lastFactoryIdx = d.messages.reduce((acc, m, i) => (m.from !== "person" ? i : acc), -1)
   const reduceMotion = useReducedMotion() ?? false
   const { parts, commands } = useNeeds(id, d.lanes)
-  const decisionsPage = usePage<DecisionsPage>(apiPath(id, "decisions", true), 5000)
+  const decisionsPage = usePage<DecisionsPage>(apiPath(id, "decisions", true), 15000)
   const batch = useBatch()
   const navigate = useNavigate()
   const paused = d.waitPaused ? d.now : ""
