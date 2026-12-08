@@ -144,7 +144,7 @@ export function PaneLabel({ children, className }: { children: ReactNode; classN
 }
 
 export function PinMarkers({ pins, view, activeId, draft, onPick }: { pins: Pin[]; view: View; activeId: string; draft: { x: number; y: number } | null; onPick: (pin: Pin) => void }) {
-  const mark = "absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background text-xs font-semibold shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  const mark = "absolute z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-background text-xs font-semibold shadow-md outline-none transition-[scale,opacity] spring-spatial-fast starting:opacity-0 motion-safe:starting:scale-75 focus-visible:ring-2 focus-visible:ring-ring"
   return (
     <>
       {pins.map((c) => {

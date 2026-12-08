@@ -103,7 +103,7 @@ export function ConversationNode({
             current && "text-foreground font-medium",
           )}
         >
-          <span className={cn("mt-[0.3125rem] flex shrink-0", conv.running && "animate-pulse")}>
+          <span className="mt-[0.3125rem] flex shrink-0">
             <StatusDot now={conv.now} tone={conv.paused ? "neutral" : undefined} />
           </span>
           <span className="min-w-0 flex-1">

@@ -4,6 +4,7 @@ import type { Home, NotificationItem, PageBase, RequestRepository, RequestSource
 import { clearCache } from "@/lib/cache"
 import {
   applyScheme,
+  changeScheme,
   readThemePref,
   resolveScheme,
   saveThemePref,
@@ -144,7 +145,7 @@ export const useApp = create<AppState>((set) => ({
   setThemePref: (pref) => {
     saveThemePref(pref)
     const scheme = resolveScheme(pref)
-    applyScheme(scheme)
+    changeScheme(scheme)
     set({ themePref: pref, scheme })
   },
   setCommandOpen: (commandOpen) => set({ commandOpen }),

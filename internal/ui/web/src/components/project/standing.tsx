@@ -6,10 +6,10 @@ import { toneClasses, type Tone } from "@/components/status"
 import { formatNumber } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export function DotWord({ tone, children, tip, pulse = false, className }: { tone: Tone; children: ReactNode; tip?: ReactNode; pulse?: boolean; className?: string }) {
+export function DotWord({ tone, children, tip, className }: { tone: Tone; children: ReactNode; tip?: ReactNode; className?: string }) {
   const word = (
     <span tabIndex={tip ? 0 : undefined} className={cn("inline-flex items-center gap-1.5 text-sm whitespace-nowrap", tone === "neutral" && "text-muted-foreground", className)}>
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", toneClasses[tone].dot, pulse && "animate-pulse motion-reduce:animate-none")} />
+      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", toneClasses[tone].dot)} />
       {children}
     </span>
   )

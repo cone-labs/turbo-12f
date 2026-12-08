@@ -43,7 +43,7 @@ export function TrySiteLine({ site }: { site: TrySite }) {
   if (site.state === "building" || site.busy) {
     return (
       <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-        <DotWord tone="warn" pulse>
+        <DotWord tone="warn">
           Publishing
         </DotWord>
         <span className="text-muted-foreground text-xs">Building and uploading takes a few minutes.</span>

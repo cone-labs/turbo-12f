@@ -163,12 +163,16 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
   )
 }
 
-// Leaving rows fade through Motion (opacity runs on the compositor) while CSS closes the gap: grid rows 1fr -> 0fr plus
-// padding and margin. Layout still changes each frame, but no JS runs per frame while the page re-renders the new data.
+// Rows fade in when a need arrives while the page is open (AnimatePresence `initial={false}` skips the first render, so a
+// page load does not fade) and leave through Motion: opacity runs on the compositor while CSS closes the gap: grid rows
+// 1fr -> 0fr plus padding and margin. Layout still changes each frame, but no JS runs per frame while the page
+// re-renders the new data.
 function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
   const reduce = useReducedMotion() ?? false
   const present = useIsPresent()
   const leaving = !present && !reduce
+  const enter = { opacity: 0 }
+  const settle = { opacity: 1, transition: spring("effects-default", reduce) }
   const exit = { opacity: 0, transition: spring("effects-fast") }
   const shell = cn(
     "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] spring-effects-fast",
@@ -179,11 +183,11 @@ function CollapseOut({ as = "div", className, shellClassName, children }: { as?:
   // A leaving row shows a resolved need: keep it out of the tab order, pointer hits and the accessibility tree.
   const inert = !present || undefined
   return as === "li" ? (
-    <motion.li className={shell} exit={exit} inert={inert}>
+    <motion.li className={shell} initial={enter} animate={settle} exit={exit} inert={inert}>
       {body}
     </motion.li>
   ) : (
-    <motion.div className={shell} exit={exit} inert={inert}>
+    <motion.div className={shell} initial={enter} animate={settle} exit={exit} inert={inert}>
       {body}
     </motion.div>
   )

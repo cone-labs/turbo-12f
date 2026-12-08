@@ -848,3 +848,34 @@ progress.meter::-moz-progress-bar {
 :root[data-motion="paused"] .flow-loading [data-slot="skeleton"] {
   animation: none;
 }
+
+/* Pause animations also stops the pulses and the text shimmer: loops that run past five seconds (WCAG 2.2.2). A pulse
+   that reduced motion swaps in for a spinner is a loading cue, not decoration, so it keeps running. */
+:root[data-motion="paused"] .animate-pulse:not([class*="motion-reduce:animate-pulse"]) {
+  animation: none;
+}
+:root[data-motion="paused"] .shimmer {
+  animation: none;
+  background-image: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* The theme swap (changeScheme in lib/theme.ts) crossfades the whole page on the effects spring. The transition never
+   starts under reduced motion or Pause animations, so there is nothing to switch off here. While it runs, the live
+   page under the snapshots does not ease its own colours: a swap otherwise starts about 160 colour transitions that
+   nobody can see. */
+@supports (view-transition-name: none) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--motion-effects-default-duration);
+    animation-timing-function: var(--motion-effects-default);
+  }
+}
+@supports selector(:root:active-view-transition) {
+  :root:active-view-transition *,
+  :root:active-view-transition ::before,
+  :root:active-view-transition ::after {
+    transition: none !important;
+  }
+}

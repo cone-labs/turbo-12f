@@ -32,7 +32,7 @@ function Contents({ label, icon: Glyph, active, collapsed, needs = 0, live, dril
       {!collapsed && <RowEdge active={Boolean(active)} needs={false} />}
       <Glyph className={cn(railIcon, !active && "text-muted-foreground")} weight={active ? "fill" : "regular"} aria-hidden />
       <span className={cn(railLabel, "flex-1")}>{label}</span>
-      {!collapsed && live && live !== "off" && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", live === "deciding" ? "animate-pulse bg-info" : "bg-success")} />}
+      {!collapsed && live && live !== "off" && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", live === "deciding" ? "bg-info" : "bg-success")} />}
       {!collapsed && needs > 0 && <NeedsCount count={needs} label="waiting on you" />}
       {!collapsed && drill && <CaretRight className="text-muted-foreground size-3.5 shrink-0" aria-hidden />}
     </>

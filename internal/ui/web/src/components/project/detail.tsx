@@ -121,7 +121,7 @@ export function ProjectFacts({ d }: { d: ProjectPage }) {
           <dd className="flex flex-wrap items-center gap-x-3">
             {obs.current ? (
               <>
-                <DotWord tone="info" pulse>
+                <DotWord tone="info">
                   Acting on
                 </DotWord>
                 <Link to={landing(obs.current.request)} className="font-mono text-xs underline underline-offset-4">
