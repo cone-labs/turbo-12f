@@ -59,7 +59,7 @@ h2 .n{margin-left:var(--s2);color:var(--muted);font-weight:400;font-variant-nume
 .tb nav a.on::after{content:"";position:absolute;left:var(--s3);right:var(--s3);bottom:-1px;height:2px;background:var(--primary)}
 @property --fade-start{syntax:"<length>";inherits:false;initial-value:0px}
 @property --fade-end{syntax:"<length>";inherits:false;initial-value:0px}
-@supports(animation-timeline:scroll()){.tb{--fade-size:3rem;mask:linear-gradient(#000,#000) no-clip subtract,linear-gradient(to right,#000,transparent) 0 0/var(--fade-start) 100% no-repeat no-clip,linear-gradient(to right,transparent,#000) 100% 0/var(--fade-end) 100% no-repeat no-clip;animation:fade-start linear both,fade-end linear both;animation-timeline:scroll(self inline);animation-range:0 var(--fade-size),calc(100% - var(--fade-size)) 100%}}
+@supports(animation-timeline:scroll()){.tb{--fade-size:3rem;scroll-padding-inline:var(--fade-size);mask:linear-gradient(#000,#000) no-clip subtract,linear-gradient(to right,#000,transparent) 0 0/var(--fade-start) 100% no-repeat no-clip,linear-gradient(to right,transparent,#000) 100% 0/var(--fade-end) 100% no-repeat no-clip;animation:fade-start linear both,fade-end linear both;animation-timeline:scroll(self inline);animation-range:0 var(--fade-size),calc(100% - var(--fade-size)) 100%}}
 @keyframes fade-start{to{--fade-start:var(--fade-size)}}
 @keyframes fade-end{from{--fade-end:var(--fade-size)}}
 @media(min-width:64rem){
@@ -71,6 +71,7 @@ h2 .n{margin-left:var(--s2);color:var(--muted);font-weight:400;font-variant-nume
 .app[data-nav=side] .tb nav a:hover{background:var(--field)}
 .app[data-nav=side] .tb nav a.on{background:var(--field);box-shadow:inset 2px 0 0 var(--primary);font-weight:600}
 .app[data-nav=side] .tb nav a.on::after{display:none}
+.app[data-nav=side] .fin>.sum{top:var(--s5)}
 }
 .lede,.sub,.rt small,.prose,.pt p,.plan p,.tile p,.product p,.post p{text-wrap:pretty}
 .tbr{display:flex;flex:none;align-items:center;gap:var(--s4);margin-left:auto;color:var(--muted);font-size:var(--t-sm)}

@@ -55,6 +55,11 @@ func (c *mockCtx) composeScreen() string {
 	return b.String()
 }
 
+func taskLike(s rolecontext.MockScreen) bool {
+	text := strings.ToLower(s.ID + " " + s.Name + " " + s.Headline + " " + s.Cta)
+	return strings.Contains(text, "to-do") || strings.Contains(text, "todo") || hasAny(words(text), "task", "habit", "checklist", "streak", "chore", "routine", "reminder")
+}
+
 func (c *mockCtx) doneSummary() string {
 	items := c.scr.Items
 	done := 0
@@ -63,7 +68,7 @@ func (c *mockCtx) doneSummary() string {
 			done++
 		}
 	}
-	if len(items) < 3 || len(items) > 14 || done == 0 {
+	if !taskLike(c.scr) || len(items) < 3 || len(items) > 14 || done == 0 {
 		return ""
 	}
 	return fmt.Sprintf(`<div class="prog" data-k="progress"><p><b class="num">%d of %d</b> done</p>%s</div>`, done, len(items), tally(quantity{Value: float64(done), Max: float64(len(items)), Ratio: true}, "Done"))

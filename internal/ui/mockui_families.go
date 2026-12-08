@@ -313,9 +313,10 @@ func (c *mockCtx) caseMain() string {
 
 const shopCSS = `
 .product .plate{aspect-ratio:5/4}
+.product{display:flex;flex-direction:column}
 .product h3{margin-top:var(--s3)}
 .product p{color:var(--muted);font-size:var(--t-sm)}
-.buy{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s3)}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:auto;padding-top:var(--s3)}
 .price{font-size:var(--t-md);font-weight:500}
 .per{color:var(--muted);font-size:var(--t-sm)}
 .pdp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s7);align-items:center}

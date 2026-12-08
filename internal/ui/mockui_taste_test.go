@@ -214,3 +214,33 @@ func TestEveryBlogPostIsACardWithAPicture(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressIsOnlyForTaskListsNotInvoicesOrAnInbox(t *testing.T) {
+	invoices := rolecontext.MockScreen{ID: "invoices", Name: "Invoices", Headline: "Invoices", Cta: "New invoice", Items: []rolecontext.MockItem{
+		{Title: "INV-101", Meta: "Paid"}, {Title: "INV-102", Meta: "Unpaid"}, {Title: "INV-103", Meta: "Paid"}, {Title: "INV-104", Meta: "Sent"}}}
+	inbox := rolecontext.MockScreen{ID: "inbox", Name: "Inbox", Headline: "Inbox", Items: []rolecontext.MockItem{
+		{Title: "Quarterly report", Meta: "Sent"}, {Title: "Draft reply", Meta: "Draft"}, {Title: "Welcome", Meta: "Received"}}}
+	for name, screen := range map[string]rolecontext.MockScreen{"invoices": invoices, "inbox": inbox} {
+		spec := plannerMock()
+		spec.Screens = []rolecontext.MockScreen{screen}
+		doc := renderMockUI(spec, screen.ID, "desktop", designCircuit, "n", mockNow)
+		if strings.Contains(doc, `class="prog"`) {
+			t.Errorf("%s: a list of %d rows is not a to-do, so it has no 'x of y done'", name, len(screen.Items))
+		}
+	}
+	spec := plannerMock()
+	spec.Screens = []rolecontext.MockScreen{invoices}
+	if doc := renderMockUI(spec, "invoices", "desktop", designCircuit, "n", mockNow); !strings.Contains(doc, "s-done") {
+		t.Error("the invoices list should still mark the paid rows as done")
+	}
+	for name, screen := range map[string]rolecontext.MockScreen{
+		"habits": {ID: "today", Name: "Today", Headline: "Today", Cta: "Add habit", Items: sproutSpec().Screens[0].Items},
+		"to-do":  {ID: "list", Name: "My to-do", Headline: "My to-do", Items: sproutSpec().Screens[0].Items},
+	} {
+		spec := plannerMock()
+		spec.Screens = []rolecontext.MockScreen{screen}
+		if doc := renderMockUI(spec, screen.ID, "desktop", designCircuit, "n", mockNow); !strings.Contains(doc, `class="prog"`) {
+			t.Errorf("%s: a task list says how many are done", name)
+		}
+	}
+}
