@@ -1,5 +1,6 @@
-import { ArrowUUpLeft, CaretDown, CaretUp } from "@phosphor-icons/react"
+import { ArrowUUpLeft, CaretDown, CaretUp, CircleDashed, FlowArrow } from "@phosphor-icons/react"
 import { useState } from "react"
+import { Link } from "react-router"
 
 import type { Lane, LaneSummary, ProgressPage, StepSummary, TimelinePage } from "@/api/types"
 import { proofPath, useCapped } from "@/components/evidence/anchor"
@@ -15,6 +16,8 @@ import { StepLabel } from "@/components/step-name"
 import { SectorTrack } from "@/components/sector-track"
 import { stateInfo, toneClasses, VerdictIcon } from "@/components/status"
 import { ClampText } from "@/components/ui-kit"
+import { EmptyState } from "@/components/empty-state"
+import { conversationPath } from "@/lib/request-tabs"
 import { usePage } from "@/lib/use-page"
 import { formatDuration, formatNumber, formatTime, formatUsd } from "@/lib/format"
 import { stepLabel } from "@/lib/steps"
@@ -171,7 +174,7 @@ function PartRun({
               ))}
             </Trace>
           ) : (
-            <p className="text-muted-foreground text-sm">No step has run on this part yet.</p>
+            <EmptyState variant="inline" icon={CircleDashed} title="No step has run on this part yet" />
           )}
           {summary && summary.sentBack.length > 0 && (
             <ul className="text-muted-foreground mt-3 space-y-0.5 text-xs">
@@ -210,6 +213,22 @@ function TimelineSection({ conversation }: { conversation: string }) {
 
 export type FactoryData = { progress: ProgressPage; trace: LaneSummary[] | null }
 
+function NoRun({ conversation, variant }: { conversation: string; variant: "page" | "card" }) {
+  return (
+    <EmptyState
+      variant={variant}
+      icon={FlowArrow}
+      title="Nothing has run yet"
+      description="Each role's work shows up here once the factory starts."
+      action={
+        <Button render={<Link to={conversationPath(conversation, "evidence/plan")} />} variant="outline">
+          See the plan
+        </Button>
+      }
+    />
+  )
+}
+
 export function FactoryView({
   conversation,
   detailed,
@@ -232,9 +251,11 @@ export function FactoryView({
   const head = factoryHeadline({ roles: progress.roles.filter((r) => r.runs > 0).length, retries, stuck, seconds: progress.spend.seconds, usd: progress.spend.usd, ran })
   const { visible, hidden, open, toggle } = useCapped(lanes, detailed ? lanes.length : 5)
   const finished = lanes.length > 0 && stuck === 0 && lanes.every((l) => stateInfo(l.state).tone === "success")
+  const nothing = !ran && lanes.length === 0
+  if (nothing && !detailed) return <NoRun conversation={conversation} variant="page" />
   return (
     <div className={"space-y-6"}>
-      <EvidenceHeadline {...head} attention={head.attention === "none" && finished ? "finished" : head.attention} />
+      {nothing ? <NoRun conversation={conversation} variant="card" /> : <EvidenceHeadline {...head} attention={head.attention === "none" && finished ? "finished" : head.attention} />}
       {lanes.length > 0 && (
         <Section title="Parts" count={lanes.length}>
           <Rows label="Parts, step by step">

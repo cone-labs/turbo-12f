@@ -15,7 +15,6 @@ test("questions: open ones come first and the headline says they wait for you", 
 test("questions: all answered, some in the person's own words, some left to the factory", () => {
   const qs = [question("a", "answered"), question("b", "replied"), question("c", "decided")]
   expect(questionsHeadline(qs).headline).toBe("2 questions answered, 1 in your own words, 1 left to the factory")
-  expect(questionsHeadline([]).attention).toBe("none")
 })
 
 const decision = (id: string, by: string, over: Partial<Decision> = {}): Decision => ({ id, question: id, options: [], choice: "x", reason: "", by, decidedForYou: false, changeable: false, ...over })

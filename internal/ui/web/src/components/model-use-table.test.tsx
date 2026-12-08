@@ -84,6 +84,6 @@ test("the count covers model rows, and a search that matches only a scripted che
   expect(screen.getByText("3 of 3")).toBeTruthy()
   fireEvent.change(screen.getByLabelText("Search roles and models"), { target: { value: "tests" } })
   expect(screen.getByText("0 of 3")).toBeTruthy()
-  expect(within(screen.getByRole("region", { name: "Models" })).getByText("No rows match.")).toBeTruthy()
+  expect(within(screen.getByRole("region", { name: "Models" })).getByText("No row matches")).toBeTruthy()
   expect(within(scripted()).getByText("Tests")).toBeTruthy()
 })

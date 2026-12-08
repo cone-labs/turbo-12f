@@ -6,6 +6,7 @@ import type { StoragePage } from "@/api/types"
 import { Confirm } from "@/components/confirm"
 import { Alert, AlertDescription, AlertTitle } from "@/components/cone-labs/alert"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { toast } from "@/components/cone-labs/sonner"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
@@ -124,9 +125,7 @@ export function ProjectStoragePage() {
                 {detailed && (
                   <Tile id="storage-conversations" title="Conversations" meta={formatNumber(d.conversations.length)}>
                     {d.conversations.length === 0 ? (
-                      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-                        <ChatsCircle className="size-4" aria-hidden /> No conversations yet
-                      </p>
+                      <EmptyState variant="inline" icon={ChatsCircle} title="No conversations yet" />
                     ) : (
                       <DataTable
                         label="Storage by conversation"

@@ -5,7 +5,7 @@ import { api } from "@/api/client"
 import type { EnvPage, ProjectEnvVar, ProjectEnvironment } from "@/api/types"
 import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
@@ -209,21 +209,18 @@ export function ProjectEnvPage() {
                   onAddKey={(name) => setDialog({ existing: null, preset: { name, environments: d.keyEnvironments } })}
                 />
                 {d.vars.length === 0 ? (
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <LockKey />
-                      </EmptyMedia>
-                      <EmptyTitle>No variables yet</EmptyTitle>
-                    </EmptyHeader>
-                    {d.canEdit && (
-                      <EmptyContent>
+                  <EmptyState
+                    variant="card"
+                    icon={LockKey}
+                    title="No variables yet"
+                    action={
+                      d.canEdit ? (
                         <Button type="button" onClick={() => setDialog({ existing: null })}>
                           <Plus aria-hidden /> Add variable
                         </Button>
-                      </EmptyContent>
-                    )}
-                  </Empty>
+                      ) : undefined
+                    }
+                  />
                 ) : (
                   <section aria-label="Variables" className="w-full">
                     <ScrollRegion label="Environment variables">

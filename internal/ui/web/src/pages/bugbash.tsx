@@ -1,6 +1,6 @@
 import NumberFlow from "@number-flow/react"
 import { ArrowDown, Bug, CaretDown, Check, PaperPlaneTilt, UserPlus, X } from "@phosphor-icons/react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link, Navigate, useSearchParams } from "react-router"
 
 import type { Page } from "@/lib/use-page"
@@ -9,18 +9,20 @@ import { BusyBanner, FailedBanner } from "@/components/banners"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Textarea } from "@/components/cone-labs/textarea"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { RequestFrame } from "@/components/request-frame"
-import { Fold } from "@/components/signoff/fold"
+import { Disclose, Fold } from "@/components/signoff/fold"
 import { SectorBar } from "@/components/signoff/sector-bar"
-import { StatusDot } from "@/components/status"
+import { ShowAll, SignoffSection } from "@/components/signoff/section"
+import { StatusDot, type Tone } from "@/components/status"
 import { Chips, ClampText, SearchInput, Tile } from "@/components/ui-kit"
 import { formatNumber, matches } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
+import { plainReason } from "@/components/signoff/verdict"
 import { plainTitle } from "@/lib/text"
 import { useActions, type RunAction } from "@/lib/use-actions"
 import { sectionPath } from "@/lib/request-tabs"
@@ -209,10 +211,13 @@ function Testers({ d, id, pending, run }: { d: BugbashPage; id: string; pending:
   )
 }
 
-function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; detailed: boolean; pending: boolean; run: RunAction }) {
+const STEP_LIMIT = 5
+
+function Steps({ d, id, detailed, pending, run, compact = false }: { d: BugbashPage; id: string; detailed: boolean; pending: boolean; run: RunAction; compact?: boolean }) {
   const [q, setQ] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [showPassed, setShowPassed] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const nextStep = d.steps.find((s) => !s.result)?.n
   const count = (f: (s: BugbashStep) => boolean) => d.steps.filter(f).length
   const tried = count((s) => s.result !== "")
@@ -224,7 +229,8 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
         matches(q, s.name, s.do, s.expect, s.start, s.journeyName, s.scenario, s.story, s.note)
       : showPassed || s.result !== "pass"
   const shown = d.steps.filter(keep)
-  const journeys = useMemo(() => [...Map.groupBy(shown, (s) => `${s.journey}|${s.journeyName}`).entries()], [shown])
+  const visible = compact && !expanded ? shown.slice(0, STEP_LIMIT) : shown
+  const journeys = useMemo(() => [...Map.groupBy(visible, (s) => `${s.journey}|${s.journeyName}`).entries()], [visible])
 
   const jump = () => {
     if (nextStep === undefined) return
@@ -236,30 +242,34 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2.5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-muted-foreground text-xs">Tried</p>
-            <p className="flex flex-wrap items-baseline gap-x-3">
-              <span className="text-3xl leading-tight font-semibold tabular-nums">
-                <NumberFlow value={tried} locales="en-US" />/<NumberFlow value={d.steps.length} locales="en-US" />
-              </span>
-              {fail > 0 && (
-                <span className="text-danger inline-flex items-center gap-1.5 text-sm font-medium">
-                  <StatusDot tone="danger" />
-                  {formatNumber(fail)} failed
-                </span>
-              )}
-            </p>
-          </div>
-          {nextStep !== undefined && tried > 0 && d.steps.length > 8 && (
-            <Button variant="ghost" size="sm" onClick={jump}>
-              <ArrowDown aria-hidden /> Jump to next step
-            </Button>
-          )}
-        </div>
+      {compact ? (
         <SectorBar sectors={d.steps.map((s) => (s.result === "pass" ? "pass" : s.result === "fail" ? "fail" : "todo"))} label={`${tried}/${d.steps.length} tried`} />
-      </div>
+      ) : (
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-muted-foreground text-xs">Tried</p>
+              <p className="flex flex-wrap items-baseline gap-x-3">
+                <span className="text-3xl leading-tight font-semibold tabular-nums">
+                  <NumberFlow value={tried} locales="en-US" />/<NumberFlow value={d.steps.length} locales="en-US" />
+                </span>
+                {fail > 0 && (
+                  <span className="text-danger inline-flex items-center gap-1.5 text-sm font-medium">
+                    <StatusDot tone="danger" />
+                    {formatNumber(fail)} failed
+                  </span>
+                )}
+              </p>
+            </div>
+            {nextStep !== undefined && tried > 0 && d.steps.length > 8 && (
+              <Button variant="ghost" onClick={jump}>
+                <ArrowDown aria-hidden /> Jump to next step
+              </Button>
+            )}
+          </div>
+          <SectorBar sectors={d.steps.map((s) => (s.result === "pass" ? "pass" : s.result === "fail" ? "fail" : "todo"))} label={`${tried}/${d.steps.length} tried`} />
+        </div>
+      )}
 
       {detailed && (
         <div className="flex flex-wrap items-center gap-3">
@@ -279,7 +289,7 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
         </div>
       )}
 
-      {shown.length === 0 && <p className="text-muted-foreground py-8 text-center text-sm">{detailed ? "No step matches." : "Every step passed."}</p>}
+      {shown.length === 0 && <EmptyState variant="inline" icon={Check} title={detailed ? "No step matches." : "Every step passed."} />}
       {journeys.map(([key, steps]) => {
         const [, name] = key.split("|")
         const all = d.steps.filter((s) => `${s.journey}|${s.journeyName}` === key)
@@ -287,14 +297,14 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
         return (
           <section key={key} aria-label={name} className="space-y-2">
             {(journeys.length > 1 || detailed) && (
-              <h3 className="flex items-baseline gap-2 px-1 text-sm font-medium">
+              <h3 className={cn("flex items-baseline gap-2 text-sm font-medium", !compact && "px-1")}>
                 {name}
                 <span className="text-muted-foreground text-xs font-normal tabular-nums">
                   {done}/{all.length}
                 </span>
               </h3>
             )}
-            <ol aria-label={`Steps: ${name}`} className="bg-card divide-y overflow-hidden rounded-xl border shadow-xs">
+            <ol aria-label={`Steps: ${name}`} className={compact ? "-mx-4 divide-y border-y" : "bg-card divide-y overflow-hidden rounded-xl border shadow-xs"}>
               {steps.map((s) => (
                 <Step key={s.n} s={s} id={id} current={s.n === nextStep} canTest={d.canTest} detailed={detailed} pending={pending} run={run} />
               ))}
@@ -302,8 +312,9 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
           </section>
         )
       })}
+      {compact && !expanded && shown.length > STEP_LIMIT && <ShowAll total={shown.length} noun="steps" onClick={() => setExpanded(true)} />}
       {!detailed && !showPassed && passed > 0 && (
-        <Button variant="ghost" size="sm" onClick={() => setShowPassed(true)}>
+        <Button variant="ghost" className="-ms-3 self-start" onClick={() => setShowPassed(true)}>
           Show the {formatNumber(passed)} {passed === 1 ? "step" : "steps"} that passed
         </Button>
       )}
@@ -311,9 +322,93 @@ function Steps({ d, id, detailed, pending, run }: { d: BugbashPage; id: string; 
   )
 }
 
+function BacklogList({ d }: { d: BugbashPage }) {
+  const landing = useLanding()
+  const [all, setAll] = useState(false)
+  const rows = all ? d.backlog : d.backlog.slice(0, STEP_LIMIT)
+  return (
+    <>
+      <ul className="divide-y">
+        {rows.map((b) => (
+          <li key={b.request} className="relative flex min-h-10 items-start gap-3 py-2 first:pt-0 last:pb-0">
+            <span className="mt-1.5">
+              <StatusDot tone="warn" />
+            </span>
+            <div className="min-w-0 flex-1">
+              {d.tester ? (
+                <span className="text-sm font-medium">{plainTitle(b.title)}</span>
+              ) : (
+                <Link to={landing(b.request)} className="text-sm font-medium underline-offset-4 outline-none after:absolute after:inset-0 hover:underline">
+                  {plainTitle(b.title)}
+                </Link>
+              )}
+              <p className="text-muted-foreground text-xs">
+                {b.severity} · {b.now}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {!all && d.backlog.length > STEP_LIMIT && <ShowAll total={d.backlog.length} noun="bugs" onClick={() => setAll(true)} />}
+    </>
+  )
+}
+
+function standing(d: BugbashPage | null): { count?: string; tone: Tone; word: string } {
+  if (!d || d.notYet || d.steps.length === 0) return { tone: "neutral", word: "Not started" }
+  const tried = d.steps.filter((s) => s.result !== "").length
+  const failed = d.steps.filter((s) => s.result === "fail").length
+  const count = `${formatNumber(tried)}/${formatNumber(d.steps.length)}`
+  if (failed > 0) return { count, tone: "danger", word: `${formatNumber(failed)} failed` }
+  if (tried === d.steps.length) return { count, tone: "success", word: "All passed" }
+  if (tried === 0) return { count, tone: "neutral", word: "Not tried" }
+  return { count, tone: "info", word: "In progress" }
+}
+
+export function BugbashTile({ id, detailed, page, emptyAction }: { id: string; detailed: boolean; page: Page<BugbashPage>; emptyAction?: ReactNode }) {
+  const { pending, run } = useActions(page.refetch)
+  const [params] = useSearchParams()
+  const [inviting, setInviting] = useState(detailed || params.get("invite") === "1")
+  const [reporting, setReporting] = useState(false)
+  const st = standing(page.data)
+  return (
+    <SignoffSection anchor="bugbash" title="Bug bash" count={st.count} tone={st.tone} word={st.word}>
+      <Loaded page={page} skeleton={<PageSkeleton rows={1} />}>
+        {(d) =>
+          d.notYet ? (
+            <EmptyState variant="card" icon={Bug} title="No bug bash yet" description={plainReason(d.notYet, id)} action={emptyAction} />
+          ) : (
+            <>
+              {d.steps.length > 0 ? <Steps d={d} id={id} detailed={detailed} pending={pending} run={run} compact /> : <EmptyState variant="inline" icon={Bug} title="No steps yet" action={emptyAction} />}
+              {d.backlog.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="flex items-baseline gap-2 text-sm font-medium">
+                    Bugs found
+                    <span className="text-muted-foreground text-xs font-normal tabular-nums">{formatNumber(d.backlog.length)}</span>
+                  </h3>
+                  <BacklogList d={d} />
+                </div>
+              )}
+              {d.canTest && (
+                <Disclose title="Report a problem" open={reporting} onOpenChange={setReporting}>
+                  <Report id={id} pending={pending} run={run} />
+                </Disclose>
+              )}
+              {d.access.acceptor && !d.tester && (
+                <Disclose title="Testers" summary={d.testers.length > 0 ? formatNumber(d.testers.length) : undefined} open={inviting} onOpenChange={setInviting}>
+                  <Testers d={d} id={id} pending={pending} run={run} />
+                </Disclose>
+              )}
+            </>
+          )
+        }
+      </Loaded>
+    </SignoffSection>
+  )
+}
+
 export function BugbashSection({ id, detailed, page }: { id: string; detailed: boolean; page: Page<BugbashPage> }) {
   const { pending, run } = useActions(page.refetch)
-  const landing = useLanding()
   const [params] = useSearchParams()
   const [inviting, setInviting] = useState(detailed || params.get("invite") === "1")
 
@@ -321,21 +416,13 @@ export function BugbashSection({ id, detailed, page }: { id: string; detailed: b
     <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
       {(d) =>
         d.notYet ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Bug />
-              </EmptyMedia>
-              <EmptyTitle>No bug bash yet</EmptyTitle>
-              <EmptyDescription>{d.notYet}.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <EmptyState icon={Bug} title="No bug bash yet" description={plainReason(d.notYet, id)} />
         ) : (
           <div className="space-y-4">
             {d.busy && <BusyBanner>The factory is working on this. This page refreshes by itself.</BusyBanner>}
             <FailedBanner conversationId={id} failed={d.failed} details={d.failedLines} />
             <div className="grid items-start gap-6 @5xl/main:grid-cols-[minmax(0,1fr)_22rem]">
-              {d.steps.length > 0 ? <Steps d={d} id={id} detailed={detailed} pending={pending} run={run} /> : <p className="text-muted-foreground text-sm">No steps yet.</p>}
+              {d.steps.length > 0 ? <Steps d={d} id={id} detailed={detailed} pending={pending} run={run} /> : <EmptyState variant="inline" icon={Bug} title="No steps yet" />}
               <div className="space-y-4 @5xl/main:sticky @5xl/main:top-16">
                 {d.canTest && (
                   <Tile id="report" title="Report a problem">
@@ -344,27 +431,7 @@ export function BugbashSection({ id, detailed, page }: { id: string; detailed: b
                 )}
                 {d.backlog.length > 0 && (
                   <Tile id="followup" title="Bugs found" meta={formatNumber(d.backlog.length)}>
-                    <ul className="divide-y">
-                      {d.backlog.map((b) => (
-                        <li key={b.request} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-                          <span className="mt-1.5">
-                            <StatusDot tone="warn" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            {d.tester ? (
-                              <span className="text-sm font-medium">{plainTitle(b.title)}</span>
-                            ) : (
-                              <Link to={landing(b.request)} className="text-sm font-medium underline-offset-4 hover:underline">
-                                {plainTitle(b.title)}
-                              </Link>
-                            )}
-                            <p className="text-muted-foreground text-xs">
-                              {b.severity} · {b.now}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
+                    <BacklogList d={d} />
                   </Tile>
                 )}
                 {d.access.acceptor && !d.tester && (

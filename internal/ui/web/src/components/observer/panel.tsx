@@ -1,4 +1,4 @@
-import { ArrowRight } from "@phosphor-icons/react"
+import { ArrowRight, Eye } from "@phosphor-icons/react"
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
@@ -8,6 +8,7 @@ import type { Approval, ObserverPage } from "@/api/types"
 import { CommandApprovals, RequestLink } from "@/components/command-approvals"
 import { ObserverEntryCard, ObserverProjectBadge, ObserverStatusDot, observerKinds, observerStatusLook } from "@/components/observer-shared"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { toast } from "@/components/cone-labs/sonner"
 
 const DECISIONS_SHOWN = 3
@@ -168,7 +169,7 @@ export function ObserverPanel({
             <TeachNudge onNavigate={onNavigate} />
             <Block title="Recent decisions">
               {log.length === 0 ? (
-                <p className="text-muted-foreground text-sm">{scopeName ? `No decisions in ${scopeName} yet` : "No decisions yet"}</p>
+                <EmptyState variant="inline" icon={Eye} title={scopeName ? `No decisions in ${scopeName} yet` : "No decisions yet"} />
               ) : (
                 <>
                   <ul className="grid gap-4 divide-y [&>li]:pt-4 [&>li:first-child]:pt-0">

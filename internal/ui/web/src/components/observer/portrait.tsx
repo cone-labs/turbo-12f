@@ -4,6 +4,7 @@ import { useState } from "react"
 import { setSelf } from "@/api/observer"
 import type { ObserverTaste, TasteTrait } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { toast } from "@/components/cone-labs/sonner"
 import { EvidenceHeat } from "@/components/observer/evidence-heat"
@@ -72,7 +73,7 @@ function TraitRow({ trait }: { trait: TasteTrait }) {
                 ))}
               </ul>
             ) : (
-              <p className="text-muted-foreground">Nothing yet. A warm-up will tell it.</p>
+              <EmptyState variant="inline" icon={Eye} title="Nothing yet. A warm-up will tell it" />
             )}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground">I am more</span>
@@ -98,7 +99,7 @@ export function Portrait({ taste }: { taste: ObserverTaste }) {
   return (
     <Tile id="observer-portrait" title="How the Observer reads you" icon={<Eye className="size-4" aria-hidden />} meta={taste.known > 0 ? `${Math.round(taste.known * 100)}% known` : undefined}>
       {none ? (
-        <p className="text-muted-foreground text-sm text-pretty">It does not know you yet. Play a warm-up, or just keep working: it learns from what you answer, allow and write.</p>
+        <EmptyState variant="card" icon={Eye} title="Not known yet" description="Play a warm-up, or just keep working: it learns from what you answer, allow and write." />
       ) : (
         <ul className="grid gap-1.5 text-sm">
           {taste.portrait.map((line) => (

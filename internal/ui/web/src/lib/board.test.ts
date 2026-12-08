@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test"
 
 import type { BoardCard, BoardColumn, BoardColumnId } from "@/api/types"
-import { applyMove, assigneeView, beforeOf, cardMatches, initials, kindOf, neighbour, noFilters, sameSpot, startDrop, stepDrop, withDrop } from "@/lib/board"
+import { applyMove, assigneeView, beforeOf, behindCount, cardMatches, initials, kindOf, neighbour, noFilters, sameSpot, startDrop, stepDrop, withDrop } from "@/lib/board"
 
 const card = (id: string, column: BoardColumnId, extra: Partial<BoardCard> = {}): BoardCard => ({
   id,
@@ -111,4 +111,12 @@ test("arrows move to the neighbour in the lane, or the nearest card in the next 
   expect(neighbour(c, "c4", "left")).toBe("c1")
   expect(neighbour(c, "c4", "right")).toBeNull()
   expect(neighbour(c, "missing", "right")).toBeNull()
+})
+
+test("the cards GitHub has not caught up with are counted once for the whole board", () => {
+  const c = cols()
+  expect(behindCount(c)).toBe(0)
+  c[0]!.cards[0]!.syncError = "HTTP 403"
+  c[1]!.cards[0]!.syncError = "HTTP 403"
+  expect(behindCount(c)).toBe(2)
 })

@@ -10,15 +10,16 @@ import { BoardColumnView } from "@/components/board/board-column"
 import { BoardRepository } from "@/components/board/board-repository"
 import { BoardSettings } from "@/components/board/board-settings"
 import { BoardToolbar } from "@/components/board/board-toolbar"
+import { BoardSkeleton, BoardTrack, boardGrid } from "@/components/board/board-track"
 import { useBoardDnd } from "@/components/board/use-board-dnd"
 import { KanbanCard } from "@/components/kanban/card"
 import { TicketDialog } from "@/components/kanban/ticket-dialog"
 import { TicketSheet } from "@/components/kanban/ticket-sheet"
 import { Button } from "@/components/cone-labs/button"
 import { toast } from "@/components/cone-labs/sonner"
-import { Loaded, PageBody, PageSkeleton } from "@/components/page"
+import { Loaded, PageBody } from "@/components/page"
 import { useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
-import { applyMove, columnOrder, filterColumns, githubUnreadable, neighbour, noFilters, type BoardFilters, type BoardMutation, type BoardScope } from "@/lib/board"
+import { applyMove, behindCount, columnOrder, filterColumns, githubUnreadable, neighbour, noFilters, type BoardFilters, type BoardMutation, type BoardScope } from "@/lib/board"
 import { isTyping } from "@/lib/modal-focus"
 import { useActions } from "@/lib/use-actions"
 import { useBoard } from "@/lib/use-board"
@@ -195,7 +196,7 @@ export function ProjectBoardPage() {
 
   return (
     <PageBody>
-      <Loaded page={{ data, error: board.error, loading: data === null && board.error === null, fresh: data !== null, refetch: () => void board.load() }} skeleton={<PageSkeleton rows={2} />}>
+      <Loaded page={{ data, error: board.error, loading: data === null && board.error === null, fresh: data !== null, refetch: () => void board.load() }} skeleton={<BoardSkeleton project={project} />}>
         {(d) => (
           <ProjectPageFrame
             project={project}
@@ -203,36 +204,33 @@ export function ProjectBoardPage() {
             actions={
               <>
                 {!client && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => setSettings(true)}>
+                  <Button type="button" variant="outline" onClick={() => setSettings(true)}>
                     <GearSix aria-hidden /> Settings
                   </Button>
                 )}
                 {canCreate && (
-                  <Button type="button" size="sm" onClick={() => setCreating(true)} aria-keyshortcuts="N">
+                  <Button type="button" onClick={() => setCreating(true)} aria-keyshortcuts="N">
                     <Plus weight="bold" aria-hidden /> New ticket
                   </Button>
                 )}
               </>
             }
           >
-            {!client && <BoardRepository repository={d.repository} url={d.repositoryUrl} />}
-            <BoardToolbar
-              view={view}
-              live={board.live}
-              filters={filters}
-              onChange={setFilters}
-              labels={knownLabels}
-              assignees={assignees}
-              counts={counts}
-              lastSyncedAt={d.sync.lastSyncedAt}
-              syncError={d.sync.error}
-              retryAfter={d.sync.retryAfter}
-              warnings={board.lastSync.warnings}
-              failure={board.lastSync.failure}
-              syncing={board.syncing}
-              showSync={d.repository !== ""}
-              onSync={() => void syncNow()}
-            />
+            {!client && (
+              <BoardRepository
+                repository={d.repository}
+                url={d.repositoryUrl}
+                lastSyncedAt={d.sync.lastSyncedAt}
+                syncError={d.sync.error}
+                retryAfter={d.sync.retryAfter}
+                warnings={board.lastSync.warnings}
+                failure={board.lastSync.failure}
+                syncing={board.syncing}
+                behind={behindCount(d.columns)}
+                onSync={() => void syncNow()}
+              />
+            )}
+            <BoardToolbar view={view} live={board.live} filters={filters} onChange={setFilters} labels={knownLabels} assignees={assignees} counts={counts} />
             <p id="board-drag-help" className="sr-only">
               {d.canEdit
                 ? "Arrow keys move between cards and lanes. Press Enter to open a card, Shift with the left or right arrow to move it to the next lane, or Space to pick it up, move it with the arrow keys, and Space again to drop it. Escape cancels."
@@ -243,17 +241,12 @@ export function ProjectBoardPage() {
               {dnd.announcement}
             </div>
             {d.canEdit && !startGate.allowed && <ConnectGate reason={startGate.reason ?? "Connect Gemini, Claude or GPT under Your connections to start a conversation."} action="Connect an AI" ai className="mb-3" />}
-            <div
-              ref={boardRef}
-              className="grid auto-cols-[minmax(17rem,82%)] snap-x snap-mandatory scroll-px-1 grid-flow-col gap-3 overflow-x-auto pe-3 pb-4 @2xl/main:auto-cols-[minmax(17rem,46%)] @4xl/main:snap-none @4xl/main:auto-cols-auto @4xl/main:grid-flow-row @4xl/main:grid-cols-4 @4xl/main:overflow-visible"
-            >
-              {dnd.shown.map((c, index) => (
+            <div ref={boardRef} className={boardGrid}>
+              <BoardTrack count={dnd.shown.length} furthest={furthest} />
+              {dnd.shown.map((c) => (
                 <BoardColumnView
                   key={c.id}
                   column={c}
-                  index={index}
-                  furthest={furthest}
-                  last={index === dnd.shown.length - 1}
                   detailed={detailed}
                   view={view}
                   assignees={assignees}

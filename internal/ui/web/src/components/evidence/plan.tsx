@@ -7,6 +7,7 @@ import { findingsFromReason } from "@/components/conversation/blocker"
 import { proofPath, useCapped } from "@/components/evidence/anchor"
 import { MoreButton, ProofLink, Row } from "@/components/evidence/frame"
 import { planHeadline } from "@/components/evidence/summary"
+import { EmptyState } from "@/components/empty-state"
 import { Markdown } from "@/components/markdown"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
@@ -127,7 +128,9 @@ function PlanText({ text }: { text: string | null }) {
           </div>
           {headings.length > 1 && <PlanOutline headings={headings} current={current} onJump={jump} />}
         </div>
-      ) : <p className="text-muted-foreground text-sm">There is no written plan.</p>}
+      ) : (
+        <EmptyState variant="card" icon={FileText} title="No written plan yet" description="The factory writes it once the conversation settles what to build." />
+      )}
     </Tile>
   )
 }

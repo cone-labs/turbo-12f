@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import type { AcceptancePage, BugbashPage, ReleasePage, SettingsPage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
 import { toneClasses } from "@/components/status"
-import { Tile } from "@/components/ui-kit"
+import { SignoffSection } from "./section"
 import { conversationPath } from "@/lib/request-tabs"
 import { formatNumber } from "@/lib/format"
 import type { RunAction } from "@/lib/use-actions"
@@ -29,7 +29,7 @@ const ratio = (a: number, b: number) => `${formatNumber(a)}/${formatNumber(b)}`
 
 function GoTo({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Button variant="ghost" size="sm" render={<Link to={to} />}>
+    <Button variant="ghost" render={<Link to={to} />}>
       {children} <CaretRight aria-hidden />
     </Button>
   )
@@ -68,7 +68,7 @@ export function Checklist({
         label: t.title,
         value: "Waits for you",
         action: (
-          <Button variant="secondary" size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/approve`, { lane: t.lane }, "Approved.")}>
+          <Button variant="secondary" disabled={pending} onClick={() => void run(`/api/c/${id}/approve`, { lane: t.lane }, "Approved.")}>
             OK, go ahead
           </Button>
         ),
@@ -84,11 +84,11 @@ export function Checklist({
       value: p.running ? "Running" : p.failed ? "Did not start" : p.other ? "Busy" : "Not started",
       detail: p.failed ? <span className="text-danger">{p.failed}</span> : p.other ? `${p.other} holds the port.` : undefined,
       action: p.running ? (
-        <Button variant="secondary" size="sm" render={<a href={p.url} target="_blank" rel="noopener noreferrer" />}>
+        <Button variant="secondary" render={<a href={p.url} target="_blank" rel="noopener noreferrer" />}>
           Open <ArrowSquareOut aria-hidden />
         </Button>
       ) : p.other ? undefined : (
-        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/preview`, {}, "The test site is starting.")}>
+        <Button variant="secondary" disabled={pending} onClick={() => void run(`/api/c/${id}/preview`, {}, "The test site is starting.")}>
           Start
         </Button>
       ),
@@ -146,7 +146,7 @@ export function Checklist({
         .join(" · "),
       action:
         state === "done" ? undefined : (
-          <Button variant="ghost" size="sm" onClick={onOpenReview}>
+          <Button variant="ghost" onClick={onOpenReview}>
             Look <CaretRight aria-hidden />
           </Button>
         ),
@@ -169,9 +169,11 @@ export function Checklist({
   if (items.length === 0) return null
   const sorted = items.map((item, order) => ({ item, order })).sort((a, b) => rank[a.item.state] - rank[b.item.state] || a.order - b.order)
   const done = items.filter((i) => i.state === "done").length
+  const problems = items.filter((i) => i.state === "problem").length
+  const todo = items.length - done - problems
 
   return (
-    <Tile id="checklist" title="Checklist" meta={ratio(done, items.length)}>
+    <SignoffSection anchor="checklist" title="Checklist" count={ratio(done, items.length)} tone={problems > 0 ? "danger" : todo > 0 ? "warn" : "success"} word={problems > 0 ? `${formatNumber(problems)} ${problems === 1 ? "problem" : "problems"}` : todo > 0 ? `${formatNumber(todo)} to do` : "All done"}>
       <ul className="-mx-4 -mb-4 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] divide-y border-t @2xl/main:grid-cols-[auto_minmax(0,1fr)_minmax(0,12rem)_6rem_7rem]">
         {sorted.map(({ item }) => (
           <li key={item.key} className="col-span-full grid grid-cols-subgrid items-center gap-x-3 px-4 py-2.5">
@@ -186,6 +188,6 @@ export function Checklist({
           </li>
         ))}
       </ul>
-    </Tile>
+    </SignoffSection>
   )
 }

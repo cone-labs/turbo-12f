@@ -1,10 +1,11 @@
-import { ArrowsHorizontal, CaretRight, MagnifyingGlassMinus, MagnifyingGlassPlus } from "@phosphor-icons/react"
+import { ArrowsHorizontal, CaretRight, MagnifyingGlassMinus, MagnifyingGlassPlus, Pulse } from "@phosphor-icons/react"
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { createPortal } from "react-dom"
 
 import type { TimelinePage, TimelineSpan, TimelineWait } from "@/api/types"
 import { formatModelName, harnessLabel } from "@/components/agent-tile"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Toggle } from "@/components/cone-labs/toggle"
 import { TOOLTIP_DELAY } from "@/components/cone-labs/tooltip"
 import { ScrollRegion } from "@/components/scroll-region"
@@ -429,7 +430,9 @@ export const GanttChart = memo(function GanttChart({ page, now: nowProp }: { pag
       </div>
 
       {empty ? (
-        <p className="text-muted-foreground text-sm" role="status">No agent sessions to show while waiting on a person is hidden.</p>
+        <div role="status">
+          <EmptyState variant="inline" icon={Pulse} title="No agent sessions to show" />
+        </div>
       ) : (
       <>
       <div

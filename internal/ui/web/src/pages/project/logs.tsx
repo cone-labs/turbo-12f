@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router"
 
 import type { LogsPage, ProjectLogRow } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
@@ -209,10 +210,7 @@ export function ProjectLogsPage() {
                 </div>
 
                 {d.rows.length === 0 ? (
-                  <p className="text-muted-foreground flex flex-col items-center gap-2 py-10 text-sm">
-                    <ListMagnifyingGlass className="size-6" aria-hidden />
-                    {d.conversations.length === 0 ? "No events yet" : "No events match"}
-                  </p>
+                  <EmptyState variant="card" icon={ListMagnifyingGlass} title={d.conversations.length === 0 ? "No events yet" : "No events match"} />
                 ) : (
                   <ul className="divide-y border-y" aria-label="Events">
                     {d.rows.map((r) => (

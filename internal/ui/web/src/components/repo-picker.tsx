@@ -8,6 +8,7 @@ import { Button } from "@/components/cone-labs/button"
 import { ConnectGate, GITHUB_NOT_CONNECTED, isGitHubNotConnected } from "@/components/connect-gate"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/cone-labs/command"
 import { Label } from "@/components/cone-labs/label"
+import { EmptyState } from "@/components/empty-state"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/cone-labs/popover"
 import { readCache, writeCache } from "@/lib/cache"
 import { LanguageBar, LanguageMark, repoLanguages } from "@/components/language-mark"
@@ -312,7 +313,11 @@ export function RepoPicker({
           <CommandList className="max-h-56">
             {authNotice && <ConnectGate reason={authNotice} action="Connect" onNavigate={() => setOpen(false)} className="px-3 py-2 text-xs" />}
             {fetchError && <RepoLoadError message={fetchError} loading={loading} onRetry={() => void loadRepos(false)} />}
-            {!loading && !authNotice && !fetchError && <CommandEmpty>No matching project or repository.</CommandEmpty>}
+            {!loading && !authNotice && !fetchError && (
+              <CommandEmpty>
+                <EmptyState variant="inline" icon={GithubLogo} title="No project or repository matches" className="justify-center" />
+              </CommandEmpty>
+            )}
             <CommandGroup>
               {pasted?.slug && (
                 <CommandItem value={`${query} use repo`} className="gap-2 py-1" onSelect={() => applyRepo(query)}>

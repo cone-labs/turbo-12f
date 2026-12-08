@@ -1,7 +1,9 @@
+import { ChartBar, ChartLineUp } from "@phosphor-icons/react"
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
 import type { ProjectPage } from "@/api/types"
 import { chartColors } from "@/components/charts"
+import { EmptyState } from "@/components/empty-state"
 import type { DeliveryPoint, StepPoint } from "@/lib/client-view"
 import { formatDay, formatNumber } from "@/lib/format"
 import { plainTitle } from "@/lib/text"
@@ -10,7 +12,7 @@ const axis = { fill: "var(--muted-foreground)", fontSize: 12 }
 const tip = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--popover-foreground)", fontSize: 12 }
 
 export function DeliveryChart({ points }: { points: DeliveryPoint[] }) {
-  if (points.length === 0) return <p className="text-muted-foreground text-sm">Nothing has been started yet, so there is no history to draw.</p>
+  if (points.length === 0) return <EmptyState variant="card" icon={ChartLineUp} title="Nothing started yet" description="The history draws once work begins." />
   const last = points[points.length - 1]!
   return (
     <figure className="space-y-2">
@@ -43,7 +45,7 @@ export function RequirementsChart({ requests }: { requests: ProjectPage["request
     .filter((r) => r.criteriaTotal > 0)
     .slice(0, 8)
     .map((r) => ({ name: plainTitle(r.title).slice(0, 24), met: r.criteriaMet, open: Math.max(0, r.criteriaTotal - r.criteriaMet) }))
-  if (rows.length === 0) return <p className="text-muted-foreground text-sm">Requirements appear here once a plan is confirmed.</p>
+  if (rows.length === 0) return <EmptyState variant="card" icon={ChartBar} title="No requirements yet" description="They appear once a plan is confirmed." />
   return (
     <div aria-hidden className="w-full" style={{ height: Math.max(160, rows.length * 34 + 40) }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -61,7 +63,7 @@ export function RequirementsChart({ requests }: { requests: ProjectPage["request
 }
 
 export function StepsChart({ points }: { points: StepPoint[] }) {
-  if (points.length === 0) return <p className="text-muted-foreground text-sm">No work has finished yet.</p>
+  if (points.length === 0) return <EmptyState variant="card" icon={ChartBar} title="No work has finished yet" />
   return (
     <div aria-hidden className="h-48 w-full">
       <ResponsiveContainer width="100%" height="100%">

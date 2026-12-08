@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router"
 import type { SettingsPage } from "@/api/types"
 import { BusyBanner, FailedBanner } from "@/components/banners"
 import { Button, buttonVariants } from "@/components/cone-labs/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { ProjectPreferencesPanel } from "@/components/project-preferences"
@@ -216,27 +216,23 @@ export function SettingsTab() {
 
               {active === "preferences" &&
                 (d.project ? (
-                  <div className="space-y-4">
-                    <div className="flex justify-end">
+                  <ProjectPreferencesPanel
+                    key={d.project}
+                    project={d.project}
+                    detailed={detailed}
+                    embedded
+                    actions={
                       <Link
                         to={`/p/${encodeURIComponent(d.project)}/settings/preferences${detailed ? "?view=detailed" : ""}`}
-                        className={buttonVariants({ variant: "ghost", size: "sm" })}
+                        className={buttonVariants({ variant: "ghost" })}
                       >
                         <ArrowSquareOut aria-hidden /> Open full page
                       </Link>
-                    </div>
-                    <ProjectPreferencesPanel key={d.project} project={d.project} detailed={detailed} embedded />
-                  </div>
+                    }
+                  />
                 ) : (
                   <Tile id="preferences" title="Preferences">
-                    <Empty className="border-t py-6">
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <SlidersHorizontal />
-                        </EmptyMedia>
-                        <EmptyDescription>Project preferences appear here once this conversation is bound to a project.</EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
+                    <EmptyState variant="card" icon={SlidersHorizontal} title="Preferences need a project" description="They appear once this conversation is bound to a project." />
                   </Tile>
                 ))}
             </div>

@@ -1,5 +1,5 @@
 import { ListChecks, PencilSimple, Plus, Trash } from "@phosphor-icons/react"
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react"
 import { Link } from "react-router"
 
 import { api } from "@/api/client"
@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/cone-labs/alert"
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/cone-labs/alert-dialog"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
+import { EmptyState } from "@/components/empty-state"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
@@ -29,19 +29,6 @@ function RuleSummary({ rule }: { rule: ScopedRule }) {
       </div>
       <p className="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere">{rule.description}</p>
     </div>
-  )
-}
-
-function RulesEmpty({ title, description, action }: { title: ReactNode; description: ReactNode; action?: ReactNode }) {
-  return (
-    <Empty className="py-8">
-      <EmptyHeader>
-        <EmptyMedia variant="icon"><ListChecks aria-hidden /></EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
-      </EmptyHeader>
-      {action && <EmptyContent>{action}</EmptyContent>}
-    </Empty>
   )
 }
 
@@ -273,7 +260,9 @@ export function RulesManager({
           <RuleForm id={newFormId} busy={busy} onSubmit={save} onCancel={cancelEditor} />
         )}
         {showEmpty ? (
-          <RulesEmpty
+          <EmptyState
+            variant="card"
+            icon={ListChecks}
             title={`No ${scope} rules yet`}
             description={emptyDescription}
             action={
@@ -417,7 +406,9 @@ export function InheritedTeamRules({
       }
     >
       {rules.length === 0 ? (
-        <RulesEmpty
+        <EmptyState
+          variant="card"
+          icon={ListChecks}
           title={`No team rules inherited from ${label}`}
           description={`Rules added in ${label} apply to this project automatically.`}
         />

@@ -1,9 +1,11 @@
+import { CheckCircle, Lightbulb } from "@phosphor-icons/react"
 import { useCallback, useEffect, useId, useState } from "react"
 
 import { ApiError, api } from "@/api/client"
 import type { LearnedPage } from "@/api/types"
 import { RequestLink } from "@/components/command-approvals"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { Input } from "@/components/cone-labs/input"
 import { Skeleton } from "@/components/cone-labs/skeleton"
 import { toast } from "@/components/cone-labs/sonner"
@@ -146,7 +148,11 @@ export function Learned() {
       )}
       {!page && !error && <Skeleton className="h-16 w-full" />}
       {page && confirmed.length === 0 && suggestions.length === 0 && (
-        <p className="text-muted-foreground text-sm">{page.answers === 0 ? "Nothing yet. It learns from the questions you answer in conversations." : "Nothing new to confirm."}</p>
+        page.answers === 0 ? (
+          <EmptyState variant="card" icon={Lightbulb} title="Nothing learned yet" description="It learns from the questions you answer in conversations." />
+        ) : (
+          <EmptyState variant="inline" icon={CheckCircle} tone="success" title="Nothing new to confirm" />
+        )
       )}
       <Group title="Confirm to use" rows={suggestions} busy={busy} act={(a, id, text) => void act(a, id, text)} />
       {suggestions.length > 0 && <p className="text-muted-foreground text-xs">The Observer ignores a suggestion until you confirm it.</p>}

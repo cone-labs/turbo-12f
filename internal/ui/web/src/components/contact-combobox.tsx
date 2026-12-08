@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { KnownContact } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Input } from "@/components/cone-labs/input"
+import { EmptyState } from "@/components/empty-state"
 import { cn } from "@/lib/utils"
 
 function normalize(v: string) {
@@ -283,7 +284,7 @@ export function TailscaleCombobox({
               })}
             </ul>
           ) : (
-            <p className="text-muted-foreground px-2 py-2 text-xs">No saved login matches “{value.trim()}”.</p>
+            <EmptyState variant="inline" icon={MagnifyingGlass} title={`No saved login matches “${value.trim()}”`} className="px-2" />
           )}
         </div>
       )}

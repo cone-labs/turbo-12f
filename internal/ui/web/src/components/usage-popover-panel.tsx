@@ -1,4 +1,4 @@
-import { ArrowsOutSimple } from "@phosphor-icons/react"
+import { ArrowsOutSimple, Cpu } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link } from "react-router"
 
@@ -6,6 +6,7 @@ import type { ScorecardPage } from "@/api/types"
 import { formatTransfer, transferTone } from "@/components/account/usage-sections"
 import { compactNumber, DaysChart, type DayKey } from "@/components/charts"
 import { buttonVariants } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { PopoverTitle } from "@/components/cone-labs/popover"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { barTone, RankRow } from "@/components/rank-row"
@@ -172,10 +173,7 @@ function PopoverSummary({
 
       <section className="px-3.5 py-2.5">
         {shownModels.length === 0 && shownRoles.length === 0 ? (
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-xs font-medium text-foreground">Models & Runs</h3>
-            <p className="text-muted-foreground text-xs">No models or runs in this window</p>
-          </div>
+          <EmptyState variant="inline" icon={Cpu} title="No models or runs in this window" />
         ) : (
           <div>
             <h3 className="sr-only">Models & Runs</h3>

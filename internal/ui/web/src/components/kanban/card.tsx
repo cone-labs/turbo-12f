@@ -9,14 +9,14 @@ import { cardState, type BoardView } from "@/components/board/card-state"
 import { ConfidenceMeter } from "@/components/board/confidence-meter"
 import { PartPips, RolePips } from "@/components/kanban/pips"
 import { Button } from "@/components/cone-labs/button"
-import { StatusLine } from "@/components/kanban/status-line"
+import { DotWord } from "@/components/project/standing"
 import { assigneeView, kindOf, safeGitHubURL, visibleLabels } from "@/lib/board"
 import { useCan } from "@/components/connect-gate"
 import { formatAgo } from "@/lib/format"
 import { useLanding } from "@/lib/landing"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
-import { toneClasses } from "@/components/status"
+import type { Tone } from "@/components/status"
 
 export type CardMode = "idle" | "placeholder" | "lifted"
 
@@ -46,7 +46,9 @@ const asks: Record<BoardNeed, { text: string; action: string }> = {
   signoff: { text: "Needs your sign-off", action: "Review and sign off" },
 }
 
-const quiet = "text-muted-foreground hover:text-foreground rounded underline-offset-2 outline-none hover:underline"
+const quiet = "text-muted-foreground hover:text-foreground inline-flex min-h-8 items-center rounded underline-offset-2 outline-none hover:underline"
+
+const tones = { success: "success", danger: "danger", warning: "warn", info: "info", neutral: "neutral" } as const satisfies Record<string, Tone>
 
 export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, detailed = false, busy = false, onOpen, onStart, onAct, onReady, onPointerDown, onKeyDown, consumeClick }: Props) {
   const landing = useLanding()
@@ -68,21 +70,16 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
       data-needs={need ?? undefined}
       onPointerDown={(e) => onPointerDown(card, e)}
       className={cn(
-        "bg-card group/card relative overflow-hidden rounded-lg border p-3 shadow-xs transition-shadow select-none",
+        "bg-card group/card relative flex flex-col gap-2 overflow-hidden rounded-xl border p-4 shadow-xs transition-shadow select-none",
         draggable && "cursor-grab",
-        (need || card.syncError) && "ps-4",
         mode === "placeholder" && "border-foreground/30 bg-transparent opacity-50 shadow-none [&>*]:invisible",
         mode === "lifted" && "ring-ring shadow-lg ring-2",
         mode === "idle" && "hover:shadow-sm",
       )}
     >
-      {need ? (
-        <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", stuck ? "kerb-danger" : "kerb")} />
-      ) : card.syncError && view === "factory" ? (
-        <span aria-hidden className="kerb-danger absolute inset-y-0 inset-s-0 w-1" />
-      ) : null}
+      {need && <span aria-hidden className={cn("absolute inset-y-0 inset-s-0 w-1", stuck ? "kerb-danger" : "kerb")} />}
       {finished && <span aria-hidden className="chequered pointer-events-none absolute top-0 inset-e-0 h-12 w-24 [mask-image:linear-gradient(to_bottom_left,black,transparent)]" />}
-      <div className="text-muted-foreground relative flex items-center gap-1.5 text-xs">
+      <div className="text-muted-foreground relative flex min-h-5 items-center gap-1.5 text-xs">
         <span className="font-mono tabular-nums">#{card.number}</span>
         <span aria-hidden>·</span>
         <Tip label={new Date(card.createdAt * 1000).toLocaleString()}>
@@ -107,14 +104,14 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
               target="_blank"
               rel="noreferrer"
               aria-label={`Open GitHub issue #${card.github.number}`}
-              className="hover:text-foreground -m-0.5 rounded p-0.5 outline-none"
+              className="hover:text-foreground hover:bg-accent -my-1.5 grid size-8 place-items-center rounded-md outline-none"
             >
-              <GithubLogo className="size-3.5" weight="fill" aria-hidden />
+              <GithubLogo className="size-4" weight="fill" aria-hidden />
             </a>
           </Tip>
         ) : null}
         {draggable && (
-          <span data-drag-handle aria-hidden className="ms-auto -me-1 touch-none rounded p-0.5 opacity-0 transition-opacity group-hover/card:opacity-60 [@media(pointer:coarse)]:opacity-60">
+          <span data-drag-handle aria-hidden className="-my-1.5 -me-2 ms-auto grid size-8 touch-none place-items-center rounded-md opacity-0 transition-opacity group-hover/card:opacity-60 [@media(pointer:coarse)]:opacity-60">
             <DotsSixVertical className="size-4" weight="bold" />
           </span>
         )}
@@ -128,36 +125,39 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
           if (!consumeClick()) onOpen(card)
         }}
         onKeyDown={(e) => onKeyDown(card, e)}
-        className="relative mt-1 block w-full rounded text-start text-sm leading-snug font-medium text-pretty outline-none"
+        className="relative block min-h-8 w-full rounded text-start text-sm leading-snug font-medium text-pretty outline-none"
       >
         {card.title}
       </button>
       {(labels.length > 0 || blocked) && (
-        <ul className="text-muted-foreground relative mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs" aria-label="Labels">
+        <ul className="relative flex flex-wrap items-center gap-1.5 text-xs" aria-label="Labels">
           {blocked && (
-            <li className="text-foreground flex items-center gap-1.5">
-              <span aria-hidden className={cn("size-1.5 rounded-full", toneClasses.warn.dot)} />
-              Blocked
+            <li>
+              <DotWord tone="warn" className="text-xs">
+                Blocked
+              </DotWord>
             </li>
           )}
           {labels.slice(0, 3).map((l) => (
-            <li key={l}>{l}</li>
+            <li key={l} className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5">
+              {l}
+            </li>
           ))}
-          {labels.length > 3 && <li>+{labels.length - 3}</li>}
+          {labels.length > 3 && <li className="text-muted-foreground">+{labels.length - 3}</li>}
         </ul>
       )}
-      <StatusLine tone={state.tone} className="relative mt-2.5">
-        {state.label}
-      </StatusLine>
+      <DotWord tone={finished ? "neutral" : tones[state.tone]} className="relative max-w-full min-w-0 items-start text-xs whitespace-normal [&>span:first-child]:mt-1">
+        <span className="line-clamp-2 min-w-0 text-pretty">{state.label}</span>
+      </DotWord>
       {run && !finished && (
-        <div className="relative mt-2 grid gap-1.5">
+        <div className="relative grid gap-2">
           <RolePips run={run} />
           {detailed && <PartPips parts={run.parts} />}
         </div>
       )}
-      {detailed && view === "factory" && <ConfidenceMeter value={card.confidence} className="relative mt-2" />}
+      {detailed && view === "factory" && <ConfidenceMeter value={card.confidence} className="relative" />}
       {need && (
-        <div data-no-drag className="relative mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div data-no-drag className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <p className="flex items-center gap-1.5 text-xs leading-snug font-medium">
             <HandWaving className="text-primary size-4 shrink-0" weight="fill" aria-hidden />
             {asks[need].text}
@@ -165,7 +165,6 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
           <Tip label={(need === "build" || need === "retry") && !can.allowed ? can.reason : undefined}>
             <Button
               type="button"
-              size="sm"
               disabled={busy || ((need === "build" || need === "retry") && !can.allowed)}
               focusableWhenDisabled={(need === "build" || need === "retry") && !can.allowed}
               onClick={() => (need === "build" || need === "retry" ? onAct(card, need) : onOpen(card))}
@@ -178,9 +177,9 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
         </div>
       )}
       {card.column === "backlog" && canEdit && !card.requestId && !card.factory && (
-        <div data-no-drag className="relative mt-2.5 flex flex-wrap items-center gap-2">
+        <div data-no-drag className="relative flex flex-wrap items-center gap-2">
           <Tip label={can.allowed ? undefined : can.reason}>
-            <Button type="button" variant="outline" size="sm" disabled={busy || !can.allowed} focusableWhenDisabled={!can.allowed} onClick={() => onStart(card)} aria-label={`Start work on ${card.title}`}>
+            <Button type="button" variant="outline" disabled={busy || !can.allowed} focusableWhenDisabled={!can.allowed} onClick={() => onStart(card)} aria-label={`Start work on ${card.title}`}>
               Start <ArrowRight aria-hidden />
             </Button>
           </Tip>
@@ -194,18 +193,18 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
               </button>
             </>
           ) : (
-            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => onReady(card, true)} aria-label={`Mark ${card.title} ready for the factory`}>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => onReady(card, true)} aria-label={`Mark ${card.title} ready for the factory`}>
               Mark ready
             </Button>
           )}
         </div>
       )}
-      <div className="relative mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t pt-2.5 text-xs">
+      <div className="relative flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t pt-2 text-xs">
         {view === "factory" ? (
           <span className="text-muted-foreground flex min-w-0 items-center gap-1.5">
             <AssigneeAvatar id={card.assignee} assignees={assignees} />
             {who.kind === "person" && who.id.includes("@") ? (
-              <PersonLink email={who.id} data-no-drag className="truncate">
+              <PersonLink email={who.id} data-no-drag className="truncate leading-8">
                 {who.name}
               </PersonLink>
             ) : (
@@ -217,7 +216,7 @@ export function KanbanCard({ card, assignees, view, mode, draggable, canEdit, de
         )}
         <span className="flex shrink-0 items-center gap-3">
           {card.requestId && view === "factory" && (
-            <Link data-no-drag to={landing(card.requestId)} className="text-primary font-medium underline-offset-2 hover:underline rounded outline-none">
+            <Link data-no-drag to={landing(card.requestId)} className="text-primary inline-flex min-h-8 items-center rounded font-medium underline-offset-2 outline-none hover:underline">
               Open conversation
             </Link>
           )}

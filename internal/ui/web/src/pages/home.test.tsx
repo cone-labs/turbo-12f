@@ -301,7 +301,7 @@ test("renders empty home cleanly for operator and non-operator viewer", async ()
   expect(screen.getByLabelText("What do you want?")).toBeTruthy()
   expect(screen.queryByPlaceholderText("Search conversations")).toBeNull()
   expect(screen.queryByText("Start a conversation")).toBeNull()
-  expect(screen.queryByText("Nothing is waiting for you.")).toBeNull()
+  expect(screen.queryByText("Nothing is waiting for you")).toBeNull()
 
   view.unmount()
   resetAppStore(viewerUser)

@@ -1,21 +1,26 @@
 import { ListChecks } from "@phosphor-icons/react"
 import { useState } from "react"
+import { Link } from "react-router"
 
 import type { AcceptancePage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/cone-labs/empty"
-import { Loaded, PageSkeleton } from "@/components/page"
+import { EmptyState } from "@/components/empty-state"
+import { PageSkeleton, Loaded } from "@/components/page"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/cone-labs/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/cone-labs/table"
 import { SectorBar } from "@/components/signoff/sector-bar"
+import { ShowAll, SignoffSection } from "@/components/signoff/section"
 import { resultKind, resultTone, type CheckRow, type ResultKind } from "@/components/signoff/checks"
-import { StatusDot, toneClasses } from "@/components/status"
+import { StatusDot, toneClasses, type Tone } from "@/components/status"
 import { Chips, ClampText, SearchInput } from "@/components/ui-kit"
 import { formatNumber, matches } from "@/lib/format"
+import { conversationPath } from "@/lib/request-tabs"
 import type { Page } from "@/lib/use-page"
 import { cn } from "@/lib/utils"
 
 type Filter = "all" | "attention" | ResultKind
+
+const ROW_LIMIT = 5
 
 function ResultMark({ result }: { result: string }) {
   const tone = resultTone(result)
@@ -31,6 +36,22 @@ const head = "normal-case tracking-normal"
 
 const all = "__all__"
 
+function tally(rows: CheckRow[]) {
+  const kinds = rows.map(resultKind)
+  const failing = kinds.filter((k) => k === "fail").length
+  const waiting = kinds.filter((k) => k === "pending").length
+  return { kinds, failing, waiting, passing: kinds.length - failing - waiting }
+}
+
+function standing(d: AcceptancePage | null): { count?: string; tone: Tone; word: string } {
+  if (!d || d.rows.length === 0) return { tone: "neutral", word: "Nothing planned" }
+  const { passing, failing, waiting } = tally(d.rows)
+  const count = `${formatNumber(passing)}/${formatNumber(d.rows.length)}`
+  if (failing > 0) return { count, tone: "danger", word: `${formatNumber(failing)} failing` }
+  if (waiting > 0) return { count, tone: "neutral", word: `${formatNumber(waiting)} not run yet` }
+  return { count, tone: "success", word: "All pass" }
+}
+
 function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
   const [q, setQ] = useState("")
   const [chosen, setChosen] = useState<Filter | null>(null)
@@ -38,11 +59,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
   const [tier, setTier] = useState(all)
   const [listed, setListed] = useState(false)
 
-  const kinds = d.rows.map(resultKind)
-  const count = (k: ResultKind) => kinds.filter((x) => x === k).length
-  const passing = count("pass")
-  const failing = count("fail")
-  const waiting = count("pending")
+  const { kinds, passing, failing, waiting } = tally(d.rows)
   const attention = failing + waiting
   const filter: Filter = chosen ?? (!detailed && attention > 0 ? "attention" : "all")
   const hidden = !detailed && attention === 0 && filter === "all" && !listed
@@ -57,8 +74,8 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
     return filter === "all" || (filter === "attention" ? k !== "pass" : k === filter)
   }
   const shown = d.rows.filter((r) => inFilter(r) && (lane === all || r.lane === lane) && (tier === all || r.tier === tier) && matches(q, r.id, r.name, r.task, r.test, r.code.join(" ")))
+  const rows = listed ? shown : shown.slice(0, ROW_LIMIT)
 
-  const status = failing > 0 ? { tone: "danger" as const, word: `${formatNumber(failing)} fail` } : waiting > 0 ? { tone: "neutral" as const, word: `${formatNumber(waiting)} not checked yet` } : { tone: "success" as const, word: "All pass" }
   const options: { value: Filter; label: string; count: number }[] = detailed
     ? [
         { value: "all", label: "All", count: d.rows.length },
@@ -72,25 +89,11 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
       ]
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2.5">
-        <div>
-          <p className="text-muted-foreground text-xs">Passing</p>
-          <p className="text-3xl leading-tight font-semibold tabular-nums">
-            {formatNumber(passing)}/{formatNumber(d.rows.length)}
-          </p>
-          <p className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-xs">
-            <StatusDot tone={status.tone} />
-            {status.word}
-          </p>
-        </div>
-        <SectorBar sectors={kinds.map((k) => (k === "pass" ? "pass" : k === "fail" ? "fail" : "todo"))} label={`${passing}/${d.rows.length} pass`} className="max-w-xl" />
-      </div>
+    <>
+      <SectorBar sectors={kinds.map((k) => (k === "pass" ? "pass" : k === "fail" ? "fail" : "todo"))} label={`${passing}/${d.rows.length} pass`} />
 
       {hidden ? (
-        <Button variant="outline" onClick={() => setListed(true)}>
-          Show all {formatNumber(d.rows.length)} checks
-        </Button>
+        <ShowAll total={d.rows.length} noun="checks" onClick={() => setListed(true)} />
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -126,10 +129,10 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
             )}
           </div>
 
-          {shown.length === 0 ? (
-            <p className="text-muted-foreground py-8 text-center text-sm">No check matches.</p>
+          {rows.length === 0 ? (
+            <EmptyState variant="inline" icon={ListChecks} title="No check matches." />
           ) : (
-            <div className="bg-card overflow-hidden rounded-xl border">
+            <div className="-mx-4 overflow-hidden border-y">
               <Table containerLabel="Checks" className={detailed ? "table-fixed" : undefined}>
                 <TableHeader>
                   <TableRow>
@@ -141,7 +144,7 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {shown.map((r) => (
+                  {rows.map((r) => (
                     <TableRow key={`${r.lane}-${r.id}`}>
                       {detailed && <TableCell className="min-w-28 align-top font-mono text-xs break-all whitespace-normal">{r.id}</TableCell>}
                       <TableCell className="min-w-56 align-top whitespace-normal">
@@ -168,35 +171,41 @@ function Checks({ d, detailed }: { d: AcceptancePage; detailed: boolean }) {
               </Table>
             </div>
           )}
+          {!listed && shown.length > ROW_LIMIT && <ShowAll total={shown.length} noun="checks" onClick={() => setListed(true)} />}
           {(detailed || filter !== "all") && (
             <p className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-              {formatNumber(shown.length)} of {formatNumber(d.rows.length)} checks shown
+              {formatNumber(rows.length)} of {formatNumber(d.rows.length)} checks shown
             </p>
           )}
         </>
       )}
-    </div>
+    </>
   )
 }
 
-export function ChecksSection({ detailed, page }: { detailed: boolean; page: Page<AcceptancePage> }) {
+export function ChecksSection({ id, detailed, page }: { id: string; detailed: boolean; page: Page<AcceptancePage> }) {
+  const st = standing(page.data)
   return (
-    <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
-      {(d) =>
-        d.rows.length === 0 ? (
-          <Empty className="border">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ListChecks />
-              </EmptyMedia>
-              <EmptyTitle>Nothing is planned yet</EmptyTitle>
-              <EmptyDescription>The Analyzer maps each requirement to its test when a task starts.</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <Checks d={d} detailed={detailed} />
-        )
-      }
-    </Loaded>
+    <SignoffSection anchor="checks" title="Checks" count={st.count} tone={st.tone} word={st.word}>
+      <Loaded page={page} skeleton={<PageSkeleton rows={1} />}>
+        {(d) =>
+          d.rows.length === 0 ? (
+            <EmptyState
+              variant="card"
+              icon={ListChecks}
+              title="Nothing is planned yet"
+              description="The Analyzer maps each requirement to its test when a task starts."
+              action={
+                <Button variant="outline" render={<Link to={conversationPath(id, "evidence/plan", detailed)} />}>
+                  Open the plan
+                </Button>
+              }
+            />
+          ) : (
+            <Checks d={d} detailed={detailed} />
+          )
+        }
+      </Loaded>
+    </SignoffSection>
   )
 }

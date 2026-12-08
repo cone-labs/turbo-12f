@@ -1,4 +1,4 @@
-import { Bug, ChatCircleDots, Eye, FolderSimple, Gauge, GearSix, Monitor, Moon, NotePencil, PlugsConnected, Sparkle, SquaresFour, Sun } from "@phosphor-icons/react"
+import { Bug, ChatCircleDots, Eye, FolderSimple, Gauge, GearSix, MagnifyingGlass, Monitor, Moon, NotePencil, PlugsConnected, Sparkle, SquaresFour, Sun } from "@phosphor-icons/react"
 import { useEffect, type ReactNode } from "react"
 import { useLocation, useNavigate } from "react-router"
 
@@ -12,6 +12,7 @@ import {
   CommandList,
 } from "@/components/cone-labs/command"
 import { Kbd, KbdGroup } from "@/components/cone-labs/kbd"
+import { EmptyState } from "@/components/empty-state"
 import { TitleTip } from "@/components/title-tip"
 import { ensureFreshHome } from "@/lib/home"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
@@ -92,7 +93,9 @@ export function CommandMenu({ user }: { user: SignedIn }) {
     <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Jump to a project, a conversation or a page">
       <CommandInput placeholder="Search projects and conversations…" />
       <CommandList>
-        <CommandEmpty>Nothing matches. Try a project or conversation name.</CommandEmpty>
+        <CommandEmpty>
+          <EmptyState variant="inline" icon={MagnifyingGlass} title="No project or conversation matches" className="justify-center" />
+        </CommandEmpty>
         {here.kind === "conversation" && (
           <CommandGroup heading="This conversation">
             {conversationLinks.map((t) => (

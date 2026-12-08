@@ -7,6 +7,7 @@ import { chartColors, compactNumber } from "@/components/charts"
 import { Badge } from "@/components/cone-labs/badge"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Card } from "@/components/cone-labs/card"
+import { EmptyState } from "@/components/empty-state"
 import { ScrollRegion } from "@/components/scroll-region"
 import { Meter, MetricCell, MetricRow, Tile } from "@/components/ui-kit"
 import { formatDuration, formatNumber, formatPercent, formatUsd } from "@/lib/format"
@@ -80,7 +81,7 @@ export function TeamRolesTile({
       className={className}
     >
       {roles.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No role runs recorded yet.</p>
+        <EmptyState variant="inline" icon={UsersThree} title="No role runs recorded yet" />
       ) : (
         <ScrollRegion label="Roles in the factory team" className="rounded-lg border">
           <table className={tableClass}>
@@ -175,7 +176,7 @@ export function ContributorsTile({
       className={className}
     >
       {contributors.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No operator activity recorded yet.</p>
+        <EmptyState variant="inline" icon={Trophy} title="No operator activity recorded yet" />
       ) : (
         <div className="grid gap-4">
           <MetricRow tabs label="Compare contributors by" className="@4xl/main:grid-cols-4 @4xl/main:[&>*]:border-b-0 [&>*:nth-last-child(-n+2)]:border-b-0">

@@ -5,7 +5,8 @@ import type { CICandidate, CIPage, CIWorkflowRun } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
 import { Tip } from "@/components/cone-labs/tooltip"
 import { Loaded, PageBody, PageSkeleton } from "@/components/page"
-import { checksStanding, DotWord, EmptyLine } from "@/components/project/standing"
+import { checksStanding, DotWord } from "@/components/project/standing"
+import { EmptyState } from "@/components/empty-state"
 import type { Tone } from "@/components/status"
 import { isTeamOnly, TeamOnlyPage } from "@/components/team-only"
 import { Tile } from "@/components/ui-kit"
@@ -111,13 +112,15 @@ function WorkflowRuns({ d, detailed }: { d: CIPage; detailed: boolean }) {
       }
     >
       {!wf.available ? (
-        <EmptyLine icon={d.repository ? WarningCircle : CircleDashed} tone={d.repository ? "warn" : "neutral"} tip={wf.reason}>
-          {d.repository ? "GitHub Actions could not be read" : "No GitHub repository yet"}
-        </EmptyLine>
+        <EmptyState
+          variant="inline"
+          icon={d.repository ? WarningCircle : CircleDashed}
+          tone={d.repository ? "warn" : "neutral"}
+          tip={wf.reason}
+          title={d.repository ? "GitHub Actions could not be read" : "No GitHub repository yet"}
+        />
       ) : runs.length === 0 ? (
-        <EmptyLine icon={CircleDashed} tip={wf.reason}>
-          No runs yet
-        </EmptyLine>
+        <EmptyState variant="inline" icon={CircleDashed} tip={wf.reason} title="No runs yet" />
       ) : (
         <ul className="-mx-4 -mb-4 divide-y border-t">
           {runs.map(({ run, look }) => {
@@ -185,7 +188,7 @@ export function ProjectCIPage() {
               <div className="space-y-4">
                 <Tile id="ci-gate" title="Release checks" meta={versions.length > 0 ? versions.length : undefined} to={projectPath(project, "deployments")} className="overflow-hidden">
                   {versions.length === 0 ? (
-                    <EmptyLine icon={CircleDashed}>Nothing checked yet</EmptyLine>
+                    <EmptyState variant="inline" icon={CircleDashed} title="Nothing checked yet" />
                   ) : (
                     <ul className="-mx-4 -mb-4 divide-y border-t">
                       {versions.map((c) => (

@@ -165,3 +165,11 @@ test("on an unconfirmed draft the changes go into the same conversation and the 
   expect(screen.getByTestId("location").textContent).toBe("/c/r1/decisions")
   await waitFor(() => expect(screen.queryByRole("list", { name: "Pending changes" })).toBeNull())
 })
+
+test("a conversation with no decisions says so under its heading and points to the plan", async () => {
+  renderDecisions({ ...basePage, decisions: [] })
+
+  expect(await screen.findByRole("heading", { name: "No decisions yet" })).toBeTruthy()
+  expect(screen.getByRole("link", { name: "See the plan" }).getAttribute("href")).toBe("/c/r1/evidence/plan")
+  expect(screen.queryByRole("list", { name: "Decisions" })).toBeNull()
+})

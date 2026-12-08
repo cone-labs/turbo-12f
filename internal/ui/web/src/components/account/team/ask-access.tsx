@@ -1,10 +1,11 @@
-import { ArrowLeft, HandWaving } from "@phosphor-icons/react"
+import { ArrowLeft, HandWaving, UsersThree } from "@phosphor-icons/react"
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router"
 
 import { api, ApiError } from "@/api/client"
 import type { TeamAskPage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
+import { EmptyState } from "@/components/empty-state"
 import { toast } from "@/components/cone-labs/sonner"
 import { Spinner } from "@/components/cone-labs/spinner"
 import { PageHeader, PageSkeleton } from "@/components/page"
@@ -59,10 +60,17 @@ export function AskAccess({ slug, onJoined }: { slug: string; onJoined: () => vo
   if (missing) {
     return (
       <div className="mx-auto max-w-xl pt-4 @3xl/main:pt-[8dvh]">
-        <PageHeader title="No team here" />
-        <Button render={<Link to="/" />}>
-          <ArrowLeft aria-hidden /> Back to your workspace
-        </Button>
+        <EmptyState
+          level={1}
+          icon={UsersThree}
+          title="No team here"
+          description="It does not exist, or you cannot see it."
+          action={
+            <Button render={<Link to="/" />} variant="outline">
+              <ArrowLeft aria-hidden /> Back to your workspace
+            </Button>
+          }
+        />
       </div>
     )
   }

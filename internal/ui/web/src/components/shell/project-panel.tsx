@@ -3,6 +3,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 
 import { SidebarMenu } from "@/components/cone-labs/sidebar"
+import { EmptyState } from "@/components/empty-state"
 import { DeleteDialog } from "@/components/shell/conversation-dialogs"
 import { ConversationNode } from "@/components/shell/conversation-node"
 import { BackHeader, DrillRow, NavLink, Panel, focusRing } from "@/components/shell/nav-rows"
@@ -136,7 +137,11 @@ export function ConversationsPanel({ entry, pathname, actions, onBack, onNavigat
     <Panel label="Conversations">
       <BackHeader title="Conversations" name="Conversations" onBack={onBack} />
       <ul className="flex flex-col gap-px">
-        {entry.convs.length === 0 && <li className="text-muted-foreground px-2.5 py-1.5 text-xs">No conversations yet.</li>}
+        {entry.convs.length === 0 && (
+          <li>
+            <EmptyState variant="inline" icon={ChatsCircle} title="No conversations yet" className="px-2.5 text-xs" />
+          </li>
+        )}
         {listed.map((c) => (
           <ConversationNode key={c.id} conv={c} project={entry.kind === "draft" ? "" : entry.name} current={c.id === current?.id} pathname={pathname} actions={actions} onNavigate={onNavigate} />
         ))}

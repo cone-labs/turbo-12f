@@ -1222,7 +1222,7 @@ test("a draft with no parts or written plan can still be reviewed", () => {
     </MemoryRouter>,
   )
   expect(within(screen.getByRole("region", { name: "Summary" })).getByRole("link", { name: "Review and confirm" }).getAttribute("href")).toBe("/c/r1")
-  expect(screen.getByText("There is no written plan.")).toBeTruthy()
+  expect(screen.getByText("No written plan yet")).toBeTruthy()
   expect(screen.queryByRole("region", { name: "Parts" })).toBeNull()
 })
 

@@ -262,5 +262,5 @@ test("the page offers warm-ups and says plainly that the Observer does not know 
 
   expect(await screen.findByRole("heading", { name: "Warm-ups" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Play" })).toBeTruthy()
-  expect(screen.getByText(/It does not know you yet/)).toBeTruthy()
+  expect(screen.getByText("Not known yet")).toBeTruthy()
 })

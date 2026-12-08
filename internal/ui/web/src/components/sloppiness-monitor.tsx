@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Equals, Gauge as GaugeIcon, WarningCircle } from "@phosphor-icons/react"
+import { ArrowDown, ArrowUp, CheckCircle, Equals, Gauge as GaugeIcon, WarningCircle } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Link } from "react-router"
 
 import type { SloppinessMetric, SloppinessOffender, SloppinessPage } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Skeleton } from "@/components/cone-labs/skeleton"
+import { EmptyState } from "@/components/empty-state"
 import { TitleTip } from "@/components/title-tip"
 import { Chips, InfoTip, Tile } from "@/components/ui-kit"
 import { conversationPath } from "@/lib/request-tabs"
@@ -89,7 +90,7 @@ function MetricCard({ metric, fromMs, toMs, range }: { metric: SloppinessMetric;
 }
 
 function Offenders({ offenders }: { offenders: SloppinessOffender[] }) {
-  if (offenders.length === 0) return <p className="text-muted-foreground text-sm">Nothing is past its limit in this range.</p>
+  if (offenders.length === 0) return <EmptyState variant="inline" icon={CheckCircle} tone="success" title="Nothing is past its limit in this range" />
   return (
     <ol className="divide-y border-y">
       {offenders.map((o) => {

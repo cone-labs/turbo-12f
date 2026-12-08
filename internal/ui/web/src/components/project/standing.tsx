@@ -1,4 +1,3 @@
-import type { Icon } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 
 import type { ProjectPage } from "@/api/types"
@@ -15,16 +14,6 @@ export function DotWord({ tone, children, tip, pulse = false, className }: { ton
     </span>
   )
   return tip ? <Tip label={tip}>{word}</Tip> : word
-}
-
-export function EmptyLine({ icon: Glyph, tone = "neutral", tip, children }: { icon: Icon; tone?: Tone; tip?: ReactNode; children: ReactNode }) {
-  const line = (
-    <p tabIndex={tip ? 0 : undefined} className="text-muted-foreground flex items-center gap-2 text-sm">
-      <Glyph className={cn("size-4 shrink-0", tone !== "neutral" && toneClasses[tone].text)} aria-hidden />
-      {children}
-    </p>
-  )
-  return tip ? <Tip label={tip}>{line}</Tip> : line
 }
 
 type Release = ProjectPage["release"]

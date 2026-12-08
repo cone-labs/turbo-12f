@@ -6,8 +6,7 @@ export type BoardView = "client" | "factory"
 const clientWords = { backlog: "Waiting for the team to pick it up", implement: "The team is working on it", verify: "Being checked", done: "Done" } as const
 const factoryWords = { backlog: "Waiting to start", implement: "Being built", verify: "Being checked", done: "Done" } as const
 
-export function cardState(card: Pick<BoardCard, "column" | "syncError" | "run" | "ready">, view: BoardView = "factory"): { tone: OutcomeTone; label: string } {
-  if (card.syncError && view === "factory") return { tone: "danger", label: "GitHub has not taken the latest change" }
+export function cardState(card: Pick<BoardCard, "column" | "run" | "ready">, view: BoardView = "factory"): { tone: OutcomeTone; label: string } {
   const run = card.run
   if (run && card.column !== "done") {
     if (run.stuck && !run.running) return { tone: "danger", label: run.words }
@@ -22,7 +21,7 @@ export function cardState(card: Pick<BoardCard, "column" | "syncError" | "run" |
     case "implement":
       return { tone: "info", label: words.implement }
     case "verify":
-      return { tone: "warning", label: words.verify }
+      return { tone: "info", label: words.verify }
     case "done":
       return { tone: "success", label: words.done }
   }

@@ -145,7 +145,7 @@ test("the wait toggle is absent with no waits and can restore a waits-only timel
   rendered.rerender(<GanttChart page={{ ...timeline, spans: [] }} now={t0} />)
   const toggle = screen.getByRole("button", { name: "Waiting on a person", pressed: true })
   fireEvent.click(toggle)
-  expect(screen.getByRole("status").textContent).toBe("No agent sessions to show while waiting on a person is hidden.")
+  expect(screen.getByRole("status").textContent).toBe("No agent sessions to show")
   expect(screen.queryByRole("group", { name: /Agent timeline/ })).toBeNull()
   fireEvent.click(toggle)
   expect(screen.getByRole("group", { name: /Agent timeline/ })).toBeTruthy()
@@ -353,5 +353,5 @@ test("when nothing is past its limit the offenders list says so", async () => {
       <SloppinessMonitor />
     </MemoryRouter>,
   )
-  expect(await screen.findByText("Nothing is past its limit in this range.")).toBeTruthy()
+  expect(await screen.findByText("Nothing is past its limit in this range")).toBeTruthy()
 })

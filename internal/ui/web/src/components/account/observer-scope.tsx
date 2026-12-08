@@ -1,9 +1,11 @@
+import { FolderSimple, MagnifyingGlass } from "@phosphor-icons/react"
 import { useMemo, useState } from "react"
 
 import { setObserver } from "@/api/observer"
 import type { ObserverPage } from "@/api/types"
 import { Button } from "@/components/cone-labs/button"
 import { toast } from "@/components/cone-labs/sonner"
+import { EmptyState } from "@/components/empty-state"
 import { Chips, SearchInput } from "@/components/ui-kit"
 import { matches } from "@/lib/format"
 import { plainTitle } from "@/lib/text"
@@ -93,7 +95,7 @@ export function ObserverScope({ observer, operator, onClose }: { observer: Obser
             )}
           </div>
           {availableProjects.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No active projects</p>
+            <EmptyState variant="inline" icon={FolderSimple} title="No active projects" />
           ) : (
             <ul className="-mx-2 grid max-h-64 content-start overflow-y-auto">
               {availableProjects.map((p) => (
@@ -132,7 +134,7 @@ export function ObserverScope({ observer, operator, onClose }: { observer: Obser
           </div>
           {(availableConvs ?? []).length > 0 && <SearchInput value={convQuery} onChange={setConvQuery} label="Filter conversations" placeholder="Filter conversations…" />}
           {filteredConvs.length === 0 ? (
-            <p className="text-muted-foreground py-3 text-sm">Nothing matches</p>
+            <EmptyState variant="inline" icon={MagnifyingGlass} title="No conversation matches" />
           ) : (
             <ul className="-mx-2 grid max-h-64 content-start overflow-y-auto">
               {filteredConvs.map((c) => (
