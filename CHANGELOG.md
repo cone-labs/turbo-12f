@@ -8,6 +8,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- A designer reviews each new or redrawn mock: it can tune mood, font, colors and page layout, and writes a design
+  brief for the builders. It never changes your words, and a failed pass keeps the mock as it was.
+- Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
+  light and dark at 375, 768 and 1280 px.
+
 ## 0.3.7 (2026-12-08)
 
 ### Added
