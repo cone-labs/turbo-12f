@@ -263,7 +263,10 @@ func playBalloons(g Game, in PlayInput) (PlayResult, error) {
 	return res, nil
 }
 
-const noticeAt = 0.3
+const (
+	noticeAt  = 0.3
+	noticeMin = 2
+)
 
 func shortTitle(s string) string {
 	if r := []rune(s); len(r) > 36 {
@@ -303,7 +306,7 @@ func (e evidence) noticed() []Guess {
 		for _, p := range ps {
 			sum += p.value
 		}
-		if len(ps) < 2 {
+		if len(ps) < noticeMin {
 			continue
 		}
 		avg := sum / float64(len(ps))

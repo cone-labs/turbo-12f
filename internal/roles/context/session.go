@@ -148,7 +148,7 @@ func runSession(o Options, at logAt, k sessionKind, id, prompt string, images []
 		Transcript: transcript, MaxRejections: max(k.rejections, omprpc.DefaultMaxRejections), MaxCost: o.MaxCost,
 		Progress: o.Progress,
 	}
-	if k.live {
+	if k.streamsSteps {
 		live := newLiveWriter(at.home, at.req)
 		spec.Trace = live.update
 		defer live.close()
