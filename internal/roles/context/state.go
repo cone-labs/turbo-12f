@@ -63,6 +63,7 @@ type state struct {
 	MockRev          int               `json:"mock_rev,omitempty"`
 	DesignFor        string            `json:"design_for,omitempty"`
 	DesignBlock      string            `json:"design_block,omitempty"`
+	DesignLocks      designLocks       `json:"design_locks,omitzero"`
 	Confirmed        *confirmation     `json:"confirmed,omitempty"`
 	Project          *projectContext   `json:"project,omitempty"`
 	Issues           []AttachedIssue   `json:"issues,omitempty"`

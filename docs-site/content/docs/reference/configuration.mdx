@@ -280,6 +280,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `T12_WORKFLOW_REPO`, `T12_WORKFLOW_FILE`, `T12_WORKFLOW_REF` | Empty, `t12-worker.yml`, `main` (`staging` on staging) | Vercel function | Repository, workflow file, and ref the function dispatches worker runs to. Needs `GITHUB_TOKEN` to dispatch. |
 | `T12_ALLOWED_REPOS` | Empty (any) | Vercel function | Comma-separated repository patterns the cloud backend may use. |
 | `T12_CLOUD_ASK_MODE` | Empty | Vercel function | `worker` runs Context creator turns on a worker; otherwise they run in the function on an API key. |
+| `T12_DESIGNER` | On | `t12 ask`, `t12-cloud-worker` | `off`, `0` or `false` skips the designer pass that runs after a new or changed mock UI. The direct-API mode (`T12_CLOUD_ASK_MODE=direct`) never runs the designer. |
 | `T12_AGY_OAUTH` | Off | Vercel function | `1` tells the function that the worker has `agy` sign-in tokens. |
 | `T12_CLOUD_LLM_PROVIDER`, `T12_CLOUD_LLM_MODEL` | Inferred from `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` | `internal/cloud/llm` | Provider (`anthropic` or `gemini`) and model for direct-API turns. |
 | `T12_DECISION_ASSIGNEES` | Empty | `t12-cloud-worker` | Comma-separated GitHub handles assigned to `need-decision` issues. |
