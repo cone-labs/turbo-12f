@@ -497,10 +497,11 @@ type conversationPage struct {
 	Pairs             []Pair                 `json:"pairs,omitempty"`
 	Activity          *liveActivity          `json:"activity,omitempty"`
 	Offline           bool                   `json:"offline,omitempty"`
+	RunComplete       bool                   `json:"runComplete"`
 }
 
-func (s *Server) releaseActionsOf(a reqAccess, v viewer, bound bool, relState string) releaseActionsView {
-	if !bound || !a.Caps.SignOff || relState == "delivered" {
+func (s *Server) releaseActionsOf(a reqAccess, v viewer, bound bool, relState string, complete bool) releaseActionsView {
+	if !bound || !complete || !a.Caps.SignOff || relState == "delivered" {
 		return releaseActionsView{}
 	}
 	g, carried, b, err := s.gateOf(context.Background(), a.ID)
@@ -585,13 +586,14 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		Lanes:             []rollup.Lane{},
 		Recent:            []rollup.EventRow{},
 		Release:           rel,
-		ReleaseActions:    s.releaseActionsOf(a, v, bound, rel.State),
 		Activity:          s.liveActivityOf(a.ID),
 	}
 	if prog, perr := s.progressOf(a.ID); perr == nil {
 		page.Lanes = nonNil(prog.Lanes)
 		page.Recent = nonNil(prog.Recent)
 	}
+	page.RunComplete = s.lanesComplete(a.ID, page.Lanes)
+	page.ReleaseActions = s.releaseActionsOf(a, v, bound, rel.State, page.RunComplete)
 	if pairs, perr := s.pairs(a.ID); perr == nil && len(pairs) > 0 {
 		page.Pairs = pairs
 	}

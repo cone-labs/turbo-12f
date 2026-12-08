@@ -12,13 +12,25 @@ import (
 	"time"
 
 	"github.com/huyle-gradion/turbo-12f/internal/connections"
+	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
 	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
 	"github.com/huyle-gradion/turbo-12f/internal/record"
 )
 
 const tryReq = "r-20261202-100000-ab12"
 
+// tryFixture is a bound conversation whose one part is built: the state in which a test site may be published.
 func tryFixture(t *testing.T) (accountFixture, *capturingCloudBackend) {
+	t.Helper()
+	f, cloud := tryBase(t)
+	if _, err := f.srv.Home.Append(tryReq, record.Event{Type: orchestrator.EvTaskAdded, Lane: "t0", Detail: map[string]any{"title": "Part t0", "sprint": 1}}); err != nil {
+		t.Fatal(err)
+	}
+	mergeLane(t, f, "t0")
+	return f, cloud
+}
+
+func tryBase(t *testing.T) (accountFixture, *capturingCloudBackend) {
 	t.Helper()
 	f := newAccountFixture(t)
 	cloud := &capturingCloudBackend{}
@@ -34,6 +46,21 @@ func tryFixture(t *testing.T) (accountFixture, *capturingCloudBackend) {
 		t.Fatal(err)
 	}
 	return f, cloud
+}
+
+func TestTryItOnlineIsRefusedWhileAPartIsNotBuilt(t *testing.T) {
+	f, cloud := tryBase(t)
+	if _, err := f.srv.Home.Append(tryReq, record.Event{Type: orchestrator.EvTaskAdded, Lane: "t0", Detail: map[string]any{"title": "Part t0", "sprint": 1}}); err != nil {
+		t.Fatal(err)
+	}
+	op := viewerOf(f, t, "op@example.com")
+	rec := postForm(f.srv.tryPublish, "/api/c/"+tryReq+"/try", op, url.Values{}, map[string]string{"id": tryReq})
+	if rec.Code != http.StatusConflict || !strings.Contains(errorOf(t, rec), "not every part is built") {
+		t.Fatalf("a part that is not built yet refuses the publish: %d %s", rec.Code, rec.Body.String())
+	}
+	if len(cloud.dispatched) != 0 {
+		t.Fatalf("a refused click must not start a worker run: %v", cloud.dispatched)
+	}
 }
 
 func trySiteState(t *testing.T, f accountFixture, v viewer) *trySiteView {
@@ -104,6 +131,39 @@ func TestTryItOnlineAtALimitIsAnsweredAtOnceAndShownAsRefused(t *testing.T) {
 	st := trySiteState(t, f, op)
 	if st.State != "refused" || !strings.Contains(st.Reason, "frees up at") || st.URL != "" {
 		t.Fatalf("the page must show the refusal and when it frees: %+v", st)
+	}
+}
+
+func TestAProjectTriesItOnlineOnceInTenHoursAndSaysWhenItIsAvailableAgain(t *testing.T) {
+	f, cloud := tryFixture(t)
+	op := viewerOf(f, t, "op@example.com")
+	now := time.Now().UTC()
+	seedSite(t, f, "cloud-snap", "live", "https://try-cloud-snap.vercel.app", now.Add(-3*time.Hour), now.Add(-time.Hour))
+	rec := postForm(f.srv.tryPublish, "/api/c/"+tryReq+"/try", op, url.Values{}, map[string]string{"id": tryReq})
+	if rec.Code != http.StatusTooManyRequests || !strings.Contains(errorOf(t, rec), "once every 10 hours") || !strings.Contains(errorOf(t, rec), "available again at") {
+		t.Fatalf("a second publish three hours after the first = %d %s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("Retry-After") == "" || len(cloud.dispatched) != 0 {
+		t.Fatalf("the refusal must say when to retry and start no worker run: %q, %v", rec.Header().Get("Retry-After"), cloud.dispatched)
+	}
+	st := trySiteState(t, f, op)
+	if st.State != "expired" || st.IntervalHours != 10 || st.AvailableAt.Before(now.Add(7*time.Hour-time.Minute)) || st.AvailableAt.After(now.Add(7*time.Hour+time.Minute)) {
+		t.Fatalf("the page keeps the site's own state and carries when it may publish again: %+v", st)
+	}
+}
+
+func TestTheTenHourWaitIsPerProjectAndAFailedPublishDoesNotStartIt(t *testing.T) {
+	f, cloud := tryFixture(t)
+	op := viewerOf(f, t, "op@example.com")
+	now := time.Now().UTC()
+	seedSite(t, f, "another-project", "live", "https://x.test", now.Add(-time.Hour), now.Add(time.Hour))
+	seedSite(t, f, "cloud-snap", "failed", "", now.Add(-30*time.Minute), now.Add(-30*time.Minute))
+	if st := trySiteState(t, f, op); !st.AvailableAt.IsZero() {
+		t.Fatalf("a publish that failed before going live does not count: %+v", st)
+	}
+	rec := postForm(f.srv.tryPublish, "/api/c/"+tryReq+"/try", op, url.Values{}, map[string]string{"id": tryReq})
+	if rec.Code != http.StatusOK || !slices.Equal(cloud.dispatched, []string{"try-publish:cloud-snap:try:cloud-snap"}) {
+		t.Fatalf("another project's publish and this project's failure must not block it: %d %s %v", rec.Code, rec.Body.String(), cloud.dispatched)
 	}
 }
 

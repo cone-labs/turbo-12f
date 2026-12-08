@@ -1,6 +1,9 @@
 import type { ConnectionKind } from "@/api/types"
 import type { FormIssue } from "@/lib/form-feedback"
 
+/** The fields of the AI connect dialog an error can point at. */
+export type ConnectField = "key" | "signin" | "project" | "location"
+
 export const usedFor: Record<ConnectionKind, string> = {
   github: "Creating repositories, pushing branches, opening pull requests and issues",
   agy: "Runs Gemini models",

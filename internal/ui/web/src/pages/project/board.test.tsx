@@ -134,6 +134,7 @@ const overview = {
   building: false,
   preview: { running: false, url: "", other: "", failed: "" },
   costSource: "priced",
+  runComplete: true,
 } satisfies OverviewPage
 
 const running: BoardRun = { stage: 2, words: "Building · 1 of 3 parts", running: true, parts: ["pass", "run", "idle"] }

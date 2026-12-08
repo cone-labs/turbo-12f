@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router"
 import { afterEach, expect, test, vi } from "vite-plus/test"
 
 import { api } from "@/api/client"
-import type { ConversationPage, QuestionEntry } from "@/api/types"
+import type { ConversationPage, DecisionsPage, QuestionEntry } from "@/api/types"
 import { PlanView } from "@/components/evidence/plan"
 import { ConversationTab } from "@/pages/conversation"
 
@@ -45,9 +45,25 @@ const conversation: ConversationPage = {
   recent: [],
   release: { state: "none", standing: "", reasons: [] },
   releaseActions: { canSignOff: false, canHold: false, canRelease: false },
+  runComplete: true,
 }
 
-function renderConversation(page: ConversationPage = conversation, laneQuestions: QuestionEntry[] = [], url = "/c/r1") {
+async function openPanel(name: RegExp) {
+  fireEvent.click(await screen.findByRole("button", { name }))
+  await act(async () => {})
+}
+
+async function closePanel() {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+}
+
+function renderConversation(
+  page: ConversationPage = conversation,
+  laneQuestions: QuestionEntry[] = [],
+  url = "/c/r1",
+  decisions: DecisionsPage["decisions"] = [],
+) {
   Element.prototype.scrollIntoView = () => undefined
   vi.stubGlobal(
     "ResizeObserver",
@@ -68,6 +84,9 @@ function renderConversation(page: ConversationPage = conversation, laneQuestions
     }
     if (path === "/api/github/owners") {
       return Promise.resolve({ login: "huyhuyhuy8s", login_ready: true, install_url: "", orgs: ["cone-labs", "acme-org"] })
+    }
+    if (path.startsWith("/api/c/r1/decisions")) {
+      return Promise.resolve({ ...page, maxChanges: 5, decisions })
     }
     if (path.includes("/graph")) {
       return Promise.resolve({
@@ -579,6 +598,9 @@ test("renders inline plan and posts autostart=1 when confirming and starting bui
   await act(async () => {})
 
   expect(screen.queryByText(/\/tmp\/home\/plain\.md/)).toBeNull()
+  expect(screen.getByText(/Open Plan to read it/)).toBeTruthy()
+  expect(screen.queryByText("The plan in plain words")).toBeNull()
+  await openPanel(/^Plan, /)
   expect(await screen.findByText("The plan in plain words")).toBeTruthy()
   expect(screen.getByText("Build the basket page.")).toBeTruthy()
 
@@ -610,8 +632,9 @@ test("renders confirmed workspace with inline build, preview, release controls, 
   expect(screen.getByText("1/1")).toBeTruthy()
   expect(screen.queryByText("Basket UI")).toBeNull()
 
-  fireEvent.click(screen.getByRole("button", { name: /^Plan/ }))
+  await openPanel(/^Plan, Confirmed/)
   expect(await screen.findByText("Confirmed basket plan.")).toBeTruthy()
+  await closePanel()
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign off" }))
@@ -728,6 +751,7 @@ test("posts one repository name when the form submits twice before the response"
   const response = Promise.withResolvers<{ ok: boolean }>()
   const post = vi.spyOn(api, "post").mockReturnValueOnce(response.promise)
   renderConversation({ ...conversation, project: "", suggestedRepoName: "bakery-orders" })
+  await openPanel(/^Project, /)
 
   const button = await screen.findByRole("button", { name: "Confirm repo name" })
   const form = button.closest("form")
@@ -770,6 +794,7 @@ test("renders local draft repo confirmation, one-by-one interactive question wid
     ],
   })
 
+  await openPanel(/^Project, /)
   expect(await screen.findByText("Local draft project")).toBeTruthy()
   const repoInput = screen.getByLabelText(/Suggested GitHub repository name/) as HTMLInputElement
   expect(repoInput.value).toBe("bakery-orders")
@@ -791,6 +816,7 @@ test("renders local draft repo confirmation, one-by-one interactive question wid
   })
   expect(postSpy).toHaveBeenCalledWith("/api/c/r1/repo-name", { name: "fresh-bakery", owner: "acme-org" })
 
+  await closePanel()
   expect(screen.getByText("Who will use the ordering site?")).toBeTruthy()
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Customers & bakery staff/ }))
@@ -820,6 +846,7 @@ test("renders local draft repo confirmation, one-by-one interactive question wid
     },
   })
 
+  await openPanel(/^Mock UI, /)
   expect(await screen.findByText(/Mock UI: Midnight 2027/)).toBeTruthy()
   expect(screen.getByText("Event countdown")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Confirm & start build" })).toBeNull()
@@ -963,6 +990,7 @@ test("renders the early mock card while questions are open and manages comments 
     },
   })
 
+  await openPanel(/^Mock UI, /)
   expect(await screen.findByText(/Early mock: Fresh Bakery/)).toBeTruthy()
   expect(screen.getByText("Shop")).toBeTruthy()
   expect(screen.getByText(/2 comments · 1 to send/)).toBeTruthy()
@@ -1137,6 +1165,7 @@ test("the plan reads as a summary, a scope table, a step timeline, risks and ass
     },
   })
   await act(async () => {})
+  await openPanel(/^Plan, /)
   expect(await screen.findByText("Shoppers add bread to a basket and see the total.")).toBeTruthy()
   const table = screen.getByRole("table")
   expect(within(table).getByText("Online payments")).toBeTruthy()
@@ -1488,8 +1517,95 @@ test("conversation columns drop the left gutter on mid-size desktop containers s
   renderConversation(conversation)
   await act(async () => {})
 
-  const aside = screen.getByRole("complementary", { name: "Observer, Ask why and Choices" })
+  const aside = screen.getByRole("complementary", { name: "Side panels" })
   const grid = aside.parentElement
   expect(grid?.className).toContain("@4xl:grid-cols-[0px_calc(100%-11rem)_11rem]")
   expect(grid?.className).toContain("@7xl:grid-cols-[11rem_calc(100%-22rem)_11rem]")
+})
+
+test("the chat uses the whole column the finished conversation uses, with no narrower reading width of its own", async () => {
+  renderConversation(conversation)
+  await act(async () => {})
+
+  expect(document.querySelector("[data-slot='chat-content']")?.className).not.toMatch(/max-w-/)
+  expect(document.querySelector("[data-slot='chat-footer'] [class*='max-w-3xl']")).toBeNull()
+})
+
+test("the plan, the mock, the project name and the decisions sit in side panels, not in the transcript", async () => {
+  renderConversation(
+    {
+      ...conversation,
+      project: "",
+      suggestedRepoName: "bakery-orders",
+      plain: "## Summary\n\nBuild the basket page.",
+      draft: "request:r1/context/draft",
+      mockUI: {
+        title: "Fresh Bakery",
+        summary: "Daily bread",
+        template: "ecommerce",
+        rev: 1,
+        designed: true,
+        screens: [{ id: "home", name: "Home" }],
+        comments: [],
+        pending: 0,
+        approved: false,
+      },
+    },
+    [],
+    "/c/r1",
+    [{ id: "d1", question: "Which font?", options: ["Inter", "Lora"], choice: "Inter", reason: "Readable.", by: "factory:architect", decidedForYou: true, changeable: true }],
+  )
+  await act(async () => {})
+
+  for (const name of [/^Project, /, /^Mock UI, /, /^Decisions, /]) expect(await screen.findByRole("button", { name })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /^Plan, / })).toBeNull()
+  expect(screen.queryByText("Local draft project")).toBeNull()
+  expect(screen.queryByText(/Mock UI: Fresh Bakery/)).toBeNull()
+  expect(screen.queryByText("The plan in plain words")).toBeNull()
+  expect(screen.queryByText("request:r1/context/draft")).toBeNull()
+})
+
+test("the path of the draft's files shows with the project, in the detailed view only", async () => {
+  renderConversation({ ...conversation, project: "", suggestedRepoName: "bakery-orders", draft: "request:r1/context/draft" }, [], "/c/r1?view=detailed")
+  await openPanel(/^Project, /)
+  expect(await screen.findByText("request:r1/context/draft")).toBeTruthy()
+})
+
+test("the Decisions panel counts who decided, lists the most important decisions and links to all of them", async () => {
+  renderConversation(
+    conversation,
+    [],
+    "/c/r1",
+    [
+      { id: "d1", question: "Which font?", options: ["Inter", "Lora"], choice: "Inter", reason: "Readable.", by: "factory:architect", decidedForYou: true, changeable: true },
+      { id: "d2", question: "Which colours?", options: [], choice: "Warm cream", reason: "You asked for it.", by: "person:alice@example.com", decidedForYou: false, changeable: false },
+      { id: "d3", question: "Which database?", options: [], choice: "SQLite", reason: "Small.", by: "factory:architect", decidedForYou: false, changeable: false },
+    ],
+  )
+  await openPanel(/^Decisions, 3 decisions/)
+
+  expect(await screen.findByText("1 chosen for you, 1 by you")).toBeTruthy()
+  const list = screen.getByRole("list", { name: "Recent decisions" })
+  expect(within(list).getByText("Which font?")).toBeTruthy()
+  expect(within(list).getByText("Chosen for you")).toBeTruthy()
+  expect(within(list).getByText("Warm cream")).toBeTruthy()
+  expect(within(list).queryByText("Which database?")).toBeNull()
+  expect(within(list).getAllByRole("button", { name: "Change" })).toHaveLength(1)
+  expect(screen.getByRole("link", { name: /All 3 decisions/ }).getAttribute("href")).toContain("/c/r1/evidence/decisions")
+})
+
+test("the test site and the online site are offered only once the factory has built every part", async () => {
+  const trySite = { state: "none" as const, busy: false, canPublish: true, ttlMinutes: 120, intervalHours: 10 }
+  const building = { ...conversation, confirmed: "alice@example.com", bound: true, trySite, lanes: [{ lane: "t1", title: "Basket UI", state: "Being built", reason: "", resumable: false, cells: [] }] }
+  renderConversation({ ...building, runComplete: false })
+  await act(async () => {})
+  expect(await screen.findByRole("button", { name: "Continue build" })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /the test site/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /Try it online/ })).toBeNull()
+  cleanup()
+
+  renderConversation({ ...building, runComplete: true, lanes: [{ ...building.lanes[0]!, state: "Ready to try on the test site" }] })
+  await act(async () => {})
+  expect(await screen.findByRole("button", { name: /the test site/ })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Try it online for 2 hours" })).toBeTruthy()
 })

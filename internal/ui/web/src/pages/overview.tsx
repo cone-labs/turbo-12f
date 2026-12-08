@@ -63,7 +63,7 @@ function PreviewAction({ id, d, pending, run }: { id: string; d: OverviewPage; p
       </Button>
     )
   }
-  if (!d.bound || d.preview.url === "") return null
+  if (!d.bound || !d.runComplete || d.preview.url === "") return null
   if (d.preview.running) {
     return (
       <Button variant="ghost" size="sm" render={<a href={d.preview.url} target="_blank" rel="noopener noreferrer" />} nativeButton={false}>
@@ -85,7 +85,7 @@ function PreviewFailed({ id, d, pending, run }: { id: string; d: OverviewPage; p
   return (
     <div role="alert" className="text-danger flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span className="min-w-0 text-pretty break-words">The test site did not start: {d.preview.failed}</span>
-      {d.bound && (
+      {d.bound && d.runComplete && (
         <Button variant="outline" size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/preview`, {}, "The test site is starting.")}>
           Try again
         </Button>
@@ -141,7 +141,7 @@ function OverviewBody({
       {canSync && <PlanSyncButton id={id} synced={(conv.githubBoard?.issues.length ?? 0) > 0} disabled={pending || conv.busy} run={run} />}
       {!reading.finished && <PreviewAction id={id} d={d} pending={pending} run={run} />}
       {!reading.finished && conv?.bound && conv.trySite && (
-        <TryOnlineButton site={conv.trySite} pending={pending} onPublish={() => void run(`/api/c/${id}/try`, {}, "Publishing the test site. It takes a few minutes.")} />
+        <TryOnlineButton site={conv.trySite} ready={d.runComplete} pending={pending} onPublish={() => run(`/api/c/${id}/try`, {}, "Publishing the test site. It takes a few minutes.")} />
       )}
     </>
   )

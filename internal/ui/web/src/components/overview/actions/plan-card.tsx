@@ -28,6 +28,7 @@ export function Plan({
   name,
   onNameChange,
   framed = true,
+  compact = false,
 }: {
   d: ConversationPage
   id: string
@@ -37,6 +38,8 @@ export function Plan({
   name: string
   onNameChange: (v: string) => void
   framed?: boolean
+  /** Stacked controls for a narrow side panel; the default lays the form out in a row from the `sm` viewport up. */
+  compact?: boolean
 }) {
   const can = useCan()
   const newProject = Boolean(d.needsName) || (!d.project && !d.bound)
@@ -73,7 +76,7 @@ export function Plan({
     >
       <div className="flex items-center gap-2">
         <Sparkle className="size-4" aria-hidden />
-        <h2 id="plan-title" className="text-xl font-semibold tracking-tight">
+        <h2 id="plan-title" className={cn("font-semibold tracking-tight", compact ? "text-base" : "text-xl")}>
           The plan in plain words
         </h2>
         <InfoTip label="The plan in plain words">The factory's plan, written without jargon. Read it and confirm only if it matches what you want.</InfoTip>
@@ -102,7 +105,7 @@ export function Plan({
       )}
       {d.access.acceptor ? (
         <div className="space-y-3">
-          <form onSubmit={submit} className="bg-muted/50 flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-end">
+          <form onSubmit={submit} className={cn("bg-muted/50 flex flex-col gap-4 rounded-xl border p-4", !compact && "sm:flex-row sm:items-end")}>
             {d.needsName && (
               <div className="grid flex-1 gap-1.5">
                 <Label htmlFor="project-name">Name the project (lower-case, dashes)</Label>
@@ -118,7 +121,7 @@ export function Plan({
                 />
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+            <div className={cn("flex flex-wrap items-center gap-2", !compact && "sm:ms-auto")}>
               {d.access.editor && (
                 <Button
                   type="button"

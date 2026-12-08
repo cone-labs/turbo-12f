@@ -1,6 +1,7 @@
 import { FileArrowUp, X } from "@phosphor-icons/react"
 import { useRef, useState } from "react"
 
+import { StepTitle } from "@/components/account/connections/steps"
 import { CopyButton } from "@/components/ui-kit"
 import { Button } from "@/components/cone-labs/button"
 
@@ -40,7 +41,7 @@ async function readBase64(file: File): Promise<string> {
   return btoa(bin)
 }
 
-export function FilePick({ id, label, hint, path, as, onValue, errorId }: { id: string; label: string; hint?: string; path: string; as: "base64" | "text"; onValue: (value: string) => void; errorId?: string }) {
+export function FilePick({ id, label, n, hint, path, as, onValue, errorId }: { id: string; label: string; n?: number; hint?: string; path: string; as: "base64" | "text"; onValue: (value: string) => void; errorId?: string }) {
   const os = detectOS()
   const where = pathFor(os, path)
   const input = useRef<HTMLInputElement>(null)
@@ -60,9 +61,15 @@ export function FilePick({ id, label, hint, path, as, onValue, errorId }: { id: 
 
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+      {n === undefined ? (
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+      ) : (
+        <StepTitle n={n} htmlFor={id}>
+          {label}
+        </StepTitle>
+      )}
       <input id={id} ref={input} type="file" className="sr-only" aria-invalid={errorId ? true : undefined} aria-describedby={errorId} onChange={(e) => void choose(e.target.files?.[0])} />
       {chosen ? (
         <div className="bg-muted/50 flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
@@ -92,7 +99,7 @@ export function FilePick({ id, label, hint, path, as, onValue, errorId }: { id: 
         <div className="bg-muted/40 grid gap-1 rounded-md border px-3 py-2">
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 font-mono text-xs break-all">{where}</code>
-            <CopyButton text={where} label={`Copy the path of ${label}`} />
+            <CopyButton text={where} label={`Copy the path: ${label}`} />
           </div>
           <p className="text-muted-foreground text-xs text-pretty">{stepsFor(os)}</p>
         </div>

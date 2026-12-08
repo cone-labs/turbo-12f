@@ -4,7 +4,6 @@ import { Link, useSearchParams } from "react-router"
 
 import { ApiError, api } from "@/api/client"
 import type { ConnectionKind, ConnectionTestResult, ConnectionView, ConnectionsPage } from "@/api/types"
-import { ConnectDialog, type PastedKind } from "@/components/account/connections/connect-dialog"
 import { DeployDialog, type DeployProvider } from "@/components/account/connections/deploy-dialog"
 import { isDeployKind } from "@/components/account/connections/model"
 import { connectionItemClass, connectionListClass, ConnectionRow, TestOutcome } from "@/components/account/connections/row"
@@ -34,7 +33,6 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
   const [page, setPage] = useState<ConnectionsPage | null>(() => readCache<ConnectionsPage>(path))
   const [loadError, setLoadError] = useState<ApiError | null>(null)
   const [reloadGen, setReloadGen] = useState(0)
-  const [editing, setEditing] = useState<PastedKind | null>(null)
   const [tests, setTests] = useState<Partial<Record<ConnectionKind, ConnectionTestResult[] | "testing">>>({})
   const returned = githubOutcome(params.get("github"))
 
@@ -57,7 +55,12 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
     return () => ctl.abort()
   }, [reloadGen])
 
-  useOnConnectionsChanged(useCallback(() => setReloadGen((n) => n + 1), []))
+  useOnConnectionsChanged(
+    useCallback(() => {
+      setTests({})
+      setReloadGen((n) => n + 1)
+    }, []),
+  )
 
   const wanted = params.get("connect")
   useEffect(() => {
@@ -80,7 +83,6 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
   const deploy = list.filter((c) => isDeployKind(c.kind))
   const deployingTo = deploying ? deploy.find((c) => c.kind === deploying) : undefined
 
-  const pasted = editing ? list.find((c) => c.kind === editing) : undefined
   const test = async (kind: ConnectionKind) => {
     setTests((t) => ({ ...t, [kind]: "testing" }))
     try {
@@ -123,7 +125,7 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
         </>
       )
     }
-    const manageButton = isDeployKind(c.kind) ? (
+    const manageButton = (
       <Button
         type="button"
         variant={c.connected ? "outline" : "default"}
@@ -131,18 +133,6 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
         focusableWhenDisabled
         disabled={!page.sealing}
         onClick={() => setDeploying(c.kind as DeployProvider)}
-        aria-label={`${c.connected ? "Manage" : "Connect"} ${c.name}`}
-      >
-        {c.connected ? "Manage" : "Connect"}
-      </Button>
-    ) : (
-      <Button
-        type="button"
-        variant={c.connected ? "outline" : "default"}
-        size="sm"
-        focusableWhenDisabled
-        disabled={!page.sealing}
-        onClick={() => setEditing(c.kind as PastedKind)}
         aria-label={`${c.connected ? "Manage" : "Connect"} ${c.name}`}
       >
         {c.connected ? "Manage" : "Connect"}
@@ -172,7 +162,7 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
         <Button type="button" variant="ghost" size="sm" aria-busy={testing || undefined} disabled={testing} onClick={() => void test(p.kind)} aria-label={`Test ${p.name} connection`}>
           Test
         </Button>
-        <Button type="button" variant="outline" size="sm" focusableWhenDisabled disabled={!page.sealing} onClick={() => setEditing(p.kind as PastedKind)} aria-label={`Manage ${p.name}`}>
+        <Button type="button" variant="outline" size="sm" focusableWhenDisabled disabled={!page.sealing} onClick={() => openConnectAI(p.id)} aria-label={`Manage ${p.name}`}>
           Manage
         </Button>
       </>
@@ -255,20 +245,6 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
           <SecurityNote />
           {page.shared && <p className="text-muted-foreground text-xs text-pretty">Your runs fall back to the factory's GitHub account when yours is missing. Gemini, Claude and GPT always run on your own.</p>}
         </div>
-      )}
-      {pasted && editing && (
-        <ConnectDialog
-          connection={pasted}
-          kind={editing}
-          onOpenChange={(open) => {
-            if (!open) setEditing(null)
-          }}
-          onChanged={(notice) => {
-            toast.success(notice)
-            setTests({})
-            setReloadGen((n) => n + 1)
-          }}
-        />
       )}
       {deployingTo && deploying && (
         <DeployDialog

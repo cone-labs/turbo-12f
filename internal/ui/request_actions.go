@@ -707,6 +707,9 @@ func (s *Server) releaseRequest(v viewer, id, verb, why string) error {
 	if !a.Caps.SignOff {
 		return forbid(a.cannot("sign off or release", "PM"))
 	}
+	if err := s.requireRunComplete(a.ID); err != nil {
+		return err
+	}
 	if s.Cloud != nil {
 		g, _, b, err := s.releaseGateFor(context.Background(), a.ID)
 		if err != nil {

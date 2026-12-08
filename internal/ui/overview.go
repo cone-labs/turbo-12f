@@ -144,6 +144,7 @@ type overviewPage struct {
 	Building     bool                  `json:"building"`
 	Preview      previewView           `json:"preview"`
 	CostSource   string                `json:"costSource"`
+	RunComplete  bool                  `json:"runComplete"`
 }
 
 func (s *Server) overviewPage(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -186,7 +187,8 @@ func (s *Server) overviewPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		Outcomes:     brief.Outcomes,
 		Authorship:   brief.Authorship,
 		Warnings:     brief.Warnings,
-		AdvisorySlop: brief.Slop}
+		AdvisorySlop: brief.Slop,
+		RunComplete:  !building && allPartsReady(prog.Lanes, laneState)}
 	if q.CatchRate >= 0 {
 		rate := q.CatchRate
 		page.Quality.CatchRate = &rate
@@ -258,6 +260,7 @@ type settingsPage struct {
 	CanDelete        bool        `json:"canDelete"`
 	CanPreview       bool        `json:"canPreview"`
 	CanInviteTesters bool        `json:"canInviteTesters"`
+	RunComplete      bool        `json:"runComplete"`
 }
 
 func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -296,5 +299,8 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		}
 	}
 	page.CanBuild, page.CanDelete, page.CanPreview, page.CanInviteTesters = a.Caps.Run && page.Bound, a.Caps.Run && !page.Delivered, page.Bound, a.Caps.Answer
+	if tasks, err := rollup.Tasks(s.Home, a.ID); err == nil {
+		page.RunComplete = !building && allPartsReady(tasks, taskState)
+	}
 	writeJSON(w, http.StatusOK, page)
 }

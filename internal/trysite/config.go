@@ -17,21 +17,18 @@ const (
 	CloudflareAccountEnv = "T12_TRY_CLOUDFLARE_ACCOUNT"
 	TTLEnv               = "T12_TRY_TTL"
 	MaxLiveEnv           = "T12_TRY_MAX_LIVE"
-	PerProjectDayEnv     = "T12_TRY_PER_PROJECT_DAY"
 )
 
 const (
-	DefaultTTL           = 2 * time.Hour
-	DefaultMaxLive       = 3
-	DefaultPerProjectDay = 3
+	DefaultTTL     = 2 * time.Hour
+	DefaultMaxLive = 3
 )
 
-const Window = 24 * time.Hour
+const ProjectInterval = 10 * time.Hour
 
 type Limits struct {
-	TTL           time.Duration
-	MaxLive       int
-	PerProjectDay int
+	TTL     time.Duration
+	MaxLive int
 }
 
 type Config struct {
@@ -43,7 +40,7 @@ type Config struct {
 }
 
 func LimitsFromEnv(getenv func(string) string) (Limits, error) {
-	l := Limits{TTL: DefaultTTL, MaxLive: DefaultMaxLive, PerProjectDay: DefaultPerProjectDay}
+	l := Limits{TTL: DefaultTTL, MaxLive: DefaultMaxLive}
 	if v := strings.TrimSpace(getenv(TTLEnv)); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || d < time.Minute {
@@ -51,14 +48,12 @@ func LimitsFromEnv(getenv func(string) string) (Limits, error) {
 		}
 		l.TTL = d
 	}
-	for env, dst := range map[string]*int{MaxLiveEnv: &l.MaxLive, PerProjectDayEnv: &l.PerProjectDay} {
-		if v := strings.TrimSpace(getenv(env)); v != "" {
-			n, err := strconv.Atoi(v)
-			if err != nil || n < 1 {
-				return l, fmt.Errorf("%s is %q: use a whole number of at least 1", env, v)
-			}
-			*dst = n
+	if v := strings.TrimSpace(getenv(MaxLiveEnv)); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return l, fmt.Errorf("%s is %q: use a whole number of at least 1", MaxLiveEnv, v)
 		}
+		l.MaxLive = n
 	}
 	return l, nil
 }

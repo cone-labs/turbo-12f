@@ -42,6 +42,7 @@ const overview = {
   building: false,
   preview: { running: true, url: "http://127.0.0.1:8800", other: "", failed: "" },
   costSource: "priced",
+  runComplete: true,
 } satisfies OverviewPage
 
 const timeline: TimelinePage = {
@@ -234,6 +235,7 @@ const talk = {
   recent: [],
   release: { state: "none", standing: "", reasons: [] },
   releaseActions: { canSignOff: false, canHold: false, canRelease: false },
+  runComplete: true,
 } satisfies ConversationPage
 
 const mock = {
@@ -511,13 +513,28 @@ test("a bound cloud conversation offers the free test site online and posts to i
     confirmed: "viewer@example.com",
     bound: true,
     lanes: [lane("Being built")],
-    trySite: { state: "refused", reason: "The factory's free test sites are all in use.", busy: false, canPublish: true, ttlMinutes: 120 },
+    trySite: { state: "refused", reason: "The factory's free test sites are all in use.", busy: false, canPublish: true, ttlMinutes: 120, intervalHours: 10 },
   }
   renderOverview({ ...overview, lanes: [lane("Being built")] })
   fireEvent.click(await screen.findByRole("button", { name: "Try it online for 2 hours" }))
   await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/try", {}), { timeout: 4000 })
   expect(screen.getByText("Refused")).toBeTruthy()
   expect(screen.getByText("The factory's free test sites are all in use.")).toBeTruthy()
+})
+
+test("while the factory is still building, neither the test site nor the online site is offered", async () => {
+  resetAppStore(viewerUser)
+  conversation = {
+    ...talk,
+    confirmed: "viewer@example.com",
+    bound: true,
+    lanes: [lane("Being built")],
+    trySite: { state: "none", busy: false, canPublish: true, ttlMinutes: 120, intervalHours: 10 },
+  }
+  renderOverview({ ...overview, runComplete: false, preview: { running: false, url: "http://127.0.0.1:8800", other: "", failed: "" }, lanes: [lane("Being built")] })
+  await screen.findByText("Progress")
+  expect(screen.queryByRole("button", { name: /Start the test site/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /Try it online/ })).toBeNull()
 })
 
 const shotFinding = (viewport: string) => ({

@@ -76,8 +76,9 @@ Two ways, both through the worker's one networked step (the build cages stay off
   with a Worker/API/database is told it needs its own account). `T12_TRY_DOMAIN` (variable, e.g. `try.turbo-12f.ggff.net`)
   serves a site at `<project>.<domain>` once a wildcard `CNAME *.try.turbo-12f.ggff.net` points at `cname.vercel-dns.com`
   (Vercel; add the domain to the team too) or at the Cloudflare zone; until then the provider's own address is used.
-  Limits: `T12_TRY_TTL` (2h), `T12_TRY_MAX_LIVE` (3 across the factory), `T12_TRY_PER_PROJECT_DAY` (3). Set the three limit
-  variables on the Vercel function as well, so a click past a limit is answered without a worker run.
+  Limits: `T12_TRY_TTL` (2h) and `T12_TRY_MAX_LIVE` (3 across the factory). Set both on the Vercel function as well, so a
+  click past a limit is answered without a worker run. A project may put a test site online once every 10 hours, counted
+  from the start of its last one (a publish that failed before going live does not count); this is fixed, not a setting.
   A site is "expired" for everyone after its time; the provider's copy is deleted by the next publish and by a sweep step
   of every worker job (one small database read when nothing expired). Nothing sleeps or polls.
 

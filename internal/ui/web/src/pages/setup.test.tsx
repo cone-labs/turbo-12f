@@ -43,12 +43,9 @@ function renderPage(page: ConnectionsPage, url = "/connections", owners?: () => 
   )
 }
 
-async function openAdvanced(name: string) {
-  fireEvent.click(await screen.findByRole("button", { name: `Connect ${name}` }))
-  const guided = await screen.findByRole("dialog")
-  fireEvent.click(await within(guided).findByRole("button", { name: "I have a sign-in file" }))
-  await waitFor(() => expect(screen.queryByRole("group", { name: "Choose an AI" })).toBeNull())
-  return await screen.findByRole("dialog")
+async function openGemini() {
+  fireEvent.click(await screen.findByRole("button", { name: "Connect Gemini" }))
+  return within(await screen.findByRole("dialog"))
 }
 
 test("every signed-in person sees their own connections, not an Operator gate", async () => {
@@ -95,7 +92,7 @@ test("an API key is pasted once, checked with its company, sealed, and never sho
   expect(within(dialog).getByRole("heading", { name: "Connect Claude" })).toBeTruthy()
   expect(within(dialog).getByText(/Open the Anthropic console/).closest("a")?.getAttribute("href")).toBe("https://console.anthropic.com/settings/keys")
   expect(within(dialog).getByText(/Sealed on the server/)).toBeTruthy()
-  const key = within(dialog).getByLabelText("Claude key") as HTMLInputElement
+  const key = within(dialog).getByLabelText("Paste your Claude key") as HTMLInputElement
   expect(key.type).toBe("password")
   fireEvent.change(key, { target: { value: "sk-ant-test-key-0123456789" } })
   fireEvent.click(within(dialog).getByRole("button", { name: "Connect Claude" }))
@@ -110,7 +107,7 @@ test("the guided dialog starts at the choice of AI, notices a key for another AI
   const post = vi.spyOn(api, "post").mockRejectedValue(new ApiError(400, "OpenAI did not accept this key. Check that you copied all of it, or create a new one."))
   fireEvent.click(await screen.findByRole("button", { name: "Connect GPT" }))
   const dialog = await screen.findByRole("dialog")
-  const key = within(dialog).getByLabelText("GPT key")
+  const key = within(dialog).getByLabelText("Paste your GPT key")
   fireEvent.change(key, { target: { value: "sk-ant-pasted-the-wrong-one" } })
   expect(within(dialog).getByText(/This looks like a Claude key/)).toBeTruthy()
   fireEvent.click(within(dialog).getByRole("button", { name: "Connect Claude instead" }))
@@ -119,7 +116,7 @@ test("the guided dialog starts at the choice of AI, notices a key for another AI
   const choices = within(dialog).getByRole("group", { name: "Choose an AI" })
   expect(within(choices).getAllByRole("button").map((b) => b.textContent)).toEqual(["Geminiby Google Connected", "Claudeby Anthropic", "GPTby OpenAI"])
   fireEvent.click(within(choices).getByRole("button", { name: /GPT/ }))
-  fireEvent.change(within(dialog).getByLabelText("GPT key"), { target: { value: "sk-typo" } })
+  fireEvent.change(within(dialog).getByLabelText("Paste your GPT key"), { target: { value: "sk-typo" } })
   fireEvent.click(within(dialog).getByRole("button", { name: "Connect GPT" }))
   expect(await within(dialog).findByRole("alert")).toBeTruthy()
   expect(within(dialog).getByRole("alert").textContent).toContain("OpenAI did not accept this key")
@@ -127,45 +124,107 @@ test("the guided dialog starts at the choice of AI, notices a key for another AI
   expect(screen.queryByRole("dialog")).not.toBeNull()
 })
 
-test("agy offers an API key first and a sign-in file chosen from disk, not pasted base64", async () => {
+test("Gemini offers an API key first and a sign-in file chosen from disk, not pasted base64", async () => {
   resetAppStore(viewerUser)
   renderPage(none)
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
-  const dialog = await openAdvanced("Gemini")
-  expect(within(dialog).getByLabelText("Gemini API key")).toBeTruthy()
-  expect(dialog.textContent).not.toContain("base64")
-  fireEvent.click(within(dialog).getByRole("radio", { name: /Google sign-in/ }))
-  const file = within(dialog).getByLabelText("Gemini sign-in file") as HTMLInputElement
+  const dialog = await openGemini()
+  expect(dialog.getByRole<HTMLInputElement>("radio", { name: /API key/ }).checked).toBe(true)
+  expect(dialog.getByLabelText("Paste your Gemini key")).toBeTruthy()
+  expect(document.body.textContent).not.toContain("base64")
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  expect(dialog.getByText("DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent agy")).toBeTruthy()
+  const file = dialog.getByLabelText("Choose the sign-in file") as HTMLInputElement
   const token = new File([new Uint8Array([123, 34, 116, 34, 58, 49, 125])], "antigravity-oauth-token")
   fireEvent.change(file, { target: { files: [token] } })
-  expect(await within(dialog).findByText(/ready to seal/)).toBeTruthy()
-  fireEvent.click(within(dialog).getByRole("button", { name: "Connect" }))
+  expect(await dialog.findByText(/ready to seal/)).toBeTruthy()
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Gemini" }))
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/agy", { tokenFile: btoa('{"t":1}') }))
 })
 
-test("agy methods use one native radio group and clear feedback when switching", async () => {
+test("a new Gemini sign-in file asks for the Google Cloud project again, and a file left behind is not sent", async () => {
   resetAppStore(viewerUser)
-  renderPage(none)
-  const dialog = within(await openAdvanced("Gemini"))
-  const radios = dialog.getAllByRole<HTMLInputElement>("radio")
-  expect(radios.map((radio) => [radio.type, radio.name, radio.checked])).toEqual([
-    ["radio", "agy-method", true], ["radio", "agy-method", false], ["radio", "agy-method", false],
-  ])
-  fireEvent.click(dialog.getByRole("button", { name: "Connect" }))
-  expect(await dialog.findByRole("alert")).toBeTruthy()
-  fireEvent.click(dialog.getByRole("radio", { name: "Google Cloud project" }))
-  expect(dialog.getByLabelText("Google Cloud project ID").getAttribute("aria-invalid")).toBeNull()
-  expect(dialog.queryByRole("alert")).toBeNull()
+  const held: ConnectionView = { kind: "agy", name: "Gemini", connected: true, provides: [{ field: "oauth_token", title: "Google sign-in" }, { field: "gcp_project", title: "Google Cloud project my-proj" }] }
+  renderPage({ ...none, connections: [idle("github", "GitHub"), held, idle("omp", "Claude and GPT")] })
+  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
+  fireEvent.click(await screen.findByRole("button", { name: "Manage Gemini" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  const pick = () => fireEvent.change(dialog.getByLabelText("Choose the sign-in file"), { target: { files: [new File(["x"], "antigravity-oauth-token")] } })
+  pick()
+  await dialog.findByText(/ready to seal/)
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+  expect((await dialog.findByRole("alert")).textContent).toContain("Enter your Google Cloud project ID again")
+  expect(post).not.toHaveBeenCalled()
+
+  fireEvent.click(dialog.getByRole("radio", { name: /API key/ }))
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+  expect((await dialog.findByRole("alert")).textContent).toContain("Choose a new sign-in file")
+  expect(post).not.toHaveBeenCalled()
 })
 
-test("omp reports missing credentials on the key-or-file group", async () => {
+test("the method switch is one radio group that shows one method at a time and clears feedback when switching", async () => {
   resetAppStore(viewerUser)
   renderPage(none)
-  const dialog = within(await openAdvanced("Claude"))
-  fireEvent.click(dialog.getByRole("button", { name: "Connect" }))
-  const alert = await dialog.findByRole("alert")
-  expect(dialog.getByRole("group", { name: "Claude and GPT credentials" }).getAttribute("aria-describedby")).toBe(alert.id)
-  expect(dialog.getByLabelText("Anthropic API key").getAttribute("aria-invalid")).toBeNull()
+  const dialog = await openGemini()
+  const radios = dialog.getAllByRole<HTMLInputElement>("radio")
+  expect(radios.map((radio) => [radio.type, radio.name, radio.checked])).toEqual([
+    ["radio", "connect-ai-method", true],
+    ["radio", "connect-ai-method", false],
+  ])
+  const key = dialog.getByLabelText("Paste your Gemini key")
+  expect(dialog.queryByLabelText("Choose the sign-in file")).toBeNull()
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Gemini" }))
+  expect((await dialog.findByRole("alert")).textContent).toBe("Paste your Gemini key first.")
+  expect(key.getAttribute("aria-invalid")).toBe("true")
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  expect(dialog.queryByRole("alert")).toBeNull()
+  expect(dialog.queryByLabelText("Paste your Gemini key")).toBeNull()
+  expect(dialog.getByLabelText("Choose the sign-in file")).toBeTruthy()
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Gemini" }))
+  expect((await dialog.findByRole("alert")).textContent).toBe("Choose your sign-in file first.")
+  expect(dialog.getByLabelText("Choose the sign-in file").getAttribute("aria-invalid")).toBe("true")
+})
+
+test("Claude and GPT share one sign-in file, and a pasted file is sent as text", async () => {
+  resetAppStore(viewerUser)
+  renderPage(none)
+  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
+  fireEvent.click(await screen.findByRole("button", { name: "Connect Claude" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  expect(dialog.getByText("omp --profile t12-worker")).toBeTruthy()
+  expect(dialog.getByText("One file signs in both Claude and GPT.")).toBeTruthy()
+  expect(dialog.queryByRole("button", { name: "More options" })).toBeNull()
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Claude" }))
+  expect((await dialog.findByRole("alert")).textContent).toBe("Choose your sign-in file first.")
+  fireEvent.click(dialog.getByRole("button", { name: "Paste its contents instead" }))
+  fireEvent.change(dialog.getByLabelText("Paste the sign-in file"), { target: { value: ' {"anthropic":{"key":1}} ' } })
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Claude" }))
+  await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/omp", { authJson: '{"anthropic":{"key":1}}' }))
+})
+
+test("a connected AI opens as Manage with what it holds, and offers both methods", async () => {
+  resetAppStore(viewerUser)
+  renderPage({ ...none, connections: [idle("github", "GitHub"), idle("agy", "Gemini"), { kind: "omp", name: "Claude and GPT", connected: true, provides: [{ field: "anthropic_api_key", title: "Anthropic API key" }] }] })
+  fireEvent.click(await screen.findByRole("button", { name: "Manage Claude" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(await dialog.findByRole("heading", { name: "Manage Claude" })).toBeTruthy()
+  expect(dialog.getByRole("list", { name: "What is connected" }).textContent).toContain("Anthropic API key")
+  expect(dialog.getByRole("radio", { name: /API key/ })).toBeTruthy()
+  expect(dialog.getByRole("radio", { name: /Sign-in/ })).toBeTruthy()
+  expect(dialog.getByRole("button", { name: "Save changes" })).toBeTruthy()
+})
+
+test("every way in opens the one dialog: Connect, a deep link to one AI and a deep link to the choice", async () => {
+  resetAppStore(viewerUser)
+  renderPage(none, "/connections?connect=gemini")
+  expect(await within(await screen.findByRole("dialog")).findByRole("heading", { name: "Connect Gemini" })).toBeTruthy()
+  cleanup()
+  closeConnectAI()
+  renderPage(none, "/connections?connect=ai")
+  expect(await within(await screen.findByRole("dialog")).findByRole("heading", { name: "Connect an AI" })).toBeTruthy()
 })
 
 test("Cloudflare describes each validation error on only the offending field", async () => {
@@ -188,53 +247,55 @@ test("Cloudflare describes each validation error on only the offending field", a
   expect(token.getAttribute("aria-invalid")).toBeNull()
 })
 
-test("agy can run under a Google Cloud project's licence instead of the personal account", async () => {
+test("Gemini can run under a Google Cloud project's licence, an optional extra of the sign-in", async () => {
   resetAppStore(viewerUser)
   renderPage(none)
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
-  const dialog = await openAdvanced("Gemini")
-  fireEvent.click(within(dialog).getByRole("radio", { name: "Google Cloud project" }))
-  const token = new File([new Uint8Array([123, 34, 116, 34, 58, 49, 125])], "antigravity-oauth-token")
-  fireEvent.change(within(dialog).getByLabelText("Gemini sign-in file"), { target: { files: [token] } })
-  expect(await within(dialog).findByText(/ready to seal/)).toBeTruthy()
-
-  fireEvent.change(within(dialog).getByLabelText("Google Cloud project ID"), { target: { value: "My Project" } })
-  fireEvent.click(within(dialog).getByRole("button", { name: "Connect" }))
-  expect(await within(dialog).findByText(/Enter the Google Cloud project ID/)).toBeTruthy()
+  const dialog = await openGemini()
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  fireEvent.click(dialog.getByRole("button", { name: "More options" }))
+  fireEvent.change(dialog.getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Gemini" }))
+  expect(await dialog.findByText(/Choose your Google sign-in file as well/)).toBeTruthy()
+  expect(dialog.getByLabelText("Google Cloud project ID").getAttribute("aria-invalid")).toBeNull()
+  expect(dialog.getByLabelText("Choose the sign-in file").getAttribute("aria-invalid")).toBe("true")
   expect(post).not.toHaveBeenCalled()
 
-  fireEvent.change(within(dialog).getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
-  fireEvent.change(within(dialog).getByLabelText("Location (optional)"), { target: { value: "europe-west4" } })
-  fireEvent.click(within(dialog).getByRole("button", { name: "Connect" }))
+  const token = new File([new Uint8Array([123, 34, 116, 34, 58, 49, 125])], "antigravity-oauth-token")
+  fireEvent.change(dialog.getByLabelText("Choose the sign-in file"), { target: { files: [token] } })
+  expect(await dialog.findByText(/ready to seal/)).toBeTruthy()
+  fireEvent.change(dialog.getByLabelText("Google Cloud project ID"), { target: { value: "My Project" } })
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Gemini" }))
+  expect(await dialog.findByText(/Enter the Google Cloud project ID/)).toBeTruthy()
+  expect(dialog.getByLabelText("Google Cloud project ID").getAttribute("aria-invalid")).toBe("true")
+  expect(post).not.toHaveBeenCalled()
+
+  fireEvent.change(dialog.getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
+  fireEvent.change(dialog.getByLabelText("Location (optional)"), { target: { value: "europe-west4" } })
+  fireEvent.click(dialog.getByRole("button", { name: "Connect Gemini" }))
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/agy", { tokenFile: btoa('{"t":1}'), gcpProject: "my-project-123", gcpLocation: "europe-west4" }))
 })
 
-test("a Google Cloud project needs a sign-in, but a connected sign-in is kept when only the project changes", async () => {
+test("a connected Gemini sign-in is kept when only the project changes, and says so", async () => {
   resetAppStore(viewerUser)
-  renderPage(none)
-  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
-  let dialog = await openAdvanced("Gemini")
-  fireEvent.click(within(dialog).getByRole("radio", { name: "Google Cloud project" }))
-  fireEvent.change(within(dialog).getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
-  fireEvent.click(within(dialog).getByRole("button", { name: "Connect" }))
-  expect(await within(dialog).findByText(/Choose your Google sign-in file as well/)).toBeTruthy()
-  expect(within(dialog).getByLabelText("Google Cloud project ID").getAttribute("aria-invalid")).toBeNull()
-  expect(within(dialog).getByLabelText("Gemini sign-in file").getAttribute("aria-invalid")).toBe("true")
-  expect(post).not.toHaveBeenCalled()
-  cleanup()
-  closeConnectAI()
-
   renderPage({
     ...none,
     connections: [idle("github", "GitHub"), { kind: "agy", name: "Gemini", connected: true, licence: "Personal Google account", provides: [{ field: "oauth_token", title: "Google sign-in" }] }, idle("omp", "Claude and GPT")],
   })
+  const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
   expect(await screen.findByText(/Licence: Personal Google account/)).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: "Manage Gemini" }))
-  dialog = await screen.findByRole("dialog")
-  fireEvent.click(within(dialog).getByRole("radio", { name: "Google Cloud project" }))
-  expect(within(dialog).getByText(/Your Google sign-in stays as it is/)).toBeTruthy()
-  fireEvent.change(within(dialog).getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
-  fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(await dialog.findByRole("heading", { name: "Manage Gemini" })).toBeTruthy()
+  expect(dialog.getByRole("button", { name: "Remove Google sign-in" })).toBeTruthy()
+  fireEvent.click(dialog.getByRole("radio", { name: /Sign-in/ }))
+  expect(dialog.getByText(/A sign-in is connected already/)).toBeTruthy()
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }))
+  expect(await dialog.findByText(/Choose a new sign-in file, or add a project/)).toBeTruthy()
+  expect(post).not.toHaveBeenCalled()
+  fireEvent.click(dialog.getByRole("button", { name: "More options" }))
+  fireEvent.change(dialog.getByLabelText("Google Cloud project ID"), { target: { value: "my-project-123" } })
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }))
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/agy", { gcpProject: "my-project-123" }))
 })
 
@@ -266,11 +327,14 @@ test("a connected tool shows what it holds and when a run used it, and a single 
   const post = vi.spyOn(api, "post").mockResolvedValue({ ok: true, notice: "done" } as never)
   fireEvent.click(screen.getByRole("button", { name: "Manage Claude" }))
   const dialog = await screen.findByRole("dialog")
-  fireEvent.click(within(dialog).getByRole("button", { name: "Remove OpenAI API key" }))
+  fireEvent.click(await within(dialog).findByRole("button", { name: "Remove OpenAI API key" }))
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/omp/remove", { part: "openai_api_key" }))
   expect(screen.queryByRole("dialog")).not.toBeNull()
-  fireEvent.click(within(dialog).getByRole("button", { name: "Disconnect Claude and GPT" }))
+  const disconnect = within(dialog).getByRole("button", { name: "Disconnect Claude and GPT" })
+  await waitFor(() => expect((disconnect as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(disconnect)
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/connections/omp/remove", {}))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
 })
 
 test("Test connection asks the provider and says what it found, in words", async () => {

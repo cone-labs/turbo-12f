@@ -174,32 +174,34 @@ export function SettingsTab() {
                     <ActionRow title="Build" action={buildReason && !pending ? <Tip label={buildReason}>{buildButton}</Tip> : buildButton}>
                       {buildReason ?? "Runs the whole build again from the plan."}
                     </ActionRow>
-                    <ActionRow
-                      title="Test site"
-                      action={
-                        d.preview.running ? (
-                          <a href={d.preview.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary" })}>
-                            <ArrowSquareOut aria-hidden /> Open the test site
-                          </a>
-                        ) : previewReason && !pending ? (
-                          <Tip label={previewReason}>{previewButton}</Tip>
+                    {d.runComplete && (
+                      <ActionRow
+                        title="Test site"
+                        action={
+                          d.preview.running ? (
+                            <a href={d.preview.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary" })}>
+                              <ArrowSquareOut aria-hidden /> Open the test site
+                            </a>
+                          ) : previewReason && !pending ? (
+                            <Tip label={previewReason}>{previewButton}</Tip>
+                          ) : (
+                            previewButton
+                          )
+                        }
+                      >
+                        {d.preview.running ? (
+                          <span className="font-mono text-[0.8125rem] [overflow-wrap:anywhere]">{d.preview.url}</span>
+                        ) : d.preview.other ? (
+                          `The test site of ${d.preview.other} holds the port; it serves one project at a time.`
+                        ) : !d.bound ? (
+                          "Available once the plan is confirmed."
+                        ) : d.preview.failed ? (
+                          `The last test site did not start: ${d.preview.failed}`
                         ) : (
-                          previewButton
-                        )
-                      }
-                    >
-                      {d.preview.running ? (
-                        <span className="font-mono text-[0.8125rem] [overflow-wrap:anywhere]">{d.preview.url}</span>
-                      ) : d.preview.other ? (
-                        `The test site of ${d.preview.other} holds the port; it serves one project at a time.`
-                      ) : !d.bound ? (
-                        "Available once the plan is confirmed."
-                      ) : d.preview.failed ? (
-                        `The last test site did not start: ${d.preview.failed}`
-                      ) : (
-                        "Starts the project on this machine so you can try it."
-                      )}
-                    </ActionRow>
+                          "Starts the project on this machine so you can try it."
+                        )}
+                      </ActionRow>
+                    )}
                     <ActionRow
                       title="Testers"
                       action={

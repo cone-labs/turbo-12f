@@ -110,17 +110,18 @@ type gateInfo struct {
 type releasePage struct {
 	pageBase
 	jobView
-	Delivered  string              `json:"delivered"`
-	NotYet     string              `json:"notYet"`
-	GateInfo   *gateInfo           `json:"gateInfo"`
-	NeedsOK    []rollup.Task       `json:"needsOk"`
-	Pairs      []Pair              `json:"pairs"`
-	Review     *rollup.ReviewBrief `json:"review,omitempty"`
-	Standing   string              `json:"standing"`
-	InRelease  bool                `json:"inRelease"`
-	CanSignOff bool                `json:"canSignOff"`
-	CanHold    bool                `json:"canHold"`
-	CanRelease bool                `json:"canRelease"`
+	Delivered   string              `json:"delivered"`
+	NotYet      string              `json:"notYet"`
+	GateInfo    *gateInfo           `json:"gateInfo"`
+	NeedsOK     []rollup.Task       `json:"needsOk"`
+	Pairs       []Pair              `json:"pairs"`
+	Review      *rollup.ReviewBrief `json:"review,omitempty"`
+	Standing    string              `json:"standing"`
+	InRelease   bool                `json:"inRelease"`
+	RunComplete bool                `json:"runComplete"`
+	CanSignOff  bool                `json:"canSignOff"`
+	CanHold     bool                `json:"canHold"`
+	CanRelease  bool                `json:"canRelease"`
 }
 
 func (s *Server) releasePage(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -192,9 +193,10 @@ func (s *Server) releasePage(w http.ResponseWriter, r *http.Request, v viewer) {
 		}
 	}
 	page.InRelease, page.Standing = inRelease, standing
-	page.CanSignOff = a.Caps.SignOff && inRelease && !signedOff
-	page.CanHold = a.Caps.SignOff && inRelease && standing != "held back"
-	page.CanRelease = a.Caps.SignOff && g.Green && signedOff && lastSigner
+	page.RunComplete = s.tasksComplete(a.ID, tasks)
+	page.CanSignOff = page.RunComplete && a.Caps.SignOff && inRelease && !signedOff
+	page.CanHold = page.RunComplete && a.Caps.SignOff && inRelease && standing != "held back"
+	page.CanRelease = page.RunComplete && a.Caps.SignOff && g.Green && signedOff && lastSigner
 	page.NeedsOK = nonNil(needsOK)
 	if pairs != nil {
 		page.Pairs = pairs
@@ -290,7 +292,7 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	seen := map[string]bool{}
 	for _, in := range items {
 		if in.delivered || !canAcceptConversation(st, v.User, in.row.Project, in.opener) ||
-			!slices.ContainsFunc(in.tasks, func(t rollup.Task) bool { return t.State == rollup.StateOnTest }) {
+			!allPartsReady(in.tasks, taskState) {
 			continue
 		}
 		key := cmp.Or(in.boundRepo, "req:"+in.row.ID)
@@ -417,7 +419,7 @@ func (s *Server) inboxFor(st access.State, v viewer, row requestRow, opener stri
 	if !delivered && row.Project != "" && st.CapsIn(v.User, row.Project).Run {
 		out = append(out, s.keyNeeds(row)...)
 	}
-	if delivered || !slices.ContainsFunc(tasks, func(t rollup.Task) bool { return t.State == rollup.StateOnTest }) {
+	if delivered || !allPartsReady(tasks, taskState) || s.buildBusy(row.ID) {
 		return out, nil
 	}
 	key := cmp.Or(boundRepo, "req:"+row.ID)

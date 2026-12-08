@@ -309,7 +309,8 @@ Anyone signed in can ask to join a team they are not on. Admins compare a 6-char
 | `POST /api/c/{id}/preview` | `signedIn` + `requestOf` | Requires a bound project. Starts `t12 preview` on `T12_PREVIEW_PORT` (`8800`); in cloud returns the preview `url`. |
 | `POST /api/c/{id}/approve` | `signedIn` + `Acceptor` | Form `lane` (like `t1`), optional `sendBack`. Runs `t12 approve`. |
 | `GET /api/c/{id}/release` | `signedIn` + `requestOf` | Query `view=detailed`. Gate checks, `needsOk`, screenshot `pairs`, `review`, `standing`, and `canSignOff`, `canHold`, `canRelease`. |
-| `POST /api/c/{id}/signoff` | `signedIn` + `Acceptor` | Runs `t12 release signoff`. |
+| `POST /api/c/{id}/signoff` | `signedIn` + `Acceptor` | Runs `t12 release signoff`. Refused with 409 until the run is complete (`runComplete`: every part ready to try or live, and no build running); `hold` and `merge` follow the same rule. |
+| `POST /api/c/{id}/try` | `signedIn` + `Run` | Publishes the free test site. A project may publish once every 10 hours, counted from the start of its last publish: sooner is refused with 429 and a plain message. `trySite` (on the conversation page) carries `availableAt` while the wait lasts and `intervalHours`. |
 | `POST /api/c/{id}/hold` | `signedIn` + `Acceptor` | Form `why` (required). Runs `t12 release hold`. |
 | `POST /api/c/{id}/merge` | `signedIn` + `Acceptor` | Needs a green gate, the caller as last signer, and no active build. Runs `t12 release merge`. |
 | `GET /api/c/{id}/bugbash` | `signedIn` + `bugbashAccess` | Query `view=detailed`. Open to invited testers before delivery and to `requestOf` viewers. |

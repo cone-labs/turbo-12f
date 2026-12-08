@@ -67,6 +67,7 @@ function makeConversation(overrides: Partial<ConversationPage> = {}): Conversati
     recent: [],
     release: { state: "none", standing: "", reasons: [] },
     releaseActions: { canSignOff: false, canHold: false, canRelease: false },
+    runComplete: true,
     ...overrides,
   }
 }
