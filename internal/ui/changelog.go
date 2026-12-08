@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.5"
+const CurrentVersion = "0.3.6"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,17 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.6",
+		Date:    "2026-12-08",
+		Title:   "Sign-up setup is the Observer warm-ups",
+		Summary: "Sign-up setup now walks a new person through the six Observer warm-ups, one step each, on a screen that never scrolls, and the Account page keeps its fields in line while you check a handle.",
+		Changes: []string{
+			"Replaced the three sign-up questions with the six Observer warm-ups, one step each, so a new person teaches the Observer how they decide at once; any step can be skipped.",
+			"Made sign-up setup fit one screen: the steps sit on the left, the current step uses the full width on the right with its options side by side, and Back and Skip stay in view.",
+			"Stopped the Free line under a new handle on the Account page from pushing the Name and Email fields out of line.",
+		},
+	},
 	{
 		Version: "0.3.5",
 		Date:    "2026-12-08",

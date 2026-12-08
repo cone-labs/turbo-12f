@@ -8,10 +8,12 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.6 (2026-12-08)
+
 ### Changed
 
 - Sign-up setup now takes you through the six Observer warm-ups, one step each, instead of three questions; skip any.
-- Sign-up setup fits one screen: the steps sit on the left, the current step on the right, and Back and Skip stay in view.
+- Sign-up setup fits one screen: steps on the left, the current step on the right, Back and Skip always in view.
 
 ### Fixed
 
