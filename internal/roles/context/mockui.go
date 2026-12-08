@@ -86,10 +86,17 @@ var hexColor = `^#[0-9a-fA-F]{6}$`
 
 var hexColorRe = regexp.MustCompile(hexColor)
 
-var mockUISchema = func() schema.S {
+var mockThemeSchema = func() schema.S {
 	color := func(role string) schema.S {
 		return schema.Described(schema.Pattern(hexColor), role+" as #RRGGBB")
 	}
+	return schema.Object(map[string]any{
+		"background": color("page background"), "surface": color("card background"), "text": color("text"), "muted": color("quiet text"),
+		"primary": color("main brand color"), "secondary": color("second brand color"), "accent": color("highlight color"),
+	}, "background", "surface", "text", "muted", "primary", "secondary", "accent")
+}()
+
+var mockUISchema = func() schema.S {
 	item := schema.Object(map[string]any{
 		"title": schema.Text(),
 		"text":  schema.String(),
@@ -114,11 +121,8 @@ var mockUISchema = func() schema.S {
 		"mood":     schema.Described(schema.Enum(MockMoods...), "picks the decorations drawn on the page"),
 		"font":     schema.Described(schema.Enum(MockFonts...), "the type style"),
 		"brand":    schema.Described(schema.Text(), "the project's name as the page shows it"),
-		"theme": schema.Object(map[string]any{
-			"background": color("page background"), "surface": color("card background"), "text": color("text"), "muted": color("quiet text"),
-			"primary": color("main brand color"), "secondary": color("second brand color"), "accent": color("highlight color"),
-		}, "background", "surface", "text", "muted", "primary", "secondary", "accent"),
-		"screens": schema.NonEmptyArray(screen),
+		"theme":    mockThemeSchema,
+		"screens":  schema.NonEmptyArray(screen),
 	}, "template", "mood", "font", "brand", "theme", "screens")
 }()
 
