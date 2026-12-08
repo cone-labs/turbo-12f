@@ -49,7 +49,7 @@ export function FieldForm({ f, project, pending, run, onDone }: { f: PrefField; 
       onSubmit={(e) => {
         e.preventDefault()
         setError(null)
-        void run(`/api/p/${encodeURIComponent(project)}/preferences`, { key: f.key, value, why: why.trim() }, f.safety ? "Saved. It waits for an Operator to approve it." : "Saved.", undefined, setError).then(
+        void run(`/api/p/${encodeURIComponent(project)}/preferences`, { key: f.key, value, why: why.trim() }, f.safety ? "Saved. It waits for approval." : "Saved.", undefined, setError).then(
           (ok) => ok && onDone(),
         )
       }}

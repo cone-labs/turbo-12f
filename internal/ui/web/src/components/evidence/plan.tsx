@@ -1,4 +1,5 @@
 import { FileText } from "@phosphor-icons/react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 
 import type { Lane, MustHaveStatus } from "@/api/types"
@@ -49,16 +50,83 @@ function PartLine({ lane, conversation, detailed }: { lane: Lane; conversation: 
   )
 }
 
+type Heading = { id: string; text: string; level: number }
+
+const outlineIndent = ["ps-3", "ps-6", "ps-9"]
+
+function PlanOutline({ headings, current, onJump }: { headings: Heading[]; current: string; onJump: (id: string) => void }) {
+  const top = Math.min(...headings.map((h) => h.level))
+  return (
+    <nav aria-label="In this plan" className="hidden self-start @4xl/main:sticky @4xl/main:top-4 @4xl/main:block">
+      <p className="text-muted-foreground mb-2 text-xs font-medium">In this plan</p>
+      <ol className="border-s">
+        {headings.map((h) => (
+          <li key={h.id}>
+            <a
+              href={`#${h.id}`}
+              aria-current={h.id === current ? "location" : undefined}
+              onClick={(e) => {
+                e.preventDefault()
+                onJump(h.id)
+              }}
+              className={cn(
+                "-ms-px block min-h-7 rounded-e-sm border-s-2 py-1 pe-2 text-xs leading-snug [overflow-wrap:anywhere] outline-none",
+                outlineIndent[Math.min(h.level - top, outlineIndent.length - 1)],
+                h.id === current ? "border-foreground text-foreground font-medium" : "text-muted-foreground hover:text-foreground border-transparent",
+              )}
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
 function PlanText({ text }: { text: string | null }) {
+  const body = useRef<HTMLDivElement>(null)
+  const [headings, setHeadings] = useState<Heading[]>([])
+  const [current, setCurrent] = useState("")
+
+  useEffect(() => {
+    const found = Array.from(body.current?.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id]") ?? [])
+    setHeadings(found.map((el) => ({ id: el.id, text: el.textContent ?? "", level: Number(el.tagName.slice(1)) })))
+    setCurrent(found[0]?.id ?? "")
+    if (typeof IntersectionObserver === "undefined") return
+    const inView = new Set<string>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) inView.add(entry.target.id)
+          else inView.delete(entry.target.id)
+        }
+        const first = found.find((el) => inView.has(el.id))
+        if (first) setCurrent(first.id)
+      },
+      { rootMargin: "0px 0px -65% 0px" },
+    )
+    for (const el of found) observer.observe(el)
+    return () => observer.disconnect()
+  }, [text])
+
+  const jump = (id: string) => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
+    setCurrent(id)
+  }
+
   return (
     <Tile id="written-plan" title="The plan in plain words" icon={<FileText className="size-4" aria-hidden />}>
       {text?.trim() ? (
-        <details className="min-w-0">
-          <summary className="min-h-7 w-fit rounded-sm py-2 text-sm font-medium">Read the whole plan</summary>
-          <div className="border-t pt-3">
-            <Markdown className="mx-auto max-w-[68ch] text-sm [overflow-wrap:anywhere] [&_h1]:text-xl [&_h2]:text-base [&_li]:leading-6 [&_p]:my-1.5 [&_p]:leading-6">{text}</Markdown>
+        <div className="grid gap-6 text-[0.9375rem] @4xl/main:grid-cols-[minmax(0,70ch)_13rem] @4xl/main:justify-between @4xl/main:gap-10">
+          <div ref={body} className="min-w-0">
+            <Markdown headingIdPrefix="plan-text" className="[overflow-wrap:anywhere] [&_:is(h1,h2,h3)]:scroll-mt-4 [&_h1]:text-xl [&_h2]:text-base [&_li]:leading-6 [&_p]:my-1.5 [&_p]:leading-6">
+              {text}
+            </Markdown>
           </div>
-        </details>
+          {headings.length > 1 && <PlanOutline headings={headings} current={current} onJump={jump} />}
+        </div>
       ) : <p className="text-muted-foreground text-sm">There is no written plan.</p>}
     </Tile>
   )
@@ -112,7 +180,7 @@ export function PlanView({ conversation, detailed, plan }: { conversation: strin
         </Tile>
       )}
       {detailed && plan.understood.length > 0 ? (
-        <div className="grid items-start gap-4 @5xl/main:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid items-start gap-4 @5xl/main:grid-cols-[minmax(0,1fr)_18rem]">
           <PlanText text={plan.text} />
           <Understood items={plan.understood} />
         </div>

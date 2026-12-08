@@ -160,7 +160,7 @@ test("renders stages, lanes, steps, opens inspector drawer on click, toggles ful
   )
 
   const es = MockEventSource.latest
-  expect(es?.url).toBe("/api/c/r-20261124-100000-aaaa/stream?view=detailed")
+  expect(es?.url).toBe("/api/c/r-20261124-100000-aaaa/stream")
 
   await act(async () => {
     es?.emitGraph(sampleGraph(5))
@@ -248,6 +248,68 @@ test("every lane shows the flow's own steps, one block each, named for the grid'
   const names = ["Plan: done", "Build: done", "Checks: running", "Policy: waiting for your OK", "Merge: not reached", "Pre-deploy: not reached"]
   for (const name of names) expect(screen.getByRole("button", { name })).toBeTruthy()
   expect(screen.queryByRole("button", { name: /^Tests/ })).toBeNull()
+})
+
+test("while the graph is pending the frame shows a busy skeleton in the map's own size, then the map takes its place", async () => {
+  render(
+    <MemoryRouter>
+      <FactoryDiagram id="r-20261124-100000-aaaa" detailed={false} variant="preview" />
+    </MemoryRouter>,
+  )
+  const loading = screen.getByRole("status", { name: "Loading live pipeline" })
+  expect(loading.getAttribute("aria-busy")).toBe("true")
+  expect(loading.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
+  expect(loading.className).toContain("h-64")
+  expect(screen.getByText("Loading")).toBeTruthy()
+
+  await act(async () => {
+    MockEventSource.latest?.emitGraph(sampleGraph(5))
+  })
+  expect(screen.queryByRole("status", { name: "Loading live pipeline" })).toBeNull()
+  const map = screen.getByRole("region", { name: "Live factory pipeline diagram" })
+  expect(map.getAttribute("aria-busy")).toBe("false")
+  expect(map.className).toContain("h-64")
+})
+
+test("a refetch keeps the map on screen, marks it busy and says it is updating until the new graph arrives", async () => {
+  const tree = (key: string) => (
+    <MemoryRouter>
+      <FactoryDiagram id="r-20261124-100000-aaaa" detailed={false} variant="preview" refreshKey={key} />
+    </MemoryRouter>
+  )
+  const { rerender } = render(tree("a"))
+  await act(async () => {
+    MockEventSource.latest?.emitGraph(sampleGraph(5))
+  })
+  const map = screen.getByRole("region", { name: "Live factory pipeline diagram" })
+  expect(map.getAttribute("aria-busy")).toBe("false")
+  expect(map.className).toContain("cursor-grab")
+
+  rerender(tree("b"))
+  expect(screen.getByText("Updating")).toBeTruthy()
+  expect(screen.getByText("Home page")).toBeTruthy()
+  expect(map.getAttribute("aria-busy")).toBe("true")
+  expect(map.className).not.toContain("cursor-grab")
+
+  await act(async () => {
+    MockEventSource.latest?.emitGraph(sampleGraph(6))
+  })
+  expect(screen.queryByText("Updating")).toBeNull()
+  expect(map.getAttribute("aria-busy")).toBe("false")
+})
+
+test("the page variant draws the same step blocks as the preview and adds the zoom steppers and status legend", async () => {
+  render(
+    <MemoryRouter>
+      <FactoryDiagram id="r-20261124-100000-aaaa" detailed variant="full" />
+    </MemoryRouter>,
+  )
+  await act(async () => {
+    MockEventSource.latest?.emitGraph(teamGraph({ analyze: "done", engineer: "done", qa: "running", "merge-policy": "parked" }))
+  })
+  for (const name of ["Plan: done", "Build: done", "Checks: running", "Policy: waiting for your OK"]) expect(screen.getByRole("button", { name })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Zoom in" })).toBeTruthy()
+  expect(screen.getByText("Needs you / Sent back")).toBeTruthy()
 })
 
 function json(page: FlowGraphPage): Response {

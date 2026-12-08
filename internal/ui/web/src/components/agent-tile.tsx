@@ -313,7 +313,7 @@ export function AgentPicker({
 
   if (!operator || readOnly) {
     return (
-      <Tip label={readOnly ? summary : `${summary} (only an Operator changes the agent)`}>
+      <Tip label={readOnly ? summary : `${summary} (you do not have permission to change the agent)`}>
         <span
           aria-label={`Agent: ${summary}`}
           className="text-muted-foreground inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium"

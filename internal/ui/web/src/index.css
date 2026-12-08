@@ -837,3 +837,12 @@ progress.meter::-moz-progress-bar {
     --scroll-fade-b: var(--_scroll-fade-size-b);
   }
 }
+
+.flow-loading [data-slot="skeleton"] {
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+:root[data-motion="paused"] .flow-loading [data-slot="skeleton"] {
+  animation: none;
+}

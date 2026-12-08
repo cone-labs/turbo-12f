@@ -6,7 +6,6 @@ import { api } from "@/api/client"
 import type { Session } from "@/api/types"
 import { Avatar } from "@/components/avatar"
 import { useFeedbackDialog } from "@/lib/feedback-dialog"
-import { Badge } from "@/components/cone-labs/badge"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -104,7 +103,6 @@ export function UserMenu({ user, collapsed = false }: { user: SignedIn; collapse
           {(user.handle || shownName !== user.email) && (
             <span className="text-muted-foreground block truncate text-xs font-normal">{user.handle ? `@${user.handle} · ${user.email}` : user.email}</span>
           )}
-          {user.operator && <Badge variant="secondary" className="mt-1">Operator</Badge>}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <div className="px-2 py-1.5">

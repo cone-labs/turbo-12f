@@ -90,7 +90,7 @@ function DoingNow({ observer, operator, project, conversation }: { observer: Obs
       {operator ? (
         <WatchHere observer={observer} project={project} conversation={conversation} />
       ) : (
-        <p className="text-muted-foreground text-xs">Only an Operator can switch it on or off.</p>
+        <p className="text-muted-foreground text-xs">You do not have permission to switch it on or off.</p>
       )}
     </section>
   )

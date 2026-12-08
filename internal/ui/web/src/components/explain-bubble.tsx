@@ -33,20 +33,18 @@ function ExplainDrawerHeader({
   scope,
   onClose,
   sheetTitle = false,
-  docked = false,
 }: {
   scope?: string
   onClose?: () => void
   sheetTitle?: boolean
-  docked?: boolean
 }) {
   return (
-    <div className={cn("flex shrink-0 items-center justify-between gap-2 border-b py-3", docked ? "pe-0 ps-4" : "px-4")}>
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
       <div className="flex min-w-0 items-baseline gap-2">
         {sheetTitle ? (
-          <SheetTitle className="text-base font-semibold text-balance">Ask why</SheetTitle>
+          <SheetTitle className="shrink-0 text-base font-semibold whitespace-nowrap">Ask why</SheetTitle>
         ) : (
-          <h2 className="text-base font-semibold text-balance">Ask why</h2>
+          <h2 className="shrink-0 text-base font-semibold whitespace-nowrap">Ask why</h2>
         )}
         {scope && <span className="text-muted-foreground truncate font-mono text-xs">{scope}</span>}
       </div>
@@ -86,7 +84,6 @@ function ExplainDrawerBody({
   failed,
   sessionKey,
   surface,
-  docked = false,
 }: {
   conversationId?: string
   project?: string
@@ -96,12 +93,11 @@ function ExplainDrawerBody({
   failed?: string
   sessionKey: number
   surface: "card" | "background"
-  docked?: boolean
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {failed && (
-        <div className={cn("bg-muted/40 relative flex shrink-0 items-center gap-2 border-b py-2 ps-4 text-xs", docked ? "pe-1" : "pe-4")}>
+        <div className="bg-muted/40 relative flex shrink-0 items-center gap-2 border-b px-4 py-2 text-xs">
           <span aria-hidden className="kerb-danger border-danger/60 absolute inset-y-0 inset-s-0 w-1 border-e" />
           <span aria-hidden className="bg-danger size-1.5 shrink-0 rounded-full" />
           <TitleTip shown={failed} className="text-muted-foreground min-w-0 flex-1 truncate">
@@ -119,7 +115,6 @@ function ExplainDrawerBody({
         errorSummary={failed}
         variant="drawer"
         surface={surface}
-        docked={docked}
       />
     </div>
   )
@@ -150,11 +145,11 @@ function DockedDrawer({
       data-phase={phase}
       className={cn(
         // design-check: allow the spring is chosen by phase on the next line
-        "bg-background text-foreground flex min-h-0 flex-1 flex-col overflow-hidden border-s outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
+        "bg-card text-foreground flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border outline-none transition-[opacity,translate] starting:opacity-0 motion-safe:starting:[translate:2rem_0]",
         phase === "out" ? "spring-spatial-fast opacity-0 motion-safe:translate-x-8 pointer-events-none" : "spring-spatial-default",
       )}
     >
-      <ExplainDrawerHeader scope={scope} onClose={onClose} docked />
+      <ExplainDrawerHeader scope={scope} onClose={onClose} />
       {children}
     </div>
   )
@@ -303,7 +298,6 @@ export function ExplainBubble() {
                   failed={failed}
                   sessionKey={sessionKey}
                   surface="background"
-                  docked
                 />
               </DockedDrawer>,
               dock.drawer,

@@ -1187,12 +1187,32 @@ test.each([false, true])("a plan (detailed=%s) links to blocker details without 
   expect(parts.textContent).not.toMatch(/\[blocking\]|per-viewport output/)
   expect(within(parts).getByRole("link", { name: "See why" }).getAttribute("href")).toBe("/c/r1/evidence/factory?view=detailed#part-t1")
   const text = screen.getByRole("region", { name: "The plan in plain words" })
-  const summary = within(text).getByText("Read the whole plan")
-  const disclosure = summary.closest("details")
-  expect(disclosure?.open).toBe(false)
-  fireEvent.click(summary)
-  expect(disclosure?.open).toBe(true)
+  expect(text.querySelector("details")).toBeNull()
   expect(within(text).getByRole("heading", { name: "What you asked for" })).toBeTruthy()
+  expect(within(text).getByText("A pickup form.")).toBeTruthy()
+})
+
+test("the written plan is open on the page with an outline that jumps to each section", async () => {
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  render(
+    <MemoryRouter>
+      <PlanView conversation="r1" detailed={false} plan={{ confirmed: true, lanes: [], text: "# Basket\n\n## What you asked for\n\nA pickup form.\n\n## Pages\n\nBasket.\n\n## Pages\n\nAgain.", understood: [] }} />
+    </MemoryRouter>,
+  )
+  const outline = await screen.findByRole("navigation", { name: "In this plan" })
+  const links = within(outline).getAllByRole("link")
+  expect(links.map((l) => l.textContent)).toEqual(["Basket", "What you asked for", "Pages", "Pages"])
+  const ids = links.map((l) => l.getAttribute("href")!.slice(1))
+  expect(new Set(ids).size).toBe(4)
+  for (const id of ids) expect(document.getElementById(id)).toBeTruthy()
+  expect(document.getElementById(ids[1]!)?.textContent).toBe("What you asked for")
+  expect(links[0]?.getAttribute("aria-current")).toBe("location")
+
+  fireEvent.click(links[2]!)
+  expect(scroll).toHaveBeenCalledOnce()
+  expect(links[2]?.getAttribute("aria-current")).toBe("location")
+  expect(links[0]?.getAttribute("aria-current")).toBeNull()
 })
 
 test("a draft with no parts or written plan can still be reviewed", () => {

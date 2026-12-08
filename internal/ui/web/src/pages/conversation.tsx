@@ -16,7 +16,7 @@ import { useChatScrollbar } from "@/components/conversation/scroll-gutter"
 import { WorkTrace } from "@/components/conversation/work-trace"
 import { failedPhaseOf, retryFailed } from "@/components/overview/actions/use-retry-failed"
 import { Plan } from "@/components/overview/actions/plan-card"
-import { HeaderControls, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
+import { WorkStatus } from "@/components/overview/actions/work-controls"
 import { ConfirmedPlanCard, DeliveryWorkspace, LiveActivityCard } from "@/components/conversation-workspace"
 import { InteractiveQuestionCard } from "@/components/interactive-question-card"
 import { Markdown } from "@/components/markdown"
@@ -781,12 +781,7 @@ export function ConversationTab() {
   const fill = Boolean(page.data && !page.data.confirmed && page.data.access.editor)
 
   return (
-    <RequestFrame
-      id={id}
-      page={page}
-      fill={fill}
-      actions={page.data && <HeaderControls d={page.data} id={id} interrupted={isInterrupted(page.data)} pendingPath={pendingPath} run={run} />}
-    >
+    <RequestFrame id={id} page={page} fill={fill}>
       <Loaded page={page} skeleton={<PageSkeleton rows={3} />}>
         {(d) => <Conversation key={id} d={d} id={id} detailed={detailed} pendingPath={pendingPath} run={run} />}
       </Loaded>

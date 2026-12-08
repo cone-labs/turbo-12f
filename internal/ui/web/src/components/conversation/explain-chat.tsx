@@ -146,7 +146,6 @@ export function ExplainChat({
   errorSummary,
   variant = "inline",
   surface = "card",
-  docked = false,
 }: {
   id?: string
   lane: string
@@ -156,7 +155,6 @@ export function ExplainChat({
   errorSummary?: string
   variant?: "inline" | "drawer"
   surface?: "card" | "background"
-  docked?: boolean
 }) {
   const can = useCan().startConversation
   const [turns, setTurns] = useState<Turn[]>([])
@@ -356,12 +354,11 @@ export function ExplainChat({
   )
 
   if (isDrawer) {
-    const padX = docked ? "pe-0 ps-4" : "px-4"
     return (
       <>
         <Chat className="min-h-0 flex-1" role="group" aria-label={`Ask why about ${laneTitle}`}>
           <ChatViewport aria-label="Ask why messages" className="[scrollbar-color:var(--scrollbar-thumb)_transparent] [scrollbar-gutter:stable]">
-            <ChatContent className={cn("flex min-h-full flex-col gap-4 py-4", padX)}>
+            <ChatContent className="flex min-h-full flex-col gap-4 px-4 py-4">
               {turns.length === 0 ? (
                 <div className="my-auto flex flex-col items-center gap-4 py-6 text-center">
                   <BrandMark className="h-5" />
@@ -383,7 +380,7 @@ export function ExplainChat({
               )}
             </ChatContent>
           </ChatViewport>
-          <ChatFooter className={cn("pt-2 pb-3", padX)}>{composer}</ChatFooter>
+          <ChatFooter className="px-4 pt-2 pb-3">{composer}</ChatFooter>
         </Chat>
         <ImagePreviewDialog image={preview} onClose={() => setPreview(null)} />
       </>

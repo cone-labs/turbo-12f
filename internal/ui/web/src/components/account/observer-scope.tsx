@@ -193,7 +193,7 @@ export function ObserverScope({ observer, operator, onClose }: { observer: Obser
           </div>
         </div>
       ) : (
-        <p className="text-muted-foreground text-sm">Only an Operator can change what Observer watches.</p>
+        <p className="text-muted-foreground text-sm">You do not have permission to change what Observer watches.</p>
       )}
     </div>
   )

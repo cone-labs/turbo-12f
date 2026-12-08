@@ -1,12 +1,14 @@
 import { Pause, Play, Stop } from "@phosphor-icons/react"
 
 import type { ConversationPage } from "@/api/types"
+import { useConversation } from "@/components/overview/actions/use-conversation"
 import { Confirm } from "@/components/confirm"
 import { Button } from "@/components/cone-labs/button"
+import { Tip } from "@/components/cone-labs/tooltip"
 import { Spinner } from "@/components/cone-labs/spinner"
 import { formatTime } from "@/lib/format"
 import { useApp } from "@/lib/store"
-import type { RunAction } from "@/lib/use-actions"
+import { useActions, type RunAction } from "@/lib/use-actions"
 
 type Props = {
   d: ConversationPage
@@ -58,7 +60,23 @@ export function JobButtons({ d, id, pendingPath, run }: Omit<Props, "interrupted
 export function HeaderControls({ d, id, interrupted, pendingPath, run }: Props) {
   if (d.job) return <JobButtons d={d} id={id} pendingPath={pendingPath} run={run} />
   const allowed = d.paused ? (d.paused.job === "run" ? d.access.run : d.access.editor) : interrupted && d.access.editor
-  if (!allowed) return null
+  if (!allowed) {
+    if (!d.access.run && !d.access.editor) return null
+    return (
+      <div className="flex gap-2">
+        <Tip label="Nothing is running right now.">
+          <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled>
+            <Pause aria-hidden /> Pause
+          </Button>
+        </Tip>
+        <Tip label="Nothing is running right now.">
+          <Button type="button" variant="outline" size="sm" disabled focusableWhenDisabled>
+            <Stop aria-hidden /> Stop
+          </Button>
+        </Tip>
+      </div>
+    )
+  }
   const resuming = pendingPath === `/api/c/${id}/resume`
   const ending = Boolean(d.paused) && d.working
   return (
@@ -120,4 +138,11 @@ export function WorkStatus({ d, id, interrupted, pendingPath, run, showResume = 
 
 export function isInterrupted(d: ConversationPage): boolean {
   return d.pending && !d.busy && d.job === "" && !d.paused && !d.stopped
+}
+
+export function ConversationControls({ id }: { id: string }) {
+  const conv = useConversation(id)
+  const { pendingPath, run } = useActions(conv.refetch)
+  if (!conv.data) return null
+  return <HeaderControls d={conv.data} id={id} interrupted={isInterrupted(conv.data)} pendingPath={pendingPath} run={run} />
 }

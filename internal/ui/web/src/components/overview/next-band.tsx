@@ -234,9 +234,9 @@ function CalmBand({ reading, eta, d, id, detailed }: { reading: Reading; eta: nu
   const sub = done ? "" : d.waitPaused ? d.now : (wait?.sub ?? d.now)
   const next = nextLine[reading.here] ?? ""
   return (
-    <section aria-label="Needs you" className="bg-card relative flex flex-wrap items-center justify-between gap-x-6 gap-y-2 overflow-hidden rounded-xl border p-4 md:px-5">
+    <section aria-label="Needs you" className={cn("bg-card relative flex flex-wrap items-center gap-x-6 gap-y-2 overflow-hidden rounded-xl border p-4 md:px-5", done ? "justify-center" : "justify-between")}>
       {done && <span aria-hidden className="chequered pointer-events-none absolute inset-y-0 inset-e-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)]" />}
-      <div className="relative flex min-w-0 flex-1 basis-72 items-start gap-3">
+      <div className={cn("relative flex min-w-0 gap-3", done ? "items-center" : "flex-1 basis-72 items-start")}>
         <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", wait || d.waitPaused ? toneClasses.neutral.chip : toneClasses.success.chip)}>
           <Glyph className="size-5" weight="fill" aria-hidden />
         </span>

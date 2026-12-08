@@ -245,19 +245,17 @@ export function FactoryView({
           {!detailed && <MoreButton hidden={hidden} open={open} noun={hidden === 1 ? "part" : "parts"} onClick={toggle} />}
         </Section>
       )}
+      {detailed && (
+        <Section title="Pipeline map">
+          <FactoryDiagram id={conversation} detailed onSeqAdvance={onSeqAdvance} refreshKey={`${progress.busy}:${progress.building}`} />
+        </Section>
+      )}
       {detailed && progress.roles.length > 0 && (
         <Section title="Who did the work" count={progress.roles.length}>
           <ModelUseTable roles={progress.roles} />
         </Section>
       )}
       {detailed && <TimelineSection conversation={conversation} />}
-      {detailed && (
-        <Section title="Pipeline map">
-          <div className="bg-card rounded-xl border p-4">
-            <FactoryDiagram id={conversation} detailed onSeqAdvance={onSeqAdvance} refreshKey={`${progress.busy}:${progress.building}`} />
-          </div>
-        </Section>
-      )}
     </div>
   )
 }

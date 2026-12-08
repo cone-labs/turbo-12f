@@ -1,13 +1,15 @@
-import { CheckCircle, CloudArrowUp, GithubLogo, Spinner, Triangle, XCircle, Sparkle, type Icon } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
+import { CheckCircle, CloudArrowUp, GithubLogo, Spinner, Triangle, XCircle } from "@phosphor-icons/react"
+import type { ComponentType, ReactNode } from "react"
 
 import type { ConnectionKind, ConnectionTestResult, ConnectionView } from "@/api/types"
 import { ago, usedFor, when } from "@/components/account/connections/model"
+import { AI_ICONS, ClaudeIcon, GeminiIcon } from "@/components/brand-icons"
 import { StatusDot, type Tone } from "@/components/status"
 import { InfoTip } from "@/components/ui-kit"
+import type { AiProviderId } from "@/lib/ai-providers"
 import { cn } from "@/lib/utils"
 
-const glyph: Record<ConnectionKind, Icon> = { github: GithubLogo, agy: Sparkle, omp: Sparkle, cloudflare: CloudArrowUp, vercel: Triangle }
+const glyph: Record<ConnectionKind, ComponentType<{ className?: string }>> = { github: GithubLogo, agy: GeminiIcon, omp: ClaudeIcon, cloudflare: CloudArrowUp, vercel: Triangle }
 
 type State = "connected" | "expired" | "idle" | "unavailable"
 
@@ -56,6 +58,7 @@ export function ConnectionRow({
   detailed,
   action,
   outcome,
+  provider,
   description,
 }: {
   connection: ConnectionView
@@ -64,9 +67,10 @@ export function ConnectionRow({
   action: ReactNode
   outcome?: ReactNode
   description?: string
+  provider?: AiProviderId
 }) {
   const state = stateOf(connection, unavailable)
-  const Glyph = glyph[connection.kind]
+  const Glyph = provider ? AI_ICONS[provider] : glyph[connection.kind]
   const held = connection.connected && connection.kind !== "github" ? (connection.provides ?? []).map((p) => p.title) : []
   const facts: ReactNode[] = []
   if (connection.connected && connection.kind === "github" && connection.label) facts.push(<span key="as">@{connection.label}</span>)
@@ -95,7 +99,7 @@ export function ConnectionRow({
               <StatusDot tone={tone} />
               {word}
             </span>
-            {state === "unavailable" && <InfoTip label={`${connection.name} status`}>Ask the Operator to set up GitHub sign-in.</InfoTip>}
+            {state === "unavailable" && <InfoTip label={`${connection.name} status`}>GitHub sign-in is not set up on this factory.</InfoTip>}
           </div>
           <p className="text-muted-foreground mt-0.5 text-xs text-pretty">{description ?? usedFor[connection.kind]}</p>
           {facts.length > 0 && <p className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 text-xs">{facts}</p>}

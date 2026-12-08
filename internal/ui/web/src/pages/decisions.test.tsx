@@ -104,7 +104,7 @@ test("changes collect in a pending list with undo, and one confirm sends them al
   await waitFor(() => {
     expect(screen.getByTestId("location").textContent).toBe("/c/r-followup-1")
   })
-  expect(get).toHaveBeenCalledTimes(1)
+  expect(get.mock.calls.filter(([path]) => String(path).includes("/decisions"))).toHaveLength(1)
 })
 
 function DetailedLink() {

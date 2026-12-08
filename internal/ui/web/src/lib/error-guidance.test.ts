@@ -18,7 +18,7 @@ test("classifyError classifies AI provider errors differently for operators vs m
   const member = classifyError("agy session ended failed: quota exceeded", { isOperator: false })
   expect(member.category).toBe("ai-provider")
   expect(member.suggestedLink).toBeUndefined()
-  expect(member.steps[0]).toMatch(/Operator/i)
+  expect(member.steps[0]).toMatch(/whoever runs this factory/)
 })
 
 test("classifyError classifies container runtime, github, network, auth, csrf, conflict, timeout, and fallback errors", () => {

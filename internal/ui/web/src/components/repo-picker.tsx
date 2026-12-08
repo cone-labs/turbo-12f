@@ -65,6 +65,11 @@ function repoRefOf(text: string): { slug: string; error?: undefined } | { slug?:
   }
 }
 
+function projectNameOf(text: string, taken: string[]): string | null {
+  const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 39)
+  return slug && !taken.includes(slug) ? slug : null
+}
+
 function RepoLoadError({ message, loading, onRetry }: { message: string; loading: boolean; onRetry: () => void }) {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const guidance = classifyError(message, { phase: "load", isOperator: operator })
@@ -98,7 +103,7 @@ export function RepoPicker({
   canConnect: boolean
   disabled?: boolean
   variant?: "field" | "inline"
-  onCreateProject?: () => void
+  onCreateProject?: (name: string) => void
 }) {
   const [open, setOpen] = useState(false)
   const initialCache = canConnect ? readCache<GitHubReposResponse>("/api/github/repos") : null
@@ -212,6 +217,7 @@ export function RepoPicker({
   const inline = variant === "inline"
   const query = search.trim()
   const pasted = canConnect && query ? repoRefOf(query) : null
+  const newName = canConnect && onCreateProject && query && !pasted ? projectNameOf(query, projects) : null
 
   const popover = (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -314,6 +320,21 @@ export function RepoPicker({
                   <span className="min-w-0 truncate font-mono text-xs">Use {pasted.slug}</span>
                 </CommandItem>
               )}
+              {newName && (
+                <CommandItem
+                  value={`${query} create project`}
+                  className="gap-2 py-1"
+                  onSelect={() => {
+                    setOpen(false)
+                    onCreateProject?.(newName)
+                  }}
+                >
+                  <Plus className="size-3.5 shrink-0" aria-hidden />
+                  <span className="min-w-0 truncate text-xs">
+                    Create project <span className="font-mono font-medium">{newName}</span>
+                  </span>
+                </CommandItem>
+              )}
               <CommandItem
                 value="new project auto suggested name"
                 className="gap-2 py-1"
@@ -388,23 +409,6 @@ export function RepoPicker({
             )}
           </CommandList>
         </Command>
-        {canConnect && onCreateProject && (
-          <div className="flex items-center gap-1 border-t p-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className="gap-1.5"
-              onClick={() => {
-                setOpen(false)
-                onCreateProject()
-              }}
-            >
-              <Plus className="size-3.5" aria-hidden />
-              Add project
-            </Button>
-          </div>
-        )}
       </PopoverContent>
     </Popover>
   )

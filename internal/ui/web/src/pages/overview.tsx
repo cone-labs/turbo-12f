@@ -11,7 +11,7 @@ import { useLaneQuestions } from "@/components/needs-you"
 import { RequestFrame } from "@/components/request-frame"
 import { isMerged } from "@/components/lane-grid"
 import { ActivityTile, BlockersTile, ClosureTile, MapTile, ModelsTile, PartsTile, ReleaseTile, ToolErrorsTile } from "@/components/overview/detail-tiles"
-import { HeaderControls, WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
+import { WorkStatus, isInterrupted } from "@/components/overview/actions/work-controls"
 import { useConversation } from "@/components/overview/actions/use-conversation"
 import { NextBand } from "@/components/overview/next-band"
 import { askFactsOf, etaSeconds, readConversation } from "@/components/overview/stage"
@@ -39,11 +39,7 @@ export function OverviewTab() {
   const { pending, pendingPath, run } = useActions(refetch)
 
   return (
-    <RequestFrame
-      id={id}
-      page={page}
-      actions={conv.data && <HeaderControls d={conv.data} id={id} interrupted={isInterrupted(conv.data)} pendingPath={pendingPath} run={run} />}
-    >
+    <RequestFrame id={id} page={page}>
       <Loaded page={page} skeleton={<PageSkeleton rows={4} />}>
         {(d) => <OverviewBody id={id} fresh={page.fresh} detailed={detailed} d={d} conv={conv.data} pending={pending} pendingPath={pendingPath} run={run} refetch={refetch} />}
       </Loaded>

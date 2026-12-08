@@ -314,10 +314,10 @@ test("the way back from GitHub is announced and the security note is said once",
   expect(screen.queryByText(/Runs fall back to the factory/)).toBeNull()
 })
 
-test("an Operator on a factory that lends its GitHub account is told exactly what falls back", async () => {
+test("on a factory that lends its GitHub account, a person is told exactly what falls back", async () => {
   resetAppStore(viewerUser)
   renderPage({ ...none, shared: true })
-  expect(await screen.findByText(/your runs fall back to the factory's GitHub account when yours is missing\. Gemini, Claude and GPT always run on your own/)).toBeTruthy()
+  expect(await screen.findByText(/Your runs fall back to the factory's GitHub account when yours is missing\. Gemini, Claude and GPT always run on your own/)).toBeTruthy()
 })
 
 test("the team prompt sits on the same card padding as the connection rows", async () => {
@@ -349,6 +349,18 @@ test("an Editor sees a Deploy section with a Cloudflare and a Vercel card, apart
   const deploy = screen.getByRole("list", { name: "Deploy" })
   expect(within(deploy).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Cloudflare", "Vercel"])
   expect(within(deploy).getAllByText("Not connected")).toHaveLength(2)
+  expect(screen.queryByText(/no limits from the factory/)).toBeNull()
+  expect(screen.getByText("0/2")).toBeTruthy()
+})
+
+test("Gemini, Claude and GPT each show their own mark in the connection list", async () => {
+  resetAppStore(viewerUser)
+  renderPage(none)
+  const own = await screen.findByRole("list", { name: "Your connections" })
+  const mark = (name: string) => within(own).getByRole("heading", { name }).closest("li")?.querySelector("svg path")?.getAttribute("d")
+  const marks = ["Gemini", "Claude", "GPT"].map(mark)
+  expect(new Set(marks).size).toBe(3)
+  expect(marks.every((d) => d && d.length > 100)).toBe(true)
 })
 
 test("Cloudflare: the guide says the factory cannot sign you up, links the account and the token, and names the least a token needs", async () => {

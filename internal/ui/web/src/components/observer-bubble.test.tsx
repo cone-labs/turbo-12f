@@ -129,7 +129,7 @@ test("people who are not Operators cannot switch the observer", async () => {
   await mount(false)
   fireEvent.click(screen.getByRole("button", { name: /^Observer: Watching/ }))
   await act(async () => {})
-  expect(await screen.findByText("Only an Operator can switch it on or off.")).toBeTruthy()
+  expect(await screen.findByText("You do not have permission to switch it on or off.")).toBeTruthy()
   expect(screen.queryByRole("button", { name: /^Watch / })).toBeNull()
 })
 

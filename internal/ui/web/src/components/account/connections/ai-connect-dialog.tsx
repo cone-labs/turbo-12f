@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowSquareOut, CheckCircle, Sparkle } from "@phosphor-icons/react"
+import { ArrowLeft, ArrowSquareOut, CheckCircle } from "@phosphor-icons/react"
 import { useState, type SyntheticEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
@@ -9,6 +9,7 @@ import { Button } from "@/components/cone-labs/button"
 import { Dialog, DialogClose, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/cone-labs/dialog"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
+import { AI_ICONS } from "@/components/brand-icons"
 import { AI_PROVIDERS, aiProvider, guessProvider, providerHeld, type AiProviderId } from "@/lib/ai-providers"
 import { cn } from "@/lib/utils"
 
@@ -78,6 +79,7 @@ export function AiConnectDialog({
               <div role="group" aria-label="Choose an AI" className="grid gap-2">
                 {AI_PROVIDERS.map((p) => {
                   const held = providerHeld(p, connections)
+                  const Mark = AI_ICONS[p.id]
                   return (
                     <button
                       key={p.id}
@@ -86,7 +88,7 @@ export function AiConnectDialog({
                       className="hover:bg-accent focus-visible:outline-ring flex items-center gap-3 rounded-xl border p-3 text-start transition-colors spring-effects-default outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
                       <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-full" aria-hidden>
-                        <Sparkle className="size-5" />
+                        <Mark className="size-5" />
                       </span>
                       <span className="grid min-w-0 flex-1 leading-tight">
                         <span className="text-sm font-medium">{p.name}</span>

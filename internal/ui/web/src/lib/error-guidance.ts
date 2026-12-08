@@ -83,7 +83,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
           ]
         : [
             "Check your internet connection, then reload the page or try again.",
-            "If it still does not connect, wait a moment or ask an Operator for help.",
+            "If it still does not connect, wait a moment or ask whoever runs this factory for help.",
           ],
       canRetry: true,
       canReload: true,
@@ -127,14 +127,14 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (status === 403 || /only an editor|only the person who accepts|only an operator|not an editor/i.test(message)) {
     const nextAction = isOperator
       ? "Update your project access under People and teams, then try again."
-      : "Ask the conversation opener or an Operator to take this step or update your access."
+      : "Ask the conversation opener or whoever runs this factory to take this step or update your access."
     return makeGuidance({
       category: "permission",
       what: "You do not have permission for this action.",
       why: "Your current role on this project does not allow this step.",
       nextAction,
       steps: [
-        "Check whether you need Editor, Acceptor, or Operator access for this step.",
+        "Check whether you need Editor or Acceptor access for this step.",
         nextAction,
       ],
       suggestedLink: isOperator ? { label: "People and teams", to: "/access" } : undefined,
@@ -212,7 +212,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (/project gate|is red on the base|bootstrap|not a git repository|has no .* branch|half bootstrapped|spec files were not committed/i.test(message)) {
     const nextAction = isOperator
       ? "Fix the failing check on the project's base branch, then click Try again."
-      : "Ask an Operator to fix the failing project check, then click Try again."
+      : "Ask whoever runs this factory to fix the failing project check, then click Try again."
     return makeGuidance({
       category: "project-gate",
       what: "Project setup or base checks failed.",
@@ -224,7 +224,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
             "Once it is fixed, click Try again below to run setup and start the build.",
           ]
         : [
-            "Ask an Operator to check and fix the failing project check.",
+            "Ask whoever runs this factory to check and fix the failing project check.",
             "Once it is fixed, click Try again below to continue, or share feedback if you need help.",
           ],
       canRetry: true,
@@ -235,7 +235,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (/docker|colima|cage|daemon|container/i.test(message)) {
     const nextAction = isOperator
       ? "Confirm the build environment is running on the factory host, then retry this step."
-      : "Wait a moment and retry this step, or ask an Operator for help if it keeps failing."
+      : "Wait a moment and retry this step, or ask whoever runs this factory for help if it keeps failing."
     return makeGuidance({
       category: "container-runtime",
       what: "The build environment is unavailable.",
@@ -248,7 +248,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
           ]
         : [
             "Wait a moment and retry this step.",
-            "If it keeps failing, ask an Operator to check the factory or share feedback.",
+            "If it keeps failing, ask whoever runs this factory to check the factory or share feedback.",
           ],
       canRetry: true,
       raw: message,
@@ -258,7 +258,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (/github actions (?:worker )?job|cloud worker job|workflow run/i.test(message)) {
     const nextAction = isOperator
       ? "Check that GitHub and your AI tool are connected under Connections, then retry this step."
-      : "Try this step again in a moment, or ask an Operator to check it if it keeps failing."
+      : "Try this step again in a moment, or ask whoever runs this factory to check it if it keeps failing."
     return makeGuidance({
       category: "cloud-worker",
       what: "Background job could not finish.",
@@ -271,7 +271,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
           ]
         : [
             "Try this step again in a moment.",
-            "If it keeps failing, ask an Operator to check it or share feedback.",
+            "If it keeps failing, ask whoever runs this factory to check it or share feedback.",
           ],
       suggestedLink: isOperator ? { label: "Open Connections", to: "/connections" } : undefined,
       canRetry: true,
@@ -284,10 +284,10 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
       category: "preview",
       what: defaultWhat(phase),
       why: "The test site could not be launched right now.",
-      nextAction: "Try starting the preview again in a moment, or ask an Operator to take a look.",
+      nextAction: "Try starting the preview again in a moment, or ask whoever runs this factory to take a look.",
       steps: [
         "Try starting the preview again in a moment.",
-        "If it keeps failing, share feedback or ask an Operator to take a look.",
+        "If it keeps failing, share feedback or ask whoever runs this factory to take a look.",
       ],
       canRetry: true,
       raw: message,
@@ -299,7 +299,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
       category: "tls",
       what: "A secure connection could not be made.",
       why: "This computer did not trust the certificate of the server it tried to reach.",
-      nextAction: "Check this computer's date, VPN or proxy, then retry. If it keeps failing, ask an Operator.",
+      nextAction: "Check this computer's date, VPN or proxy, then retry. If it keeps failing, ask whoever runs this factory.",
       canRetry: true,
       raw: message,
     })
@@ -308,7 +308,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   if (/github|gh auth|\bissue\b|repository/i.test(message)) {
     const nextAction = isOperator
       ? "Check GitHub authentication and repository permissions in Connections, then retry."
-      : "Verify the repository or issue reference, or ask an Operator to check GitHub in Connections."
+      : "Verify the repository or issue reference, or ask whoever runs this factory to check GitHub in Connections."
     return makeGuidance({
       category: "github",
       what: "GitHub or repository error.",
@@ -329,7 +329,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
       category: "database-quota",
       what: "Database quota reached.",
       why: "This project's database has reached its monthly plan limit.",
-      nextAction: "Wait for the monthly quota to reset or ask an Operator to upgrade the database plan.",
+      nextAction: "Wait for the monthly quota to reset or ask whoever runs this factory to upgrade the database plan.",
       canRetry: false,
       raw: message,
     })
@@ -341,7 +341,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
   ) {
     const nextAction = isOperator
       ? "Open Connections to check your AI connection or switch to another model, then retry."
-      : "Ask an Operator to check the model credentials or usage limit in Connections, then retry."
+      : "Ask whoever runs this factory to check the model credentials or usage limit in Connections, then retry."
     return makeGuidance({
       category: "ai-provider",
       what: "AI model or authentication error.",
@@ -384,7 +384,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
       nextAction,
       steps: phase === "load"
         ? ["Try loading the page again.", "If it keeps failing, share feedback so the team can look into it."]
-        : ["Try running the step again.", "Or send a smaller request in the chat, or ask an Operator if it keeps timing out."],
+        : ["Try running the step again.", "Or send a smaller request in the chat, or ask whoever runs this factory if it keeps timing out."],
       canRetry: true,
       raw: message,
     })
@@ -394,7 +394,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
     const nextAction =
       phase === "load"
         ? "Try again in a moment, or report a problem if it keeps failing."
-        : "Try again in a moment, or ask an Operator to take a look if it keeps failing."
+        : "Try again in a moment, or ask whoever runs this factory to take a look if it keeps failing."
     return makeGuidance({
       category: "server",
       what: "Factory server error.",
@@ -402,7 +402,7 @@ export function classifyError(raw: string, opts: ClassifyOptions = {}): ErrorGui
       nextAction,
       steps: phase === "load"
         ? ["Try again in a moment.", "If it keeps failing, use Report a problem to include the request details."]
-        : ["Try again in a moment.", "If it keeps failing, share feedback or ask an Operator to take a look."],
+        : ["Try again in a moment.", "If it keeps failing, share feedback or ask whoever runs this factory to take a look."],
       canRetry: true,
       canReload: true,
       raw: message,

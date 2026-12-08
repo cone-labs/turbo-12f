@@ -148,7 +148,6 @@ export function EmailCombobox({
                         {c.tailscale && <div className="text-muted-foreground truncate font-mono text-xs">{c.tailscale}</div>}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        {c.operator && <Badge variant="outline" className="h-4 px-1 text-xs">Operator</Badge>}
                         {c.source === "pending" && <Badge variant="secondary" className="h-4 px-1 text-xs">Pending</Badge>}
                         {selected && <Check className="text-primary size-3.5" aria-hidden />}
                       </div>

@@ -70,7 +70,7 @@ type PromptBarNewProps = PromptBarSharedProps & {
   maxIssues?: number
   targetOverride?: RepoTarget | null
   onTargetOverrideConsumed?: () => void
-  onCreateProject?: () => void
+  onCreateProject?: (name: string) => void
   initialProject?: string
 }
 

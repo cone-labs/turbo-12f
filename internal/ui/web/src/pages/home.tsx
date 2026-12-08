@@ -1,16 +1,18 @@
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 
-import type { Home } from "@/api/types"
+import { api } from "@/api/client"
+import type { CreateProjectResponse, Home } from "@/api/types"
 import { useOnConnectionsChanged } from "@/lib/connect-ai"
 import { type Agent } from "@/components/agent-tile"
-import { ConnectProjectDialog } from "@/components/connect-project-dialog"
+import { toast } from "@/components/cone-labs/sonner"
 import { Loaded, PageSkeleton } from "@/components/page"
 import { PromptBar } from "@/components/prompt-bar"
 import { type RepoTarget } from "@/components/repo-picker"
 import { fetchHome } from "@/lib/home"
 import { useSendGate } from "@/components/connect-gate"
 import { useApp } from "@/lib/store"
+import { refreshProjects } from "@/lib/projects"
 import { useTeamScope } from "@/lib/team-scope"
 import { usePage } from "@/lib/use-page"
 
@@ -25,10 +27,22 @@ export function HomePage() {
   const operator = useApp((s) => s.session?.signedIn === true && s.session.operator)
   const [params] = useSearchParams()
   const initialProject = params.get("project") ?? undefined
-  const [connectOpen, setConnectOpen] = useState(false)
   const scope = useTeamScope()
   const sendReason = useSendGate(scope.current?.slug)
   const [createdTarget, setCreatedTarget] = useState<RepoTarget | null>(null)
+
+  const createProject = async (name: string) => {
+    try {
+      const team = scope.current?.slug
+      const res = await api.post<CreateProjectResponse>("/api/projects", { name, type: "web-app", ...(team ? { team } : {}) })
+      await refreshProjects()
+      toast.success(`Created ${res.project.name}.`)
+      setCreatedTarget({ kind: "project", project: res.project.name })
+      page.refetch()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create the project.")
+    }
+  }
 
   return (
     <div className="flex min-h-full flex-col px-4 py-8 @3xl/main:px-6">
@@ -55,18 +69,7 @@ export function HomePage() {
                   initialProject={initialProject}
                   targetOverride={createdTarget}
                   onTargetOverrideConsumed={() => setCreatedTarget(null)}
-                  onCreateProject={() => setConnectOpen(true)}
-                />
-
-                <ConnectProjectDialog
-                  open={connectOpen}
-                  onOpenChange={setConnectOpen}
-                  connectedProjects={d.seen.length > 0 ? d.seen : d.projects}
-                  defaultTeam={scope.current?.slug}
-                  onCreated={(name) => {
-                    setCreatedTarget({ kind: "project", project: name })
-                    page.refetch()
-                  }}
+                  onCreateProject={(name) => void createProject(name)}
                 />
               </div>
             )

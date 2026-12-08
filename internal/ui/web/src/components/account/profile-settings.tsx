@@ -1,4 +1,3 @@
-import { ShieldCheck } from "@phosphor-icons/react"
 import { useEffect, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
@@ -6,7 +5,6 @@ import type { AccountSettingsPage, HandleCheck } from "@/api/types"
 import { PictureEditor } from "@/components/account/avatar-editor"
 import { SettingsGroup } from "@/components/account/settings-group"
 import { Avatar } from "@/components/avatar"
-import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Input } from "@/components/cone-labs/input"
 import { Label } from "@/components/cone-labs/label"
@@ -66,102 +64,97 @@ export function ProfileSettings({ d, refetch }: { d: AccountSettingsPage; refetc
 
   return (
     <SettingsGroup id="you" title="You">
-      <div className="mb-6 flex items-center gap-3">
-        <Avatar descriptor={d.avatar} label={d.displayName || d.email} className="size-14 text-lg" />
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-            <span className="truncate">{d.displayName || d.email}</span>
-            {d.operator && (
-              <Badge variant="secondary" className="gap-1">
-                <ShieldCheck className="size-3" aria-hidden /> Operator
-              </Badge>
-            )}
-          </p>
-          <p className="text-muted-foreground text-sm">Member since {new Date(d.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
-        </div>
-        <PictureEditor
-          path="/api/account/avatar"
-          current={d.avatar}
-          label={d.displayName || d.email}
-          noun="avatar"
-          onSaved={() => {
-            void api.session().then(setSession)
-            refetch()
-          }}
-        />
-      </div>
-      <form onSubmit={(e) => void submit(e)} className="grid max-w-md gap-4" aria-labelledby="you-title">
-        <div className="grid gap-1.5">
-          <Label htmlFor="settings-name">Name</Label>
-          <Input
-            id="settings-name"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value)
-              if (error?.field !== "handle") setError(null)
+      <div className="grid gap-6 @3xl/main:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] @3xl/main:gap-12">
+        <div className="flex flex-wrap items-center gap-3 @3xl/main:flex-col @3xl/main:items-start @3xl/main:gap-4">
+          <Avatar descriptor={d.avatar} label={d.displayName || d.email} className="size-14 text-lg @3xl/main:size-20 @3xl/main:text-2xl" />
+          <div className="min-w-0 @3xl/main:max-w-full">
+            <p className="truncate text-sm font-medium">{d.displayName || d.email}</p>
+            <p className="text-muted-foreground text-sm">Member since {new Date(d.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
+          </div>
+          <PictureEditor
+            path="/api/account/avatar"
+            current={d.avatar}
+            label={d.displayName || d.email}
+            noun="avatar"
+            onSaved={() => {
+              void api.session().then(setSession)
+              refetch()
             }}
-            placeholder="Your name"
-            maxLength={120}
-            autoComplete="name"
-            {...fieldFeedback(error, "displayName", errorId)}
           />
         </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="settings-handle">Handle</Label>
-          <div className="relative">
-            <span aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 inset-s-3 -translate-y-1/2 font-mono text-sm">
-              @
-            </span>
+        <form onSubmit={(e) => void submit(e)} className="grid content-start gap-4 @3xl/main:grid-cols-2" aria-labelledby="you-title">
+          <div className="grid gap-1.5">
+            <Label htmlFor="settings-name">Name</Label>
             <Input
-              id="settings-handle"
-              value={handle.replace(/^@/, "")}
+              id="settings-name"
+              value={name}
               onChange={(e) => {
-                setHandle(e.target.value)
-                if (error?.field !== "displayName") setError(null)
+                setName(e.target.value)
+                if (error?.field !== "handle") setError(null)
               }}
-              placeholder="your-handle"
-              className="ps-7 font-mono"
-              maxLength={30}
-              autoComplete="username"
-              autoCorrect="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              {...fieldFeedback(error, "handle", errorId, handleChanged && check && cleanHandle !== "" ? "settings-handle-status" : undefined)}
-              aria-invalid={(handleChanged && cleanHandle !== "" && check?.ok === false) || error?.field === "handle" || undefined}
+              placeholder="Your name"
+              maxLength={120}
+              autoComplete="name"
+              {...fieldFeedback(error, "displayName", errorId)}
             />
           </div>
-          {handleChanged && check && cleanHandle !== "" && (
-            <p id="settings-handle-status" role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
-              {check.ok ? (
-                <>
-                  <StatusDot tone="success" /> Free
-                </>
-              ) : (
-                check.reason
-              )}{" "}
-              {!check.ok && check.suggestion && (
-                <button type="button" className="text-foreground underline underline-offset-4" onClick={() => setHandle(check.suggestion ?? "")}>
-                  Use @{check.suggestion}
-                </button>
-              )}
+          <div className="grid gap-1.5">
+            <Label htmlFor="settings-handle">Handle</Label>
+            <div className="relative">
+              <span aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 inset-s-3 -translate-y-1/2 font-mono text-sm">
+                @
+              </span>
+              <Input
+                id="settings-handle"
+                value={handle.replace(/^@/, "")}
+                onChange={(e) => {
+                  setHandle(e.target.value)
+                  if (error?.field !== "displayName") setError(null)
+                }}
+                placeholder="your-handle"
+                className="ps-7 font-mono"
+                maxLength={30}
+                autoComplete="username"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                {...fieldFeedback(error, "handle", errorId, handleChanged && check && cleanHandle !== "" ? "settings-handle-status" : undefined)}
+                aria-invalid={(handleChanged && cleanHandle !== "" && check?.ok === false) || error?.field === "handle" || undefined}
+              />
+            </div>
+            {handleChanged && check && cleanHandle !== "" && (
+              <p id="settings-handle-status" role="status" className={check.ok ? "text-muted-foreground flex items-center gap-1.5 text-xs" : "text-danger text-sm"}>
+                {check.ok ? (
+                  <>
+                    <StatusDot tone="success" /> Free
+                  </>
+                ) : (
+                  check.reason
+                )}{" "}
+                {!check.ok && check.suggestion && (
+                  <button type="button" className="text-foreground underline underline-offset-4" onClick={() => setHandle(check.suggestion ?? "")}>
+                    Use @{check.suggestion}
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+          <div className="grid gap-1.5 @3xl/main:col-span-2">
+            <Label htmlFor="settings-email">Email</Label>
+            <Input id="settings-email" value={d.email} readOnly disabled />
+          </div>
+          {error && (
+            <p id={errorId} role="alert" className="text-danger text-sm @3xl/main:col-span-2">
+              {error.message}
             </p>
           )}
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="settings-email">Email</Label>
-          <Input id="settings-email" value={d.email} readOnly disabled />
-        </div>
-        {error && (
-          <p id={errorId} role="alert" className="text-danger text-sm">
-            {error.message}
-          </p>
-        )}
-        <div>
-          <Button type="submit" aria-busy={saving || undefined} disabled={saving || !dirty || (handleChanged && cleanHandle !== "" && check?.ok === false)}>
-            {saving ? "Saving…" : "Save changes"}
-          </Button>
-        </div>
-      </form>
+          <div className="@3xl/main:col-span-2">
+            <Button type="submit" aria-busy={saving || undefined} disabled={saving || !dirty || (handleChanged && cleanHandle !== "" && check?.ok === false)}>
+              {saving ? "Saving…" : "Save changes"}
+            </Button>
+          </div>
+        </form>
+      </div>
     </SettingsGroup>
   )
 }

@@ -203,7 +203,7 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
         />
       ))}
       {providerRows.map(({ p, held, view, results, testing }) => (
-        <ConnectionRow key={p.id} connection={view} detailed={detailed} description={p.usedFor} action={providerAction(p, held)} outcome={<TestOutcome results={results} testing={testing} />} />
+        <ConnectionRow key={p.id} connection={view} provider={p.id} detailed={detailed} description={p.usedFor} action={providerAction(p, held)} outcome={<TestOutcome results={results} testing={testing} />} />
       ))}
     </ul>
   )
@@ -224,7 +224,7 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
         <Alert variant="destructive">
           <LockKey aria-hidden />
           <AlertTitle>Connections cannot be saved yet</AlertTitle>
-          <AlertDescription>The Operator sets T12_PROJECT_ENV_KEY, then you can connect.</AlertDescription>
+          <AlertDescription>T12_PROJECT_ENV_KEY is not set on this factory.</AlertDescription>
         </Alert>
       )}
       {compact ? (
@@ -236,7 +236,6 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
       )}
       {!compact && page.canDeploy && deploy.length > 0 && (
         <Tile id="connections-deploy" title="Deploy" meta={`${deploy.filter((c) => c.connected).length}/${deploy.length}`}>
-          <p className="text-muted-foreground text-xs text-pretty">Put a released project on your own account and your own domain, with no limits from the factory. With none connected, a release stays a dry run.</p>
           <ul aria-label="Deploy" className={connectionListClass}>
             {deploy.map((c) => (
               <ConnectionRow
@@ -254,7 +253,7 @@ export function ConnectionsPanel({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <div className="space-y-1">
           <SecurityNote />
-          {page.shared && <p className="text-muted-foreground text-xs text-pretty">As an Operator, your runs fall back to the factory's GitHub account when yours is missing. Gemini, Claude and GPT always run on your own.</p>}
+          {page.shared && <p className="text-muted-foreground text-xs text-pretty">Your runs fall back to the factory's GitHub account when yours is missing. Gemini, Claude and GPT always run on your own.</p>}
         </div>
       )}
       {pasted && editing && (

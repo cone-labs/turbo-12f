@@ -110,8 +110,9 @@ test("renders empty placeholder when unselected and invokes onCreateProject only
   expect(combo.textContent).toContain("New project")
   fireEvent.click(combo)
   expect(screen.queryByRole("option", { name: "New Project" })).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: /Add project/ }))
-  expect(onCreate).toHaveBeenCalledTimes(1)
+  fireEvent.change(screen.getByRole("combobox", { name: "Search projects or repos" }), { target: { value: "Bakery Shop" } })
+  fireEvent.click(screen.getByText("bakery-shop"))
+  expect(onCreate).toHaveBeenCalledWith("bakery-shop")
 
   view.unmount()
   render(
@@ -126,7 +127,8 @@ test("renders empty placeholder when unselected and invokes onCreateProject only
     </MemoryRouter>,
   )
   fireEvent.click(screen.getByRole("combobox", { name: "On" }))
-  expect(screen.queryByRole("button", { name: /Add project/ })).toBeNull()
+  fireEvent.change(screen.getByRole("combobox", { name: "Search projects or repos" }), { target: { value: "Bakery Shop" } })
+  expect(screen.queryByText("bakery-shop")).toBeNull()
 })
 
 test("a person without GitHub gets one calm line with the link, not an error with Retry", async () => {

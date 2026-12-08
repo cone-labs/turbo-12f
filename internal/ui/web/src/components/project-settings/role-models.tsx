@@ -130,7 +130,7 @@ export function RoleModels({
                     const value = (
                       <span className={cn("truncate", !text && "text-muted-foreground", text && c.mono && "font-mono text-[0.8125rem]")}>{text || unset}</span>
                     )
-                    const tip = fieldTip(f, d.detailed, f.safety ? "An Operator approves a change first." : "")
+                    const tip = fieldTip(f, d.detailed, f.safety ? "A change waits for approval." : "")
                     const isEditing = editing === f.key
                     return (
                       <td

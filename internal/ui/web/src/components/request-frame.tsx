@@ -5,6 +5,7 @@ import { Link } from "react-router"
 import { Badge } from "@/components/cone-labs/badge"
 import { Skeleton } from "@/components/cone-labs/skeleton"
 import { StatusDot } from "@/components/status"
+import { ConversationControls } from "@/components/overview/actions/work-controls"
 import { TitleTip } from "@/components/title-tip"
 import { CopyButton } from "@/components/ui-kit"
 import { useTopBarViewSwitch } from "@/components/view-switch"
@@ -24,14 +25,12 @@ export function RequestFrame({
   page,
   tester = false,
   fill = false,
-  actions,
   children,
 }: {
   id: string
   page: Page<RequestHead>
   tester?: boolean
   fill?: boolean
-  actions?: ReactNode
   children: ReactNode
 }) {
   useTopBarViewSwitch(!tester)
@@ -120,7 +119,11 @@ export function RequestFrame({
             </Tip>
           )
         })}
-        {actions && <div className="ms-auto flex shrink-0 items-center gap-2">{actions}</div>}
+        {!tester && (
+          <div className="ms-auto flex shrink-0 items-center gap-2">
+            <ConversationControls id={id} />
+          </div>
+        )}
       </header>
       <div className={cn("flex-1 px-4 @3xl/main:px-6 @5xl/main:px-8", fill ? "flex min-h-0 flex-col pt-3" : "py-5")}>{children}</div>
     </div>
