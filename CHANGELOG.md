@@ -8,6 +8,15 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- Sign-up setup now takes you through the six Observer warm-ups, one step each, instead of three questions; skip any.
+- Sign-up setup fits one screen: the steps sit on the left, the current step on the right, and Back and Skip stay in view.
+
+### Fixed
+
+- Checking a handle on the Account page no longer pushes the Name and Email fields out of line.
+
 ## 0.3.5 (2026-12-08)
 
 ### Added
