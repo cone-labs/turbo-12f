@@ -8,6 +8,14 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.8 (2026-12-08)
+
+### Fixed
+
+- The mock of a phone app drew a phone on Desktop and Tablet too; only Mobile draws the phone now.
+- A finished conversation read "Building" after its test site was published; it stays done.
+- "The plan is ready" said to open Plan before the Mock UI was approved; it now says to approve the mock first.
+
 ## 0.3.7 (2026-12-08)
 
 ### Added

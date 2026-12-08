@@ -110,12 +110,12 @@ function FactoryAvatar() {
   )
 }
 
-function cleanFactoryMessage(text: string, hasInlinePlan: boolean, stripQuestions = false): string {
+function cleanFactoryMessage(text: string, planNote: string, stripQuestions = false): string {
   let cleaned = text
-  if (hasInlinePlan) {
+  if (planNote) {
     cleaned = cleaned.replace(
       /\n*The plan is ready\. Read it in plain words in [^\n]+\. If it is right, confirm it and we start\./g,
-      "\n\nThe plan is ready. Open Plan to read it and confirm it if it is right.",
+      `\n\nThe plan is ready. ${planNote}`,
     )
   }
   if (stripQuestions) {
@@ -154,7 +154,7 @@ type TurnActions = {
 
 function Turn({
   m,
-  hasInlinePlan,
+  planNote,
   stripQuestions = false,
   questionsById,
   showAsked = false,
@@ -163,7 +163,7 @@ function Turn({
   onPreview,
 }: {
   m: Message
-  hasInlinePlan: boolean
+  planNote: string
   stripQuestions?: boolean
   questionsById: QuestionIndex
   showAsked?: boolean
@@ -213,7 +213,7 @@ function Turn({
     )
   }
   const asked = m.questions ?? []
-  const reply = cleanFactoryMessage(m.text, hasInlinePlan, stripQuestions || asked.length > 0)
+  const reply = cleanFactoryMessage(m.text, planNote, stripQuestions || asked.length > 0)
   return (
     <div className="grid min-w-0 gap-3">
       <Message className="gap-3">
@@ -496,11 +496,16 @@ function Conversation({
   const action = composerAction(d)
   const attachedIssues = resolveSources(d.sources, d.source)
   const issueCap = d.maxIssues && d.maxIssues > 0 ? d.maxIssues : DEFAULT_MAX_ISSUES
-  const hasInlinePlan = Boolean(d.plain || d.confirmedPlain)
-  const offline = d.offline === true
-  const showDraftRepoCard = !d.bound && !d.confirmed && !d.project && d.access.editor && !offline
   const mockUIGatePassed = !d.mockUI || d.mockUI.approved || skipMockUI
   const showPlanCard = Boolean(d.plain) && mockUIGatePassed
+  const planNote =
+    d.plain || d.confirmedPlain
+      ? d.confirmedPlain || showPlanCard
+        ? "Open Plan to read it and confirm it if it is right."
+        : "Approve the Mock UI first. Then Plan opens, and you can confirm it if it is right."
+      : ""
+  const offline = d.offline === true
+  const showDraftRepoCard = !d.bound && !d.confirmed && !d.project && d.access.editor && !offline
   const activeQuestions = d.questions ?? []
   const stripActiveQuestionWall = !d.busy && !working && !d.plain && activeQuestions.length > 0
   const questionsById = questionIndex(d.messages)
@@ -653,7 +658,7 @@ function Conversation({
                     <Turn
                       key={`${m.turn}-${i}`}
                       m={m}
-                      hasInlinePlan={hasInlinePlan}
+                      planNote={planNote}
                       questionsById={questionsById}
                       showAsked={askedUnanswered(d.messages, i)}
                       detailed={detailed}
@@ -714,7 +719,7 @@ function Conversation({
                   <ChatTurn key={`${m.turn}-${i}`} messageId={`${turnPrefix}${i}`} scrollAnchor={m.from === "person"}>
                     <Turn
                       m={m}
-                      hasInlinePlan={hasInlinePlan}
+                      planNote={planNote}
                       stripQuestions={stripActiveQuestionWall && i === lastFactoryIdx}
                       questionsById={questionsById}
                       showAsked={askedUnanswered(d.messages, i)}
