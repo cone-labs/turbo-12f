@@ -83,14 +83,7 @@ function Verdict({ entry }: { entry: ObserverEntry }) {
 const resultLabels: Record<Exclude<ObserverResult, "done">, string> = { failed: "Failed", skipped: "Skipped" }
 
 export function ObserverStatusDot({ status, className }: { status: ObserverStatus; className?: string }) {
-  return (
-    <span aria-hidden className={cn("relative inline-flex size-2.5 shrink-0", className)}>
-      {status === "deciding" && (
-        <span className={cn("absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden", toneClasses.info.dot)} />
-      )}
-      <span className={cn("relative inline-flex size-full rounded-full", toneClasses[observerStatusLook[status].tone].dot)} />
-    </span>
-  )
+  return <span aria-hidden className={cn("inline-flex size-2.5 shrink-0 rounded-full", toneClasses[observerStatusLook[status].tone].dot, className)} />
 }
 
 export function ObserverProjectBadge({ project }: { project?: string }) {

@@ -103,13 +103,14 @@ export function ConversationNode({
             current && "text-foreground font-medium",
           )}
         >
-          <span className={cn("mt-[0.3125rem] flex shrink-0", conv.running && "animate-pulse")}>
+          <span className="mt-[0.3125rem] flex shrink-0">
             <StatusDot now={conv.now} tone={conv.paused ? "neutral" : undefined} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="line-clamp-2 break-words">{label}</span>
             {conv.needs && <span className="text-muted-foreground mt-0.5 block truncate text-xs font-normal">{conv.needs}</span>}
             {conv.paused && <span className="text-muted-foreground mt-0.5 block truncate text-xs font-normal">Paused</span>}
+            {conv.running && !conv.paused && !conv.needs && <span className="text-muted-foreground mt-0.5 block truncate text-xs font-normal">Running</span>}
           </span>
         </Link>
       </Tip>
