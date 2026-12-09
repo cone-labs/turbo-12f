@@ -161,7 +161,7 @@ const landingNeonCSS = `
 @fl .lp-foot .lp-links{justify-content:space-between}
 @fl .lp-foot .brand span{font-weight:700;letter-spacing:.02em}
 @fl .lp-fine{margin-top:var(--s5)}
-@container (max-width:40rem){@fl .lp-plate{align-items:flex-start;min-height:36rem;text-align:left}@fl .lp-ct{align-items:flex-start;padding-inline:var(--s5)}@fl .lp-plate .acts-row,@fl .lp-plate .btn,@fl .lp-plate .lpb{width:100%}@fl .lp-fs{justify-content:flex-start;padding-inline:var(--s5)}@fl .lp-head{align-items:flex-start;text-align:left}}
+@container (max-width:40rem){@fl .lp-plate{align-items:flex-start;min-height:30rem;text-align:left}@fl .lp-ct{align-items:flex-start;padding-inline:var(--s5)}@fl .lp-plate .acts-row,@fl .lp-plate .btn,@fl .lp-plate .lpb{width:100%}@fl .lp-fs{justify-content:flex-start;padding-inline:var(--s5)}@fl .lp-head{align-items:flex-start;text-align:left}}
 `
 
 const landingMinimalCSS = `
