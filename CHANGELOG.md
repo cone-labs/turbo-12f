@@ -10,11 +10,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ### Changed
 
-- Mock previews look finished at every width: apps with three or more screens get a side menu, shops and portfolios keep
-  their pictures in even rows, landing pages show an app window, and forms, streaks and countdowns read more clearly.
-- A mock in the project's own colours draws its divider in those colours instead of the factory's purple.
-- Mock to-do lists say how many are done, failed items carry a cross, blog posts are cards with a picture, and forms
-  end in a full-width button on phones.
+- Mock previews are drawn after real sites: four landing styles, a budget and planner app, two shops, a wedding or
+  launch countdown, a blog and a portfolio, each picked by the project's mood and colours.
+- A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
+- Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
 
 ## 0.3.8 (2026-12-08)
 
