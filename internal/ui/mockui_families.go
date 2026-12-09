@@ -9,15 +9,17 @@ import (
 )
 
 func (c *mockCtx) frame(right, main, familyCSS string) (css, body string) {
-	shell := ""
-	if c.spec.Template == rolecontext.TemplateDashboard && len(c.spec.Screens) >= 3 {
-		shell = ` data-nav="side"`
+	nav := c.nav("")
+	if c.appShell() {
+		nav = c.railNav()
 	}
-	return layoutsCSS + familyCSS, fmt.Sprintf(`<div class="app"%s><header class="tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn">%s</main></div>`,
-		shell, c.brandMark(), c.nav(""), right, main)
+	return layoutsCSS + appCSS + familyCSS, fmt.Sprintf(`<div class="app"%s><header class="tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn">%s</main></div>`,
+		c.shellAttrs(), c.brandMark(), nav, right, main)
 }
 
-func (c *mockCtx) appPage() (css, body string) { return c.frame("", c.composeScreen(), "") }
+func (c *mockCtx) appPage() (css, body string) {
+	return c.frame("", c.composeScreen(), c.flavourCSS())
+}
 
 func (c *mockCtx) template() (css, body string) {
 	s, layout := c.scr, layoutOf(c.scr)
@@ -256,7 +258,7 @@ func isActionGame(spec rolecontext.MockUISpec) bool {
 }
 
 func gameFrame(main string) (css, body string) {
-	return layoutsCSS + plateCSS + gameCSS, `<div class="app"><main class="mn">` + main + `</main></div>`
+	return layoutsCSS + appCSS + plateCSS + gameCSS, `<div class="app"><main class="mn">` + main + `</main></div>`
 }
 
 func (c *mockCtx) gameTemplate(layout string) (string, string) {
