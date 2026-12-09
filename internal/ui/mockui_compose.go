@@ -18,14 +18,18 @@ func (c *mockCtx) composeScreen() string {
 		layout = layoutFeed
 	}
 	verb, what, quickAdd := creates(s.Cta)
-	composer := quickAdd && layout == layoutList || layout == layoutDetail && quickAdd && commentThread(s)
-	cls := "page"
+	fab := quickAdd && c.fab()
+	composer := quickAdd && layout == layoutList && !fab || layout == layoutDetail && quickAdd && commentThread(s)
+	cls := "page ap"
 	if layout == layoutForm || layout == layoutSettings {
 		cls += " narrow"
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="%s" data-layout="%s">`, cls, layout)
-	b.WriteString(c.pageHeader(layout, !composer && layout != layoutCart))
+	if layout == layoutList && c.playful() && taskLike(s) && len(s.Items) >= 3 {
+		b.WriteString(c.scene())
+	}
+	b.WriteString(c.pageHeader(layout, !composer && !fab && layout != layoutCart))
 	switch layout {
 	case layoutForm:
 		b.WriteString(c.formBody())
@@ -71,13 +75,24 @@ func (c *mockCtx) doneSummary() string {
 	if !taskLike(c.scr) || len(items) < 3 || len(items) > 14 || done == 0 {
 		return ""
 	}
+	if c.phone() && !c.playful() {
+		return fmt.Sprintf(`<div class="prog ring" data-k="progress">%s<div><p><b class="num">%d</b><span class="of">/%d</span></p><small>Done</small></div></div>`, ringSVG(done, len(items)), done, len(items))
+	}
 	return fmt.Sprintf(`<div class="prog" data-k="progress"><p><b class="num">%d of %d</b> done</p>%s</div>`, done, len(items), tally(quantity{Value: float64(done), Max: float64(len(items)), Ratio: true}, "Done"))
+}
+
+// ringSVG is the phone's progress: a ring that fills as the day is done, with the count beside it.
+func ringSVG(done, total int) string {
+	const circ = 2 * math.Pi * 18
+	return fmt.Sprintf(`<svg class="rg" viewBox="0 0 44 44" role="img" aria-label="Done: %d of %d"><circle class="tr" cx="22" cy="22" r="18"/><circle class="vl" cx="22" cy="22" r="18" stroke-dasharray="%.1f %.1f" transform="rotate(-90 22 22)"/></svg>`,
+		done, total, circ*float64(done)/float64(total), circ)
 }
 
 const (
 	iconPlus  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
 	iconCheck = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 	iconArrow = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+	iconChev  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 	iconX     = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
 )
 
@@ -106,7 +121,7 @@ func (c *mockCtx) pageHeader(layout string, withCta bool) string {
 		fmt.Fprintf(&b, `%s<h1>%s</h1>`, eyebrow, esc(s.Headline))
 	}
 	if s.Tagline != "" && layout != layoutDetail {
-		fmt.Fprintf(&b, `<p class="sub">%s</p>`, esc(s.Tagline))
+		fmt.Fprintf(&b, `<p class="sub">%s</p>`, ink(s.Tagline))
 	}
 	b.WriteString(`</div>`)
 	if withCta && s.Cta != "" && layout != layoutForm && layout != layoutFeed {
@@ -173,6 +188,30 @@ func srStatus(st string) string {
 	return ""
 }
 
+// markFor is what a ring holds: a tick when it is done, a cross when it failed, and nothing while it is open, so state is
+// never colour alone.
+func markFor(st string) string {
+	switch st {
+	case statusDone:
+		return iconCheck
+	case statusBad:
+		return iconX
+	}
+	return ""
+}
+
+func listRow(it rolecontext.MockItem, metaText string) string {
+	st := statusOf(it)
+	return fmt.Sprintf(`<li class="row row-toggle s-%s tk">%s<span class="mk" aria-hidden="true">%s</span><div class="rt"><div class="tt"><b>%s</b>%s</div>%s</div></li>`,
+		orNone(st), srStatus(st), markFor(st), esc(it.Title), small(it.Text), meta(st, metaText))
+}
+
+func band(label string, n int) string {
+	return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span></h2>`, iconChev, esc(label), n)
+}
+
+// listBody draws a list as bands of rows: by the group each row names in its detail, or, for a to-do list with some of it
+// done, what is open and what is done. A plain list stays one run of rows.
 func (c *mockCtx) listBody() string {
 	items := c.scr.Items
 	if len(items) == 0 {
@@ -377,7 +416,7 @@ func (c *mockCtx) calendarBody() string {
 		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="unscheduled">`, band("Unscheduled", len(loose)))
 		for _, i := range loose {
 			it := items[i]
-			fmt.Fprintf(&b, `<li class="row row-toggle"><span class="mk" aria-hidden="true"></span><div class="rt"><b>%s</b>%s</div>%s</li>`, esc(it.Title), small(it.Text), meta("", it.Meta))
+			fmt.Fprintf(&b, `<li class="row row-toggle tk"><span class="mk" aria-hidden="true"></span><div class="rt"><div class="tt"><b>%s</b>%s</div>%s</div></li>`, esc(it.Title), small(it.Text), meta("", it.Meta))
 		}
 		b.WriteString(`</ul></section>`)
 	}

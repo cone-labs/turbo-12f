@@ -156,7 +156,8 @@ func TestQuantitiesAreNumbersNotDatesOrTimes(t *testing.T) {
 func TestTheBudgetIsDrawnFromItsOwnNumbers(t *testing.T) {
 	doc := renderMockUI(plannerMock(), "budget-planner", "desktop", "", "n", mockNow)
 	for _, want := range []string{
-		`data-layout="chart"`, `<b>$2,350</b><span>of $3,000 in total</span>`, `width:74.7%`, `width:45.0%`, `width:90.0%`, `width:100.0%`, "$1,120 / $1,500 limit",
+		`data-layout="chart"`, `<b>$2,350</b><span>of $3,000 in total</span>`, `width:74.7%`, `width:45.0%`, `width:90.0%`, `width:100.0%`,
+		`<span class="amt num">$1,120</span><span class="of num">of $1,500 limit</span><span class="pill num ok">$380 left</span>`, `<span class="pill num zero">$0</span>`,
 	} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the budget lacks %q", want)
@@ -169,7 +170,7 @@ func TestTheBudgetIsDrawnFromItsOwnNumbers(t *testing.T) {
 
 func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 	doc := renderMockUI(plannerMock(), "daily-schedule", "desktop", "", "n", mockNow)
-	for _, want := range []string{`data-layout="calendar"`, `<span style="top:0px">08:00</span>`, `<span style="top:720px">17:00</span>`} {
+	for _, want := range []string{`data-layout="calendar"`, `<span style="top:0px">08:00</span>`, `<span style="top:432px">17:00</span>`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the schedule lacks %q", want)
 		}
@@ -177,10 +178,10 @@ func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b><span class="meta num">([^<]+)</span>`)
 	got := slot.FindAllStringSubmatch(doc, -1)
 	want := []struct{ top, height, title, time string }{
-		{"41.5", "37.0", "Morning email triage", "08:30–09:00"},
-		{"81.5", "157.0", "Research &amp; write video script", "09:00–11:00"},
-		{"241.5", "37.0", "Buffer block", "11:00–11:30"},
-		{"481.5", "77.0", "Content editing &amp; team call", "14:00–15:00"},
+		{"25.5", "22.0", "Morning email triage", "08:30–09:00"},
+		{"49.5", "93.0", "Research &amp; write video script", "09:00–11:00"},
+		{"145.5", "22.0", "Buffer block", "11:00–11:30"},
+		{"289.5", "45.0", "Content editing &amp; team call", "14:00–15:00"},
 	}
 	if len(got) != len(want) || strings.Count(doc, `<li class="slot`) != len(want) {
 		t.Fatalf("%d blocks drawn, want %d", len(got), len(want))
