@@ -140,7 +140,6 @@ func TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt(t *testing.T) {
 		doc, want string
 	}{
 		{renderMockUI(shopSpec(), "products", "desktop", designBrand, "n", mockNow), `class="shelf" data-k="products" style="--c:3;--cm:3;--cs:2"`},
-		{renderMockUI(portfolioSpec(), "work", "desktop", designBrand, "n", mockNow), `class="work" data-k="work" style="--c:4;--cm:2;--cs:1"`},
 		{renderMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow), `class="points" data-k="points" style="--c:3;--cm:3;--cs:1"`},
 		{renderMockUI(landingSpec(), "pricing", "desktop", designBrand, "n", mockNow), `class="plans" data-k="plans" style="--c:3;--cm:3;--cs:1"`},
 	} {
@@ -157,8 +156,8 @@ func TestTheLandingHeroShowsTheProductAndTheBlogLeadsWithAPicture(t *testing.T) 
 		t.Error("the landing hero draws app windows, not a loose circle")
 	}
 	blog := renderMockUI(bakeryMock(), "home", "desktop", designBrand, "n", mockNow)
-	feat := blog[strings.Index(blog, `class="feat row-toggle"`):strings.Index(blog, `class="posts"`)]
-	if !strings.Contains(feat, "data-vis>") || !strings.Contains(feat, `class="ft"`) || !strings.Contains(feat, `class="plate"`) {
+	feat := blog[strings.Index(blog, `class="fr row-toggle"`):strings.Index(blog, `class="cards"`)]
+	if !strings.Contains(feat, `class="ft"`) || !strings.Contains(feat, `<svg class="pl"`) {
 		t.Error("the featured post has its text and a picture")
 	}
 	if tag := renderMockUI(bakeryMock(), "tag-page", "desktop", designBrand, "n", mockNow); strings.Contains(tag, `data-k="featured"`) {
@@ -208,9 +207,15 @@ func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
 func TestEveryBlogPostIsACardWithAPicture(t *testing.T) {
 	for _, screen := range []string{"home", "tag-page"} {
 		doc := renderMockUI(bakeryMock(), screen, "desktop", designBrand, "n", mockNow)
-		posts := doc[strings.Index(doc, `class="posts"`):]
-		if n, m := countOf(posts, `<article class="post row-toggle"><div class="plate">`), countOf(posts, `<article class="post`); n != m || m == 0 {
-			t.Errorf("%s: %d of %d posts have a picture", screen, n, m)
+		posts := doc[strings.Index(doc, `class="cards"`):]
+		posts = posts[:strings.Index(posts, `</footer>`)]
+		if n, m := countOf(posts, `<svg class="pl"`), countOf(posts, `<article class="story`); n != m || m == 0 {
+			t.Errorf("%s: %d pictures for %d posts", screen, n, m)
+		}
+		for _, card := range strings.Split(posts, `<article class="story`)[1:] {
+			if heading := regexp.MustCompile(`<h[23]>`).FindStringIndex(card); heading == nil || strings.Index(card, `<svg class="pl"`) > heading[0] {
+				t.Errorf("%s: a post's picture comes after its title", screen)
+			}
 		}
 	}
 }

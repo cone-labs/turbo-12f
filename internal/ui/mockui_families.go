@@ -42,9 +42,16 @@ func (c *mockCtx) template() (css, body string) {
 	case rolecontext.TemplatePortfolio:
 		switch layout {
 		case layoutList:
-			return c.frame("", c.portfolioMain(), plateCSS+portfolioCSS)
+			return c.frame("", c.portfolioMain(), portfolioCSS)
 		case layoutDetail:
-			return c.frame("", c.caseMain(), plateCSS+portfolioCSS)
+			return c.frame("", c.caseMain(), portfolioCSS)
+		}
+	case rolecontext.TemplateBlog:
+		switch layout {
+		case layoutList:
+			return c.frame("", c.blogMain(), c.blogCSS())
+		case layoutDetail:
+			return c.frame("", c.articleMain(), c.blogCSS())
 		}
 	case rolecontext.TemplateEcommerce:
 		return c.shopTemplate(layout)
@@ -207,9 +214,9 @@ func ghostIf(cta string) string {
 }
 
 const plateCSS = `
-.shelf,.work,.points,.plans{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:var(--s6) var(--s5)}
-@container (max-width:60rem){.shelf,.work,.points,.plans{grid-template-columns:repeat(var(--cm),minmax(0,1fr))}}
-@container (max-width:36rem){.shelf,.work,.points,.plans{grid-template-columns:repeat(var(--cs),minmax(0,1fr));gap:var(--s5) var(--s3)}}
+.shelf,.points,.plans{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:var(--s6) var(--s5)}
+@container (max-width:60rem){.shelf,.points,.plans{grid-template-columns:repeat(var(--cm),minmax(0,1fr))}}
+@container (max-width:36rem){.shelf,.points,.plans{grid-template-columns:repeat(var(--cs),minmax(0,1fr));gap:var(--s5) var(--s3)}}
 `
 
 const gameCSS = `

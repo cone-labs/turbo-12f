@@ -138,21 +138,21 @@ func TestLandingIsAHeroWhatItDoesAndWhereToGoNext(t *testing.T) {
 
 func TestPortfolioIsTheWorkAsAGridAndOnePieceInFull(t *testing.T) {
 	work := renderMockUI(portfolioSpec(), "work", "desktop", designPaddock, "n", mockNow)
-	for _, want := range []string{`data-layout="portfolio"`, `<h1 class="display">`, `class="work"`, `<h3>Clinic booking</h3><span class="meta num">2025</span>`, `<h3>Field notes</h3>`, `>Get in touch<`} {
+	for _, want := range []string{`data-layout="portfolio"`, `data-flavour="calm"`, `<h1>Interfaces for things people use every day</h1>`, `class="work"`, `<h3>Clinic booking</h3><p class="stamp">2025</p>`, `<h3>Field notes</h3>`, `>Get in touch<`} {
 		if !strings.Contains(work, want) {
 			t.Errorf("the work page lacks %q", want)
 		}
 	}
-	if countOf(work, `class="tile row-toggle"`) != 4 || countOf(work, `class="plate"`) != 4 {
+	if countOf(work, `class="tile row-toggle"`) != 4 || countOf(work, `<article class="tile row-toggle"><svg class="pl"`) != 4 {
 		t.Error("each piece of work is one tile with a picture")
 	}
 	piece := renderMockUI(portfolioSpec(), "case-study", "desktop", designPaddock, "n", mockNow)
-	for _, want := range []string{`data-layout="case"`, `class="plate wide"`, `class="prose">Patients booked by phone`, `<li><span class="lbl">Result</span><span>Phone bookings down 52%</span></li>`, `>Next project<`} {
+	for _, want := range []string{`data-layout="case"`, `class="gal"`, `class="bio">Patients booked by phone`, `<div><dt>Result</dt><dd>Phone bookings down 52%</dd></div>`, `>Next project<`} {
 		if !strings.Contains(piece, want) {
 			t.Errorf("the case study lacks %q", want)
 		}
 	}
-	if countOf(piece, `<li><span class="lbl">`) != 4 || strings.Contains(piece, `class="work"`) {
+	if countOf(piece, `<dt>`) != 4 || strings.Contains(piece, `class="work"`) {
 		t.Error("a case study is its facts, not the work grid again")
 	}
 	if contact := renderMockUI(portfolioSpec(), "contact", "desktop", designPaddock, "n", mockNow); !strings.Contains(contact, `data-layout="form"`) || !strings.Contains(contact, `class="form"`) {
