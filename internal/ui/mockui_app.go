@@ -183,11 +183,12 @@ html{scroll-padding-top:var(--s8)}
 .app[data-shell] .page.ap{max-width:none}
 .app[data-shell] .page.ap.narrow{max-width:var(--measure);margin-inline:0}
 .app[data-shell] .ap .ph{align-items:flex-start;padding-bottom:var(--s4)}
-.app[data-shell] .ap .ph>div:first-child{display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s3);min-width:0}
+.app[data-shell] .ap .ph>div:first-child{flex:1;min-width:0}
+.app[data-shell] .ap .ph .tt{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s3)}
 .ph-a{flex:none}
 .app[data-shell] .ap .ph h1{margin:0;font-size:var(--t-page);line-height:1.2;letter-spacing:-.025em}
 .app[data-shell] .ap .ph .eyb{font-size:var(--t-md)}
-.app[data-shell] .ap .ph .sub{flex-basis:100%;max-width:var(--measure);margin:var(--s1) 0 0;font-size:var(--t-md);line-height:1.5}
+.app[data-shell] .ap .ph .sub{max-width:var(--measure);margin:var(--s1) 0 0;font-size:var(--t-md);line-height:1.5}
 .ap .sub b{color:var(--text);font-weight:600}
 .ap .compose{min-height:3.25rem;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field)}
 .ap .compose .ic{color:var(--primary)}
@@ -292,6 +293,9 @@ html{scroll-padding-top:var(--s8)}
 .app[data-nav=side] .tb nav a:hover{background:var(--sel)}
 .app[data-nav=side] .tb nav a.on{background:var(--sel);box-shadow:none}
 .app[data-nav=side] .tb nav a.on::after{display:none}
+.app[data-nav=side][data-mood=bold] .tb nav a.on{background:var(--primary);color:var(--on-p)}
+.app[data-nav=side][data-mood=bold] .tb nav a.on::before{display:none}
+.app[data-nav=side][data-mood=bold] .tb nav a.on .ct,.app[data-nav=side][data-mood=bold] .tb nav a.on .ni{color:var(--on-p)}
 .app[data-nav=side] .tb nav a.on::before{content:"";position:absolute;left:0;top:var(--s1);bottom:var(--s1);width:3px;border-radius:2px;background:var(--primary)}
 .app[data-nav=side] .tb nav a.on .ct{color:var(--text)}
 .app[data-nav=side] .tb .ct{display:inline;margin:0}

@@ -116,7 +116,7 @@ func (c *mockCtx) pageHeader(layout string, withCta bool) string {
 		eyebrow = fmt.Sprintf(`<p class="eyb">%s</p>`, esc(s.Eyebrow))
 	}
 	if c.appShell() {
-		fmt.Fprintf(&b, `<h1>%s</h1>%s`, esc(s.Headline), eyebrow)
+		fmt.Fprintf(&b, `<div class="tt"><h1>%s</h1>%s</div>`, esc(s.Headline), eyebrow)
 	} else {
 		fmt.Fprintf(&b, `%s<h1>%s</h1>`, eyebrow, esc(s.Headline))
 	}
