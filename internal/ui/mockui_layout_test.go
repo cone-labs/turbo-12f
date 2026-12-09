@@ -282,12 +282,12 @@ func TestAFormIsItsFieldsAndASettingsPageItsSwitches(t *testing.T) {
 func TestABlogIsAFeedAndAPostIsNotDrawnAsItsHomePage(t *testing.T) {
 	home := renderMockUI(bakeryMock(), "home", "desktop", "", "n", mockNow)
 	post := renderMockUI(bakeryMock(), "post-page", "desktop", "", "n", mockNow)
-	for _, want := range []string{`data-layout="feed"`, `class="feat row-toggle"`, `<h2>Sourdough Morning</h2>`, `class="posts"`, `Weekend Croissant Batch`, `Nov 28 · 4 min read`, `>Read latest post<`} {
+	for _, want := range []string{`data-layout="feed"`, `class="fr row-toggle"`, `<h2>Sourdough Morning</h2>`, `class="cards"`, `Weekend Croissant Batch`, `Nov 28 · 4 min read`, `>Read latest post<`} {
 		if !strings.Contains(home, want) {
 			t.Errorf("the blog home lacks %q", want)
 		}
 	}
-	for _, want := range []string{`data-layout="detail"`, `class="prose">Read the full baking note`, `<h2>Comments</h2>`, `class="compose"`, `>Post comment<`, `Reader comment`} {
+	for _, want := range []string{`data-layout="detail"`, `class="note">Read the full baking note`, `<h2>Comments</h2>`, `class="compose"`, `>Post comment<`, `Reader comment`} {
 		if !strings.Contains(post, want) {
 			t.Errorf("the post page lacks %q", want)
 		}
@@ -295,11 +295,11 @@ func TestABlogIsAFeedAndAPostIsNotDrawnAsItsHomePage(t *testing.T) {
 	if n := strings.Count(post, ">Post comment<"); n != 1 {
 		t.Errorf("the post page has %d post-comment buttons", n)
 	}
-	if strings.Contains(post, `class="feat`) {
+	if strings.Contains(post, `class="fr`) {
 		t.Error("the post page repeats the home page's featured story")
 	}
 	tag := renderMockUI(bakeryMock(), "tag-page", "desktop", "", "n", mockNow)
-	if strings.Contains(tag, `class="feat`) || strings.Count(tag, `<article class="post`) != 2 {
+	if strings.Contains(tag, `class="fr`) || strings.Count(tag, `<article class="story`) != 2 {
 		t.Error("a tag page of two posts is a plain list of two")
 	}
 }

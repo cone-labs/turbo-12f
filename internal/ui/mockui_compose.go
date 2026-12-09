@@ -14,9 +14,6 @@ import (
 func (c *mockCtx) composeScreen() string {
 	s := c.scr
 	layout := layoutOf(s)
-	if layout == layoutList && c.spec.Template == rolecontext.TemplateBlog {
-		layout = layoutFeed
-	}
 	verb, what, quickAdd := creates(s.Cta)
 	composer := quickAdd && layout == layoutList || layout == layoutDetail && quickAdd && commentThread(s)
 	cls := "page"
@@ -39,8 +36,6 @@ func (c *mockCtx) composeScreen() string {
 		b.WriteString(c.settingsBody())
 	case layoutChart:
 		b.WriteString(c.chartBody())
-	case layoutFeed:
-		b.WriteString(c.feedBody())
 	case layoutCart:
 		b.WriteString(c.cartBody())
 	default:
@@ -104,7 +99,7 @@ func (c *mockCtx) pageHeader(layout string, withCta bool) string {
 		fmt.Fprintf(&b, `<p class="sub">%s</p>`, esc(s.Tagline))
 	}
 	b.WriteString(`</div>`)
-	if withCta && s.Cta != "" && layout != layoutForm && layout != layoutFeed {
+	if withCta && s.Cta != "" && layout != layoutForm {
 		fmt.Fprintf(&b, `<div class="ph-a"><button type="button" class="btn">%s</button></div>`, esc(s.Cta))
 	}
 	b.WriteString(`</header>`)
@@ -619,33 +614,6 @@ func (c *mockCtx) settingsBody() string {
 	}
 	b.WriteString(`</ul>`)
 	return b.String()
-}
-
-func (c *mockCtx) feedBody() string {
-	items := c.scr.Items
-	if len(items) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	rest := items
-	if len(items) >= 3 {
-		f := items[0]
-		fmt.Fprintf(&b, `<article class="feat row-toggle" data-k="featured" data-vis><div class="ft">%s<h2>%s</h2>%s<span class="more">%s%s</span></div>%s</article>`, feedMeta(f), esc(f.Title), pText(f.Text, "lede"), esc(cmpStr(c.scr.Cta, "Read post")), iconArrow, plate(1))
-		rest = items[1:]
-	}
-	b.WriteString(`<div class="posts" data-k="posts">`)
-	for i, it := range rest {
-		fmt.Fprintf(&b, `<article class="post row-toggle">%s%s<h3>%s</h3>%s</article>`, plate(i+2), feedMeta(it), esc(it.Title), pText(it.Text, "lede"))
-	}
-	b.WriteString(`</div>`)
-	return b.String()
-}
-
-func feedMeta(it rolecontext.MockItem) string {
-	if it.Meta == "" {
-		return ""
-	}
-	return `<p class="eyb">` + esc(it.Meta) + `</p>`
 }
 
 var numericRe = regexp.MustCompile(`^[\s$€£¥\d.,:/–\-%+]+$`)

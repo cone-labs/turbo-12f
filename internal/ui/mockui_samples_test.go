@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -193,10 +194,12 @@ func sproutSpec() rolecontext.MockUISpec {
 }
 
 func familySpecs() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{
+	specs := map[string]rolecontext.MockUISpec{
 		"countdown": countdownSpec(), "landing": landingSpec(), "portfolio": portfolioSpec(), "shop": shopSpec(), "game": gameSpec(), "action-game": actionGameSpec(),
 		"wedding": weddingSpec(), "sprout": sproutSpec(),
 	}
+	maps.Copy(specs, contentSpecs())
+	return specs
 }
 
 func TestWriteMockSamples(t *testing.T) {
