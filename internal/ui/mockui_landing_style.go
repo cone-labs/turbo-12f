@@ -38,12 +38,14 @@ const landingBaseCSS = `
 .pt h3{line-height:1.25}
 .pt .idx{font-variant-numeric:tabular-nums}
 .price{font-variant-numeric:tabular-nums}
+.plan .per{margin-top:calc(var(--s2) * -1)}
 .price.num{font-family:var(--font)}
 .plan{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s2)}
 .plan h3,.plan p{max-width:none}
 .points,.plans{align-items:stretch}
 @container (max-width:40rem){.lp-head .btn{width:100%}}
 @media(forced-colors:active){.lp-next,.lp-ring,.lp-frame,.lp-pic,.pt,.plan,.plan .btn.ghost,.lp-tag,.lp-plate{border:1px solid CanvasText}}
+.lp-tb a:focus-visible,.lp-mn a:focus-visible,.lp-mn button:focus-visible,.lp-fw a:focus-visible{outline-color:var(--lg)}
 .lp-plate a:focus-visible,.lp-plate button:focus-visible{outline-color:var(--on-p)}
 `
 
@@ -77,7 +79,8 @@ const landingSmoothCSS = `
 @fl .lp-cta .btn,@fl .lp-cta .lpb{height:auto;padding:0;background:none;color:inherit;font-size:var(--t-xl);font-weight:400;text-align:left;white-space:normal}
 @fl .lp-cta .btn::after,@fl .lp-cta .lpb::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
 @fl .lp-cta .ic{width:2.25rem;height:2.25rem}
-@fl .lp-cta:has(:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+@fl .lp-cta .btn:focus-visible,@fl .lp-cta .lpb:focus-visible{outline-color:var(--bg)}
+@fl .lp-cta:has(:focus-visible){outline:2px solid var(--lg);outline-offset:2px}
 @fl .lp-plate{display:flex;align-items:center;padding:var(--tp);border-radius:var(--r);background:var(--plate)}
 @fl .lp-cards{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);align-items:start}
 @fl .lp-card{position:relative;width:100%}
