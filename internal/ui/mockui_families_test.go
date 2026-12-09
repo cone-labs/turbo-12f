@@ -167,8 +167,8 @@ func TestShopIsAShelfAProductAndACart(t *testing.T) {
 			t.Errorf("the shelf lacks %q", want)
 		}
 	}
-	if countOf(shelf, `class="product row-toggle"`) != 6 || countOf(shelf, `data-add>Add</button>`) != 6 || primaryButtons(shelf) != 1 {
-		t.Error("six products, each with a ghost add button, and one primary action")
+	if countOf(shelf, `class="product row-toggle"`) != 6 || countOf(shelf, `class="btn ghost" data-add>Add to cart</button>`) != 6 || primaryButtons(shelf) != 0 {
+		t.Error("six products, each with a ghost add button, and no second primary action: the head's cta is a link")
 	}
 	product := renderMockUI(shopSpec(), "product", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`data-layout="product"`, `class="pdp"`, `<h1>Country sourdough</h1>`, `<span class="price num big">$8</span>`, `class="btn lg" data-add>Add to cart</button>`, `<span class="lbl">Weight</span>`} {
@@ -180,12 +180,12 @@ func TestShopIsAShelfAProductAndACart(t *testing.T) {
 		t.Error("the price is shown once, big, and not again among the facts")
 	}
 	cart := renderMockUI(shopSpec(), "cart", "desktop", designBrand, "n", mockNow)
-	for _, want := range []string{`data-layout="cart"`, `class="cartwrap"`, `<span class="lbl">Total</span><b class="num">$30</b>`, `>Check out<`} {
+	for _, want := range []string{`data-layout="cart"`, `class="cartx"`, `<b class="num">$30</b>`, `>Check out<`, `<b data-cart>3</b>`} {
 		if !strings.Contains(cart, want) {
 			t.Errorf("the cart lacks %q", want)
 		}
 	}
-	if countOf(cart, `class="row row-toggle"`) != 3 || primaryButtons(cart) != 1 {
+	if countOf(cart, `class="row row-toggle line"`) != 3 || primaryButtons(cart) != 1 {
 		t.Error("the cart is its three lines and one primary action")
 	}
 	if got := layoutOf(shopSpec().Screens[0]); got != layoutList {

@@ -44,14 +44,7 @@ func (c *mockCtx) template() (css, body string) {
 			return c.frame("", c.caseMain(), plateCSS+portfolioCSS)
 		}
 	case rolecontext.TemplateEcommerce:
-		right := `<span class="tbr">Cart <b data-cart>0</b></span>`
-		switch layout {
-		case layoutList:
-			return c.frame(right, c.shelfMain(), plateCSS+shopCSS)
-		case layoutDetail:
-			return c.frame(right, c.productMain(), plateCSS+shopCSS)
-		}
-		return c.frame(right, c.composeScreen(), "")
+		return c.shopTemplate(layout)
 	}
 	return c.appPage()
 }
