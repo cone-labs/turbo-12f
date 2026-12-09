@@ -73,8 +73,8 @@ func (c *mockCtx) contentVars() string {
 		light = th.Text
 	}
 	icon := th.Primary
-	if rolecontext.Contrast(icon, dk) < 3 {
-		icon = mix(icon, light, .55)
+	for t := .2; t <= 1 && rolecontext.Contrast(icon, dk) < 3; t += .1 {
+		icon = mix(th.Primary, light, t)
 	}
 	return fmt.Sprintf(`--q0:%s;--q1:%s;--q2:%s;--q3:%s;--q4:%s;--ql:%s;--qd:%s;--f0:%s;--f1:%s;--f2:%s;--f3:%s;--f4:%s;--body:%s;--dk:%s;--ic:%s`,
 		th.Primary, th.Secondary, th.Accent, th.Text, th.Background, light, dk,
