@@ -116,7 +116,7 @@ func TestLandingIsAHeroWhatItDoesAndWhereToGoNext(t *testing.T) {
 	home := renderMockUI(landingSpec(), "home", "desktop", designCircuit, "n", mockNow)
 	for _, want := range []string{
 		`data-layout="landing"`, `<h1 class="display">Write it once. Find it in a second.</h1>`, `class="lede">Quiet Notes keeps`,
-		`class="btn lg">Start free</button>`, `class="link"`, `>Pricing<`, `class="points"`, `<span class="idx num">01</span><h3>Search that understands you</h3>`, `<span class="idx num">03</span>`,
+		`class="btn lg">Start free</button>`, `data-screen="pricing"`, `>Pricing<`, `class="points"`, `<span class="idx num">01</span><h3>Search that understands you</h3>`, `<span class="idx num">03</span>`,
 	} {
 		if !strings.Contains(home, want) {
 			t.Errorf("the landing page lacks %q", want)

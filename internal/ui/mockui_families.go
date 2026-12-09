@@ -32,7 +32,7 @@ func (c *mockCtx) template() (css, body string) {
 		return c.gameTemplate(layout)
 	case rolecontext.TemplateLanding:
 		if layout == layoutList || layout == layoutChart {
-			return c.frame("", c.landingMain(), plateCSS+landingCSS)
+			return c.landingPage()
 		}
 	case rolecontext.TemplatePortfolio:
 		switch layout {

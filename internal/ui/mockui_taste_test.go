@@ -152,9 +152,9 @@ func TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt(t *testing.T) {
 
 func TestTheLandingHeroShowsTheProductAndTheBlogLeadsWithAPicture(t *testing.T) {
 	home := renderMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow)
-	hero := home[strings.Index(home, `class="hero split"`):strings.Index(home, `class="points"`)]
-	if !strings.Contains(hero, `<div class="plate"><svg`) || !strings.Contains(hero, `<rect x="104" y="90" width="36" height="10" rx="5"`) || strings.Contains(hero, "<circle cx=\"108\"") {
-		t.Error("the landing hero draws an app window, not a loose circle")
+	hero := home[strings.Index(home, `data-k="hero"`):strings.Index(home, `class="points"`)]
+	if countOf(hero, `class="lp-card"`) != 3 || !strings.Contains(hero, `<rect x="46" y="86" width="34" height="11" rx="3"`) || strings.Contains(hero, "<circle cx=\"108\"") {
+		t.Error("the landing hero draws app windows, not a loose circle")
 	}
 	blog := renderMockUI(bakeryMock(), "home", "desktop", designBrand, "n", mockNow)
 	feat := blog[strings.Index(blog, `class="feat row-toggle"`):strings.Index(blog, `class="posts"`)]
