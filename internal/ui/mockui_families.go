@@ -27,7 +27,10 @@ func (c *mockCtx) template() (css, body string) {
 	case rolecontext.TemplateMobileApp:
 		return c.mobileApp()
 	case rolecontext.TemplateCountdown:
-		if s.Target != "" || layout == layoutList || layout == layoutCalendar {
+		switch {
+		case s.Target == "" && layout == layoutForm:
+			return c.frame("", c.rsvpMain(), countdownCSS)
+		case s.Target != "" || layout == layoutList || layout == layoutCalendar:
 			return c.frame("", c.countdownMain(), countdownCSS)
 		}
 	case rolecontext.TemplateGame:
