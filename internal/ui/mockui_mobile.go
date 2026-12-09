@@ -5,7 +5,12 @@ import (
 	"strings"
 )
 
+// mobileApp draws a phone with a tab bar only for the Mobile device; Desktop and Tablet get the app at their own
+// width, as a person using the same app in a browser would see it.
 func (c *mockCtx) mobileApp() (string, string) {
+	if c.device != "mobile" {
+		return c.appPage()
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="stage"><div class="phone" data-k="phone"><div class="status"><b class="num">9:41</b></div><div class="scr">%s</div><nav class="tabbar" data-k="tabs" aria-label="Screens">`, c.composeScreen())
 	for i, s := range c.spec.Screens {

@@ -107,7 +107,7 @@ function DeviceFrame({ device, box, children }: { device: (typeof devices)[numbe
   )
 }
 
-export const approvedNotice = "Mock UI approved. Review the plan below to confirm & build."
+export const approvedNotice = "Mock UI approved. Open Plan to confirm & build."
 
 export function approvalTokens(mockUI: MockUI): string {
   const [background, primary, secondary, accent] = mockUI.palette ?? []

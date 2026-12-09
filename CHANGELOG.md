@@ -16,6 +16,14 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - Mock to-do lists say how many are done, failed items carry a cross, blog posts are cards with a picture, and forms
   end in a full-width button on phones.
 
+## 0.3.8 (2026-12-08)
+
+### Fixed
+
+- The mock of a phone app drew a phone on Desktop and Tablet too; only Mobile draws the phone now.
+- A finished conversation read "Building" after its test site was published; it stays done.
+- "The plan is ready" said to open Plan before the Mock UI was approved; it now says to approve the mock first.
+
 ## 0.3.7 (2026-12-08)
 
 ### Added
