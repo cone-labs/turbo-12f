@@ -18,14 +18,18 @@ func (c *mockCtx) composeScreen() string {
 		layout = layoutFeed
 	}
 	verb, what, quickAdd := creates(s.Cta)
-	composer := quickAdd && layout == layoutList || layout == layoutDetail && quickAdd && commentThread(s)
-	cls := "page"
+	fab := quickAdd && c.fab()
+	composer := quickAdd && layout == layoutList && !fab || layout == layoutDetail && quickAdd && commentThread(s)
+	cls := "page ap"
 	if layout == layoutForm || layout == layoutSettings {
 		cls += " narrow"
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="%s" data-layout="%s">`, cls, layout)
-	b.WriteString(c.pageHeader(layout, !composer && layout != layoutCart))
+	if layout == layoutList && c.playful() && taskLike(s) && len(s.Items) >= 3 {
+		b.WriteString(c.scene())
+	}
+	b.WriteString(c.pageHeader(layout, !composer && !fab && layout != layoutCart))
 	switch layout {
 	case layoutForm:
 		b.WriteString(c.formBody())
@@ -71,13 +75,24 @@ func (c *mockCtx) doneSummary() string {
 	if !taskLike(c.scr) || len(items) < 3 || len(items) > 14 || done == 0 {
 		return ""
 	}
+	if c.phone() && !c.playful() {
+		return fmt.Sprintf(`<div class="prog ring" data-k="progress">%s<div><p><b class="num">%d</b><span class="of">/%d</span></p><small>Done</small></div></div>`, ringSVG(done, len(items)), done, len(items))
+	}
 	return fmt.Sprintf(`<div class="prog" data-k="progress"><p><b class="num">%d of %d</b> done</p>%s</div>`, done, len(items), tally(quantity{Value: float64(done), Max: float64(len(items)), Ratio: true}, "Done"))
+}
+
+// ringSVG is the phone's progress: a ring that fills as the day is done, with the count beside it.
+func ringSVG(done, total int) string {
+	const circ = 2 * math.Pi * 18
+	return fmt.Sprintf(`<svg class="rg" viewBox="0 0 44 44" role="img" aria-label="Done: %d of %d"><circle class="tr" cx="22" cy="22" r="18"/><circle class="vl" cx="22" cy="22" r="18" stroke-dasharray="%.1f %.1f" transform="rotate(-90 22 22)"/></svg>`,
+		done, total, circ*float64(done)/float64(total), circ)
 }
 
 const (
 	iconPlus  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
 	iconCheck = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 	iconArrow = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+	iconChev  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 	iconX     = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
 )
 
@@ -96,12 +111,17 @@ func (c *mockCtx) pageHeader(layout string, withCta bool) string {
 	s := c.scr
 	var b strings.Builder
 	b.WriteString(`<header class="ph" data-k="header"><div>`)
+	eyebrow := ""
 	if s.Eyebrow != "" {
-		fmt.Fprintf(&b, `<p class="eyb">%s</p>`, esc(s.Eyebrow))
+		eyebrow = fmt.Sprintf(`<p class="eyb">%s</p>`, esc(s.Eyebrow))
 	}
-	fmt.Fprintf(&b, `<h1>%s</h1>`, esc(s.Headline))
+	if c.appShell() {
+		fmt.Fprintf(&b, `<div class="tt"><h1>%s</h1>%s</div>`, esc(s.Headline), eyebrow)
+	} else {
+		fmt.Fprintf(&b, `%s<h1>%s</h1>`, eyebrow, esc(s.Headline))
+	}
 	if s.Tagline != "" && layout != layoutDetail {
-		fmt.Fprintf(&b, `<p class="sub">%s</p>`, esc(s.Tagline))
+		fmt.Fprintf(&b, `<p class="sub">%s</p>`, ink(s.Tagline))
 	}
 	b.WriteString(`</div>`)
 	if withCta && s.Cta != "" && layout != layoutForm && layout != layoutFeed {
@@ -168,27 +188,91 @@ func srStatus(st string) string {
 	return ""
 }
 
+// markFor is what a ring holds: a tick when it is done, a cross when it failed, and nothing while it is open, so state is
+// never colour alone.
+func markFor(st string) string {
+	switch st {
+	case statusDone:
+		return iconCheck
+	case statusBad:
+		return iconX
+	}
+	return ""
+}
+
+func listRow(it rolecontext.MockItem, metaText string) string {
+	st := statusOf(it)
+	return fmt.Sprintf(`<li class="row row-toggle s-%s tk">%s<span class="mk" aria-hidden="true">%s</span><div class="rt"><div class="tt"><b>%s</b>%s</div>%s</div></li>`,
+		orNone(st), srStatus(st), markFor(st), esc(it.Title), small(it.Text), meta(st, metaText))
+}
+
+func band(label string, n int) string {
+	return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span></h2>`, iconChev, esc(label), n)
+}
+
+// listBody draws a list as bands of rows: by the group each row names in its detail, or, for a to-do list with some of it
+// done, what is open and what is done. A plain list stays one run of rows.
 func (c *mockCtx) listBody() string {
 	items := c.scr.Items
 	if len(items) == 0 {
 		return ""
 	}
-	var b strings.Builder
-	b.WriteString(`<ul class="rows" data-k="list">`)
-	for _, it := range items {
-		st := statusOf(it)
-		mark := ""
-		switch st {
-		case statusDone:
-			mark = iconCheck
-		case statusBad:
-			mark = iconX
-		}
-		fmt.Fprintf(&b, `<li class="row row-toggle s-%s">%s<span class="mk" aria-hidden="true">%s</span><div class="rt"><b>%s</b>%s</div>%s</li>`,
-			orNone(st), srStatus(st), mark, esc(it.Title), small(it.Text), meta(st, it.Meta))
+	type group struct {
+		label string
+		rest  bool
+		idx   []int
 	}
-	b.WriteString(`</ul>`)
+	var gs []group
+	if boardShaped(items) {
+		heads, members := groups(items)
+		for g, h := range heads {
+			gs = append(gs, group{label: h, rest: true, idx: members[g]})
+		}
+	} else if taskLike(c.scr) {
+		var open, done []int
+		for i, it := range items {
+			if statusOf(it) == statusDone {
+				done = append(done, i)
+			} else {
+				open = append(open, i)
+			}
+		}
+		if len(done) > 0 && len(open) >= 2 {
+			gs = []group{{label: c.scr.Name, idx: open}, {label: "Done", idx: done}}
+		}
+	}
+	var b strings.Builder
+	if gs == nil {
+		b.WriteString(`<ul class="rows" data-k="list">`)
+		for _, it := range items {
+			b.WriteString(listRow(it, it.Meta))
+		}
+		b.WriteString(`</ul>`)
+		return b.String()
+	}
+	b.WriteString(`<div class="bands" data-k="bands">`)
+	for _, g := range gs {
+		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="list">`, band(g.label, len(g.idx)))
+		for _, i := range g.idx {
+			text := items[i].Meta
+			if g.rest {
+				_, text = groupOf(items[i])
+			}
+			b.WriteString(listRow(items[i], text))
+		}
+		b.WriteString(`</ul></section>`)
+	}
+	b.WriteString(`</div>`)
 	return b.String()
+}
+
+// card is one box on the board: a ring when the board is of tasks, then its title, its second line and its detail.
+func (c *mockCtx) card(it rolecontext.MockItem, st, metaText string) string {
+	ring := ""
+	if taskLike(c.scr) {
+		ring = `<span class="mk" aria-hidden="true">` + markFor(st) + `</span>`
+	}
+	return fmt.Sprintf(`<li class="card row-toggle s-%s">%s%s<div class="cb"><b>%s</b>%s%s</div></li>`, orNone(st), srStatus(st), ring, esc(it.Title), small(it.Text), meta(st, metaText))
 }
 
 func (c *mockCtx) boardBody() string {
@@ -211,10 +295,8 @@ func (c *mockCtx) boardBody() string {
 	for g, head := range heads {
 		fmt.Fprintf(&b, `<section class="col"><h3><span>%s</span><span class="n">%d</span></h3><ul>`, esc(head), len(members[g]))
 		for _, i := range members[g] {
-			it := items[i]
-			_, rest := groupOf(it)
-			st := statusOf(it)
-			fmt.Fprintf(&b, `<li class="card row-toggle s-%s">%s<b>%s</b>%s%s</li>`, orNone(st), srStatus(st), esc(it.Title), small(it.Text), meta(st, rest))
+			_, rest := groupOf(items[i])
+			b.WriteString(c.card(items[i], statusOf(items[i]), rest))
 		}
 		b.WriteString(`</ul></section>`)
 	}
@@ -247,12 +329,11 @@ func (c *mockCtx) matrixBody() string {
 		}
 		fmt.Fprintf(&b, `<section class="q%s"><h3>%s<small>%s</small></h3><ul>`, hot, esc(name), esc(def.Axes))
 		for _, i := range in[q] {
-			it := items[i]
-			st := statusOf(it)
+			st := statusOf(items[i])
 			if st == statusNow {
 				st = statusNone
 			}
-			fmt.Fprintf(&b, `<li class="card row-toggle s-%s">%s<b>%s</b>%s</li>`, orNone(st), srStatus(st), esc(it.Title), small(it.Text))
+			b.WriteString(c.card(items[i], st, ""))
 		}
 		b.WriteString(`</ul></section>`)
 	}
@@ -261,12 +342,13 @@ func (c *mockCtx) matrixBody() string {
 }
 
 const (
-	hourPx    = 80
+	hourPx    = 48
 	slotGap   = 3
-	minSlotPx = 28
+	minSlotPx = 22
 	maxSpanHr = 14
 	dayStart  = 9
 	dayEnd    = 17
+	roomPx    = 40
 )
 
 type placed struct {
@@ -320,20 +402,23 @@ func (c *mockCtx) calendarBody() string {
 		h := math.Max(float64(p.sl.end-p.sl.start)/60*hourPx-slotGap, minSlotPx)
 		st := statusOf(it)
 		short := ""
-		if h < 56 {
+		if h < roomPx {
 			short = " short"
 		}
 		fmt.Fprintf(&b, `<li class="slot%s row-toggle s-%s" style="top:%.1fpx;height:%.1fpx;left:calc(100%% * %d / %d);width:calc(100%% / %d - %dpx)">%s<div class="sh"><b>%s</b><span class="meta num">%s</span></div>%s</li>`,
-			short, orNone(st), top, h, p.lane, p.lanes, p.lanes, laneGap(p.lanes), srStatus(st), esc(it.Title), esc(clock(p.sl.start)+"–"+clock(p.sl.end)), smallIf(h >= 56, it.Text))
+			short, orNone(st), top, h, p.lane, p.lanes, p.lanes, laneGap(p.lanes), srStatus(st), esc(it.Title), esc(clock(p.sl.start)+"–"+clock(p.sl.end)), smallIf(h >= roomPx, it.Text))
+	}
+	if now := c.now.Hour()*60 + c.now.Minute(); hasAny(words(c.scr.ID+" "+c.scr.Name+" "+c.scr.Headline), "today") && now >= first*60 && now <= last*60 {
+		fmt.Fprintf(&b, `<li class="now" style="top:%.1fpx" aria-hidden="true"></li>`, float64(now-first*60)/60*hourPx)
 	}
 	b.WriteString(`</ol></div>`)
 	if len(loose) > 0 {
-		b.WriteString(`<ul class="rows" data-k="unscheduled">`)
+		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="unscheduled">`, band("Unscheduled", len(loose)))
 		for _, i := range loose {
 			it := items[i]
-			fmt.Fprintf(&b, `<li class="row row-toggle"><span class="mk" aria-hidden="true"></span><div class="rt"><b>%s</b>%s</div>%s</li>`, esc(it.Title), small(it.Text), meta("", it.Meta))
+			fmt.Fprintf(&b, `<li class="row row-toggle tk"><span class="mk" aria-hidden="true"></span><div class="rt"><div class="tt"><b>%s</b>%s</div>%s</div></li>`, esc(it.Title), small(it.Text), meta("", it.Meta))
 		}
-		b.WriteString(`</ul>`)
+		b.WriteString(`</ul></section>`)
 	}
 	return b.String()
 }
@@ -415,10 +500,17 @@ func money(v float64, unit string) string {
 	return unit + s
 }
 
+// bar is a gauge whose fill says where it stands: the project's colour while there is room, a warning from four fifths, settled
+// at exactly all of it, and over when it is past.
 func bar(pct float64, over bool, label string) string {
 	cls := ""
-	if over {
+	switch {
+	case over || pct > 100:
 		cls = ` class="over"`
+	case pct == 100:
+		cls = ` class="full"`
+	case pct >= 80:
+		cls = ` class="warn"`
 	}
 	return fmt.Sprintf(`<div class="bar" role="img" aria-label="%s: %.0f%%"><i%s style="width:%.1f%%"></i></div>`, esc(label), pct, cls, math.Min(pct, 100))
 }
@@ -443,26 +535,27 @@ func tally(q quantity, label string) string {
 
 func (c *mockCtx) chartBody() string {
 	items := c.scr.Items
-	qs, ok := quantities(items)
-	var used, limit float64
-	same, n, unit := true, 0, ""
-	for i, q := range qs {
-		if !ok[i] || !q.Ratio || q.Unit == "%" {
-			continue
-		}
-		if n > 0 && q.Unit != unit {
-			same = false
-		}
-		unit, used, limit, n = q.Unit, used+q.Value, limit+q.Max, n+1
-	}
+	t, qs, ok := sumOf(items)
 	var b strings.Builder
 	b.WriteString(`<div class="fin">`)
-	if same && n >= 2 {
+	if t.same && t.n >= 2 {
 		pct := 0.0
-		if limit > 0 {
-			pct = used / limit * 100
+		if t.limit > 0 {
+			pct = t.used / t.limit * 100
 		}
-		fmt.Fprintf(&b, `<div class="sum" data-k="total"><b>%s</b><span>of %s in total</span>%s</div>`, esc(money(used, unit)), esc(money(limit, unit)), bar(pct, used > limit, "Total"))
+		b.WriteString(`<div class="sum" data-k="total">`)
+		if isMoney(t.unit) {
+			word, tone := "left", ""
+			if t.used > t.limit {
+				word, tone = "over", " bad"
+			}
+			fmt.Fprintf(&b, `<p class="lf%s"><strong class="num">%s</strong><span>%s</span></p>`, tone, esc(money(math.Abs(t.limit-t.used), t.unit)), word)
+		}
+		whole := money(t.limit, t.unit)
+		if !isMoney(t.unit) && t.word != "" {
+			whole += " " + t.word
+		}
+		fmt.Fprintf(&b, `<b>%s</b><span>of %s in total</span>%s</div>`, esc(money(t.used, t.unit)), esc(whole), bar(pct, t.used > t.limit, "Total"))
 	}
 	peak := 0.0
 	for i, q := range qs {
@@ -489,8 +582,17 @@ func (c *mockCtx) chartBody() string {
 		if wholeDays(q) {
 			gauge = tally(q, it.Title)
 		}
-		fmt.Fprintf(&b, `<li class="row row-toggle"><div class="rt"><div class="hd"><b>%s</b><span class="meta num">%s</span></div>%s%s</div></li>`,
-			esc(it.Title), esc(it.Meta), small(it.Text), gauge)
+		if q.Ratio && isMoney(q.Unit) {
+			text, tone := left(q.Max-q.Value, q.Unit)
+			of := "of " + money(q.Max, q.Unit)
+			if tail := ratioTail(it.Meta); tail != "" {
+				of += " " + tail
+			}
+			fmt.Fprintf(&b, `<li class="row row-toggle mrow"><div class="rt"><b>%s</b>%s</div>%s<span class="amt num">%s</span><span class="of num">%s</span><span class="pill num %s">%s</span></li>`,
+				esc(it.Title), small(it.Text), gauge, esc(money(q.Value, q.Unit)), esc(of), tone, esc(text))
+			continue
+		}
+		fmt.Fprintf(&b, `<li class="row row-toggle grow"><div class="rt"><b>%s</b>%s</div><span class="of num">%s</span>%s</li>`, esc(it.Title), small(it.Text), esc(it.Meta), gauge)
 	}
 	b.WriteString(`</ul></div>`)
 	return b.String()

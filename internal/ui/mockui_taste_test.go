@@ -67,7 +67,7 @@ func TestProjectColoursDrawTheDividerInTheProjectsOwnColour(t *testing.T) {
 func TestADashboardOfThreeScreensOrMoreGetsASideNav(t *testing.T) {
 	for name, spec := range map[string]rolecontext.MockUISpec{"planner": plannerMock(), "todo": todoMock()} {
 		doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow)
-		if !strings.Contains(doc, `<div class="app" data-nav="side">`) || strings.Count(doc, `aria-current="page"`) != 1 {
+		if !regexp.MustCompile(`<div class="app"[^>]* data-nav="side"`).MatchString(doc) || strings.Count(doc, `aria-current="page"`) != 1 {
 			t.Errorf("%s: %d screens should be a side nav with one current item", name, len(spec.Screens))
 		}
 	}
