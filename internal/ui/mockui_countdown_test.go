@@ -67,7 +67,7 @@ func TestTheWeddingOpeningIsNamesDateAndPlaceUnderATintedBarWithTheAction(t *tes
 	}
 	neither := headline
 	neither.Brand = "The Garden Party"
-	if doc := renderMockUI(neither, "home", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `class="nm`) || !strings.Contains(doc, `<h1 class="display">We are getting married</h1>`) {
+	if doc := renderMockUI(neither, "home", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `class="nm`) || !strings.Contains(doc, `<h1 class="display plain">We are getting married</h1>`) {
 		t.Error("with no two names anywhere the headline is the title as it is")
 	}
 	long := cdWeddingSpec()
@@ -162,7 +162,7 @@ func TestTheBoldPageColoursComeFromTheThemesTwoEndsAndKeepTheirContrast(t *testi
 				what, fg, bg string
 				min          float64
 			}{
-				{"ink on paper", "cd-night", "cd-paper", 4.5}, {"muted on paper", "cd-pm", "cd-paper", 4.5},
+				{"ink on the header", "cd-topink", "cd-top", 4.5}, {"muted on the header", "cd-pm", "cd-top", 4.5},
 				{"light on night", "cd-paper", "cd-night", 4.5}, {"muted on night", "cd-nm", "cd-night", 4.5},
 				{"block letters on the field", "cd-fink", "cd-field", 3}, {"time on card 1", "cd-i1", "cd-c1", 3},
 				{"time on card 2", "cd-i2", "cd-c2", 3}, {"time on card 3", "cd-i3", "cd-c3", 3},
@@ -175,7 +175,7 @@ func TestTheBoldPageColoursComeFromTheThemesTwoEndsAndKeepTheirContrast(t *testi
 				}
 			}
 			if lp, ln := rolecontext.Contrast(v["cd-paper"], "#ffffff"), rolecontext.Contrast(v["cd-night"], "#ffffff"); lp > ln {
-				t.Errorf("%s: the paper is the darker end", id)
+				t.Errorf("%s: the dark page is the lighter end", id)
 			}
 		}
 	}
@@ -268,4 +268,35 @@ func TestTheCountdownStylesheetIsOneSelfContainedPageWithItsOwnTokens(t *testing
 }
 
 // boldVarNames are the properties boldVars sets inline on the page root.
-const boldVarNames = `--cd-paper: --cd-night: --cd-pm: --cd-nm: --cd-pl: --cd-nl: --cd-nf: --cd-field: --cd-fink: --cd-c1: --cd-i1: --cd-c2: --cd-i2: --cd-c3: --cd-i3: --cd-bar:`
+const boldVarNames = `--cd-top: --cd-topink: --cd-paper: --cd-night: --cd-pm: --cd-nm: --cd-pl: --cd-nl: --cd-nf: --cd-field: --cd-fink: --cd-c1: --cd-i1: --cd-c2: --cd-i2: --cd-c3: --cd-i3: --cd-bar:`
+
+func TestTheElegantBarKeepsItsTextReadableAndNumbersTheChapters(t *testing.T) {
+	bar := regexp.MustCompile(`--cd-bar:(#[0-9a-f]{6})`)
+	for _, design := range allDesigns {
+		for _, spec := range []rolecontext.MockUISpec{cdWeddingSpec(), cdBirthdaySpec()} {
+			doc := renderMockUI(spec, "home", "desktop", design, "n", mockNow)
+			v := rootColours(doc)
+			m := bar.FindStringSubmatch(doc)
+			if m == nil {
+				t.Fatalf("%s: the bar's tint is not set", design)
+			}
+			for _, fg := range []string{"text", "muted"} {
+				if got := rolecontext.Contrast(v[fg], m[1]); got < 4.5 {
+					t.Errorf("%s: %s on the bar is %.2f:1", design, fg, got)
+				}
+			}
+		}
+	}
+	doc := renderMockUI(cdWeddingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	for _, want := range []string{
+		`<a class="on" href=`, `<span aria-hidden="true">00</span><span class="sr">Wedding</span>`, `<span aria-hidden="true">02</span><span class="sr">Travel</span>`,
+		`<p class="lbl">One</p><h2>Schedule</h2><p class="lbl">6 events</p>`, `href="#schedule">Begin`, `id="schedule"`, `class="cd-sign"`,
+	} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("the elegant home lacks %q", want)
+		}
+	}
+	if countOf(doc, `aria-current="page"`) != 1 {
+		t.Error("one current screen in the bar, and the chapter index does not repeat it")
+	}
+}
