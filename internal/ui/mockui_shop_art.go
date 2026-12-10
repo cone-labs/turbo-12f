@@ -84,8 +84,8 @@ func artTone(kind string, i int) int {
 	return ((i % 3) + 3) % 3
 }
 
-// artDefs are the three lights every drawing shares: a side-lit gradient, a dome gradient and the soft floor shadow.
-const artDefs = `<defs><linearGradient id="l@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--m1)"/><stop offset=".5" style="stop-color:var(--m0)"/><stop offset="1" style="stop-color:var(--m2)"/></linearGradient>` +
+// shopArtDefs are the three lights every drawing shares: a side-lit gradient, a dome gradient and the soft floor shadow.
+const shopArtDefs = `<defs><linearGradient id="l@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--m1)"/><stop offset=".5" style="stop-color:var(--m0)"/><stop offset="1" style="stop-color:var(--m2)"/></linearGradient>` +
 	`<radialGradient id="r@" cx=".36" cy=".28" r=".85"><stop offset="0" style="stop-color:var(--m1)"/><stop offset=".5" style="stop-color:var(--m0)"/><stop offset="1" style="stop-color:var(--m2)"/></radialGradient>` +
 	`<linearGradient id="g@" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset=".55" style="stop-color:var(--g0)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient><linearGradient id="k@" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--m4)"/><stop offset=".55" style="stop-color:var(--m4)"/><stop offset="1" style="stop-color:var(--m2);stop-opacity:.55"/></linearGradient>` +
 	`<radialGradient id="s@"><stop offset="0" style="stop-color:var(--text);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--text);stop-opacity:0"/></radialGradient></defs>`
@@ -261,7 +261,7 @@ func (c *mockCtx) productArt(kind, uid string, tone int) string {
 		turn = ` transform="translate(100 0) scale(-1 1) rotate(4 50 90)"`
 	}
 	tone = artTone(kind, tone)
-	svg := `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="` + c.artRamp(tone) + `" aria-hidden="true" focusable="false">` + artDefs + `<g` + turn + `>` + body + `</g></svg>`
+	svg := `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="` + c.artRamp(tone) + `" aria-hidden="true" focusable="false">` + shopArtDefs + `<g` + turn + `>` + body + `</g></svg>`
 	return strings.ReplaceAll(svg, "@", uid)
 }
 

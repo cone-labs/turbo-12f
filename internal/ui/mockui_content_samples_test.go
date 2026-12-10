@@ -22,7 +22,7 @@ func journalSpec() rolecontext.MockUISpec {
 		Template: rolecontext.TemplateBlog, Mood: "warm", Font: "serif", Brand: "Flour & Finch",
 		Theme: sampleTheme("#faf6f0", "#ffffff", "#1f1a17", "#6b5e55", "#9a3412", "#5b6b3d", "#d97706"),
 		Screens: []rolecontext.MockScreen{
-			{ID: "journal", Name: "Journal", Eyebrow: "Notes from the Elm Street bakehouse", Headline: "We bake before sunrise, then write down what we learned", Tagline: "Recipes, failures and the odd argument about hydration.", Cta: "Read the latest note",
+			{ID: "journal", Name: "Journal", Eyebrow: "Notes from the Elm Street bakehouse", Headline: "The Flour & Finch kitchen bakes before sunrise,", Tagline: "and writes down what it learns. Recipes, failures and the odd argument about hydration, shared by the people who shape the loaves, so the next batch is a little better than the last and the whole street can bake along.", Cta: "Read the latest note",
 				Items: []rolecontext.MockItem{
 					mkItem("Why our sourdough tastes different in December", "Colder flour, a slower rise, and the morning we gave up on the schedule.", "Dec 4, 2026 · 6 min read"),
 					mkItem("A croissant is mostly patience", "Eleven folds, one cold kitchen and a thermometer we finally trust.", "Nov 27, 2026 · 8 min read"),
@@ -32,6 +32,11 @@ func journalSpec() rolecontext.MockUISpec {
 					mkItem("Cardamom buns for a rainy week", "Pearl sugar, a long proof and the neighbour who queues at six.", "Oct 24, 2026 · 3 min read"),
 					mkItem("Our ovens, a love letter", "Two decks, one temperamental door and a repairman named Ivo.", "Oct 15, 2026 · 6 min read"),
 					mkItem("Flour, water, salt, time", "A beginner's loaf, written down for the third time.", "Oct 3, 2026 · 9 min read"),
+					mkItem("Why the crust cracks", "Steam, scoring and the ten seconds after the door closes.", "Sep 22, 2026 · 5 min read"),
+					mkItem("A winter of seeded loaves", "Linseed, sesame and a soaker that finally behaves.", "Sep 12, 2026 · 6 min read"),
+					mkItem("What the sourdough starter remembers", "Feeding schedules, forgotten jars and a culture that outlived two ovens.", "Sep 2, 2026 · 7 min read"),
+					mkItem("Cinnamon, but make it brown", "Laminated buns with browned butter and a very patient glaze.", "Aug 21, 2026 · 4 min read"),
+					mkItem("Closing the shop on Mondays", "The day off that made the rest of the week better.", "Aug 9, 2026 · 3 min read"),
 				}},
 			{ID: "tagged", Name: "Sourdough", Eyebrow: "Tag · Sourdough", Headline: "Everything we have written about sourdough", Cta: "Back to the journal",
 				Items: []rolecontext.MockItem{
@@ -321,7 +326,7 @@ func TestAFeaturedPostNeedsThreePostsAndAnArchiveNeedsSeven(t *testing.T) {
 		if strings.Contains(linear, `data-k="featured"`) {
 			t.Errorf("%d posts: a Linear blog has no featured row", n)
 		}
-		if got, want := countOf(linear, `<li class="row row-toggle">`), max(n-6, 0); got != want || strings.Contains(linear, `data-k="archive"`) != (n > 6) {
+		if got, want := countOf(linear, `<li class="row-toggle"><span class="dot"`), max(n-6, 0); got != want || strings.Contains(linear, `data-k="archive"`) != (n > 6) {
 			t.Errorf("%d posts: %d archive rows, want %d", n, got, want)
 		}
 	}
@@ -409,3 +414,9 @@ func TestStudioInkTileStaysDarkInEveryDesign(t *testing.T) {
 		t.Error("a light project keeps its own paper as the light of its tiles")
 	}
 }
+
+// stripContentFlavourCSS drops the content flavours' own stylesheets from a page's CSS: they are measured from their
+// sites, so the shared scale test does not hold them to it (TestContentFlavourCSSStaysSafe does hold them to the rest).
+var contentFlavourRe = regexp.MustCompile(`(?s)/\*flavour:(?:content|art)\*/.*?/\*end:(?:content|art)\*/`)
+
+func stripContentFlavourCSS(css string) string { return contentFlavourRe.ReplaceAllString(css, "") }

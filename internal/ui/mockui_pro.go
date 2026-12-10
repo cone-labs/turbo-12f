@@ -284,3 +284,23 @@ func (c *mockCtx) pxBanner() string {
 	}
 	return fmt.Sprintf(`<div class="px-banner" role="status" data-k="banner"><span class="px-bp">%s</span><span>%s</span></div>`, pill, esc(msg))
 }
+
+// tabIcon is the pro shell's icon for a screen of the given layout, drawn from the shared icon set.
+func tabIcon(layout string) string {
+	name := "list"
+	switch layout {
+	case layoutCalendar:
+		name = "calendar"
+	case layoutChart:
+		name = "chart"
+	case layoutBoard:
+		name = "board"
+	case layoutForm:
+		name = "form"
+	case layoutSettings:
+		name = "settings"
+	case layoutDetail, layoutFeed:
+		name = "doc"
+	}
+	return icon(name)
+}

@@ -174,8 +174,8 @@ func (c *mockCtx) boldStrip(t time.Time) string {
 	return b.String()
 }
 
-// glance are the facts the schedule gives away: how many, from when to when.
-func (c *mockCtx) glance(t time.Time) []string {
+// boldGlance are the facts the schedule gives away: how many, from when to when.
+func (c *mockCtx) boldGlance(t time.Time) []string {
 	items := c.scr.Items
 	if len(items) == 0 {
 		return nil
@@ -295,7 +295,7 @@ func (c *mockCtx) boldHome(t time.Time) string {
 		clock += fmt.Sprintf(`<p class="cd-h3 sp">%s</p>`, esc(s.Tagline))
 	}
 	b.WriteString(c.boldBand("Counting down", clock))
-	if g := c.glance(t); len(g) > 0 {
+	if g := c.boldGlance(t); len(g) > 0 {
 		var l strings.Builder
 		l.WriteString(`<ul class="cd-stats">`)
 		for _, x := range g {
