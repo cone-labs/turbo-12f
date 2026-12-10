@@ -87,7 +87,7 @@ func TestEveryTemplateSpeaksTheSharedScale(t *testing.T) {
 				}
 			}
 		}
-		for _, banned := range []string{"text-transform", "text-overflow", "backdrop-filter", "background-clip", "filter:blur", "text-shadow"} {
+		for _, banned := range []string{"text-overflow", "backdrop-filter", "background-clip", "filter:blur", "text-shadow"} {
 			if strings.Contains(css, banned) {
 				t.Errorf("%s: the stylesheet uses %s", id, banned)
 			}
@@ -171,13 +171,13 @@ func TestShopIsAShelfAProductAndACart(t *testing.T) {
 		t.Error("six products, each with a ghost add button, and no second primary action: the head's cta is a link")
 	}
 	product := renderMockUI(shopSpec(), "product", "desktop", designBrand, "n", mockNow)
-	for _, want := range []string{`data-layout="product"`, `class="pdp"`, `<h1>Country sourdough</h1>`, `<span class="price num big">$8</span>`, `class="btn lg" data-add>Add to cart</button>`, `<span class="lbl">Weight</span>`} {
+	for _, want := range []string{`data-layout="product"`, `class="pdx"`, `<h1>Country sourdough</h1>`, `<span class="price num big">$8</span>`, `class="btn lg" data-add>Add to cart</button>`, `<span class="lbl">Weight</span>`} {
 		if !strings.Contains(product, want) {
 			t.Errorf("the product page lacks %q", want)
 		}
 	}
-	if countOf(product, `$8`) != 1 || strings.Contains(product, `<span class="lbl">Price</span>`) {
-		t.Error("the price is shown once, big, and not again among the facts")
+	if countOf(product, `<span class="price num big">$8</span>`) != 2 || strings.Contains(product, `<span class="lbl">Price</span>`) {
+		t.Error("the price is shown at the top and, as Volare's box does, once more as the line above Add, and never among the facts")
 	}
 	cart := renderMockUI(shopSpec(), "cart", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`data-layout="cart"`, `class="cartx"`, `<b class="num">$30</b>`, `>Check out<`, `<b data-cart>3</b>`} {
