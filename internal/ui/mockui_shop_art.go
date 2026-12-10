@@ -250,8 +250,18 @@ func (c *mockCtx) productArt(kind, uid string, tone int) string {
 	if !ok {
 		kind, body = "box", artBodies["box"]
 	}
+	// Neighbours of one kind differ in more than colour: every second one is mirrored, every third turned a little.
+	var turn string
+	switch ((tone % 4) + 4) % 4 {
+	case 1:
+		turn = ` transform="translate(100 0) scale(-1 1)"`
+	case 2:
+		turn = ` transform="rotate(-4 50 90)"`
+	case 3:
+		turn = ` transform="translate(100 0) scale(-1 1) rotate(4 50 90)"`
+	}
 	tone = artTone(kind, tone)
-	svg := `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="` + c.artRamp(tone) + `" aria-hidden="true" focusable="false">` + artDefs + body + `</svg>`
+	svg := `<svg class="art" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="` + c.artRamp(tone) + `" aria-hidden="true" focusable="false">` + artDefs + `<g` + turn + `>` + body + `</g></svg>`
 	return strings.ReplaceAll(svg, "@", uid)
 }
 

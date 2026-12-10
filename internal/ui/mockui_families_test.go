@@ -171,7 +171,7 @@ func TestShopIsAShelfAProductAndACart(t *testing.T) {
 		t.Error("six products, each with a ghost add button, and no second primary action: the head's cta is a link")
 	}
 	product := renderMockUI(shopSpec(), "product", "desktop", designBrand, "n", mockNow)
-	for _, want := range []string{`data-layout="product"`, `class="pdx"`, `<h1>Country sourdough</h1>`, `<span class="price num big">$8</span>`, `class="btn lg" data-add>Add to cart</button>`, `<span class="lbl">Weight</span>`} {
+	for _, want := range []string{`data-layout="product"`, `class="pdx"`, `<h1>Country sourdough</h1>`, `<span class="price num big">$8</span>`, `class="btn lg" data-add>Add to cart</button>`, `<legend class="lbl">Weight</legend>`} {
 		if !strings.Contains(product, want) {
 			t.Errorf("the product page lacks %q", want)
 		}
