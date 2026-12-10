@@ -9,7 +9,7 @@
     "frontend-design": {"source": "the frontend-design skill, adapted for the Engineer", "sha256": "0330b636535dcd72982593d77b167dd04590c9ca6f6644a4d42fe8c500687f2a", "when": ["ui"]},
     "integrations": {"source": "written for the factory; provider facts from each vendor's developer documentation", "sha256": "00b1f30fa195c953e0a963b67b4ac8f21669094fb8142721b4beb621615d852e", "when": ["integrations"]},
     "pick-ui-library": {"source": "the pick-ui-library skill of github.com/emilkowalski/skills, adapted for the Engineer", "sha256": "f60198be1e94de7585d7a4109b8533df365e16daa8f29427d76cd7210eeba213", "when": ["ui"]},
-    "design-taste": {"source": "written for the factory from the better-interface, impeccable, emil-design-eng and apple-design skills, the turbo-12f design system and the shadcn registries", "sha256": "c0aca02c781ae50bf24aa6def2da1b14cf4e3035fad75bc820f183691847c0e8", "when": ["ui"]},
+    "design-taste": {"source": "written for the factory from the better-interface, impeccable, emil-design-eng and apple-design skills, the turbo-12f design system and the shadcn registries", "sha256": "9b0c763f906b86955bd2f42082d4792877d5dffb2afbb9ec7cd7373cea9f92f7", "when": ["ui"]},
     "testing-principles": {"source": "the principle-test-behavior-not-implementation skill", "sha256": "152fd950138a1f996d2f5e98ce336ba0861b2137ada06887339f4e4e4bb8fb65"},
     "code-review": {"source": "the code-review skill, adapted", "sha256": "2ec60a4f1ed5932fbb01f19c621fd4e115e2a7807f2cd6287acf4a59c2ffa7df"},
     "pr-security-review": {"source": "written for the factory until the upstream skill is pinned", "sha256": "f76e05d8f1d25fe6f737bb4d8339dfb258ef183a5703864e2585a681cdd1f020"},

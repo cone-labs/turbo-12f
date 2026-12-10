@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/huyle-gradion/turbo-12f/assets"
 	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
@@ -197,5 +198,52 @@ func TestTheBriefNamesTheArtStyleAndSaysWhenTheDesignerChangedIt(t *testing.T) {
 	}
 	if none := designBlock(designPass{System: "turbo-12f", Brief: "x"}, before, before); strings.Contains(none, "Art style") {
 		t.Errorf("a mock with no style names one:\n%s", none)
+	}
+}
+
+func idsWhere(keep func(MockStyle) bool) []string {
+	var ids []string
+	for _, s := range MockStyleTable {
+		if keep(s) {
+			ids = append(ids, s.ID)
+		}
+	}
+	return ids
+}
+
+func TestThePromptsAndTheSkillCarryTheSameStylesAsTheTable(t *testing.T) {
+	creator, err := assets.Files.ReadFile(PromptFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	skill, err := assets.Files.ReadFile("skills/design-taste/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := map[string][]string{
+		"every id, in order":       MockStyles,
+		"the tool-safe styles":     idsWhere(func(s MockStyle) bool { return s.Tools }),
+		"the dark-ground styles":   idsWhere(func(s MockStyle) bool { return s.Ground == GroundDark }),
+		"the either-ground styles": idsWhere(func(s MockStyle) bool { return s.Ground == GroundAny }),
+	}
+	for what, ids := range groups {
+		if plain := strings.Join(ids, ", "); !strings.Contains(string(creator), plain) {
+			t.Errorf("%s: the Context creator's prompt lacks %q", what, plain)
+		}
+		if what == "every id, in order" {
+			continue
+		}
+		if ticked := "`" + strings.Join(ids, "`, `") + "`"; what != "the either-ground styles" && !strings.Contains(string(skill), ticked) {
+			t.Errorf("%s: the design-taste skill lacks %s", what, ticked)
+		}
+	}
+	for _, s := range MockStyleTable {
+		if !strings.Contains(string(skill), "| `"+s.ID+"` |") {
+			t.Errorf("the design-taste skill has no row for %s", s.ID)
+		}
+	}
+	designer, err := assets.Files.ReadFile(DesignerPromptFile)
+	if err != nil || !strings.Contains(string(designer), "- `style`:") {
+		t.Errorf("the designer's prompt does not describe style: %v", err)
 	}
 }
