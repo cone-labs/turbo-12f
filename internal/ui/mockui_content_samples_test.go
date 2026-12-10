@@ -321,7 +321,7 @@ func TestAFeaturedPostNeedsThreePostsAndAnArchiveNeedsSeven(t *testing.T) {
 		if strings.Contains(linear, `data-k="featured"`) {
 			t.Errorf("%d posts: a Linear blog has no featured row", n)
 		}
-		if got, want := countOf(linear, `<li class="row row-toggle">`), max(n-6, 0); got != want || strings.Contains(linear, `data-k="archive"`) != (n > 6) {
+		if got, want := countOf(linear, `<li class="row-toggle"><span class="dot"`), max(n-6, 0); got != want || strings.Contains(linear, `data-k="archive"`) != (n > 6) {
 			t.Errorf("%d posts: %d archive rows, want %d", n, got, want)
 		}
 	}
@@ -409,3 +409,9 @@ func TestStudioInkTileStaysDarkInEveryDesign(t *testing.T) {
 		t.Error("a light project keeps its own paper as the light of its tiles")
 	}
 }
+
+// stripContentFlavourCSS drops the content flavours' own stylesheets from a page's CSS: they are measured from their
+// sites, so the shared scale test does not hold them to it (TestContentFlavourCSSStaysSafe does hold them to the rest).
+var contentFlavourRe = regexp.MustCompile(`(?s)/\*flavour:(?:content|art)\*/.*?/\*end:(?:content|art)\*/`)
+
+func stripContentFlavourCSS(css string) string { return contentFlavourRe.ReplaceAllString(css, "") }

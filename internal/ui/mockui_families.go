@@ -49,9 +49,9 @@ func (c *mockCtx) template() (css, body string) {
 	case rolecontext.TemplateBlog:
 		switch layout {
 		case layoutList:
-			return c.frame("", c.blogMain(), c.blogCSS())
+			return c.frame(c.topRight(), c.blogMain(), c.blogCSS())
 		case layoutDetail:
-			return c.frame("", c.articleMain(), c.blogCSS())
+			return c.frame(c.topRight(), c.articleMain(), c.blogCSS())
 		}
 	case rolecontext.TemplateEcommerce:
 		return c.shopTemplate(layout)
