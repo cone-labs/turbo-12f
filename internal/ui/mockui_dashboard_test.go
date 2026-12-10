@@ -75,7 +75,7 @@ func TestAToDoListIsBandedByWhatIsOpenAndWhatIsDone(t *testing.T) {
 			t.Errorf("the list lacks %q", want)
 		}
 	}
-	if strings.Count(doc, `class="rows"`) != 2 {
+	if strings.Count(doc, `class="rows tl"`) != 2 {
 		t.Error("two bands of rows, open and done")
 	}
 	flat := renderMockUI(plannerView(studioSpec()), "invoices", "desktop", designPaddock, "n", mockNow)
@@ -119,8 +119,8 @@ func TestAPhoneAppHasOnePillOfFourTabsAndOneRoundAddButton(t *testing.T) {
 	if primaryButtons(doc) != 0 || strings.Contains(doc, `class="compose"`) || strings.Contains(doc, `class="status"`) {
 		t.Error("the add button replaces the header button and the quick add, and the phone draws no fake status bar")
 	}
-	if !strings.Contains(doc, `<div class="prog ring" data-k="progress">`) || !strings.Contains(doc, `aria-label="Done: 2 of 6"`) {
-		t.Error("the phone shows progress as a ring with the count")
+	if !strings.Contains(doc, `<div class="gl-cards" data-k="progress">`) || !strings.Contains(doc, `aria-label="Done: 2 of 6"`) {
+		t.Error("the phone shows progress as a ring with the count in the day's cards")
 	}
 	// five screens: the window slides so the screen being shown is always one of the four
 	for _, id := range []string{"today", "calendar", "projects", "stats", "settings"} {

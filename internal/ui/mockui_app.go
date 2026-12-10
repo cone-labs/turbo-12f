@@ -17,6 +17,52 @@ func (c *mockCtx) appShell() bool {
 
 func (c *mockCtx) sideNav() bool { return c.appShell() && len(c.spec.Screens) >= 3 }
 
+// plannerShell is an app whose screens are mostly things to do: lists of tasks, a calendar of them, a board of them. It is
+// drawn after OpenTodo (a rail with a workspace switcher, icons, rows with a time, a project and a label) where a budget or a
+// back office is not.
+func (c *mockCtx) plannerShell() bool {
+	if !c.appShell() {
+		return false
+	}
+	planner, other := 0, 0
+	for _, s := range c.spec.Screens {
+		switch layoutOf(s) {
+		case layoutSettings, layoutForm:
+			continue
+		}
+		w := screenWords(s)
+		if taskLike(s) || hasAny(w, "today", "upcoming", "inbox", "anytime", "backlog", "planner", "agenda", "todo", "calendar", "schedule", "habit", "habits") {
+			planner++
+		} else {
+			other++
+		}
+	}
+	return planner > other
+}
+
+// headerTools are the quiet icon buttons at the right of a task page's title (filter, display, more, help). They are not
+// actions of the page, so they stay out of the way of its one primary button.
+func (c *mockCtx) headerTools(layout string) string {
+	if !c.plannerShell() || c.device == "mobile" || (layout != layoutList && layout != layoutBoard) || c.scr.Cta != "" && !c.composes() {
+		return ""
+	}
+	return `<div class="ph-a ph-t" aria-hidden="true">` + icon("filter") + icon("settings") + icon("more") + icon("help") + `</div>`
+}
+
+// composes is whether the screen's own add action is the quick-add bar above its list.
+func (c *mockCtx) composes() bool {
+	_, _, ok := creates(c.scr.Cta)
+	return ok && layoutOf(c.scr) == layoutList && !c.fab()
+}
+
+// composerTools are the four quiet icons at the right end of OpenTodo's quick-add bar: date, priority, project, label.
+func (c *mockCtx) composerTools() string {
+	if !c.plannerShell() {
+		return ""
+	}
+	return `<span class="ct2" aria-hidden="true">` + icon("calendar") + icon("flag") + icon("folder") + icon("tag") + `</span>`
+}
+
 // phone is the one device that draws the phone app's own chrome: a pill of tabs and a round add button.
 func (c *mockCtx) phone() bool {
 	return c.spec.Template == rolecontext.TemplateMobileApp && c.device == "mobile"
@@ -45,6 +91,9 @@ func (c *mockCtx) shellAttrs() string {
 			flavour = "play"
 		}
 		fmt.Fprintf(&b, ` data-shell="app" data-flavour="%s" data-mood="%s"`, flavour, esc(c.spec.Mood))
+		if c.plannerShell() {
+			b.WriteString(` data-planner`)
+		}
 	}
 	return b.String()
 }
@@ -152,15 +201,15 @@ func (c *mockCtx) railNav() string {
 		if on != "" {
 			on = ` class="` + on + `"`
 		}
-		icon := strings.Replace(tabIcon(layout), "<svg ", `<svg class="ni" `, 1)
-		link := fmt.Sprintf(`<a%s%s href="%s" data-screen="%s">%s<span class="nl">%s</span>%s</a>`, on, cls, esc(c.screenURL(s.ID)), esc(s.ID), icon, esc(s.Name), ct)
+		ic := iconClass(navIcon(s, false), "ni")
+		link := fmt.Sprintf(`<a%s%s href="%s" data-screen="%s">%s<span class="nl">%s</span>%s</a>`, on, cls, esc(c.screenURL(s.ID)), esc(s.ID), ic, esc(s.Name), ct)
 		if layout == layoutSettings {
 			low.WriteString(link)
 		} else {
 			main.WriteString(link)
 		}
 	}
-	out := main.String() + c.railKeys()
+	out := main.String() + c.railProjects() + c.railKeys()
 	if low.Len() > 0 && main.Len() > 0 {
 		out += `<span class="gap" role="separator"></span>`
 	}
@@ -336,8 +385,9 @@ html{scroll-padding-top:var(--s8)}
 
 // flavourCSS is the playful flavour's rules, only when the project's mood asks for them.
 func (c *mockCtx) flavourCSS() string {
+	css := taskCSS + plannerCSS + plannerViewsCSS + plannerWrapCSS + plannerForcedCSS
 	if c.playful() {
-		return playCSS
+		css += playCSS
 	}
-	return ""
+	return css
 }

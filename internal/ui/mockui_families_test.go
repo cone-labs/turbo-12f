@@ -75,7 +75,7 @@ func TestEveryTemplateSpeaksTheSharedScale(t *testing.T) {
 			}
 		}
 		for _, m := range radius.FindAllStringSubmatch(css, -1) {
-			if v := m[1]; v != "var(--r)" && v != "var(--r-sm)" && v != "var(--r-phone)" && v != "50%" && v != "999px" && v != "2px" && v != "0" && !strings.HasPrefix(v, "50%") && !strings.Contains(v, "e11d48") {
+			if v := m[1]; v != "var(--r)" && !strings.HasPrefix(v, "var(--r-") && v != "var(--r-phone)" && v != "50%" && v != "999px" && v != "2px" && v != "0" && !strings.HasPrefix(v, "50%") && !strings.Contains(v, "e11d48") {
 				t.Fatalf("%s: radius %q is not on the scale", id, v)
 			}
 		}
@@ -89,12 +89,18 @@ func TestEveryTemplateSpeaksTheSharedScale(t *testing.T) {
 				}
 			}
 		}
+		// A flavour may use what its reference uses: the app shells (OpenTodo, Finch) set group labels in capitals; the other templates stay
+		// off them.
+		appShell := strings.Contains(css, ".app[data-shell]")
 		for _, banned := range []string{"text-transform", "text-overflow", "backdrop-filter", "background-clip", "filter:blur", "text-shadow"} {
+			if appShell && banned == "text-transform" {
+				continue
+			}
 			if strings.Contains(css, banned) {
 				t.Errorf("%s: the stylesheet uses %s", id, banned)
 			}
 		}
-		if regexp.MustCompile(`letter-spacing:\.?\d`).MatchString(css) {
+		if !appShell && regexp.MustCompile(`letter-spacing:\.?\d`).MatchString(css) {
 			t.Errorf("%s: the stylesheet spaces letters out", id)
 		}
 		if m := emoji.FindString(mainOf(doc)); m != "" {

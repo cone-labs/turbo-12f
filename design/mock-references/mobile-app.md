@@ -291,3 +291,28 @@ Font: `sans` = Inter-like 15 body; `rounded` = Rubik/Nunito-like, weights 500 an
 - Finch: the in-app screens exist only as store images (cropped, JPEG), so row sizes, radius and colours are estimates scaled to 390pt, not computed styles; the in-app bottom tab bar and settings were not visible in any public image; the home page animation was not recorded.
 - The `demo.open-todo.app` mirror does not run offline past the gate (backend).
 - Colours given as hex were converted from the sites' oklch / colour-mix values through a canvas, so mixes (tints) are within a few units of the originals.
+
+## Round two: OpenTodo and Finch measured again (phone flavours)
+
+OpenTodo was taken on the live sandbox at 390x844 with 2x pixel ratio (`~/.cache/mock-refs/planner/otd-390-*.png`), Finch on its
+site at 1280 and 390 and the App Store screenshots (`finch-*.png`, `finch-app-4-6.jpg`). The round-one phone had the pill, the
+FAB and a ring card; the owner's 60% came from what was missing:
+
+| Seen on OpenTodo's phone | Round two draws |
+| :--- | :--- |
+| A 49px bar: a menu at the left, a more at the right, nothing else; a soft green-to-blue wash behind the top 20rem | menu, the app's name centred, more; two radial washes of the primary and the secondary |
+| Title 28px/650 and the date line under it (15px muted), then the sentence (15px/24px, first clause in ink) | the same, the date under the title |
+| Up next: a white card, radius 16, `UP NEXT` 12px/600 capitals in green, `18:00` 28px/650, `in 53m` 12.5px, a 2px divider, the task in 17px/600, a chevron | the first open timed task: time and project (or estimate), no relative time because the spec has no clock |
+| Done today: a ring and `3/10` 28px; Late: a pink card, a red disc with an alert, `3` | the same; Late only when a task is late; Done spans the width when alone |
+| Bands: no fill, a chevron, `Earlier 3`, a pink `Reschedule` pill at the right | the same; `Move all to today` stays on the wide page only |
+| Rows: white card radius 16, 60px rows, ring 24px in a 48px target, title 15px/24px, one meta line: date and time together (`Yesterday 09:30`, red), project dot and name, tag icon and comma list of labels, repeat icon | the same cells in one wrapping line |
+| Week strip: seven 46x74 tiles, radius 16, weekday, number, up to three green dots | one tile per band that is a day, same tile |
+| Tab pill 294x66: Inbox, Today (sun), Upcoming, Search with 11.5px labels, the active one a grey pill, next to a 64px FAB, both with a soft shadow | four screens at a time with icons from the screen's name; Today is a sun, as there |
+
+Finch, the playful flavour: the home is a scene (sky, hills, the pet, a bubble) over a grass ground that continues behind the
+list; a status card (`Adventuring`, `back in 7:36`, a dashed track between two round badges); `3 goals left today!` bold with a
+calendar tile; `START THE DAY` in capitals with a rule and a chevron chip; goals as white pills (grip, a round picture tile,
+17px/700 title, `5` and a bolt, a 46x38 check with a 3px lip). Progress is a light page under a sky with a speech bubble; each
+area a white card with a 62px solid disc, the name in 17px/600 and day pips (a dot for a light day, a taller pill for a heavy
+one, a ring for none), then a dashed `Start a new area` card. Not taken: the mascots, the city and the park, the stickers, the
+store badges, the rating row, per-person check columns.
