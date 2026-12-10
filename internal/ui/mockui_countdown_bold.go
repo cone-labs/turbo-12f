@@ -28,7 +28,7 @@ const cdBoldCSS = `
 .cd-f span{display:block;font-size:var(--cd-t-body);line-height:1.35;letter-spacing:-.01em}
 .cd-go{grid-column:3;display:flex;align-items:center;gap:var(--s4)}
 .cd-go p{font-size:var(--cd-t-body);line-height:1.35;letter-spacing:-.01em}
-.cd[data-look=bold] .btn{height:2.25rem;padding:0 var(--s4);background:var(--cd-topink);color:var(--cd-top);font-size:var(--cd-t-body);font-weight:300;letter-spacing:-.02em}
+.cd[data-look=bold] .btn{height:auto;min-height:2.25rem;padding:0 var(--s4);background:var(--cd-topink);color:var(--cd-top);font-size:var(--cd-t-body);font-weight:300;letter-spacing:-.02em}
 .cd[data-look=bold] .cd-night .btn{background:var(--cd-paper);color:var(--cd-night)}
 .cd-field{position:relative;height:clamp(14rem,50cqw,42rem);overflow:hidden;background:var(--cd-field);color:var(--cd-fink)}
 .cd-art{position:absolute;inset:0;width:100%;height:100%;padding:var(--cd-pad)}
@@ -66,7 +66,7 @@ const cdBoldCSS = `
 .cd-tix h3{font-size:var(--cd-t-h2);font-weight:400;letter-spacing:-.03em;line-height:1.15}
 .cd-tix p{font-size:var(--cd-t-h3);letter-spacing:-.03em;line-height:1.25}
 .cd-tix small{color:var(--cd-paper);font-size:var(--cd-t-mono);line-height:1.45}
-.cd-sel{display:flex;align-items:center;justify-content:center;height:2.25rem;background:var(--cd-paper);color:var(--cd-night);font-size:var(--cd-t-body);letter-spacing:-.02em}
+.cd-sel{display:flex;align-items:center;justify-content:center;min-height:2.25rem;padding:var(--s2) var(--s4);background:var(--cd-paper);color:var(--cd-night);font-size:var(--cd-t-body);letter-spacing:-.02em}
 .cd[data-round] .cd-sel,.cd[data-round] .cd-tix{border-radius:var(--r)}
 .cd-b .cd-body .form{padding:var(--s5);border:2px dashed var(--cd-paper)}
 .cd-b .inp{border-color:var(--cd-paper);color:var(--cd-nm)}
@@ -78,7 +78,7 @@ const cdBoldCSS = `
 .cd-foot-links{display:grid;grid-template-columns:repeat(2,minmax(9rem,1fr));gap:var(--s5)}
 .cd-foot-links ul{list-style:none;display:flex;flex-direction:column;gap:var(--s1);margin-top:var(--s2)}
 .cd-foot-links .cd-lbl{max-width:none;font-size:var(--cd-t-mono)}
-.cd-foot-links a{font-size:var(--cd-t-body)}
+.cd-foot-links a{font-size:var(--cd-t-body);text-decoration:underline dashed 1px;text-underline-offset:.2em}
 .cd-foot-links small{font-size:var(--cd-t-mono)}
 @container (max-width:64rem){.cd-b{--cd-lab:9.5rem}.cd-strip{grid-template-columns:var(--cd-lab) minmax(0,1fr)}.cd-go{grid-column:1/3;margin-top:var(--s5)}}
 @container (max-width:44rem){.cd-b .sched.cards{grid-template-columns:minmax(0,1fr)}.cd-b .cd-band{grid-template-columns:minmax(0,1fr);gap:var(--s5)}.cd-foot-b{flex-direction:column;align-items:flex-start}.cd-lbl{max-width:none}}
@@ -274,7 +274,7 @@ func (c *mockCtx) boldFoot(t *time.Time, year int) string {
 		date = fmt.Sprintf(`<small>%s</small>`, esc(t.Format("2 January 2006")))
 	}
 	first := c.spec.Screens[0].ID
-	return fmt.Sprintf(`<footer class="cd-foot-b cd-night" data-k="footer">%s<div class="cd-foot-links"><div><p class="cd-lbl">Event</p><ul>%s</ul></div><div><p class="cd-lbl">%s</p><ul><li><small>%s</small></li><li>%s</li></ul></div></div></footer>`,
+	return fmt.Sprintf(`<footer class="cd-foot-b cd-paper" data-k="footer">%s<div class="cd-foot-links"><div><p class="cd-lbl">Event</p><ul>%s</ul></div><div><p class="cd-lbl">%s</p><ul><li><small>%s</small></li><li>%s</li></ul></div></div></footer>`,
 		cdWordmark(c.screenURL(first), first, c.spec.Brand, year), links.String(), esc(c.spec.Brand), esc(cmpStr(c.scr.Eyebrow, c.spec.Brand)), date)
 }
 

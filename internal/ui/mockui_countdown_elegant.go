@@ -12,7 +12,7 @@ import (
 // a tinted bar of tracked small caps with one dark button, a masthead of tracked eyebrow, giant names, one date line and an
 // italic line, a quiet clock, then chapters: a hairline, an ordinal and a title in a left column, the content beside it.
 const cdElegantCSS = `
-.cd[data-look=elegant]{--cd-pad:clamp(1.5rem,4vw,3rem);--cd-side:19rem;--cd-t-names:clamp(4rem,1rem + 18vw,14rem);--cd-t-clock:clamp(2.25rem,.7rem + 4vw,3.75rem);--cd-t-date:1.375rem;--cd-track:.2em;background:var(--bg)}
+.cd[data-look=elegant]{--cd-pad:clamp(1.5rem,4vw,3rem);--cd-side:19rem;--cd-t-names:clamp(5.6rem,1rem + 18vw,14rem);--cd-t-clock:clamp(2.25rem,.7rem + 4vw,3.75rem);--cd-t-date:1.375rem;--cd-track:.2em;background:var(--bg)}
 .cd-ebar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s5);padding:var(--s3) var(--cd-pad);border-bottom:1px solid var(--line);background:var(--cd-bar)}
 .cd-mono{display:inline-flex;align-items:center;gap:var(--s3);min-width:0;color:var(--text)}
 .cd-mono svg{flex:none;width:2rem;height:2rem}
@@ -21,11 +21,11 @@ const cdElegantCSS = `
 .cd-elinks{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s5)}
 .cd-elinks a{position:relative;padding:var(--s2) 0}
 .cd-elinks a[aria-current]{color:var(--text);box-shadow:inset 0 -1px 0 var(--text)}
-.cd-ebar .btn{height:2.25rem;padding:0 var(--s4);background:var(--text);color:var(--bg);font-size:var(--cd-t-cap);font-weight:500;letter-spacing:.08em}
+.cd-ebar .btn{height:auto;min-height:2.25rem;padding:0 var(--s4);background:var(--text);color:var(--bg);font-size:var(--cd-t-cap);font-weight:500;letter-spacing:.08em}
 .cd-mast{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s5);width:100%;max-width:68.75rem;margin:0 auto;padding:clamp(3rem,7cqw,5.5rem) var(--cd-pad) var(--s7)}
 .cd-mast .lbl{font-size:var(--cd-t-cap);font-weight:400;letter-spacing:var(--cd-track);text-transform:uppercase}
 .cd h1.display{max-width:100%;font-size:min(var(--cd-t-names),calc((100cqw - var(--cd-pad)*2)/(var(--n,6)*.54)));font-weight:400;letter-spacing:-.025em;line-height:.92;overflow-wrap:break-word}
-.cd h1.display.plain{font-size:clamp(2.5rem,1rem + 7.5vw,6.5rem);line-height:1}
+.cd h1.display.plain{font-size:clamp(2.5rem,1rem + 7.5vw,6.25rem);line-height:1}
 .cd h1.display.plain.long{font-size:clamp(2.25rem,1rem + 5vw,4.75rem)}
 .cd h1 .nm{display:block}
 .cd h1 .nm.j{margin:var(--s1) 0;font-size:.45em;font-style:italic;font-weight:400;line-height:1}
@@ -53,7 +53,7 @@ const cdElegantCSS = `
 .cd[data-look=elegant] .sched .rt b{font-size:var(--t-xl);font-weight:400;letter-spacing:-.01em;line-height:1.2}
 .cd[data-look=elegant] .sched .rt small{margin-top:var(--s1);font-size:var(--t-md);font-style:italic}
 .cd[data-look=elegant] .sched .meta{font-size:var(--cd-t-cap);letter-spacing:var(--cd-track);text-transform:uppercase}
-.cd[data-look=elegant] .btn.lg{height:3rem;padding:0 var(--s6);background:var(--text);color:var(--bg);font-size:var(--t-sm);letter-spacing:.04em}
+.cd[data-look=elegant] .btn.lg{height:auto;min-height:3rem;padding:0 var(--s6);background:var(--text);color:var(--bg);font-size:var(--t-sm);letter-spacing:.04em}
 .cd[data-look=elegant] .link{color:var(--muted)}
 .cd[data-look=elegant] .inp,.cd[data-look=elegant] .cd-choice{background:none}
 .cd[data-look=elegant] .fld .lbl{font-size:var(--cd-t-cap);letter-spacing:var(--cd-track);text-transform:uppercase}

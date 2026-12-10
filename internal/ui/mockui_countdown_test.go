@@ -2,6 +2,7 @@ package ui
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -260,6 +261,13 @@ func TestTheCountdownStylesheetIsOneSelfContainedPageWithItsOwnTokens(t *testing
 	for _, m := range regexp.MustCompile(`var\((--cd-[a-z0-9-]+)`).FindAllStringSubmatch(countdownCSS, -1) {
 		if !declared[m[1]] {
 			t.Errorf("%s is used and never declared", m[1])
+		}
+	}
+	for _, m := range regexp.MustCompile(`(?:font-size|--cd-t-[a-z0-9]+):clamp\(([\d.]+)rem,[^)]*,([\d.]+)rem\)`).FindAllStringSubmatch(countdownCSS, -1) {
+		lo, _ := strconv.ParseFloat(m[1], 64)
+		hi, _ := strconv.ParseFloat(m[2], 64)
+		if hi > lo*2.5 {
+			t.Errorf("%s: the largest size is more than 2.5 times the smallest, so browser zoom cannot reach 200%%", m[0])
 		}
 	}
 	if strings.Contains(countdownCSS, "filter:blur") || strings.Contains(countdownCSS, "backdrop-filter") {
