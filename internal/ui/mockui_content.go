@@ -345,6 +345,26 @@ func (c *mockCtx) blogMain() string {
 	return b.String()
 }
 
+// paperAside is the facts beside an Anthropic article: when it was published and what it is about, one row each over a
+// hairline. A part of the eyebrow with a digit in it is the date.
+func paperAside(eyebrow string) string {
+	var b strings.Builder
+	for _, part := range strings.Split(eyebrow, " · ") {
+		if part = strings.TrimSpace(part); part == "" {
+			continue
+		}
+		label := "Topics"
+		if strings.ContainsAny(part, "0123456789") {
+			label = "Published"
+		}
+		fmt.Fprintf(&b, `<div><dt>%s</dt><dd>%s</dd></div>`, label, esc(part))
+	}
+	if b.Len() == 0 {
+		return ""
+	}
+	return `<dl class="side" data-k="aside">` + b.String() + `</dl>`
+}
+
 // chart is the figure of a paper article: a pale panel, a white card in it and a column chart in the project's primary.
 func chart() string {
 	var b strings.Builder
@@ -371,7 +391,7 @@ func (c *mockCtx) articleMain() string {
 			fmt.Fprintf(&b, `<div class="toc" data-k="toc"><span class="cnt2">01</span><span>%s</span>%s</div>`, esc(s.Items[0].Title), ciChev)
 		}
 	case flLinear:
-		hero = lineArt(0, s.Headline)
+		hero = lineArt(3, s.Headline)
 	default:
 		b.WriteString(artDefs)
 		hero = paperArt(1, artSquare)
@@ -384,12 +404,16 @@ func (c *mockCtx) articleMain() string {
 			crumb += ` <i>/</i> ` + esc(parts[len(parts)-1])
 		}
 		fmt.Fprintf(&b, `<p class="crumb">%s</p>`, crumb)
+	case flPaper:
 	default:
 		b.WriteString(eyb(s.Eyebrow))
 	}
 	fmt.Fprintf(&b, `<h1>%s</h1></header>%s`, esc(s.Headline), hero)
 	if fl == flLinear && s.Eyebrow != "" {
 		fmt.Fprintf(&b, `<p class="by">%s</p>`, esc(s.Eyebrow))
+	}
+	if fl == flPaper {
+		b.WriteString(`<div class="bdy">` + paperAside(s.Eyebrow))
 	}
 	b.WriteString(`<div class="copy">`)
 	if s.Tagline != "" {
@@ -403,7 +427,11 @@ func (c *mockCtx) articleMain() string {
 			}
 		}
 	}
-	b.WriteString(`</div></article>`)
+	b.WriteString(`</div>`)
+	if fl == flPaper {
+		b.WriteString(`</div>`)
+	}
+	b.WriteString(`</article>`)
 	if thread {
 		b.WriteString(`<section class="thread thr"><h2>Comments</h2><ul class="rows">`)
 		for _, it := range s.Items {

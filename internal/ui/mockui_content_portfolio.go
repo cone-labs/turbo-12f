@@ -57,6 +57,9 @@ func (c *mockCtx) pageAttrs(fl, layout string) string {
 // studioFilter is the pill that floats at the foot of the Pentagram work page: a sentence with two choices in it.
 const studioFilter = `<div class="wd" aria-hidden="true"><span>Showing</span><b>All work` + ciChev + `</b><span>for</span><b>Everyone` + ciChev + `</b></div>`
 
+// avatar is the round portrait over a Samuel Kraft page: a warm gradient with a head and shoulders cut out of it.
+const avatar = `<svg class="disc" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><defs><linearGradient id="av" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--q2)"/><stop offset="1" style="stop-color:var(--q0)"/></linearGradient></defs><circle cx="14" cy="14" r="14" fill="url(#av)"/><circle cx="14" cy="11.4" r="4.6" style="fill:var(--ql);fill-opacity:.88"/><path d="M4.6 24.2c1-4.6 4.6-7.2 9.4-7.2s8.4 2.6 9.4 7.2a14 14 0 0 1-18.8 0Z" style="fill:var(--ql);fill-opacity:.88"/></svg>`
+
 // studioFooter is the black foot of the Pentagram pages: the studio's name set as one line the width of the page, and
 // under it the way to the other screens and the year.
 func (c *mockCtx) studioFooter() string {
@@ -106,7 +109,7 @@ func (c *mockCtx) calmWork() string {
 	s := c.scr
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="page narrow pf pc" %s>`, c.pageAttrs(flCalm, "portfolio"))
-	fmt.Fprintf(&b, `<header class="who" data-k="header"><span class="disc" aria-hidden="true"></span><p class="nm"><b>%s</b>`, esc(c.spec.Brand))
+	fmt.Fprintf(&b, `<header class="who" data-k="header">`+avatar+`<p class="nm"><b>%s</b>`, esc(c.spec.Brand))
 	if s.Eyebrow != "" {
 		fmt.Fprintf(&b, `<span class="role">%s</span>`, esc(s.Eyebrow))
 	}
@@ -186,7 +189,7 @@ func (c *mockCtx) calmCase() string {
 	s := c.scr
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="page pf pc cs" %s>`, c.pageAttrs(flCalm, "case"))
-	fmt.Fprintf(&b, `<header class="cw" data-k="header"><span class="disc" aria-hidden="true"></span><h1>%s</h1><p class="cm">`, esc(s.Headline))
+	fmt.Fprintf(&b, `<header class="cw" data-k="header">`+avatar+`<h1>%s</h1><p class="cm">`, esc(s.Headline))
 	if s.Eyebrow != "" {
 		fmt.Fprintf(&b, `<span>%s</span>`, esc(s.Eyebrow))
 	}

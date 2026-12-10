@@ -480,12 +480,12 @@ func lineArt(i int, title string) string {
 		}
 		b.WriteString(`<path class="o" d="M82 14v64"/>`)
 	case 3:
-		b.WriteString(`<path class="o" d="M20 45h122"/>`)
+		b.WriteString(`<path class="o" d="M16 45h128"/>`)
 		for k := range 6 {
-			x := 28 + k*18
-			fmt.Fprintf(&b, `<path class="o" d="M%d 45C%d 70 %d 84 %d 84"/><path class="o dsh" d="M%d 45C%d 18 %d 10 %d 10"/><circle class="d" cx="%d" cy="45" r="1"/>`, x, x+4, x+10, x+16, x, x+4, x+10, x+16, x)
+			cx := 34 + k*17
+			fmt.Fprintf(&b, `<g transform="rotate(-6 %d 45)"><path class="o" d="M%d 10A9 35 0 0 0 %d 80"/><path class="o dsh" d="M%d 10A9 35 0 0 1 %d 80"/></g><circle class="d" cx="%d" cy="45" r="1"/>`, cx, cx, cx, cx, cx, cx)
 		}
-		b.WriteString(`<circle class="a" cx="128" cy="45" r="2"/>`)
+		b.WriteString(`<circle class="a" cx="136" cy="45" r="2"/>`)
 	case 4:
 		for k := range 29 {
 			d := abs(k - 14)
