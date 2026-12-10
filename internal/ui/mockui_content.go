@@ -302,7 +302,11 @@ func (c *mockCtx) blogMain() string {
 	}
 	items := s.Items
 	featured := fl == flPaper && len(items) >= 3
-	b.WriteString(c.blogHead(!featured))
+	if hero, ok := c.styleHero("blog"); ok {
+		b.WriteString(hero)
+	} else {
+		b.WriteString(c.blogHead(!featured))
+	}
 	first := 0
 	if featured {
 		b.WriteString(c.paperFeatured(items[0], min(3, len(items))))

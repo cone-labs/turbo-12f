@@ -360,7 +360,11 @@ func (c *mockCtx) shelfMain() string {
 	fl := shopFlavourOf(c.spec)
 	label := "Add to cart"
 	var b strings.Builder
-	fmt.Fprintf(&b, `<div class="sx" data-layout="shelf">%s`, c.shopHead("", true))
+	head, styled := c.styleHero("shop")
+	if !styled {
+		head = c.shopHead("", true)
+	}
+	fmt.Fprintf(&b, `<div class="sx" data-layout="shelf">%s`, head)
 	if len(s.Items) > 0 {
 		b.WriteString(c.shelfToolbar(fl))
 		fmt.Fprintf(&b, `<div class="shelf" data-k="products" style="%s">`, gridStyle(len(s.Items), 2))

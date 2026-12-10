@@ -182,24 +182,28 @@ func (c *mockCtx) elegantHome(l cdLook, t time.Time) string {
 		cta = c.ctaButton("cd-buy")
 	}
 	b.WriteString(c.cdEBar(cta))
-	b.WriteString(`<header class="cd-mast" data-k="hero">`)
-	if s.Eyebrow != "" {
-		fmt.Fprintf(&b, `<p class="lbl">%s</p>`, esc(s.Eyebrow))
+	if hero, ok := c.styleHero("countdown"); ok {
+		b.WriteString(hero)
+	} else {
+		b.WriteString(`<header class="cd-mast" data-k="hero">`)
+		if s.Eyebrow != "" {
+			fmt.Fprintf(&b, `<p class="lbl">%s</p>`, esc(s.Eyebrow))
+		}
+		b.WriteString(h1)
+		fmt.Fprintf(&b, `<p class="cd-date">%s`, esc(t.Format("2 January 2006")))
+		if where {
+			fmt.Fprintf(&b, `<i aria-hidden="true"></i><em>%s</em>`, esc(s.Tagline))
+		}
+		b.WriteString(`</p>`)
+		for _, lede := range ledes {
+			fmt.Fprintf(&b, `<p class="lede">%s</p>`, esc(lede))
+		}
+		b.WriteString(c.cdClock(l, t))
+		if len(s.Items) > 0 {
+			fmt.Fprintf(&b, `<a class="cd-begin" href="#schedule">Begin%s</a>`, iconDown)
+		}
+		b.WriteString(`</header>`)
 	}
-	b.WriteString(h1)
-	fmt.Fprintf(&b, `<p class="cd-date">%s`, esc(t.Format("2 January 2006")))
-	if where {
-		fmt.Fprintf(&b, `<i aria-hidden="true"></i><em>%s</em>`, esc(s.Tagline))
-	}
-	b.WriteString(`</p>`)
-	for _, lede := range ledes {
-		fmt.Fprintf(&b, `<p class="lede">%s</p>`, esc(lede))
-	}
-	b.WriteString(c.cdClock(l, t))
-	if len(s.Items) > 0 {
-		fmt.Fprintf(&b, `<a class="cd-begin" href="#schedule">Begin%s</a>`, iconDown)
-	}
-	b.WriteString(`</header>`)
 	if len(s.Items) > 0 {
 		b.WriteString(cdChapter(false, `schedule`, fmt.Sprintf(`<p class="lbl">%s</p><h2>Schedule</h2><p class="lbl">%s</p>`, ordinal(1), count(len(s.Items))), c.cdRows(true)))
 	}

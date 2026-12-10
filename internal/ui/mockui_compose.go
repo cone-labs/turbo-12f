@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -125,6 +126,11 @@ func composerHint(verb, what string) string {
 }
 
 func (c *mockCtx) pageHeader(layout string, withCta bool) string {
+	if c.idx == 0 && slices.Contains([]string{rolecontext.TemplateDashboard, rolecontext.TemplateMobileApp, rolecontext.TemplateGame}, c.spec.Template) {
+		if hero, ok := c.styleHero(heroKeyOf(c.spec.Template)); ok {
+			return hero
+		}
+	}
 	if c.plannerShell() && c.device != "mobile" && (layout == layoutCalendar || layout == layoutBoard) {
 		return c.compactHeader(layout, withCta)
 	}
