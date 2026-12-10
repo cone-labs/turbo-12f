@@ -29,15 +29,23 @@ func studioSpans(n int) []int {
 	return spans
 }
 
+// portfolioFl is the portfolio flavour the page draws: the mood picks it, except that a styled page takes the airy studio grid.
+func (c *mockCtx) portfolioFl() string {
+	if c.style != nil {
+		return flStudio
+	}
+	return portfolioFlavour(c.spec.Mood)
+}
+
 func (c *mockCtx) portfolioMain() string {
-	if portfolioFlavour(c.spec.Mood) == flCalm {
+	if c.portfolioFl() == flCalm {
 		return c.calmWork()
 	}
 	return c.studioWork()
 }
 
 func (c *mockCtx) caseMain() string {
-	if portfolioFlavour(c.spec.Mood) == flCalm {
+	if c.portfolioFl() == flCalm {
 		return c.calmCase()
 	}
 	return c.studioCase()
@@ -80,11 +88,15 @@ func (c *mockCtx) studioWork() string {
 	s := c.scr
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="page pf ps" %s>`, c.pageAttrs(flStudio, "portfolio"))
-	fmt.Fprintf(&b, `<header class="pfh" data-k="header">%s<h1 class="display">%s</h1><div class="pfd">`, eyb(s.Eyebrow), esc(s.Headline))
-	if s.Tagline != "" {
-		fmt.Fprintf(&b, `<p class="cnt">%s</p>`, esc(s.Tagline))
+	if hero, ok := c.styleHero("portfolio"); ok {
+		b.WriteString(hero)
+	} else {
+		fmt.Fprintf(&b, `<header class="pfh" data-k="header">%s<h1 class="display">%s</h1><div class="pfd">`, eyb(s.Eyebrow), esc(s.Headline))
+		if s.Tagline != "" {
+			fmt.Fprintf(&b, `<p class="cnt">%s</p>`, esc(s.Tagline))
+		}
+		b.WriteString(ghostIf(s.Cta) + `</div></header>`)
 	}
-	b.WriteString(ghostIf(s.Cta) + `</div></header>`)
 	if n := len(s.Items); n > 0 {
 		odd := ""
 		if n%2 == 1 {

@@ -33,6 +33,9 @@ func designFor(spec rolecontext.MockUISpec, id string) mockDesign {
 			return d
 		}
 	}
+	if styleFor(spec, mockDesigns[2]) != nil {
+		return mockDesigns[2]
+	}
 	switch spec.Template {
 	case rolecontext.TemplateDashboard, rolecontext.TemplateMobileApp:
 		return mockDesigns[0]

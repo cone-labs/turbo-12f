@@ -417,6 +417,6 @@ func TestStudioInkTileStaysDarkInEveryDesign(t *testing.T) {
 
 // stripContentFlavourCSS drops the content flavours' own stylesheets from a page's CSS: they are measured from their
 // sites, so the shared scale test does not hold them to it (TestContentFlavourCSSStaysSafe does hold them to the rest).
-var contentFlavourRe = regexp.MustCompile(`(?s)/\*flavour:(?:content|art)\*/.*?/\*end:(?:content|art)\*/`)
+var contentFlavourRe = regexp.MustCompile(`(?s)/\*flavour:(?:content|art|style)\*/.*?/\*end:(?:content|art|style)\*/`)
 
 func stripContentFlavourCSS(css string) string { return contentFlavourRe.ReplaceAllString(css, "") }

@@ -31,6 +31,8 @@ type mockCtx struct {
 	th          rolecontext.MockTheme
 	design      mockDesign
 	designAsked string
+	style       *artStyle
+	tok         styleTokens
 }
 
 func esc(s string) string { return html.EscapeString(s) }
@@ -169,7 +171,15 @@ func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce s
 	if d.ID != design {
 		design = ""
 	}
-	c := &mockCtx{spec: spec, scr: spec.Screens[idx], idx: idx, device: device, now: now, th: d.theme(spec.Theme), design: d, designAsked: design}
+	st := styleFor(spec, d)
+	shown := spec
+	if st != nil {
+		shown = styleOnPage(spec)
+	}
+	c := &mockCtx{spec: shown, scr: shown.Screens[idx], idx: idx, device: device, now: now, th: d.theme(spec.Theme), design: d, designAsked: design, style: st}
+	if st != nil {
+		c.th = c.stylePage(c.th)
+	}
 	th := c.th
 	line := rgba(th.Text, .16)
 	if !d.Brand {
@@ -182,8 +192,12 @@ func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce s
 		th.Background, th.Surface, th.Text, th.Muted, th.Primary, th.Secondary, th.Accent, readableOn(mix(th.Primary, th.Secondary, .5)), readableOn(th.Primary), d.font(spec.Font),
 		th.Primary, th.Secondary, rgba(th.Text, .08), line, rgba(th.Primary, .18), rgba(th.Text, .08), mix(th.Background, th.Text, .05), d.statusVars(th))
 	css, body := c.template()
+	var styleCSS, styleAttr, defs string
+	if st != nil {
+		styleCSS, styleAttr, defs = c.styleSheet(), ` data-style="`+st.ID+`"`, styleDefs(c.tok)
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<!doctype html><html lang="en" data-device="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><style>%s%s%s%s</style></head><body class="t-%s" data-design="%s">%s<script nonce="%s">%s</script></body></html>`,
-		device, esc(spec.Brand+" · "+c.scr.Name), vars, baseCSS, primitivesCSS, css, esc(spec.Template), d.ID, body, esc(nonce), frameScript)
+	fmt.Fprintf(&b, `<!doctype html><html lang="en" data-device="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><style>%s%s%s%s%s</style></head><body class="t-%s" data-design="%s"%s>%s%s<script nonce="%s">%s</script></body></html>`,
+		device, esc(spec.Brand+" · "+c.scr.Name), vars, baseCSS, primitivesCSS, css, styleCSS, esc(spec.Template), d.ID, styleAttr, defs, body, esc(nonce), frameScript)
 	return b.String()
 }

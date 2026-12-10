@@ -184,6 +184,9 @@ func windowCSSFor(fl landingFlavour) string {
 
 func (c *mockCtx) landingPage() (css, body string) {
 	fl := landingFlavourOf(c.spec)
+	if c.style != nil {
+		fl = flavourSmooth
+	}
 	css = plateCSS + landingBaseCSS + windowCSSFor(fl) + strings.ReplaceAll(landingFlavourCSS[fl], "@fl", `.app[data-fl="`+string(fl)+`"]`) +
 		`.app[data-fl="` + string(fl) + `"]{` + c.landingVars(fl) + `}`
 	body = fmt.Sprintf(`<div class="app" data-fl="%s"><header class="tb lp-tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn lp-mn">%s</main><footer class="mn lp-fw" data-k="footer"><div class="page lp-foot">%s</div></footer></div>`,
@@ -223,9 +226,13 @@ func (c *mockCtx) landingMain(fl landingFlavour) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="page lp" data-layout="landing" data-flavour="%s">`, fl)
 	if c.idx == 0 {
-		b.WriteString(c.landingHero(fl))
-		if strip := c.landingStrip(fl); strip != "" {
-			b.WriteString(strip)
+		if hero, ok := c.styleHero("landing"); ok {
+			b.WriteString(hero)
+		} else {
+			b.WriteString(c.landingHero(fl))
+			if strip := c.landingStrip(fl); strip != "" {
+				b.WriteString(strip)
+			}
 		}
 		if fl == flavourNeon {
 			b.WriteString(c.neonMap())
