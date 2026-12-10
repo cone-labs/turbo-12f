@@ -12,7 +12,7 @@ import (
 // a tinted bar of tracked small caps with one dark button, a masthead of tracked eyebrow, giant names, one date line and an
 // italic line, a quiet clock, then chapters: a hairline, an ordinal and a title in a left column, the content beside it.
 const cdElegantCSS = `
-.cd[data-look=elegant]{--cd-pad:clamp(1.5rem,4vw,3rem);--cd-side:19rem;--cd-t-names:clamp(4rem,1rem + 19vw,15rem);--cd-t-clock:clamp(2.25rem,.7rem + 4vw,3.75rem);--cd-t-date:1.375rem;--cd-track:.2em;background:var(--bg)}
+.cd[data-look=elegant]{--cd-pad:clamp(1.5rem,4vw,3rem);--cd-side:19rem;--cd-t-names:clamp(4rem,1rem + 18vw,14rem);--cd-t-clock:clamp(2.25rem,.7rem + 4vw,3.75rem);--cd-t-date:1.375rem;--cd-track:.2em;background:var(--bg)}
 .cd-ebar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s5);padding:var(--s3) var(--cd-pad);border-bottom:1px solid var(--line);background:var(--cd-bar)}
 .cd-mono{display:inline-flex;align-items:center;gap:var(--s3);min-width:0;color:var(--text)}
 .cd-mono svg{flex:none;width:2rem;height:2rem}
@@ -22,10 +22,11 @@ const cdElegantCSS = `
 .cd-elinks a{position:relative;padding:var(--s2) 0}
 .cd-elinks a[aria-current]{color:var(--text);box-shadow:inset 0 -1px 0 var(--text)}
 .cd-ebar .btn{height:2.25rem;padding:0 var(--s4);background:var(--text);color:var(--bg);font-size:var(--cd-t-cap);font-weight:500;letter-spacing:.08em}
-.cd-mast{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s5);width:100%;max-width:68.75rem;margin:0 auto;padding:clamp(4rem,9cqw,7rem) var(--cd-pad) var(--s7)}
+.cd-mast{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s5);width:100%;max-width:68.75rem;margin:0 auto;padding:clamp(3rem,7cqw,5.5rem) var(--cd-pad) var(--s7)}
 .cd-mast .lbl{font-size:var(--cd-t-cap);font-weight:400;letter-spacing:var(--cd-track);text-transform:uppercase}
 .cd h1.display{max-width:100%;font-size:min(var(--cd-t-names),calc((100cqw - var(--cd-pad)*2)/(var(--n,6)*.54)));font-weight:400;letter-spacing:-.025em;line-height:.92;overflow-wrap:break-word}
-.cd[data-size=mid] h1.display,.cd [data-size=mid] h1.display{font-size:clamp(2.5rem,1rem + 6vw,5rem);line-height:1}
+.cd h1.display.plain{font-size:clamp(2.5rem,1rem + 7.5vw,6.5rem);line-height:1}
+.cd h1.display.plain.long{font-size:clamp(2.25rem,1rem + 5vw,4.75rem)}
 .cd h1 .nm{display:block}
 .cd h1 .nm.j{margin:var(--s1) 0;font-size:.45em;font-style:italic;font-weight:400;line-height:1}
 .cd-date{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s2);font-size:var(--cd-t-date);line-height:1.3}
@@ -66,7 +67,13 @@ const cdElegantCSS = `
 .cd[data-align=centre] .clock{margin-inline:auto}
 .cd[data-align=centre] .cd-ch{grid-template-columns:minmax(0,1fr);gap:var(--s6);border-top-color:var(--text)}
 .cd[data-align=centre] .cd-side{align-items:center;text-align:center}
+.cd-dots{position:fixed;z-index:4;top:38%;right:var(--cd-pad);display:none;flex-direction:column;align-items:flex-end;gap:var(--s2)}
+.cd-dots a{display:flex;align-items:center;gap:var(--s2);color:var(--muted);font:400 var(--cd-t-cap)/1 var(--cd-mono)}
+.cd-dots a::after{content:"";width:.75rem;height:1px;background:currentColor;opacity:.5}
+.cd-dots a.on{color:var(--text)}
+.cd-dots a.on::after{width:1.25rem;opacity:1}
 .cd[data-round] .cd-ebar .btn{border-radius:var(--r)}
+@container (min-width:80rem){.cd-dots{display:flex}}
 @container (max-width:48rem){.cd-ch{grid-template-columns:minmax(0,1fr);gap:var(--s6);padding:var(--s7) var(--cd-pad)}.cd-ch.first{padding-top:var(--s5)}}
 @container (max-width:40rem){.cd-ebar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand cta" "nav nav";align-items:center}.cd-mono{grid-area:brand}.cd-elinks{grid-area:nav}.cd-ebar .btn{grid-area:cta}.cd-ebar:not(:has(.btn)) .cd-elinks{grid-column:1/-1}}
 @container (max-width:36rem){.cd[data-look=elegant] .clock{--cd-cell:var(--s3)}.cd-date i{display:none}}
@@ -126,6 +133,17 @@ func (c *mockCtx) cdEBar(cta string) string {
 		fmt.Fprintf(&b, `<nav class="cd-elinks" aria-label="Screens">%s</nav>`, c.nav(""))
 	}
 	b.WriteString(cta + `</div>`)
+	if len(c.spec.Screens) > 1 {
+		b.WriteString(`<nav class="cd-dots" aria-label="Chapters">`)
+		for i, sc := range c.spec.Screens {
+			cls := ""
+			if i == c.idx {
+				cls = ` class="on"`
+			}
+			fmt.Fprintf(&b, `<a%s href="%s" data-screen="%s"><span aria-hidden="true">%02d</span><span class="sr">%s</span></a>`, cls, esc(c.screenURL(sc.ID)), esc(sc.ID), i, esc(sc.Name))
+		}
+		b.WriteString(`</nav>`)
+	}
 	return b.String()
 }
 
@@ -142,7 +160,11 @@ func (c *mockCtx) cdNames() (h1 string, ledes []string) {
 	} else if a, b, ok := splitNames(c.spec.Brand); ok {
 		h1, ledes = names(a, b), append(ledes, s.Headline)
 	} else {
-		h1 = fmt.Sprintf(`<h1 class="display">%s</h1>`, esc(s.Headline))
+		cls := "display plain"
+		if utf8.RuneCountInString(s.Headline) > 28 {
+			cls += " long"
+		}
+		h1 = fmt.Sprintf(`<h1 class="%s">%s</h1>`, cls, esc(s.Headline))
 	}
 	if s.Tagline != "" && !place(s.Tagline) {
 		ledes = append(ledes, s.Tagline)

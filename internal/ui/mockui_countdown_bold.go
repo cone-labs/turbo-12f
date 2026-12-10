@@ -13,7 +13,7 @@ import (
 // a full-bleed colour field under it with block letters, then a dark page: a 16.6rem mono label column and big light sans lines.
 const cdBoldCSS = `
 .cd-b{--cd-lab:clamp(8rem,20.8cqw,16.6rem);--cd-gap:clamp(3.5rem,8.5cqw,7.5rem);--cd-t-big:clamp(2.25rem,5.2cqw,4.2rem);--cd-t-h2:clamp(1.75rem,3.1cqw,2.5rem);--cd-t-h3:clamp(1.25rem,1.9cqw,1.5rem);--cd-t-body:1rem;--cd-t-logo:clamp(1.25rem,1.9cqw,1.5rem);background:var(--cd-night);color:var(--cd-paper);font-weight:300}
-.cd[data-look=bold] .cd-paper{--bg:var(--cd-paper);--text:var(--cd-night);--muted:var(--cd-pm);--line:var(--cd-pl);background:var(--cd-paper);color:var(--cd-night)}
+.cd[data-look=bold] .cd-paper{--bg:var(--cd-top);--text:var(--cd-topink);--muted:var(--cd-pm);--line:var(--cd-pl);background:var(--cd-top);color:var(--cd-topink)}
 .cd[data-look=bold] .cd-night{--bg:var(--cd-night);--text:var(--cd-paper);--muted:var(--cd-nm);--line:var(--cd-nl);--field:var(--cd-nf);background:var(--cd-night);color:var(--cd-paper)}
 .cd-b-top{display:flex;flex-direction:column;gap:var(--s2);min-height:20.3rem;padding:var(--cd-pad)}
 .cd-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s5)}
@@ -28,7 +28,7 @@ const cdBoldCSS = `
 .cd-f span{display:block;font-size:var(--cd-t-body);line-height:1.35;letter-spacing:-.01em}
 .cd-go{grid-column:3;display:flex;align-items:center;gap:var(--s4)}
 .cd-go p{font-size:var(--cd-t-body);line-height:1.35;letter-spacing:-.01em}
-.cd[data-look=bold] .btn{height:2.25rem;padding:0 var(--s4);background:var(--cd-night);color:var(--cd-paper);font-size:var(--cd-t-body);font-weight:300;letter-spacing:-.02em}
+.cd[data-look=bold] .btn{height:2.25rem;padding:0 var(--s4);background:var(--cd-topink);color:var(--cd-top);font-size:var(--cd-t-body);font-weight:300;letter-spacing:-.02em}
 .cd[data-look=bold] .cd-night .btn{background:var(--cd-paper);color:var(--cd-night)}
 .cd-field{position:relative;height:clamp(14rem,50cqw,42rem);overflow:hidden;background:var(--cd-field);color:var(--cd-fink)}
 .cd-art{position:absolute;inset:0;width:100%;height:100%;padding:var(--cd-pad)}
@@ -99,18 +99,19 @@ const (
 	cdCorners4 = `background:` + cdTL + `,` + cdBL + `,` + cdTR + `,` + cdBR
 )
 
-// boldVars are the colours of the bold page: paper and night from the theme's two ends, a field in its primary, plates in its three colours.
+// boldVars are the colours of the bold page. The header takes the theme's own ground and text; the dark page below is the darker end of the
+// two (a light theme gets Config's black, a dark theme keeps its own ground) with the lighter end as its ink. The field is the primary, the cards the three colours.
 func (c *mockCtx) boldVars() string {
 	th := c.th
-	paper, night := th.Background, th.Text
-	if rolecontext.Contrast(paper, "#ffffff") > rolecontext.Contrast(night, "#ffffff") {
-		paper, night = night, paper
+	top, topInk := th.Background, th.Text
+	night, paper := top, topInk
+	if rolecontext.Contrast(night, "#ffffff") < rolecontext.Contrast(paper, "#ffffff") {
+		night, paper = paper, night
 	}
-	pm, nm := cdMute(paper, night), cdMute(night, paper)
 	field := th.Primary
 	var b strings.Builder
-	fmt.Fprintf(&b, "--cd-paper:%s;--cd-night:%s;--cd-pm:%s;--cd-nm:%s;--cd-pl:%s;--cd-nl:%s;--cd-nf:%s;--cd-field:%s;--cd-fink:%s",
-		paper, night, pm, nm, rgba(night, .2), rgba(paper, .35), mix(night, paper, .08), field, readableOn(field))
+	fmt.Fprintf(&b, "--cd-top:%s;--cd-topink:%s;--cd-pm:%s;--cd-pl:%s;--cd-night:%s;--cd-paper:%s;--cd-nm:%s;--cd-nl:%s;--cd-nf:%s;--cd-field:%s;--cd-fink:%s",
+		top, topInk, cdMute(top, topInk), rgba(topInk, .2), night, paper, cdMute(night, paper), rgba(paper, .35), mix(night, paper, .08), field, readableOn(field))
 	for i, col := range []string{th.Primary, th.Secondary, th.Accent} {
 		fmt.Fprintf(&b, ";--cd-c%d:%s;--cd-i%d:%s", i+1, col, i+1, readableOn(col))
 	}
