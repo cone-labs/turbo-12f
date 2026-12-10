@@ -193,6 +193,20 @@ Font choice only changes the face, not the structure: Volare's caps titles are f
 
 ---
 
+## v2: measured again on the live pages (the "Do not take" lists above are superseded where this section says so)
+
+Ground truth is the live sites at 1280x800 and 390x844, first viewport first (shots in `~/.cache/mock-refs/shop/`): Volare shelf, product and cart drawer; Horizon shelf, product and cart; and the Shopify Dawn, Craft, Sense and Refresh product pages (`/products/art-deco-cyclamen`, `/products/ceramic-carafe-set`, `/products/algae-peel-off-mask-antioxidant`, `/products/body-duo`).
+
+Why the round-one Horizon product page failed: it drew one grey plate with a circle and two bars (a loading skeleton) with an inset gap, where Horizon's first screen is a flush two-up mosaic of photographs touching the header and the left edge (`1.68fr` of the width, 2px gutters), then a sticky 389px column: 32px/700 two-line title, 14px price, a divider, `Size` over `56x46` radius-14 pills (selected black), a `126x52` quantity box beside a black `52px` Add with a bag-plus icon, a second full-width purchase button, a muted note. Below: `You may also like` (4-up), a newsletter row, a footer. The facts table that round one put in that column is not on Horizon's first screen at all.
+
+Taken in v2 (was "do not take"): the round quick-add on the picture (Horizon's hover state, drawn always, it is the shelf's Add), the filter and sort toolbar, the six-picture mosaic (six drawn views), caps everywhere on the warm shelf and product box (Volare uppercases nav, titles, buttons and footer), Volare's cart drawer over the dimmed shelf (full screen on a phone), the facts strip under the box (derived from the spec's facts), the footer with a newsletter field.
+
+Still not taken: photographs, star ratings and review counts (there is no field for them; inventing one is inventing data), Shop Pay and Google Pay buttons, hover-swap images, cookie and region banners, Volare's story band, nutrition table and reviews wall, the one-column phone shelf (two across stays).
+
+Craft and Dawn give the calm flavour its anatomy: a centred wordmark over its links, a dark announcement bar when the shelf has text for it, boxed cards (radius 6, 4/5 picture with the top corners rounded, a Sale pill on the picture), `Filter:` and `Sort by:` as a bar, a large picture over four thumbnails, outlined radius-999 pills (selected filled), a `Quantity` label over a bordered stepper, `Add to cart` outlined over `Buy it now` filled, a dark footer.
+
+---
+
 ## Mirrors (Web Mirror Studio, `/home/thearesia/Projects/web-mirror-studio/sites/`)
 
 All five captured with `node src/cli.js capture <url> --out ./sites/<folder>` (each took 1 to 3 minutes); the tool was not changed. Serve one with `node src/cli.js serve ./sites/<folder> --port <port>`.
