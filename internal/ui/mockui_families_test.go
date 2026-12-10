@@ -61,7 +61,7 @@ func TestEveryTemplateSpeaksTheSharedScale(t *testing.T) {
 	literal := regexp.MustCompile(`\d*\.?\d+(?:rem|px|em)`)
 	everyScreen(t, func(t *testing.T, name string, spec rolecontext.MockUISpec, screen, design, device, doc string) {
 		id := name + "/" + screen + "/" + design + "/" + device
-		css := strings.Replace(styleOf(doc), baseCSS, "", 1)
+		css := withoutFlavourDecor(doc, strings.Replace(styleOf(doc), baseCSS, "", 1))
 		for _, m := range fontSize.FindAllStringSubmatch(css, -1) {
 			if !strings.HasPrefix(m[1], "var(--t-") {
 				t.Fatalf("%s: font-size %q is not on the scale", id, m[1])

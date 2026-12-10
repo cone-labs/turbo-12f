@@ -17,6 +17,19 @@ func landingFlavourOfSample(t *testing.T, doc string) landingFlavour {
 	return landingFlavour(m[1])
 }
 
+// withoutFlavourDecor drops the stylesheet of a flavour that is drawn after a real site and so uses what the site uses: fluid and
+// container-unit type, pill radii, uppercase mono labels, gradients and glows. The shared scale still holds for the smooth flavour
+// and for every rule the flavours share; TestLandingFlavourStylesheetsStaySelfContained holds the safety rules for all of them.
+func withoutFlavourDecor(doc, css string) string {
+	m := regexp.MustCompile(`<div class="app" data-fl="([a-z]+)"`).FindStringSubmatch(doc)
+	if m == nil || landingFlavour(m[1]) == flavourSmooth {
+		return css
+	}
+	fl := landingFlavour(m[1])
+	css = strings.Replace(css, windowCSSFor(fl), "", 1)
+	return strings.Replace(css, strings.ReplaceAll(landingFlavourCSS[fl], "@fl", `.app[data-fl="`+string(fl)+`"]`), "", 1)
+}
+
 func TestTheLandingFlavourFollowsMoodPageBrightnessAndPrimarySaturation(t *testing.T) {
 	light := sampleTheme("#ffffff", "#f4f4f5", "#111111", "#555555", "#999999", "#777777", "#bbbbbb")
 	dark := sampleTheme("#0a0a0a", "#141414", "#f4f4f4", "#a3a3a3", "#999999", "#777777", "#bbbbbb")
@@ -120,10 +133,10 @@ func TestEachFlavourBuildsItsOwnHeroAndFeatureGrid(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{"smooth", physioLanding(), []string{`class="lp-tile"`, `class="lp-cta"`, `countCards3`, `class="idx num">01`, `class="lp-end"`}, []string{`class="lp-frame"`, `class="lp-bed"`}},
-		{"neon", relayLanding(), []string{`class="lp-plate lp-hero"`, `class="lp-cells"`, `class="lpm"`, `class="lp-plate lp-close"`}, []string{`class="idx num"`, `class="lp-bed"`}},
-		{"minimal", quillLanding(), []string{`class="lp-frame"`, `class="lp-lines"`, `class="points story"`, `class="pt st row-toggle"`}, []string{`class="lp-strip"`, `class="idx num"`}},
-		{"cute", loafLanding(), []string{`class="lp-bed"`, `class="lp-strip"`, `data-dense`, `class="idx num">06`}, []string{`class="lp-frame"`, `class="lp-cells"`}},
+		{"smooth", physioLanding(), []string{`class="lp-tile"`, `class="lp-cta"`, `countCards3`, `class="idx num">01`, `class="lp-end"`}, []string{`class="lp-art" aria-hidden="true"><i>`, `class="lp-bed"`, `class="lw"`}},
+		{"neon", relayLanding(), []string{`class="lp-plate lp-hero"`, `class="lp-map"`, `class="lp-cells"`, `class="lpm"`, `class="lp-plate lp-close"`}, []string{`class="idx num"`, `class="lp-bed"`, `class="lp-strip"`}},
+		{"minimal", quillLanding(), []string{`class="lp-art" aria-hidden="true"><i>`, `class="lp-lines"`, `class="lp-strip"`, `class="points story"`, `class="pt st row-toggle"`, `class="lp-pic lp-win"`, `class="lw"`}, []string{`class="idx num"`, `class="lp-plate`}},
+		{"cute", loafLanding(), []string{`class="lp-bed"`, `class="lp-vbar"`, `class="lw-prompt"`, `class="lp-strip"`, `data-dense`, `id="lpf-daisy"`, `class="lpm"`}, []string{`class="idx num"`, `class="lp-cells"`, `class="lp-plate`}},
 	} {
 		d := doc(c.spec)
 		for _, want := range c.want {
@@ -145,22 +158,77 @@ func TestEachFlavourBuildsItsOwnHeroAndFeatureGrid(t *testing.T) {
 	}
 }
 
-func TestTheMinimalFlavourTurnsFourOrMoreItemsIntoCardsAndOnlyAStripWhenThereAreSixOrMore(t *testing.T) {
+func TestTheDrawnProductWindowIsBuiltFromTheScreensOwnItems(t *testing.T) {
+	spec := quillLight()
+	doc := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	windows := regexp.MustCompile(`(?s)<div class="lw" data-v="[a-z]+" aria-hidden="true">.*?</div></div></div>`).FindAllString(doc, -1)
+	if len(windows) < 3 {
+		t.Fatalf("the minimal page draws %d windows for %d items", len(windows), len(spec.Screens[0].Items))
+	}
+	for i, w := range windows {
+		it := spec.Screens[0].Items[i]
+		for _, want := range []string{`class="lw-bar"`, `class="lw-side"`, `<li class="on"><i></i><span>` + spec.Screens[0].Items[0].Title + `</span></li>`, esc(it.Title)} {
+			if !strings.Contains(w, want) {
+				t.Errorf("window %d lacks %q", i, want)
+			}
+		}
+		if strings.Contains(w, "<h1") || strings.Contains(w, "<h2") || strings.Contains(w, "<h3") || strings.Contains(w, "<button") || strings.Contains(w, "<a ") {
+			t.Errorf("window %d carries a heading, a button or a link: it is a picture", i)
+		}
+	}
+	kinds := map[string]bool{}
+	for _, m := range regexp.MustCompile(`class="lw" data-v="([a-z]+)"`).FindAllStringSubmatch(doc, -1) {
+		kinds[m[1]] = true
+	}
+	if len(kinds) < 3 {
+		t.Errorf("a row of windows should not repeat: kinds %v", kinds)
+	}
+}
+
+func TestTheMinimalFlavourTurnsFourOrMoreItemsIntoCardsAndAlwaysNamesThemInTheWordmarkRow(t *testing.T) {
 	spec := quillLight()
 	spec.Screens[0].Items = spec.Screens[0].Items[:4]
 	four := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
-	if strings.Contains(four, `points story`) || countOf(four, `class="pt row-toggle"`) != 4 || strings.Contains(four, `class="lp-strip"`) {
-		t.Error("four items are four ring cards and no strip: the hero already says the first three")
+	if strings.Contains(four, `points story`) || countOf(four, `class="pt row-toggle"`) != 4 || countOf(four, `class="lp-pic lp-win"`) != 4 {
+		t.Error("four items are four ring cards, each with a window")
 	}
-	spec.Screens[0].Items = append(spec.Screens[0].Items, lpItem("Sixth", "", ""), lpItem("Seventh", "", ""))
-	six := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
-	if strip := six[strings.Index(six, `class="lp-strip"`):]; !strings.HasPrefix(strip, `class="lp-strip" data-k="strip"><li>`+spec.Screens[0].Items[3].Title) {
-		t.Error("the strip starts at the fourth title; the first three are in the hero")
+	spec.Screens[0].Items = append(spec.Screens[0].Items, lpItem("Fifth", "", ""), lpItem("Sixth", "", ""), lpItem("Seventh", "", ""))
+	seven := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	strip := seven[strings.Index(seven, `class="lp-strip"`):]
+	strip = strip[:strings.Index(strip, `</ul>`)]
+	if countOf(strip, "<li>") != 6 || !strings.HasPrefix(strip, `class="lp-strip" data-k="strip"><li>`+spec.Screens[0].Items[0].Title) {
+		t.Errorf("the wordmark row is the first six titles: %s", strip)
+	}
+	two := quillLanding()
+	two.Screens[0].Items = two.Screens[0].Items[:2]
+	if strings.Contains(renderMockUI(two, "home", "desktop", designBrand, "n", mockNow), `class="lp-strip"`) {
+		t.Error("two items are not a row of marks")
+	}
+}
+
+func TestLandingFlavourStylesheetsStaySelfContained(t *testing.T) {
+	for name, spec := range landingSamples() {
+		for _, design := range allDesigns {
+			for _, s := range spec.Screens {
+				doc := renderMockUI(spec, s.ID, "desktop", design, "n", mockNow)
+				css := styleOf(doc)
+				for _, banned := range []string{"url(", "@import", "http:", "https:", "//cdn", "<script src", "<img", "<link", "<iframe"} {
+					if strings.Contains(css, banned) || strings.Contains(mainOf(doc), banned) {
+						t.Errorf("%s/%s/%s: the page reaches for %q: every landing page is one self-contained document", name, s.ID, design, banned)
+					}
+				}
+				for _, m := range regexp.MustCompile(`--[a-z0-9-]+:(#[^;}]*)`).FindAllStringSubmatch(css, -1) {
+					if !regexp.MustCompile(`^#[0-9a-f]{6}$`).MatchString(m[1]) {
+						t.Errorf("%s/%s/%s: colour %q did not come through the validated theme", name, s.ID, design, m[1])
+					}
+				}
+			}
+		}
 	}
 }
 
 func TestEveryFlavourKeepsItsTilesAndHuesReadableInEveryPalette(t *testing.T) {
-	var1 := regexp.MustCompile(`--([a-z0-9]+):(#[0-9a-f]{6})`)
+	var1 := regexp.MustCompile(`--([a-z0-9-]+):(#[0-9a-f]{6})`)
 	for tn, th := range landingThemes() {
 		for _, mood := range rolecontext.MockMoods {
 			spec := loafLanding()
@@ -197,19 +265,36 @@ func TestEveryFlavourKeepsItsTilesAndHuesReadableInEveryPalette(t *testing.T) {
 				check("muted text", "lm", "bg", 4.5)
 				check("primary as a link colour", "lp", "bg", 4.5)
 				check("primary as a line mark", "lg", "bg", 3)
+				window := func() {
+					for i := range 4 {
+						n := string(rune('0' + i))
+						check("text on window colour "+n, "lw-o"+n, "lw-c"+n, 4.5)
+					}
+					check("window text", "lw-fg", "lw-bg", 4.5)
+					check("window text on its cards", "lw-fg", "lw-card", 4.5)
+					check("window muted text on its cards", "lw-dim", "lw-card", 4.5)
+				}
 				switch fl {
 				case flavourSmooth:
 					for _, tile := range []string{"t1", "t2", "t3", "plate"} {
 						check("text on tile "+tile, "text", tile, 4.5)
 					}
 				case flavourNeon:
-					check("text on the primary plate", "on-p", "primary", 4.5)
+					check("headline on the primary plate", "nfg", "primary", 3)
+					if rolecontext.Contrast(v["nfg"], root["primary"]) < 4.5 && !strings.Contains(rule, "--nlede:var(--t-xl)") {
+						t.Errorf("%s: the lede on the plate is under 4.5:1 and not large text", id)
+					}
 					check("pill text on the page colour", "text", "bg", 4.5)
+				case flavourMinimal:
+					window()
 				case flavourCute:
 					for _, h := range []string{"h0", "h1", "h2", "h3", "h4", "h5"} {
 						check("card text in hue "+h, h, "bg", 4.5)
 					}
 					check("the giant headline", "lt", "bg", 3)
+					check("ink on the cream page", "ink", "cb", 4.5)
+					check("ink on the lavender panel", "ink", "panel", 4.5)
+					window()
 				}
 			}
 		}

@@ -38,7 +38,7 @@ func physioLanding() rolecontext.MockUISpec {
 func relayLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "bold", Font: "sans", Brand: "Relay",
-		Theme: sampleTheme("#ffffff", "#f6f6f4", "#262626", "#5b5b5b", "#e8501a", "#262626", "#f5a524"),
+		Theme: sampleTheme("#ffffff", "#f6f6f4", "#262626", "#5b5b5b", "#ff5e1f", "#262626", "#f5a524"),
 		Screens: []rolecontext.MockScreen{
 			{ID: "home", Name: "Overview", Headline: "Ship webhooks that never get lost", Tagline: "Relay queues, retries and replays every event so your customers stop asking where their data went.", Cta: "Start sending for free",
 				Items: []rolecontext.MockItem{
@@ -61,7 +61,7 @@ func relayLanding() rolecontext.MockUISpec {
 func quillLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "dark", Font: "sans", Brand: "Quill",
-		Theme: sampleTheme("#0a0a0a", "#141414", "#ededed", "#a1a1a1", "#3291ff", "#8e4ec6", "#f5a623"),
+		Theme: sampleTheme("#000000", "#0a0a0a", "#ededed", "#a1a1a1", "#3291ff", "#8e4ec6", "#f5a623"),
 		Screens: []rolecontext.MockScreen{
 			{ID: "home", Name: "Home", Eyebrow: "Version 2 is out", Headline: "Docs that stay true to the code", Tagline: "Quill reads your repository on every push and rewrites the pages that no longer match.", Cta: "Install the app",
 				Items: []rolecontext.MockItem{
@@ -130,8 +130,33 @@ func vowsLanding() rolecontext.MockUISpec {
 	}
 }
 
+// tangleLanding is an automation product on a cream page with one purple ink: the cute flavour, drawn after tines.com.
+func tangleLanding() rolecontext.MockUISpec {
+	return rolecontext.MockUISpec{
+		Template: rolecontext.TemplateLanding, Mood: "playful", Font: "sans", Brand: "Tangle",
+		Theme: sampleTheme("#fbfaf6", "#ffffff", "#2b1d57", "#5d4f86", "#714bd0", "#0b8a5f", "#d9610f"),
+		Screens: []rolecontext.MockScreen{
+			{ID: "home", Name: "Product", Layout: "list", Eyebrow: "Watch the series", Headline: "Everyone has an idea. Now give them somewhere to ship it.", Tagline: "Workflows, agents and approvals, in one calm workspace for every team in the company.", Cta: "Book a demo",
+				Items: []rolecontext.MockItem{
+					lpItem("Build", "Describe what you need, then build, test and refine it with a teammate.", "Workflow builder"),
+					lpItem("Deploy", "Connect what you build to the systems and data it needs, with credentials protected.", "Secure connectivity"),
+					lpItem("Operate", "Know what is live, who is accountable and where to improve.", "Governance and monitoring"),
+					lpItem("Connectors", "Slack, Jira, Okta and a hundred more, ready to use.", "Open library"),
+					lpItem("Approvals", "A person signs off before anything risky runs.", "Human in the loop"),
+					lpItem("Audit trail", "Every run is kept, searchable and exportable.", "Always on"),
+				}},
+			{ID: "pricing", Name: "Pricing", Layout: "list", Headline: "Start free, pay when teams join", Cta: "Start free",
+				Items: []rolecontext.MockItem{
+					lpItem("Starter", "One team, ten workflows", "$0 per month"),
+					lpItem("Team", "Unlimited workflows and approvals", "$199 per month"),
+					lpItem("Company", "Single sign-on and audit export", "$899 per month"),
+				}},
+		},
+	}
+}
+
 func landingSamples() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{"physio": physioLanding(), "relay": relayLanding(), "quill": quillLanding(), "quill-light": quillLight(), "loaf": loafLanding(), "vows": vowsLanding()}
+	return map[string]rolecontext.MockUISpec{"physio": physioLanding(), "relay": relayLanding(), "quill": quillLanding(), "quill-light": quillLight(), "loaf": loafLanding(), "tangle": tangleLanding(), "vows": vowsLanding()}
 }
 
 func TestWriteLandingSamples(t *testing.T) {

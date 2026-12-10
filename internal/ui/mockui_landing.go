@@ -161,20 +161,30 @@ func (c *mockCtx) landingVars(fl landingFlavour) string {
 			v += `;--fb:var(--font)`
 		}
 	case flavourNeon:
-		v += `;--ln:` + rgba(readableOn(th.Primary), .4)
+		v += c.neonVars()
+	case flavourMinimal:
+		v += c.minimalVars()
 	case flavourCute:
-		hues := []string{th.Primary, th.Secondary, th.Accent, th.Secondary, th.Accent, th.Primary}
-		for i, h := range hues {
+		for i, h := range []string{th.Primary, th.Secondary, th.Accent, th.Secondary, th.Accent, th.Primary} {
 			v += fmt.Sprintf(`;--h%d:%s`, i, fitOn(h, th.Background, th.Text, 4.5))
 		}
-		v += fmt.Sprintf(`;--panel:%s;--lt:%s`, mix(th.Background, th.Primary, .12), fitOn(mix(th.Background, th.Primary, .5), th.Background, th.Text, 3))
+		v += fmt.Sprintf(`;--lt:%s`, fitOn(mix(th.Background, th.Primary, .5), th.Background, th.Text, 3))
+		v += c.cuteVars()
 	}
 	return v
 }
 
+// windowCSSFor: only the flavours that draw product windows carry their stylesheet.
+func windowCSSFor(fl landingFlavour) string {
+	if fl == flavourMinimal || fl == flavourCute {
+		return landingWindowCSS
+	}
+	return ""
+}
+
 func (c *mockCtx) landingPage() (css, body string) {
 	fl := landingFlavourOf(c.spec)
-	css = plateCSS + landingBaseCSS + strings.ReplaceAll(landingFlavourCSS[fl], "@fl", `.app[data-fl="`+string(fl)+`"]`) +
+	css = plateCSS + landingBaseCSS + windowCSSFor(fl) + strings.ReplaceAll(landingFlavourCSS[fl], "@fl", `.app[data-fl="`+string(fl)+`"]`) +
 		`.app[data-fl="` + string(fl) + `"]{` + c.landingVars(fl) + `}`
 	body = fmt.Sprintf(`<div class="app" data-fl="%s"><header class="tb lp-tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn lp-mn">%s</main><footer class="mn lp-fw" data-k="footer"><div class="page lp-foot">%s</div></footer></div>`,
 		fl, c.brandMark(), c.nav(""), c.landingNext(), c.landingMain(fl), c.landingFoot(fl))
@@ -216,6 +226,9 @@ func (c *mockCtx) landingMain(fl landingFlavour) string {
 		b.WriteString(c.landingHero(fl))
 		if strip := c.landingStrip(fl); strip != "" {
 			b.WriteString(strip)
+		}
+		if fl == flavourNeon {
+			b.WriteString(c.neonMap())
 		}
 	} else {
 		b.WriteString(c.landingHead(!plans))
@@ -274,20 +287,10 @@ func (c *mockCtx) landingHero(fl landingFlavour) string {
 }
 
 func (c *mockCtx) landingStrip(fl landingFlavour) string {
-	items := c.scr.Items
-	switch {
-	case fl == flavourCute:
-		return ""
-	case fl == flavourMinimal:
-		if len(items) < 6 {
-			return ""
-		}
-		items = items[3:]
-	}
-	if len(items) == 0 {
+	if fl != flavourSmooth || len(c.scr.Items) == 0 {
 		return ""
 	}
-	return lpStrip(items)
+	return lpStrip(c.scr.Items)
 }
 
 func lpStrip(items []rolecontext.MockItem) string {
@@ -318,13 +321,19 @@ func (c *mockCtx) landingPoints(fl landingFlavour) string {
 	fmt.Fprintf(&b, `<div class="points" data-k="points"%s style="%s">`, dense, gridStyle(n, small))
 	for i, it := range s.Items {
 		lead := fmt.Sprintf(`<span class="idx num">%02d</span>`, i+1)
+		meta := ""
 		switch fl {
 		case flavourNeon:
 			lead = `<span class="lpm" aria-hidden="true">` + lpMark(i) + `</span>`
 		case flavourMinimal:
-			lead = `<div class="lp-pic" aria-hidden="true">` + lpInvertedWindow(i) + `</div>`
+			lead = `<div class="lp-pic lp-win" aria-hidden="true">` + c.lpWindow(i) + `</div>`
+		case flavourCute:
+			lead = `<span class="lpm" aria-hidden="true">` + cuteArt(i) + `</span>`
+			if it.Meta != "" {
+				meta = `<p class="lp-meta">` + esc(it.Meta) + `</p>`
+			}
 		}
-		fmt.Fprintf(&b, `<article class="pt row-toggle">%s<h3>%s</h3>%s</article>`, lead, esc(it.Title), pText(it.Text, ""))
+		fmt.Fprintf(&b, `<article class="pt row-toggle">%s<h3>%s</h3>%s%s</article>`, lead, esc(it.Title), meta, pText(it.Text, ""))
 	}
 	b.WriteString(`</div>`)
 	return cells(fl, b.String())
@@ -341,14 +350,13 @@ func cells(fl landingFlavour, grid string) string {
 const lpHandles = `<i class="lp-hd a"></i><i class="lp-hd b"></i><i class="lp-hd c"></i><i class="lp-hd d"></i>`
 
 func (c *mockCtx) landingClosing(fl landingFlavour) string {
-	s := c.scr
 	switch fl {
 	case flavourNeon:
 		return c.neonClosing()
 	case flavourMinimal:
-		return `<section class="lp-close" data-k="closing"><h2>` + esc(s.Headline) + `</h2><div class="acts-row">` + c.closingCta() + c.nextTo("link lp-ring", false) + `</div></section>`
+		return c.minimalClosing()
 	case flavourCute:
-		return `<section class="lp-close" data-k="closing"><h2>` + esc(s.Headline) + `</h2>` + pText(s.Tagline, "lede") + `<div class="acts-row">` + c.closingCta() + c.nextTo("link lp-ring", false) + `</div></section>`
+		return c.cuteClosing()
 	}
 	return ""
 }
