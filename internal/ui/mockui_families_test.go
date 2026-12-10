@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"maps"
 	"regexp"
 	"strings"
 	"testing"
@@ -41,6 +42,7 @@ func everyScreen(t *testing.T, f func(t *testing.T, name string, spec rolecontex
 	t.Helper()
 	specs := familySpecs()
 	specs["planner"], specs["bakery"], specs["todo"] = plannerMock(), bakeryMock(), todoMock()
+	maps.Copy(specs, proSamples())
 	for name, spec := range specs {
 		for _, s := range spec.Screens {
 			for _, d := range allDesigns {
