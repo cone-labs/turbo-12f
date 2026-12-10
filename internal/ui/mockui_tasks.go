@@ -83,7 +83,7 @@ func parseTask(it rolecontext.MockItem) taskCells {
 	if x := strings.TrimSpace(it.Text); x != "" {
 		parts := trimTokens(x)
 		switch {
-		case len([]rune(x)) <= 32 && !taskNoteRe.MatchString(x) && len(parts) > 0:
+		case len([]rune(x)) <= 28 && !taskNoteRe.MatchString(x) && len(parts) > 0 && len(strings.Fields(parts[0])) <= 3 && !startsWithDigit(parts[0]):
 			t.project = parts[0]
 			t.labels = append(parts[1:], t.labels...)
 		default:
@@ -95,6 +95,8 @@ func parseTask(it rolecontext.MockItem) taskCells {
 	}
 	return t
 }
+
+func startsWithDigit(s string) bool { return s != "" && s[0] >= '0' && s[0] <= '9' }
 
 func atoiSafe(s string) int {
 	n := 0
@@ -119,7 +121,7 @@ func hueOf(s string) int {
 }
 
 // ringOf is a task's circle. Its colour and fill carry the priority OpenTodo shows (red full, orange light, blue empty, grey
-// empty) and a tick or a cross says the same in a shape.
+// empty); a tick or a cross says the state in a shape too, so it is never colour alone.
 func ringOf(st string) string {
 	p := "p4"
 	switch st {
@@ -132,11 +134,7 @@ func ringOf(st string) string {
 	case statusDone:
 		p = "pd"
 	}
-	mark := markFor(st)
-	if st == statusBad {
-		mark = ""
-	}
-	return fmt.Sprintf(`<span class="mk %s" aria-hidden="true">%s</span>`, p, mark)
+	return fmt.Sprintf(`<span class="mk %s" aria-hidden="true">%s</span>`, p, markFor(st))
 }
 
 // taskCols is which cells any row of a list has, so the grid keeps only those columns.
@@ -191,7 +189,7 @@ func chip(label string) string {
 func (c *mockCtx) taskRow(it rolecontext.MockItem, t taskCells, cols taskCols) string {
 	st := statusOf(it)
 	var b strings.Builder
-	fmt.Fprintf(&b, `<li class="row row-toggle tk2 s-%s">%s%s`, orNone(st), srStatus(st), ringOf(st))
+	fmt.Fprintf(&b, `<li class="row row-toggle s-%s tk2">%s%s`, orNone(st), srStatus(st), ringOf(st))
 	rep := ""
 	if t.repeat {
 		rep = `<span class="rp" title="Repeats">` + icon("repeat") + `<span class="sr">Repeats</span></span>`
@@ -344,7 +342,8 @@ const taskCSS = `
 .tl .lb{flex-wrap:nowrap;gap:var(--s1);overflow:hidden}
 .h0{--hue:var(--primary)}.h1{--hue:var(--secondary)}.h2{--hue:var(--accent)}.h3{--hue:var(--info,var(--primary))}
 i.pd{display:inline-block;flex:none;width:.5rem;height:.5rem;border-radius:50%;background:var(--hue,var(--primary))}
-.chip{display:inline-flex;align-items:center;max-width:100%;padding:0 var(--s2);border-radius:var(--r-sm);background:var(--field);color:var(--text);font-size:var(--t-xs);font-weight:400;line-height:1.5;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;max-width:100%;padding:0 var(--s2);border-radius:var(--r-sm);background:var(--field);color:var(--text);font-size:var(--t-xs);font-weight:400;line-height:1.5;overflow-wrap:anywhere}
+.tl .chip{white-space:nowrap}
 @supports(color:color-mix(in oklab,red,red)){.chip{background:color-mix(in oklab,var(--hue,var(--text)) 15%,var(--bg));color:color-mix(in oklab,var(--hue,var(--text)) 60%,var(--text))}}
 .mk.p1{border-color:var(--bad);background:var(--bad-t55)}
 .mk.p2{border-color:var(--warn);background:var(--warn-t25)}
@@ -371,7 +370,8 @@ i.pd{display:inline-block;flex:none;width:.5rem;height:.5rem;border-radius:50%;b
 .tl .dt .ic{display:none}
 .tl .lb{gap:0 var(--s1)}
 .tl .lb .ic{display:block;width:.8125rem;height:.8125rem;margin-right:2px}
-.tl .chip{padding:0;background:none;color:var(--muted)}
+.tl .chip{padding:0;background:none;color:var(--muted);white-space:normal;overflow-wrap:anywhere}
+.tl .lb{overflow:visible;flex-wrap:wrap}
 .tl .chip:not(:last-child)::after{content:",";margin-right:2px}
 .tl .ev{display:inline-flex;align-items:center;gap:var(--s1);color:var(--muted)}
 .tl .ev .ic{width:.8125rem;height:.8125rem}
@@ -453,6 +453,7 @@ func (c *mockCtx) railProjects() string {
 	var order []string
 	count := map[string]int{}
 	known := map[string]bool{}
+	total := map[string]int{}
 	seen := map[string]bool{}
 	for _, s := range c.spec.Screens {
 		if layoutOf(s) != layoutList && layoutOf(s) != layoutBoard && layoutOf(s) != layoutCalendar {
@@ -465,6 +466,7 @@ func (c *mockCtx) railProjects() string {
 				continue
 			}
 			seen[key] = true
+			total[t.project]++
 			if !known[t.project] {
 				known[t.project] = true
 				order = append(order, t.project)
@@ -474,7 +476,11 @@ func (c *mockCtx) railProjects() string {
 			}
 		}
 	}
-	if len(order) == 0 {
+	shared := false
+	for _, n := range total {
+		shared = shared || n > 1
+	}
+	if len(order) == 0 || !shared {
 		return ""
 	}
 	sort.SliceStable(order, func(a, b int) bool { return count[order[a]] > count[order[b]] })
@@ -680,6 +686,7 @@ const plannerViewsCSS = `
 .slot.pl{padding:2px var(--s2);border-radius:var(--r-7);background:var(--field);box-shadow:inset 3px 0 0 var(--hue,var(--muted));gap:0}
 @supports(color:color-mix(in oklab,red,red)){.slot.pl{background:color-mix(in oklab,var(--hue,var(--muted)) 13%,var(--bg))}}
 .slot.pl.s-done{opacity:.7}
+.slot.pl.short small{display:none}
 .slot.pl b{font-size:var(--t-xs);font-weight:500;line-height:1.5}
 .slot.pl small{color:var(--text);font-size:var(--t-11);font-weight:500;font-variant-numeric:tabular-nums;line-height:1.4}
 .allday{display:grid;grid-template-columns:3.25rem minmax(0,1fr);gap:var(--s2);padding-bottom:var(--s3)}
@@ -739,3 +746,20 @@ func (c *mockCtx) weekStrip(labels []string, counts []int) string {
 	b.WriteString(`</ol>`)
 	return b.String()
 }
+
+// plannerWrapCSS lets any word of any length break, so a long name never pushes the page wider than its screen.
+const plannerWrapCSS = `
+.app[data-shell] :is(h1,h2,h3,b,small,p,span,time,a){overflow-wrap:anywhere}
+.app[data-shell] :is(.tt,.cb,.rt,.cl,.col,.band,.set .row,.card){min-width:0}
+.app[data-nav=side] .tb nav a .nl,.app[data-nav=side] .tb .brand span{white-space:normal}
+`
+
+// plannerForcedCSS keeps every card, tile and state readable in Forced Colors Mode, where shadows and tints are dropped.
+const plannerForcedCSS = `
+@media(forced-colors:active){
+.gc,.wk li,.hb,.pst,.area,.bubble,.ck,.slot.pl,.allday ul,.chip,.cv,.cv .on,.mw,.mw .on,.compose,.tabbar,.fab,.tc{border:1px solid CanvasText}
+.mk,.mk.p1,.mk.p2,.mk.p3,.mk.pd{border-color:CanvasText;forced-color-adjust:auto}
+.band,.col{border:1px solid CanvasText}
+.slot.pl{box-shadow:none}
+}
+`

@@ -66,8 +66,8 @@ html{scroll-padding-bottom:calc(var(--s8) + var(--s4))}
 .gx .gk,.gx p b{color:var(--bad-ink)}
 .gi{display:grid;place-items:center;flex:none;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--bad);color:#fff}
 .gi .ic{width:1.5rem;height:1.5rem}
-.phone .band{min-height:2.75rem;padding:0 var(--s1);background:none;font-size:var(--t-sm)}
-.phone .band .n{background:var(--sel)}
+.app[data-shell] .phone .band{min-height:2.75rem;padding:0 var(--s1);background:none;font-size:var(--t-sm)}
+.app[data-shell] .phone .band .n{background:var(--sel)}
 .phone .band .ba{display:inline-flex;padding:var(--s2) var(--s3);border-radius:999px;background:var(--bad-t2);color:var(--bad-ink)}
 .phone .tl .row{padding:var(--s3) 0}
 .phone .tl .mk{width:1.5rem;height:1.5rem;margin-top:0}

@@ -175,7 +175,8 @@ func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 			t.Errorf("the schedule lacks %q", want)
 		}
 	}
-	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b><span class="meta num">([^<]+)</span>`)
+	// a block is a title and its span: in a task app a span with how long it lasts under the title, elsewhere a time at its right
+	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b>(?:<span class="meta num">|<small>)([^<]+)<`)
 	got := slot.FindAllStringSubmatch(doc, -1)
 	want := []struct{ top, height, title, time string }{
 		{"25.5", "22.0", "Morning email triage", "08:30–09:00"},
@@ -187,7 +188,7 @@ func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 		t.Fatalf("%d blocks drawn, want %d", len(got), len(want))
 	}
 	for i, m := range got {
-		if m[1] != want[i].top || m[2] != want[i].height || m[7] != want[i].title || m[8] != want[i].time || m[3] != "0" || m[4] != "1" || m[6] != "0" {
+		if m[1] != want[i].top || m[2] != want[i].height || m[7] != want[i].title || !strings.HasPrefix(m[8], want[i].time) || m[3] != "0" || m[4] != "1" || m[6] != "0" {
 			t.Errorf("block %d is %v, want %+v alone in its lane", i, m[1:], want[i])
 		}
 	}
@@ -255,7 +256,7 @@ func TestAnythingThatIsNotAMatrixIsColumns(t *testing.T) {
 
 func TestAToDoListHasAQuickAddAndMarksWhatIsDoneAndWhatNeedsYou(t *testing.T) {
 	doc := renderMockUI(todoMock(), "today", "desktop", "", "n", mockNow)
-	for _, want := range []string{`class="compose"`, `>Task…<`, `row-toggle s-done`, `row-toggle s-bad`, `row-toggle s-now`, `row-toggle s-none`, `class="sr">Done. `, `class="sr">Needs you. `, `class="sr">Needs attention. `} {
+	for _, want := range []string{`class="compose"`, `>Task for today…<`, `row-toggle s-done`, `row-toggle s-bad`, `row-toggle s-now`, `row-toggle s-none`, `class="sr">Done. `, `class="sr">Needs you. `, `class="sr">Needs attention. `} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the list lacks %q", want)
 		}

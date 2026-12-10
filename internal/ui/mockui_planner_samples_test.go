@@ -87,7 +87,7 @@ func quillPhoneSpec() rolecontext.MockUISpec {
 }
 
 func plannerSamples() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{"quill-desk": openTodoSpec(), "quill-phone": quillPhoneSpec(), "sprout-phone": sproutPhoneSpec()}
+	return map[string]rolecontext.MockUISpec{"quill-desk": openTodoSpec(), "quill-phone": quillPhoneSpec(), "sprout-phone": sproutPhoneSpec(), "stress-desk": stressSpec(rolecontext.TemplateDashboard), "stress-phone": stressSpec(rolecontext.TemplateMobileApp)}
 }
 
 // TestWritePlannerSamples writes every screen of the planner samples in every design and device.
@@ -143,6 +143,27 @@ func sproutPhoneSpec() rolecontext.MockUISpec {
 				Items: []rolecontext.MockItem{tk("Sam", "Drink water · Stretch", "2 of 3 today"), tk("Bagel", "Read ten pages", "1 of 2 today")}},
 			{ID: "settings", Layout: "settings", Name: "Settings", Headline: "Settings",
 				Items: []rolecontext.MockItem{tk("Daily reminder", "", "On"), tk("Sound", "", "Off"), tk("Week starts on", "", "Monday")}},
+		},
+	}
+}
+
+// stressSpec is a task app fed the worst data a person can type: long and unbreakable words, many labels, one-letter titles,
+// an empty screen and a long list.
+func stressSpec(template string) rolecontext.MockUISpec {
+	long := strings.Repeat("Reconciliation", 6)
+	var many []rolecontext.MockItem
+	for i := 0; i < 40; i++ {
+		many = append(many, tk(long[:20+i%30], "Project "+strings.Repeat("Z", i%9), "Today · 09:30 · 2h 30m · label-"+strings.Repeat("x", i%25)+" · another-label · yet-another-one"))
+	}
+	return rolecontext.MockUISpec{
+		Template: template, Mood: "calm", Font: "sans", Brand: long, Theme: plannerTheme,
+		Screens: []rolecontext.MockScreen{
+			{ID: "today", Layout: "list", Name: long, Eyebrow: long, Headline: long, Tagline: "https://example.com/" + strings.Repeat("a", 90) + ". " + long, Cta: "Add a task",
+				Items: append([]rolecontext.MockItem{tk("A", "", ""), tkDone("B", "", "Done"), tk(long, long, long+" · Overdue · "+long)}, many...)},
+			{ID: "empty", Layout: "list", Name: "Inbox", Headline: "Inbox", Cta: "Add a task"},
+			{ID: "calendar", Layout: "calendar", Name: "Calendar", Headline: long, Cta: "Add event", Items: []rolecontext.MockItem{tk(long, long, "09:00 – 09:15"), tk("B", "", "09:00 – 10:00"), tk(long, "", "09:10 – 18:00")}},
+			{ID: "board", Layout: "board", Name: "Board", Headline: long, Cta: "Add a task", Items: []rolecontext.MockItem{tk(long, long, "Doing · "+long), tk("B", "", "Doing · Today"), tk("C", "", "Next · Tomorrow"), tk("D", "", "Done · Dec 9")}},
+			{ID: "settings", Layout: "settings", Name: "Settings", Headline: "Settings", Items: []rolecontext.MockItem{tk(long, long, long)}},
 		},
 	}
 }

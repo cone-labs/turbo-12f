@@ -43,6 +43,9 @@ func (c *mockCtx) composeScreen() string {
 	case layoutCalendar:
 		b.WriteString(c.calendarBody())
 	case layoutBoard:
+		if composer {
+			b.WriteString(c.composeBar(verb, what))
+		}
 		b.WriteString(c.boardBody())
 	case layoutSettings:
 		b.WriteString(c.settingsBody())
@@ -53,13 +56,18 @@ func (c *mockCtx) composeScreen() string {
 	default:
 		b.WriteString(c.doneSummary())
 		if composer {
-			fmt.Fprintf(&b, `<div class="compose" data-k="compose">%s<span class="in">%s</span>%s<button type="button" class="btn">%s</button></div>`,
-				iconPlus, esc(c.composerPlaceholder(verb, what)), c.composerTools(), esc(s.Cta))
+			b.WriteString(c.composeBar(verb, what))
 		}
 		b.WriteString(c.listBody())
 	}
 	b.WriteString(`</div>`)
 	return b.String()
+}
+
+// composeBar is the quick-add bar above a list or a board: a plus, what it adds, and the screen's one primary button.
+func (c *mockCtx) composeBar(verb, what string) string {
+	return fmt.Sprintf(`<div class="compose" data-k="compose">%s<span class="in">%s</span>%s<button type="button" class="btn">%s</button></div>`,
+		iconPlus, esc(c.composerPlaceholder(verb, what)), c.composerTools(), esc(c.scr.Cta))
 }
 
 func taskLike(s rolecontext.MockScreen) bool {
@@ -810,8 +818,8 @@ func numeric(m string) bool {
 	return numericRe.MatchString(m) && strings.ContainsAny(m, "0123456789")
 }
 
-// composerPlaceholder is what the quick-add bar says: in a planner it is the action itself and for which day, as OpenTodo's
-// "Add a task for today…" does.
+// composerPlaceholder is what the quick-add bar says: in a planner it names the thing and for which day, as OpenTodo's
+// "Add a task for today..." does. The action's own words stay on its button, so the screen says them once.
 func (c *mockCtx) composerPlaceholder(verb, what string) string {
 	if !c.plannerShell() {
 		return composerHint(verb, what)
@@ -823,6 +831,18 @@ func (c *mockCtx) composerPlaceholder(verb, what string) string {
 		suffix = " for today"
 	case hasAny(w, "upcoming", "tomorrow"):
 		suffix = " for tomorrow"
+	case layoutOf(c.scr) == layoutBoard && c.scr.Headline != "" && len([]rune(c.scr.Headline)) <= 16:
+		suffix = " in " + c.scr.Headline
 	}
-	return strings.TrimSpace(c.scr.Cta) + suffix + "…"
+	what = strings.TrimSpace(what)
+	for _, article := range []string{"a ", "an ", "the "} {
+		if strings.HasPrefix(strings.ToLower(what), article) {
+			what = what[len(article):]
+			break
+		}
+	}
+	if what == "" {
+		what = strings.ToLower(verb)
+	}
+	return capFirst(what) + suffix + "…"
 }

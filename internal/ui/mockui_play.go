@@ -173,7 +173,7 @@ func (c *mockCtx) areasBody() string {
 // playCSS is the playful flavour of the phone app, drawn at every width.
 const playCSS = `
 .app[data-flavour=play]{--grass:var(--gnd);--sky:var(--gnd)}
-@supports(color:color-mix(in oklab,red,red)){.app[data-flavour=play]{--grass:color-mix(in oklab,var(--primary) 46%,var(--bg));--sky:color-mix(in oklab,var(--secondary) 62%,var(--bg))}}
+@supports(color:color-mix(in oklab,red,red)){.app[data-flavour=play]{--grass:color-mix(in oklab,var(--primary) 58%,var(--bg));--sky:color-mix(in oklab,var(--secondary) 70%,var(--bg))}}
 .app[data-flavour=play] .phone{background:var(--grass)}
 .app[data-flavour=play] .phone{--ground:var(--field)}
 .app[data-flavour=play] .phone:has(.scene){--ground:var(--grass)}
@@ -182,9 +182,9 @@ const playCSS = `
 .app[data-flavour=play] .phone:has(.scene) .top{position:absolute;z-index:3;inset:0 0 auto}
 .app[data-flavour=play] .phone .scr{padding-top:0}
 .sc{position:relative;margin:0 calc(-1 * var(--s4))}
-.sc .scene{--grass:var(--field);aspect-ratio:390/170;margin:0}
+.sc .scene{--grass:var(--field);aspect-ratio:390/205;margin:0}
 .sc .sun{display:none}
-.app[data-flavour=play] .phone:has(.sc){background:var(--field)}
+.app[data-flavour=play] .phone:has(.sc){--ground:var(--field);background:var(--field)}
 .bubble{position:absolute;left:var(--s4);right:30%;top:3.75rem;padding:var(--s2) var(--s3);border-radius:var(--r-lg);background:var(--surface);font-size:var(--t-sm);font-weight:700;line-height:1.3}
 .app[data-flavour=play] .ph.ttl{padding:var(--s2) 0 0;text-align:center}
 .app[data-flavour=play] .ph.ttl h1{font-size:var(--t-lg)}
@@ -210,7 +210,7 @@ const playCSS = `
 .cg{display:grid;place-items:center;flex:none;width:1.75rem;height:1.75rem;border-radius:var(--r-sm);background:var(--surface);color:var(--primary)}
 .cg .ic{width:1rem;height:1rem}
 .rule{display:flex;align-items:center;gap:var(--s3);color:var(--text);font-size:var(--t-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.rule hr{flex:1;height:0;border:0;border-top:1px solid var(--line)}
+.rule hr{flex:1;height:0;border:0;border-top:1px solid var(--text);opacity:.3}
 .rule .chev{display:grid;place-items:center;width:1.5rem;height:1.25rem;border-radius:var(--r-sm);background:var(--surface)}
 .rule .chev .ic{width:.875rem;height:.875rem}
 .app[data-flavour=play] .ap .ph h1{font-weight:700}

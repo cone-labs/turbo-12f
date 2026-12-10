@@ -352,3 +352,24 @@ nearest is the week strip's dots and the plan view's capacity bar.
 - OpenTodo's sandbox expires after 2h idle: the live screens above were taken in one session; the snapshots do not have its JS.
 - 768 to 1023px for the budget at fine detail (screenshots `fly-w768/820/1024.png` and `otd-w820/1024.png` are there; the FlyBudget summary column overflows at 768 to 820 in the demo and was not copied).
 - Right-to-left, long names, and 6+ nav items (the demo has 11 nav rows in the rail and none scroll at 900px).
+
+## Round two: OpenTodo measured on the live demo (planner flavour)
+
+Taken 2026-12-10 on `demo.open-todo.app` (a fresh sandbox, headless Chromium, 1280x800 and 1280x1500, `getComputedStyle` and
+screenshots), not on the offline snapshots. Shots: `~/.cache/mock-refs/planner/otd-1280-*.png`. Why the round-one mock read 60%
+and what it drew instead:
+
+| Seen live (computed) | Round one drew | Round two draws |
+| :--- | :--- | :--- |
+| Task row 966x38, padding 8px, radius 7px, no border, title 13px, meta 12.5px | ring, title, one grey line | a grid of cells (below) |
+| Cells left to right: ring 20px (2px border, priority fill), time 12.5px (green now, red late), title with a repeat mark, project dot 10px + name 13px, label chips (12.5px, a tint of the label's hue behind text of the same hue), estimate with a clock, date with a calendar (red when late), a chevron | not there | `parseTask` reads each from the task's detail text; the grid keeps only the columns some row has, and all bands share them |
+| Ring: urgent red with a 55% fill, high orange with 25%, medium blue empty, none grey empty | a cross for failed | the same four, by status, and the tick or cross stays so state is never colour alone |
+| Header: `Today` 28px/650 -0.7px, `Thursday, Dec 10 - 5h 15m planned` 15px beside it, four 32px icon buttons at the right, a sentence of 15px/24px with the first clause in ink and `3 tasks are late` in red | title, date, one muted sentence | the same, `lede()` sets the first clause in ink and `N ... late` in red |
+| Quick add: 52px, a green plus, `Add a task for today...`, four 16px icons (date, priority, project, label) | plus and a hint | the same, with the page's one primary button at its right end |
+| Band: 32px, radius 6px, `Earlier 3`, ghost actions `Move all to today` and `Reschedule...` at the right | band with a count | the same actions on a late band |
+| Rail: workspace switcher (28px letter, name, chevron, search, add), a Tasks well, 36px items with a 16px icon and a count, Favourites, Projects (10px dot, name, count), Labels, Schedule, a user row | brand and links | head, well, icons and counts, Projects derived from the tasks; no favourites or user row (nothing in the spec) |
+| Calendar: header 49px with a hairline, `Thursday, Dec 10`, `4 blocks behind - Re-plan`, back / Today / forward and Day / Week / Month / Quarter / Plan, an all-day well with a dashed edge, 48px hours, 15-minute minor lines, blocks tinted by project with a 3px left edge, title 12.5px/500 over `10:00-11:00 1h` 11.5px/500, a red now line | mono hours, grey boxes | the same, drawn from `calendarBody` |
+| Project board: 49px header (`Work` with a dot and a percent ring), quick add under it, a 288px column of cards (ring, title, date + clock + repeat line, chips), a dashed `Add a section` column | columns without tools | head with count, add and more; cards with the muted line; a dashed column |
+
+Not taken: the demo banner and update toast, favourites, labels, schedule and view groups, the avatar and bell row, the
+`1/3` subtask ring and comment counts, the priority bars beside titles, `Close the day`, hover-only actions.

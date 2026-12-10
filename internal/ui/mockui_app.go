@@ -37,7 +37,7 @@ func (c *mockCtx) plannerShell() bool {
 			other++
 		}
 	}
-	return planner > 0 && planner >= other
+	return planner > other
 }
 
 // headerTools are the quiet icon buttons at the right of a task page's title (filter, display, more, help). They are not
@@ -385,7 +385,7 @@ html{scroll-padding-top:var(--s8)}
 
 // flavourCSS is the playful flavour's rules, only when the project's mood asks for them.
 func (c *mockCtx) flavourCSS() string {
-	css := taskCSS + plannerCSS + plannerViewsCSS
+	css := taskCSS + plannerCSS + plannerViewsCSS + plannerWrapCSS + plannerForcedCSS
 	if c.playful() {
 		css += playCSS
 	}
