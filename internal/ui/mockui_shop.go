@@ -171,13 +171,13 @@ func (c *mockCtx) shopFrame(layout, main string) (css, body string) {
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="app shop" data-flavour="%s" style="--rule:%s;--on-a:%s;--fm:%s;--bn:%s">`,
 		fl, shopRule(th.Background, th.Text), readableOn(th.Accent), mix(th.Text, th.Background, .72), mix(th.Background, th.Secondary, .13))
-	if fl == flavourWarm {
-		bar := ""
-		switch shelf, ok := c.shelfScreen(); {
-		case layout == layoutList:
-			bar = c.scr.Eyebrow
-		case layout == layoutCart && ok:
+	if fl != flavourClean && (layout == layoutList || layout == layoutDetail || layout == layoutCart) {
+		// Volare and Craft carry their bar on every page; its words are the shelf's eyebrow, never written by the mock.
+		bar := c.scr.Eyebrow
+		if shelf, ok := c.shelfScreen(); layout != layoutList && ok {
 			bar = shelf.Eyebrow
+		} else if layout != layoutList {
+			bar = ""
 		}
 		if bar != "" {
 			fmt.Fprintf(&b, `<div class="ann" data-k="announcement"><p>%s</p></div>`, esc(bar))
@@ -237,7 +237,7 @@ func (c *mockCtx) shopHead(chip string, withCta bool) string {
 		cls = "sp ban"
 	}
 	fmt.Fprintf(&b, `<header class="%s" data-k="header"><div class="hd">`, cls)
-	if s.Eyebrow != "" && !(fl == flavourWarm && layoutOf(s) == layoutList) {
+	if s.Eyebrow != "" && !(fl != flavourClean && layoutOf(s) == layoutList) {
 		fmt.Fprintf(&b, `<p class="eyb">%s</p>`, esc(s.Eyebrow))
 	}
 	fmt.Fprintf(&b, `<div class="ttl"><h1>%s</h1>%s</div>`, esc(s.Headline), chip)
@@ -486,7 +486,7 @@ func priceTagOK(it rolecontext.MockItem) bool {
 func (m shopProduct) optionRows(group string) string {
 	var b strings.Builder
 	for gi, o := range m.Options {
-		fmt.Fprintf(&b, `<div class="opt" role="group" aria-label="%s"><span class="lbl">%s</span><div class="pills">`, esc(o.Label), esc(o.Label))
+		fmt.Fprintf(&b, `<fieldset class="opt"><legend class="lbl">%s</legend><div class="pills">`, esc(o.Label))
 		for vi, v := range o.Values {
 			checked := ""
 			if vi == 0 {
@@ -494,7 +494,7 @@ func (m shopProduct) optionRows(group string) string {
 			}
 			fmt.Fprintf(&b, `<label class="pill"><input type="radio" name="%s%d"%s><span>%s</span></label>`, group, gi, checked, esc(v))
 		}
-		b.WriteString(`</div></div>`)
+		b.WriteString(`</div></fieldset>`)
 	}
 	return b.String()
 }
@@ -545,7 +545,12 @@ func (c *mockCtx) gallery(fl string) string {
 	if fl == flavourWarm {
 		b.WriteString(`<span class="dots" aria-hidden="true"><i class="on"></i><i></i></span>`)
 	}
-	return `<div class="gal" data-k="gallery">` + b.String() + `</div>`
+	// Horizon's mosaic is a swipeable strip on a phone: a scroller a keyboard can reach.
+	attrs := ""
+	if fl == flavourClean {
+		attrs = ` role="group" aria-label="Product pictures" tabindex="0"`
+	}
+	return `<div class="gal" data-k="gallery"` + attrs + `>` + b.String() + `</div>`
 }
 
 // related is the row of other products a store puts under a page: the shelf's items, minus the ones already here.
@@ -687,7 +692,7 @@ func (c *mockCtx) cartMain() string {
 		cents = cents || strings.Contains(priceHead.FindString(it.Meta), ".")
 	}
 	chip := ""
-	if fl != flavourWarm && len(s.Items) > 0 {
+	if fl == flavourClean && len(s.Items) > 0 {
 		chip = `<span class="chip" role="img" aria-label="` + strconv.Itoa(len(s.Items)) + ` lines">` + strconv.Itoa(len(s.Items)) + `</span>`
 	}
 	var b strings.Builder
@@ -705,6 +710,12 @@ func (c *mockCtx) cartMain() string {
 			fmt.Fprintf(&b, `<p class="dnote">%s</p>`, esc(s.Tagline))
 		}
 		b.WriteString(`<div class="cartx" data-k="cart">`)
+	} else if fl == flavourCalm {
+		head := fmt.Sprintf(`<header class="sp" data-k="header"><div class="hd"><div class="ttl"><h1>%s</h1></div></div>`, esc(s.Headline))
+		if hasShelf {
+			head += c.screenLink("link", shelf, "Continue shopping")
+		}
+		fmt.Fprintf(&b, `<div class="sx cartpg" data-layout="cart">%s</header><div class="cartx" data-k="cart"><div class="th" aria-hidden="true"><span>Product</span><span>Quantity</span><span>Total</span></div>`, head)
 	} else {
 		fmt.Fprintf(&b, `<div class="sx cartpg" data-layout="cart">%s<div class="cartx" data-k="cart">`, c.shopHead(chip, false))
 	}
@@ -727,8 +738,11 @@ func (c *mockCtx) cartMain() string {
 	}
 	b.WriteString(`<aside class="sumpanel" data-k="summary">`)
 	label := "Estimated total"
-	if fl == flavourWarm {
+	switch fl {
+	case flavourWarm:
 		label = "Subtotal:"
+	case flavourCalm:
+		label = "Subtotal"
 	}
 	if fl == flavourClean {
 		b.WriteString(`<div class="disc"><span>Discount</span><span aria-hidden="true">+</span></div>`)
@@ -738,12 +752,14 @@ func (c *mockCtx) cartMain() string {
 	}
 	b.WriteString(`<p class="note">Shipping and taxes are calculated at checkout.</p>`)
 	fmt.Fprintf(&b, `<button type="button" class="btn lg">%s</button>`, esc(cmpStr(s.Cta, "Check out")))
-	if hasShelf && fl != flavourClean {
+	if hasShelf && fl == flavourWarm {
 		b.WriteString(c.screenLink("link back", shelf, "Continue shopping"))
 	}
 	b.WriteString(`</aside></div>`)
 	if fl != flavourWarm {
-		b.WriteString(c.related("You may also like", 4, c.cartTitles()...))
+		if fl == flavourClean {
+			b.WriteString(c.related("You may also like", 4, c.cartTitles()...))
+		}
 		b.WriteString(`</div>`)
 	} else {
 		b.WriteString(`</aside>`)

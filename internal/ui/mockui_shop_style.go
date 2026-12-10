@@ -11,6 +11,7 @@ const shopCSS = `
 .shop .mn.pg-shelf,.shop .mn.pg-product,.shop .mn.pg-cart{padding:0;container-type:inline-size}
 .shop .price,.shop .num{font-family:inherit}
 .shop svg{flex:none}
+.shop :is(h1,h2,h3,.rt,.lede,.sub,.t,.cost,.fh,.acc p,.dnote,.pill span){overflow-wrap:anywhere}
 .sx{width:calc(100% - 2 * var(--gutter));max-width:75rem;margin-inline:auto}
 .shop[data-flavour=clean] .sx[data-layout=product]{width:100%;max-width:none}
 .ann{display:flex;align-items:center;justify-content:center;min-height:2.5rem;padding:var(--s2) var(--gutter);background:var(--primary);color:var(--on-p);font-size:var(--t-sm);text-align:center;text-wrap:balance}
@@ -29,7 +30,7 @@ const shopCSS = `
 .ico,.bag{position:relative;display:grid;flex:none;place-items:center;width:1.5rem;height:1.5rem}
 .ico svg,.bag svg{width:1.25rem;height:1.25rem}
 .bag b{position:absolute;top:-.5rem;right:-.5rem;display:grid;place-items:center;min-width:1.25rem;height:1.25rem;padding:0 var(--s1);border-radius:999px;background:var(--text);color:var(--bg);font-size:var(--t-xs);font-weight:500;line-height:1}
-.shop[data-flavour=warm] .sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);grid-template-areas:"wm nav tools";min-height:4.5rem;border-bottom:1px solid var(--rule)}
+.shop[data-flavour=warm] .sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(max-content,1fr);grid-template-areas:"wm nav tools";min-height:4.5rem;border-bottom:1px solid var(--rule)}
 .shop[data-flavour=warm] .wm{justify-self:start;font-size:var(--t-sm);font-weight:400;letter-spacing:var(--ls);text-transform:uppercase}
 .shop[data-flavour=warm] .sh nav{gap:var(--k2)}
 .shop[data-flavour=warm] .sh nav a{font-size:var(--t-sm);letter-spacing:var(--ls);text-transform:uppercase}
@@ -39,7 +40,7 @@ const shopCSS = `
 .shop[data-flavour=warm] .cartl b{margin-left:calc(-1 * var(--s1));font-weight:400}
 .shop[data-flavour=warm] .cartl b::before{content:"("}
 .shop[data-flavour=warm] .cartl b::after{content:")"}
-.shop[data-flavour=calm] .sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);grid-template-areas:"srch wm tools" "nav nav nav";align-items:center;padding-top:var(--s3)}
+.shop[data-flavour=calm] .sh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(max-content,1fr);grid-template-areas:"srch wm tools" "nav nav nav";align-items:center;padding-top:var(--s3)}
 .shop[data-flavour=calm] .srch{grid-area:srch;justify-self:start}
 .shop[data-flavour=calm] .wm{justify-self:center;padding:var(--s4) 0;font-size:var(--t-xl);font-weight:600;text-align:center}
 .shop[data-flavour=calm] .sh nav{justify-self:center;max-width:100%;padding:var(--s2) 0 var(--s4);gap:var(--s5)}
@@ -61,7 +62,7 @@ const shopCSS = `
 }
 .sp{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--s3) var(--s6);padding:var(--s7) 0 var(--s5)}
 .sp h1{font-size:var(--t-shop-h1)}
-.sp .link{font-size:var(--t-sm)}
+.sp .link{color:var(--text);font-size:var(--t-sm)}
 .cartpg .sp{padding:var(--s5) 0 var(--s4)}
 .cartpg .sp h1{font-size:var(--t-xl)}
 .sp .ttl{display:flex;align-items:center;gap:var(--s3)}
@@ -150,7 +151,8 @@ const shopCSS = `
 .cost{font-weight:500}
 .cost .was,.product .was,.rc .was{margin-right:var(--s2);color:var(--muted);font-weight:400}
 .pdx .cost{font-size:var(--t-sm)}
-.opt{display:flex;flex-direction:column;gap:var(--s2);min-width:0}
+.opt{min-width:0;margin:0;padding:0;border:0}
+.opt legend{margin-bottom:var(--s2);padding:0}
 .pills{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .pill{position:relative}
 .pill input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -177,7 +179,8 @@ const shopCSS = `
 .shop[data-flavour=clean] .info{position:sticky;top:var(--s3);padding:var(--s5) var(--gutter) var(--s7) var(--s7);gap:var(--s4)}
 .shop[data-flavour=clean] .info h1{font-weight:700;letter-spacing:-.02em;line-height:1.1}
 .shop[data-flavour=clean] .info .eyb{font-size:var(--t-xs);letter-spacing:var(--ls);text-transform:uppercase}
-.shop[data-flavour=clean] .dv{margin:var(--s2) 0 var(--s1)}
+.shop[data-flavour=clean] .dv{margin:var(--s3) 0 var(--s2)}
+.shop[data-flavour=clean] .opt .lbl{color:var(--text);font-weight:400}
 .shop[data-flavour=clean] .btn.now{min-height:3.25rem;background:none}
 .shop[data-flavour=clean] .btn.ghost{box-shadow:inset 0 0 0 1px var(--text)}
 .swatch{position:absolute;inset:0;background:repeating-linear-gradient(45deg,var(--m0) 0 3px,var(--m2) 3px 4px)}
@@ -240,10 +243,14 @@ const shopCSS = `
 .shop[data-flavour=warm] .rc .plate{aspect-ratio:1;background:none}
 .shop[data-flavour=warm] .rc h3{max-width:14rem;margin:var(--s3) auto 0;font-size:var(--t-lg);letter-spacing:var(--ls);text-transform:uppercase}
 .shop[data-flavour=warm] .rc .cost{margin:var(--s2) 0 var(--s3);font-size:var(--t-sm);font-weight:400}
+@container (max-width:56rem){
+.shop[data-flavour=clean] .pdx{grid-template-columns:minmax(0,1fr);gap:0}
+.shop[data-flavour=clean] .info{position:static;padding:var(--s5) var(--gutter) var(--s6)}
+}
 @container (max-width:44rem){
 .pdx,.shop[data-flavour=clean] .pdx,.shop[data-flavour=calm] .pdx{grid-template-columns:minmax(0,1fr);gap:var(--s5)}
 .shop[data-flavour=clean] .pdx{gap:0}
-.shop[data-flavour=clean] .gal{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:100%;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.shop[data-flavour=clean] .gal{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:100%;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
 .shop[data-flavour=clean] .gal .plate{aspect-ratio:1;scroll-snap-align:start}
 .shop[data-flavour=clean] .info{position:static;padding:var(--s5) var(--gutter) var(--s6)}
 .shop[data-flavour=clean] .pdx{width:100%}
@@ -276,7 +283,23 @@ const shopCSS = `
 .note{color:var(--muted);font-size:var(--t-xs)}
 .sumpanel .btn{width:100%;min-height:3.25rem;font-size:var(--t-sm);font-weight:400}
 .back{align-self:center;font-size:var(--t-sm)}
-.shop[data-flavour=calm] .sumpanel{border-radius:var(--r)}
+.shop[data-flavour=calm] .cartx{gap:var(--s5)}
+.shop[data-flavour=calm] .cartpg .sp{padding:var(--s6) 0 var(--s5)}
+.shop[data-flavour=calm] .cartpg .sp h1{font-size:var(--t-shop-h1)}
+.shop[data-flavour=calm] .sp .link{text-decoration:underline;text-underline-offset:.25em}
+.th{display:grid;grid-template-columns:6.75rem minmax(0,1fr) 7.5rem 2.25rem 7rem;gap:var(--s4);padding-bottom:var(--s3);border-bottom:1px solid var(--line);color:var(--muted);font-size:var(--t-xs);letter-spacing:var(--ls-cap);text-transform:uppercase}
+.th span:nth-child(1){grid-column:1/3}
+.th span:nth-child(2){grid-column:3/5}
+.th span:nth-child(3){grid-column:5;text-align:right}
+.shop[data-flavour=calm] .lines{margin-top:calc(-1 * var(--s5))}
+.shop[data-flavour=calm] .line{grid-template-columns:6.75rem minmax(0,1fr) 7.5rem 2.25rem 7rem;padding:var(--s5) 0}
+.shop[data-flavour=calm] .line .rt b{font-size:var(--t-md)}
+.shop[data-flavour=calm] .lp{text-align:right}
+.shop[data-flavour=calm] .lq{border-color:var(--rule);border-radius:var(--r);min-height:2.875rem;width:7.5rem}
+.shop[data-flavour=calm] .sumpanel{position:static;align-self:end;justify-self:end;width:min(100%,22rem);padding:0;background:none;text-align:right}
+.shop[data-flavour=calm] .sumtot{justify-content:flex-end;gap:var(--s4);padding:0}
+.shop[data-flavour=calm] .sumtot span,.shop[data-flavour=calm] .sumtot b{font-size:var(--t-lg);font-weight:400}
+.shop[data-flavour=calm] .sumpanel .btn{border-radius:var(--r)}
 .shop[data-flavour=calm] .line .plate{border-radius:var(--r-sm)}
 .shop[data-flavour=warm] .dw{position:fixed;top:0;right:0;bottom:0;z-index:7;width:min(31.25rem,100%);padding:0 var(--k3);overflow-y:auto;container-type:inline-size;background:var(--bg)}
 .shop[data-flavour=warm] .dw.solo{position:static;width:100%;max-width:31.25rem;margin:0 auto;padding:0 var(--gutter)}
@@ -310,9 +333,10 @@ const shopCSS = `
 .shop[data-flavour=warm] .dw .rc h3{grid-area:h3;margin:0;max-width:none;font-size:var(--t-sm)}
 .shop[data-flavour=warm] .dw .rc .cost{grid-area:cost;margin:0}
 .shop[data-flavour=warm] .dw .rc .btn{grid-area:btn;min-height:2.25rem;padding:0 var(--s4);font-size:var(--t-xs)}
-@container (min-width:48rem){.shop:not([data-flavour=warm]) .cartx{grid-template-columns:minmax(0,1.98fr) minmax(0,1fr);gap:var(--k3)}}
-@container (max-width:47.99rem){.shop:not([data-flavour=warm]) .cartx{grid-template-columns:minmax(0,1fr)}}
+@container (min-width:48rem){.shop[data-flavour=clean] .cartx{grid-template-columns:minmax(0,1.98fr) minmax(0,1fr);gap:var(--k3)}}
 @container (max-width:36rem){
+.th{display:none}
+.shop[data-flavour=calm] .lines{margin-top:0}
 .shop:not([data-flavour=warm]) .line{grid-template-columns:3.5rem minmax(0,1fr) auto;grid-template-areas:"pl rt lp" "pl lq rm"}
 .shop:not([data-flavour=warm]) .line .plate{grid-area:pl}
 .shop:not([data-flavour=warm]) .line .rt{grid-area:rt}
