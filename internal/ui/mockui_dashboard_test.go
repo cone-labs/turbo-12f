@@ -32,7 +32,7 @@ func TestAUnitThatStartsWithKIsNotAThousand(t *testing.T) {
 }
 
 func TestTheRailCountsListsKeepsTheBudgetInViewAndPinsSettings(t *testing.T) {
-	doc := renderMockUI(householdSpec(), "tasks", "desktop", designPaddock, "n", mockNow)
+	doc := renderMockUI(plannerView(householdSpec()), "tasks", "desktop", designPaddock, "n", mockNow)
 	rail := doc[strings.Index(doc, `<header class="tb"`):strings.Index(doc, `</header>`)]
 	for _, want := range []string{`<span class="nl">Tasks</span><span class="ct num">5</span>`, `<span class="nl">Home projects</span><span class="ct num">6</span>`, `<div class="rk" data-k="keys"><span>Budget</span><b class="num">$240 left</b></div>`, `role="separator"`} {
 		if !strings.Contains(rail, want) {
@@ -51,7 +51,7 @@ func TestTheRailCountsListsKeepsTheBudgetInViewAndPinsSettings(t *testing.T) {
 }
 
 func TestAMoneyRowIsWhatIsUsedWhatItIsOutOfAndWhatIsLeft(t *testing.T) {
-	doc := renderMockUI(householdSpec(), "budget", "desktop", designBrand, "n", mockNow)
+	doc := renderMockUI(plannerView(householdSpec()), "budget", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{
 		`<span class="amt num">$682</span><span class="of num">of $730 limit</span><span class="pill num ok">$48 left</span>`,
 		`<span class="pill num bad">-$22 over</span>`, `<span class="pill num zero">$0</span>`,
@@ -69,7 +69,7 @@ func TestAMoneyRowIsWhatIsUsedWhatItIsOutOfAndWhatIsLeft(t *testing.T) {
 }
 
 func TestAToDoListIsBandedByWhatIsOpenAndWhatIsDone(t *testing.T) {
-	doc := renderMockUI(householdSpec(), "tasks", "desktop", designPaddock, "n", mockNow)
+	doc := renderMockUI(plannerView(householdSpec()), "tasks", "desktop", designPaddock, "n", mockNow)
 	for _, want := range []string{`<h2 class="band">`, `<span>Tasks</span><span class="n">4</span>`, `<span>Done</span><span class="n">1</span>`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the list lacks %q", want)
@@ -78,7 +78,7 @@ func TestAToDoListIsBandedByWhatIsOpenAndWhatIsDone(t *testing.T) {
 	if strings.Count(doc, `class="rows"`) != 2 {
 		t.Error("two bands of rows, open and done")
 	}
-	flat := renderMockUI(studioSpec(), "invoices", "desktop", designPaddock, "n", mockNow)
+	flat := renderMockUI(plannerView(studioSpec()), "invoices", "desktop", designPaddock, "n", mockNow)
 	if strings.Contains(flat, `class="band"`) {
 		t.Error("invoices are not a task list, so they are one run of rows")
 	}
@@ -89,7 +89,7 @@ func TestAToDoListIsBandedByWhatIsOpenAndWhatIsDone(t *testing.T) {
 }
 
 func TestTheDayIsThreeRemPerHourAndShowsNowOnlyWhenItIsToday(t *testing.T) {
-	today := renderMockUI(householdSpec(), "today", "desktop", designPaddock, "n", mockNow)
+	today := renderMockUI(plannerView(householdSpec()), "today", "desktop", designPaddock, "n", mockNow)
 	if !strings.Contains(today, `style="--hh:48px"`) || !strings.Contains(today, `<li class="now" style="top:48.0px" aria-hidden="true">`) {
 		t.Error("an hour is 48px and the line for now sits at 09:00")
 	}
@@ -100,7 +100,7 @@ func TestTheDayIsThreeRemPerHourAndShowsNowOnlyWhenItIsToday(t *testing.T) {
 }
 
 func TestTheSummaryNamesTheUnitItsRowsShare(t *testing.T) {
-	doc := renderMockUI(studioSpec(), "hours", "desktop", designPaddock, "n", mockNow)
+	doc := renderMockUI(plannerView(studioSpec()), "hours", "desktop", designPaddock, "n", mockNow)
 	if !strings.Contains(doc, `<b>112</b><span>of 160 hours in total</span>`) {
 		t.Errorf("the total of hours does not say hours: %.400q", doc[strings.Index(doc, `data-k="total"`):])
 	}

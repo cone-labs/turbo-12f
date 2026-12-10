@@ -23,6 +23,9 @@ func (c *mockCtx) appPage() (css, body string) {
 
 func (c *mockCtx) template() (css, body string) {
 	s, layout := c.scr, layoutOf(c.scr)
+	if c.pro() {
+		return c.proPage()
+	}
 	switch c.spec.Template {
 	case rolecontext.TemplateMobileApp:
 		return c.mobileApp()

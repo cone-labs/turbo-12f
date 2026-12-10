@@ -9,6 +9,7 @@ screenshots are not part of this repository. We take structure and proportion, n
 | :--- | :--- | :--- |
 | Landing | easehealth.com (smooth), cloudflare.com (neon), vercel.com (minimal, light and dark), tines.com (cute) | [landing.md](landing.md) |
 | Dashboard | FlyBudget demo (budget), OpenTodo demo (planner) | [dashboard.md](dashboard.md) |
+| Dashboard, pro | Vercel dashboard (budget, usage, analytics, list), Neon console (techy) | [dashboard-pro.md](dashboard-pro.md) |
 | Phone app | OpenTodo (calm), Finch (playful) | [mobile-app.md](mobile-app.md) |
 | Shop | Volare Bread (warm), Shopify Horizon demo (clean) | [shop.md](shop.md) |
 | Countdown | Aisle example wedding (elegant), Figma Config 2027 (bold), clock from Wedvite and Times Square | [countdown.md](countdown.md) |
