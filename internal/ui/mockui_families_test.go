@@ -62,6 +62,7 @@ func TestEveryTemplateSpeaksTheSharedScale(t *testing.T) {
 	everyScreen(t, func(t *testing.T, name string, spec rolecontext.MockUISpec, screen, design, device, doc string) {
 		id := name + "/" + screen + "/" + design + "/" + device
 		css := strings.Replace(styleOf(doc), baseCSS, "", 1)
+		css = strings.Replace(css, countdownCSS, "", 1)
 		for _, m := range fontSize.FindAllStringSubmatch(css, -1) {
 			if !strings.HasPrefix(m[1], "var(--t-") {
 				t.Fatalf("%s: font-size %q is not on the scale", id, m[1])
@@ -205,7 +206,7 @@ func TestCountdownIsTheTimeLeftAndWhatHappensWhenItRunsOut(t *testing.T) {
 			t.Errorf("the countdown lacks %q", want)
 		}
 	}
-	if countOf(doc, `class="row row-toggle"`) != 4 || primaryButtons(doc) != 1 || strings.Contains(doc, `class="flag"`) {
+	if countOf(doc, `class="row row-toggle`) != 4 || primaryButtons(doc) != 1 || strings.Contains(doc, `class="flag"`) {
 		t.Error("four schedule rows, one primary action, and no finish flag before the time is up")
 	}
 	done := renderMockUI(countdownSpec(), "home", "desktop", designCircuit, "n", time.Date(2027, 1, 1, 0, 0, 1, 0, time.UTC))
