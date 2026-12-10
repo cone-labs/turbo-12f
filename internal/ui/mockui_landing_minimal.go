@@ -15,9 +15,23 @@ import (
 func lwSkin(bg, side, fg, dim, line, card, canvas, wash, acc string, hues [4]string) string {
 	v := fmt.Sprintf(`;--lw-bg:%s;--lw-side:%s;--lw-fg:%s;--lw-dim:%s;--lw-line:%s;--lw-card:%s;--lw-canvas:%s;--lw-wash:%s;--lw-acc:%s`, bg, side, fg, dim, line, card, canvas, wash, acc)
 	for i, h := range hues {
-		v += fmt.Sprintf(`;--lw-c%d:%s;--lw-o%d:%s`, i, h, i, readableOn(h))
+		h, on := lwSwatch(h)
+		v += fmt.Sprintf(`;--lw-c%d:%s;--lw-o%d:%s`, i, h, i, on)
 	}
 	return v
+}
+
+// lwSwatch returns the hue nudged until the letter on it reads at 4.6:1, and that letter's colour.
+func lwSwatch(h string) (string, string) {
+	on := readableOn(h)
+	away := "#ffffff"
+	if on == "#ffffff" {
+		away = "#000000"
+	}
+	for i := 0; i <= 20 && rolecontext.Contrast(on, h) < 4.6; i++ {
+		h = mix(h, away, .05)
+	}
+	return h, on
 }
 
 func (c *mockCtx) minimalVars() string {
@@ -55,7 +69,7 @@ func (c *mockCtx) minimalHero() string {
 	if s.Cta != "" || c.hasNext() {
 		b.WriteString(`<div class="acts-row">` + c.ctaButton("lg") + c.nextTo("link lp-ring", false) + `</div>`)
 	}
-	b.WriteString(`</div><div class="lp-art" aria-hidden="true"><i></i></div>`)
+	b.WriteString(`</div><div class="lp-art" aria-hidden="true"><svg class="lp-gl" viewBox="0 0 100 87"><path d="M50 0L100 87H0z"/></svg><i></i></div>`)
 	if len(s.Items) > 0 {
 		b.WriteString(`<ul class="lp-lines" data-k="lines">`)
 		for _, it := range s.Items[:min(len(s.Items), 3)] {
@@ -145,8 +159,8 @@ const landingMinimalCSS = `
 @fl .lp-hero .btn,@fl .lp-head .btn,@fl .lpb{height:auto;min-height:2.5rem;padding:var(--s2) var(--s4);border-radius:999px;background:var(--text);color:var(--bg);font-size:var(--t-md);font-weight:500}
 @fl .lp-ring{padding:var(--s2) var(--s4);background:var(--bg);box-shadow:0 0 0 1px var(--line);color:var(--text)}
 @fl .lp-art{position:relative;display:grid;place-items:center;justify-self:center;width:min(100%,19rem);aspect-ratio:1}
-@fl .lp-art::before{content:"";position:absolute;inset:-80%;background:radial-gradient(circle at 50% 56%,var(--vhaze) 0,transparent 42%);pointer-events:none}
-@fl .lp-art::after{content:"";position:absolute;left:19%;top:20%;width:62%;aspect-ratio:1.15;background:var(--vglow);clip-path:polygon(50% 0,100% 100%,0 100%);transform:scale(1.05);transform-origin:50% 62%;filter:blur(.9rem)}
+@fl .lp-art::before{content:"";position:absolute;inset:-60%;background:radial-gradient(circle at 50% 44%,var(--vhaze) 0,transparent 46%);pointer-events:none}
+@fl .lp-gl{position:absolute;left:19%;top:23%;width:62%;height:auto;fill:var(--vglow);filter:blur(1.1rem);transform:translateY(-3%) scale(1.1);transform-origin:50% 62%}
 @fl .lp-art i{position:relative;z-index:1;display:block;width:62%;aspect-ratio:1.15;background:var(--tri);clip-path:polygon(50% 0,100% 100%,0 100%)}
 @fl .lp-lines{list-style:none;display:flex;flex-direction:column;gap:var(--s3);justify-self:start;padding-left:min(30%,var(--s8))}
 @fl .lp-lines li{color:var(--text);font-size:var(--t-md);font-weight:450;letter-spacing:-.02em}

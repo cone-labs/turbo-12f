@@ -14,14 +14,15 @@ func sinDeg(d int) float64 { return math.Sin(float64(d) * math.Pi / 180) }
 
 func (c *mockCtx) cuteVars() string {
 	th := c.th
-	cb := mix(th.Background, th.Primary, .012)
-	panel := mix(th.Background, th.Primary, .16)
+	cb := mix(th.Background, th.Primary, .006)
+	panel := mix(th.Background, th.Primary, .22)
 	ink := fitOn(th.Primary, panel, th.Text, 4.5)
 	hues := [4]string{th.Primary, th.Secondary, th.Accent, mix(th.Primary, th.Background, .5)}
-	dim := fitOn(mix(th.Primary, th.Background, .35), th.Surface, th.Text, 4.5)
+	dim := fitOn(mix(th.Primary, th.Background, .35), panel, th.Text, 4.6)
 	v := fmt.Sprintf(`;--cb:%s;--panel:%s;--ink:%s;--cmono:%s;--cserif:%s`, cb, panel, ink, monoStack, fontStacks["serif"])
 	v += fmt.Sprintf(`;--fk0:%s;--fk1:%s;--fk2:%s;--fk3:%s;--fk4:%s`, th.Primary, mix(th.Primary, th.Background, .45), mix(th.Accent, th.Background, .25), th.Secondary, mix(th.Accent, th.Primary, .35))
-	v += `;--lp:` + ink
+	v += `;--lp:` + ink + `;--lt:` + fitOn(mix(th.Background, th.Primary, .5), cb, th.Text, 3.2)
+	v += fmt.Sprintf(`;--lw-glint:%s`, mix(panel, th.Surface, .38))
 	v += lwSkin(mix(th.Background, th.Primary, .06), "transparent", ink, dim, rgba(th.Primary, .16), th.Surface, panel, panel, th.Primary, hues)
 	return v
 }
@@ -102,9 +103,10 @@ type lpBloom struct {
 // lpClusters place flowers on a 560 by 220 field: x, y of the centre, size, and the petal and heart colours (--fk0..4).
 var lpClusters = [2][]lpBloom{
 	{
-		{"lpf-pom", 372, 150, 72, 0, 4}, {"lpf-daisy", 440, 120, 64, 4, 1}, {"lpf-scallop", 506, 150, 70, 1, 0}, {"lpf-daisy", 330, 186, 52, 2, 0},
-		{"lpf-pom", 292, 196, 56, 1, 2}, {"lpf-daisy", 400, 188, 56, 0, 2}, {"lpf-scallop", 466, 196, 60, 3, 1}, {"lpf-daisy", 540, 108, 56, 0, 4},
-		{"lpf-pom", 548, 176, 60, 4, 0}, {"lpf-scallop", 250, 206, 40, 4, 1}, {"lpf-daisy", 500, 84, 48, 2, 0},
+		{"lpf-daisy", 120, 190, 70, 4, 1}, {"lpf-pom", 190, 176, 84, 1, 4}, {"lpf-scallop", 262, 196, 70, 0, 2}, {"lpf-pom", 330, 150, 88, 0, 4},
+		{"lpf-daisy", 280, 120, 64, 2, 0}, {"lpf-scallop", 392, 120, 86, 1, 0}, {"lpf-daisy", 452, 168, 80, 4, 1}, {"lpf-pom", 512, 124, 80, 3, 0},
+		{"lpf-scallop", 548, 186, 70, 0, 4}, {"lpf-daisy", 380, 196, 70, 2, 4}, {"lpf-pom", 430, 80, 64, 4, 2}, {"lpf-daisy", 340, 70, 54, 3, 1},
+		{"lpf-scallop", 490, 60, 56, 2, 0}, {"lpf-daisy", 220, 212, 56, 0, 4},
 	},
 	{
 		{"lpf-daisy", 40, 30, 60, 0, 2}, {"lpf-pom", 100, 50, 70, 1, 0}, {"lpf-scallop", 170, 34, 56, 4, 1}, {"lpf-daisy", 230, 52, 50, 3, 0},
@@ -171,16 +173,16 @@ const landingCuteCSS = `
 @fl .acts-row{justify-content:center;gap:var(--s3);margin-top:var(--s2)}
 @fl .lp-hero .btn,@fl .lp-head .btn,@fl .lpb{height:auto;min-height:2.25rem;padding:var(--s2) var(--s5);border-radius:999px;background:var(--primary);color:var(--on-p);font-family:var(--cmono);font-size:var(--t-sm);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 @fl .lp-ring{min-height:2.25rem;padding:var(--s2) var(--s5);font-family:var(--cmono);font-size:var(--t-sm);font-weight:700;letter-spacing:.04em;text-transform:uppercase;box-shadow:inset 0 0 0 2px var(--lp)}
-@fl .lp-bed{position:relative;width:calc(100% + var(--s7));margin-top:var(--s5)}
+@fl .lp-bed{position:relative;width:100%;margin-top:var(--s5)}
 @fl .lp-flw{position:absolute;z-index:0;pointer-events:none;overflow:visible}
-@fl .lp-flw.a{right:-1rem;bottom:calc(100% - 2.5rem);width:50%;height:auto;aspect-ratio:560/220}
-@fl .lp-flw.b{left:-.5rem;bottom:-5rem;width:40%;height:auto;aspect-ratio:560/220;z-index:2}
+@fl .lp-flw.a{right:6%;bottom:calc(100% - 2.75rem);width:40%;height:auto;aspect-ratio:560/220}
+@fl .lp-flw.b{left:2%;bottom:-3.5rem;width:28%;height:auto;aspect-ratio:560/220;z-index:2}
 @fl .lp-vbar{position:relative;z-index:1;display:flex;align-items:center;gap:var(--s4);margin-inline:var(--s5);padding:var(--s3) var(--s4);border-radius:var(--r) var(--r) 0 0;background:var(--lw-bg);box-shadow:inset 0 0 0 1px var(--lw-line);color:var(--ink);font-family:var(--cmono);font-size:var(--t-xs)}
 @fl .lp-vtag{position:absolute;left:var(--s4);top:calc(var(--s3) * -1);padding:var(--s1) var(--s3);border-radius:999px;background:var(--primary);color:var(--on-p);font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 @fl .lp-play{width:0;height:0;margin-top:var(--s2);border-left:.5rem solid var(--ink);border-block:.3rem solid transparent}
 @fl .lp-trk{flex:1;display:flex;gap:2px;margin-top:var(--s2)}
 @fl .lp-trk i{flex:1;height:4px;border-radius:2px;background:var(--lw-line)}
-@fl .lp-trk i:first-child{background:var(--primary)}
+@fl .lp-trk i:first-child{background:var(--lw-c3)}
 @fl .lp-bed time{margin-top:var(--s2)}
 @fl .lp-win{position:relative;z-index:1}
 @fl .lp-win .lw{--u:1cqw;min-height:46cqw;padding:calc(var(--u)*.9);border-radius:calc(var(--u)*2.4);background:var(--lw-bg);box-shadow:0 0 0 1px var(--lw-line),0 1.5rem 3rem -1rem var(--lw-line)}
@@ -197,13 +199,12 @@ const landingCuteCSS = `
 @fl .lp-win .lw-seg b{background:var(--lw-card);box-shadow:none}
 @fl .lp-win .lw-nav li{font-size:calc(var(--u)*1.15)}
 @fl .lp-win .lw-nav li.on{background:var(--lw-line)}
-@fl .lp-win .lw-hero{min-height:calc(var(--u)*30);margin:calc(var(--u)*-1.4) calc(var(--u)*-1.4) 0;border-radius:0;padding-top:calc(var(--u)*5)}
+@fl .lp-win .lw-hero{place-items:start center;min-height:calc(var(--u)*30);margin:calc(var(--u)*-1.4) calc(var(--u)*-1.4) 0;border-radius:0;padding-top:calc(var(--u)*4);background:radial-gradient(circle calc(var(--u)*9) at 9% 46%,var(--lw-glint) 0 99%,transparent 100%),radial-gradient(circle calc(var(--u)*9) at 30% 8%,var(--lw-glint) 0 99%,transparent 100%),radial-gradient(circle calc(var(--u)*9) at 70% 12%,var(--lw-glint) 0 99%,transparent 100%),radial-gradient(circle calc(var(--u)*9) at 94% 50%,var(--lw-glint) 0 99%,transparent 100%),var(--lw-wash)}
 @fl .lp-win .lw-art i{width:calc(var(--u)*11);height:calc(var(--u)*11);margin-bottom:calc(var(--u)*-5)}
 @fl .lp-win .lw-art i:nth-child(odd){width:calc(var(--u)*9)}
 @fl .lp-win .lw-table{margin-top:calc(var(--u)*-3);position:relative}
 @fl .lp-win .lw-th{display:none}
 @fl .points,@fl .plans{gap:var(--s5)}
-@fl .points[data-dense]{gap:var(--s4)}
 @fl .pt,@fl .plan{--hue:var(--h0);display:flex;flex-direction:column;gap:var(--s3);padding:var(--tp);border:1px solid var(--hue);border-radius:var(--r);color:var(--hue);text-align:left}
 @fl .pt:nth-child(6n+2),@fl .plan:nth-child(6n+2){--hue:var(--h1)}
 @fl .pt:nth-child(6n+3),@fl .plan:nth-child(6n+3){--hue:var(--h2)}
@@ -232,6 +233,7 @@ const landingCuteCSS = `
 @fl .lp-foot .lp-links{justify-content:space-between}
 @fl .lp-foot nav a{color:var(--lp);font-weight:600}
 @fl .lp-fine{margin-top:var(--s5)}
-@container (max-width:56rem){@fl .lp-mas{display:none}@fl .lp-bed{width:100%}@fl .lp-flw.a{right:0;width:60%;bottom:calc(100% - 2rem)}@fl .lp-flw.b{display:none}}
+@container (max-width:56rem){@fl .lp-mas{display:none}@fl .lp-bed{width:100%}@fl .lp-flw.a{right:0;width:44%;bottom:calc(100% - 3rem)}@fl .lp-flw.b{display:none}}
+@container (max-width:44rem){@fl .lp-win .lw-body{grid-template-columns:minmax(0,1fr)}@fl .lp-win .lw-bar{left:calc(var(--u)*2)}}
 @container (max-width:40rem){@fl .pt{min-height:0}@fl .lp-hero .btn,@fl .lp-ring{padding-inline:var(--s4)}@fl .acts-row{flex-wrap:nowrap}@fl .lp-vbar{margin-inline:var(--s3)}@fl .lp-win .lw-bar{left:calc(var(--u)*2)}@fl .lp-win .lw{--u:2.4cqw;min-height:0}@fl .lp-win .lw-hero{min-height:calc(var(--u)*24)}@fl .lp-foot .lp-links{flex-direction:column;align-items:flex-start}}
 `
