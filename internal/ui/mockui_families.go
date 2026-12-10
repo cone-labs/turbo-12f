@@ -66,7 +66,11 @@ func (c *mockCtx) brandMark() string {
 		initial = strings.ToUpper(string(r[:1]))
 	}
 	first := c.spec.Screens[0].ID
-	return fmt.Sprintf(`<a class="brand" href="%s" data-screen="%s"><i>%s</i><span>%s</span></a>`, esc(c.screenURL(first)), esc(first), esc(initial), esc(c.spec.Brand))
+	mark := fmt.Sprintf(`<a class="brand" href="%s" data-screen="%s"><i>%s</i><span>%s</span></a>`, esc(c.screenURL(first)), esc(first), esc(initial), esc(c.spec.Brand))
+	if c.plannerShell() && c.sideNav() && c.device != "mobile" {
+		return c.plannerHead(mark)
+	}
+	return mark
 }
 
 func cmpStr(a, fallback string) string {
