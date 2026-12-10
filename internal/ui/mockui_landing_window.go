@@ -16,7 +16,7 @@ var lwKinds = [3]string{"chat", "list", "board"}
 // firstWord keeps a wordmark short: "Reads your repository" is drawn as "Reads".
 func firstWord(s string) string {
 	if f := strings.Fields(s); len(f) > 0 {
-		return f[0]
+		return strings.TrimRight(f[0], ",.;:")
 	}
 	return s
 }
@@ -75,7 +75,7 @@ func (c *mockCtx) lwSide(items []rolecontext.MockItem) string {
 			cls = ` class="on"`
 		}
 		if i == 2 {
-			fmt.Fprintf(&b, `</ul><p class="lw-lbl">%s</p><ul class="lw-nav sm">`, esc(c.scr.Name))
+			fmt.Fprintf(&b, `</ul><span class="lw-lbl">%s</span><ul class="lw-nav sm">`, esc(c.scr.Name))
 		}
 		fmt.Fprintf(&b, `<li%s><i></i><span>%s</span></li>`, cls, esc(it.Title))
 	}
@@ -95,11 +95,11 @@ func (c *mockCtx) lwPrompt() string {
 	}
 	chip := ""
 	if len(s.Items) > 0 {
-		chip = s.Items[0].Title
+		chip = firstWord(s.Items[0].Title)
 	}
 	return `<div class="lw-hero"><div class="lw-art"><i></i><i></i><i></i><i></i><i></i><i></i></div>` +
 		`<div class="lw-prompt"><div class="lw-ph"><i></i><b>` + esc(head) + `</b><span class="lw-pill">` + esc(c.spec.Brand) + `</span></div>` +
-		`<p class="lw-pt">` + esc(body) + `</p>` +
+		`<span class="lw-pt">` + esc(body) + `</span>` +
 		`<div class="lw-pf"><span class="lw-chip">` + esc(chip) + `</span><em></em><u></u><s></s></div></div></div>`
 }
 
@@ -202,6 +202,7 @@ const landingWindowCSS = `
 .lw-row div{min-width:0}
 .lw-row b{overflow:hidden;white-space:nowrap}
 .lw-row small{overflow:hidden;white-space:nowrap;color:var(--lw-dim);font-size:calc(var(--u)*.95)}
+.lw-row .lw-chip{max-width:none}
 .lw-sw{width:calc(var(--u)*3);height:calc(var(--u)*3);border-radius:calc(var(--u)*.8);background:var(--lw-c0)}
 .lw-sw[data-c="1"]{background:var(--lw-c1)}
 .lw-sw[data-c="2"]{background:var(--lw-c2)}
@@ -212,7 +213,7 @@ const landingWindowCSS = `
 .lw-av[data-c="3"]{background:var(--lw-c3);color:var(--lw-o3)}
 .lw-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.2)}
 .lw-card{display:flex;flex-direction:column;gap:calc(var(--u)*.7);padding:calc(var(--u)*1.4);border-radius:calc(var(--u)*1.4);background:var(--lw-card);box-shadow:0 0 0 1px var(--lw-line);overflow:hidden;min-width:0}
-.lw-card b,.lw-card small{overflow:hidden;white-space:nowrap}
+.lw-card b,.lw-card small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .lw-card small{color:var(--lw-dim);font-size:calc(var(--u)*.95)}
 .lw-card em{height:calc(var(--u)*.5);margin-top:calc(var(--u)*.6);border-radius:999px;background:var(--lw-line)}
 .lw-card em i{height:100%;border-radius:inherit;background:var(--lw-acc)}

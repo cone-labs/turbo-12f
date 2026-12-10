@@ -133,10 +133,10 @@ func TestEachFlavourBuildsItsOwnHeroAndFeatureGrid(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{"smooth", physioLanding(), []string{`class="lp-tile"`, `class="lp-cta"`, `countCards3`, `class="idx num">01`, `class="lp-end"`}, []string{`class="lp-art" aria-hidden="true"><i>`, `class="lp-bed"`, `class="lw"`}},
+		{"smooth", physioLanding(), []string{`class="lp-tile"`, `class="lp-cta"`, `countCards3`, `class="idx num">01`, `class="lp-end"`}, []string{`class="lp-gl"`, `class="lp-bed"`, `class="lw"`}},
 		{"neon", relayLanding(), []string{`class="lp-plate lp-hero"`, `class="lp-map"`, `class="lp-cells"`, `class="lpm"`, `class="lp-plate lp-close"`}, []string{`class="idx num"`, `class="lp-bed"`, `class="lp-strip"`}},
-		{"minimal", quillLanding(), []string{`class="lp-art" aria-hidden="true"><i>`, `class="lp-lines"`, `class="lp-strip"`, `class="points story"`, `class="pt st row-toggle"`, `class="lp-pic lp-win"`, `class="lw"`}, []string{`class="idx num"`, `class="lp-plate`}},
-		{"cute", loafLanding(), []string{`class="lp-bed"`, `class="lp-vbar"`, `class="lw-prompt"`, `class="lp-strip"`, `data-dense`, `id="lpf-daisy"`, `class="lpm"`}, []string{`class="idx num"`, `class="lp-cells"`, `class="lp-plate`}},
+		{"minimal", quillLanding(), []string{`class="lp-gl"`, `class="lp-lines"`, `class="lp-strip"`, `class="points story"`, `class="pt st row-toggle"`, `class="lp-pic lp-win"`, `class="lw"`}, []string{`class="idx num"`, `class="lp-plate`}},
+		{"cute", loafLanding(), []string{`class="lp-bed"`, `class="lp-vbar"`, `class="lw-prompt"`, `class="lp-strip"`, `id="lpf-daisy"`, `class="lpm"`}, []string{`class="idx num"`, `class="lp-cells"`, `class="lp-plate`}},
 	} {
 		d := doc(c.spec)
 		for _, want := range c.want {

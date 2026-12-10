@@ -10,6 +10,36 @@ Sizes below are px at 1280, then 390 after `→`. 1rem = 16px except ease (see b
 
 ---
 
+## Round two: the live sites (neon, minimal, cute)
+
+Round one was measured from broken mirrors and followed the section outline; the owner scored neon, minimal and cute at "didn't capture the main design". Round two measures the LIVE sites (headless Chromium, 1280x800 and 390x844, first viewport first), and the first viewport is the design: what you see in the first screen decides the flavour, the sections under it come second. Shots: `~/.cache/mock-refs/landing/` (`cf-*`, `vc-*`/`vcd-*` light and dark, `tn-*`). Where this section disagrees with sections 2 to 4 below, this section wins; smooth (section 1) is unchanged.
+
+Decoration is allowed again where the reference uses it (gradients, glows, dotted texture, big clamp() display type, uppercase mono labels, pills, a soft shadow), as long as the page stays one self-contained document drawn with CSS and inline SVG.
+
+### Neon: cloudflare.com first viewport
+- White page, 72px plain nav (brand left in wide-tracked caps, links centre, outlined pills right), dashed hairline under it. Then ONE plate: `rgb(255,94,31)`, 1264x720 inset 8px, radius 16 (12 at 390), bottom edge on the viewport's bottom. Inside, a dotted texture (about 5px pitch, pale dots, strongest in the lower middle), a lighter glow in the middle, a pale-yellow dome on the bottom edge (about 400x100px core, soft halo), an inset white highlight along the top edge.
+- Content is centred in the plate (left aligned at 390): h1 56/55 w500 -0.025em white, max 1080; lede 19.2 white, 457 wide, 40px under; white pill 202x50 with ink text 40px under that. At 390: h1 40, lede 20.8, the pill is a 12px-radius full-width bar.
+- White on `#ff5e1f` is 3.06:1 (the site itself fails AA for the lede). The mock keeps the plate colour and the white 56px headline (large text) and grows the lede to 1.5rem (large) when white is under 4.5:1; every smaller text on the plate uses `--on-p` (ink on orange, 6.9:1).
+- Under the plate: a hairline field with the brand at the centre and the items around it joined by dashed primary lines (the "Region: Earth" diagram band), then the 3-cell strip with corner handles; the pricing row is 4 hairline cells; the closing is the plate again with a strip of values on its foot.
+
+### Minimal: vercel.com in its dark appearance
+- Live page honours `prefers-color-scheme: dark` (it does not need the mirror's class): body `#000`, ink `#ededed`, muted `#a1a1a1`, hairline `#ffffff24` (ring `#2e2e2e`).
+- Hero is 100svh minus the 64px nav: announcement pill centred under the nav; then three columns: h1 64/64 w400 -0.06em with two 40px pills under it (filled ink `#ededed` on black text, ring pill) at the left, a black triangle with a soft white rim glow and a faint wide haze in the centre (about 190px wide, the glow is brightest along its upper edges), three 16px lines (w450, ink) at the right starting x=900; a row of six greyscale wordmarks 44px high on the foot, evenly spread. At 390: art, h1 48/56 centred, one mono tagline, two full-width stacked pills, wordmarks scrolling.
+- Below: stories (h2 56 over an 8-column dark app window, 3-column aside with a lead and a features list, alternating), then ring cards.
+
+### Cute: tines.com first viewport
+- Cream `#fcf9f5` page; EVERYTHING is one purple `#714bd0`: nav 14px w600, h1 64/67 w400 -0.03em centred (960 wide, two lines; the brief's "96px" was a guess, measured is 64), serif (Reckless) 24px line, nine wordmarks 20px edge to edge, two 36px pills in Roobert Mono 13px w700 uppercase (filled, outlined).
+- Above the h1 an outlined two-segment pill (mono caps label, sans label with an arrow); a small propeller-bulb mascot overlaps the left of the h1.
+- Below the pills: a video bar (mono tag `YOUR WORKSPACE`, play, segmented scrubber, `0:01 / 2:23`) over a lavender window 1200 wide: a 192px sidebar (Home/Chat toggle, Recents, Favorites, Monitoring, Spaces list), a lavender canvas of big circles with a white prompt card at the top ("What do you want to do?", textarea, Plan chip, mic, send) and a row of orange, mint, purple, peach and green domes behind the table (workflows with swatch, name, live status, space chip, connector icons, avatar). Flower clusters (purple, pink, orange, teal blooms with dark outlines) grow behind the video bar at the right and under the window at the left.
+- Under the fold: serif h2 left with a lantern line-art right, three hue-outlined cards (purple, orange, green; line art 96px, serif title 38, hairline, mono bold label, body), a lavender panel, pastel quote tiles, giant lavender "Start today" with a tagline and two pills.
+
+### What the mock draws from the spec for these three
+- Product windows are HTML, built from the screen's own items: sidebar = item titles (the first is active), a Home/Chat toggle from the screen names, a prompt card whose heading is the action and whose text is the tagline, rows = items (title, meta or text, a chip from the meta's first word, an avatar from the title's initial), or a board of cards. They are `aria-hidden` pictures with no headings, buttons or links.
+- Customer logos become plain text wordmarks of the item titles in six type treatments; there are no quotes, logos or testimonials in the spec so none are drawn.
+- Palette roles: neon = primary is the plate and the diagram hub, page colour is the pill; minimal = neutral black or white with the primary only on the announcement dot and window marks; cute = the primary is the one ink on a page that is the theme background with 0.6% of the primary mixed in.
+
+---
+
 ## 1. easehealth.com (clean, smooth)
 
 - URL `https://easehealth.com/`; mirror `sites/easehealth.com/` (served 4410, stopped). Fits: a calm light page made only of tinted tiles of one hue, serif display, one dark button colour. This is the closest of the four to a small client site (a studio, a clinic, a bakery) and it needs no photography to look finished.
@@ -87,7 +117,7 @@ nav · accent hero plate (h1, lede, white pill) · centered h2 + sub + diagram +
 - Closing band = the hero plate again with the CTA pair and, on its foot, a one-line strip of item titles.
 
 ### Do not take
-Dither/dot texture, glow, gradient text on "when your code runs", Lottie/globe/diagram art, the tab segmented control (no JS), the marquee scrolling (use a static row), logo wall, orange alert link in nav, drop-shadow stack, the `Under attack?` link.
+(Round two now draws the dotted texture, the glow and the sun; still not: gradient text on "when your code runs", Lottie icons, the globe, the tab segmented control (no JS), marquee scrolling, logo wall, the orange alert link, the `Under attack?` link.)
 
 ---
 
@@ -126,7 +156,7 @@ nav · hero (headline + two pills left, framed art centre, 3 taglines right) · 
 - Spacing: 6–10rem between bands; 2.75rem heading to content; gutter 1.5rem.
 
 ### Do not take
-The `Features` mono pixel font and mono taglines, gradient-fade bottoms on app pictures, nav bar full of five pills, the greyscale customer logo row (use item titles), version/`New` chips, page-wide 12-col grid when the page has ≤3 items.
+(Round two now draws the glow around the triangle, the mono tagline on a phone, the announcement pill and the wordmark row of item titles; still not: the `Features` pixel font, customer logos, the nav full of pills, real UI screenshots.)
 
 ---
 
@@ -169,7 +199,7 @@ nav · announcement chip · h1 · serif byline · logo marquee · 2 pills · pro
 - Rhythm: 5.5–8.5rem between bands, gutter `clamp(1.125rem, 3vw, 2.5rem)`, grid gap 1.5rem (0.5rem on the team grid, 0.25–0.5rem for a 6-up).
 
 ### Do not take
-UPPERCASE mono buttons and labels (the mock bans ALL-CAPS letter-spaced labels: use sentence case 14px w600 in the pill instead), the illustrations (stamp, lantern, robots, flower field), pattern-filled wordmark, product video chrome (scrubber, cursor, `0:01 / 2:23`), the pink chat bubble, logo marquee, per-card illustration, the gradient-ring outline on the secondary pill, mono for non-numbers.
+(Round two now draws the uppercase mono pills and labels, the video bar, a mascot, flower clusters, a drawn outline picture per card and the wordmark row; still not: the pink chat bubble, the cursor, the pattern-filled wordmark, the gradient-ring outline on the secondary pill, copied illustrations.)
 
 ---
 

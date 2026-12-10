@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 	"strings"
+
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
 // Minimal is drawn after vercel.com in its dark appearance (light works the same way with the colours swapped):

@@ -306,19 +306,11 @@ func lpStrip(items []rolecontext.MockItem) string {
 func (c *mockCtx) landingPoints(fl landingFlavour) string {
 	s := c.scr
 	n := len(s.Items)
-	small := 1
-	if fl == flavourCute && n >= 4 {
-		small = 2
-	}
 	if fl == flavourMinimal && n <= 3 {
 		return c.minimalStories()
 	}
 	var b strings.Builder
-	dense := ""
-	if fl == flavourCute && n >= 4 {
-		dense = ` data-dense`
-	}
-	fmt.Fprintf(&b, `<div class="points" data-k="points"%s style="%s">`, dense, gridStyle(n, small))
+	fmt.Fprintf(&b, `<div class="points" data-k="points" style="%s">`, gridStyle(n, 1))
 	for i, it := range s.Items {
 		lead := fmt.Sprintf(`<span class="idx num">%02d</span>`, i+1)
 		meta := ""

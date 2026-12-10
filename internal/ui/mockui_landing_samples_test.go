@@ -134,7 +134,7 @@ func vowsLanding() rolecontext.MockUISpec {
 func tangleLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "playful", Font: "sans", Brand: "Tangle",
-		Theme: sampleTheme("#fbfaf6", "#ffffff", "#2b1d57", "#5d4f86", "#714bd0", "#0b8a5f", "#d9610f"),
+		Theme: sampleTheme("#fcf9f5", "#ffffff", "#2b1d57", "#5d4f86", "#714bd0", "#0b8a5f", "#d9610f"),
 		Screens: []rolecontext.MockScreen{
 			{ID: "home", Name: "Product", Layout: "list", Eyebrow: "Watch the series", Headline: "Everyone has an idea. Now give them somewhere to ship it.", Tagline: "Workflows, agents and approvals, in one calm workspace for every team in the company.", Cta: "Book a demo",
 				Items: []rolecontext.MockItem{
