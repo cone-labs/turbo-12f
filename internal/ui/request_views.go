@@ -431,6 +431,8 @@ type mockUIView struct {
 	Design      string              `json:"design,omitempty"`
 	Template    string              `json:"template"`
 	Mood        string              `json:"mood,omitempty"`
+	Style       string              `json:"style,omitempty"`
+	StyleLabel  string              `json:"styleLabel,omitempty"`
 	Brand       string              `json:"brand,omitempty"`
 	Rev         int                 `json:"rev"`
 	Designed    bool                `json:"designed"`
@@ -852,6 +854,9 @@ func buildMockUIView(c rolecontext.Conversation, events []record.Event) *mockUIV
 	}
 	mv.Template, mv.Mood, mv.Brand, mv.Rev, mv.Designed = mock.Template, mock.Mood, mock.Brand, c.MockRev, designed
 	mv.Palette = []string{mock.Theme.Background, mock.Theme.Primary, mock.Theme.Secondary, mock.Theme.Accent}
+	if styleFor(*mock, mockDesigns[2]) != nil {
+		mv.Style, mv.StyleLabel = mock.Style, rolecontext.MockStyleLabel(mock.Style)
+	}
 	if designed {
 		byID := map[string]mockUIScreenView{}
 		for _, sc := range mv.Screens {

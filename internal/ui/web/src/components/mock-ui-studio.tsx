@@ -79,6 +79,7 @@ export function MockUIStudio({
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="secondary">{mockTemplateLabels[mockUI.template] ?? "Mock UI"}</Badge>
+              {mockUI.styleLabel && <Badge variant="outline">{mockUI.styleLabel}</Badge>}
               <Badge variant="outline">
                 {mockUI.screens.length} {mockUI.screens.length === 1 ? "screen" : "screens"}
               </Badge>

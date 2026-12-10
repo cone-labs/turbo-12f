@@ -11,8 +11,9 @@ export const mockDesigns: { id: ChosenDesign; label: string; hint: string }[] = 
 
 const pagesInTheirOwnColours = new Set(["countdown", "landing", "game", "portfolio", "blog", "ecommerce"])
 
-export function suggestedDesign(template: string): ChosenDesign {
-  return pagesInTheirOwnColours.has(template) ? "brand" : "circuit"
+// A page drawn in an art style is drawn in the project's colours whatever its template, which is what the frame opens on.
+export function suggestedDesign(template: string, styled = false): ChosenDesign {
+  return styled || pagesInTheirOwnColours.has(template) ? "brand" : "circuit"
 }
 
 export function designSwatch(id: ChosenDesign, palette: string[] | undefined): { bg: string; fg: string; accent: string } {
