@@ -1,12 +1,14 @@
 package ui
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
 	"testing"
 
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
 // withStyles swaps the registry for the test and puts it back.
@@ -689,5 +691,33 @@ func TestEveryHeroIsOneH1WithOnePrimaryAction(t *testing.T) {
 				t.Errorf("%s/%s: %d arrows in the hero", id, key, arrows)
 			}
 		}
+	}
+}
+
+func TestTheMockViewNamesTheStyleOnlyWhenThePageIsReallyDrawnInIt(t *testing.T) {
+	withStyles(t, probeStyle("swiss"))
+	view := func(style string, edit func(*rolecontext.MockUISpec)) *mockUIView {
+		m := withStyle(styleSpecs()[rolecontext.TemplateLanding], style)
+		if edit != nil {
+			edit(&m)
+		}
+		return buildMockUIView(rolecontext.Conversation{Draft: &spec.Change{Title: "Bakehouse"}, MockUI: &m}, nil)
+	}
+	if v := view("swiss", nil); v.Style != "swiss" || v.StyleLabel != "Swiss" {
+		t.Errorf("a styled mock reports %q (%q)", v.Style, v.StyleLabel)
+	}
+	for name, v := range map[string]*mockUIView{
+		"no style":                     view("", nil),
+		"a style nobody drew":          view("terminal", nil),
+		"a style the page rejects":     view("swiss", func(m *rolecontext.MockUISpec) { m.Theme.Background = "#808080" }),
+		"a dark style on a light page": view("aurora-glass", nil),
+	} {
+		if v.Style != "" || v.StyleLabel != "" {
+			t.Errorf("%s: reports the style %q", name, v.Style)
+		}
+	}
+	raw, _ := json.Marshal(view("", nil))
+	if strings.Contains(string(raw), `"style`) {
+		t.Errorf("a mock with no style writes one: %s", raw)
 	}
 }

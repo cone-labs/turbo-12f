@@ -34,6 +34,12 @@ export const mockTemplateLabels: Record<string, string> = {
   dashboard: "App",
 }
 
+/** The template's name, and the art style's after it when the page is drawn in one: "Landing page · Neo-brutalism". */
+export function mockKindLabel(mockUI: Pick<MockUI, "template" | "styleLabel">): string {
+  const template = mockTemplateLabels[mockUI.template] ?? "Mock UI"
+  return mockUI.styleLabel ? `${template} · ${mockUI.styleLabel}` : template
+}
+
 const devices: { id: Device; label: string; icon: typeof Desktop; w: number; h: number }[] = [
   { id: "desktop", label: "Desktop", icon: Desktop, w: 1280, h: 800 },
   { id: "tablet", label: "Tablet", icon: DeviceTablet, w: 820, h: 1100 },
@@ -151,7 +157,7 @@ export function MockUIViewer({
   const dialog = useRef<HTMLDivElement | null>(null)
   const shortcutRef = useRef<(key: string) => void>(() => {})
   const [design, chooseDesign] = useMockDesign(id)
-  const suggested = suggestedDesign(mockUI.template)
+  const suggested = suggestedDesign(mockUI.template, Boolean(mockUI.style))
   const activeDesign = design === "auto" ? suggested : design
   const [canvas, box] = useBox<HTMLDivElement>()
 
@@ -353,6 +359,9 @@ export function MockUIViewer({
           <Tip label={`Version ${Math.max(1, mockUI.rev)}`}>
             <h2 className="max-w-48 truncate text-sm font-medium">{mockUI.brand || mockUI.title}</h2>
           </Tip>
+          <p className="text-muted-foreground hidden max-w-56 truncate text-xs lg:block" data-testid="mock-kind">
+            {mockKindLabel(mockUI)}
+          </p>
           <ScreenSwitcher screens={screens} activeId={activeScreen.id} onChoose={switchScreen} />
         </div>
 

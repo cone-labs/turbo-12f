@@ -344,3 +344,40 @@ test("MockUIStudio preview card explains reference image limits only while unapp
   )
   expect(screen.queryByText(/placeholder plates/)).toBeNull()
 })
+
+test("the viewer's header names the template and, when the page is drawn in an art style, the style after it", () => {
+  const { rerender } = render(
+    <MockUIViewer id="r-1" mockUI={mock} disabled={false} canApprove={false} run={async () => true} onSendFeedback={() => {}} onClose={() => {}} />,
+  )
+  expect(screen.getByTestId("mock-kind").textContent).toBe("App")
+  rerender(
+    <MockUIViewer
+      id="r-1"
+      mockUI={{ ...mock, template: "landing", style: "neo-brutal", styleLabel: "Neo-brutalism" } as MockUI}
+      disabled={false}
+      canApprove={false}
+      run={async () => true}
+      onSendFeedback={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getByTestId("mock-kind").textContent).toBe("Landing page · Neo-brutalism")
+})
+
+test("a styled app opens on the project's colours, the one design that carries a style, and an unstyled one stays on the dark house look", () => {
+  render(<MockUIViewer id="r-1" mockUI={{ ...mock, style: "swiss", styleLabel: "Swiss" } as MockUI} disabled={false} canApprove={false} run={async () => true} onSendFeedback={() => {}} onClose={() => {}} />)
+  expect(screen.getByRole("button", { name: "Design: Project colours" })).toBeTruthy()
+  cleanup()
+  open()
+  expect(screen.getByRole("button", { name: "Design: Dark" })).toBeTruthy()
+})
+
+test("the studio card shows the art style as a badge only when the mock has one", () => {
+  const card = (m: MockUI) => (
+    <MockUIStudio id="r-1" mockUI={m} canApprove={false} disabled={false} run={async () => true} onSendFeedback={() => {}} onSkipToPlan={() => {}} />
+  )
+  const { rerender } = render(card(twoScreens))
+  expect(screen.queryByText("Neo-brutalism")).toBeNull()
+  rerender(card({ ...twoScreens, style: "neo-brutal", styleLabel: "Neo-brutalism" } as MockUI))
+  expect(screen.getByText("Neo-brutalism")).toBeTruthy()
+})
