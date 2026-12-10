@@ -42,6 +42,7 @@ const blogStyle = `
 .bp .bh{display:block;padding-top:var(--s5)}
 .bp .bh .eyb{display:block;margin-bottom:var(--s4);font-family:var(--mono);font-size:.6875rem;letter-spacing:.02em;text-transform:uppercase}
 .bp .bh h1,.bp .bh .lede{display:inline;max-width:none;color:var(--text);font-family:ui-serif,Georgia,Cambria,"Times New Roman",serif;font-size:clamp(1.5rem,1.19rem + 1.5vw,2.4rem);font-weight:400;line-height:1.25;letter-spacing:-.01em;text-wrap:pretty}
+.bp .bh h1{margin-right:.2em}
 .bp .bh h1 b{font-family:var(--ui);font-weight:600}
 .bp .bh h1.np::after{content:". "}
 .tile-mk{display:inline-block;vertical-align:-.09em;width:1em;height:1em;margin:0 .12em;border-radius:.2em;background:var(--text)}
@@ -102,7 +103,7 @@ const blogStyle = `
 .bl .arc{overflow-x:clip}
 .bl .arc h2{margin-bottom:var(--s6);font-size:2.5rem;font-weight:500;line-height:1.1;letter-spacing:-.022em;color:var(--text)}
 .bl .tl{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s7) 4rem}
-.bl .tl li{position:relative;display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s7)}
+.bl .tl li{position:relative;display:flex;flex-direction:column;gap:var(--s2);padding-top:var(--s8)}
 .bl .tl li::before{content:"";position:absolute;top:.4375rem;left:0;right:-4rem;height:1px;background:var(--line)}
 .bl .tl .dot{position:absolute;top:0;left:0;display:grid;place-items:center;width:.875rem;height:.875rem;border:1px solid var(--line);border-radius:50%;background:var(--field)}
 .bl .tl .dot::after{content:"";width:.25rem;height:.25rem;border-radius:50%;background:var(--muted)}
@@ -170,7 +171,7 @@ const blogStyle = `
 .bc .copy p{line-height:1.7}
 .bc .copy h2{font-weight:400}
 @container (max-width:60rem){.bp .fig{margin-inline:0}}
-@container (max-width:36rem){.ah h1,.bc .ah h1{font-size:var(--t-title)}.bl .ah h1{font-size:2rem}.bp .toc{margin-top:calc(var(--s5) * -1)}}
+@container (max-width:36rem){.bp .ah{align-items:flex-start;text-align:left}.ah h1,.bc .ah h1{font-size:var(--t-title)}.bl .ah h1{font-size:2rem}.bp .toc{margin-top:calc(var(--s5) * -1)}}
 /*end:content*/
 `
 
@@ -267,7 +268,8 @@ var portfolioCSS = plateArtCSS + `
 .pc .cw .bio{color:var(--text);font-size:1rem;line-height:1.35}
 .pc.cs{gap:var(--s7)}
 .pc.cs .facts{max-width:var(--pw);margin-inline:auto;width:100%}
-.pc.cs .facts dd{font-size:var(--t-md)}
+.pc .facts dt{color:var(--muted)}
+.pc .facts>div{padding-bottom:var(--s2)}
 .pc .gal{display:flex;flex-direction:column;gap:var(--s7);width:min(75rem,100vw - 2 * var(--gutter));margin-inline:auto;position:relative;left:50%;transform:translateX(-50%)}
 .pc .gal .pl{aspect-ratio:16/10;border:1px solid var(--line);border-radius:1.25rem}
 .pc .back .ic{display:inline;transform:scaleX(-1)}

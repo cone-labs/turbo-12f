@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"unicode"
 
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
@@ -150,20 +151,26 @@ func (c *mockCtx) topRight() string {
 }
 
 // leadIn splits a headline into the bold subject that opens the paper statement and the rest of the sentence: up to
-// the first comma or colon when that is four words or fewer, else the first three words.
+// the first comma or colon when that is four words or fewer, else the first three words, taking one more while the
+// bold part would end on a connecting word ("The Flour &" becomes "The Flour & Finch").
 func leadIn(t string) (lead, rest string) {
 	if i := strings.IndexAny(t, ",:"); i > 0 && len(strings.Fields(t[:i])) <= 4 {
 		return t[:i+1], t[i+1:]
 	}
 	f := strings.Fields(t)
-	if len(f) <= 3 {
+	n := min(3, len(f))
+	for n < len(f) && strings.Contains(" & and of the a an to for in on with ", " "+strings.ToLower(f[n-1])+" ") {
+		n++
+	}
+	if n >= len(f) {
 		return t, ""
 	}
-	n := 0
-	for _, w := range f[:3] {
-		n += len(w)
+	cut, at := 0, 0
+	for _, w := range f[:n] {
+		at += strings.Index(t[at:], w)
+		cut = at + len(w)
+		at = cut
 	}
-	cut := strings.Index(t, f[2]) + len(f[2])
 	return t[:cut], t[cut:]
 }
 
@@ -176,7 +183,7 @@ func (c *mockCtx) blogHead(withCta bool) string {
 	case flPaper:
 		lead, rest := leadIn(s.Headline)
 		stop := ""
-		if r := []rune(strings.TrimSpace(s.Headline)); len(r) > 0 && !strings.ContainsRune(".!?", r[len(r)-1]) && s.Tagline != "" {
+		if r := []rune(strings.TrimSpace(s.Headline)); len(r) > 0 && (unicode.IsLetter(r[len(r)-1]) || unicode.IsDigit(r[len(r)-1])) && s.Tagline != "" {
 			stop = ` class="np"`
 		}
 		fmt.Fprintf(&b, `<header class="bh" data-k="header">%s<h1%s><b>%s</b>%s%s</h1>`, eyb(s.Eyebrow), stop, esc(lead), inlineMark, esc(rest))
@@ -366,6 +373,7 @@ func (c *mockCtx) articleMain() string {
 	case flLinear:
 		hero = lineArt(0, s.Headline)
 	default:
+		b.WriteString(artDefs)
 		hero = paperArt(1, artSquare)
 	}
 	b.WriteString(`<article class="ar" data-k="detail"><header class="ah">`)
