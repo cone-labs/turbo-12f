@@ -59,6 +59,7 @@ type designPass struct {
 	Brief   string         `json:"brief"`
 	Mood    string         `json:"mood,omitempty"`
 	Font    string         `json:"font,omitempty"`
+	Style   string         `json:"style,omitempty"`
 	Theme   *MockTheme     `json:"theme,omitempty"`
 	Screens []designScreen `json:"screens,omitempty"`
 }
@@ -77,12 +78,13 @@ type designLocks struct {
 	Theme   bool `json:"theme,omitempty"`
 	Mood    bool `json:"mood,omitempty"`
 	Font    bool `json:"font,omitempty"`
+	Style   bool `json:"style,omitempty"`
 	Screens bool `json:"screens,omitempty"`
 }
 
 func (l designLocks) names() []string {
 	var out []string
-	for name, on := range map[string]bool{"theme": l.Theme, "mood": l.Mood, "font": l.Font, "screens": l.Screens} {
+	for name, on := range map[string]bool{"theme": l.Theme, "mood": l.Mood, "font": l.Font, "style": l.Style, "screens": l.Screens} {
 		if on {
 			out = append(out, name)
 		}
@@ -94,19 +96,20 @@ func (l designLocks) names() []string {
 func locksFor(mh spec.MustHaves, dt designTurn) designLocks {
 	l := dt.Locked
 	if dt.PersonAsked || len(dt.Pins) > 0 {
-		l = designLocks{Theme: true, Mood: true, Font: true, Screens: true}
+		l = designLocks{Theme: true, Mood: true, Font: true, Style: true, Screens: true}
 	}
 	if dt.Images {
-		l.Theme, l.Mood, l.Font = true, true, true
+		l.Theme, l.Mood, l.Font, l.Style = true, true, true, true
 	}
-	named := hexAnywhere.MatchString(mh.Look.Text + " " + mh.Look.Quote)
-	for _, s := range dt.Said {
-		named = named || hexAnywhere.MatchString(s)
-	}
+	words := []string{mh.Look.Text, mh.Look.Quote}
+	words = append(words, dt.Said...)
 	for _, c := range slices.Concat(dt.Pins, dt.Earlier) {
-		named = named || hexAnywhere.MatchString(c.Note)
+		words = append(words, c.Note)
 	}
-	l.Theme = l.Theme || named
+	for _, w := range words {
+		l.Theme = l.Theme || hexAnywhere.MatchString(w)
+		l.Style = l.Style || MockStyleNamed(w) != ""
+	}
 	return l
 }
 
@@ -135,13 +138,14 @@ func designerSession() sessionKind {
 		"eyebrow": schema.Described(schema.String(), "only an empty string, which removes decorative words above the headline; never new words"),
 	}, "id")
 	return sessionKind{prompt: DesignerPromptFile, skills: DesignerSkillRole, tool: DesignerToolName,
-		description: "Hand back the design pass: the design system chosen, a design brief for the builders and, only where the mock needs it, a new mood, font, theme or per-screen layout, or an eyebrow removed. Call it exactly once.",
+		description: "Hand back the design pass: the design system chosen, a design brief for the builders and, only where the mock needs it, a new mood, font, art style, theme or per-screen layout, or an eyebrow removed. Call it exactly once.",
 		args: schema.Object(map[string]any{
 			"system":  schema.Described(schema.Enum(DesignSystems...), "the design system the look is taken from"),
 			"second":  schema.Described(schema.Enum(DesignSystems...), "a second source, only when it fixes one clear gap"),
 			"brief":   schema.Described(schema.Text(), fmt.Sprintf("the design direction for the builders, at most %d characters", maxDesignBrief)),
 			"mood":    schema.Described(schema.Enum(MockMoods...), "only when the Context creator's mood does not fit"),
 			"font":    schema.Described(schema.Enum(MockFonts...), "only when the Context creator's font does not fit"),
+			"style":   schema.Described(schema.Enum(MockStyles...), "the art style the Project colours page is drawn in; only when the person's words or the brand call for a look beyond the mood, and the brief says why"),
 			"theme":   schema.Described(mockThemeSchema, "all seven colours, only when the palette needs fixing"),
 			"screens": schema.Array(screen, maxMockScreens),
 		}, "system", "brief")}
@@ -155,7 +159,7 @@ func mergeDesign(mock MockUISpec, p designPass, locks designLocks, words string)
 	if brief == "" || len([]rune(brief)) > maxDesignBrief {
 		return mock, fmt.Errorf("brief: write between 1 and %d characters", maxDesignBrief)
 	}
-	for field, set := range map[string]bool{"theme": p.Theme != nil && locks.Theme, "mood": p.Mood != "" && locks.Mood, "font": p.Font != "" && locks.Font, "screens": len(p.Screens) > 0 && locks.Screens} {
+	for field, set := range map[string]bool{"theme": p.Theme != nil && locks.Theme, "mood": p.Mood != "" && locks.Mood, "font": p.Font != "" && locks.Font, "style": p.Style != "" && locks.Style, "screens": len(p.Screens) > 0 && locks.Screens} {
 		if set {
 			return mock, fmt.Errorf("%s: the person named it or asked for a visual change; leave %s out and keep it as it is", field, field)
 		}
@@ -167,6 +171,9 @@ func mergeDesign(mock MockUISpec, p designPass, locks designLocks, words string)
 	}
 	if p.Font != "" {
 		out.Font = p.Font
+	}
+	if p.Style != "" {
+		out.Style = p.Style
 	}
 	if p.Theme != nil {
 		out.Theme = *p.Theme
@@ -219,6 +226,11 @@ func designBlock(p designPass, before, after MockUISpec) string {
 	var b strings.Builder
 	b.WriteString(designHeading + "\n\nSource: " + source + ".\n")
 	var changed []string
+	if after.Style != before.Style {
+		changed = append(changed, "Art style: "+styleLine(after.Style)+".")
+	} else if after.Style != "" {
+		b.WriteString("Art style: " + styleLine(after.Style) + ".\n")
+	}
 	if t := after.Theme; t != before.Theme {
 		changed = append(changed, fmt.Sprintf("Colour: background %s, surface %s, text %s, muted %s, primary %s, secondary %s, accent %s.",
 			t.Background, t.Surface, t.Text, t.Muted, t.Primary, t.Secondary, t.Accent))
@@ -235,7 +247,7 @@ func designBlock(p designPass, before, after MockUISpec) string {
 		}
 	}
 	if len(changed) > 0 {
-		b.WriteString("These values replace any colour, mood, font style or layout named in the notes above:\n" + strings.Join(changed, "\n") + "\n")
+		b.WriteString("These values replace any colour, mood, font style, art style or layout named in the notes above:\n" + strings.Join(changed, "\n") + "\n")
 	}
 	for line := range strings.SplitSeq(strings.TrimSpace(p.Brief), "\n") {
 		if line = strings.TrimSpace(headingPrefix.ReplaceAllString(strings.TrimSpace(line), "")); line != "" {
@@ -243,6 +255,13 @@ func designBlock(p designPass, before, after MockUISpec) string {
 		}
 	}
 	return strings.TrimSpace(b.String())
+}
+
+func styleLine(id string) string {
+	if s, ok := MockStyleInfo(id); ok {
+		return fmt.Sprintf("%s (%s)", s.Label, s.Trait)
+	}
+	return id
 }
 
 func stripDesignBlock(design string) string {
