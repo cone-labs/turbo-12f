@@ -58,7 +58,7 @@ type quantity struct {
 }
 
 var (
-	ratioRe   = regexp.MustCompile(`^\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM%]?)\s*(?:/|of)\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM%]?)`)
+	ratioRe   = regexp.MustCompile(`^\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:([kKmM%])(?:[^A-Za-z]|$)|)\s*(?:/|of)\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:([kKmM%])(?:[^A-Za-z]|$)|)`)
 	percentRe = regexp.MustCompile(`^\s*(\d+(?:\.\d+)?)\s*%`)
 	numberRe  = regexp.MustCompile(`^\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM]?)(?:\s+[A-Za-z][A-Za-z ]{0,14})?\s*$`)
 )
