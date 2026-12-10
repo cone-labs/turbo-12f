@@ -92,10 +92,10 @@ func TestThePersonsWordsLockWhatTheDesignerMayChange(t *testing.T) {
 	if l := locksFor(look("Cream with caramel #D97706 buttons", "caramel"), designTurn{}); l != (designLocks{Theme: true}) {
 		t.Fatalf("a look naming a hex color locked %+v", l)
 	}
-	if l := locksFor(look("calm", "calm"), designTurn{PersonAsked: true}); l != (designLocks{Theme: true, Mood: true, Font: true, Screens: true}) {
+	if l := locksFor(look("calm", "calm"), designTurn{PersonAsked: true}); l != (designLocks{Theme: true, Mood: true, Font: true, Style: true, Screens: true}) {
 		t.Fatalf("a visual request locked %+v", l)
 	}
-	if l := locksFor(look("calm", "calm"), designTurn{Pins: []MockComment{{N: 1}}}); !l.Mood || !l.Theme || !l.Font || !l.Screens {
+	if l := locksFor(look("calm", "calm"), designTurn{Pins: []MockComment{{N: 1}}}); !l.Mood || !l.Theme || !l.Font || !l.Style || !l.Screens {
 		t.Fatalf("a pin locked %+v", l)
 	}
 }
@@ -136,7 +136,7 @@ func TestTheBlockRestatesEveryValueTheDesignerChangedAndOverridesTheNotesAbove(t
 	after.Screens[0].Layout = "board"
 	block := designBlock(designPass{System: "turbo-12f", Brief: "#0b0f1a page with one accent."}, before, after)
 	for _, want := range []string{
-		"replace any colour, mood, font style or layout named in the notes above",
+		"replace any colour, mood, font style, art style or layout named in the notes above",
 		"Colour: background #0b0f1a, surface #141a2b, text #f5f7ff, muted #aab4d4, primary #e8b84a, secondary #8f9bd0, accent #e8b84a.",
 		"Mood: bold.", "Font style: mono.", "Layout of today: board.",
 		"\n#0b0f1a page with one accent.",
@@ -193,10 +193,10 @@ func TestEveryThingThePersonSaidOrPinnedLocksTheColoursAndTheLocksStick(t *testi
 			t.Errorf("%s: locked %+v, want the theme only", name, l)
 		}
 	}
-	if l := locksFor(none, designTurn{Images: true}); !l.Theme || !l.Mood || !l.Font || l.Screens {
-		t.Errorf("a reference image locked %+v, want theme, mood and font", l)
+	if l := locksFor(none, designTurn{Images: true}); !l.Theme || !l.Mood || !l.Font || !l.Style || l.Screens {
+		t.Errorf("a reference image locked %+v, want theme, mood, font and style", l)
 	}
-	sticky := designLocks{Theme: true, Mood: true, Font: true, Screens: true}
+	sticky := designLocks{Theme: true, Mood: true, Font: true, Style: true, Screens: true}
 	if l := locksFor(none, designTurn{Locked: sticky}); l != sticky {
 		t.Errorf("a later quiet turn dropped the locks: %+v", l)
 	}

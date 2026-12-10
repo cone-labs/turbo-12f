@@ -77,6 +77,7 @@ type MockUISpec struct {
 	Template string       `json:"template"`
 	Mood     string       `json:"mood"`
 	Font     string       `json:"font"`
+	Style    string       `json:"style,omitempty"`
 	Brand    string       `json:"brand"`
 	Theme    MockTheme    `json:"theme"`
 	Screens  []MockScreen `json:"screens"`
@@ -120,6 +121,7 @@ var mockUISchema = func() schema.S {
 		"template": schema.Described(schema.Enum(MockTemplates...), "the layout family that fits the request"),
 		"mood":     schema.Described(schema.Enum(MockMoods...), "picks the decorations drawn on the page"),
 		"font":     schema.Described(schema.Enum(MockFonts...), "the type style"),
+		"style":    schema.Described(schema.Enum(MockStyles...), "the art style the Project colours page is drawn in; leave it out for the house look"),
 		"brand":    schema.Described(schema.Text(), "the project's name as the page shows it"),
 		"theme":    mockThemeSchema,
 		"screens":  schema.NonEmptyArray(screen),
@@ -179,6 +181,9 @@ func checkMockUI(m *MockUISpec) error {
 	}
 	if c := Contrast(t.Muted, t.Background); c < 3 {
 		return fmt.Errorf("mock_ui.theme: muted text on background has contrast %.1f:1; pick at least 3:1", c)
+	}
+	if err := CheckMockStyle(*m); err != nil {
+		return err
 	}
 	if len(m.Screens) > maxMockScreens {
 		return fmt.Errorf("mock_ui.screens: at most %d screens; mock the most important pages", maxMockScreens)

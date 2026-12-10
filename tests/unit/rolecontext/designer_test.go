@@ -431,7 +431,7 @@ func TestAReferenceImageOnTheFirstTurnLocksTheLookBeforeAnyMockExists(t *testing
 	if _, err := rolecontext.Start(h, "r-1", request, o); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(d.prompts[0], "Leave out: font, mood, theme.") || !strings.Contains(d.messages[0][0], "leave theme out") {
+	if !strings.Contains(d.prompts[0], "Leave out: font, mood, style, theme.") || !strings.Contains(d.messages[0][0], "leave theme out") {
 		t.Fatalf("a reference image did not lock the look: %v %v", d.prompts[0], d.messages[0])
 	}
 	if c, _ := rolecontext.View(h, "r-1"); c.MockUI.Theme.Background != "#12062b" {
@@ -449,7 +449,7 @@ func TestADesignerThatChangedTheThemeMakesTheBriefOverrideTheNotesAbove(t *testi
 	c, _ := rolecontext.View(h, "r-1")
 	design := c.Draft.Design
 	for _, want := range []string{
-		"Palette: purple #7c3aed on #12062b.", "replace any colour, mood, font style or layout named in the notes above",
+		"Palette: purple #7c3aed on #12062b.", "replace any colour, mood, font style, art style or layout named in the notes above",
 		"Colour: background #0b0f1a, surface #141a2b, text #f5f7ff", "Mood: elegant.",
 	} {
 		if !strings.Contains(design, want) {
@@ -504,5 +504,106 @@ func TestTheDesignerSharesTheTurnsCostCapAndItsTimeCountsInTheTurn(t *testing.T)
 	}
 	if with, without := worked(true), worked(false); with <= without {
 		t.Fatalf("the turn's time leaves out the designer: %d s with, %d s without", with, without)
+	}
+}
+
+func TestTheContextCreatorMaySetAnArtStyleAndTheFactoryRefusesOneThePageCannotCarry(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027", set("style", "art-deco"))))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, f.opts("omp")); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := rolecontext.View(h, "r-1"); c.MockUI == nil || c.MockUI.Style != "art-deco" {
+		t.Fatalf("the style was not kept: %+v", c.MockUI)
+	}
+	for name, tc := range map[string]struct {
+		edit func(map[string]any)
+		want string
+	}{
+		"a light style on the dark night theme": {set("style", "editorial"), "drawn on a light page"},
+		"an id outside the catalogue":           {set("style", "cubism"), "style"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHome(t)
+			f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027", tc.edit)))}}}
+			if _, err := rolecontext.Start(h, "r-1", request, f.opts("omp")); err == nil {
+				t.Fatal("the draft was accepted")
+			}
+			if len(f.messages) == 0 || !strings.Contains(strings.ToLower(strings.Join(f.messages[0], "\n")), tc.want) {
+				t.Fatalf("refusal %v lacks %q", f.messages, tc.want)
+			}
+		})
+	}
+}
+
+func TestTheDesignerMayChangeTheStyleAndTheBriefNamesIt(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027", set("style", "terminal"))))}}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("style", "art-deco"), set("brief", "Gold on warm black because it is a gala night."))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := rolecontext.View(h, "r-1")
+	if c.MockUI.Style != "art-deco" {
+		t.Fatalf("the creator's style was not changed: %q", c.MockUI.Style)
+	}
+	for _, want := range []string{"replace any colour, mood, font style, art style or layout", "Art style: Art deco (warm black and gold foil", "gala night"} {
+		if !strings.Contains(c.Draft.Design, want) {
+			t.Errorf("design.md lacks %q:\n%s", want, c.Draft.Design)
+		}
+	}
+	if !strings.Contains(d.prompts[0], `"style":"terminal"`) {
+		t.Errorf("the designer was not shown the creator's style: %s", d.prompts[0])
+	}
+}
+
+func TestAStyleThePersonNamedInAMessageIsLockedAgainstTheDesigner(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{
+		{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027", set("style", "terminal"))))},
+		{completeDraft(t, set("mock_ui", countdownMock("Welcome 2027, again", set("style", "terminal"))))},
+	}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs()}, {designArgs(set("style", "art-deco")), designArgs(set("mood", "elegant"))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rolecontext.Answer(h, "r-1", answerText+" Make it look like a hacker terminal.", d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(d.prompts[1], "Leave out: style.") || !strings.Contains(d.messages[1][0], "leave style out") {
+		t.Fatalf("a style named in a message did not lock the style: %v %v", d.prompts[1], d.messages[1])
+	}
+	if c, _ := rolecontext.View(h, "r-1"); c.MockUI.Style != "terminal" || c.MockUI.Mood != "elegant" {
+		t.Fatalf("the style moved, or the unlocked mood was not applied: %+v", c.MockUI)
+	}
+}
+
+func TestAReferenceImageLocksTheStyleAndAGroundTheThemeCannotCarryIsRefused(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("style", "art-deco")), designArgs()}}}
+	o := d.opts()
+	o.Images = []string{writeTestPNG(t, t.TempDir(), "reference.png")}
+	if _, err := rolecontext.Start(h, "r-1", request, o); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(d.messages[0][0], "leave style out") {
+		t.Fatalf("a reference image did not lock the style: %v", d.messages[0])
+	}
+	if c, _ := rolecontext.View(h, "r-1"); c.MockUI.Style != "" {
+		t.Fatalf("the designer styled the person's reference: %q", c.MockUI.Style)
+	}
+
+	h = newHome(t)
+	f = &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
+	d = &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("style", "editorial"))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	if len(d.messages) != 1 || !strings.Contains(d.messages[0][0], "drawn on a light page") {
+		t.Fatalf("a light style on a dark theme was not refused: %v", d.messages)
+	}
+	if c, _ := rolecontext.View(h, "r-1"); c.MockUI.Style != "" {
+		t.Fatalf("the refused style was kept: %q", c.MockUI.Style)
 	}
 }
