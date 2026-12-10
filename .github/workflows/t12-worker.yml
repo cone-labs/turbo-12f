@@ -197,6 +197,8 @@ jobs:
           T12_THINKING: ${{ vars.T12_THINKING || 'medium' }}
           T12_UNIT_LIMIT_S: ${{ vars.T12_UNIT_LIMIT_S || '60' }}
           T12_DECISION_ASSIGNEES: ${{ vars.T12_DECISION_ASSIGNEES || '' }}
+          # Set the repository variable T12_DESIGNER to off, 0 or false to skip the designer pass after a new or changed mock UI.
+          T12_DESIGNER: ${{ vars.T12_DESIGNER || '' }}
           # The factory's own hosting account for free test sites reaches only the action that publishes one (and the
           # sweep step below), never an action that starts an agent. Limits and the domain are plain repository variables.
           T12_TRY_VERCEL_TOKEN: ${{ inputs.action == 'try-publish' && secrets.T12_TRY_VERCEL_TOKEN || '' }}

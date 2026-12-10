@@ -15,6 +15,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
 - Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
 
+### Added
+
+- A designer reviews each new or redrawn mock: it can tune mood, font, colors and page layout, and writes a design
+  brief for the builders. It never changes your words, and a failed pass keeps the mock as it was.
+- Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
+  light and dark at 375, 768 and 1280 px.
+
 ## 0.3.8 (2026-12-08)
 
 ### Fixed
