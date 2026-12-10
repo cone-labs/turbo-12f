@@ -20,6 +20,8 @@ func cdWeddingSpec() rolecontext.MockUISpec {
 					{Title: "Drinks on the terrace", Text: "Music and canapés while we take photographs", Meta: "17:00"},
 					{Title: "Dinner under the pergola", Text: "Long tables, tell us about allergies when you reply", Meta: "19:00"},
 					{Title: "First dance", Text: "Then the floor is yours", Meta: "21:30"},
+					{Title: "Cake and coffee", Text: "Bolo de noiva from the quinta's own kitchen", Meta: "22:30"},
+					{Title: "Last bus to the hotel", Text: "Leaves from the gate, back at midnight", Meta: "00:00"},
 				}},
 			{ID: "rsvp", Name: "RSVP", Eyebrow: "Your reply", Headline: "Will you join us?", Tagline: "Please reply by 1 May so we can plan the tables.", Cta: "Send reply",
 				Items: []rolecontext.MockItem{{Title: "Full name", Meta: "Your name"}, {Title: "Guests", Meta: "2"}, {Title: "Dietary needs", Text: "Anything the kitchen should know"}, {Title: "Message", Text: "A note for the couple"}}},
@@ -33,13 +35,16 @@ func cdWeddingSpec() rolecontext.MockUISpec {
 func cdLaunchSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateCountdown, Mood: "bold", Font: "sans", Brand: "Harbour Day",
-		Theme: sampleTheme("#ffffff", "#f5f5f5", "#111111", "#595959", "#1d4ed8", "#0f766e", "#b45309"),
+		Theme: sampleTheme("#ffffff", "#f5f5f5", "#111111", "#595959", "#12c76f", "#ff5a1f", "#7b61ff"),
 		Screens: []rolecontext.MockScreen{
-			{ID: "home", Name: "Event", Eyebrow: "Harbour Day 2027", Headline: "Seven talks about running a small shop well", Tagline: "Fish Market Hall, Bergen", Cta: "Get tickets", Target: "2027-05-25T09:00:00",
+			{ID: "home", Name: "Event", Eyebrow: "Early tickets on sale now", Headline: "Seven talks about running a small shop well", Tagline: "Fish Market Hall, Bergen", Cta: "Get tickets", Target: "2027-05-25T09:00:00",
 				Items: []rolecontext.MockItem{
 					{Title: "Doors and coffee", Text: "Registration opens in the foyer", Meta: "08:30"},
 					{Title: "Opening talk", Text: "Why small shops win on service", Meta: "09:30"},
+					{Title: "Window displays that sell", Text: "Three shopfronts, rebuilt in twenty minutes", Meta: "11:00"},
 					{Title: "Lunch", Text: "Local fish and vegetarian plates", Meta: "12:30"},
+					{Title: "Pricing without fear", Text: "What a baker, a florist and a bike shop charge", Meta: "14:00"},
+					{Title: "Hiring your first employee", Text: "Contracts, trial days and the first month", Meta: "15:00"},
 					{Title: "Closing panel", Text: "Four owners, one hard question each", Meta: "16:00"},
 				}},
 			{ID: "register", Name: "Register", Headline: "Reserve your ticket", Tagline: "Tickets include lunch and coffee all day.", Cta: "Reserve ticket",

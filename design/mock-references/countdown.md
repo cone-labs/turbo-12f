@@ -228,3 +228,49 @@ Rules that fall out of the measurements (rem at 16px):
 - Config at 390 text sizes for stat lines and ticket box internals were read from the screenshot only.
 - No live ticking clock was measured on a page in its running state with a future target (Aisle, Wedvite and Times Square show real counts; Wedvite's demo date is past, so it shows zeros).
 - Fonts used (Instrument Serif/Sans, Figma Sans/Mono, Lora, Great Vibes) were read from computed styles; licensing was not checked and none is to be shipped.
+
+
+---
+
+## Round two (live sites, first screen first)
+
+Round one followed the outline of mirrors. The owner scored Config 10% and Aisle 60%, so round two started from the first viewport of the live sites,
+screenshots at 1280x800 and 390x844 in `~/.cache/mock-refs/countdown/` (`config-*`, `aisle-*`, `ours-*`), and this section replaces the
+"Do not take" lists and the Config "Adopt" list above.
+
+### Config 2027, live (`https://config.figma.com/`, headless Chromium, the page loads without a block)
+
+First viewport, 1280x800: a white header 325px high; wordmark `Config` and `2027` each in a bracket box (corner ticks, 56px high, 24px text) top left; three
+text links top right with 2px dashed underlines; a 16px mono caps tagline (two lines, about 24ch); a strip at the foot of the header (y=256) of `date / format`
+(x=27), `venue / city` (x=293, the same x as the content column below), and `price note / price` plus a black 107x36 `Get tickets` button at the right end.
+Under it a full-bleed media field (a rotating video: in one load flat bright green `#12cc72` with black shapes, in another a crowd photo with the block wordmark
+`CONFIG`): chunky black block letters and loose tilted squares and ellipse rosettes, the lower part of the composition starting about 245px into the field and
+cropped by the fold. 390x844: the same order stacked at 27px padding, the button full width, the media 195px tall, a hamburger instead of the links.
+
+Below the fold (`#131313`, white text, weight 300 body): a mono caps label column (`Register now and save`) at x=27 and the content at x=293: a 67px/-0.02em line
+(`Early bird tickets`), the action as a 40px dashed-underline line (`Get tickets ->`), a stats stack (`75+ speakers` at 67px), two-column text blocks with 40px
+titles, a two-column grid of video cards (16:9 picture, 24px title, 16px line), FAQ rows with a white rule and a down arrow, `Select your ticket` over two
+`2px dashed #fff` boxes with a white full-width button, and a footer with the wordmark very large next to link columns in mono caps. No clock on the page.
+
+### What the mock now draws from it
+
+- Header in the theme's own ground (white for a light theme), the dark page the darker end of the theme's ground and text (a dark theme keeps its ground).
+- Wordmark: brand in a box open to the right and the year in a four-corner box, corners drawn with gradients so they scale with the type.
+- Field: the primary colour, full width, `50cqw` tall, the brand set in 5x7 block letters (inline SVG paths, no font) bottom aligned with seeded blocks and rosettes in the margins.
+- Clock where the reference has its big price line (`--cd-t-big`, 67px at 1280, one row of four at every width), the dashed link to the next screen under it.
+- Glance lines derived from the schedule (count, first to last time, venue); schedule as two-column cards whose picture is the slot in block type on one of the theme's three colours; the ticket box is a dashed box with a link to the next screen, not a second primary button.
+- Not taken: price, FAQ, photos and video (the spec has no such fields), the carousel, the hamburger (the links wrap under the wordmark on a phone).
+
+### Aisle, live (`aisle.wedding/example-wedding/ingrid-and-matteo`, `/grace-and-oliver`)
+
+First viewport: a 59px bar tinted warm over the paper with tracked uppercase 10px labels (`EXAMPLE INGRID & MATTEO`, `CHAPTERS`) and a dark `Make your own` button;
+a tracked eyebrow; the names at 224px in a condensed serif filling the screen, the `&` small and italic; the date line (22px serif, place in italic) at the fold; an italic line;
+two stacked clock rows; `BEGIN` with an arrow; chapter dots (`00` to `07`) fixed at the right on desktop. At 390 the bar is one row (name, `CHAPTERS`, button), the names 89px.
+Zola's sites answer 403 to headless Chromium and Joy's demo is not a wedding site, so Aisle stays the only wedding reference; Stripe Sessions and Vercel Ship were looked at as event neighbours only.
+
+### What the mock now draws from it
+
+- Bar (sticky, tinted from the project's own primary mixed 6% into its ground): drawn monogram (initials in a hairline circle), brand and the screens in tracked small caps, the page's one action as a dark square button. The button leaves the masthead; later screens have no bar button.
+- Masthead: tracked eyebrow, names `clamp(4rem, 1rem + 18vw, 14rem)` capped by the longest name (`--n`), `date · place`, italic lines for a headline that is not the names and a tagline that is not a place, the clock, `Begin` with an arrow to the first chapter.
+- Chapters: ordinal (`One`, `Two`) as a tracked label over the title in a `19rem` column; a closing signature with a hairline ornament; chapter index at the right from `80rem`.
+- Not taken: the photographs, scroll reveals, the sticky `01 / 07` pill on a phone, the narrower condensed face (the mock has only system serifs, so the names are capped to fit).
