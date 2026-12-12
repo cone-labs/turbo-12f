@@ -374,7 +374,7 @@ const tmLandingCSS = `
 @a .lp-fine{margin:0;padding:.75rem 0 0;color:var(--st-muted);font-size:.875rem}
 @a .lp-tb .tbr{margin-left:0}
 @a .lp-tb .tbr{display:none}
-@a .lp-tb .lp-next{padding:0;min-height:0;border:0;background:none;color:var(--st-action);font:700 .875rem/1.4 var(--font);text-decoration:none}
+@a .lp-tb .lp-next{padding:0;min-height:0;border:0;box-shadow:none;background:none;color:var(--st-action);font:700 .875rem/1.4 var(--font);text-decoration:none}
 @a .lp-tb .lp-next::before{content:"[\00a0"}
 @a .lp-tb .lp-next::after{content:"\00a0]"}
 @a .lp-mn,@a .lp-fw,@a .tm-hero{padding-left:clamp(1rem,3vw,1.75rem);padding-right:clamp(1rem,3vw,1.75rem)}
