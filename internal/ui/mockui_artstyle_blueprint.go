@@ -737,7 +737,7 @@ const bpAppCSS = `
 @st .app[data-nav=side] .tb{position:sticky;top:0;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:.75rem;height:auto;min-height:100%;padding:.75rem 1rem;overflow:hidden auto;border:0;border-right:1px solid var(--st-line);background:var(--st-surface)}
 @st .app[data-nav=side] .tb nav{flex:1;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:.125rem;justify-content:flex-start}
 @st .app[data-nav=side] .tb nav a{display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:auto;padding:.3rem .5rem;font-size:.9375rem;text-align:left}
-@st .app[data-nav=side] .tb nav a.on{background:color-mix(in srgb,var(--st-ink) 14%,transparent);color:var(--st-ink)}
+@st .app[data-nav=side] .tb nav a.on{background:color-mix(in srgb,var(--st-ink) 8%,transparent);color:var(--st-ink)}
 @st .app[data-nav=side] .mn{margin:0;min-height:0;padding:1.25rem clamp(1rem,3vw,1.75rem) 2rem;border:0;background:transparent}
 }
 @d .stage{min-height:0}

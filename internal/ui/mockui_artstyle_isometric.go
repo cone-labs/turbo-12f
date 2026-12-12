@@ -667,6 +667,7 @@ const isoToolsCSS = `
 @D .ap .col{padding:.75rem}
 @D .ap .col .card{padding:.75rem;border:2px solid var(--st-ink);border-radius:.5rem;background:var(--st-bg)}
 @D .slot{border:2px solid var(--st-ink);border-radius:.5rem;background:var(--st-lite);box-shadow:none;color:var(--st-ink)}
+@D .slot small,@D .slot .meta{color:var(--st-ink)}
 @D .agenda li{padding:1rem 1.25rem;margin-bottom:1rem;border:var(--is-bd) solid var(--st-ink);border-radius:.75rem;background:var(--st-surface);box-shadow:var(--is-slab-s)}
 @D .inp{border:2px solid var(--st-ink);border-radius:.5rem;background:var(--st-surface)}
 @D .pill{border:2px solid var(--st-ink);border-radius:.375rem}
