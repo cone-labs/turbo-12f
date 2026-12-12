@@ -80,8 +80,8 @@ func risoTokens(th rolecontext.MockTheme) styleTokens {
 		}
 		return labelOn(f)
 	}
-	two, three = fill(two, label(two)), fill(three, label(three))
-	t := styleTokens{Bg: paper, Surface: surface, Ink: ink, Line: ink, Link: one}
+	two, three = fillAt(two, ink, 6.6), fillAt(three, ink, 6.6)
+	t := styleTokens{Bg: paper, Surface: surface, Ink: ink, Line: ink, Link: holdOn(one, 5.2, paper, surface, mix(paper, ink, .16))}
 	t.Muted = holdOn(mix(ink, paper, .2), styleTextRatio, paper, surface)
 	t.A1, t.A2, t.A3 = one, two, three
 	t.Action = two
@@ -90,7 +90,7 @@ func risoTokens(th rolecontext.MockTheme) styleTokens {
 	if rolecontext.Contrast(one, three) < styleTextRatio {
 		num = ink
 	}
-	t.Extra = map[string]string{"pinkt": holdOn(mix(two, ink, .2), 3.3, paper, surface), "num": num}
+	t.Extra = map[string]string{"pinkt": holdOn(mix(two, ink, .2), 4.2, paper, surface, mix(paper, ink, .16)), "num": num}
 	return t.finish()
 }
 
@@ -413,7 +413,7 @@ const riBaseCSS = `
 @a .tb nav{margin:0 0 0 auto;gap:.5rem 1.5rem;flex-wrap:wrap}
 @a .tb nav a{height:auto;padding:0;border:0;border-radius:0;background:none;font:800 .9375rem/1.4 var(--ri-disp);letter-spacing:.01em;color:var(--st-ink)}
 @a .tb nav a:hover{color:var(--st-link)}
-@a .tb nav a.on{box-shadow:inset 0 -.4rem 0 var(--st-a3)}
+@a .tb nav a.on,@a .lp-tb nav a.on{color:var(--st-ink);background:transparent;box-shadow:inset 0 -.4rem 0 var(--st-a3)}
 @a .tb nav a.on::after,@a .tb nav a.on::before{display:none}
 @a .tbr{margin-left:0}
 @a .mn{padding:0 var(--gutter) 4rem}
@@ -498,6 +498,7 @@ const riLandingCSS = `
 @l .lp-links .brand span{font:900 1.25rem/1 var(--ri-disp);text-transform:uppercase;letter-spacing:-.02em;color:var(--st-ink)}
 @l .lp-foot>.lp-links{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-top:3rem;padding:1.25rem var(--gutter);background:var(--st-ink);color:var(--st-bg)}
 @l .lp-foot>.lp-links .brand span,@l .lp-foot>.lp-links nav a{color:var(--st-bg)}
+@l .lp-foot>.lp-links nav a.on{box-shadow:none;text-decoration:underline;text-decoration-color:var(--st-a3);text-decoration-thickness:4px;text-underline-offset:.3em}
 @l .lp-fine{margin:0;padding:.75rem var(--gutter) 2.5rem;color:var(--st-muted);font:400 .875rem var(--font)}
 @media(min-width:48rem){@st .app[data-fl] .points{grid-template-columns:repeat(var(--cm,2),minmax(0,1fr))}@st .app[data-fl] .plans{grid-template-columns:repeat(var(--cm,3),minmax(0,1fr))}}
 @media(min-width:68rem){@st .app[data-fl] .points{grid-template-columns:repeat(var(--c,3),minmax(0,1fr))}@st .app[data-fl] .plans{grid-template-columns:repeat(var(--c,3),minmax(0,1fr))}}
