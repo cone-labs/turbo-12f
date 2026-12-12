@@ -95,26 +95,22 @@ func edLines(h string) []string {
 	}
 	n = min(n, len(words))
 	width := func(i, j int) int { return utf8.RuneCountInString(strings.Join(words[i:j], " ")) }
-	// best[k][i] is the smallest longest-line width of words[i:] set in k lines; cut[k][i] where its first line ends.
+	// best[k][i] is the smallest longest-line width of words[i:] set in k lines.
 	type key struct{ k, i int }
-	best, cut := map[key]int{}, map[key]int{}
+	best := map[key]int{}
 	var solve func(k, i int) int
 	solve = func(k, i int) int {
 		if v, ok := best[key{k, i}]; ok {
 			return v
 		}
-		if k == 1 {
-			best[key{k, i}] = width(i, len(words))
-			cut[key{k, i}] = len(words)
-			return best[key{k, i}]
-		}
-		bv, bj := 1<<30, i+1
-		for j := i + 1; j <= len(words)-(k-1); j++ {
-			if v := max(width(i, j), solve(k-1, j)); v < bv {
-				bv, bj = v, j
+		bv := width(i, len(words))
+		if k > 1 {
+			bv = 1 << 30
+			for j := i + 1; j <= len(words)-(k-1); j++ {
+				bv = min(bv, max(width(i, j), solve(k-1, j)))
 			}
 		}
-		best[key{k, i}], cut[key{k, i}] = bv, bj
+		best[key{k, i}] = bv
 		return bv
 	}
 	solve(n, 0)
@@ -127,10 +123,12 @@ func edLines(h string) []string {
 	return lines
 }
 
-// edHeadline is the page's one h1, its lines stepping across the page. The last line takes the accent when there is more than one.
-// The size shrinks when a line is long, so no word is ever wider than the column.
-func edHeadline(class, text string) string {
-	lines := edLines(text)
+// edHeadline is the page's one h1, its lines stepping across the page, set from a headline by edLines.
+func edHeadline(class, text string) string { return edSet(class, edLines(text)) }
+
+// edSet sets given lines as the h1. The last line takes the accent when there is more than one. The size shrinks when a line is long, so
+// no word is ever wider than the column.
+func edSet(class string, lines []string) string {
 	if len(lines) == 0 {
 		return `<h1 class="` + class + `"></h1>`
 	}
