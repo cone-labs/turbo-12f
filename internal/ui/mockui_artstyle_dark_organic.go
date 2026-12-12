@@ -69,7 +69,7 @@ func darkOrganicTokens(th rolecontext.MockTheme) styleTokens {
 	olive := hexOfHSL(h, .24, .27)
 	olive2 := hexOfHSL(h, .2, .2)
 	t.Ink = holdOn(hexOfHSL(.14, .42, .92), 8, t.Bg, t.Surface, olive)
-	t.Muted = holdOn(hexOfHSL(h, .1, .68), 5.2, t.Bg, t.Surface, olive)
+	t.Muted = holdOn(hexOfHSL(h, .1, .68), 5.4, t.Bg, t.Surface, olive, mix(olive, t.Ink, .27))
 	t.Line = mix(t.Surface, t.Ink, .16)
 	lime := "#d4ef47"
 	action := th.Primary
