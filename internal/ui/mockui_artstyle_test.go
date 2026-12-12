@@ -567,7 +567,7 @@ func TestTheSafetyRulesCatchWhatTheyAreMeantToCatch(t *testing.T) {
 	st := probeStyle("swiss")
 	withStyles(t, st)
 	spec := withStyle(styleSpecs()[rolecontext.TemplateLanding], "swiss")
-	base := renderMockUI(withStyle(spec, ""), "home", "desktop", designBrand, "n", mockNow)
+	base := renderMockUI(withStyle(styleOnPage(spec), ""), "home", "desktop", designBrand, "n", mockNow)
 	doc := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
 	if got := styleProblems(st, doc, base, nil); len(got) != 0 {
 		t.Fatalf("the probe style has problems: %v", got)
@@ -638,7 +638,7 @@ func TestEveryStyleIsSafe(t *testing.T) {
 						for _, device := range []string{"desktop", "mobile"} {
 							where := fmt.Sprintf("%s/%s/%s/%s", template, name, s.ID, device)
 							doc := renderMockUI(spec, s.ID, device, designBrand, "n", mockNow)
-							base := renderMockUI(withStyle(spec, ""), s.ID, device, designBrand, "n", mockNow)
+							base := renderMockUI(withStyle(styleOnPage(spec), ""), s.ID, device, designBrand, "n", mockNow)
 							for _, p := range styleProblems(st, doc, base, tokenValues) {
 								t.Errorf("%s: %s", where, p)
 							}
