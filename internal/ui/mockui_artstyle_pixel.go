@@ -122,15 +122,18 @@ func pixelTokens(th rolecontext.MockTheme) styleTokens {
 		"cloud": pixelAtLum(sky, .4, .12),
 		"hill1": pixelAtLum(l2, .35, .045),
 		"hill2": pixelAtLum(l2, .4, .028),
-		"grass": pixelAtLum(l2, .55, .12),
+		"grass": pixelAtLum(l2, .55, .07),
 		"dirt1": pixelAtLum(l1, .3, .03),
 		"dirt2": pixelAtLum(l1, .3, .018),
-		"pine":  pixelAtLum(l2, .5, .085),
+		"pine":  pixelAtLum(l2, .5, .06),
 		"moon":  pixelAtLum(l3, .55, .55),
 		"shade": pixelAtLum(l3, .4, .28),
 		"skin":  pixelAtLum(l1, .6, .6),
 		"boot":  pixelAtLum(l1, .35, .03),
 	}
+	card := mix(t.Surface, "#ffffff", .14)
+	t.Extra["a1t"] = holdOn(t.A1, 5.4, t.Bg, t.Surface, horizon, card)
+	t.Extra["a2t"] = holdOn(t.A2, 5.4, t.Bg, t.Surface, horizon, card)
 	t.Ink = holdOn(hsl(sky, .6, .96), 8, t.Bg, t.Surface, horizon)
 	t.Muted = holdOn(hsl(sky, .45, .84), 4.5, t.Bg, t.Surface, horizon)
 	t.Line = hsl(sky, .4, .8)
@@ -557,7 +560,7 @@ background:var(--st-bg);color:var(--st-ink);font-family:var(--font);font-size:1.
 @A h1{letter-spacing:.02em;line-height:1.2}
 @A h2{letter-spacing:.03em;line-height:1.25}
 @A h3{letter-spacing:.03em;line-height:1.3;text-shadow:3px 3px 0 #000}
-@A h1 .hl{color:var(--st-a1)}
+@A h1 .hl{color:var(--st-a1t);background:var(--st-bg);padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 @A .lede,@A .sub{color:var(--st-muted)}
 @st a:focus-visible,@st button:focus-visible{outline:4px solid var(--st-a3);outline-offset:4px}
 @A .btn,@A .lpb,@A .px-go{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;height:auto;margin:4px;padding:.6rem 1.5rem;border:0;border-radius:0;background:var(--st-action);color:var(--st-on-action);font-family:var(--px-mono);font-size:1rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;box-shadow:0 -4px 0 0 var(--st-ink),0 4px 0 0 var(--st-ink),-4px 0 0 0 var(--st-ink),4px 0 0 0 var(--st-ink),inset -4px -4px 0 0 rgba(0,0,0,.32),inset 4px 4px 0 0 rgba(255,255,255,.3)}
@@ -571,7 +574,7 @@ background:var(--st-bg);color:var(--st-ink);font-family:var(--font);font-size:1.
 @A .lp-tb,@A>.tb,@S .sh,@C .cd-ebar{background:var(--st-bg);border-bottom:4px solid var(--st-ink);border-radius:0;box-shadow:0 4px 0 0 #000}
 @A .lp-tb nav a,@A>.tb nav a,@S .sh nav a,@C .cd-elinks a{border-radius:0;color:var(--st-muted);font-family:var(--px-mono);font-size:.9375rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
 @A .lp-tb nav a:hover,@A>.tb nav a:hover,@S .sh nav a:hover,@C .cd-elinks a:hover{color:var(--st-ink);background:color-mix(in oklab,var(--st-a2) 18%,transparent);box-shadow:none}
-@A .lp-tb nav a.on,@A>.tb nav a.on,@S .sh nav a[aria-current],@C .cd-elinks a[aria-current]{color:var(--st-a1);background:transparent;box-shadow:inset 0 -4px 0 var(--st-a1)}
+@A .lp-tb nav a.on,@A>.tb nav a.on,@S .sh nav a[aria-current],@C .cd-elinks a[aria-current]{color:var(--st-a1t);background:transparent;box-shadow:inset 0 -4px 0 var(--st-a1)}
 @A>.tb nav a.on::after{display:none}
 @media (forced-colors:active){@A .btn,@A .lpb,@A .px-go{border:2px solid ButtonText}@A .px-card,@A .pt,@A .plan,@A .product,@A .tile{border:2px solid CanvasText}}
 `
@@ -614,7 +617,7 @@ const pixelLandingCSS = `
 @A .px-copy .btn{margin-top:.75rem}
 @A .px-stage{position:relative;display:flex;justify-content:flex-start;align-self:start;padding-top:5rem}
 @A .px-card{position:relative;width:min(100%,22rem);padding:1.75rem 1.5rem 1.5rem;{{BOX}}}
-@A .px-card .t{position:absolute;top:-1.1rem;left:1rem;max-width:calc(100% - 2rem);margin:0;padding:0 .5rem;overflow:hidden;background:var(--st-surface);color:var(--st-a1);font-family:var(--px-mono);font-size:.9375rem;font-weight:700;letter-spacing:.04em;line-height:1.5;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
+@A .px-card .t{position:absolute;top:-1.1rem;left:1rem;max-width:calc(100% - 2rem);margin:0;padding:0 .5rem;overflow:hidden;background:var(--st-surface);color:var(--st-a1t);font-family:var(--px-mono);font-size:.9375rem;font-weight:700;letter-spacing:.04em;line-height:1.5;text-overflow:ellipsis;text-transform:uppercase;white-space:nowrap}
 @A .px-card .v{margin:0;font-family:var(--px-mono);font-size:2.75rem;font-weight:700;line-height:1.1;overflow-wrap:anywhere;text-shadow:3px 3px 0 #000}
 @A .px-card .v.long{font-size:2rem}
 @A .px-card .v.longer{font-size:1.5rem;line-height:1.2}
@@ -655,7 +658,7 @@ const pixelLandingCSS = `
 @A .lp-art{display:none}
 @A .lp-links{padding:1.25rem 0;background:transparent;border-top:4px solid var(--st-line)}
 @A .lp-links nav a,@st .lp-foot nav a{color:var(--st-muted);font-family:var(--px-mono);font-size:.9375rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-@A .lp-links nav a.on,@st .lp-foot nav a.on{color:var(--st-a1)}
+@A .lp-links nav a.on,@st .lp-foot nav a.on{color:var(--st-a1t)}
 @A .lp-fine{color:var(--st-muted);font-family:var(--px-mono);font-size:.9375rem}
 @media (max-width:819px){
 @A{--px-h:62rem}
@@ -759,7 +762,7 @@ const pixelCountdownCSS = `
 @C .cd-side .lbl{display:none}
 @C .cd-side h2,@C .cd h1.cd-t{font-size:clamp(1.5rem,3vw,2.25rem);line-height:1.2;text-transform:uppercase}
 @C .cd-side .lbl:last-child{display:block;color:var(--st-muted);font-family:var(--px-mono);font-size:.9375rem;letter-spacing:.03em;text-transform:none}
-@C .sched .t{color:var(--st-a2);font-family:var(--px-mono);font-size:1.0625rem;font-weight:700;letter-spacing:.03em;text-transform:none}
+@C .sched .t{color:var(--st-a2t);font-family:var(--px-mono);font-size:1.0625rem;font-weight:700;letter-spacing:.03em;text-transform:none}
 @C .sched .rt b{font-family:var(--px-mono);font-size:1.125rem;font-weight:700}
 @C .sched .rt small{color:var(--st-muted);font-size:1rem;font-style:normal}
 @C .sched .meta{color:var(--st-muted);font-size:.9375rem;letter-spacing:0;text-transform:none}
@@ -832,7 +835,7 @@ const pixelContentCSS = `
 @A .ps .tile .pl{border:0;border-radius:0;box-shadow:0 -4px 0 0 var(--st-line),0 4px 0 0 var(--st-line),-4px 0 0 0 var(--st-line),4px 0 0 0 var(--st-line)}
 @A .ps .tile h2{margin-top:1.25rem;font-size:1.125rem}
 @A .ps .tile p{max-width:none;color:var(--st-muted)}
-@A .ps .tile .stamp{margin-top:.5rem;color:var(--st-a1);font-family:var(--px-mono);font-weight:700;font-variant-numeric:tabular-nums}
+@A .ps .tile .stamp{margin-top:.5rem;color:var(--st-a1t);font-family:var(--px-mono);font-weight:700;font-variant-numeric:tabular-nums}
 @A .ps[data-dark] .pl{border-color:var(--st-line)}
 @A .tags li{border-radius:0;border:0;background:transparent;color:var(--st-muted);padding:.15rem .7rem;font-family:var(--px-mono);font-size:.9375rem;box-shadow:inset 0 0 0 3px var(--st-line)}
 @A .facts{padding:1.5rem 0;border:0;border-top:4px solid var(--st-line);background:transparent}
@@ -856,7 +859,7 @@ const pixelGameCSS = `
 @A .cell.lit{background:var(--st-a3);box-shadow:inset 0 0 0 4px var(--st-ink),inset -8px -8px 0 0 rgba(0,0,0,.3)}
 @A .gm .ctl{padding:1.25rem 0 0;border:0;border-top:4px solid var(--st-line);background:transparent}
 @A .hud .big{font-family:var(--px-mono);font-size:1.75rem;font-weight:700;letter-spacing:0;text-shadow:3px 3px 0 #000}
-@A .rank{color:var(--st-a1);font-family:var(--px-mono)}
+@A .rank{color:var(--st-a1t);font-family:var(--px-mono)}
 @A .bar{height:1rem;border:0;border-radius:0;background:transparent;box-shadow:inset 0 0 0 4px var(--st-line)}
 @A .bar i{border-radius:0;background:var(--st-a2)}
 @A .gcard p{color:var(--st-muted)}
