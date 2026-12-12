@@ -108,9 +108,9 @@ func pcTokens(th rolecontext.MockTheme) styleTokens {
 		inkH = p0
 	}
 	ink := holdOn(hexOfHSL(inkH, .28, .22), 9, bg, surface)
-	a1 := fill(hexOfHSL(hues[0], .78, .72), ink)
-	a2 := fill(hexOfHSL(hues[1], .45, .52), ink)
-	a3 := fill(hexOfHSL(hues[2], .86, .68), ink)
+	a1 := fillAt(hexOfHSL(hues[0], .78, .72), ink, 5.4)
+	a2 := fillAt(hexOfHSL(hues[1], .45, .52), ink, 5.4)
+	a3 := fillAt(hexOfHSL(hues[2], .86, .68), ink, 5.4)
 	night := hexOfHSL(hues[1], .35, .17)
 	onNight := bg
 	t := styleTokens{Bg: bg, Surface: surface, Ink: ink, Line: ink, Action: a1, A1: a1, A2: a2, A3: a3, Link: ink}
@@ -126,6 +126,27 @@ func pcTokens(th rolecontext.MockTheme) styleTokens {
 		"sky":        mix(a2, bg, .8),
 	}
 	return t
+}
+
+// fillAt is fill with a margin: the accent pulled to a tone that carries the label at ratio, so a grain or a halftone over the fill (which
+// lifts or lowers a few pixels around each glyph) never takes the label under 4.5:1. The styles with a texture over their fills use it
+// with 5.2 to 5.4.
+func fillAt(accent, label string, ratio float64) string {
+	if rolecontext.Contrast(accent, label) >= ratio {
+		return accent
+	}
+	h, s, l := hslOf(accent)
+	step := 0.02
+	if rolecontext.Contrast(label, "#000000") > rolecontext.Contrast(label, "#ffffff") {
+		step = -0.02
+	}
+	for range 50 {
+		l = min(max(l+step, 0), 1)
+		if c := hexOfHSL(h, s, l); rolecontext.Contrast(c, label) >= ratio {
+			return c
+		}
+	}
+	return mix(accent, label, .9)
 }
 
 // ---------- the pictures ----------
@@ -323,7 +344,7 @@ const pcBaseCSS = `
 @a .brand i{display:none}
 @a .brand span,@a .tb .brand span{white-space:normal;font:700 1.5rem/1 {{SERIF}};letter-spacing:-.01em;text-transform:none;overflow-wrap:break-word}
 @a .brand span::before{content:"";display:inline-block;width:1.25rem;height:1.25rem;margin-right:.5rem;border-radius:50%;background:var(--st-a3);vertical-align:-.2em;box-shadow:inset -.3rem -.1rem 0 -.05rem color-mix(in oklab,var(--st-a3) 70%,var(--st-ink))}
-@a .pc-hl{color:var(--st-coral-ink)}
+@a .pc-hl{color:var(--st-ink);background:linear-gradient(transparent 58%,var(--st-a1) 58% 94%,transparent 94%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
 @a .pc-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;width:100vw;max-width:none;margin-left:calc(50% - 50vw);min-height:clamp(34rem,calc(100svh - 5.5rem),50rem);padding:clamp(2rem,7vh,4.5rem) max(var(--gutter),calc(50% - 34.75rem)) clamp(9rem,26vh,15rem);background:var(--st-sky);--pc-sea:clamp(9rem,26vh,15rem)}
 @a .pc-hero.sm{min-height:0;--pc-sea:6rem;padding-bottom:calc(var(--pc-sea) + 1.5rem);padding-top:2rem}
 @a .pc-copy{position:relative;z-index:3;display:flex;flex-direction:column;align-items:flex-start;max-width:40rem;min-width:0}
