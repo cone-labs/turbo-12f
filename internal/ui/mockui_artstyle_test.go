@@ -614,6 +614,7 @@ func TestEveryStyleIsSafe(t *testing.T) {
 	for _, id := range registeredStyles() {
 		st := styles[id]
 		t.Run(id, func(t *testing.T) {
+			t.Parallel()
 			for rule, why := range st.Allow {
 				if !slicesContainsRule(rule) || strings.TrimSpace(why) == "" {
 					t.Errorf("exemption %q needs a known rule and a reason", rule)
