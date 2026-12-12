@@ -313,7 +313,7 @@ const bentoBaseCSS = `
 @A .tb{position:static;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;width:calc(100% - 2*var(--gutter));max-width:var(--wide);height:auto;min-height:0;margin:var(--gutter) auto 0;padding:.5rem .5rem .5rem 1rem;overflow:visible;mask:none;animation:none;border:1px solid var(--st-line);border-radius:999px;background:var(--st-surface)}
 @A .tb .brand i{border-radius:10px;background:var(--st-action);color:var(--st-on-action)}
 @A .tb .brand span{white-space:normal;color:var(--st-ink)}
-@A .tb nav{margin-left:auto;flex-wrap:wrap;gap:.25rem}
+@A .tb nav{margin-left:auto;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;gap:.25rem}
 @A .tb nav a{padding:.5rem .875rem;border-radius:999px;color:var(--st-muted);font-size:.9375rem;font-weight:500}
 @A .tb nav a:hover{background:var(--st-hover);color:var(--st-ink)}
 @A .tb nav a.on{background:var(--st-tint-a);color:var(--st-ink)}
@@ -700,7 +700,7 @@ const bentoToolsCSS = `
 @D .ap .rt small{color:var(--st-muted)}
 @D .ap .mk{border-radius:50%}
 @D .ap .meta{padding:.125rem .625rem;border-radius:999px;background:var(--st-bg);color:var(--st-ink)}
-@A .meta,@A .s-done .meta,@A .s-bad .meta{color:var(--st-ink)}
+@A .meta,@A .s-done .meta,@A .s-bad .meta,@A .tl .meta,@A .tl .s-bad .meta,@A .tl .s-bad :is(span,small){color:var(--st-ink)}
 @D .ap .prog,@D .ap .sum,@D .ap .cal,@D .ap .col,@D .ap .matrix{border:1px solid var(--st-line);border-radius:var(--bt-r);background:var(--st-surface)}
 @D .ap .sum{padding:var(--bt-pad);background:var(--st-action);color:var(--st-on-action)}
 @D .ap .sum b{font:700 2.25rem/1 var(--font);letter-spacing:-.05em;color:var(--st-on-action)}

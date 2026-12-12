@@ -663,6 +663,7 @@ const isoToolsCSS = `
 @D .ap .sum .bar{background:var(--st-surface)}
 @D .ap .sum .bar i{background:var(--st-mid)}
 @D .ap .cal,@D .ap .matrix{box-shadow:none}
+@D .ap .cal{padding-block:.75rem}
 @D .ap .col{padding:.75rem}
 @D .ap .col .card{padding:.75rem;border:2px solid var(--st-ink);border-radius:.5rem;background:var(--st-bg)}
 @D .slot{border:2px solid var(--st-ink);border-radius:.5rem;background:var(--st-lite);box-shadow:none;color:var(--st-ink)}

@@ -46,8 +46,10 @@ func TestNeumorphismShapesAreMadeOfLightAndDarkAndEveryEdgeHoldsThreeToOne(t *te
 			}
 		}
 		for role, fg := range map[string]string{"ink": tok.Ink, "muted": tok.Muted, "link": tok.Link} {
-			if c := rolecontext.Contrast(fg, tok.Bg); c < styleTextRatio {
-				t.Errorf("%s: %s on the base is %.2f:1", name, role, c)
+			for where, ground := range map[string]string{"the base": tok.Bg, "the inside of a well": mix(tok.Bg, tok.Extra["shd"], .95)} {
+				if c := rolecontext.Contrast(fg, ground); c < styleTextRatio {
+					t.Errorf("%s: %s on %s is %.2f:1", name, role, where, c)
+				}
 			}
 		}
 	}

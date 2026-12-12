@@ -48,11 +48,13 @@ func nmTokens(th rolecontext.MockTheme) styleTokens {
 	h, s, l := hslOf(th.Background)
 	t.Bg = hexOfHSL(h, min(s, .3), min(max(l, .84), .91))
 	t.Surface = t.Bg
-	t.Ink = holdOn(th.Text, 9, t.Bg)
-	t.Muted = holdOn(th.Muted, styleTextRatio, t.Bg)
 	_, _, bl := hslOf(t.Bg)
 	bh, bs, _ := hslOf(t.Bg)
 	shd := hexOfHSL(bh, min(bs*1.1, .4), max(bl-.17, .4))
+	// text inside a well sits where the dark shadow falls inward, so it must hold there too
+	well := mix(t.Bg, shd, .95)
+	t.Ink = holdOn(th.Text, 9, t.Bg, well)
+	t.Muted = holdOn(th.Muted, styleTextRatio, t.Bg, well)
 	hil := mix(t.Bg, "#ffffff", .85)
 	edge := t.Bg
 	for i := 1; i <= 40 && rolecontext.Contrast(edge, t.Bg) < 3; i++ {
@@ -79,7 +81,7 @@ func nmTokens(th rolecontext.MockTheme) styleTokens {
 	}
 	t.Line = edge
 	t.Action, t.A1, t.A2, t.A3 = action, action, shape(th.Secondary), shape(th.Accent)
-	t.Link = holdOn(action, styleTextRatio, t.Bg)
+	t.Link = holdOn(action, styleTextRatio, t.Bg, well)
 	t = t.finish()
 	t.Extra = map[string]string{"shd": shd, "hil": hil, "edge": edge, "faint": mix(t.Bg, t.Ink, .1)}
 	return t
@@ -527,6 +529,7 @@ const nmToolsCSS = `
 @D .ap .mk{border-color:var(--st-edge);background:var(--st-bg);color:var(--st-ink)}
 @D .ap .s-done .mk{border-color:var(--st-action);background:var(--st-action);color:var(--st-on-action)}
 @D .ap .prog,@D .ap .cal,@D .ap .col,@D .ap .matrix{border:1px solid var(--st-faint);border-radius:1.5rem;background:var(--st-bg);box-shadow:var(--nm-in)}
+@D .ap .cal{padding-block:.75rem;box-shadow:none;border-color:var(--st-edge)}
 @D .ap .sum{padding:1.75rem;border:1px solid var(--st-edge);border-radius:1.75rem;background:var(--st-action);color:var(--st-on-action);box-shadow:var(--nm-up)}
 @D .ap .sum,@D .ap .sum span{color:var(--st-on-action)}
 @D .ap .sum b{font:800 2.25rem/1 var(--font);letter-spacing:-.05em;color:var(--st-on-action)}

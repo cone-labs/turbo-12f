@@ -244,7 +244,7 @@ const clayBaseCSS = `
 @A .lede,@A .sub{color:var(--st-muted)}
 @A .eyb,@A .lbl{color:var(--st-muted);font-weight:700;letter-spacing:0;text-transform:none}
 @A .tb{position:static;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;width:calc(100% - 2*var(--gutter));max-width:var(--wide);height:auto;min-height:0;margin:1.25rem auto 0;padding:.625rem .75rem .625rem 1.25rem;overflow:visible;mask:none;animation:none;border:0;border-radius:999px;background:var(--st-surface);box-shadow:0 1rem 1.6rem -1rem color-mix(in oklab,var(--st-action) 40%,transparent),inset 0 -.35rem .6rem color-mix(in oklab,var(--st-bg) 80%,var(--st-ink)),inset 0 .35rem .6rem rgba(255,255,255,.9)}
-@A .tb .brand i{border-radius:50%;background:radial-gradient(circle at 32% 26%,color-mix(in oklab,var(--st-action) 60%,#fff),var(--st-action) 60%);color:var(--st-on-action);box-shadow:inset 0 -.2rem .35rem var(--st-deep)}
+@A .tb .brand i{border-radius:50%;background:var(--st-action);color:var(--st-on-action);box-shadow:inset 0 -.2rem .35rem var(--st-deep)}
 @A .tb .brand span{white-space:normal;font-weight:800;letter-spacing:-.02em;color:var(--st-ink)}
 @A .tb nav{margin-left:auto;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;gap:.25rem}
 @A .tb nav a{padding:.5rem 1rem;border-radius:999px;color:var(--st-muted);font-size:.9375rem;font-weight:700}
@@ -551,6 +551,7 @@ const clayToolsCSS = `
 @D .ap .meta{padding:.125rem .75rem;border-radius:999px;background:var(--st-a1);color:var(--st-ink)}
 @A .meta,@A .s-done .meta,@A .s-bad .meta{color:var(--st-ink)}
 @D .ap .prog,@D .ap .cal,@D .ap .col,@D .ap .matrix{border:0;border-radius:2rem;background:var(--st-surface);box-shadow:inset 0 -.4rem .6rem color-mix(in oklab,var(--st-bg) 80%,var(--st-ink)),inset 0 .4rem .6rem rgba(255,255,255,.9)}
+@D .ap .cal{padding-block:.75rem;box-shadow:0 .9rem 1.2rem -.9rem color-mix(in oklab,var(--st-action) 35%,transparent)}
 @D .ap .sum{padding:1.5rem;border:0;border-radius:2.25rem;background:var(--st-action);color:var(--st-on-action);box-shadow:0 1.4rem 1.8rem -1.1rem color-mix(in oklab,var(--st-action) 60%,#000),inset 0 -.8rem 1.2rem var(--st-deep),inset 0 .5rem .8rem rgba(255,255,255,.22)}
 @D .ap .sum,@D .ap .sum span{color:var(--st-on-action)}
 @D .ap .sum b{font:800 2.25rem/1 var(--font);letter-spacing:-.05em;color:var(--st-on-action)}
