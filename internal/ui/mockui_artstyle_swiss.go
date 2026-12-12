@@ -203,25 +203,25 @@ func (c *mockCtx) swLandingHero() string {
 func (c *mockCtx) swShopHero() string {
 	s := c.scr
 	var low, high float64
-	var unit string
+	var lowS, highS string
 	n := 0
 	for _, it := range s.Items {
 		if q, _, ok := priceOf(it); ok {
+			head := strings.TrimSpace(priceHead.FindString(it.Meta))
 			if n == 0 || q.Value < low {
-				low = q.Value
+				low, lowS = q.Value, head
 			}
 			if n == 0 || q.Value > high {
-				high = q.Value
+				high, highS = q.Value, head
 			}
-			unit = q.Unit
 			n++
 		}
 	}
 	rows := []swRow{{Key: "Items", Val: fmt.Sprint(len(s.Items))}}
 	if n > 0 {
-		rows = append(rows, swRow{Key: "From", Val: money(low, unit)})
+		rows = append(rows, swRow{Key: "From", Val: lowS})
 		if high > low {
-			rows = append(rows, swRow{Key: "Up to", Val: money(high, unit)})
+			rows = append(rows, swRow{Key: "Up to", Val: highS})
 		}
 	}
 	link := ""
