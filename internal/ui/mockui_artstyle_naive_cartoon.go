@@ -530,6 +530,7 @@ const ncCountdownCSS = `
 @c .nc-hero .lede{margin-top:1rem;font-style:normal}
 @c .nc-tiles{position:relative;z-index:3;width:100%;max-width:46rem;margin-top:1.75rem}
 @c .clk{gap:.75rem;align-items:stretch}
+@c .clk .when{align-self:center;text-align:center}
 @c .clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;max-width:none;padding:0;border:0}
 @c .clock>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;min-height:6.5rem;padding:.75rem .5rem;border:var(--nc-bd) solid var(--st-line);border-radius:var(--nc-r-sm);background:var(--st-a1);box-shadow:0 5px 0 var(--st-line);color:var(--st-ink)}
 @c .clock>div:nth-child(2){background:var(--st-a2)}

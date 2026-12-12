@@ -403,6 +403,7 @@ const fcCountdownCSS = `
 @c .fc-hero .lede{margin-top:1rem;font-style:normal}
 @c .fc-tiles{position:relative;z-index:2;width:100%;max-width:50rem;margin-top:2rem}
 @c .clk{gap:.75rem;align-items:stretch}
+@c .clk .when{align-self:center;text-align:center}
 @c .clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;max-width:none;padding:0;border:0}
 @c .clock>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;min-height:7rem;padding:.75rem .5rem;border-radius:var(--fc-r-md);background:var(--st-surface);box-shadow:var(--fc-sh);color:var(--st-ink)}
 @c .clock>div:nth-child(4){background:var(--st-navy);color:var(--st-on-navy)}
