@@ -108,9 +108,9 @@ func clTokens(th rolecontext.MockTheme) styleTokens {
 		inkH = p0
 	}
 	ink := holdOn(hexOfHSL(inkH, .16, .14), 12, bg, surface)
-	a1 := fill(hexOfHSL(hues[0], .66, .6), ink)
-	a2 := fill(hexOfHSL(hues[1], .55, .55), ink)
-	a3 := fill(hexOfHSL(hues[2], .85, .72), ink)
+	a1 := fillAt(hexOfHSL(hues[0], .66, .6), ink, 5.3)
+	a2 := fillAt(hexOfHSL(hues[1], .55, .55), ink, 5.3)
+	a3 := fillAt(hexOfHSL(hues[2], .85, .72), ink, 5.3)
 	t := styleTokens{Bg: bg, Surface: surface, Ink: ink, Line: ink, Action: a3, A1: a1, A2: a2, A3: a3, Link: ink}
 	t.Muted = holdOn(mix(ink, bg, .25), styleTextRatio, bg, surface)
 	t = t.finish()
