@@ -68,7 +68,7 @@ func handTokens(th rolecontext.MockTheme) styleTokens {
 	}
 	t.Muted = holdOn(th.Muted, styleTextRatio, t.Bg, t.Surface, marker)
 	t.Action, t.A1, t.A2, t.A3 = pen, pen, pencil, marker
-	t.Link = pen
+	t.Link = holdOn(pen, 5.3, t.Bg, t.Surface, mix(t.Bg, pen, .14), mix(t.Bg, t.Ink, .08))
 	t.Extra = map[string]string{
 		"marker": marker,
 		"plate1": mix(t.Bg, marker, .5),
