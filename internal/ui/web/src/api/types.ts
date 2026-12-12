@@ -669,6 +669,8 @@ export type MockUI = {
   design?: string
   template: string
   mood?: string
+  style?: string
+  styleLabel?: string
   brand?: string
   rev: number
   designed: boolean

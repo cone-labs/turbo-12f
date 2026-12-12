@@ -8,6 +8,30 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- Mock previews are drawn after real sites: four landing styles, a budget and planner app, two shops, a wedding or
+  launch countdown, a blog and a portfolio, each picked by the project's mood and colours.
+- A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
+- Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
+- A mock can be drawn in one of 32 art styles (neo-brutalism, editorial, aurora glass and more) in the project's colours;
+  the Context creator or the designer picks one, and a style you name sticks.
+
+### Added
+
+- A designer reviews each new or redrawn mock: it can tune mood, font, colors and page layout, and writes a design
+  brief for the builders. It never changes your words, and a failed pass keeps the mock as it was.
+- Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
+  light and dark at 375, 768 and 1280 px.
+
+## 0.3.8 (2026-12-08)
+
+### Fixed
+
+- The mock of a phone app drew a phone on Desktop and Tablet too; only Mobile draws the phone now.
+- A finished conversation read "Building" after its test site was published; it stays done.
+- "The plan is ready" said to open Plan before the Mock UI was approved; it now says to approve the mock first.
+
 ## 0.3.7 (2026-12-08)
 
 ### Added

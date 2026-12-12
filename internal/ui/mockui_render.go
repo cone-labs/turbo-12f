@@ -31,6 +31,8 @@ type mockCtx struct {
 	th          rolecontext.MockTheme
 	design      mockDesign
 	designAsked string
+	style       *artStyle
+	tok         styleTokens
 }
 
 func esc(s string) string { return html.EscapeString(s) }
@@ -102,6 +104,7 @@ q('[data-target]').forEach(function(el){var t=new Date(el.getAttribute('data-tar
 function tick(){var s=Math.max(0,Math.floor((t-Date.now())/1000));set('d',Math.floor(s/86400));set('h',Math.floor(s%86400/3600));set('m',Math.floor(s%3600/60));set('s',s%60)}tick();setInterval(tick,1000)});
 q('[data-screen]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();if(cm)return;post({type:'screen',id:a.getAttribute('data-screen')})})});
 q('[data-toggle]').forEach(function(el){el.addEventListener('click',function(){el.classList.toggle('on')})});
+q('.tb').forEach(function(tb){var a=tb.querySelector('nav a.on');if(a&&(a.offsetLeft<tb.scrollLeft||a.offsetLeft+a.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollLeft=a.offsetLeft+(a.offsetWidth-tb.clientWidth)/2;tb.addEventListener('focusin',function(e){if(e.target.closest('nav'))e.target.scrollIntoView({inline:'nearest',block:'nearest'})})});
 q('[data-add]').forEach(function(b){b.addEventListener('click',function(){var c=document.querySelector('[data-cart]');if(c)c.textContent=String(+c.textContent+1);if(!b.hasAttribute('data-keep'))b.textContent='Added'})});
 var game=document.querySelector('[data-game]');
 if(game){var cells=q('.cell',game),score=0,left=20,timer=0,lit=-1,go=false,sc=game.querySelector('[data-score]'),tm=game.querySelector('[data-time]'),st=game.querySelector('[data-start]'),bar=game.querySelector('[data-bar]');function fill(){if(bar)bar.style.width=Math.max(0,left)/20*100+'%'}
@@ -128,7 +131,7 @@ var r=el.getBoundingClientRect(),de=document.documentElement,w=Math.max(de.scrol
 post({type:'pin',selector:sel(el),label:label(el),x:r.width?(e.clientX-r.left)/r.width:.5,y:r.height?(e.clientY-r.top)/r.height:.5,pageX:(e.clientX+scrollX)/w,pageY:(e.clientY+scrollY)/h,viewW:innerWidth,viewH:h})},true);
 function typing(t){return !!t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))}
 function tabbable(){return q('a[href],button,[tabindex]').filter(function(el){return el.tabIndex>=0&&el.offsetParent!==null})}
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&dr&&!dr.hidden){e.preventDefault();show(false);return}if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||typing(e.target))return;
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&typeof dr!=='undefined'&&dr&&!dr.hidden){e.preventDefault();show(false);return}if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||typing(e.target))return;
 if(e.key==='Tab'){var f=tabbable(),a=document.activeElement;if(!f.length||(!e.shiftKey&&a===f[f.length-1])||(e.shiftKey&&(a===f[0]||a===document.body||a===document.documentElement))){e.preventDefault();post({type:'tab',shift:e.shiftKey})}return}
 if(e.key==='Escape'||e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='c'||e.key==='C'){e.preventDefault();post({type:'key',key:e.key})}});
 var layer=document.createElement('div');layer.id='t12-pins';document.body.appendChild(layer);
@@ -168,7 +171,15 @@ func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce s
 	if d.ID != design {
 		design = ""
 	}
-	c := &mockCtx{spec: spec, scr: spec.Screens[idx], idx: idx, device: device, now: now, th: d.theme(spec.Theme), design: d, designAsked: design}
+	st := styleFor(spec, d)
+	shown := spec
+	if st != nil {
+		shown = styleOnPage(spec)
+	}
+	c := &mockCtx{spec: shown, scr: shown.Screens[idx], idx: idx, device: device, now: now, th: d.theme(spec.Theme), design: d, designAsked: design, style: st}
+	if st != nil {
+		c.th = c.stylePage(c.th)
+	}
 	th := c.th
 	line := rgba(th.Text, .16)
 	if !d.Brand {
@@ -178,11 +189,15 @@ func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce s
 		}
 	}
 	vars := fmt.Sprintf(`:root{--bg:%s;--surface:%s;--text:%s;--muted:%s;--primary:%s;--secondary:%s;--accent:%s;--on-primary:%s;--on-p:%s;--font:%s;--grad:linear-gradient(135deg,%s,%s);--glass:%s;--line:%s;--p-soft:%s;--chq-c:%s;--field:%s;%s}`,
-		th.Background, th.Surface, th.Text, th.Muted, th.Primary, th.Secondary, th.Accent, readableOn(mix(th.Primary, th.Secondary, .5)), readableOn(th.Primary), d.font(spec.Font),
-		th.Primary, th.Secondary, rgba(th.Text, .08), line, rgba(th.Primary, .18), rgba(th.Text, .08), mix(th.Background, th.Text, .05), d.statusVars(th.Background))
+		th.Background, th.Surface, th.Text, th.Muted, th.Primary, th.Secondary, th.Accent, readableOn(mix(th.Primary, th.Secondary, .5)), readableOn(th.Primary), d.font(shown.Font),
+		th.Primary, th.Secondary, rgba(th.Text, .08), line, rgba(th.Primary, .18), rgba(th.Text, .08), mix(th.Background, th.Text, .05), d.statusVars(th))
 	css, body := c.template()
+	var styleCSS, styleAttr, defs string
+	if st != nil {
+		styleCSS, styleAttr, defs = c.styleSheet(), ` data-style="`+st.ID+`"`, styleDefs(c.tok)
+	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<!doctype html><html lang="en" data-device="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><style>%s%s%s%s</style></head><body class="t-%s" data-design="%s">%s<script nonce="%s">%s</script></body></html>`,
-		device, esc(spec.Brand+" · "+c.scr.Name), vars, baseCSS, primitivesCSS, css, esc(spec.Template), d.ID, body, esc(nonce), frameScript)
+	fmt.Fprintf(&b, `<!doctype html><html lang="en" data-device="%s"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title><style>%s%s%s%s%s</style></head><body class="t-%s" data-design="%s"%s>%s%s<script nonce="%s">%s</script></body></html>`,
+		device, esc(spec.Brand+" · "+c.scr.Name), vars, baseCSS, primitivesCSS, css, styleCSS, esc(spec.Template), d.ID, styleAttr, defs, body, esc(nonce), frameScript)
 	return b.String()
 }

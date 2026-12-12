@@ -156,7 +156,8 @@ func TestQuantitiesAreNumbersNotDatesOrTimes(t *testing.T) {
 func TestTheBudgetIsDrawnFromItsOwnNumbers(t *testing.T) {
 	doc := renderMockUI(plannerMock(), "budget-planner", "desktop", "", "n", mockNow)
 	for _, want := range []string{
-		`data-layout="chart"`, `<b>$2,350</b><span>of $3,000 in total</span>`, `width:74.7%`, `width:45.0%`, `width:90.0%`, `width:100.0%`, "$1,120 / $1,500 limit",
+		`data-layout="chart"`, `<b>$2,350</b><span>of $3,000 in total</span>`, `width:74.7%`, `width:45.0%`, `width:90.0%`, `width:100.0%`,
+		`<span class="amt num">$1,120</span><span class="of num">of $1,500 limit</span><span class="pill num ok">$380 left</span>`, `<span class="pill num zero">$0</span>`,
 	} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the budget lacks %q", want)
@@ -169,24 +170,25 @@ func TestTheBudgetIsDrawnFromItsOwnNumbers(t *testing.T) {
 
 func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 	doc := renderMockUI(plannerMock(), "daily-schedule", "desktop", "", "n", mockNow)
-	for _, want := range []string{`data-layout="calendar"`, `<span style="top:0px">08:00</span>`, `<span style="top:720px">17:00</span>`} {
+	for _, want := range []string{`data-layout="calendar"`, `<span style="top:0px">08:00</span>`, `<span style="top:432px">17:00</span>`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the schedule lacks %q", want)
 		}
 	}
-	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b><span class="meta num">([^<]+)</span>`)
+	// a block is a title and its span: in a task app a span with how long it lasts under the title, elsewhere a time at its right
+	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b>(?:<span class="meta num">|<small>)([^<]+)<`)
 	got := slot.FindAllStringSubmatch(doc, -1)
 	want := []struct{ top, height, title, time string }{
-		{"41.5", "37.0", "Morning email triage", "08:30–09:00"},
-		{"81.5", "157.0", "Research &amp; write video script", "09:00–11:00"},
-		{"241.5", "37.0", "Buffer block", "11:00–11:30"},
-		{"481.5", "77.0", "Content editing &amp; team call", "14:00–15:00"},
+		{"25.5", "22.0", "Morning email triage", "08:30–09:00"},
+		{"49.5", "93.0", "Research &amp; write video script", "09:00–11:00"},
+		{"145.5", "22.0", "Buffer block", "11:00–11:30"},
+		{"289.5", "45.0", "Content editing &amp; team call", "14:00–15:00"},
 	}
 	if len(got) != len(want) || strings.Count(doc, `<li class="slot`) != len(want) {
 		t.Fatalf("%d blocks drawn, want %d", len(got), len(want))
 	}
 	for i, m := range got {
-		if m[1] != want[i].top || m[2] != want[i].height || m[7] != want[i].title || m[8] != want[i].time || m[3] != "0" || m[4] != "1" || m[6] != "0" {
+		if m[1] != want[i].top || m[2] != want[i].height || m[7] != want[i].title || !strings.HasPrefix(m[8], want[i].time) || m[3] != "0" || m[4] != "1" || m[6] != "0" {
 			t.Errorf("block %d is %v, want %+v alone in its lane", i, m[1:], want[i])
 		}
 	}
@@ -254,7 +256,7 @@ func TestAnythingThatIsNotAMatrixIsColumns(t *testing.T) {
 
 func TestAToDoListHasAQuickAddAndMarksWhatIsDoneAndWhatNeedsYou(t *testing.T) {
 	doc := renderMockUI(todoMock(), "today", "desktop", "", "n", mockNow)
-	for _, want := range []string{`class="compose"`, `>Task…<`, `row-toggle s-done`, `row-toggle s-bad`, `row-toggle s-now`, `row-toggle s-none`, `class="sr">Done. `, `class="sr">Needs you. `, `class="sr">Needs attention. `} {
+	for _, want := range []string{`class="compose"`, `>Task for today…<`, `row-toggle s-done`, `row-toggle s-bad`, `row-toggle s-now`, `row-toggle s-none`, `class="sr">Done. `, `class="sr">Needs you. `, `class="sr">Needs attention. `} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the list lacks %q", want)
 		}
@@ -282,12 +284,12 @@ func TestAFormIsItsFieldsAndASettingsPageItsSwitches(t *testing.T) {
 func TestABlogIsAFeedAndAPostIsNotDrawnAsItsHomePage(t *testing.T) {
 	home := renderMockUI(bakeryMock(), "home", "desktop", "", "n", mockNow)
 	post := renderMockUI(bakeryMock(), "post-page", "desktop", "", "n", mockNow)
-	for _, want := range []string{`data-layout="feed"`, `class="feat row-toggle"`, `<h2>Sourdough Morning</h2>`, `class="posts"`, `Weekend Croissant Batch`, `Nov 28 · 4 min read`, `>Read latest post<`} {
+	for _, want := range []string{`data-layout="feed"`, `class="fr row-toggle"`, `<h2>Sourdough Morning</h2>`, `class="cards"`, `Weekend Croissant Batch`, `Nov 28 · 4 min read`, `>Read latest post<`} {
 		if !strings.Contains(home, want) {
 			t.Errorf("the blog home lacks %q", want)
 		}
 	}
-	for _, want := range []string{`data-layout="detail"`, `class="prose">Read the full baking note`, `<h2>Comments</h2>`, `class="compose"`, `>Post comment<`, `Reader comment`} {
+	for _, want := range []string{`data-layout="detail"`, `class="note">Read the full baking note`, `<h2>Comments</h2>`, `class="compose"`, `>Post comment<`, `Reader comment`} {
 		if !strings.Contains(post, want) {
 			t.Errorf("the post page lacks %q", want)
 		}
@@ -295,11 +297,11 @@ func TestABlogIsAFeedAndAPostIsNotDrawnAsItsHomePage(t *testing.T) {
 	if n := strings.Count(post, ">Post comment<"); n != 1 {
 		t.Errorf("the post page has %d post-comment buttons", n)
 	}
-	if strings.Contains(post, `class="feat`) {
+	if strings.Contains(post, `class="fr`) {
 		t.Error("the post page repeats the home page's featured story")
 	}
 	tag := renderMockUI(bakeryMock(), "tag-page", "desktop", "", "n", mockNow)
-	if strings.Contains(tag, `class="feat`) || strings.Count(tag, `<article class="post`) != 2 {
+	if strings.Contains(tag, `class="fr`) || strings.Count(tag, `<article class="story`) != 2 {
 		t.Error("a tag page of two posts is a plain list of two")
 	}
 }
