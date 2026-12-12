@@ -272,11 +272,11 @@ const scBaseCSS = `
 @st .sc-h1m{font-size:calc(clamp(2.25rem,.8rem + 4vw,4rem)*var(--sc-k,1))}
 @st .sc-h1s{font-size:calc(clamp(2.25rem,.8rem + 3.6vw,3.75rem)*var(--sc-k,1))}
 @st .sc-tag{margin:0 0 1.25rem}
-@st .sc-hero{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(2rem,5vw,5rem);align-items:center;padding:clamp(2rem,5vw,4rem) 0 clamp(3rem,6vw,6rem)}
+@st .sc-hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(2rem,5vw,5rem);align-items:center;padding:clamp(1.5rem,4vw,3rem) 0 clamp(2.5rem,5vw,4.5rem)}
 @st .sc-copy{min-width:0}
 @st .sc-copy .lede{max-width:30rem;margin-top:1.5rem;color:var(--st-muted);font:400 clamp(1.0625rem,1rem + .3vw,1.1875rem)/1.65 var(--font)}
 @st .sc-act{margin-top:2rem}
-@st .sc-plate{position:relative;margin:0;aspect-ratio:6/7;border-radius:28px;background:var(--st-plate2);overflow:hidden}
+@st .sc-plate{position:relative;margin:0;aspect-ratio:1/1;max-height:min(34rem,calc(100svh - 10rem));width:100%;border-radius:28px;background:var(--st-plate2);overflow:hidden}
 @st .sc-room{position:absolute;inset:0;width:100%;height:100%}
 @st .sc-room .w{fill:var(--st-window)}
 @st .sc-room .a{fill:var(--st-deep)}
