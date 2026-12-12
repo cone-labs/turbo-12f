@@ -181,3 +181,13 @@ The list below is the default. A flavour that copies a real site may use what th
 ## Flavours drawn after a real site may use that site's decoration
 
 The bans above (gradients, glow, shadows, uppercase, letter-spaced labels, a fixed type scale) describe the factory UI. A landing flavour is a different brand: neon, minimal and cute may use whatever their live reference uses (CSS gradients and glows, a dotted texture, big `clamp()` display type, container-unit type inside a drawn product window, uppercase mono labels, pill shapes, soft shadows), scoped to `.app[data-fl="..."]`. What does not relax: one self-contained document (no network URL, no `@import`, no image, font or script file, no emoji; art is CSS and inline SVG), colours only from the validated theme, AA contrast (4.5, 3 for large text), no horizontal overflow at 390, 820 and 1280, and one primary button per screen. `TestEveryTemplateSpeaksTheSharedScale` skips only those flavour stylesheets (`withoutFlavourDecor`); `TestLandingFlavourStylesheetsStaySelfContained` and `TestEveryFlavourKeepsItsTilesAndHuesReadableInEveryPalette` hold the rest.
+
+## Art styles
+
+A spec may carry an optional `style` (an id of `rolecontext.MockStyleTable`, catalogue and recipes in
+`design/mock-references/art-styles.md`). A style draws the **Project colours** design as a technique (outlines and hard shadows,
+a serif masthead, frosted glass) with the project's own words, from palette tokens derived from its seven colours. Dark and Light
+stay the factory look. Without a style, nothing changes. The Context creator sets it only when the person's words or the subject
+call for one, the designer may change it, and a style the person names (or a reference image) locks it. A style's stylesheet sits
+between `/*flavour:style*/` markers and is exempt from the shared scale, as the real-site flavours are; the safety tests, the
+slop lint and the one-primary-action rule are not.
