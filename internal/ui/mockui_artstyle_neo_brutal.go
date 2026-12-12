@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -114,7 +115,11 @@ func nbTokens(th rolecontext.MockTheme) styleTokens {
 	}
 	hues = append(hues, best)
 	flat := func(i int) string { return fill(hexOfHSL(hues[i], .78, .72), ink) }
-	a1, a2, a3, a4 := flat(0), flat(1), flat(2), flat(3)
+	// the first fill is the person's primary; of the other three the brightest goes where the page needs light (the sun, the logo, the
+	// ticker's words on ink), the darkest where it needs weight
+	a1, rest := flat(0), []string{flat(1), flat(2), flat(3)}
+	sort.SliceStable(rest, func(i, j int) bool { return nbLuma(rest[i]) > nbLuma(rest[j]) })
+	a3, a2, a4 := rest[0], rest[1], rest[2]
 
 	t := styleTokens{Bg: bg, Surface: surface, Ink: ink, Line: ink, Action: a1, A1: a1, A2: a2, A3: a3, Link: ink}
 	t.Muted = holdOn(mix(ink, bg, .22), styleTextRatio, bg, surface)
@@ -122,6 +127,18 @@ func nbTokens(th rolecontext.MockTheme) styleTokens {
 	t.OnAction, t.OnA1, t.OnA2, t.OnA3 = ink, ink, ink, ink
 	t.Extra = map[string]string{"a4": a4, "on-a4": ink}
 	return t
+}
+
+// nbLuma is a colour's relative luminance, enough to order fills by how light they are.
+func nbLuma(hex string) float64 {
+	r, g, b := rgb01(hex)
+	lin := func(v float64) float64 {
+		if v <= .03928 {
+			return v / 12.92
+		}
+		return math.Pow((v+.055)/1.055, 2.4)
+	}
+	return .2126*lin(r) + .7152*lin(g) + .0722*lin(b)
 }
 
 func nbTooNear(hues []float64, h float64) bool {
@@ -221,7 +238,7 @@ func nbStarSpan(words string) string {
 
 // nbArt is the flat picture beside a headline: a sun disc with an outlined drawing on it and the sticker star. Which drawing it is
 // follows the project's name.
-func nbArt(c *mockCtx) string {
+func nbArt(c *mockCtx, words string) string {
 	var shapes string
 	switch seedPick(brandSeed(c.spec.Brand), "art", 3) {
 	case 0:
@@ -232,12 +249,12 @@ func nbArt(c *mockCtx) string {
 		shapes = `<rect x="70" y="244" width="62" height="70" rx="8" style="fill:var(--st-a2)"/><rect x="150" y="190" width="62" height="124" rx="8" style="fill:var(--st-a1)"/><rect x="230" y="130" width="62" height="184" rx="8" style="fill:var(--st-a4)"/><path d="M50 314h270" stroke-width="6"/>`
 	}
 	return `<div class="nb-art" aria-hidden="true"><div class="nb-sun"></div><svg viewBox="0 0 400 400"><g stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">` + shapes + `</g></svg>` +
-		`<div class="nb-star">` + nbStarSpan(nbStarWords(c)) + `</div></div>`
+		`<div class="nb-star">` + nbStarSpan(words) + `</div></div>`
 }
 
 func nbLandingHero(c *mockCtx) string {
 	s := c.scr
-	return `<header class="nb-hero" data-k="hero"><div class="nb-copy"><h1 class="display">` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "lede") + c.ctaButton("lg") + `</div>` + nbArt(c) + `</header>` + nbTicker(c)
+	return `<header class="nb-hero" data-k="hero"><div class="nb-copy"><h1 class="display">` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "lede") + c.ctaButton("lg") + `</div>` + nbArt(c, nbShopStarWords(c)) + `</header>` + nbTicker(c)
 }
 
 // ---------- the skin ----------
@@ -245,21 +262,22 @@ func nbLandingHero(c *mockCtx) string {
 // nbBaseCSS is the style's grammar on every template. "@a" stands for the page root with its scope, so the rules outrank the
 // templates' own flavour selectors (which carry one more class than the scope alone).
 const nbBaseCSS = `
-@st{--nb-bd:3px;--nb-r:12px;--nb-sh:6px 6px 0 var(--st-line);--nb-sh-sm:4px 4px 0 var(--st-line);--nb-disp:"Avenir Next Condensed","Arial Narrow","Franklin Gothic Medium",Impact,"Trebuchet MS",system-ui,sans-serif;--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--ui:var(--font);--r:12px;--r-sm:8px;--on-p:var(--st-ink);--field:var(--st-surface);--glass:transparent;color-scheme:light;font-weight:500;background-color:var(--st-bg);background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);background-size:32px 32px}
+@st{--wide:69.5rem;--nb-bd:3px;--nb-r:12px;--nb-sh:6px 6px 0 var(--st-line);--nb-sh-sm:4px 4px 0 var(--st-line);--nb-disp:"Avenir Next Condensed","Arial Narrow","Franklin Gothic Medium",Impact,"Trebuchet MS",system-ui,sans-serif;--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--ui:var(--font);--r:12px;--r-sm:8px;--on-p:var(--st-ink);--field:var(--st-surface);--glass:transparent;color-scheme:light;font-weight:500;background-color:var(--st-bg);background-image:linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px);background-size:32px 32px}
 @a{background:transparent}
 @a a:focus-visible,@a button:focus-visible,@a summary:focus-visible{outline:4px solid var(--st-line);outline-offset:4px;border-radius:var(--nb-r)}
 @a h1,@a h2,@a h3{font-family:var(--nb-disp);font-weight:900;letter-spacing:-.03em;color:var(--st-ink)}
 @a .btn{min-height:3.5rem;height:auto;padding:0 1.75rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:var(--st-action);color:var(--st-on-action);box-shadow:var(--nb-sh);font:900 1.125rem/1.1 var(--nb-disp);letter-spacing:.01em;white-space:normal;text-align:center;transition:transform .12s,box-shadow .12s}
 @a .btn:hover{filter:none;transform:translate(3px,3px);box-shadow:3px 3px 0 var(--st-line)}
 @a .btn:active{transform:translate(6px,6px);box-shadow:0 0 0 var(--st-line)}
-@a .btn.ghost{background:#fff;color:var(--st-ink);box-shadow:var(--nb-sh-sm);min-height:2.75rem;padding:0 1.25rem;border-radius:999px;font-size:1rem;box-shadow:inset 0 0 0 0 var(--st-line),3px 3px 0 var(--st-line)}
+@a .btn.ghost{min-height:2.75rem;padding:0 1.25rem;border-radius:999px;background:#fff;color:var(--st-ink);box-shadow:3px 3px 0 var(--st-line);font-size:1rem}
 @a .btn.ghost:hover{background:var(--st-a2);transform:translate(2px,2px);box-shadow:1px 1px 0 var(--st-line)}
 @a .btn.ghost:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--st-line)}
+@a .link:hover{text-decoration-thickness:5px}
 @a .link{color:var(--st-ink);font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
 @a .lede,@a .sub{color:var(--st-ink);font-weight:500}
 @a .eyb,@a .lbl{color:var(--st-muted);font-weight:700}
 @a .price{font-family:var(--nb-disp);font-weight:900;font-variant-numeric:tabular-nums}
-@a .tb{position:static;display:flex;flex-wrap:wrap;align-items:center;height:auto;min-height:0;padding:1rem var(--gutter);overflow:visible;mask:none;animation:none;background:transparent;border-bottom:0;gap:.75rem 1rem}
+@a .tb{position:static;display:flex;flex-wrap:wrap;align-items:center;height:auto;min-height:0;padding:1rem max(var(--gutter),calc(50% - 34.75rem));overflow:visible;mask:none;animation:none;background:transparent;border-bottom:0;gap:.75rem 1rem}
 @a .tb nav{display:flex;flex:0 1 auto;flex-wrap:wrap;gap:.5rem;align-items:center;min-width:0;max-width:100%}
 @a .tb nav a{display:inline-flex;align-items:center;height:auto;padding:.5rem .875rem;border:var(--nb-bd) solid var(--st-line);border-radius:999px;background:#fff;color:var(--st-ink);font-weight:700;font-size:.9375rem;line-height:1.2;white-space:normal;text-align:center}
 @a .tb nav a:hover{background:var(--st-a2)}
@@ -268,15 +286,14 @@ const nbBaseCSS = `
 @a .brand{max-width:100%;min-width:0;gap:0;padding:.5rem .75rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:var(--st-a3);color:var(--st-ink);box-shadow:var(--nb-sh-sm);font:900 1.375rem/1 var(--nb-disp);letter-spacing:-.02em}
 @a .brand i{display:none}
 @a .brand span{white-space:normal;font:inherit;letter-spacing:inherit}
-@a .tb .brand span{font:900 1.375rem/1 var(--nb-disp);letter-spacing:-.02em;text-transform:none;white-space:normal;overflow-wrap:anywhere}
-@media(prefers-reduced-motion:reduce){@st .btn{transition:none}}
+@a .tb .brand span{font:900 1.375rem/1 var(--nb-disp);letter-spacing:-.02em;text-transform:none;white-space:normal;overflow-wrap:break-word}
 `
 
 // nbLandingCSS draws the landing template: the proof's first screen (nav, headline with one highlight, lede, button, sun with a
 // drawing and the sticker star, then the ticker), then the points as outlined cards with a coloured plate, the plans as outlined
 // tiers with one raised, and the closing band.
 const nbLandingCSS = `
-@a .lp-tb{padding:1rem var(--gutter);justify-content:space-between}
+@a .lp-tb{justify-content:space-between}
 @a .lp-tb nav{margin-left:auto;margin-inline:auto 0}
 @a .lp-tb .tbr{display:none}
 @media(max-width:40rem){@st .app .lp-tb nav{display:none}@st .app .lp-tb .tbr{display:block;margin-left:auto}@st .app .lp-tb .lp-next{display:inline-flex;min-height:0;padding:.5rem .875rem;border:var(--nb-bd) solid var(--st-line);border-radius:999px;background:var(--st-a2);box-shadow:3px 3px 0 var(--st-line);color:var(--st-ink);font-weight:700;font-size:.9375rem;text-decoration:none}}
@@ -297,10 +314,11 @@ const nbLandingCSS = `
 @a .nb-track>div{display:flex;flex:none;align-items:center}
 @a .nb-ticker span{padding:.9rem 1rem .9rem 0;font:900 1.25rem/1 var(--nb-disp);letter-spacing:.03em;color:var(--st-a3)}
 @a .nb-ticker i{flex:none;width:1.1rem;height:1.1rem;margin-right:1rem;background:var(--st-a3);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-@media(prefers-reduced-motion:no-preference){@st .nb-track{animation:nb-drift 32s linear infinite}@keyframes nb-drift{to{transform:translateX(-50%)}}}
+@media(prefers-reduced-motion:no-preference){@st .nb-track{animation:nb-drift 5s linear 1}@keyframes nb-drift{to{transform:translateX(-50%)}}}
 @a .lp>.nb-ticker{margin-top:0}
 @a .lp>*+*{margin-top:4.5rem}
 @a .lp>.nb-hero+.nb-ticker{margin-top:0}
+@a .lp>.nb-ticker+*{margin-top:6rem}
 @a .points,@a .plans{gap:1.75rem}
 @a .pt:nth-child(n){display:flex;flex-direction:column;gap:.5rem;min-height:0;padding:0 0 1.5rem;overflow:hidden;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:var(--st-surface);box-shadow:var(--nb-sh);cursor:default}
 @a .pt:nth-child(n){background:var(--st-surface)}
@@ -322,7 +340,7 @@ const nbLandingCSS = `
 @a .plan .price{font-size:4rem;line-height:1;letter-spacing:-.04em;font-weight:900}
 @a .plan .per{display:inline;color:var(--st-ink);font:700 1rem var(--font)}
 @a .plan p{margin:0;color:var(--st-ink)}
-@a .plan .btn.ghost{margin-top:auto;margin-top:1rem}
+@a .plan .btn.ghost,@a .lp-head .btn{margin-top:1rem;font:900 1rem/1.1 var(--nb-disp);letter-spacing:.01em}
 @a .lp-end{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.75rem}
 @a .lp-el,@a .lp-er{display:flex;flex-direction:column;gap:1.75rem}
 @a .lp-big{flex:1;padding:2rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:var(--st-a3);box-shadow:var(--nb-sh)}
@@ -355,7 +373,7 @@ func nbShopHero(c *mockCtx) string {
 			link = `<span class="nb-go">` + esc(s.Cta) + `</span>`
 		}
 	}
-	return `<header class="sp nb-hero" data-k="header"><div class="nb-copy"><h1>` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "sub") + link + `</div>` + nbArt(c) + `</header>` + nbTicker(c)
+	return `<header class="sp nb-hero" data-k="header"><div class="nb-copy"><h1>` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "sub") + link + `</div>` + nbArt(c, nbShopStarWords(c)) + `</header>` + nbTicker(c)
 }
 
 // nbShopCSS draws the shop template: an ink announcement band, a sticker wordmark with pill links, the hero, outlined product
@@ -376,7 +394,7 @@ const nbShopCSS = `
 @s .nb-hero{padding:2.5rem 0 3.5rem;gap:2rem}
 @s .nb-hero h1{font:900 clamp(2.5rem,6vw,4.75rem)/.95 var(--nb-disp);letter-spacing:-.035em}
 @s .nb-hero .sub{margin-top:1.25rem;max-width:30rem;font-size:1.25rem;line-height:1.4}
-@s .nb-go{display:inline-flex;align-items:center;justify-content:center;min-height:3.5rem;margin-top:2rem;padding:0 1.75rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:var(--st-a4);color:var(--st-ink);box-shadow:var(--nb-sh);font:900 1.125rem/1.1 var(--nb-disp);letter-spacing:.01em;text-decoration:none;transition:transform .12s,box-shadow .12s}
+@s .nb-go{display:inline-flex;align-items:center;justify-content:center;min-height:3.5rem;margin-top:2rem;padding:0 1.75rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:var(--st-a2);color:var(--st-ink);box-shadow:var(--nb-sh);font:900 1.125rem/1.1 var(--nb-disp);letter-spacing:.01em;text-decoration:none;transition:transform .12s,box-shadow .12s}
 @s a.nb-go:hover{transform:translate(3px,3px);box-shadow:3px 3px 0 var(--st-line)}
 @s .nb-art{max-width:24rem}
 @s .nb-ticker{margin-bottom:0}
@@ -468,6 +486,21 @@ const nbShopCSS = `
 @media(max-width:40rem){@st .app.shop[data-flavour] .sh{display:flex}@st .app.shop[data-flavour] .sh .bg{display:none}@st .app.shop[data-flavour] .sh nav{display:none}@st .app.shop[data-flavour] .wm{text-align:left}}
 `
 
+// nbShopStarWords is the shelf's sticker: the lowest price on it ("From $4"), else the words any hero's star takes. The announcement
+// bar above already says the eyebrow, so the star does not say it twice.
+func nbShopStarWords(c *mockCtx) string {
+	low, unit, found := 0.0, "", false
+	for _, it := range c.scr.Items {
+		if q, _, ok := priceOf(it); ok && (!found || q.Value < low) {
+			low, unit, found = q.Value, q.Unit, true
+		}
+	}
+	if !found {
+		return nbStarWords(c)
+	}
+	return "From " + money(low, unit)
+}
+
 // nbCountdownHero is the countdown's opening: the headline with one highlighted word and the date as a highlighted tag on the left;
 // on the right the clock as four outlined number tiles, each a different fill, with the sticker star. The clock is the template's
 // own (cdClock), so the script that ticks it finds the same data-target and data-u hooks.
@@ -526,7 +559,7 @@ const nbCountdownCSS = `
 @c .cd-mast{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:2.5rem;padding-block:3rem 4rem}
 @c .nb-cdhero .nb-copy{align-items:flex-start}
 @c .nb-tag{display:inline-block;margin-bottom:1.25rem;padding:.375rem .875rem;border:var(--nb-bd) solid var(--st-line);border-radius:999px;background:#fff;color:var(--st-ink);font:800 .9375rem/1.2 var(--font);letter-spacing:0;text-transform:none;box-shadow:3px 3px 0 var(--st-line)}
-@c .nb-cdhero h1.display.plain{max-width:none;font:900 clamp(2.75rem,6.4vw,5.5rem)/.95 var(--nb-disp);letter-spacing:-.035em;overflow-wrap:anywhere}
+@c .nb-cdhero h1.display.plain{max-width:none;font:900 clamp(2.75rem,7vw,6.25rem)/.95 var(--nb-disp);letter-spacing:-.035em;overflow-wrap:anywhere}
 @c .cd-date{margin-top:1.75rem;gap:.75rem 1rem;font:700 1.25rem/1.3 var(--font);color:var(--st-ink)}
 @c .nb-date{display:inline-block;padding:.25rem .75rem;border:var(--nb-bd) solid var(--st-line);border-radius:10px;background:var(--st-a2);box-shadow:var(--nb-sh-sm);font:900 1.375rem/1.2 var(--nb-disp)}
 @c .cd-date em{font-style:normal;font-weight:700}
@@ -574,11 +607,12 @@ const nbCountdownCSS = `
 @c .cd-choice b{font:900 1.375rem/1.15 var(--nb-disp);color:var(--st-ink)}
 @c .cd-choice span{color:var(--st-muted)}
 @c .cd-choice[aria-pressed=true]{background:var(--st-a4);box-shadow:var(--nb-sh)}
+@c .cd-choice[aria-pressed=true] span{color:var(--st-ink)}
 @c .fld .lbl{color:var(--st-ink);font:800 1rem/1.2 var(--font);letter-spacing:0;text-transform:none}
 @c .inp{min-height:3.25rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:#fff;color:var(--st-ink);font-weight:600;box-shadow:var(--nb-sh-sm)}
 @c .acts .btn,@c .btn.lg{width:auto;min-height:3.5rem;padding:0 1.75rem;border-radius:var(--nb-r);background:var(--st-action);color:var(--st-on-action);font:900 1.125rem/1.1 var(--nb-disp);letter-spacing:.01em}
 
-@container (max-width:40rem){@st .app.cd[data-look] .cd-elinks{display:none}@st .app.cd[data-look] .cd-mono span{font-size:1.125rem}@st .app.cd[data-look] .nb-tiles .nb-star{top:auto;bottom:-1.75rem;right:-.25rem}}
+@container (max-width:40rem){@st .app.cd[data-look] .cd-elinks{display:none}@st .app.cd[data-look] .cd-mono span{font-size:1rem}@st .app.cd[data-look] .cd-ebar .btn{min-height:2.5rem;padding:0 1rem;font-size:.9375rem}@st .app.cd[data-look] .when{padding-right:6.5rem}@st .app.cd[data-look] .nb-tiles .nb-star{top:-1.75rem;right:-.25rem}}
 @container (max-width:56rem){@st .app.cd[data-look] .nb-tiles .nb-star{right:0}@st .app.cd[data-look] .cd-mast{grid-template-columns:minmax(0,1fr);gap:2rem;padding-top:1.5rem}@st .app.cd[data-look] .cd-ch{grid-template-columns:minmax(0,1fr);gap:1.5rem;padding-top:3rem}@st .app.cd[data-look] .nb-tiles{margin-top:1.5rem}}
 @container (max-width:36rem){@st .app.cd[data-look] .sched .row{grid-template-columns:minmax(0,1fr);gap:.5rem}@st .app.cd[data-look] .clock>div{min-height:7rem}@st .app.cd[data-look] .nb-tiles .nb-star{right:0;width:6.5rem;height:6.5rem;padding:1rem}}`
 
@@ -590,14 +624,14 @@ func nbBlogHero(c *mockCtx) string {
 	if len(s.Items) < 3 && s.Cta != "" {
 		cta = `<div class="acts-row"><button type="button" class="btn ghost chip">` + esc(s.Cta) + `</button></div>`
 	}
-	return `<header class="bh nb-hero" data-k="header"><div class="nb-copy"><h1>` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "lede") + cta + `</div>` + nbArt(c) + `</header>`
+	return `<header class="bh nb-hero" data-k="header"><div class="nb-copy"><h1>` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "lede") + cta + `</div>` + nbArt(c, nbStarWords(c)) + `</header>`
 }
 
 // nbPortfolioHero is the work page's opening: the headline with one highlighted word, the line and the ghost action the house look
 // draws, beside the sticker picture; the tiles follow.
 func nbPortfolioHero(c *mockCtx) string {
 	s := c.scr
-	return `<header class="pfh nb-hero" data-k="header"><div class="nb-copy"><h1 class="display">` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "cnt") + ghostIf(s.Cta) + `</div>` + nbArt(c) + `</header>`
+	return `<header class="pfh nb-hero" data-k="header"><div class="nb-copy"><h1 class="display">` + nbHighlight(s.Headline) + `</h1>` + pText(s.Tagline, "cnt") + ghostIf(s.Cta) + `</div>` + nbArt(c, nbStarWords(c)) + `</header>`
 }
 
 // nbBlogCSS draws the blog template: sticker bar, the hero, the featured post as an outlined text box beside an outlined plate, the
@@ -719,10 +753,20 @@ const nbAppCSS = `
 @d .ap .ph .eyb{display:inline-block;padding:.25rem .75rem;border:var(--nb-bd) solid var(--st-line);border-radius:999px;background:#fff;color:var(--st-ink);font:800 .9375rem/1.2 var(--font)}
 @d .ap .ph .sub{color:var(--st-ink);font-size:1.125rem}
 @d .ap .sub b,@d .px-ph .sub b{color:var(--st-ink);font-weight:900}
+@st .app[data-planner][data-nav=side] .bh{height:auto;align-items:center;gap:.5rem}
+@st .app[data-planner][data-nav=side] .bh .brand{height:auto;padding:.375rem .625rem;border-radius:var(--nb-r);font-size:1.125rem}
+@st .app[data-planner][data-nav=side] .bh .brand .ic{color:var(--st-ink)}
+@st .app[data-planner][data-nav=side] .bi{color:var(--st-ink)}
+@st .app[data-planner][data-nav=side] .mw{border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:#fff;color:var(--st-ink);font-weight:800}
+@st .app[data-planner][data-nav=side] .mw .on{background:var(--st-a3);box-shadow:none;color:var(--st-ink)}
+@st .app[data-planner][data-nav=side] .tb nav a{height:auto}
+@a .chip:not(.btn),@a .tl .chip{padding:0 .5rem;border:2px solid var(--st-line);border-radius:999px;background:var(--st-a3);color:var(--st-ink);font-weight:800;white-space:nowrap}
+@a .tl .chip::after{content:none}
+@a .tl .pj,@a .tl .lb,@a .tl .es,@a .tl .dt{color:var(--st-ink);font-weight:600}
 @d .ap .cph{flex-wrap:wrap;gap:.5rem 1rem;padding-bottom:1rem}
 @d .ap .cph h1{font:900 1.5rem/1.1 var(--nb-disp);letter-spacing:-.02em}
 @d .ap .cph .btn{min-height:2.5rem;padding:0 1rem;font-size:1rem;box-shadow:3px 3px 0 var(--st-line)}
-@d .ap .cph .ph-t{flex-wrap:wrap}
+@d .ap .cph .ph-t{flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%}
 @d .ap .compose{min-height:3.5rem;padding:.5rem .75rem;border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:#fff;box-shadow:var(--nb-sh-sm);color:var(--st-ink)}
 @d .ap .compose .ic{color:var(--st-ink)}
 @d .ap .compose .btn{min-height:2.5rem;padding:0 1.25rem;font-size:1rem;box-shadow:3px 3px 0 var(--st-line);border-radius:999px}
@@ -853,7 +897,7 @@ const nbGameCSS = `
 @a .page[data-layout^=game] .ph .sub{color:var(--st-ink);font-size:1.125rem}
 @a .bar{height:1.25rem;border:var(--nb-bd) solid var(--st-line);border-radius:999px;background:#fff}
 @a .bar i{border-radius:999px;background:var(--st-a4)}
-@a .hud .lbl{color:var(--st-ink);font-weight:800}
+@a .hud .lbl,@a .ghud .lbl,@a .gctrl .lbl,@a .gstat .lbl{color:var(--st-ink);font-weight:800}
 @a .gm .board{gap:.75rem}
 @a .cell{border:var(--nb-bd) solid var(--st-line);border-radius:var(--nb-r);background:#fff;box-shadow:var(--nb-sh-sm);transition:transform .12s,box-shadow .12s}
 @a .cell:hover{background:var(--st-a2)}
