@@ -132,6 +132,7 @@ func vaporwaveTokens(th rolecontext.MockTheme) styleTokens {
 		"deep":  hsl(sky, .6, .06),
 		"sun3":  hsl(pink-38, .85, .6),
 	}
+	t.Extra["a2t"] = holdOn(t.A2, 4.5, t.Bg, t.Surface, glow)
 	t.Ink = holdOn(hsl(pink, .9, .96), 7, t.Bg, t.Surface, glow)
 	t.Muted = holdOn(hsl(sky, .5, .84), 4.5, t.Bg, t.Surface, glow)
 	t.Line = hsl(sky, .5, .3)
@@ -376,10 +377,10 @@ background:var(--st-bg);color:var(--st-ink);font-family:var(--font);font-size:1.
 @A .btn.lg{min-height:3.25rem;padding:.65rem 1.75rem;font-size:1rem}
 @A .brand i{border-radius:0;background:linear-gradient(135deg,var(--st-a1),var(--st-a2));color:var(--st-on-a1);box-shadow:3px 3px 0 var(--st-bg),3px 3px 0 1px var(--st-win)}
 @A .brand span{font-family:var(--vw-serif);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-@A .lp-tb,@A>.tb,@S .sh,@C .cd-ebar{background:color-mix(in oklab,var(--st-bg) 78%,transparent);border-bottom:2px solid var(--st-a2);border-radius:0;box-shadow:0 2px 0 var(--st-a1)}
+@A .lp-tb,@A>.tb,@S .sh,@C .cd-ebar{background:color-mix(in oklab,var(--st-bg) 92%,transparent);border-bottom:2px solid var(--st-a2);border-radius:0;box-shadow:0 2px 0 var(--st-a1)}
 @A .lp-tb nav a,@A>.tb nav a,@S .sh nav a,@C .cd-elinks a{border-radius:0;color:var(--st-muted);font-family:var(--vw-mono);font-size:.8125rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 @A .lp-tb nav a:hover,@A>.tb nav a:hover,@S .sh nav a:hover,@C .cd-elinks a:hover{color:var(--st-ink);background:color-mix(in oklab,var(--st-a2) 16%,transparent);box-shadow:none}
-@A .lp-tb nav a.on,@A>.tb nav a.on,@S .sh nav a[aria-current],@C .cd-elinks a[aria-current]{color:var(--st-a2);background:transparent;box-shadow:inset 0 -2px 0 var(--st-a2)}
+@A .lp-tb nav a.on,@A>.tb nav a.on,@S .sh nav a[aria-current],@C .cd-elinks a[aria-current]{color:var(--st-a2t);background:transparent;box-shadow:inset 0 -2px 0 var(--st-a2)}
 @A>.tb nav a.on::after{display:none}
 @supports not (color:color-mix(in oklab,red,blue)){@A .lp-tb,@A>.tb,@S .sh,@C .cd-ebar{background:var(--st-bg)}}
 @media (forced-colors:active){@A .btn,@A .lpb,@A .vw-go{border:1px solid ButtonText}@A .vw-win,@A .pt,@A .plan,@A .product,@A .tile{border:1px solid CanvasText}}
@@ -392,7 +393,7 @@ const vaporwaveSceneCSS = `
 @A .vw-sun{position:absolute;left:calc(50% + 7rem);top:calc(var(--vw-h) * var(--vw-z) - 24.6rem);width:30rem;aspect-ratio:1;border-radius:50%;background:linear-gradient(180deg,var(--st-a3) 0%,var(--st-a1) 52%,var(--st-sun3) 100%);-webkit-mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%)}
 @A .vw-glow{position:absolute;left:0;right:0;top:calc(var(--vw-h) * var(--vw-z) - 10rem);height:13rem;background:radial-gradient(ellipse 50% 62% at 72% 78%,color-mix(in oklab,var(--st-a1) 60%,transparent),transparent 72%)}
 @A .vw-floor{position:absolute;left:0;right:0;top:var(--vw-hz);bottom:0;overflow:hidden;perspective:22rem;perspective-origin:50% 0;border-top:2px solid var(--st-a2);background:var(--st-floor)}
-@A .vw-floor i{position:absolute;left:-60%;right:-60%;top:0;height:260%;transform-origin:50% 0;transform:rotateX(74deg);background:linear-gradient(90deg,color-mix(in oklab,var(--st-a2) 42%,transparent) 0 2px,transparent 2px) 0 0/6rem 6rem,linear-gradient(180deg,color-mix(in oklab,var(--st-a2) 42%,transparent) 0 2px,transparent 2px) 0 0/6rem 6rem,repeating-conic-gradient(var(--st-tile) 0 25%,var(--st-floor) 0 50%) 0 0/12rem 12rem}
+@A .vw-floor i{position:absolute;left:-60%;right:-60%;top:0;height:260%;transform-origin:50% 0;transform:rotateX(74deg);background:linear-gradient(90deg,color-mix(in oklab,var(--st-a2) 30%,transparent) 0 2px,transparent 2px) 0 0/6rem 6rem,linear-gradient(180deg,color-mix(in oklab,var(--st-a2) 30%,transparent) 0 2px,transparent 2px) 0 0/6rem 6rem,repeating-conic-gradient(var(--st-tile) 0 25%,var(--st-floor) 0 50%) 0 0/12rem 12rem}
 @A .vw-palm{position:absolute;bottom:calc(var(--vw-h) * (1 - var(--vw-z)) - .25rem);fill:var(--st-deep);stroke:var(--st-deep)}
 @A .vw-palm.a{right:1rem;width:9rem;height:15rem}
 @A .vw-palm.b{left:calc(50% - 5rem);width:7rem;height:11rem}
@@ -415,7 +416,7 @@ const vaporwaveSceneCSS = `
 
 const vaporwaveLandingCSS = `
 @A .lp-tb{position:relative;z-index:2;margin:0;padding:.75rem var(--gutter);min-height:4.5rem}
-@A .lp-tb .tbr .lp-next{border:2px solid var(--st-a2);border-radius:0;color:var(--st-a2);font-family:var(--vw-mono);font-size:.8125rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;box-shadow:none;background:transparent}
+@A .lp-tb .tbr .lp-next{border:2px solid var(--st-a2);border-radius:0;color:var(--st-a2t);font-family:var(--vw-mono);font-size:.8125rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;box-shadow:none;background:transparent}
 @A .lp-mn{padding-top:0}
 @A .vw-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:2rem;align-items:center;min-height:calc(var(--vw-h) - 4.5rem - 3.2rem);padding:0}
 @A .vw-copy{display:flex;flex-direction:column;align-items:flex-start;gap:1.5rem}
@@ -469,7 +470,7 @@ const vaporwaveLandingCSS = `
 @A .lp-art{display:none}
 @A .lp-links{padding:1.25rem 0;background:transparent;border-top:2px solid var(--st-line)}
 @A .lp-links nav a,@st .lp-foot nav a{color:var(--st-muted);font-family:var(--vw-mono);font-size:.8125rem;letter-spacing:.1em;text-transform:uppercase}
-@A .lp-links nav a.on,@st .lp-foot nav a.on{color:var(--st-a2)}
+@A .lp-links nav a.on,@st .lp-foot nav a.on{color:var(--st-a2t)}
 @A .lp-fine{color:var(--st-muted);font-family:var(--vw-mono);font-size:.8125rem}
 @media (max-width:820px){
 @A .vw-hero{grid-template-columns:minmax(0,1fr);gap:2rem;min-height:0;padding:13rem 0 2.5rem}
@@ -572,7 +573,7 @@ const vaporwaveCountdownCSS = `
 @C .cd-side .lbl{display:none}
 @C .cd-side h2,@C .cd h1.cd-t{font-size:clamp(1.75rem,3.6vw,2.75rem);line-height:1.05;text-transform:uppercase}
 @C .cd-side .lbl:last-child{display:block;color:var(--st-muted);font-family:var(--vw-mono);font-size:.8125rem;letter-spacing:.04em;text-transform:none}
-@C .sched .t{color:var(--st-a2);font-family:var(--vw-mono);font-size:1rem;font-weight:700;letter-spacing:.04em;text-transform:none}
+@C .sched .t{color:var(--st-a2t);font-family:var(--vw-mono);font-size:1rem;font-weight:700;letter-spacing:.04em;text-transform:none}
 @C .sched .rt b{font-family:var(--vw-serif);font-size:1.375rem;font-weight:700}
 @C .sched .rt small{color:var(--st-muted);font-size:1rem;font-style:normal}
 @C .sched .meta{color:var(--st-muted);font-size:.9375rem;letter-spacing:0;text-transform:none}
@@ -600,7 +601,8 @@ const vaporwaveContentCSS = `
 @A .vw-gh h1{margin:0;font-size:clamp(2.5rem,1.4rem + 4.4vw,4.5rem)}
 @A .vw-gh .sub{margin:0;max-width:34rem;font-size:1.1875rem}
 @A .vw-scene.s{top:auto;--vw-h:31rem;--vw-z:.78}
-@A .vw-scene.s .vw-sun{left:calc(50% + 14rem);top:calc(var(--vw-h) * var(--vw-z) - 12.3rem);width:15rem}
+@A .vw-scene.s .vw-sun{left:calc(50% + 12rem);top:1.5rem;width:12rem}
+@A .vw-scene.s::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,transparent 0,color-mix(in oklab,var(--st-bg) 90%,transparent) 42%,color-mix(in oklab,var(--st-bg) 90%,transparent) 100%)}
 @A .vw-scene.s.g{--vw-h:23rem}
 @A .vw-bh>*,@A .vw-pfh>*,@A .vw-gh>*{max-width:calc(50% + 4rem)}
 @A .bp .bh h1,@A .bp .bh .lede{display:block;margin:0;font-family:var(--vw-serif)}
@@ -660,9 +662,14 @@ const vaporwaveContentCSS = `
 @A .pff a,@A .pff .fl span{color:var(--st-muted)}
 @A .pff a:hover{color:var(--st-ink)}
 @A .wd{border:2px solid var(--st-line);border-radius:0;background:var(--st-bg);color:var(--st-ink);box-shadow:4px 4px 0 var(--st-a2)}
+@media (max-width:40rem){
+@A>.tb{flex-wrap:wrap;row-gap:.5rem}
+@A>.tb .brand{margin-right:auto}
+@A>.tb nav{order:3;flex:1 0 100%;margin-inline:0;overflow-x:auto}
+}
 @media (max-width:820px){
 @A .vw-scene.s,@A .vw-scene.s.g{--vw-h:34rem;--vw-z:.3;background:linear-gradient(180deg,var(--st-sky1) 0%,var(--st-sky2) 20%,var(--st-sky3) var(--vw-hz),var(--st-floor) var(--vw-hz),var(--st-floor) 100%)}
-@A .vw-scene.s .vw-sun{left:calc(50% - 5rem);width:10rem;top:calc(var(--vw-h) * var(--vw-z) - 8.2rem)}
+@A .vw-scene.s .vw-sun{left:calc(50% - 4rem);width:9rem;top:.5rem}
 @A .vw-bh,@A .vw-pfh,@A .vw-gh,@S .vw-sp{padding-top:10.5rem}
 @A .vw-bh>*,@A .vw-pfh>*,@A .vw-gh>*,@S .sp .hd{max-width:none}
 }
@@ -675,7 +682,7 @@ const vaporwaveGameCSS = `
 @A .cell.lit{background:linear-gradient(180deg,var(--st-a3),var(--st-a1));border-color:var(--st-ink);box-shadow:4px 4px 0 var(--st-a2)}
 @A .gm .ctl{padding:1.25rem 0 0;border:0;border-top:2px solid var(--st-a2);background:transparent}
 @A .hud .big{font-family:var(--vw-serif);font-size:2rem;font-weight:700;letter-spacing:0}
-@A .rank{color:var(--st-a2);font-family:var(--vw-mono)}
+@A .rank{color:var(--st-a2t);font-family:var(--vw-mono)}
 @A .bar{height:.75rem;border:2px solid var(--st-line);border-radius:0;background:transparent}
 @A .bar i{border-radius:0;background:linear-gradient(90deg,var(--st-a1),var(--st-a2))}
 @A .gcard p{color:var(--st-muted)}
@@ -686,10 +693,10 @@ const vaporwaveGameCSS = `
 // vaporwaveInnerCSS is the dusk a page without an opening scene keeps: a band of sky behind its heading, a teal horizon under it and half a
 // striped sun sinking into the line. The pages that draw a scene of their own (every opening) are left alone.
 const vaporwaveInnerCSS = `
-@A:not(:has(.vw-scene))::before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:17rem;border-bottom:2px solid var(--st-a2);background:repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse 40% 50% at 82% 100%,color-mix(in oklab,var(--st-a1) 50%,transparent),transparent),linear-gradient(180deg,var(--st-sky1),var(--st-sky2) 60%,var(--st-sky3));pointer-events:none}
-@A:not(:has(.vw-scene))::after{content:"";position:absolute;z-index:-1;top:9.8rem;left:calc(50% + 17rem);width:9rem;aspect-ratio:1;border-radius:50%;opacity:.3;background:linear-gradient(180deg,var(--st-a3) 0%,var(--st-a1) 52%,var(--st-sun3) 100%);-webkit-mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);clip-path:inset(0 0 22% 0);pointer-events:none}
+@A:not(:has(.vw-scene))::before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:17rem;border-bottom:1px solid color-mix(in oklab,var(--st-a2) 28%,transparent);background:repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse 40% 50% at 82% 100%,color-mix(in oklab,var(--st-a1) 14%,transparent),transparent),linear-gradient(180deg,var(--st-sky1),var(--st-sky2) 60%,color-mix(in oklab,var(--st-sky3) 40%,var(--st-bg)));pointer-events:none}
+@A:not(:has(.vw-scene))::after{content:"";position:absolute;z-index:-1;top:9.8rem;left:calc(50% + 17rem);width:9rem;aspect-ratio:1;border-radius:50%;opacity:.22;background:linear-gradient(180deg,var(--st-a3) 0%,var(--st-a1) 52%,var(--st-sun3) 100%);-webkit-mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);clip-path:inset(0 0 22% 0);pointer-events:none}
 @media (max-width:820px){
 @A:not(:has(.vw-scene))::before{height:15rem}
-@A:not(:has(.vw-scene))::after{top:9.4rem;left:auto;right:1.5rem;width:7rem}
+@A:not(:has(.vw-scene))::after{top:2.5rem;left:auto;right:1.5rem;width:7rem;opacity:.16}
 }
 `
