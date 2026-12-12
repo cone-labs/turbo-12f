@@ -702,3 +702,41 @@ All paths are on the machine that ran this study.
   `re-0..4` aesop, hay, muuto, kitamura1923, ghostty; `rf-0..4` excalidraw, liquiddeath, framer, are.na, remember.style/vaporwave.
 - Technique sources read: `fable-25.netlify.app/<site>/guide/` (buro, rawmatter, y2k, shell, yamanaka, meridian, newsincerity, papermoon, sprite, kiln, frequency, mycelium, keepers; text in `fable/*.txt`), `chrislemke.github.io/website_designs/` (349 aesthetic guides, 40 downloaded to `guides/`), minick.studio/styles, palettedesk.com/en/styles, digitalheroesco.com/styles.
 - Proofs: `~/.cache/mock-out/styles/{swiss,neo-brutal,editorial,riso,aurora,terminal,y2k,memphis,deco,blueprint}.html`, their `-1280x800.png`, `-390x844.png`, `-1280-full.png`, `-390-full.png`, `contact-sheet.png`, `mobile-sheet.png`, and `decision-log.tsv`.
+
+## 8. How to add a style (the contract and the checklist)
+
+A style is one file, `internal/ui/mockui_artstyle_<id>.go` (dashes in the id become underscores), that calls `registerStyle`
+from `init()`. Nothing else is edited: the catalogue row (id, label, family, ground, tool flag) already exists in
+`rolecontext.MockStyleTable`, and the generic tests pick the new style up the moment it registers.
+
+```go
+type artStyle struct {
+	ID     string                                      // a key of rolecontext.MockStyleTable
+	Tokens func(th rolecontext.MockTheme) styleTokens  // the style's palette from the project's seven colours
+	CSS    func(c *mockCtx) string                     // the skin, written under @st (the style's scope), all templates
+	Heroes map[string]func(c *mockCtx) string          // optional openings: landing, shop, countdown, blog, portfolio, dashboard, mobile-app, game
+	Allow  map[slopRule]string                         // slop-lint rules the style breaks on purpose, each with its reason
+}
+```
+
+What the renderer does: only the **Project colours** design draws a style (Dark and Light stay the house look); a spec
+without `style` renders byte for byte as before; a styled page's palette is the style's `Tokens`, so every template follows it;
+templates draw their plainest flavour underneath; the CSS lands between `/*flavour:style*/` markers that the shared-scale
+tests skip.
+
+Checklist:
+
+1. Read the recipe (sections 4 and 5), the proof page in `~/.cache/mock-out/styles/` and its screenshots.
+2. `Tokens`: derive every colour from the theme; use the guard helpers (`holdOn`, `labelOn`, `fill`, `withLight`, `hueShift`) so
+   Ink, Muted and every label colour hold 4.5:1 on 12 different palettes. A hue the style defines (a signal red, a gold) goes
+   through a guard.
+3. `CSS`: skin **every** template the style may draw (landing, shop, countdown, blog, portfolio, game; dashboard and mobile-app
+   only when `Tools`). Use the kit (`mockui_artstyle_kit.go`): grain, hard shadows, halftone, hatch, checker, zigzag, squiggle,
+   sunburst, scanlines, clip paths, the rotation bank and the brand seed. No network URLs, no images, no emoji; animations only
+   inside `prefers-reduced-motion: no-preference`.
+4. `Heroes`: replace the opening of landing, shop and countdown at least (the first viewport is what the person judges).
+   Keep one `h1` and one primary action.
+5. Run `go test ./internal/ui`: `TestEveryStyleIsSafe`, the slop lint and the hero rules run on the new style by themselves.
+6. Generate samples (`T12_MOCK_HTML_DIR=... T12_MOCK_STYLE=<id> go test ./internal/ui -run TestWriteStyleSamples`), screenshot
+   the first viewport at 1280x800 and 390x844 beside the proof, and iterate until it reads as the style at a glance; then run
+   the browser audit (no horizontal overflow, AA contrast, with a negative control).
