@@ -30,8 +30,7 @@ func init() {
 			"portfolio": dcPortfolioHero,
 		},
 		Allow: map[slopRule]string{
-			slopCentred: "centred headings are native to Art Deco: the recipe makes the one style whose every title sits on the axis of symmetry",
-			slopCards:   "every panel is a notched double-bordered frame: the style is framed symmetry, and rows stay hairlines",
+			slopCentred: "centred headings are native to Art Deco: the recipe calls it the one style where every title sits on the axis of symmetry",
 			slopArrows:  "not the style's: the shop's calm flavour and the blog's paper flavour draw their own chrome (pager, filter chevrons, newsletter go-arrow) that the house look draws as other flavours; the style hides what it can and adds no arrow of its own",
 			slopTilt:    "not the style's: the product drawings and plate art carry rotated shapes in the template's own inline SVG; the style's ornaments are clip-path diamonds and turn nothing",
 		},
@@ -252,7 +251,7 @@ const dcBaseCSS = `
 `
 
 const dcLandingCSS = `
-@a .lp-mn{padding:0}
+@a .lp-mn{padding:0 var(--gutter)}
 @a .lp{max-width:70rem}
 @a .lp-tb .tbr{display:none}
 @a .lp-tb .lp-next{padding:0;min-height:0;border:0;box-shadow:none;background:none;color:var(--st-gold2);font:600 .8125rem/1.4 var(--dc-sans);letter-spacing:.28em;text-transform:uppercase;text-decoration:none}
@@ -283,7 +282,7 @@ const dcLandingCSS = `
 @a .lp-head{padding:4rem 0 1rem;text-align:center}
 @a .lp-head h1{margin:0 auto;max-width:18ch}
 @a .lp-head .lede{margin:1.5rem auto 0;max-width:34rem}
-@a .lp-fw{padding:0}
+@a .lp-fw{padding:0 var(--gutter)}
 @a .lp-foot{max-width:70rem}
 @a .lp-end{display:flex;flex-direction:column;align-items:center;gap:2rem;margin-top:3rem;padding-top:3rem;border-top:1px solid var(--st-line);text-align:center}
 @a .lp-el,@a .lp-er{display:flex;flex-direction:column;align-items:center;gap:1.75rem}
