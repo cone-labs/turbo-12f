@@ -47,13 +47,14 @@ func wabiTokens(th rolecontext.MockTheme) styleTokens {
 		t.Surface = mix(t.Bg, "#ffffff", .45)
 	}
 	t.Ink = holdOn(th.Text, 8, t.Bg, t.Surface)
-	t.Muted = holdOn(th.Muted, 5, t.Bg, t.Surface)
+	washes := []string{mix(t.Bg, t.Ink, .07), mix(t.Bg, t.Ink, .14), mix(t.Bg, t.Ink, .2)}
+	t.Muted = holdOn(th.Muted, 5.6, append([]string{t.Bg, t.Surface}, washes...)...)
 	t.Line = mix(t.Bg, t.Ink, .26)
 	season := th.Primary
 	if _, s, _ := hslOf(season); s < .2 {
 		season = "#9a5a3c"
 	}
-	season = holdOn(season, styleTextRatio, t.Bg, t.Surface)
+	season = holdOn(season, 5.4, append([]string{t.Bg, t.Surface}, washes...)...)
 	t.Action, t.A1, t.A2, t.A3 = season, season, t.Ink, holdOn(th.Accent, styleTextRatio, t.Bg, t.Surface)
 	t.Link = season
 	t.Extra = map[string]string{
@@ -372,7 +373,7 @@ const wabiBaseCSS = `
 @st .ws-wash .r2{fill:var(--st-ink);opacity:.17}
 @st .ws-wash .r3{fill:var(--st-ink);opacity:.3}
 @st .ws-wash .r4{fill:var(--st-ink);opacity:.62}
-@st .ws-vert{position:absolute;top:clamp(2.5rem,8vh,5rem);right:0;margin:0;writing-mode:vertical-rl;letter-spacing:.5em;font:300 .9375rem/1 var(--font);color:var(--st-muted);max-height:70%;overflow:hidden;white-space:nowrap}
+@st .ws-vert{position:absolute;top:clamp(2.5rem,8vh,5rem);right:0;margin:0;writing-mode:vertical-rl;letter-spacing:.5em;font:300 .9375rem/1 var(--font);color:var(--st-muted);max-height:70%;overflow:hidden;white-space:nowrap;padding:.9rem .35rem;background:color-mix(in oklab,var(--st-bg) 88%,transparent)}
 @st .ws-seal{position:absolute;right:clamp(1rem,6vw,5rem);bottom:clamp(2rem,9vh,5rem);display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:3px;background:var(--st-a1);color:var(--st-on-a1);font:400 .8125rem/1 var(--font);letter-spacing:.08em}
 @st .ws-line{position:absolute;left:0;bottom:0;width:1px;height:3.5rem;background:var(--st-ink);opacity:.5}
 @st .ws-enso{width:100%;height:auto;overflow:visible}
