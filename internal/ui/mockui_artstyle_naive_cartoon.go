@@ -437,13 +437,13 @@ const ncShopCSS = `
 @s .plate.pa svg [fill^="url("]{stroke:var(--st-line);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 @s .plate.pa svg ellipse[cy="89"],@s .plate.pa svg ellipse[style*="fill:var(--m3)"]{display:none}
 @s .product>*{align-self:stretch;justify-self:stretch}
-@s .product>h3{margin:1rem 1.25rem 0;font:800 1.5rem/1.1 var(--nc-disp);letter-spacing:-.01em}
+@s .product>h3{margin:1rem 1.25rem 0;font:800 clamp(1.125rem,5.2cqi,1.5rem)/1.1 var(--nc-disp);letter-spacing:-.01em}
 @s .product>.t{margin:.5rem 1.25rem 0;color:var(--st-muted);font-size:1rem}
 @s .product>.cost{margin:.75rem 1.25rem 0;font-size:1.5rem}
 @s .product>footer{margin:auto 1.25rem 0;padding-top:.75rem}
 @s .product>footer .btn{width:auto}
-@s .product>footer .btn.ghost{min-height:2.5rem;background:var(--st-a3);font-size:.9375rem;font-weight:800}
-@s .product>footer .btn.ghost:hover{background:var(--st-a2)}
+@s .product>footer .btn.ghost{min-height:2.5rem;background:var(--st-a3);color:var(--st-on-a3);font-size:.9375rem;font-weight:800}
+@s .product>footer .btn.ghost:hover{background:var(--st-a2);color:var(--st-on-a2)}
 @s .badge{top:.75rem;left:.75rem;bottom:auto;padding:.25rem .75rem;border:var(--nc-bd) solid var(--st-line);border-radius:999px;background:var(--st-surface);color:var(--st-ink);font-weight:800;box-shadow:0 3px 0 var(--st-line)}
 @s .cost .price{font-size:1.5rem}
 @s .cost .per{font-size:.875rem;font-weight:700;color:var(--st-ink)}

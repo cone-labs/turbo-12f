@@ -538,6 +538,7 @@ const nmToolsCSS = `
 @D .ap .col{padding:.875rem}
 @D .ap .col .card{padding:.75rem;border:1px solid var(--st-faint);border-radius:1.125rem;background:var(--st-bg);box-shadow:var(--nm-up-s)}
 @D .slot{border:1px solid var(--st-edge);border-radius:1rem;background:var(--st-bg);box-shadow:var(--nm-up-s);color:var(--st-ink)}
+@D .slot small,@D .slot .meta{color:var(--st-ink)}
 @D .agenda li{padding:1rem 1.25rem;margin-bottom:1.25rem;border:1px solid var(--st-faint);border-radius:1.5rem;background:var(--st-bg);box-shadow:var(--nm-up-s)}
 @D .inp{border:1px solid var(--st-edge);border-radius:1rem;background:var(--st-bg);box-shadow:var(--nm-in)}
 @D .pill{border:1px solid var(--st-edge);border-radius:999px}
