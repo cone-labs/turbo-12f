@@ -53,16 +53,19 @@ func editorialTokens(th rolecontext.MockTheme) styleTokens {
 	t.A1, t.A2, t.A3 = accent, t.Ink, accent
 	t.OnA1, t.OnA2, t.OnA3 = labelOn(t.A1), labelOn(t.A2), labelOn(t.A3)
 	t.Link = accent
-	tone := func(hue string, amount float64) string {
+	// a plate is the paper itself turned to tan (its own hue, deeper and richer) with a little of one project colour in it
+	bh, bs, bl := hslOf(t.Bg)
+	paper := func(drop float64) string { return hexOfHSL(bh, min(bs*1.4, .55), max(bl-drop, .45)) }
+	tone := func(hue string, drop, amount float64) string {
 		h, s, l := hslOf(hue)
-		return mix(t.Bg, hexOfHSL(h, s*.55, min(l, .6)), amount)
+		return mix(paper(drop), hexOfHSL(h, s*.55, min(l, .6)), amount)
 	}
-	plates := [4]string{tone(th.Primary, .34), tone(th.Secondary, .3), tone(th.Accent, .34), mix(t.Bg, t.Ink, .16)}
-	deep := mix(th.Primary, t.Ink, .2)
-	for i := 0; i < 20 && minContrast(deep, plates[:]) < 2.6; i++ {
-		deep = mix(deep, t.Ink, .25)
+	plates := [4]string{tone(th.Primary, .13, .18), tone(th.Secondary, .16, .12), tone(th.Accent, .1, .18), mix(t.Bg, t.Ink, .13)}
+	deep := th.Primary
+	for i := 0; i < 24 && minContrast(deep, plates[:]) < 2.6; i++ {
+		deep = mix(deep, t.Ink, .2)
 	}
-	t.Extra = map[string]string{"p1": plates[0], "p2": plates[1], "p3": plates[2], "p4": plates[3], "deep": deep, "mid": mix(deep, t.Bg, .5), "soft": mix(t.Bg, deep, .3)}
+	t.Extra = map[string]string{"p1": plates[0], "p2": plates[1], "p3": plates[2], "p4": plates[3], "deep": deep, "hi": paper(.1), "mid": mix(deep, t.Bg, .5), "soft": mix(t.Bg, deep, .3)}
 	return t.finish()
 }
 
@@ -113,10 +116,20 @@ func edLines(h string) []string {
 		best[key{k, i}] = bv
 		return bv
 	}
-	solve(n, 0)
+	m := solve(n, 0)
+	// among the partitions that reach the best width, take the one that puts the most words on the first lines: the last line is the shortest
 	var lines []string
 	for k, i := n, 0; k >= 1 && i < len(words); k-- {
-		j := cut[key{k, i}]
+		j := len(words)
+		if k > 1 {
+			j = i + 1
+			for e := len(words) - (k - 1); e > i; e-- {
+				if width(i, e) <= m && solve(k-1, e) <= m {
+					j = e
+					break
+				}
+			}
+		}
 		lines = append(lines, strings.Join(words[i:j], " "))
 		i = j
 	}
@@ -141,7 +154,7 @@ func edSet(class string, lines []string) string {
 		k = max(11/float64(longest), .5)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<h1 class="%s" style="--ed-k:%.2f" data-lines="%d">`, class, k, len(lines))
+	fmt.Fprintf(&b, `<h1 class="%s" style="--ed-k:%.2f">`, class, k)
 	for i, l := range lines {
 		if i > 0 {
 			b.WriteString(" ")
@@ -168,7 +181,7 @@ func (c *mockCtx) edStill(i int) string {
 	switch ((n % 6) + 6) % 6 {
 	case 0:
 		obj = `<path d="M24 92 C22 62 40 50 56 52 C74 54 80 70 78 92Z" style="fill:var(--st-deep)"/>` +
-			`<path d="M38 66 l14 -6 M46 78 l16 -6 M34 84 l12 -4" style="fill:none;stroke:var(--st-bg);stroke-width:3;stroke-linecap:round;opacity:.7"/>` +
+			`<path d="M38 66 l14 -6 M46 78 l16 -6 M34 84 l12 -4" style="fill:none;stroke:var(--st-hi);stroke-width:3;stroke-linecap:round"/>` +
 			`<rect x="66" y="28" width="3" height="46" style="fill:var(--st-ink);opacity:.8" transform="rotate(18 66 28)"/>`
 	case 1:
 		obj = `<path d="M50 52 C50 40 44 32 38 26 M50 52 C52 38 60 30 66 26 M50 52 L50 22" style="fill:none;stroke:var(--st-ink);stroke-width:1.4;stroke-linecap:round"/>` +
@@ -176,10 +189,10 @@ func (c *mockCtx) edStill(i int) string {
 			`<path d="M39 92 C26 78 34 64 44 60 L44 50 L56 50 L56 60 C66 64 74 78 61 92Z" style="fill:var(--st-deep)"/>`
 	case 2:
 		obj = `<path d="M22 92 V70 a28 24 0 0 1 56 0 V92Z" style="fill:var(--st-deep)"/>` +
-			`<g style="fill:var(--st-bg);opacity:.75"><circle cx="40" cy="66" r="1.7"/><circle cx="52" cy="58" r="1.7"/><circle cx="62" cy="68" r="1.7"/><circle cx="46" cy="76" r="1.7"/><circle cx="58" cy="80" r="1.7"/></g>`
+			`<g style="fill:var(--st-hi)"><circle cx="40" cy="66" r="1.7"/><circle cx="52" cy="58" r="1.7"/><circle cx="62" cy="68" r="1.7"/><circle cx="46" cy="76" r="1.7"/><circle cx="58" cy="80" r="1.7"/></g>`
 	case 3:
 		obj = `<g style="fill:var(--st-deep);stroke:var(--st-ink);stroke-width:1.1"><circle cx="38" cy="66" r="14"/><circle cx="62" cy="66" r="14"/><circle cx="50" cy="82" r="14"/></g>` +
-			`<g style="fill:none;stroke:var(--st-bg);stroke-width:1.4;opacity:.7"><path d="M30 66 a8 8 0 0 1 16 0"/><path d="M54 66 a8 8 0 0 1 16 0"/><path d="M42 82 a8 8 0 0 1 16 0"/></g>`
+			`<g style="fill:none;stroke:var(--st-hi);stroke-width:1.4"><path d="M30 66 a8 8 0 0 1 16 0"/><path d="M54 66 a8 8 0 0 1 16 0"/><path d="M42 82 a8 8 0 0 1 16 0"/></g>`
 	case 4:
 		obj = `<rect x="30" y="48" width="22" height="44" style="fill:var(--st-deep)"/><rect x="54" y="64" width="20" height="28" style="fill:var(--st-ink);opacity:.78"/>` +
 			`<circle cx="64" cy="54" r="8" style="fill:var(--st-a1)"/>`
@@ -231,19 +244,18 @@ func (c *mockCtx) edShopHero() string {
 func (c *mockCtx) edCountdownHero() string {
 	s := c.scr
 	t := c.countdownTarget()
-	headline := s.Headline
-	var h1 string
-	if a, b, ok := splitNames(headline); ok {
-		h1 = `<h1 class="ed-h1" style="--ed-k:1" data-lines="2"><span>` + esc(a) + `</span> <span class="ac">&amp; ` + esc(b) + `</span></h1>`
-	} else {
-		h1 = edHeadline("ed-h1", headline)
+	h1 := edHeadline("ed-h1", s.Headline)
+	if a, b, ok := splitNames(s.Headline); ok {
+		h1 = edSet("ed-h1", []string{a, "& " + b})
 	}
 	when := t.Format("2 January 2006")
+	caption := ""
 	if place(s.Tagline) {
 		when += " · " + s.Tagline
+		caption = s.Tagline
 	}
 	var b strings.Builder
-	b.WriteString(`<header class="cd-mast ed-cd" data-k="hero">`)
+	b.WriteString(`<header class="cd-mast ed-cd" data-k="hero"><div class="ed-main">`)
 	if s.Eyebrow != "" {
 		fmt.Fprintf(&b, `<p class="ed-kick">%s</p>`, esc(s.Eyebrow))
 	}
@@ -251,7 +263,7 @@ func (c *mockCtx) edCountdownHero() string {
 	if s.Tagline != "" && !place(s.Tagline) {
 		fmt.Fprintf(&b, `<p class="lede">%s</p>`, esc(s.Tagline))
 	}
-	b.WriteString(c.cdClock(c.cdLook(), t) + `</header>`)
+	b.WriteString(`</div><div class="ed-aside">` + c.edFigure(2, caption) + `</div>` + c.cdClock(c.cdLook(), t) + `</header>`)
 	return b.String()
 }
 
@@ -328,7 +340,7 @@ func (c *mockCtx) edPlateInks() string {
 // ---------- css ----------
 
 const edBaseCSS = `
-@st{--font:@SERIF;--ed-sans:@SANS;--r:0px;--r-sm:0px;--wide:80rem;--gutter:clamp(1.25rem,4vw,3rem);--ed-rule:var(--st-ink);--ed-hair:var(--st-line)}
+@st{--font:@SERIF;--ed-sans:@SANS;--r:0px;--r-sm:0px;--wide:80rem;--gutter:clamp(1.25rem,4vw,3rem)}
 @GRAIN
 @st .app,@st .app[data-fl],@st .shop[data-flavour]{--r:0px;--r-sm:0px;background:transparent}
 @st ::selection{background:var(--st-a1);color:var(--st-on-a1)}
@@ -336,7 +348,7 @@ const edBaseCSS = `
 @st h1,@st h2,@st h3{font-family:var(--font);font-weight:400}
 @st .eyb,@st .lbl,@st .lp-tag,@st .ed-kick{font:400 .875rem/1.4 var(--ed-sans);letter-spacing:0;text-transform:none;color:var(--st-muted)}
 @st .lp-tag{padding:0;background:none}
-@st .btn,@st .lpb{height:auto;min-height:3.125rem;padding:1rem 1.75rem;border-radius:0;background:var(--st-action);color:var(--st-on-action);font:500 1rem/1 var(--ed-sans);letter-spacing:.01em;filter:none;box-shadow:none}
+@st .btn,@st .lpb{height:auto;min-height:3.125rem;padding:1rem 1.75rem;border-radius:0;background:var(--st-action);color:var(--st-bg);font:500 1rem/1 var(--ed-sans);letter-spacing:.01em;filter:none;box-shadow:none}
 @st .btn:hover{background:var(--st-link);color:var(--st-on-a1);filter:none}
 @st .btn.ghost{background:transparent;color:var(--st-ink);box-shadow:inset 0 0 0 1px var(--st-ink)}
 @st .btn.ghost:hover{background:var(--st-ink);color:var(--st-bg)}
@@ -355,7 +367,7 @@ const edBaseCSS = `
 @st .tbr{margin-left:0;font:400 .875rem var(--ed-sans)}
 @st .mn{padding:0 var(--gutter) 4rem}
 @st .page{max-width:var(--wide)}
-@st .ed-h1{max-width:none;font-size:calc(clamp(3.25rem,9.4vw,8.5rem)*var(--ed-k,1));line-height:.94;letter-spacing:-.035em;text-wrap:initial;overflow-wrap:anywhere}
+@st .ed-h1{max-width:none;font-size:calc(clamp(3.25rem,.5rem + 8.8vw,8rem)*var(--ed-k,1));line-height:.94;letter-spacing:-.035em;text-wrap:initial;overflow-wrap:anywhere}
 @st .ed-h1 span{display:block}
 @st .ed-h1 span:nth-child(2){padding-left:clamp(1.5rem,9vw,8rem)}
 @st .ed-h1 span:nth-child(3){padding-left:clamp(.5rem,3vw,3rem)}
@@ -389,7 +401,7 @@ const edLandingCSS = `
 @L .lp-head{padding:clamp(3rem,7vw,6rem) 0 3rem;gap:1.25rem}
 @L .lp-head h1{max-width:16ch;font-size:clamp(2.5rem,6.4vw,5.5rem);line-height:.96;letter-spacing:-.035em;text-wrap:balance}
 @L .lp-head .lede{max-width:34rem;color:var(--st-muted);font-size:1.1875rem}
-@L .lp-head .btn{margin-top:.5rem;background:var(--st-action);color:var(--st-on-action);font-size:1rem;font-weight:500}
+@L .lp-head .btn{margin-top:.5rem;background:var(--st-action);color:var(--st-bg);font-size:1rem;font-weight:500}
 @L .points{display:grid;grid-template-columns:repeat(@K,minmax(0,1fr));gap:0;border-top:1px solid var(--st-ink)}
 @L .pt{min-height:0;gap:.5rem;padding:1.5rem 1.5rem 2rem;border-radius:0;background:none;border-right:1px solid var(--st-line);border-bottom:1px solid var(--st-line)}
 @L .pt .idx{display:none}
@@ -532,9 +544,15 @@ const edCountdownCSS = `
 @C .cd-elinks{margin-left:auto;gap:.5rem 1.75rem}
 @C .cd-elinks a{padding:0;font:400 .875rem/1.4 var(--ed-sans);letter-spacing:0;text-transform:none;color:var(--st-muted);box-shadow:none}
 @C .cd-elinks a[aria-current]{color:var(--st-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.45em}
-@C .cd-ebar .btn{min-height:0;padding:.7rem 1.25rem;background:var(--st-action);color:var(--st-on-action);font:500 .875rem/1 var(--ed-sans);letter-spacing:.01em}
+@C .cd-ebar .btn{min-height:0;padding:.7rem 1.25rem;background:var(--st-action);color:var(--st-bg);font:500 .875rem/1 var(--ed-sans);letter-spacing:.01em}
 @C .cd-dots{display:none}
 @C .cd-mast{align-items:flex-start;gap:1.25rem;width:calc(100% - 2*var(--gutter));max-width:var(--wide);padding:clamp(3rem,7vw,6rem) 0 4rem}
+@C .ed-cd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(1.5rem,5vw,4rem);align-items:end}
+@C .ed-cd .ed-main{display:flex;flex-direction:column;align-items:flex-start;gap:1.25rem}
+@C .ed-cd .ed-aside .ed-fig{margin:0}
+@C .ed-cd .ed-plate{aspect-ratio:1/1}
+@C .ed-cd .clk{grid-column:1/-1;max-width:none;margin-top:1rem}
+@C .ed-cd .clock{max-width:44rem}
 @C .cd-mast .ed-kick{margin-bottom:.5rem}
 @C .ed-when{margin-top:1.5rem;font:400 1.0625rem/1.4 var(--ed-sans);color:var(--st-ink);font-variant-numeric:tabular-nums}
 @C .lede{max-width:34rem;color:var(--st-muted);font-size:1.1875rem;font-style:normal;line-height:1.6}
@@ -561,7 +579,7 @@ const edCountdownCSS = `
 @C .sched .rt b{font:400 1.75rem/1.15 var(--font);letter-spacing:-.02em}
 @C .sched .rt small{margin-top:.25rem;color:var(--st-muted);font-size:1rem;font-style:normal}
 @C .sched .meta{font:400 .9375rem var(--ed-sans);letter-spacing:0;text-transform:none}
-@C .btn.lg{min-height:3.125rem;padding:1rem 1.75rem;background:var(--st-action);color:var(--st-on-action);font:500 1rem/1 var(--ed-sans);letter-spacing:.01em}
+@C .btn.lg{min-height:3.125rem;padding:1rem 1.75rem;background:var(--st-action);color:var(--st-bg);font:500 1rem/1 var(--ed-sans);letter-spacing:.01em}
 @C .link{color:var(--st-ink)}
 @C .fld .lbl{font:400 .875rem var(--ed-sans);letter-spacing:0;text-transform:none;color:var(--st-muted)}
 @C .inp{border:0;border-bottom:1px solid var(--st-ink);border-radius:0;background:none;padding-inline:0;color:var(--st-muted)}
@@ -575,6 +593,9 @@ const edCountdownCSS = `
 @C .cd-foot{width:calc(100% - 2*var(--gutter));max-width:var(--wide);padding:1.25rem 0 3rem;border-top:1px solid var(--st-line)}
 @media(max-width:820px){
 @C .cd-ch{grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:2rem 0 2.5rem}
+@C .ed-cd{grid-template-columns:minmax(0,1fr);gap:1.5rem}
+@C .ed-cd .ed-aside{order:3}
+@C .ed-cd .ed-plate{aspect-ratio:4/3}
 @C .cd-elinks{margin-left:0}
 @C .clock>div{padding:0 .75rem}
 }
@@ -633,7 +654,7 @@ const edContentCSS = `
 @B .side>div{border-top:1px solid var(--st-line)}
 @B .side dt{font-weight:500}
 @B .copy,@B .thr{font-family:var(--font)}
-@B .copy p{margin-top:1.25rem;font-size:1.1875rem;line-height:1.6}
+@B .copy p{margin-top:1.25rem;font-size:1.1875rem;line-height:1.6;text-wrap:pretty}
 @B .copy .note{font-style:normal;font-size:1.1875rem;color:var(--st-ink)}
 @B .copy>p:first-child::first-letter{float:left;padding:.3rem .55rem 0 0;color:var(--st-link);font-size:3.6rem;line-height:.8}
 @B .copy h2{margin-top:3rem;margin-bottom:1rem;font:400 clamp(1.75rem,3vw,2.25rem)/1.1 var(--font);letter-spacing:-.02em}
@@ -682,6 +703,9 @@ const edContentCSS = `
 const edGameCSS = `
 @st .ph.ed-ph{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(1.5rem,5vw,4rem);align-items:end;padding:clamp(2.5rem,6vw,5rem) 0 2rem;border-bottom:1px solid var(--st-ink)}
 @st .ed-ph .ed-side .sub{max-width:22rem;margin:0;color:var(--st-muted);font-size:1.1875rem;line-height:1.6}
+@st .ph{align-items:flex-end;padding:clamp(2.5rem,6vw,4.5rem) 0 1.5rem;border-bottom:1px solid var(--st-ink)}
+@st .ph h1{margin:0;font-size:clamp(2.25rem,5vw,3.75rem);letter-spacing:-.03em;line-height:1}
+@st .ph .eyb{margin-bottom:.75rem}
 @st .gm{gap:clamp(2rem,5vw,4rem)}
 @st .cell{border-radius:0;background:var(--st-surface);box-shadow:inset 0 0 0 1px var(--st-line)}
 @st .cell.lit{background:var(--st-a1)}
