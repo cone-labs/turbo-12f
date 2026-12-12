@@ -70,7 +70,7 @@ func memphisTokens(th rolecontext.MockTheme) styleTokens {
 		}
 		return labelOn(f)
 	}
-	pink, teal, yellow = fill(pink, label(pink)), fill(teal, label(teal)), fill(yellow, label(yellow))
+	pink, teal, yellow = fillAt(pink, label(pink), 5.3), fillAt(teal, label(teal), 5.3), fillAt(yellow, label(yellow), 5.3)
 	t := styleTokens{Bg: cream, Surface: surface, Ink: ink, Line: ink, Link: one}
 	t.Muted = holdOn(mix(ink, cream, .18), styleTextRatio, cream, surface)
 	t.A1, t.A2, t.A3 = one, pink, yellow
