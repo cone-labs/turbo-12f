@@ -50,7 +50,7 @@ func y2kTokens(th rolecontext.MockTheme) styleTokens {
 			break
 		}
 	}
-	mid := fill(aqua, "#ffffff")
+	mid := fillAt(aqua, "#ffffff", 6)
 	orange := "#ff8a1f"
 	for _, c := range []string{th.Accent, th.Secondary, th.Primary} {
 		if h, s, _ := hslOf(c); s >= .5 && riGap(h, riHue(mid)) >= .1 && (h < .14 || h > .94) {
@@ -239,7 +239,7 @@ func (c *mockCtx) y2PlateInks() string {
 // y2BaseCSS is the grammar on every template: the dither with its glow, the aluminium bar, the chrome display, the jelly pill, the plastic
 // card, the screwed aluminium panel.
 const y2BaseCSS = `
-@st{--y2-disp:@DISP;--font:@SANS;--y2-mono:@MONO;--ui:var(--font);--r:22px;--r-sm:12px;--gutter:clamp(1rem,4.4vw,6rem);--wide:72rem;--y2-chrome:linear-gradient(180deg,var(--st-ch1) 0%,var(--st-ch2) 40%,var(--st-ch3) 49%,var(--st-ch4) 50%,var(--st-ch5) 53%,var(--st-ch6) 86%,var(--st-ch7) 100%);--y2-alu:linear-gradient(180deg,var(--st-al1),var(--st-al2) 45%,var(--st-al3) 52%,var(--st-al2));--y2-jelly:linear-gradient(180deg,var(--st-top),var(--st-a1) 52%,var(--st-bot));--y2-ojelly:linear-gradient(180deg,var(--st-otop),var(--st-a2) 52%,var(--st-obot));--y2-plastic:linear-gradient(160deg,color-mix(in oklab,var(--st-ch6) 14%,transparent),color-mix(in oklab,var(--st-top) 7%,transparent));background:radial-gradient(60rem 30rem at 50% -10%,color-mix(in oklab,var(--st-glow) 33%,transparent),transparent 70%),@DITHER}
+@st{--y2-disp:@DISP;--font:@SANS;--y2-mono:@MONO;--ui:var(--font);--r:22px;--r-sm:12px;--gutter:clamp(1rem,4.4vw,6rem);--wide:72rem;--y2-chrome:linear-gradient(180deg,var(--st-ch1) 0%,var(--st-ch2) 40%,var(--st-ch3) 49%,var(--st-ch4) 50%,var(--st-ch5) 53%,var(--st-ch6) 86%,var(--st-ch7) 100%);--y2-alu:linear-gradient(180deg,var(--st-al1),var(--st-al2) 45%,var(--st-al3) 52%,var(--st-al2));--y2-jelly:linear-gradient(180deg,var(--st-top),var(--st-a1) 22%,var(--st-a1) 66%,var(--st-bot));--y2-ojelly:linear-gradient(180deg,var(--st-otop),var(--st-a2) 52%,var(--st-obot));--y2-plastic:linear-gradient(160deg,color-mix(in oklab,var(--st-ch6) 14%,transparent),color-mix(in oklab,var(--st-top) 7%,transparent));background:radial-gradient(60rem 30rem at 50% -10%,color-mix(in oklab,var(--st-glow) 33%,transparent),transparent 70%),@DITHER}
 @a,@a[data-fl],@a.shop[data-flavour]{background:transparent;color-scheme:dark}
 @st ::selection{background:var(--st-a3);color:var(--st-on-a3)}
 @a a:focus-visible,@a button:focus-visible,@a summary:focus-visible,@a input:focus-visible{outline:3px solid var(--st-a3);outline-offset:3px}
@@ -247,7 +247,7 @@ const y2BaseCSS = `
 @a h2,@a h3{text-shadow:0 2px 0 var(--st-deep)}
 @a .eyb,@a .lbl,@a .lp-tag{display:inline-block;width:fit-content;padding:.15rem .8rem;border:1px solid var(--st-lime);border-radius:999px;background:var(--st-screen);color:var(--st-lime);font:600 .8125rem/1.4 var(--y2-mono);letter-spacing:0;text-transform:none}
 @a .btn,@a .lpb{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:auto;min-height:3.25rem;padding:.75rem 1.75rem;border:1px solid color-mix(in oklab,var(--st-bot) 70%,var(--st-deep));border-radius:999px;background:var(--y2-jelly);color:var(--st-on-action);box-shadow:inset 0 2px 3px color-mix(in oklab,var(--st-ch1) 90%,transparent),inset 0 -6px 10px color-mix(in oklab,var(--st-bot) 55%,transparent),0 6px 16px color-mix(in oklab,var(--st-a1) 55%,transparent);font:700 1.1875rem/1.1 var(--font);letter-spacing:.01em;text-shadow:0 1px 1px color-mix(in oklab,var(--st-bot) 80%,#000);text-decoration:none;filter:none;transition:transform .12s;overflow:hidden}
-@a .btn::before,@a .lpb::before{content:"";position:absolute;left:6%;right:6%;top:3px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.1));pointer-events:none}
+@a .btn::before,@a .lpb::before{content:"";position:absolute;left:6%;right:6%;top:3px;height:24%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
 @a .btn:hover,@a .lpb:hover{transform:translateY(-2px);filter:brightness(1.08)}
 @a .btn:active,@a .lpb:active{transform:translateY(1px)}
 @a .btn.ghost,@a .btn.chip{min-height:2.75rem;padding:.5rem 1.25rem;background:var(--y2-alu);color:var(--st-alink);border:1px solid var(--st-ch1);box-shadow:inset 0 1px 0 var(--st-ch1),0 4px 10px color-mix(in oklab,var(--st-deep) 70%,transparent);text-shadow:none;font-size:1rem}
@@ -261,7 +261,7 @@ const y2BaseCSS = `
 @a .tb nav{margin:0 0 0 auto;gap:.25rem 1.25rem;flex-wrap:wrap}
 @a .tb nav a{height:auto;padding:.3rem .5rem;border:0;border-radius:999px;background:none;font:700 .9375rem/1.4 var(--font);color:var(--st-alink)}
 @a .tb nav a:hover{background:color-mix(in oklab,var(--st-ch1) 55%,transparent)}
-@a .tb nav a.on{background:linear-gradient(180deg,var(--st-al3),var(--st-al2));box-shadow:inset 0 1px 3px color-mix(in oklab,var(--st-deep) 45%,transparent)}
+@a .tb nav a.on{color:var(--st-alink);background:linear-gradient(180deg,var(--st-al3),var(--st-al2));box-shadow:inset 0 1px 3px color-mix(in oklab,var(--st-deep) 45%,transparent)}
 @a .tb nav a.on::after,@a .tb nav a.on::before{display:none}
 @a .tbr{margin-left:0}
 @a .mn{padding:0 var(--gutter) 4rem}
@@ -275,7 +275,7 @@ const y2BaseCSS = `
 @a .y2-hero>p.lede,@a .y2-hero>p.sub,@a .y2-hero>p.cnt{max-width:34rem;margin:0;font:400 1.1875rem/1.55 var(--font);color:var(--st-muted)}
 @a .y2-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-top:.5rem}
 @a .y2-orange{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:.75rem 1.75rem;border:1px solid color-mix(in oklab,var(--st-obot) 70%,var(--st-deep));border-radius:999px;background:var(--y2-ojelly);color:var(--st-on-a2);box-shadow:inset 0 2px 3px color-mix(in oklab,var(--st-ch1) 90%,transparent),inset 0 -6px 10px color-mix(in oklab,var(--st-obot) 55%,transparent),0 6px 16px color-mix(in oklab,var(--st-a2) 45%,transparent);font:700 1.1875rem/1.1 var(--font);text-decoration:none;overflow:hidden;transition:transform .12s}
-@a .y2-orange::before{content:"";position:absolute;left:6%;right:6%;top:3px;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.1));pointer-events:none}
+@a .y2-orange::before{content:"";position:absolute;left:6%;right:6%;top:3px;height:24%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none}
 @a .y2-orange:hover{transform:translateY(-2px)}
 @a .y2-spark{position:absolute;width:1.75rem;height:1.75rem;filter:drop-shadow(0 0 6px var(--st-top));pointer-events:none}
 @a .y2-spark.a{left:12%;top:18%;width:2.25rem;height:2.25rem}
@@ -351,7 +351,7 @@ const y2ShopCSS = `
 @s .wm::before{content:"";width:1.75rem;height:1.75rem;border:1px solid var(--st-bot);border-radius:50%;background:radial-gradient(circle at 32% 28%,var(--st-ch1) 0 12%,var(--st-top) 35%,var(--st-a1) 70%,var(--st-bot))}
 @s .sh nav{justify-self:end;max-width:100%;padding:0;gap:.25rem 1rem;mask:none;animation:none;overflow:visible}
 @s .sh nav a{padding:.3rem .5rem;border:0;border-radius:999px;background:none;font:700 .9375rem/1.4 var(--font);color:var(--st-alink)}
-@s .sh nav a[aria-current]{background:linear-gradient(180deg,var(--st-al3),var(--st-al2));box-shadow:inset 0 1px 3px color-mix(in oklab,var(--st-deep) 45%,transparent)}
+@s .sh nav a[aria-current]{color:var(--st-alink);background:linear-gradient(180deg,var(--st-al3),var(--st-al2));box-shadow:inset 0 1px 3px color-mix(in oklab,var(--st-deep) 45%,transparent)}
 @s .srch{justify-self:end;color:var(--st-alink)}
 @s .tools{font:700 .9375rem var(--font);color:var(--st-alink)}
 @s .tools a,@s .cartl{color:var(--st-alink)}
