@@ -98,11 +98,12 @@ func softTokens(th rolecontext.MockTheme) styleTokens {
 	t.A1, t.A2, t.A3 = line, panel, softFill
 	t.Action = panel
 	t.Extra = map[string]string{
-		"cream": cream,
-		"panel": panel,
-		"line2": line,
-		"soft":  softFill,
-		"sun":   softAtLum(ah*360, .8, .72),
+		"cream":  cream,
+		"panel":  panel,
+		"line2":  line,
+		"line2t": holdOn(line, 5.2, t.Bg, t.Surface, cream),
+		"soft":   softFill,
+		"sun":    softAtLum(ah*360, .8, .72),
 	}
 	t.Link = holdOn(panel, 7, t.Bg, t.Surface)
 	return t.finish()
@@ -507,7 +508,7 @@ const softCountdownCSS = `
 @C .cd-side .lbl{display:none}
 @C .cd-side h2,@C .cd h1.cd-t{font-size:clamp(1.75rem,3.4vw,2.75rem);font-weight:300;line-height:1.1}
 @C .cd-side .lbl:last-child{display:block;color:var(--st-muted);font-size:.9375rem;letter-spacing:0;text-transform:none}
-@C .sched .t{color:var(--st-line2);font-size:1.0625rem;font-weight:500;letter-spacing:0;text-transform:none}
+@C .sched .t{color:var(--st-line2t);font-size:1.0625rem;font-weight:500;letter-spacing:0;text-transform:none}
 @C .sched .rt b{font-size:1.25rem;font-weight:500}
 @C .sched .rt small{color:var(--st-muted);font-size:1rem;font-style:normal}
 @C .sched .meta{color:var(--st-muted);font-size:.9375rem;letter-spacing:0;text-transform:none}
@@ -575,7 +576,7 @@ const softContentCSS = `
 @A .ps .tile .pl{border:0;border-radius:10px}
 @A .ps .tile h2{margin-top:1rem;font-size:1.375rem;font-weight:400}
 @A .ps .tile p{max-width:none;color:var(--st-muted)}
-@A .ps .tile .stamp{margin-top:.5rem;color:var(--st-line2);font-weight:500;font-variant-numeric:tabular-nums}
+@A .ps .tile .stamp{margin-top:.5rem;color:var(--st-line2t);font-weight:500;font-variant-numeric:tabular-nums}
 @A .ps[data-dark] .pl{border-color:transparent}
 @A .tags li{border-radius:999px;border:0;background:var(--st-soft);color:var(--st-ink);padding:.2rem .85rem;font-size:.9375rem}
 @A .facts{padding:1.5rem;border:0;border-radius:1.25rem;background:var(--st-panel);color:var(--st-on-a2)}
@@ -600,7 +601,7 @@ const softGameCSS = `
 @A .cell.lit{background:var(--st-soft);box-shadow:inset 0 0 0 2px var(--st-line2)}
 @A .gm .ctl{padding:1.5rem;{{CARD}}}
 @A .hud .big{font-size:2rem;font-weight:300;letter-spacing:-.03em}
-@A .rank{color:var(--st-line2)}
+@A .rank{color:var(--st-line2t)}
 @A .bar{height:.5rem;border-radius:999px;background:var(--st-cream)}
 @A .bar i{border-radius:999px;background:var(--st-line2)}
 @A .gcard{padding:1.25rem;{{CARD}}}
