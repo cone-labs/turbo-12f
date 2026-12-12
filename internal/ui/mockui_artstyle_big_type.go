@@ -171,7 +171,11 @@ func btCountdownHero(c *mockCtx) string {
 	t := c.countdownTarget()
 	var b strings.Builder
 	b.WriteString(`<header class="cd-mast bt-hero bt-cdhero" data-k="hero">` + btNote(c) + btStatement(s.Headline, "display bt-h1 bt-mid"))
-	b.WriteString(`<div class="bt-sub"><p class="cd-date"><span>` + esc(t.Format("2 January 2006")) + `</span>`)
+	b.WriteString(`<div class="bt-clock">` + c.cdClock(c.cdLook(), t))
+	if len(s.Items) > 0 {
+		b.WriteString(`<a class="cd-begin" href="#schedule">Begin</a>`)
+	}
+	b.WriteString(`</div><div class="bt-sub"><p class="cd-date"><span>` + esc(t.Format("2 January 2006")) + `</span>`)
 	where := place(s.Tagline)
 	if where {
 		b.WriteString(`<em>` + esc(s.Tagline) + `</em>`)
@@ -179,10 +183,6 @@ func btCountdownHero(c *mockCtx) string {
 	b.WriteString(`</p>`)
 	if s.Tagline != "" && !where {
 		b.WriteString(pText(s.Tagline, "lede"))
-	}
-	b.WriteString(`</div><div class="bt-clock">` + c.cdClock(c.cdLook(), t))
-	if len(s.Items) > 0 {
-		b.WriteString(`<a class="cd-begin" href="#schedule">Begin</a>`)
 	}
 	b.WriteString(`</div></header>`)
 	return b.String()
@@ -231,19 +231,20 @@ const btBaseCSS = `
 @a .brand{max-width:100%;min-width:0;gap:.5rem;color:var(--st-ink);font:800 1.125rem/1 var(--bt-disp);letter-spacing:-.02em;text-transform:uppercase}
 @a .brand i{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:0;background:transparent;color:var(--st-a1);font:800 1.5rem/1 var(--bt-disp);font-style:normal}
 @a .brand span,@a .tb .brand span{white-space:normal;font:inherit;letter-spacing:inherit;text-transform:uppercase;overflow-wrap:break-word}
-@a .tb .tbr .link,@a .tb .lp-next{color:var(--st-ink);text-decoration:none;padding:.375rem 0;font:800 .875rem/1.2 var(--bt-disp);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 2px 0 var(--st-a1)}
+@a .tb .tbr .link,@a .tb .lp-next{color:var(--st-ink);text-decoration:none;padding:.375rem 0;border-radius:0;font:800 .875rem/1.2 var(--bt-disp);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 2px 0 var(--st-a1)}
 
 /* the statement */
-@a .bt-hero{container-type:inline-size;display:flex;flex-direction:column;align-items:flex-start;padding:3.5rem 0 3rem}
+@a .bt-hero{container-type:inline-size;display:flex;flex-direction:column;align-items:flex-start;padding:2.5rem 0 3rem}
 @a .bt-note{margin:0 0 1.25rem;color:var(--st-muted);font:400 .875rem/1.4 var(--bt-disp);letter-spacing:.18em;text-transform:uppercase}
-@a .bt-h1{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;font:800 clamp(2.5rem,calc(100cqi / (var(--bt-n) * .68)),12rem)/.9 var(--bt-disp);letter-spacing:-.05em;text-transform:uppercase;overflow-wrap:anywhere}
+@a .bt-h1{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;font:800 clamp(2.5rem,calc(100cqi / (var(--bt-n) * .68)),10.5rem)/.9 var(--bt-disp);letter-spacing:-.05em;text-transform:uppercase;overflow-wrap:anywhere}
 @a .bt-long{font-size:clamp(2rem,calc(100cqi / (var(--bt-n) * .68)),4rem)}
 @a .bt-mid{font-size:clamp(2.25rem,calc(100cqi / (var(--bt-n) * .68)),8rem)}
-@a .bt-ln{display:block}
+@a .bt-ln{display:block;max-width:100%;overflow-wrap:anywhere}
 @a .bt-hv{font-weight:800;color:var(--st-ink)}
 @a .bt-lt{font-weight:300;color:var(--st-ink)}
 @a .bt-ac{font-weight:800;color:var(--st-a1)}
-@a .bt-sub{display:flex;flex-direction:column;align-items:flex-start;gap:1.75rem;width:100%;margin-top:2.5rem;padding-top:1.75rem;border-top:2px solid var(--st-ink)}
+@a .bt-sub{display:flex;flex-direction:column;align-items:flex-start;gap:1.5rem;width:100%;margin-top:2rem;padding-top:1.5rem;border-top:2px solid var(--st-ink)}
+@container (min-width:44rem){@st .app .bt-sub{flex-direction:row;align-items:center;justify-content:space-between;gap:1.5rem 3rem}}
 @a .bt-sub .lede,@a .bt-sub .sub,@a .bt-sub .cnt{max-width:34rem;margin:0;font-size:1.125rem;line-height:1.5;color:var(--st-ink)}
 @a .bt-go{display:inline-flex;align-items:center;justify-content:center;min-height:3.5rem;padding:0 2rem;border-radius:8px;background:var(--st-action);color:var(--st-on-action);font:800 1rem/1.1 var(--bt-disp);letter-spacing:.08em;text-decoration:none;text-transform:uppercase;transition:background .12s,color .12s}
 @a a.bt-go:hover{background:var(--st-a1);color:var(--st-on-a1)}
@@ -399,14 +400,16 @@ const btCountdownCSS = `
 @c .clock b{padding-top:.5rem;color:var(--st-ink);font:800 clamp(4rem,17vw,16rem)/.82 var(--bt-disp);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
 @c .clock>div:nth-child(2n) b{font-weight:300}
 @c .clock>div:nth-child(3) b{color:var(--st-a1)}
+@c .bt-cdhero .bt-h1{font-size:clamp(2.25rem,calc(100cqi / (var(--bt-n) * .68)),6rem)}
+@container (min-width:56rem){@st .app.cd[data-look] .clock{grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem 1.5rem}@st .app.cd[data-look] .clock b{font-size:clamp(4rem,11.5vw,11rem)}}
 @c .clock span{margin:0;color:var(--st-muted);font:400 .875rem/1 var(--bt-disp);letter-spacing:.18em;text-transform:uppercase}
 @c .when{color:var(--st-muted);font:400 .9375rem/1.3 var(--font);font-style:normal}
 @c .cd-begin{display:inline-block;margin-top:1.5rem;color:var(--st-link);font:800 .875rem/1 var(--bt-disp);letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-@c .cd-ch{display:grid;grid-template-columns:minmax(0,16rem) minmax(0,1fr);gap:2rem 3rem;width:calc(100% - 2 * var(--gutter));max-width:76rem;margin-inline:auto;padding:3.5rem 0 0;border:0}
+@c .cd-ch{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,1fr);gap:2rem 3rem;width:calc(100% - 2 * var(--gutter));max-width:76rem;margin-inline:auto;padding:3.5rem 0 0;border:0}
 @c .cd-ch.first{padding-top:2rem}
 @c .cd-side{gap:.75rem}
 @c .cd-side .lbl{display:block;color:var(--st-muted);font:400 .8125rem/1.2 var(--bt-disp);letter-spacing:.18em;text-transform:uppercase}
-@c .cd-side h2,@c h1.cd-t{font:800 clamp(2.25rem,4vw,3.5rem)/.9 var(--bt-disp);letter-spacing:-.05em;overflow-wrap:anywhere}
+@c .cd-side h2,@c h1.cd-t{font:800 clamp(2rem,3.2vw,2.75rem)/.9 var(--bt-disp);letter-spacing:-.05em;overflow-wrap:anywhere}
 @c .cd-side .lede{font-size:1.125rem;font-style:normal;color:var(--st-ink)}
 @c .sched{display:flex;flex-direction:column;gap:0}
 @c .sched .row{display:grid;grid-template-columns:7rem minmax(0,1fr);align-items:baseline;gap:1rem 1.5rem;padding:1.25rem 0;border:0;border-top:2px solid var(--st-ink);background:transparent;cursor:default}
