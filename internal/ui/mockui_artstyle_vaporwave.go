@@ -88,8 +88,26 @@ func vaporwaveHues(th rolecontext.MockTheme) (sky, pink, teal, sun float64) {
 	return sky, pink, teal, sun
 }
 
+// vaporwaveLum is the WCAG relative luminance of a colour, read back from its contrast against black.
+func vaporwaveLum(hex string) float64 { return rolecontext.Contrast(hex, "#000000")*.05 - .05 }
+
+// vaporwaveAtLum is the hue at the lightness where its relative luminance reaches lum: every step of the sky is as bright as every other
+// whatever the hue, so a green project does not lift the horizon to where copy cannot read on it.
+func vaporwaveAtLum(h, s, lum float64) string {
+	lo, hi := .02, .95
+	for range 24 {
+		mid := (lo + hi) / 2
+		if vaporwaveLum(hexOfHSL(math.Mod(h+360, 360)/360, s, mid)) > lum {
+			hi = mid
+		} else {
+			lo = mid
+		}
+	}
+	return hexOfHSL(math.Mod(h+360, 360)/360, s, (lo+hi)/2)
+}
+
 // vaporwaveTokens is the dusk in the project's hues: a deep dusk page, a lighter panel, three neon lights fitted to the dark label,
-// and the colours of the scene (the sky in three steps, two floor tones, the window's edge).
+// and the colours of the scene (the sky in three steps of fixed luminance, two floor tones, the window's edge).
 func vaporwaveTokens(th rolecontext.MockTheme) styleTokens {
 	sky, pink, teal, sun := vaporwaveHues(th)
 	hsl := func(h, s, l float64) string {
@@ -103,10 +121,10 @@ func vaporwaveTokens(th rolecontext.MockTheme) styleTokens {
 	}
 	t.A1, t.A2, t.A3 = neon(th.Primary, pink, .68), neon(th.Secondary, teal, .62), neon(th.Accent, sun, .72)
 	t.Action = t.A1
-	glow := hsl(pink, .8, .38)
+	glow := vaporwaveAtLum(pink, .8, .095)
 	t.Extra = map[string]string{
-		"sky1":  hsl(sky, .68, .17),
-		"sky2":  hsl(sky+10, .64, .3),
+		"sky1":  vaporwaveAtLum(sky, .68, .02),
+		"sky2":  vaporwaveAtLum(sky+10, .64, .055),
 		"sky3":  glow,
 		"floor": hsl(sky, .55, .05),
 		"tile":  hsl(sky, .55, .19),
@@ -114,7 +132,7 @@ func vaporwaveTokens(th rolecontext.MockTheme) styleTokens {
 		"deep":  hsl(sky, .6, .06),
 		"sun3":  hsl(pink-38, .85, .6),
 	}
-	t.Ink = holdOn(hsl(pink, .9, .96), 6, t.Bg, t.Surface, glow)
+	t.Ink = holdOn(hsl(pink, .9, .96), 7, t.Bg, t.Surface, glow)
 	t.Muted = holdOn(hsl(sky, .5, .84), 4.5, t.Bg, t.Surface, glow)
 	t.Line = hsl(sky, .5, .3)
 	return t.finish()
@@ -325,17 +343,18 @@ func vaporwaveGameHero(c *mockCtx) string {
 
 // ---------- CSS ----------
 
-// vaporwaveWinCSS is the one window declaration: the panel colour, a light two-pixel edge and a hard teal shadow. The title bar is a
-// pseudo-element on the window (two lights and three square buttons), cut into the padding so it runs edge to edge.
+// vaporwaveWinCSS is the one window declaration: the panel colour, a light two-pixel edge and a hard teal shadow.
 const vaporwaveWinCSS = `background:var(--st-surface);border:2px solid var(--st-win);border-radius:0;box-shadow:6px 6px 0 var(--st-a2)`
 
-const vaporwaveBarCSS = `content:"";display:block;height:1.5rem;margin:-1.25rem -1.25rem 1.1rem;border-bottom:2px solid var(--st-win);background:linear-gradient(var(--st-bg),var(--st-bg)) right .4rem center/.7rem .7rem no-repeat,linear-gradient(var(--st-bg),var(--st-bg)) right 1.3rem center/.7rem .7rem no-repeat,linear-gradient(var(--st-bg),var(--st-bg)) right 2.2rem center/.7rem .7rem no-repeat,linear-gradient(90deg,var(--st-a1),var(--st-a2))`
+// vaporwaveBarBG is the title bar of a window as background layers on the window itself (two lights, a rule under them and three square
+// buttons), so it does not depend on the window's layout: a grid that places its items by row would send a pseudo-element to the bottom.
+const vaporwaveBarBG = `linear-gradient(var(--st-bg),var(--st-bg)) right .4rem top .4rem/.7rem .7rem no-repeat,linear-gradient(var(--st-bg),var(--st-bg)) right 1.3rem top .4rem/.7rem .7rem no-repeat,linear-gradient(var(--st-bg),var(--st-bg)) right 2.2rem top .4rem/.7rem .7rem no-repeat,linear-gradient(90deg,var(--st-a1),var(--st-a2)) top/100% 1.5rem no-repeat,linear-gradient(var(--st-win),var(--st-win)) 0 1.5rem/100% 2px no-repeat,var(--st-surface)`
 
 func vaporwaveCSS(c *mockCtx) string {
-	r := strings.NewReplacer("{{WIN}}", vaporwaveWinCSS, "{{BAR}}", vaporwaveBarCSS,
+	r := strings.NewReplacer("{{WIN}}", vaporwaveWinCSS, "{{BARBG}}", vaporwaveBarBG,
 		"{{SANS}}", fontStacks["sans"], "{{SERIF}}", fontStacks["serif"], "{{MONO}}", fontStacks["mono"],
 		"@S", "@st .app.app.shop", "@C", "@st .app.app.cd", "@A", "@st .app.app")
-	return r.Replace(vaporwaveBaseCSS + vaporwaveSceneCSS + vaporwaveLandingCSS + vaporwaveShopCSS + vaporwaveCountdownCSS + vaporwaveContentCSS + vaporwaveGameCSS)
+	return r.Replace(vaporwaveBaseCSS + vaporwaveSceneCSS + vaporwaveLandingCSS + vaporwaveShopCSS + vaporwaveCountdownCSS + vaporwaveContentCSS + vaporwaveGameCSS + vaporwaveInnerCSS)
 }
 
 const vaporwaveBaseCSS = `
@@ -425,10 +444,9 @@ const vaporwaveLandingCSS = `
 @keyframes vw-tick{to{transform:translateX(-100%)}}
 }
 @A .points,@A .plans{gap:1.75rem}
-@A .points .pt,@A .plans .plan{position:relative;min-height:0;padding:1.25rem;gap:.75rem;{{WIN}};color:var(--st-ink)}
+@A .points .pt,@A .plans .plan{position:relative;min-height:0;padding:2.9rem 1.25rem 1.25rem;gap:.75rem;{{WIN}};background:{{BARBG}};color:var(--st-ink)}
 @A .points .pt:nth-child(3n+2),@A .plans .plan:nth-child(3n+2){box-shadow:6px 6px 0 var(--st-a1)}
 @A .points .pt:nth-child(3n+3),@A .plans .plan:nth-child(3n+3){box-shadow:6px 6px 0 var(--st-a3)}
-@A .points .pt::before,@A .plans .plan::before{{{BAR}}}
 @A .points .pt .idx{display:none}
 @A .points .pt h3{font-size:1.375rem;text-transform:uppercase;letter-spacing:.03em}
 @A .points .pt p{margin:0;padding-top:0;color:var(--st-muted);font-size:1rem}
@@ -473,13 +491,12 @@ const vaporwaveShopCSS = `
 @S .sp .hd{max-width:calc(50% + 4rem)}
 @S .sp .sub{max-width:32rem;margin-top:1rem;color:var(--st-muted);font-size:1.1875rem;line-height:1.5}
 @S .tbar{margin-bottom:1.5rem;min-height:0;gap:.75rem 1.5rem}
-@S .tf{padding:.4rem .9rem;border:2px solid var(--st-line);border-radius:0;font-family:var(--vw-mono);font-size:.8125rem;letter-spacing:.04em;text-transform:uppercase}
+@S .tf{padding:.4rem .9rem;border:2px solid var(--st-line);border-radius:0;background:color-mix(in oklab,var(--st-bg) 82%,transparent);font-family:var(--vw-mono);font-size:.8125rem;letter-spacing:.04em;text-transform:uppercase}
 @S .lb,@S .cnt{color:var(--st-muted);font-family:var(--vw-mono);font-size:.8125rem}
 @S .shelf{gap:1.75rem}
-@S .product{justify-self:stretch;padding:1.25rem;overflow:visible;text-align:left;{{WIN}}}
+@S .product{justify-self:stretch;padding:2.9rem 1.25rem 1.25rem;overflow:visible;text-align:left;{{WIN}};background:{{BARBG}}}
 @S .product:nth-child(3n+2){box-shadow:6px 6px 0 var(--st-a1)}
 @S .product:nth-child(3n+3){box-shadow:6px 6px 0 var(--st-a3)}
-@S .product::before{{{BAR}}}
 @S .product>.plate{margin:0;aspect-ratio:16/10;border:2px solid var(--st-win);border-radius:0;background:linear-gradient(180deg,var(--st-sky2) 0 58%,var(--st-a1) 58% 60%,var(--st-floor) 60%)}
 @S .product:nth-child(3n+2)>.plate{background:linear-gradient(180deg,var(--st-sky1) 0 58%,var(--st-a2) 58% 60%,var(--st-tile) 60%)}
 @S .product:nth-child(3n+3)>.plate{background:linear-gradient(180deg,var(--st-sky3) 0 58%,var(--st-a3) 58% 60%,var(--st-floor) 60%)}
@@ -569,7 +586,7 @@ const vaporwaveCountdownCSS = `
 @C .cd-choice{border:2px solid var(--st-line);border-radius:0;background:transparent}
 @C .cd-choice[aria-pressed=true]{border-color:var(--st-a2);box-shadow:4px 4px 0 var(--st-a1)}
 @media (max-width:820px){
-@C .vw-cd{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:1.5rem}
+@C .vw-cd{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:13rem}
 @C .vw-cd h1.display,@C .vw-cd h1.display.plain{font-size:clamp(2.5rem,12vw,3.5rem)}
 @C .cd-ch{grid-template-columns:minmax(0,1fr);padding:1.5rem 0}
 @C .clock>div{padding:0 .35rem}
@@ -626,10 +643,9 @@ const vaporwaveContentCSS = `
 @A .ps .pfd{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:1.5rem 2rem;margin-top:0}
 @A .ps .cnt{max-width:34rem;color:var(--st-muted);font-size:1.1875rem;line-height:1.5}
 @A .ps .work{margin-top:2.5rem;gap:1.75rem}
-@A .ps .tile{padding:1.25rem;{{WIN}}}
+@A .ps .tile{padding:2.9rem 1.25rem 1.25rem;{{WIN}};background:{{BARBG}}}
 @A .ps .tile:nth-child(3n+2){box-shadow:6px 6px 0 var(--st-a1)}
 @A .ps .tile:nth-child(3n+3){box-shadow:6px 6px 0 var(--st-a3)}
-@A .ps .tile::before{{{BAR}}}
 @A .ps .tile .pl{border:2px solid var(--st-win);border-radius:0}
 @A .ps .tile h2{margin-top:1rem;font-size:1.375rem;text-transform:uppercase}
 @A .ps .tile p{max-width:none;color:var(--st-muted)}
@@ -665,4 +681,15 @@ const vaporwaveGameCSS = `
 @A .gcard p{color:var(--st-muted)}
 @A .ph h1{font-size:clamp(2.5rem,1.4rem + 4.4vw,4.5rem)}
 @A .ph .eyb,@A .ph .sub{color:var(--st-muted)}
+`
+
+// vaporwaveInnerCSS is the dusk a page without an opening scene keeps: a band of sky behind its heading, a teal horizon under it and half a
+// striped sun sinking into the line. The pages that draw a scene of their own (every opening) are left alone.
+const vaporwaveInnerCSS = `
+@A:not(:has(.vw-scene))::before{content:"";position:absolute;z-index:-1;top:0;left:0;right:0;height:17rem;border-bottom:2px solid var(--st-a2);background:repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px),radial-gradient(ellipse 40% 50% at 82% 100%,color-mix(in oklab,var(--st-a1) 50%,transparent),transparent),linear-gradient(180deg,var(--st-sky1),var(--st-sky2) 60%,var(--st-sky3));pointer-events:none}
+@A:not(:has(.vw-scene))::after{content:"";position:absolute;z-index:-1;top:9.8rem;left:calc(50% + 17rem);width:9rem;aspect-ratio:1;border-radius:50%;opacity:.3;background:linear-gradient(180deg,var(--st-a3) 0%,var(--st-a1) 52%,var(--st-sun3) 100%);-webkit-mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);mask-image:linear-gradient(180deg,#000 0 46%,transparent 46% 50%,#000 50% 57%,transparent 57% 62%,#000 62% 68%,transparent 68% 74%,#000 74% 79%,transparent 79% 86%,#000 86% 90%,transparent 90%);clip-path:inset(0 0 22% 0);pointer-events:none}
+@media (max-width:820px){
+@A:not(:has(.vw-scene))::before{height:15rem}
+@A:not(:has(.vw-scene))::after{top:9.4rem;left:auto;right:1.5rem;width:7rem}
+}
 `
