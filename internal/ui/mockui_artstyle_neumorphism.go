@@ -74,7 +74,7 @@ func nmTokens(th rolecontext.MockTheme) styleTokens {
 	}
 	action := shape(th.Primary)
 	for range 20 {
-		if rolecontext.Contrast(labelOn(action), action) >= styleTextRatio {
+		if rolecontext.Contrast(labelOn(action), action) >= 6.5 {
 			break
 		}
 		action = mix(action, "#000000", .06)
@@ -254,7 +254,7 @@ const nmBaseCSS = `
 @A .tb nav{margin-left:auto;flex:0 1 auto;min-width:0;max-width:100%;flex-wrap:wrap;gap:.375rem}
 @A .tb nav a{padding:.5rem 1rem;border:1px solid transparent;border-radius:.875rem;color:var(--st-muted);font-size:.9375rem;font-weight:600}
 @A .tb nav a:hover{color:var(--st-ink)}
-@A .tb nav a.on{border-color:var(--st-edge);background:var(--st-bg);color:var(--st-link);font-weight:700;box-shadow:var(--nm-in)}
+@A .tb nav a.on{border-color:var(--st-edge);background:var(--st-bg);color:var(--st-ink);font-weight:700;box-shadow:var(--nm-in)}
 @A .tb nav a.on::after{display:block;left:50%;right:auto;bottom:.1875rem;width:.375rem;height:.375rem;margin-left:-.1875rem;border-radius:50%;background:var(--st-link)}
 @A .tbr{margin-left:0}
 @A .mn{padding:1.5rem var(--gutter) 5rem}
@@ -550,7 +550,7 @@ const nmToolsCSS = `
 @A[data-nav=side] .tb{width:auto;max-width:none;height:calc(100vh - 3rem);margin:1.5rem 0 1.5rem 1.5rem;padding:1.25rem 1rem;border-radius:1.75rem;flex-direction:column;align-items:stretch;flex-wrap:nowrap}
 @A[data-nav=side] .tb nav{margin-left:0;flex-direction:column;gap:.5rem}
 @A[data-nav=side] .tb nav a{height:2.75rem;border-radius:1rem}
-@A[data-nav=side] .tb nav a.on{box-shadow:var(--nm-in)}
+@A[data-nav=side] .tb nav a.on{color:var(--st-ink);box-shadow:var(--nm-in)}
 @A[data-nav=side] .tb nav a.on::after{display:none}
 @A[data-nav=side] .mn{min-height:0;padding:1.5rem 1.5rem 3rem}
 }
