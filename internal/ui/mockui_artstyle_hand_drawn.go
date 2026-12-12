@@ -47,7 +47,6 @@ func handTokens(th rolecontext.MockTheme) styleTokens {
 		t.Surface = mix(t.Bg, "#ffffff", .6)
 	}
 	t.Ink = holdOn(th.Text, 7, t.Bg, t.Surface)
-	t.Muted = holdOn(th.Muted, styleTextRatio, t.Bg, t.Surface)
 	t.Line = mix(t.Bg, t.Ink, .35)
 	pen := holdOn(th.Primary, styleTextRatio, t.Bg, t.Surface)
 	pencil := th.Accent
@@ -67,6 +66,7 @@ func handTokens(th rolecontext.MockTheme) styleTokens {
 	for l := .74; rolecontext.Contrast(t.Ink, marker) < 7 && l < .96; l += .02 {
 		marker = hexOfHSL(h, min(max(s, .6), .95), l)
 	}
+	t.Muted = holdOn(th.Muted, styleTextRatio, t.Bg, t.Surface, marker)
 	t.Action, t.A1, t.A2, t.A3 = pen, pen, pencil, marker
 	t.Link = pen
 	t.Extra = map[string]string{
