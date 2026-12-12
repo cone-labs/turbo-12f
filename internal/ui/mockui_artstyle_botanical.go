@@ -53,7 +53,7 @@ func botanicalTokens(th rolecontext.MockTheme) styleTokens {
 	berry := holdOn(th.Accent, styleTextRatio, t.Bg, t.Surface)
 	t.Muted = holdOn(th.Muted, 4.8, t.Bg, t.Surface, mix(t.Bg, moss, .26), mix(t.Bg, clay, .15), mix(t.Bg, t.Ink, .06))
 	t.Action, t.A1, t.A2, t.A3 = clay, clay, moss, berry
-	t.Link = clay
+	t.Link = holdOn(clay, 5.3, t.Bg, t.Surface, mix(t.Bg, clay, .2), mix(t.Bg, moss, .26), mix(t.Bg, t.Ink, .08))
 	forest := hexOfHSL(h, s, .15)
 	for l := .15; rolecontext.Contrast(t.Bg, forest) < 8 && l > .03; l -= .01 {
 		forest = hexOfHSL(h, s, l)
