@@ -137,7 +137,7 @@ func (c *mockCtx) wabiWash(class string) string {
 		`<linearGradient id="ws-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--st-bg);stop-opacity:0"/><stop offset=".85" style="stop-color:var(--st-bg);stop-opacity:1"/></linearGradient></defs>`)
 	sx := 470 + seedFloat(seed, "sun", -60, 90)
 	if !strip {
-		fmt.Fprintf(&b, `<circle class="sun" cx="%.0f" cy="150" r="58"/>`, sx)
+		fmt.Fprintf(&b, `<circle class="sun" cx="%.0f" cy="250" r="58"/>`, sx)
 	}
 	fmt.Fprintf(&b, `<path class="r1" filter="url(#ws-soft)" d="%s"/>`, wabiRidge(seed, "r1", 300, 120, 800, 560))
 	fmt.Fprintf(&b, `<path class="r2" filter="url(#ws-soft2)" d="%s"/>`, wabiRidge(seed, "r2", 370, 130, 800, 560))
@@ -366,7 +366,7 @@ const wabiBaseCSS = `
 @st .ws-copy{position:relative;z-index:1;min-width:0;max-width:44rem}
 @st .ws-copy .lede{max-width:28rem;margin-top:2.25rem;color:var(--st-muted);font:300 1.1875rem/1.75 var(--font)}
 @st .ws-act{margin-top:2.5rem}
-@st .ws-wash{max-width:none;position:absolute;z-index:-1;top:0;right:calc(-1*var(--gutter));bottom:0;width:min(64rem,76%);height:100%;-webkit-mask-image:linear-gradient(to right,transparent,#000 42%);mask-image:linear-gradient(to right,transparent,#000 42%)}
+@st .ws-wash{max-width:none;position:absolute;z-index:-1;top:0;right:calc(-1*var(--gutter));bottom:0;width:min(82rem,100%);height:100%;-webkit-mask-image:linear-gradient(to right,transparent 18%,#000 58%);mask-image:linear-gradient(to right,transparent 18%,#000 58%)}
 @st .ws-wash .sun{fill:var(--st-a1);opacity:.9}
 @st .ws-wash .r1{fill:var(--st-ink);opacity:.09}
 @st .ws-wash .r2{fill:var(--st-ink);opacity:.17}

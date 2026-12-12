@@ -82,6 +82,9 @@ func TestDarkOrganicInkHoldsOnGroundPanelAndBlob(t *testing.T) {
 		if h, s, _ := hslOf(tok.Bg); s < .1 || h*360 < 35 || h*360 > 125 {
 			t.Errorf("%s: the ground is hsl(%.0f, %.2f), want an olive hue of 35 to 125 degrees", name, h*360, s)
 		}
+		if c := rolecontext.Contrast(tok.Extra["on3"], tok.Extra["olive3"]); c < styleTextRatio {
+			t.Errorf("%s: the label on the contour olive is %.2f:1", name, c)
+		}
 		if c := rolecontext.Contrast(tok.Extra["olive3"], tok.Extra["olive"]); c < 1.8 {
 			t.Errorf("%s: the contour-weight olive reads %.2f:1 on the blob", name, c)
 		}

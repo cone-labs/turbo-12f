@@ -87,9 +87,10 @@ func darkOrganicTokens(th rolecontext.MockTheme) styleTokens {
 		"olive2": olive2,
 		"olive3": mix(olive, t.Ink, .27),
 		"topo":   mix(t.Bg, t.Ink, .11),
-		"bead":   mix(t.Bg, t.Ink, .45),
+		"bead":   mix(t.Bg, t.Ink, .62),
 		"chip":   mix(olive, t.Bg, .35),
 	}
+	t.Extra["on3"] = labelOn(t.Extra["olive3"])
 	return t.finish()
 }
 
@@ -143,7 +144,7 @@ func dkBeads(seed uint32) string {
 		if i%3 == 0 {
 			cx, cy, k = 190, 150, .9
 		}
-		fmt.Fprintf(&b, "<circle cx='%.0f' cy='%.0f' r='2.6'/>", cx+r*1.55*k*math.Cos(a), cy+r*.9*k*math.Sin(a))
+		fmt.Fprintf(&b, "<circle cx='%.0f' cy='%.0f' r='3.2'/>", cx+r*1.55*k*math.Cos(a), cy+r*.9*k*math.Sin(a))
 	}
 	return b.String()
 }
@@ -304,7 +305,7 @@ const dkBaseCSS = `
 @st .btn.lg{min-height:3.25rem;padding:.9rem 1.9rem;font-size:1rem}
 @st .link{color:var(--st-link);font:600 .9375rem var(--font);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.35em}
 @st .tb{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 2rem;height:auto;min-height:0;padding:1.25rem var(--gutter);overflow:visible;mask:none;animation:none;border-bottom:0;background:transparent}
-@st .tb .brand i{width:1.75rem;height:1.75rem;border-radius:50%;background:var(--st-olive3);color:var(--st-bg);font:700 .875rem var(--font)}
+@st .tb .brand i{width:1.75rem;height:1.75rem;border-radius:50%;background:var(--st-olive3);color:var(--st-on3);font:700 .875rem var(--font)}
 @st .tb .brand span{white-space:normal;font:600 1.125rem/1 var(--font);letter-spacing:-.02em;color:var(--st-ink)}
 @st .tb nav{margin-left:auto;gap:.25rem;flex-wrap:wrap}
 @st .tb nav a{height:auto;padding:.45rem .9rem;border-radius:999px;color:var(--st-muted);font:500 .9375rem/1.3 var(--font)}
@@ -355,7 +356,7 @@ const dkLandingCSS = `
 @L .points{display:grid;grid-template-columns:repeat(@K,minmax(0,1fr));gap:1.25rem;margin-top:1rem}
 @L .pt{display:block;min-height:0;padding:1.75rem 1.75rem 2rem;border-radius:2rem 3rem 2rem 2.5rem/2.5rem 2rem 3rem 2rem;background:var(--st-surface)}
 @L .pt:nth-child(3n+2){background:var(--st-olive);border-radius:3rem 2rem 2.5rem 2rem/2rem 2.5rem 2rem 3rem}
-@L .pt .idx{display:inline-grid;place-items:center;width:2.25rem;height:2.25rem;margin-bottom:1.25rem;border-radius:50%;background:var(--st-olive3);color:var(--st-bg);font:600 .875rem var(--font)}
+@L .pt .idx{display:inline-grid;place-items:center;width:2.25rem;height:2.25rem;margin-bottom:1.25rem;border-radius:50%;background:var(--st-olive3);color:var(--st-on3);font:600 .875rem var(--font)}
 @L .pt h3{font-size:1.5rem;line-height:1.15;letter-spacing:-.03em}
 @L .pt p{margin-top:.75rem;color:var(--st-muted);font:400 1rem/1.6 var(--font)}
 @L .pt:nth-child(3n+2) p{color:var(--st-ink);opacity:.86}
