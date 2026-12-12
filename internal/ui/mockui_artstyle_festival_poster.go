@@ -366,7 +366,7 @@ const fpBaseCSS = `
 @a .fp-meta span{display:inline-flex;align-items:center;gap:.5rem}
 @a .fp-meta b{flex:none;width:.5rem;height:.5rem;background:var(--st-a3)}
 @a .fp-h1{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;font:900 clamp(2rem,calc(min(100vw - 2 * var(--gutter),var(--wide)) / (var(--fp-n) * .7)),var(--fp-max,9rem))/.88 var(--fp-disp);letter-spacing:-.02em;text-transform:uppercase;overflow-wrap:anywhere;text-wrap:balance}
-@a .fp-ln{display:block;-webkit-text-stroke:.012em currentColor}
+@a .fp-ln{display:block;max-width:100%;overflow-wrap:anywhere;-webkit-text-stroke:.012em currentColor}
 @a .fp-cr{color:var(--st-ink)}
 @a .fp-sp{color:var(--st-a3)}
 @a .fp-ou{color:var(--st-a1);-webkit-text-fill-color:transparent;-webkit-text-stroke:max(2px,.03em) var(--st-a1)}
@@ -374,7 +374,7 @@ const fpBaseCSS = `
 @a .fp-star span{display:block;max-width:100%;color:var(--st-on-a3);font:900 calc(1.5rem * var(--fp-fs,1))/1 var(--fp-disp);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;transform:rotate(-12deg)}
 @a .fp-sub{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.5rem 2.5rem;width:100%;margin-top:2rem}
 @a .fp-sub .lede,@a .fp-sub .sub,@a .fp-sub .cnt{flex:1 1 20rem;max-width:34rem;margin:0;font-size:1.25rem;line-height:1.45;color:var(--st-ink)}
-@a .fp-sub .btn,@a .fp-go{flex:none}
+@a .fp-sub .btn,@a .fp-go{flex:0 1 auto;max-width:100%}
 @a .fp-sub .acts-row{flex:none}
 
 /* the band */

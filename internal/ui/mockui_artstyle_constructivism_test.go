@@ -143,3 +143,17 @@ func TestConstructivismTickerSaysTheScreensWords(t *testing.T) {
 		t.Error("a screen with no items does not fall back to the brand")
 	}
 }
+
+// The countdown's own clock stays in the opening, so the page script still finds the target and the four unit hooks to tick.
+func TestConstructivismCountdownHeroKeepsTheClockTheScriptTicks(t *testing.T) {
+	spec := withStyle(styleSpecs()[rolecontext.TemplateCountdown], "constructivism")
+	doc := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	if n := strings.Count(doc, `data-target="`); n != 1 {
+		t.Errorf("%d clocks carry a target", n)
+	}
+	for _, u := range []string{"d", "h", "m", "s"} {
+		if n := strings.Count(doc, `data-u="`+u+`"`); n != 1 {
+			t.Errorf("unit %s is drawn %d times", u, n)
+		}
+	}
+}

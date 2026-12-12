@@ -269,7 +269,7 @@ const bhBaseCSS = `
 @a .bh-note{display:flex;align-items:center;gap:.625rem;margin:0 0 1.5rem;color:var(--st-ink);font:800 1rem/1.3 var(--bh-disp);text-transform:lowercase}
 @a .bh-note b{flex:none;width:1rem;height:1rem;border-radius:50%;background:var(--st-a1)}
 @a .bh-h1{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;font:800 clamp(2.25rem,calc(100cqi / (var(--bh-n) * .62)),7rem)/1 var(--bh-disp);letter-spacing:-.03em;text-transform:lowercase;overflow-wrap:anywhere}
-@a .bh-ln{display:block}
+@a .bh-ln{display:block;max-width:100%;overflow-wrap:anywhere}
 @a .bh-rd{color:var(--st-a1)}
 @a .bh-copy .lede,@a .bh-copy .sub,@a .bh-copy .cnt{max-width:30rem;margin:1.5rem 0 0;font-size:1.25rem;line-height:1.45}
 @a .bh-copy .btn,@a .bh-go{margin-top:2rem}
@@ -284,7 +284,7 @@ const bhBaseCSS = `
 @a .bh-v0 .bh-r{left:0;right:0;top:58%;height:var(--bh-rule);background:var(--st-ink)}
 @a .bh-v0 .bh-o{right:8%;top:10%;width:26%;height:26%;border-radius:50%;box-shadow:inset 0 0 0 var(--bh-rule) var(--st-ink)}
 @a .bh-v1 .bh-c{right:0;top:0;width:60%;height:60%;border-radius:50%;background:var(--st-a1)}
-@a .bh-v1 .bh-s{left:0;top:16%;width:36%;height:36%;background:var(--st-a3);transform:rotate(45deg)}
+@a .bh-v1 .bh-s{left:9%;top:16%;width:36%;height:36%;background:var(--st-a3);transform:rotate(45deg)}
 @a .bh-v1 .bh-t{left:12%;bottom:0;width:52%;height:46%;background:var(--st-a2);clip-path:polygon(50% 0,100% 100%,0 100%)}
 @a .bh-v1 .bh-r{left:50%;top:0;bottom:0;width:var(--bh-rule);background:var(--st-ink)}
 @a .bh-v1 .bh-o{right:6%;bottom:6%;width:34%;height:34%;border-radius:50%;box-shadow:inset 0 0 0 var(--bh-rule) var(--st-ink)}

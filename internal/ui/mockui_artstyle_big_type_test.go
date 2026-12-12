@@ -156,3 +156,17 @@ func TestBigTypeDrawsNoPictureInItsOwnMarkup(t *testing.T) {
 		}
 	}
 }
+
+// The countdown's own clock stays in the opening, so the page script still finds the target and the four unit hooks to tick.
+func TestBigTypeCountdownHeroKeepsTheClockTheScriptTicks(t *testing.T) {
+	spec := withStyle(styleSpecs()[rolecontext.TemplateCountdown], "big-type")
+	doc := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	if n := strings.Count(doc, `data-target="`); n != 1 {
+		t.Errorf("%d clocks carry a target", n)
+	}
+	for _, u := range []string{"d", "h", "m", "s"} {
+		if n := strings.Count(doc, `data-u="`+u+`"`); n != 1 {
+			t.Errorf("unit %s is drawn %d times", u, n)
+		}
+	}
+}
