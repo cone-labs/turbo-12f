@@ -116,7 +116,7 @@ func bpTokens(th rolecontext.MockTheme) styleTokens {
 		}
 		t.Surface = mix(t.Bg, hsl(blue, .9, .25), .42)
 		t.Ink = "#ffffff"
-		t.Muted = holdOn(mix("#ffffff", t.Bg, .18), 6.5, t.Bg, t.Surface)
+		t.Muted = holdOn(mix("#ffffff", t.Bg, .18), 6.5, t.Bg, t.Surface, mix(t.Bg, "#ffffff", .3))
 		t.Line = mix(t.Bg, t.Ink, .55)
 		t.Action = hsl(orange, .95, .62)
 		for l := .62; rolecontext.Contrast(t.Action, t.Bg) < 3.4 && l < .9; l += .02 {
@@ -127,7 +127,7 @@ func bpTokens(th rolecontext.MockTheme) styleTokens {
 		t.Ink = holdOn(hsl(blue, .85, .42), 8, t.Bg)
 		t.Surface = mix(t.Bg, t.Ink, .05)
 		t.Ink = holdOn(t.Ink, 8, t.Bg, t.Surface)
-		t.Muted = holdOn(mix(t.Ink, t.Bg, .22), 6.5, t.Bg, t.Surface)
+		t.Muted = holdOn(mix(t.Ink, t.Bg, .22), 6.5, t.Bg, t.Surface, mix(t.Bg, t.Ink, .3))
 		t.Line = mix(t.Bg, t.Ink, .55)
 		t.Action = hsl(orange, .95, .5)
 		for l := .5; rolecontext.Contrast(t.Action, t.Bg) < 3 && l > .3; l -= .02 {
