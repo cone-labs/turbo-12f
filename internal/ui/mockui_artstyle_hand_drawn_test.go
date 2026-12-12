@@ -43,6 +43,9 @@ func TestHandDrawnMarkerPenAndPlatesHoldOnEveryPaper(t *testing.T) {
 		if c := rolecontext.Contrast(tok.Ink, tok.Extra["marker"]); c < 7 {
 			t.Errorf("%s: ink on the marker is %.2f:1, want 7 or more", name, c)
 		}
+		if c := rolecontext.Contrast(tok.Muted, tok.Extra["marker"]); c < styleTextRatio {
+			t.Errorf("%s: muted ink on the marker is %.2f:1", name, c)
+		}
 		plates := []string{tok.Extra["plate1"], tok.Extra["plate2"], tok.Extra["plate3"], tok.Extra["plate4"]}
 		if c := handMinContrast(tok.Extra["deep"], plates); c < 3 {
 			t.Errorf("%s: a drawing reads %.2f:1 on its plate, want 3 or more", name, c)
