@@ -56,6 +56,9 @@ func TestBotanicalFoliageIsGreenAndTheForestBandHolds(t *testing.T) {
 			if c := rolecontext.Contrast(tok.Ink, tok.Extra[plate]); c < 7 {
 				t.Errorf("%s: ink on the %s plate is %.2f:1, want 7 or more", name, plate, c)
 			}
+			if c := rolecontext.Contrast(tok.Muted, tok.Extra[plate]); c < styleTextRatio {
+				t.Errorf("%s: muted ink on the %s plate is %.2f:1", name, plate, c)
+			}
 		}
 	}
 }

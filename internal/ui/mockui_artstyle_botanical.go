@@ -46,12 +46,12 @@ func botanicalTokens(th rolecontext.MockTheme) styleTokens {
 		t.Surface = mix(t.Bg, "#ffffff", .5)
 	}
 	t.Ink = holdOn(th.Text, 7, t.Bg, t.Surface)
-	t.Muted = holdOn(th.Muted, 4.8, t.Bg, t.Surface)
 	t.Line = mix(t.Bg, t.Ink, .22)
 	clay := holdOn(th.Primary, styleTextRatio, t.Bg, t.Surface)
 	h, s := botFoliage(th)
 	moss := holdOn(hexOfHSL(h, s, .38), styleTextRatio, t.Bg, t.Surface)
 	berry := holdOn(th.Accent, styleTextRatio, t.Bg, t.Surface)
+	t.Muted = holdOn(th.Muted, 4.8, t.Bg, t.Surface, mix(t.Bg, moss, .26), mix(t.Bg, clay, .15), mix(t.Bg, t.Ink, .06))
 	t.Action, t.A1, t.A2, t.A3 = clay, clay, moss, berry
 	t.Link = clay
 	forest := hexOfHSL(h, s, .15)
