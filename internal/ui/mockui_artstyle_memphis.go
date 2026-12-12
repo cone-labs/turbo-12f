@@ -212,8 +212,8 @@ func memphisCSS(c *mockCtx) string {
 	return strings.NewReplacer(
 		"@DISP", fontStacks["display"], "@SANS", fontStacks["sans"],
 		"@ZIG", hatch("var(--st-line)", 135, 12, 6),
-		"@SQ", squiggleURI("var(--st-a2)", 4),
-		"@SQI", squiggleURI("var(--st-line)", 3),
+		"@SQ", squiggleURI(c.tok.A2, 4),
+		"@SQI", squiggleURI(c.tok.Ink, 3),
 		"@TERR", c.mmTerrazzo(),
 		"@LOGO", c.mmLogo(),
 	).Replace(css) + c.mmPlateInks()
@@ -497,7 +497,7 @@ const mmCountdownCSS = `
 @c .cd-ch{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:1.5rem 3rem;width:calc(100% - 2*var(--gutter));max-width:var(--wide);margin-inline:auto;padding:3rem 0 0;border:0}
 @c .cd-side{gap:.5rem}
 @c .cd-side .lbl:first-child{display:none}
-@c .cd-side h2,@c h1.cd-t{margin:0;font:900 clamp(2rem,4.4vw,3.5rem)/.95 var(--mm-disp);letter-spacing:-.03em;padding-bottom:.2em;background:@SQ left bottom/auto .16em repeat-x}
+@c .cd-side h2,@c h1.cd-t{margin:0;font:900 clamp(1.75rem,3vw,2.5rem)/.95 var(--mm-disp);letter-spacing:-.03em;padding-bottom:.2em;overflow-wrap:anywhere;background:@SQ left bottom/auto .16em repeat-x}
 @c .cd-side .lede{margin-top:.5rem;font:500 1.0625rem/1.5 var(--font);font-style:normal;color:var(--st-ink)}
 @c .rows{border:0}
 @c .sched{display:flex;flex-direction:column;gap:1.25rem}
