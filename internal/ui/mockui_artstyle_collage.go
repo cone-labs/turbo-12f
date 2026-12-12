@@ -100,7 +100,7 @@ func clTokens(th rolecontext.MockTheme) styleTokens {
 	if sb < .1 || lb < .5 {
 		bgH, bgS = p0, .35
 	}
-	bg := hexOfHSL(bgH, bgS, .89)
+	bg := hexOfHSL(bgH, bgS, .93)
 	surface := mix(bg, "#ffffff", .72)
 	ht, st, _ := hslOf(th.Text)
 	inkH := ht
@@ -257,19 +257,19 @@ func clBlogHero(c *mockCtx) string {
 	if len(s.Items) < 3 && s.Cta != "" {
 		cta = `<div class="acts-row"><button type="button" class="btn ghost chip">` + esc(s.Cta) + `</button></div>`
 	}
-	return `<header class="cl-hero sm" data-k="header"><div class="cl-copy"><h1>` + clRansom(c, s.Headline) + `</h1>` + clSlip(s.Tagline, "lede") + cta + `</div></header>`
+	return `<header class="cl-hero sm" data-k="header"><div class="cl-copy"><h1>` + clRansom(c, s.Headline) + `</h1>` + clSlip(s.Tagline, "lede") + cta + `</div>` + clBoard(c, "") + `</header>`
 }
 
 func clPortfolioHero(c *mockCtx) string {
 	s := c.scr
-	return `<header class="cl-hero sm" data-k="header"><div class="cl-copy"><h1 class="display">` + clRansom(c, s.Headline) + `</h1>` + clSlip(s.Tagline, "cnt") + ghostIf(s.Cta) + `</div></header>`
+	return `<header class="cl-hero sm" data-k="header"><div class="cl-copy"><h1 class="display">` + clRansom(c, s.Headline) + `</h1>` + clSlip(s.Tagline, "cnt") + ghostIf(s.Cta) + `</div>` + clBoard(c, "") + `</header>`
 }
 
 // ---------- the skin ----------
 
 const clBaseCSS = `
-@st{--wide:69.5rem;--cl-shadow:0 1px 1px color-mix(in oklab,var(--st-ink) 18%,transparent),0 8px 14px -6px color-mix(in oklab,var(--st-ink) 38%,transparent);--cl-drop:drop-shadow(0 1px 0 color-mix(in oklab,var(--st-ink) 22%,transparent)) drop-shadow(0 7px 7px color-mix(in oklab,var(--st-ink) 22%,transparent));--cl-serif:{{SERIF}};--cl-mono:{{MONO}};--cl-disp:{{DISPLAY}};--font:{{SANS}};--ui:var(--font);--r:3px;--r-sm:2px;--on-p:var(--st-ink);--field:var(--st-surface);--glass:transparent;color-scheme:light;font-weight:500;background-color:var(--st-bg);background-image:radial-gradient(circle,color-mix(in oklab,var(--st-ink) 14%,transparent) 0 1px,transparent 1.5px);background-size:14px 14px}
-@st::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:{{GRAIN}};mix-blend-mode:multiply;opacity:.5}
+@st{--wide:69.5rem;--cl-shadow:0 1px 1px color-mix(in oklab,var(--st-ink) 18%,transparent),0 8px 14px -6px color-mix(in oklab,var(--st-ink) 38%,transparent);--cl-drop:drop-shadow(0 1px 0 color-mix(in oklab,var(--st-ink) 22%,transparent)) drop-shadow(0 7px 7px color-mix(in oklab,var(--st-ink) 22%,transparent));--cl-serif:{{SERIF}};--cl-mono:{{MONO}};--cl-disp:{{DISPLAY}};--font:{{SANS}};--ui:var(--font);--r:3px;--r-sm:2px;--on-p:var(--st-ink);--field:var(--st-surface);--glass:transparent;color-scheme:light;font-weight:500;background-color:var(--st-bg);background-image:radial-gradient(circle,color-mix(in oklab,var(--st-ink) 9%,transparent) 0 1px,transparent 1.5px);background-size:14px 14px}
+@st::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;background:{{GRAIN}};mix-blend-mode:multiply;opacity:.14}
 @a{background:transparent}
 @a a:focus-visible,@a button:focus-visible,@a summary:focus-visible{outline:3px dashed var(--st-ink);outline-offset:4px}
 @a h1,@a h2,@a h3{font-family:var(--cl-serif);font-weight:800;letter-spacing:-.015em;color:var(--st-ink)}
@@ -303,8 +303,10 @@ const clBaseCSS = `
 @a .cl-slip{display:block;margin-top:1.5rem;max-width:30rem;padding:.875rem 1.125rem;background:var(--st-surface);color:var(--st-ink);font:500 1.125rem/1.45 {{SANS}};clip-path:{{TORN3}};filter:none}
 @a .cl-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:2rem;min-height:clamp(30rem,calc(100svh - 6rem),46rem);padding:1.5rem 0 3rem}
 @a .cl-copy{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
-@a .cl-hero h1{display:flex;flex-wrap:wrap;gap:.35rem .5rem;max-width:none;margin:0;font:800 clamp(1.875rem,4.6vw,3.75rem)/1.05 var(--cl-serif);letter-spacing:0}
-@a .cl-hero.sm h1{font-size:clamp(1.75rem,3.6vw,2.75rem)}
+@a .cl-hero h1{display:flex;flex-wrap:wrap;gap:.45rem .6rem;max-width:none;margin:0;font:800 clamp(2.25rem,6.2vw,5rem)/1.05 var(--cl-serif);letter-spacing:0}
+@a .cl-hero.sm h1{font-size:clamp(2rem,4.6vw,3.5rem)}
+@a .cl-hero.sm{min-height:0;padding-block:1rem 2rem}
+@a .cl-hero.sm .cl-board{max-width:26rem}
 @a .cl-hero .btn,@a .cl-hero .acts-row{margin-top:1.75rem}
 @a .cl-board{position:relative;width:100%;max-width:34rem;aspect-ratio:1/1;margin-inline:auto}
 @a .cl-block{position:absolute;display:block}
