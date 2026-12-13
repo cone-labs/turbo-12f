@@ -1,0 +1,5 @@
+[
+  { "id": "cloudflare", "site": "www.cloudflare.com", "path": "/", "flags": ["--sections", "3"] },
+  { "id": "vercel", "site": "vercel.com", "path": "/home.html", "flags": ["--sections", "3", "--no-scripts"] },
+  { "id": "tines", "site": "www.tines.com", "path": "/", "flags": ["--sections", "4"] }
+]

@@ -98,7 +98,7 @@ func TestContentFlavourCSSStaysSafe(t *testing.T) {
 		spec := contentSpecs()[name]
 		for _, s := range spec.Screens {
 			for _, design := range allDesigns {
-				doc := renderMockUI(spec, s.ID, "desktop", design, "n", mockNow)
+				doc := renderDrawnMockUI(spec, s.ID, "desktop", design, "n", mockNow)
 				id := name + "/" + s.ID + "/" + design
 				for _, sheet := range contentFlavourRe.FindAllString(styleOf(doc), -1) {
 					for _, bad := range []string{"@import", "http://", "https://", "url(data", "url(\"", "url('"} {
@@ -135,7 +135,7 @@ func TestEveryPlateReferenceIsDefined(t *testing.T) {
 	ref := regexp.MustCompile(`url\(#([a-z0-9]+)\)`)
 	for name, spec := range contentSpecs() {
 		for _, s := range spec.Screens {
-			doc := mainOf(renderMockUI(spec, s.ID, "desktop", designBrand, "n", mockNow))
+			doc := mainOf(renderDrawnMockUI(spec, s.ID, "desktop", designBrand, "n", mockNow))
 			for _, m := range ref.FindAllStringSubmatch(doc, -1) {
 				if n := strings.Count(doc, fmt.Sprintf(`id="%s"`, m[1])); n != 1 {
 					t.Errorf("%s/%s: url(#%s) is defined %d times", name, s.ID, m[1], n)
@@ -147,7 +147,7 @@ func TestEveryPlateReferenceIsDefined(t *testing.T) {
 
 // The paper statement keeps the headline's own words in order, whatever it is split into.
 func TestThePaperStatementKeepsTheHeadlineText(t *testing.T) {
-	doc := renderMockUI(journalSpec(), "journal", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(journalSpec(), "journal", "desktop", designBrand, "n", mockNow)
 	h1 := regexp.MustCompile(`(?s)<h1[^>]*>(.*?)</h1>`).FindStringSubmatch(doc)
 	if h1 == nil {
 		t.Fatal("no title")

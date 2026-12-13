@@ -171,7 +171,7 @@ func TestWriteLandingSamples(t *testing.T) {
 		for _, s := range spec.Screens {
 			for _, design := range []string{designCircuit, designPaddock, designBrand} {
 				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
+					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
 					if err := os.WriteFile(filepath.Join(dir, "landing-"+name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
 						t.Fatal(err)
 					}
@@ -218,7 +218,7 @@ func TestWriteLandingStress(t *testing.T) {
 				for _, s := range spec.Screens {
 					for _, design := range []string{designCircuit, designBrand} {
 						for _, device := range []string{"desktop", "tablet", "mobile"} {
-							doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
+							doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
 							name := tn + "-" + mood + "-" + string(rune('0'+n)) + "__" + s.ID + "__" + design + "__" + device + ".html"
 							if err := os.WriteFile(filepath.Join(dir, name), []byte(doc), 0o644); err != nil {
 								t.Fatal(err)
@@ -269,7 +269,7 @@ func TestWriteLandingEdges(t *testing.T) {
 			shape(&spec)
 			for _, s := range spec.Screens {
 				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, designBrand, "n", mockNow)
+					doc := renderDrawnMockUI(spec, s.ID, device, designBrand, "n", mockNow)
 					if err := os.WriteFile(filepath.Join(dir, sn+"-"+base+"__"+s.ID+"__"+device+".html"), []byte(doc), 0o644); err != nil {
 						t.Fatal(err)
 					}

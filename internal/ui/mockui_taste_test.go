@@ -45,7 +45,7 @@ func TestEveryDesignKeepsItsTextReadable(t *testing.T) {
 
 func TestProjectColoursDrawTheDividerInTheProjectsOwnColour(t *testing.T) {
 	for name, spec := range map[string]rolecontext.MockUISpec{"shop": shopSpec(), "wedding": weddingSpec(), "landing": landingSpec()} {
-		doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(spec, spec.Screens[0].ID, "desktop", designBrand, "n", mockNow)
 		want := mix(spec.Theme.Background, spec.Theme.Primary, .4)
 		if got := rootColours(doc)["plum"]; got != want {
 			t.Errorf("%s: the divider is %s, want %s from the project's own primary", name, got, want)
@@ -57,7 +57,7 @@ func TestProjectColoursDrawTheDividerInTheProjectsOwnColour(t *testing.T) {
 		}
 	}
 	for design, want := range map[string]string{designCircuit: tokens.Dark.PlumRule, designPaddock: tokens.Light.PlumRule} {
-		doc := renderMockUI(plannerMock(), "tasks-matrix", "desktop", design, "n", mockNow)
+		doc := renderDrawnMockUI(plannerMock(), "tasks-matrix", "desktop", design, "n", mockNow)
 		if rootColours(doc)["plum"] != want {
 			t.Errorf("%s keeps the factory plum", design)
 		}
@@ -66,7 +66,7 @@ func TestProjectColoursDrawTheDividerInTheProjectsOwnColour(t *testing.T) {
 
 func TestADashboardOfThreeScreensOrMoreGetsASideNav(t *testing.T) {
 	for name, spec := range map[string]rolecontext.MockUISpec{"planner": plannerMock(), "todo": todoMock()} {
-		doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow)
+		doc := renderDrawnMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow)
 		if !regexp.MustCompile(`<div class="app"[^>]* data-nav="side"`).MatchString(doc) || strings.Count(doc, `aria-current="page"`) != 1 {
 			t.Errorf("%s: %d screens should be a side nav with one current item", name, len(spec.Screens))
 		}
@@ -74,14 +74,14 @@ func TestADashboardOfThreeScreensOrMoreGetsASideNav(t *testing.T) {
 	two := todoMock()
 	two.Screens = two.Screens[:2]
 	for name, spec := range map[string]rolecontext.MockUISpec{"two screens": two, "shop": shopSpec(), "blog": bakeryMock(), "wedding": weddingSpec()} {
-		if doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow); strings.Contains(doc, `data-nav="side"`) {
+		if doc := renderDrawnMockUI(spec, spec.Screens[0].ID, "desktop", "", "n", mockNow); strings.Contains(doc, `data-nav="side"`) {
 			t.Errorf("%s keeps its top bar", name)
 		}
 	}
 }
 
 func TestAWholeOfAFewDaysIsOnePipPerDayAndMoneyStaysABar(t *testing.T) {
-	streaks := renderMockUI(sproutSpec(), "streaks", "desktop", designCircuit, "n", mockNow)
+	streaks := renderDrawnMockUI(sproutSpec(), "streaks", "desktop", designCircuit, "n", mockNow)
 	for _, want := range []string{`aria-label="Water: 6 of 7"`, `aria-label="Walking: 7 of 7"`, `aria-label="Stretching: 2 of 7"`} {
 		if !strings.Contains(streaks, want) {
 			t.Errorf("the streaks lack %q", want)
@@ -90,7 +90,7 @@ func TestAWholeOfAFewDaysIsOnePipPerDayAndMoneyStaysABar(t *testing.T) {
 	if n, on := countOf(streaks, `<div class="seg"`), countOf(streaks, `<i class="on"></i>`); n != 4 || on != 6+4+2+7 {
 		t.Errorf("four tallies with %d lit pips, got %d tallies and %d lit", 19, n, on)
 	}
-	budget := renderMockUI(plannerMock(), "budget-planner", "desktop", designCircuit, "n", mockNow)
+	budget := renderDrawnMockUI(plannerMock(), "budget-planner", "desktop", designCircuit, "n", mockNow)
 	if strings.Contains(budget, `class="seg"`) || countOf(budget, `class="bar"`) != 5 {
 		t.Error("a budget is dollars against a limit: one total bar and one bar per line")
 	}
@@ -102,7 +102,7 @@ func TestAWholeOfAFewDaysIsOnePipPerDayAndMoneyStaysABar(t *testing.T) {
 }
 
 func TestFormFieldsFillTheirRowsAndAHintIsThePlaceholder(t *testing.T) {
-	doc := renderMockUI(weddingSpec(), "rsvp", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(weddingSpec(), "rsvp", "desktop", designBrand, "n", mockNow)
 	form := doc[strings.Index(doc, `class="form"`):]
 	for _, want := range []string{
 		`<div class="fld"><span class="lbl">Full name</span>`, `<div class="fld"><span class="lbl">Guests</span>`,
@@ -118,7 +118,7 @@ func TestFormFieldsFillTheirRowsAndAHintIsThePlaceholder(t *testing.T) {
 	}
 	both := todoMock()
 	both.Screens[1].Items = []rolecontext.MockItem{{Title: "Email", Meta: "ana@example.com", Text: "We only write about the day"}}
-	hint := renderMockUI(both, "new-task", "desktop", designBrand, "n", mockNow)
+	hint := renderDrawnMockUI(both, "new-task", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(hint, `<div class="inp">ana@example.com</div><small>We only write about the day</small>`) {
 		t.Error("a field with a value keeps the value in the box and its hint under it")
 	}
@@ -139,9 +139,9 @@ func TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt(t *testing.T) {
 	for _, c := range []struct {
 		doc, want string
 	}{
-		{renderMockUI(shopSpec(), "products", "desktop", designBrand, "n", mockNow), `class="shelf" data-k="products" style="--c:3;--cm:3;--cs:2"`},
-		{renderMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow), `class="points" data-k="points" style="--c:3;--cm:3;--cs:1"`},
-		{renderMockUI(landingSpec(), "pricing", "desktop", designBrand, "n", mockNow), `class="plans" data-k="plans" style="--c:3;--cm:3;--cs:1"`},
+		{renderDrawnMockUI(shopSpec(), "products", "desktop", designBrand, "n", mockNow), `class="shelf" data-k="products" style="--c:3;--cm:3;--cs:2"`},
+		{renderDrawnMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow), `class="points" data-k="points" style="--c:3;--cm:3;--cs:1"`},
+		{renderDrawnMockUI(landingSpec(), "pricing", "desktop", designBrand, "n", mockNow), `class="plans" data-k="plans" style="--c:3;--cm:3;--cs:1"`},
 	} {
 		if !strings.Contains(c.doc, c.want) {
 			t.Errorf("a grid lacks %s", c.want)
@@ -150,23 +150,23 @@ func TestGridsNeverLeaveAnOrphanRowWhenTheCountAllowsIt(t *testing.T) {
 }
 
 func TestTheLandingHeroShowsTheProductAndTheBlogLeadsWithAPicture(t *testing.T) {
-	home := renderMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	home := renderDrawnMockUI(landingSpec(), "home", "desktop", designBrand, "n", mockNow)
 	hero := home[strings.Index(home, `data-k="hero"`):strings.Index(home, `class="points"`)]
 	if countOf(hero, `class="lp-card"`) != 3 || !strings.Contains(hero, `<rect x="46" y="86" width="34" height="11" rx="3"`) || strings.Contains(hero, "<circle cx=\"108\"") {
 		t.Error("the landing hero draws app windows, not a loose circle")
 	}
-	blog := renderMockUI(bakeryMock(), "home", "desktop", designBrand, "n", mockNow)
+	blog := renderDrawnMockUI(bakeryMock(), "home", "desktop", designBrand, "n", mockNow)
 	feat := blog[strings.Index(blog, `class="fr row-toggle"`):strings.Index(blog, `class="cards"`)]
 	if !strings.Contains(feat, `class="ft"`) || !strings.Contains(feat, `<svg class="pl"`) {
 		t.Error("the featured post has its text and a picture")
 	}
-	if tag := renderMockUI(bakeryMock(), "tag-page", "desktop", designBrand, "n", mockNow); strings.Contains(tag, `data-k="featured"`) {
+	if tag := renderDrawnMockUI(bakeryMock(), "tag-page", "desktop", designBrand, "n", mockNow); strings.Contains(tag, `data-k="featured"`) {
 		t.Error("a plain list of two posts has no featured picture")
 	}
 }
 
 func TestACountdownPutsItsActionBeforeTheClockAndNamesWhatItCountsTo(t *testing.T) {
-	doc := renderMockUI(weddingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(weddingSpec(), "home", "desktop", designBrand, "n", mockNow)
 	action, clock, schedule := strings.Index(doc, ">Send your RSVP<"), strings.Index(doc, `class="clock"`), strings.Index(doc, `class="rows sched"`)
 	if !(action > 0 && action < clock && clock < schedule) || countOf(doc, ">Send your RSVP<") != 1 {
 		t.Errorf("one action, then the clock, then the day (%d %d %d)", action, clock, schedule)
@@ -177,7 +177,7 @@ func TestACountdownPutsItsActionBeforeTheClockAndNamesWhatItCountsTo(t *testing.
 }
 
 func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
-	doc := renderMockUI(todoMock(), "today", "desktop", designCircuit, "n", mockNow)
+	doc := renderDrawnMockUI(todoMock(), "today", "desktop", designCircuit, "n", mockNow)
 	for _, want := range []string{`<div class="prog" data-k="progress"><p><b class="num">1 of 4</b> done</p>`, `aria-label="Done: 1 of 4"`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the list lacks %q", want)
@@ -198,7 +198,7 @@ func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
 	few := todoMock()
 	few.Screens[0].Items = few.Screens[0].Items[:2]
 	for name, spec := range map[string]rolecontext.MockUISpec{"nothing done": none, "two rows": few} {
-		if strings.Contains(renderMockUI(spec, "today", "desktop", designCircuit, "n", mockNow), `class="prog"`) {
+		if strings.Contains(renderDrawnMockUI(spec, "today", "desktop", designCircuit, "n", mockNow), `class="prog"`) {
 			t.Errorf("%s: no progress line", name)
 		}
 	}
@@ -206,7 +206,7 @@ func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
 
 func TestEveryBlogPostIsACardWithAPicture(t *testing.T) {
 	for _, screen := range []string{"home", "tag-page"} {
-		doc := renderMockUI(bakeryMock(), screen, "desktop", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(bakeryMock(), screen, "desktop", designBrand, "n", mockNow)
 		posts := doc[strings.Index(doc, `class="cards"`):]
 		posts = posts[:strings.Index(posts, `</footer>`)]
 		if n, m := countOf(posts, `<svg class="pl"`), countOf(posts, `<article class="story`); n != m || m == 0 {
@@ -228,14 +228,14 @@ func TestProgressIsOnlyForTaskListsNotInvoicesOrAnInbox(t *testing.T) {
 	for name, screen := range map[string]rolecontext.MockScreen{"invoices": invoices, "inbox": inbox} {
 		spec := plannerMock()
 		spec.Screens = []rolecontext.MockScreen{screen}
-		doc := renderMockUI(spec, screen.ID, "desktop", designCircuit, "n", mockNow)
+		doc := renderDrawnMockUI(spec, screen.ID, "desktop", designCircuit, "n", mockNow)
 		if strings.Contains(doc, `class="prog"`) {
 			t.Errorf("%s: a list of %d rows is not a to-do, so it has no 'x of y done'", name, len(screen.Items))
 		}
 	}
 	spec := plannerMock()
 	spec.Screens = []rolecontext.MockScreen{invoices}
-	if doc := renderMockUI(spec, "invoices", "desktop", designCircuit, "n", mockNow); !strings.Contains(doc, "s-done") {
+	if doc := renderDrawnMockUI(spec, "invoices", "desktop", designCircuit, "n", mockNow); !strings.Contains(doc, "s-done") {
 		t.Error("the invoices list should still mark the paid rows as done")
 	}
 	for name, screen := range map[string]rolecontext.MockScreen{
@@ -244,7 +244,7 @@ func TestProgressIsOnlyForTaskListsNotInvoicesOrAnInbox(t *testing.T) {
 	} {
 		spec := plannerMock()
 		spec.Screens = []rolecontext.MockScreen{screen}
-		if doc := renderMockUI(spec, screen.ID, "desktop", designCircuit, "n", mockNow); !strings.Contains(doc, `class="prog"`) {
+		if doc := renderDrawnMockUI(spec, screen.ID, "desktop", designCircuit, "n", mockNow); !strings.Contains(doc, `class="prog"`) {
 			t.Errorf("%s: a task list says how many are done", name)
 		}
 	}

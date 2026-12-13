@@ -216,7 +216,7 @@ func TestWriteMockSamples(t *testing.T) {
 		for _, s := range spec.Screens {
 			for _, design := range []string{designCircuit, designPaddock, designBrand} {
 				for _, device := range []string{"desktop", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
+					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
 					f := filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html")
 					if err := os.WriteFile(f, []byte(doc), 0o644); err != nil {
 						t.Fatal(err)

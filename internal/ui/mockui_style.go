@@ -10,7 +10,10 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--primary);outline-of
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .row-toggle{cursor:pointer}
 .row-toggle.on{outline:2px solid var(--primary);outline-offset:-2px}
-html.t12-cm,html.t12-cm *{cursor:crosshair!important}
+` + pinCSS
+
+// pinCSS styles the comment mode every mock shares: the crosshair, the hover outline and the numbered pins.
+const pinCSS = `html.t12-cm,html.t12-cm *{cursor:crosshair!important}
 .t12-hl{outline:2px dashed #e11d48!important;outline-offset:2px;background-image:linear-gradient(rgba(225,29,72,.08),rgba(225,29,72,.08))}
 #t12-pins{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000}
 .t12-pin{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#e11d48;color:#fff;border:2px solid #fff;font:700 13px/24px ui-sans-serif,system-ui,sans-serif;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.4);cursor:pointer;pointer-events:auto}

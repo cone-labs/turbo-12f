@@ -32,7 +32,7 @@ func TestAUnitThatStartsWithKIsNotAThousand(t *testing.T) {
 }
 
 func TestTheRailCountsListsKeepsTheBudgetInViewAndPinsSettings(t *testing.T) {
-	doc := renderMockUI(plannerView(householdSpec()), "tasks", "desktop", designPaddock, "n", mockNow)
+	doc := renderDrawnMockUI(plannerView(householdSpec()), "tasks", "desktop", designPaddock, "n", mockNow)
 	rail := doc[strings.Index(doc, `<header class="tb"`):strings.Index(doc, `</header>`)]
 	for _, want := range []string{`<span class="nl">Tasks</span><span class="ct num">5</span>`, `<span class="nl">Home projects</span><span class="ct num">6</span>`, `<div class="rk" data-k="keys"><span>Budget</span><b class="num">$240 left</b></div>`, `role="separator"`} {
 		if !strings.Contains(rail, want) {
@@ -51,7 +51,7 @@ func TestTheRailCountsListsKeepsTheBudgetInViewAndPinsSettings(t *testing.T) {
 }
 
 func TestAMoneyRowIsWhatIsUsedWhatItIsOutOfAndWhatIsLeft(t *testing.T) {
-	doc := renderMockUI(plannerView(householdSpec()), "budget", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(plannerView(householdSpec()), "budget", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{
 		`<span class="amt num">$682</span><span class="of num">of $730 limit</span><span class="pill num ok">$48 left</span>`,
 		`<span class="pill num bad">-$22 over</span>`, `<span class="pill num zero">$0</span>`,
@@ -69,7 +69,7 @@ func TestAMoneyRowIsWhatIsUsedWhatItIsOutOfAndWhatIsLeft(t *testing.T) {
 }
 
 func TestAToDoListIsBandedByWhatIsOpenAndWhatIsDone(t *testing.T) {
-	doc := renderMockUI(plannerView(householdSpec()), "tasks", "desktop", designPaddock, "n", mockNow)
+	doc := renderDrawnMockUI(plannerView(householdSpec()), "tasks", "desktop", designPaddock, "n", mockNow)
 	for _, want := range []string{`<h2 class="band">`, `<span>Tasks</span><span class="n">4</span>`, `<span>Done</span><span class="n">1</span>`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the list lacks %q", want)
@@ -78,36 +78,36 @@ func TestAToDoListIsBandedByWhatIsOpenAndWhatIsDone(t *testing.T) {
 	if strings.Count(doc, `class="rows tl"`) != 2 {
 		t.Error("two bands of rows, open and done")
 	}
-	flat := renderMockUI(plannerView(studioSpec()), "invoices", "desktop", designPaddock, "n", mockNow)
+	flat := renderDrawnMockUI(plannerView(studioSpec()), "invoices", "desktop", designPaddock, "n", mockNow)
 	if strings.Contains(flat, `class="band"`) {
 		t.Error("invoices are not a task list, so they are one run of rows")
 	}
-	grouped := renderMockUI(bakerySpec(), "orders", "desktop", designPaddock, "n", mockNow)
+	grouped := renderDrawnMockUI(bakerySpec(), "orders", "desktop", designPaddock, "n", mockNow)
 	if !strings.Contains(grouped, `class="cols"`) {
 		t.Error("orders that name their stage are board columns")
 	}
 }
 
 func TestTheDayIsThreeRemPerHourAndShowsNowOnlyWhenItIsToday(t *testing.T) {
-	today := renderMockUI(plannerView(householdSpec()), "today", "desktop", designPaddock, "n", mockNow)
+	today := renderDrawnMockUI(plannerView(householdSpec()), "today", "desktop", designPaddock, "n", mockNow)
 	if !strings.Contains(today, `style="--hh:48px"`) || !strings.Contains(today, `<li class="now" style="top:48.0px" aria-hidden="true">`) {
 		t.Error("an hour is 48px and the line for now sits at 09:00")
 	}
-	other := renderMockUI(bakerySpec(), "deliveries", "desktop", designPaddock, "n", mockNow)
+	other := renderDrawnMockUI(bakerySpec(), "deliveries", "desktop", designPaddock, "n", mockNow)
 	if strings.Contains(other, `class="now"`) {
 		t.Error("a day that is not today has no line for now")
 	}
 }
 
 func TestTheSummaryNamesTheUnitItsRowsShare(t *testing.T) {
-	doc := renderMockUI(plannerView(studioSpec()), "hours", "desktop", designPaddock, "n", mockNow)
+	doc := renderDrawnMockUI(plannerView(studioSpec()), "hours", "desktop", designPaddock, "n", mockNow)
 	if !strings.Contains(doc, `<b>112</b><span>of 160 hours in total</span>`) {
 		t.Errorf("the total of hours does not say hours: %.400q", doc[strings.Index(doc, `data-k="total"`):])
 	}
 }
 
 func TestAPhoneAppHasOnePillOfFourTabsAndOneRoundAddButton(t *testing.T) {
-	doc := renderMockUI(quillSpec(), "today", "mobile", designPaddock, "n", mockNow)
+	doc := renderDrawnMockUI(quillSpec(), "today", "mobile", designPaddock, "n", mockNow)
 	tabs := doc[strings.Index(doc, `class="tabbar"`):]
 	tabs = tabs[:strings.Index(tabs, `</nav>`)]
 	if strings.Count(tabs, `<a`) != 4 || strings.Count(tabs, `aria-current="page"`) != 1 {
@@ -124,14 +124,14 @@ func TestAPhoneAppHasOnePillOfFourTabsAndOneRoundAddButton(t *testing.T) {
 	}
 	// five screens: the window slides so the screen being shown is always one of the four
 	for _, id := range []string{"today", "calendar", "projects", "stats", "settings"} {
-		d := renderMockUI(quillSpec(), id, "mobile", designPaddock, "n", mockNow)
+		d := renderDrawnMockUI(quillSpec(), id, "mobile", designPaddock, "n", mockNow)
 		tabs := d[strings.Index(d, `class="tabbar"`):]
 		tabs = tabs[:strings.Index(tabs, `</nav>`)]
 		if !regexp.MustCompile(`class="on" aria-current="page" href="[^"]*screen=` + id + `&`).MatchString(tabs) {
 			t.Errorf("%s is not in the pill: %s", id, tabs)
 		}
 	}
-	form := renderMockUI(sproutPlaySpec(), "new-habit", "mobile", designPaddock, "n", mockNow)
+	form := renderDrawnMockUI(sproutPlaySpec(), "new-habit", "mobile", designPaddock, "n", mockNow)
 	if strings.Contains(form, `class="fab"`) || !strings.Contains(form, `class="btn lg">Save habit`) {
 		t.Error("a form saves with its own button, not the round add button")
 	}
@@ -139,12 +139,12 @@ func TestAPhoneAppHasOnePillOfFourTabsAndOneRoundAddButton(t *testing.T) {
 
 func TestThePlayfulFlavourDrawsTheSameAppAtEveryWidth(t *testing.T) {
 	for _, device := range []string{"desktop", "tablet", "mobile"} {
-		doc := renderMockUI(sproutPlaySpec(), "today", device, designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(sproutPlaySpec(), "today", device, designBrand, "n", mockNow)
 		if !strings.Contains(doc, `data-flavour="play"`) || !strings.Contains(doc, `class="scene"`) || !strings.Contains(styleOf(doc), `border-radius:999px;background:var(--bg)`) {
 			t.Errorf("%s: a playful app is rows as pills over a scene", device)
 		}
 	}
-	calm := renderMockUI(quillSpec(), "today", "desktop", designBrand, "n", mockNow)
+	calm := renderDrawnMockUI(quillSpec(), "today", "desktop", designBrand, "n", mockNow)
 	if strings.Contains(calm, `class="scene"`) || strings.Contains(calm, `data-flavour="play"`) {
 		t.Error("a calm app has no scene and no pills")
 	}
@@ -156,7 +156,7 @@ func TestThePlayfulFlavourDrawsTheSameAppAtEveryWidth(t *testing.T) {
 				spec.Screens[0].Items[i].Emoji = "✅"
 			}
 		}
-		return renderMockUI(spec, "today", "desktop", designBrand, "n", mockNow)
+		return renderDrawnMockUI(spec, "today", "desktop", designBrand, "n", mockNow)
 	}
 	if !strings.Contains(done(0), `aria-label="A tree grown to 0 of 5"`) || !strings.Contains(done(5), `aria-label="A tree grown to 5 of 5"`) || done(0) == done(5) {
 		t.Error("the tree grows with what is done")
@@ -164,12 +164,12 @@ func TestThePlayfulFlavourDrawsTheSameAppAtEveryWidth(t *testing.T) {
 }
 
 func TestOnlyTheTwoAppTemplatesGetTheDockedRail(t *testing.T) {
-	phone := renderMockUI(quillSpec(), "today", "desktop", designPaddock, "n", mockNow)
+	phone := renderDrawnMockUI(quillSpec(), "today", "desktop", designPaddock, "n", mockNow)
 	if !regexp.MustCompile(`<div class="app"[^>]* data-nav="side"`).MatchString(phone) || strings.Contains(phone, `class="phone"`) {
 		t.Error("the phone app at desktop width is a side nav and a panel, never a phone")
 	}
 	for name, spec := range map[string]rolecontext.MockUISpec{"shop": shopSpec(), "blog": bakeryMock(), "wedding": weddingSpec()} {
-		doc := renderMockUI(spec, spec.Screens[len(spec.Screens)-1].ID, "desktop", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(spec, spec.Screens[len(spec.Screens)-1].ID, "desktop", designBrand, "n", mockNow)
 		if strings.Contains(doc, `data-shell=`) || strings.Contains(doc, `class="rk"`) {
 			t.Errorf("%s takes the app's shell", name)
 		}

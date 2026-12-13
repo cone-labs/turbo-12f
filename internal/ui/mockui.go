@@ -96,7 +96,7 @@ func (s *Server) mockUIFrame(w http.ResponseWriter, r *http.Request, v viewer) {
 
 func (s *Server) writeMockFrame(w http.ResponseWriter, doc, nonce string) {
 	h := w.Header()
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-"+nonce+"'; sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'nonce-"+nonce+"'; sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write([]byte(doc))

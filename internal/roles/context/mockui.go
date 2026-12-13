@@ -61,6 +61,17 @@ type MockItem struct {
 	Emoji string `json:"emoji,omitempty"`
 }
 
+// MockCopy is the words a page built from a real website's template can take beyond the screen's own: lists to fill its
+// many text boxes by length and role. The Copywriter writes them; the Context creator never sees or sends them.
+type MockCopy struct {
+	Headings []string `json:"headings,omitempty"`
+	Lines    []string `json:"lines,omitempty"`
+	Labels   []string `json:"labels,omitempty"`
+	Actions  []string `json:"actions,omitempty"`
+	Names    []string `json:"names,omitempty"`
+	Values   []string `json:"values,omitempty"`
+}
+
 type MockScreen struct {
 	ID       string     `json:"id"`
 	Name     string     `json:"name"`
@@ -71,6 +82,7 @@ type MockScreen struct {
 	Target   string     `json:"target,omitempty"`
 	Layout   string     `json:"layout,omitempty"`
 	Items    []MockItem `json:"items,omitempty"`
+	Copy     *MockCopy  `json:"copy,omitempty"`
 }
 
 type MockUISpec struct {
@@ -498,7 +510,7 @@ func mockCommentIDs(cs []MockComment) []string {
 func mockPrompt(spec *MockUISpec, pending []MockComment, redrawNeeded bool) string {
 	var b strings.Builder
 	if spec != nil {
-		fmt.Fprintf(&b, "\n## Your earlier mock UI (change it as needed; keep what works)\n\n%s\n", mustJSON(spec))
+		fmt.Fprintf(&b, "\n## Your earlier mock UI (change it as needed; keep what works)\n\n%s\n", mustJSON(withoutCopy(spec)))
 		if len(pending) == 0 && redrawNeeded {
 			b.WriteString("\nThe person asked to change the preview/visuals or attached a reference image this turn. Send an updated `mock_ui` reflecting their request (layout, colors, and copy); keep the wireframe templates and placeholder plates.\n")
 		}

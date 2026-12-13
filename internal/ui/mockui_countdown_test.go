@@ -20,25 +20,25 @@ func TestACountdownPageTakesItsFlavourFromMoodAndFont(t *testing.T) {
 		{"a festive rounded party is elegant and centred", cdBirthdaySpec(), `data-look="elegant" data-align="centre" style=`},
 		{"a festive display New Year is bold", cdNewYearSpec(), `data-look="bold" style=`},
 	} {
-		doc := renderMockUI(tc.spec, "home", "desktop", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(tc.spec, "home", "desktop", designBrand, "n", mockNow)
 		if !strings.Contains(doc, tc.attrs) {
 			t.Errorf("%s: want %q", tc.name, tc.attrs)
 		}
 	}
 	playful := cdLaunchSpec()
 	playful.Mood = "playful"
-	if doc := renderMockUI(playful, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-look="bold" data-round style=`) {
+	if doc := renderDrawnMockUI(playful, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-look="bold" data-round style=`) {
 		t.Error("a playful page keeps the rounded corners")
 	}
 	calm := cdLaunchSpec()
 	calm.Mood = "calm"
-	if doc := renderMockUI(calm, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-look="elegant" style=`) {
+	if doc := renderDrawnMockUI(calm, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-look="elegant" style=`) {
 		t.Error("a calm mood is the elegant page whatever the font")
 	}
 }
 
 func TestTheWeddingOpeningIsNamesDateAndPlaceUnderATintedBarWithTheAction(t *testing.T) {
-	wedding := renderMockUI(cdWeddingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	wedding := renderDrawnMockUI(cdWeddingSpec(), "home", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{
 		`<h1 class="display" style="--n:6"><span class="nm">Ines</span><span class="nm j">&amp;</span><span class="nm">Rafael</span></h1>`,
 		`<p class="cd-date">12 June 2027<i aria-hidden="true"></i><em>Quinta do Vale, Porto</em></p>`,
@@ -57,29 +57,29 @@ func TestTheWeddingOpeningIsNamesDateAndPlaceUnderATintedBarWithTheAction(t *tes
 	}
 	sentence := cdWeddingSpec()
 	sentence.Screens[0].Tagline = "Join us for the ceremony, dinner and dancing at Quinta do Vale."
-	if doc := renderMockUI(sentence, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `<p class="lede">Join us`) || strings.Contains(doc, `<em>Join`) {
+	if doc := renderDrawnMockUI(sentence, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `<p class="lede">Join us`) || strings.Contains(doc, `<em>Join`) {
 		t.Error("a sentence is the lede under the date, not the place")
 	}
 	headline := cdWeddingSpec()
 	headline.Screens[0].Headline = "We are getting married"
-	doc := renderMockUI(headline, "home", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(headline, "home", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(doc, `<span class="nm">Ines</span>`) || !strings.Contains(doc, `<p class="lede">We are getting married</p>`) {
 		t.Error("a headline that is not the names yields to the brand's two names and becomes the italic line")
 	}
 	neither := headline
 	neither.Brand = "The Garden Party"
-	if doc := renderMockUI(neither, "home", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `class="nm`) || !strings.Contains(doc, `<h1 class="display plain">We are getting married</h1>`) {
+	if doc := renderDrawnMockUI(neither, "home", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `class="nm`) || !strings.Contains(doc, `<h1 class="display plain">We are getting married</h1>`) {
 		t.Error("with no two names anywhere the headline is the title as it is")
 	}
 	long := cdWeddingSpec()
 	long.Screens[0].Headline = "Alexandra & Christopher"
-	if doc := renderMockUI(long, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `style="--n:11"`) {
+	if doc := renderDrawnMockUI(long, "home", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `style="--n:11"`) {
 		t.Error("the names size follows the longest name so it never overflows a phone")
 	}
 }
 
 func TestTheBoldOpeningIsTheConfigFirstScreen(t *testing.T) {
-	doc := renderMockUI(cdLaunchSpec(), "home", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(cdLaunchSpec(), "home", "desktop", designBrand, "n", mockNow)
 	order := []string{
 		`<header class="cd-b-top cd-paper" data-k="hero">`, `class="cd-logo"`, `<span class="a">Harbour Day</span><span>2027</span>`, `class="cd-links"`,
 		`<h1 class="cd-tag">Seven talks about running a small shop well</h1>`, `class="cd-strip" data-k="facts"`,
@@ -153,7 +153,7 @@ func TestTheBoldPageColoursComeFromTheThemesTwoEndsAndKeepTheirContrast(t *testi
 	vars := regexp.MustCompile(`--(cd-[a-z0-9]+):(#[0-9a-f]{6})`)
 	for name, spec := range cases {
 		for _, design := range allDesigns {
-			doc := renderMockUI(spec, "home", "desktop", design, "n", mockNow)
+			doc := renderDrawnMockUI(spec, "home", "desktop", design, "n", mockNow)
 			v := map[string]string{}
 			for _, m := range vars.FindAllStringSubmatch(doc[strings.Index(doc, `class="app cd"`):], -1) {
 				v[m[1]] = m[2]
@@ -186,7 +186,7 @@ func TestTheBoldPageColoursComeFromTheThemesTwoEndsAndKeepTheirContrast(t *testi
 }
 
 func TestLaterCountdownScreensAreChaptersWithoutTheClock(t *testing.T) {
-	travel := renderMockUI(cdWeddingSpec(), "travel", "desktop", designBrand, "n", mockNow)
+	travel := renderDrawnMockUI(cdWeddingSpec(), "travel", "desktop", designBrand, "n", mockNow)
 	if m := mainOf(travel); strings.Contains(m, `class="clock"`) || strings.Contains(m, `data-target`) {
 		t.Error("an information screen does not count down")
 	}
@@ -200,24 +200,24 @@ func TestLaterCountdownScreensAreChaptersWithoutTheClock(t *testing.T) {
 	}
 	timed := cdWeddingSpec()
 	timed.Screens[2].Items = []rolecontext.MockItem{{Title: "Shuttle out", Meta: "14:45"}, {Title: "Shuttle back", Meta: "00:00"}}
-	if doc := renderMockUI(timed, "travel", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `<span class="t num">14:45</span>`) || strings.Contains(doc, `sched flat`) {
+	if doc := renderDrawnMockUI(timed, "travel", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `<span class="t num">14:45</span>`) || strings.Contains(doc, `sched flat`) {
 		t.Error("items with times lead with their time")
 	}
-	bold := renderMockUI(cdLaunchSpec(), "register", "desktop", designBrand, "n", mockNow)
+	bold := renderDrawnMockUI(cdLaunchSpec(), "register", "desktop", designBrand, "n", mockNow)
 	if strings.Contains(bold, `class="cd-field"`) || strings.Contains(mainOf(bold), `class="clock"`) || !strings.Contains(bold, `<h1 class="cd-h2">Reserve your ticket</h1>`) || !strings.Contains(bold, `class="cd-logo"`) {
 		t.Error("a later bold screen is the dark page under the same wordmark, with no stage and no clock")
 	}
 }
 
 func TestTheCountdownReplyScreenIsTheRegisterBlockOfItsFlavour(t *testing.T) {
-	elegant := renderMockUI(cdWeddingSpec(), "rsvp", "desktop", designBrand, "n", mockNow)
+	elegant := renderDrawnMockUI(cdWeddingSpec(), "rsvp", "desktop", designBrand, "n", mockNow)
 	if countOf(elegant, `class="cd-choice"`) != 2 || !strings.Contains(elegant, `aria-pressed="true"`) || !strings.Contains(elegant, `class="form" data-k="form"`) {
 		t.Error("the wedding reply is two answers, then the fields")
 	}
 	if strings.Index(elegant, `class="cd-choices"`) > strings.Index(elegant, `class="form"`) || primaryButtons(elegant) != 1 || strings.Contains(elegant, `class="clock"`) {
 		t.Error("the answers come first, there is one action, and no clock")
 	}
-	bold := renderMockUI(cdLaunchSpec(), "register", "desktop", designBrand, "n", mockNow)
+	bold := renderDrawnMockUI(cdLaunchSpec(), "register", "desktop", designBrand, "n", mockNow)
 	if strings.Contains(mainOf(bold), `cd-choice`) || !strings.Contains(bold, `class="form" data-k="form"`) || primaryButtons(bold) != 1 {
 		t.Error("the conference register is one box of fields and one action, with no wedding answers")
 	}
@@ -225,14 +225,14 @@ func TestTheCountdownReplyScreenIsTheRegisterBlockOfItsFlavour(t *testing.T) {
 	party.Screens[1].Headline = "Reserve your spot"
 	party.Screens[1].Name = "Reserve"
 	party.Screens[1].ID = "reserve"
-	if doc := renderMockUI(party, "reserve", "desktop", designBrand, "n", mockNow); strings.Contains(mainOf(doc), `cd-choice`) {
+	if doc := renderDrawnMockUI(party, "reserve", "desktop", designBrand, "n", mockNow); strings.Contains(mainOf(doc), `cd-choice`) {
 		t.Error("a reservation is not a yes or no")
 	}
 }
 
 func TestTheCountdownClockStaysOneRowOfFourOnAPhone(t *testing.T) {
 	for _, spec := range []rolecontext.MockUISpec{cdWeddingSpec(), cdLaunchSpec()} {
-		doc := renderMockUI(spec, "home", "mobile", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(spec, "home", "mobile", designBrand, "n", mockNow)
 		if countOf(doc, `<b data-u=`) != 4 {
 			t.Error("days, hours, minutes and seconds")
 		}
@@ -282,7 +282,7 @@ func TestTheElegantBarKeepsItsTextReadableAndNumbersTheChapters(t *testing.T) {
 	bar := regexp.MustCompile(`--cd-bar:(#[0-9a-f]{6})`)
 	for _, design := range allDesigns {
 		for _, spec := range []rolecontext.MockUISpec{cdWeddingSpec(), cdBirthdaySpec()} {
-			doc := renderMockUI(spec, "home", "desktop", design, "n", mockNow)
+			doc := renderDrawnMockUI(spec, "home", "desktop", design, "n", mockNow)
 			v := rootColours(doc)
 			m := bar.FindStringSubmatch(doc)
 			if m == nil {
@@ -295,7 +295,7 @@ func TestTheElegantBarKeepsItsTextReadableAndNumbersTheChapters(t *testing.T) {
 			}
 		}
 	}
-	doc := renderMockUI(cdWeddingSpec(), "home", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(cdWeddingSpec(), "home", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{
 		`<a class="on" href=`, `<span aria-hidden="true">00</span><span class="sr">Wedding</span>`, `<span aria-hidden="true">02</span><span class="sr">Travel</span>`,
 		`<p class="lbl">One</p><h2>Schedule</h2><p class="lbl">6 events</p>`, `href="#schedule">Begin`, `id="schedule"`, `class="cd-sign"`,

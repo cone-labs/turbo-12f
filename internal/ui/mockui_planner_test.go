@@ -25,7 +25,7 @@ func TestATaskDetailIsReadIntoTheCellsOfARow(t *testing.T) {
 }
 
 func TestEveryBandOfAListSharesOneSetOfColumns(t *testing.T) {
-	doc := renderMockUI(openTodoSpec(), "upcoming", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(openTodoSpec(), "upcoming", "desktop", designBrand, "n", mockNow)
 	cols := regexp.MustCompile(`--cols:([^"]+)"`).FindAllStringSubmatch(doc, -1)
 	if len(cols) < 3 {
 		t.Fatalf("the upcoming list has %d bands, want 3", len(cols))
@@ -38,25 +38,25 @@ func TestEveryBandOfAListSharesOneSetOfColumns(t *testing.T) {
 }
 
 func TestFailedTasksSayLateInWordsNotOnlyInColour(t *testing.T) {
-	doc := renderMockUI(openTodoSpec(), "today", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(openTodoSpec(), "today", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(doc, `class="mk p1"`) || !strings.Contains(doc, `<span class="sr">Needs attention. </span>`) || !strings.Contains(doc, `<span class="dt late">`) {
 		t.Error("a late task is not a filled red ring with a late date and a status for a screen reader")
 	}
 }
 
 func TestOnlyATaskAppGetsThePlannerRailAndAFinanceAppDoesNot(t *testing.T) {
-	task := renderMockUI(openTodoSpec(), "today", "desktop", designBrand, "n", mockNow)
+	task := renderDrawnMockUI(openTodoSpec(), "today", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(task, " data-planner") || !strings.Contains(task, `class="mw"`) || !strings.Contains(task, `data-k="projects"`) {
 		t.Error("a task app lacks the workspace head, the Tasks well or its projects")
 	}
-	budget := renderMockUI(householdSpec(), "budget", "desktop", designBrand, "n", mockNow)
+	budget := renderDrawnMockUI(householdSpec(), "budget", "desktop", designBrand, "n", mockNow)
 	if strings.Contains(budget, " data-planner") || strings.Contains(budget, `class="mw"`) {
 		t.Error("a household budget was drawn as a task app")
 	}
 }
 
 func TestTheRailListsEachProjectOnceWithItsOpenTasks(t *testing.T) {
-	doc := renderMockUI(openTodoSpec(), "today", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(openTodoSpec(), "today", "desktop", designBrand, "n", mockNow)
 	i := strings.Index(doc, `data-k="projects"`)
 	rail := doc[i : i+strings.Index(doc[i:], `</div>`)]
 	for _, p := range []string{"Work", "Home renovation", "Q4 launch", "Side project"} {
@@ -70,36 +70,36 @@ func TestTheRailListsEachProjectOnceWithItsOpenTasks(t *testing.T) {
 }
 
 func TestThePhoneShowsUpNextDoneAndLateOnADayAndOnlyThere(t *testing.T) {
-	today := renderMockUI(quillPhoneSpec(), "today", "mobile", designBrand, "n", mockNow)
+	today := renderDrawnMockUI(quillPhoneSpec(), "today", "mobile", designBrand, "n", mockNow)
 	for _, want := range []string{`class="gc gn"`, `<span class="gk">Up next</span><b>10:00</b>`, `class="gc gd"`, `class="gc gx"`, `<b>3</b>`} {
 		if !strings.Contains(today, want) {
 			t.Errorf("the phone's day lacks %q", want)
 		}
 	}
 	for _, other := range []struct{ screen, device string }{{"today", "desktop"}, {"upcoming", "mobile"}, {"inbox", "mobile"}} {
-		if strings.Contains(renderMockUI(quillPhoneSpec(), other.screen, other.device, designBrand, "n", mockNow), `class="gl-cards"`) {
+		if strings.Contains(renderDrawnMockUI(quillPhoneSpec(), other.screen, other.device, designBrand, "n", mockNow), `class="gl-cards"`) {
 			t.Errorf("%s on %s draws the day's cards", other.screen, other.device)
 		}
 	}
 }
 
 func TestTheWeekStripNeedsEveryBandToBeADay(t *testing.T) {
-	up := renderMockUI(quillPhoneSpec(), "upcoming", "mobile", designBrand, "n", mockNow)
+	up := renderDrawnMockUI(quillPhoneSpec(), "upcoming", "mobile", designBrand, "n", mockNow)
 	if n := strings.Count(up, `<span class="dw">`); n != 3 {
 		t.Errorf("the strip has %d days, want one per band (3)", n)
 	}
-	if strings.Contains(renderMockUI(quillPhoneSpec(), "work", "mobile", designBrand, "n", mockNow), `class="wk"`) {
+	if strings.Contains(renderDrawnMockUI(quillPhoneSpec(), "work", "mobile", designBrand, "n", mockNow), `class="wk"`) {
 		t.Error("a board of stages got a week strip")
 	}
 	spec := quillPhoneSpec()
 	spec.Screens[2].Items[0].Meta = "Sprint review · 08:30"
-	if strings.Contains(renderMockUI(spec, "upcoming", "mobile", designBrand, "n", mockNow), `class="wk"`) {
+	if strings.Contains(renderDrawnMockUI(spec, "upcoming", "mobile", designBrand, "n", mockNow), `class="wk"`) {
 		t.Error("a band that is not a day still got a strip")
 	}
 }
 
 func TestTheCalendarOfATaskAppTintsBlocksByProjectAndPutsUntimedOnesAllDay(t *testing.T) {
-	doc := renderMockUI(openTodoSpec(), "calendar", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(openTodoSpec(), "calendar", "desktop", designBrand, "n", mockNow)
 	if n := strings.Count(doc, `class="slot pl h`); n != 8 {
 		t.Errorf("%d tinted blocks, want 6 timed and 2 all day", n)
 	}
@@ -112,7 +112,7 @@ func TestTheCalendarOfATaskAppTintsBlocksByProjectAndPutsUntimedOnesAllDay(t *te
 }
 
 func TestABoardOfTasksHasAComposerColumnToolsAndADashedColumn(t *testing.T) {
-	doc := renderMockUI(openTodoSpec(), "work", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(openTodoSpec(), "work", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`data-k="compose"`, `Task in Work…`, `class="col add"`, `class="ctl"`, `class="card tc `} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the board lacks %q", want)
@@ -124,7 +124,7 @@ func TestABoardOfTasksHasAComposerColumnToolsAndADashedColumn(t *testing.T) {
 }
 
 func TestFinchTodayIsASceneAStatusCardACountAndPillGoals(t *testing.T) {
-	doc := renderMockUI(sproutPhoneSpec(), "today", "mobile", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(sproutPhoneSpec(), "today", "mobile", designBrand, "n", mockNow)
 	for _, want := range []string{`class="scene"`, `class="pst"`, `2 of 6 done`, `<span class="gk">10 coins</span>`, `class="cnt"`, `3 goals left today!`, `class="rule"`, `<h1 class="sr">Today</h1>`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the playful day lacks %q", want)
@@ -142,7 +142,7 @@ func TestFinchTodayIsASceneAStatusCardACountAndPillGoals(t *testing.T) {
 }
 
 func TestFinchProgressIsAreasWithDayPipsAndADashedNewArea(t *testing.T) {
-	doc := renderMockUI(sproutPhoneSpec(), "progress", "mobile", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(sproutPhoneSpec(), "progress", "mobile", designBrand, "n", mockNow)
 	if n := strings.Count(doc, `class="area row-toggle"`); n != 4 {
 		t.Errorf("%d areas, want 4", n)
 	}
@@ -154,7 +154,7 @@ func TestFinchProgressIsAreasWithDayPipsAndADashedNewArea(t *testing.T) {
 	if n := strings.Count(doc, `<i class="on" style="height:`); n != 5+2+4+7 {
 		t.Errorf("%d kept-day pips, want 18", n)
 	}
-	if strings.Contains(renderMockUI(sproutPhoneSpec(), "progress", "desktop", designBrand, "n", mockNow), `class="fab"`) {
+	if strings.Contains(renderDrawnMockUI(sproutPhoneSpec(), "progress", "desktop", designBrand, "n", mockNow), `class="fab"`) {
 		t.Error("a desktop draws the phone's add button")
 	}
 }
@@ -183,7 +183,7 @@ func TestEveryIconIsOneStrokeFamily(t *testing.T) {
 func TestAnEmptyOrFinishedTaskListStillHasItsOneAction(t *testing.T) {
 	spec := openTodoSpec()
 	spec.Screens[1].Items = nil
-	empty := renderMockUI(spec, "today", "desktop", designBrand, "n", mockNow)
+	empty := renderDrawnMockUI(spec, "today", "desktop", designBrand, "n", mockNow)
 	if primaryButtons(empty) != 1 || strings.Contains(empty, `class="tl"`) || strings.Contains(empty, `class="band"`) {
 		t.Error("an empty day should be its header and the composer's one button")
 	}
@@ -191,7 +191,7 @@ func TestAnEmptyOrFinishedTaskListStillHasItsOneAction(t *testing.T) {
 	for i := range done.Screens[1].Items {
 		done.Screens[1].Items[i].Emoji = "✅"
 	}
-	doc := renderMockUI(done, "today", "mobile", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(done, "today", "mobile", designBrand, "n", mockNow)
 	if !strings.Contains(doc, `<b>10</b><span class="of">/10</span>`) || strings.Contains(doc, `class="gc gx"`) {
 		t.Error("a finished day should read 10/10 with nothing late")
 	}

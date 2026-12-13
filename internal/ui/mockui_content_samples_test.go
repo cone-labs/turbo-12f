@@ -237,7 +237,7 @@ func TestWriteContentSamples(t *testing.T) {
 			for _, design := range []string{designCircuit, designPaddock, designBrand} {
 				for _, device := range []string{"desktop", "mobile"} {
 					f := filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html")
-					if err := os.WriteFile(f, []byte(renderMockUI(spec, s.ID, device, design, "n", mockNow)), 0o644); err != nil {
+					if err := os.WriteFile(f, []byte(renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)), 0o644); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -277,7 +277,7 @@ func TestEveryItemIsDrawnOnceInEveryFlavour(t *testing.T) {
 	} {
 		for n := 0; n <= 8; n++ {
 			spec := contentSpec(tc.template, tc.mood, n)
-			doc := mainOf(renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow))
+			doc := mainOf(renderDrawnMockUI(spec, "home", "desktop", designBrand, "n", mockNow))
 			for i := 1; i <= n; i++ {
 				if got := countOf(doc, fmt.Sprintf(">Title number %d<", i)); got != 1 {
 					t.Errorf("%s/%s with %d items: item %d is drawn %d times", tc.template, tc.mood, n, i, got)
@@ -303,7 +303,7 @@ func TestTheMoodPicksTheFlavour(t *testing.T) {
 		rolecontext.TemplatePortfolio: {"calm": flCalm, "elegant": flCalm, "warm": flCalm, "bold": flStudio, "playful": flStudio, "festive": flStudio, "techy": flStudio, "dark": flStudio, "": flStudio},
 	} {
 		for mood, flavour := range want {
-			doc := renderMockUI(contentSpec(template, mood, 4), "home", "desktop", designBrand, "n", mockNow)
+			doc := renderDrawnMockUI(contentSpec(template, mood, 4), "home", "desktop", designBrand, "n", mockNow)
 			if !strings.Contains(doc, `data-flavour="`+flavour+`"`) {
 				t.Errorf("%s with mood %q should be drawn as %s", template, mood, flavour)
 			}
@@ -315,14 +315,14 @@ func TestTheMoodPicksTheFlavour(t *testing.T) {
 // sixth to an archive list.
 func TestAFeaturedPostNeedsThreePostsAndAnArchiveNeedsSeven(t *testing.T) {
 	for n := 1; n <= 8; n++ {
-		paper := renderMockUI(contentSpec(rolecontext.TemplateBlog, "warm", n), "home", "desktop", designBrand, "n", mockNow)
+		paper := renderDrawnMockUI(contentSpec(rolecontext.TemplateBlog, "warm", n), "home", "desktop", designBrand, "n", mockNow)
 		if got, want := strings.Contains(paper, `data-k="featured"`), n >= 3; got != want {
 			t.Errorf("%d posts: featured row %v, want %v", n, got, want)
 		}
 		if want := n - map[bool]int{true: 1, false: 0}[n >= 3]; countOf(paper, `<article class="story`) != want {
 			t.Errorf("%d posts: %d cards, want %d", n, countOf(paper, `<article class="story`), want)
 		}
-		linear := renderMockUI(contentSpec(rolecontext.TemplateBlog, "techy", n), "home", "desktop", designBrand, "n", mockNow)
+		linear := renderDrawnMockUI(contentSpec(rolecontext.TemplateBlog, "techy", n), "home", "desktop", designBrand, "n", mockNow)
 		if strings.Contains(linear, `data-k="featured"`) {
 			t.Errorf("%d posts: a Linear blog has no featured row", n)
 		}
@@ -353,7 +353,7 @@ func TestStudioTilesFillEveryRowOfTwelve(t *testing.T) {
 			t.Errorf("%d projects: %v leaves a row short", n, spans)
 		}
 	}
-	doc := renderMockUI(contentSpec(rolecontext.TemplatePortfolio, "bold", 5), "home", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(contentSpec(rolecontext.TemplatePortfolio, "bold", 5), "home", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(doc, `data-odd`) || countOf(doc, ` s4"`) != 4 || countOf(doc, ` s8"`) != 1 {
 		t.Error("five projects open on a small tile and a wide one, then a row of three, and an odd count says so for the tablet grid")
 	}
@@ -368,7 +368,7 @@ func TestTwoToFourFactsAreARowAndMoreAreAList(t *testing.T) {
 		}
 		for _, mood := range []string{"calm", "bold"} {
 			spec.Mood = mood
-			doc := renderMockUI(spec, "case-study", "desktop", designBrand, "n", mockNow)
+			doc := renderDrawnMockUI(spec, "case-study", "desktop", designBrand, "n", mockNow)
 			if countOf(doc, `<dt>`) != n {
 				t.Errorf("%s, %d facts: %d drawn", mood, n, countOf(doc, `<dt>`))
 			}
@@ -383,7 +383,7 @@ func TestTwoToFourFactsAreARowAndMoreAreAList(t *testing.T) {
 }
 
 func TestAnArticleIsItsSectionsOrItsThread(t *testing.T) {
-	sections := renderMockUI(journalSpec(), "article", "desktop", designBrand, "n", mockNow)
+	sections := renderDrawnMockUI(journalSpec(), "article", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`class="note">Note: the hydration`, `<h2>The flour changed first</h2><p>The mill sends`, `<h2>What we changed</h2>`, `>Back to the journal<`} {
 		if !strings.Contains(sections, want) {
 			t.Errorf("the article lacks %q", want)
@@ -392,7 +392,7 @@ func TestAnArticleIsItsSectionsOrItsThread(t *testing.T) {
 	if strings.Contains(sections, `class="thread`) || strings.Contains(sections, `class="compose"`) {
 		t.Error("an article of sections has no comment thread")
 	}
-	thread := renderMockUI(journalSpec(), "post-comments", "desktop", designBrand, "n", mockNow)
+	thread := renderDrawnMockUI(journalSpec(), "post-comments", "desktop", designBrand, "n", mockNow)
 	if countOf(thread, `<li class="row row-toggle"><span class="av"`) != 2 || countOf(thread, `class="compose"`) != 1 || countOf(thread, ">Post comment<") != 1 || strings.Contains(thread, `<h2>Reader`) {
 		t.Error("comments are a thread with one composer")
 	}
@@ -404,12 +404,12 @@ func TestStudioInkTileStaysDarkInEveryDesign(t *testing.T) {
 	for design, want := range map[string]struct{ light, dark string }{
 		designPaddock: {tokens.Light.Background, ""}, designCircuit: {tokens.Dark.Foreground, ""},
 	} {
-		doc := renderMockUI(spec, "work", "desktop", design, "n", mockNow)
+		doc := renderDrawnMockUI(spec, "work", "desktop", design, "n", mockNow)
 		if !strings.Contains(doc, `--ql:`+want.light+`;`) {
 			t.Errorf("%s: the light of the page is not %s", design, want.light)
 		}
 	}
-	doc := renderMockUI(spec, "work", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(spec, "work", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(doc, `--ql:`+spec.Theme.Background+`;`) {
 		t.Error("a light project keeps its own paper as the light of its tiles")
 	}

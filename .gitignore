@@ -18,3 +18,5 @@ mutation-report.json
 !.env.staging.example
 .vercel
 .env*
+
+/scripts/site-snapshot/node_modules

@@ -72,7 +72,7 @@ func TestEveryDesignOfAProjectDrawsTheSameFlavourAndAPricePageFollowsIt(t *testi
 		want := landingFlavourOf(spec)
 		for _, s := range spec.Screens {
 			for _, design := range allDesigns {
-				doc := renderMockUI(spec, s.ID, "desktop", design, "n", mockNow)
+				doc := renderDrawnMockUI(spec, s.ID, "desktop", design, "n", mockNow)
 				if !strings.Contains(doc, `data-layout="landing"`) {
 					continue
 				}
@@ -92,7 +92,7 @@ func TestEveryDesignOfAProjectDrawsTheSameFlavourAndAPricePageFollowsIt(t *testi
 func TestTheClosingBandIsOnlyOnTheFirstScreenWithThreeItemsAndTheActionStaysOnePrimaryButton(t *testing.T) {
 	for name, spec := range landingSamples() {
 		for _, design := range allDesigns {
-			home := renderMockUI(spec, spec.Screens[0].ID, "desktop", design, "n", mockNow)
+			home := renderDrawnMockUI(spec, spec.Screens[0].ID, "desktop", design, "n", mockNow)
 			enough := len(spec.Screens[0].Items) >= 3
 			if got := strings.Contains(home, `data-k="closing"`); got != enough {
 				t.Errorf("%s/%s: closing band is %v with %d items", name, design, got, len(spec.Screens[0].Items))
@@ -110,7 +110,7 @@ func TestTheClosingBandIsOnlyOnTheFirstScreenWithThreeItemsAndTheActionStaysOneP
 				t.Errorf("%s/%s: the nav has no link to the next screen", name, design)
 			}
 			for _, s := range spec.Screens[1:] {
-				if strings.Contains(renderMockUI(spec, s.ID, "desktop", design, "n", mockNow), `data-k="closing"`) {
+				if strings.Contains(renderDrawnMockUI(spec, s.ID, "desktop", design, "n", mockNow), `data-k="closing"`) {
 					t.Errorf("%s/%s/%s: a later screen repeats the closing band", name, s.ID, design)
 				}
 			}
@@ -118,14 +118,14 @@ func TestTheClosingBandIsOnlyOnTheFirstScreenWithThreeItemsAndTheActionStaysOneP
 	}
 	two := landingSpec()
 	two.Screens[0].Items = two.Screens[0].Items[:2]
-	if doc := renderMockUI(two, "home", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `data-k="closing"`) || strings.Contains(doc, `class="lpb"`) {
+	if doc := renderDrawnMockUI(two, "home", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `data-k="closing"`) || strings.Contains(doc, `class="lpb"`) {
 		t.Error("two items are not enough to have scrolled past: no closing band")
 	}
 }
 
 func TestEachFlavourBuildsItsOwnHeroAndFeatureGrid(t *testing.T) {
 	doc := func(spec rolecontext.MockUISpec) string {
-		return renderMockUI(spec, spec.Screens[0].ID, "desktop", designBrand, "n", mockNow)
+		return renderDrawnMockUI(spec, spec.Screens[0].ID, "desktop", designBrand, "n", mockNow)
 	}
 	for _, c := range []struct {
 		name string
@@ -160,7 +160,7 @@ func TestEachFlavourBuildsItsOwnHeroAndFeatureGrid(t *testing.T) {
 
 func TestTheDrawnProductWindowIsBuiltFromTheScreensOwnItems(t *testing.T) {
 	spec := quillLight()
-	doc := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
 	windows := regexp.MustCompile(`(?s)<div class="lw" data-v="[a-z]+" aria-hidden="true">.*?</div></div></div>`).FindAllString(doc, -1)
 	if len(windows) < 3 {
 		t.Fatalf("the minimal page draws %d windows for %d items", len(windows), len(spec.Screens[0].Items))
@@ -188,12 +188,12 @@ func TestTheDrawnProductWindowIsBuiltFromTheScreensOwnItems(t *testing.T) {
 func TestTheMinimalFlavourTurnsFourOrMoreItemsIntoCardsAndAlwaysNamesThemInTheWordmarkRow(t *testing.T) {
 	spec := quillLight()
 	spec.Screens[0].Items = spec.Screens[0].Items[:4]
-	four := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	four := renderDrawnMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
 	if strings.Contains(four, `points story`) || countOf(four, `class="pt row-toggle"`) != 4 || countOf(four, `class="lp-pic lp-win"`) != 4 {
 		t.Error("four items are four ring cards, each with a window")
 	}
 	spec.Screens[0].Items = append(spec.Screens[0].Items, lpItem("Fifth", "", ""), lpItem("Sixth", "", ""), lpItem("Seventh", "", ""))
-	seven := renderMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
+	seven := renderDrawnMockUI(spec, "home", "desktop", designBrand, "n", mockNow)
 	strip := seven[strings.Index(seven, `class="lp-strip"`):]
 	strip = strip[:strings.Index(strip, `</ul>`)]
 	if countOf(strip, "<li>") != 6 || !strings.HasPrefix(strip, `class="lp-strip" data-k="strip"><li>`+spec.Screens[0].Items[0].Title) {
@@ -201,7 +201,7 @@ func TestTheMinimalFlavourTurnsFourOrMoreItemsIntoCardsAndAlwaysNamesThemInTheWo
 	}
 	two := quillLanding()
 	two.Screens[0].Items = two.Screens[0].Items[:2]
-	if strings.Contains(renderMockUI(two, "home", "desktop", designBrand, "n", mockNow), `class="lp-strip"`) {
+	if strings.Contains(renderDrawnMockUI(two, "home", "desktop", designBrand, "n", mockNow), `class="lp-strip"`) {
 		t.Error("two items are not a row of marks")
 	}
 }
@@ -210,7 +210,7 @@ func TestLandingFlavourStylesheetsStaySelfContained(t *testing.T) {
 	for name, spec := range landingSamples() {
 		for _, design := range allDesigns {
 			for _, s := range spec.Screens {
-				doc := renderMockUI(spec, s.ID, "desktop", design, "n", mockNow)
+				doc := renderDrawnMockUI(spec, s.ID, "desktop", design, "n", mockNow)
 				css := styleOf(doc)
 				for _, banned := range []string{"url(", "@import", "http:", "https:", "//cdn", "<script src", "<img", "<link", "<iframe"} {
 					if strings.Contains(css, banned) || strings.Contains(mainOf(doc), banned) {
@@ -234,7 +234,7 @@ func TestEveryFlavourKeepsItsTilesAndHuesReadableInEveryPalette(t *testing.T) {
 			spec := loafLanding()
 			spec.Theme, spec.Mood = th, mood
 			for _, design := range allDesigns {
-				doc := renderMockUI(spec, "home", "desktop", design, "n", mockNow)
+				doc := renderDrawnMockUI(spec, "home", "desktop", design, "n", mockNow)
 				fl := landingFlavourOfSample(t, doc)
 				at := strings.Index(doc, `.app[data-fl="`+string(fl)+`"]{--lm:`)
 				if at < 0 {
@@ -307,7 +307,7 @@ func TestLandingCardsAreNeverEmptyAndPricesKeepTheirShape(t *testing.T) {
 		if pricedCount(prices.Items) < 2 {
 			continue
 		}
-		doc := renderMockUI(spec, prices.ID, "mobile", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(spec, prices.ID, "mobile", designBrand, "n", mockNow)
 		if n := countOf(doc, `class="plan row-toggle"`); n != len(prices.Items) {
 			t.Errorf("%s: %d plans for %d priced items", name, n, len(prices.Items))
 		}

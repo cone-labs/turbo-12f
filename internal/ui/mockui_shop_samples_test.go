@@ -174,7 +174,7 @@ func TestWriteShopSamples(t *testing.T) {
 		for _, s := range spec.Screens {
 			for _, design := range []string{designCircuit, designPaddock, designBrand} {
 				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
+					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
 					f := filepath.Join(dir, "shop__"+name+"-"+s.ID+"__"+design+"__"+device+".html")
 					if err := os.WriteFile(f, []byte(doc), 0o644); err != nil {
 						t.Fatal(err)
@@ -192,45 +192,45 @@ func TestShopFlavourFollowsTheMood(t *testing.T) {
 	} {
 		spec := shopSamples()["bakery"]
 		spec.Mood = mood
-		if doc := renderMockUI(spec, "bread", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-flavour="`+want+`"`) {
+		if doc := renderDrawnMockUI(spec, "bread", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-flavour="`+want+`"`) {
 			t.Errorf("mood %s is not drawn as the %s shop", mood, want)
 		}
 	}
 	spec := shopSamples()["bakery"]
 	spec.Mood = ""
-	if doc := renderMockUI(spec, "bread", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-flavour="calm"`) {
+	if doc := renderDrawnMockUI(spec, "bread", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-flavour="calm"`) {
 		t.Error("a light theme with no mood is the calm shop")
 	}
 	spec.Theme = sampleTheme("#0b0b12", "#16161f", "#f5f5f7", "#a1a1aa", "#a78bfa", "#38bdf8", "#f59e0b")
-	if doc := renderMockUI(spec, "bread", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-flavour="clean"`) {
+	if doc := renderDrawnMockUI(spec, "bread", "desktop", designBrand, "n", mockNow); !strings.Contains(doc, `data-flavour="clean"`) {
 		t.Error("a dark theme with no mood is the clean shop")
 	}
 }
 
 func TestShopAnnouncementBarIsTheShelfsEyebrowOnEveryPageAndNothingElse(t *testing.T) {
 	bakery, ceramics := shopSamples()["bakery"], shopSamples()["ceramics"]
-	if doc := renderMockUI(bakery, "bread", "desktop", designBrand, "n", mockNow); countOf(doc, `class="ann"`) != 1 || !strings.Contains(doc, "Order online by 18 December") {
+	if doc := renderDrawnMockUI(bakery, "bread", "desktop", designBrand, "n", mockNow); countOf(doc, `class="ann"`) != 1 || !strings.Contains(doc, "Order online by 18 December") {
 		t.Error("the warm shelf's eyebrow is its announcement bar")
 	}
-	if doc := renderMockUI(bakery, "loaf", "desktop", designBrand, "n", mockNow); countOf(doc, `class="ann"`) != 1 || !strings.Contains(doc, "Order online by 18 December") {
+	if doc := renderDrawnMockUI(bakery, "loaf", "desktop", designBrand, "n", mockNow); countOf(doc, `class="ann"`) != 1 || !strings.Contains(doc, "Order online by 18 December") {
 		t.Error("Volare carries the bar on every page, with the shelf's own words")
 	}
-	if doc := renderMockUI(shopSamples()["outfit"], "jacket", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `class="ann"`) {
+	if doc := renderDrawnMockUI(shopSamples()["outfit"], "jacket", "desktop", designBrand, "n", mockNow); strings.Contains(doc, `class="ann"`) {
 		t.Error("Horizon has no bar")
 	}
-	cart := renderMockUI(bakery, "cart", "desktop", designBrand, "n", mockNow)
+	cart := renderDrawnMockUI(bakery, "cart", "desktop", designBrand, "n", mockNow)
 	if countOf(cart, `class="ann"`) != 1 || !strings.Contains(cart, `<div class="bd" aria-hidden="true" inert>`) {
 		t.Error("the warm cart is a drawer over the dimmed shelf, so the shelf's own bar shows once behind it")
 	}
 	ceramics.Screens[0].Eyebrow = "Free postage over $50"
-	doc := renderMockUI(ceramics, "shop", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(ceramics, "shop", "desktop", designBrand, "n", mockNow)
 	if countOf(doc, `class="ann"`) != 1 || strings.Contains(doc, `<p class="eyb">Free postage over $50</p>`) {
 		t.Error("Craft's shelf also opens with the bar, and the eyebrow is not repeated above the title")
 	}
 	{
 		outfit := shopSamples()["outfit"]
 		outfit.Screens[0].Eyebrow = "Free postage over $50"
-		doc := renderMockUI(outfit, "all", "desktop", designBrand, "n", mockNow)
+		doc := renderDrawnMockUI(outfit, "all", "desktop", designBrand, "n", mockNow)
 		if strings.Contains(doc, `class="ann"`) || !strings.Contains(doc, `<p class="eyb">Free postage over $50</p>`) {
 			t.Error("Horizon has no bar: the eyebrow is the small line above its title")
 		}
@@ -239,54 +239,54 @@ func TestShopAnnouncementBarIsTheShelfsEyebrowOnEveryPageAndNothingElse(t *testi
 
 func TestShopPricesKeepTheirDigitsAndCentsTotalInTwoDecimals(t *testing.T) {
 	bakery := shopSamples()["bakery"]
-	shelf := renderMockUI(bakery, "bread", "desktop", designBrand, "n", mockNow)
+	shelf := renderDrawnMockUI(bakery, "bread", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`<span class="price num ">$9.50</span>`, `<span class="price num ">$12.00</span>`} {
 		if !strings.Contains(shelf, want) {
 			t.Errorf("the shelf lacks %q", want)
 		}
 	}
-	if cart := renderMockUI(bakery, "cart", "desktop", designBrand, "n", mockNow); !strings.Contains(cart, `<b class="num">$28.50</b>`) {
+	if cart := renderDrawnMockUI(bakery, "cart", "desktop", designBrand, "n", mockNow); !strings.Contains(cart, `<b class="num">$28.50</b>`) {
 		t.Error("a cart of $9.50 + $9.00 + $10.00 totals $28.50")
 	}
-	if cart := renderMockUI(shopSamples()["bikes"], "cart", "desktop", designBrand, "n", mockNow); !strings.Contains(cart, `<b class="num">$342</b>`) {
+	if cart := renderDrawnMockUI(shopSamples()["bikes"], "cart", "desktop", designBrand, "n", mockNow); !strings.Contains(cart, `<b class="num">$342</b>`) {
 		t.Error("whole-dollar lines total without cents")
 	}
 }
 
 func TestShopCartIsReachedFromTheHeaderNotTheNavAndStartsWithItsLines(t *testing.T) {
 	bakery := shopSamples()["bakery"]
-	shelf := renderMockUI(bakery, "bread", "desktop", designBrand, "n", mockNow)
+	shelf := renderDrawnMockUI(bakery, "bread", "desktop", designBrand, "n", mockNow)
 	nav := shelf[strings.Index(shelf, `<nav`):strings.Index(shelf, `</nav>`)]
 	if strings.Contains(nav, `data-screen="cart"`) || !strings.Contains(shelf, `<a class="cartl" href="?screen=cart`) || !strings.Contains(shelf, `<b data-cart>0</b>`) {
 		t.Error("the cart is the header's own link, not a nav item, and starts empty")
 	}
-	cart := renderMockUI(bakery, "cart", "desktop", designBrand, "n", mockNow)
+	cart := renderDrawnMockUI(bakery, "cart", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(cart, `<a class="cartl" aria-current="page"`) || !strings.Contains(cart, `<b data-cart>3</b>`) {
 		t.Error("on the cart screen the header link is the current page and counts its three lines")
 	}
 	if strings.Contains(cart, `class="tb"`) {
 		t.Error("the shop draws its own header, not the app top bar")
 	}
-	clean := renderMockUI(shopSamples()["bikes"], "parts", "desktop", designBrand, "n", mockNow)
+	clean := renderDrawnMockUI(shopSamples()["bikes"], "parts", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(clean, `<span class="sr">Cart</span>`) || strings.Contains(clean, `Cart <b data-cart>`) {
 		t.Error("the clean shop's cart is a bag with a count bubble and a hidden name")
 	}
 }
 
 func TestShopSoldOutCannotBeAddedAndTheBadgeIsOnlyTheSpecsWord(t *testing.T) {
-	doc := renderMockUI(shopSamples()["ceramics"], "shop", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(shopSamples()["ceramics"], "shop", "desktop", designBrand, "n", mockNow)
 	if countOf(mainOf(doc), `data-add`) != 7 || countOf(doc, ` disabled>`) != 1 || countOf(doc, `class="badge">Sold out</span>`) != 1 {
 		t.Error("seven products can be added, the sold-out one cannot and says so on its picture")
 	}
-	doc = renderMockUI(shopSamples()["outfit"], "all", "desktop", designBrand, "n", mockNow)
+	doc = renderDrawnMockUI(shopSamples()["outfit"], "all", "desktop", designBrand, "n", mockNow)
 	if countOf(doc, `class="qa" data-add`) != 7 || countOf(doc, `class="qa" disabled`) != 1 || countOf(doc, `class="btn ghost"`) != 0 {
 		t.Error("Horizon's shelf adds with the round button on the picture, and the sold-out one is disabled")
 	}
-	doc = renderMockUI(shopSamples()["bikes"], "parts", "desktop", designBrand, "n", mockNow)
+	doc = renderDrawnMockUI(shopSamples()["bikes"], "parts", "desktop", designBrand, "n", mockNow)
 	if countOf(doc, `class="badge"`) != 1 || strings.Contains(doc, `class="meta num">New`) {
 		t.Error("a New in the spec's meta is a badge on the picture and not a second price line")
 	}
-	doc = renderMockUI(shopSamples()["bakery"], "bread", "desktop", designBrand, "n", mockNow)
+	doc = renderDrawnMockUI(shopSamples()["bakery"], "bread", "desktop", designBrand, "n", mockNow)
 	if strings.Contains(doc, `class="badge"`) {
 		t.Error("a badge with nothing behind it")
 	}
@@ -294,18 +294,18 @@ func TestShopSoldOutCannotBeAddedAndTheBadgeIsOnlyTheSpecsWord(t *testing.T) {
 
 func TestShopPriceWithAnOldPriceStrikesTheOldOneThrough(t *testing.T) {
 	ceramics := shopSamples()["ceramics"]
-	shelf := renderMockUI(ceramics, "shop", "desktop", designBrand, "n", mockNow)
+	shelf := renderDrawnMockUI(ceramics, "shop", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(shelf, `<s class="was num">$72</s><span class="price num ">$58</span>`) {
 		t.Error("the platter's card shows $72 struck through before $58")
 	}
-	pdp := renderMockUI(ceramics, "mug", "desktop", designBrand, "n", mockNow)
+	pdp := renderDrawnMockUI(ceramics, "mug", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(pdp, `<s class="was num">$34</s><span class="price num big">$28</span>`) || !strings.Contains(pdp, `<span class="badge on">Sale</span>`) {
 		t.Error("a product with an old price is on sale: old price struck, new price, a Sale badge")
 	}
 }
 
 func TestShopFactsBecomePillsAndRowsAndTheOtherPagesKeepTheirOwnGallery(t *testing.T) {
-	bakery := renderMockUI(shopSamples()["bakery"], "loaf", "desktop", designBrand, "n", mockNow)
+	bakery := renderDrawnMockUI(shopSamples()["bakery"], "loaf", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`<legend class="lbl">Size</legend>`, `<label class="pill"><input type="radio" name="o0" checked><span>Whole</span></label>`, `<label class="pill"><input type="radio" name="o0"><span>Sliced</span></label>`, `<legend class="lbl">Weight</legend>`} {
 		if !strings.Contains(bakery, want) {
 			t.Errorf("the loaf page lacks %q", want)
@@ -317,11 +317,11 @@ func TestShopFactsBecomePillsAndRowsAndTheOtherPagesKeepTheirOwnGallery(t *testi
 	if countOf(bakery, `class="plate pa gt`) != 1 {
 		t.Error("Volare's box holds one picture and its dots")
 	}
-	clean := renderMockUI(shopSamples()["outfit"], "jacket", "desktop", designBrand, "n", mockNow)
+	clean := renderDrawnMockUI(shopSamples()["outfit"], "jacket", "desktop", designBrand, "n", mockNow)
 	if countOf(clean, `class="plate pa gt`) != 6 || countOf(clean, `<label class="pill">`) != 7 || countOf(clean, `<details class="acc"`) != 2 {
 		t.Error("Horizon's page is a six-picture mosaic, size pills XS to XXL plus the fill, and the care and shipping facts as rows")
 	}
-	calm := renderMockUI(shopSamples()["ceramics"], "mug", "desktop", designBrand, "n", mockNow)
+	calm := renderDrawnMockUI(shopSamples()["ceramics"], "mug", "desktop", designBrand, "n", mockNow)
 	if countOf(calm, `class="plate pa gt`) != 5 || !strings.Contains(calm, `class="btn lg ghost" data-add>Add to cart</button><button type="button" class="btn lg now">Buy it now</button>`) {
 		t.Error("the calm page is a picture over four thumbnails, Add as an outline and Buy it now filled")
 	}
@@ -331,7 +331,7 @@ func TestShopFactsBecomePillsAndRowsAndTheOtherPagesKeepTheirOwnGallery(t *testi
 }
 
 func TestShopCartsFollowTheirStores(t *testing.T) {
-	calm := renderMockUI(shopSamples()["ceramics"], "basket", "desktop", designBrand, "n", mockNow)
+	calm := renderDrawnMockUI(shopSamples()["ceramics"], "basket", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`>Continue shopping</a>`, `class="th" aria-hidden="true"><span>Product</span><span>Quantity</span><span>Total</span>`, `>Subtotal</span><b class="num">$94</b>`} {
 		if !strings.Contains(calm, want) {
 			t.Errorf("the calm cart lacks %q", want)
@@ -340,7 +340,7 @@ func TestShopCartsFollowTheirStores(t *testing.T) {
 	if strings.Contains(calm, `class="rel"`) || strings.Contains(calm, `class="disc"`) {
 		t.Error("Craft's cart is its lines and the subtotal: no suggestions, no discount row")
 	}
-	clean := renderMockUI(shopSamples()["outfit"], "cart", "desktop", designBrand, "n", mockNow)
+	clean := renderDrawnMockUI(shopSamples()["outfit"], "cart", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`class="chip"`, `class="disc"`, `>Estimated total<`, `class="rel"`, `class="rm" role="img" aria-label="Remove"`} {
 		if !strings.Contains(clean, want) {
 			t.Errorf("Horizon's cart lacks %q", want)
@@ -357,7 +357,7 @@ func TestShopCartsFollowTheirStores(t *testing.T) {
 }
 
 func TestShopWarmCartIsTheDrawerOverTheDimmedShelf(t *testing.T) {
-	cart := renderMockUI(shopSamples()["bakery"], "cart", "desktop", designBrand, "n", mockNow)
+	cart := renderDrawnMockUI(shopSamples()["bakery"], "cart", "desktop", designBrand, "n", mockNow)
 	for _, want := range []string{`<aside class="dw" data-layout="cart" aria-label="Cart">`, `<p class="dnote">Free delivery on orders over $60.</p>`, `class="scrim"`, `>Subtotal:<`, `>Close</a>`} {
 		if !strings.Contains(cart, want) {
 			t.Errorf("the cart lacks %q", want)
@@ -368,7 +368,7 @@ func TestShopWarmCartIsTheDrawerOverTheDimmedShelf(t *testing.T) {
 	}
 	spec := shopSamples()["bakery"]
 	spec.Screens = spec.Screens[2:]
-	if alone := renderMockUI(spec, "cart", "desktop", designBrand, "n", mockNow); !strings.Contains(alone, `class="dw solo"`) || strings.Contains(alone, `class="scrim"`) {
+	if alone := renderDrawnMockUI(spec, "cart", "desktop", designBrand, "n", mockNow); !strings.Contains(alone, `class="dw solo"`) || strings.Contains(alone, `class="scrim"`) {
 		t.Error("a shop with no shelf draws the cart as a plain column")
 	}
 }
@@ -379,7 +379,7 @@ func TestEveryShopPictureIsDrawnInTheProjectsColoursOnly(t *testing.T) {
 	backdrop := regexp.MustCompile(`style="--bd:#[0-9a-f]{6}"`)
 	spec := shopKinds()
 	spec.Theme = sampleTheme("#112233", "#223344", "#eeeeee", "#aaaaaa", "#445566", "#665544", "#774433")
-	doc := renderMockUI(spec, "all", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(spec, "all", "desktop", designBrand, "n", mockNow)
 	art := doc[strings.Index(doc, `<main`):strings.Index(doc, `</main>`)]
 	if n := countOf(art, `<svg class="art"`); n != len(spec.Screens[0].Items) {
 		t.Errorf("%d drawings for %d products", n, len(spec.Screens[0].Items))
@@ -401,7 +401,7 @@ func TestShopRulesHoldThreeToOneOnEveryGround(t *testing.T) {
 	rule := regexp.MustCompile(`--rule:(#[0-9a-f]{6})`)
 	for name, spec := range shopSamples() {
 		for _, design := range allDesigns {
-			doc := renderMockUI(spec, spec.Screens[0].ID, "desktop", design, "n", mockNow)
+			doc := renderDrawnMockUI(spec, spec.Screens[0].ID, "desktop", design, "n", mockNow)
 			bg, m := rootColours(doc)["bg"], rule.FindStringSubmatch(doc)
 			if m == nil {
 				t.Fatalf("%s/%s: the shop names no rule colour", name, design)
@@ -417,14 +417,14 @@ func TestShopScreensOtherThanShelfProductCartKeepTheShopFrame(t *testing.T) {
 	spec := shopSamples()["bakery"]
 	spec.Screens = append(spec.Screens, rolecontext.MockScreen{ID: "contact", Name: "Contact", Layout: "form", Headline: "Say hello", Cta: "Send",
 		Items: []rolecontext.MockItem{{Title: "Name"}, {Title: "Message", Text: "What can we bake for you?"}}})
-	doc := renderMockUI(spec, "contact", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(spec, "contact", "desktop", designBrand, "n", mockNow)
 	if !strings.Contains(doc, `data-flavour="warm"`) || !strings.Contains(doc, `class="form"`) || strings.Contains(doc, `class="tb"`) {
 		t.Error("a contact form inside the shop keeps the shop's header")
 	}
 }
 
 func TestShopProductPageKeepsFactsAfterTheAddRow(t *testing.T) {
-	doc := renderMockUI(shopSamples()["bikes"], "bar", "desktop", designBrand, "n", mockNow)
+	doc := renderDrawnMockUI(shopSamples()["bikes"], "bar", "desktop", designBrand, "n", mockNow)
 	add, facts := strings.Index(doc, `class="buyrow"`), strings.Index(doc, `class="accs"`)
 	if add < 0 || facts < add || countOf(mainOf(doc), `class="btn lg" data-add`) != 1 || countOf(mainOf(doc), `<h1>`) != 1 {
 		t.Error("the product page is title, price, one Add row, then the fact rows")

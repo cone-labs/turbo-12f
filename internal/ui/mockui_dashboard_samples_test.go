@@ -201,7 +201,7 @@ func TestWriteDashboardSamples(t *testing.T) {
 		for _, s := range spec.Screens {
 			for _, design := range allDesigns {
 				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
+					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
 					if err := os.WriteFile(filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
 						t.Fatal(err)
 					}
@@ -214,7 +214,7 @@ func TestWriteDashboardSamples(t *testing.T) {
 func TestEveryDashboardSampleIsAWholePage(t *testing.T) {
 	for name, spec := range dashboardSamples() {
 		for _, s := range spec.Screens {
-			doc := renderMockUI(spec, s.ID, "desktop", designBrand, "n", mockNow)
+			doc := renderDrawnMockUI(spec, s.ID, "desktop", designBrand, "n", mockNow)
 			if !strings.Contains(doc, "<h1>") || strings.Contains(doc, "%!") {
 				t.Errorf("%s/%s is not a whole page", name, s.ID)
 			}

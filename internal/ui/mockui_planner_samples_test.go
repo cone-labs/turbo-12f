@@ -110,7 +110,7 @@ func TestWritePlannerSamples(t *testing.T) {
 					continue
 				}
 				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
+					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
 					if err := os.WriteFile(filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
 						t.Fatal(err)
 					}

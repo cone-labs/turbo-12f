@@ -18,6 +18,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
   brief for the builders. It never changes your words, and a failed pass keeps the mock as it was.
 - Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
   light and dark at 375, 768 and 1280 px.
+- A copywriter writes the words a mock's pages are filled from, so a long page stops repeating a few phrases.
 
 ### Changed
 
@@ -28,6 +29,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
   launch countdown, a blog and a portfolio, each picked by the project's mood and colours.
 - A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
 - Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
+- Loud, dark and playful landing mocks are real website pages in your colours and words, not drawn copies.
 
 ### Fixed
 

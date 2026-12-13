@@ -1,0 +1,7 @@
+{
+  "name": "site-snapshot",
+  "private": true,
+  "type": "module",
+  "description": "Turns a mirrored website into a self-contained mock template: one HTML file with pruned CSS, text slots and recolourable palette variables.",
+  "dependencies": { "culori": "^4.0.1", "postcss": "^8.4.49" }
+}

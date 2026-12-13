@@ -46,7 +46,7 @@ func TestEveryTemplateRendersAColorfulSelfContainedPage(t *testing.T) {
 			for _, scr := range []string{"home", "rsvp"} {
 				for _, device := range []string{"desktop", "tablet", "mobile"} {
 					for _, design := range []string{"", designCircuit, designPaddock, designBrand} {
-						doc := renderMockUI(spec, scr, device, design, "NONCE123", now)
+						doc := renderDrawnMockUI(spec, scr, device, design, "NONCE123", now)
 						name := tpl + "/" + mood + "/" + scr + "/" + device + "/" + design
 						if !strings.HasPrefix(doc, "<!doctype html>") || !strings.Contains(doc, `<script nonce="NONCE123">`) {
 							t.Fatalf("%s: not a document with the nonced script", name)
@@ -78,7 +78,7 @@ func TestEveryTemplateRendersAColorfulSelfContainedPage(t *testing.T) {
 
 func TestACountdownIsTheTimeLeftOnItsTarget(t *testing.T) {
 	now := time.Date(2026, 12, 30, 22, 30, 15, 0, time.UTC)
-	doc := renderMockUI(sampleMock(rolecontext.TemplateCountdown, "festive"), "home", "desktop", "", "n", now)
+	doc := renderDrawnMockUI(sampleMock(rolecontext.TemplateCountdown, "festive"), "home", "desktop", "", "n", now)
 	for _, want := range []string{`class="clock"`, `data-target="2027-01-01T00:00:00"`, `data-u="d">01<`, `data-u="h">01<`, `data-u="m">29<`, `data-u="s">45<`, "Join the party", `<h1 class="display`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the countdown lacks %q", want)
@@ -86,7 +86,7 @@ func TestACountdownIsTheTimeLeftOnItsTarget(t *testing.T) {
 	}
 	empty := sampleMock(rolecontext.TemplateCountdown, "festive")
 	empty.Screens[0].Target = ""
-	if doc := renderMockUI(empty, "home", "desktop", "", "n", now); !strings.Contains(doc, `data-target="2027-01-01T00:00:00"`) {
+	if doc := renderDrawnMockUI(empty, "home", "desktop", "", "n", now); !strings.Contains(doc, `data-target="2027-01-01T00:00:00"`) {
 		t.Error("a countdown without a target does not count to the next New Year")
 	}
 }
@@ -94,7 +94,7 @@ func TestACountdownIsTheTimeLeftOnItsTarget(t *testing.T) {
 func TestAnUnreadableColorNeverReachesTheStylesheet(t *testing.T) {
 	spec := sampleMock(rolecontext.TemplateLanding, "calm")
 	spec.Theme.Primary = "red;} body{injected-by-theme:1"
-	doc := renderMockUI(spec, "home", "desktop", "", "n", time.Now())
+	doc := renderDrawnMockUI(spec, "home", "desktop", "", "n", time.Now())
 	if strings.Contains(doc, "injected-by-theme") {
 		t.Fatal("a color was written into the stylesheet unchecked")
 	}
@@ -185,7 +185,7 @@ func TestTheFrameIsItsOwnSandboxedDocumentWithItsOwnPolicy(t *testing.T) {
 	}
 
 	spec := sampleMock(rolecontext.TemplateCountdown, "festive")
-	doc := renderMockUI(spec, "home", "mobile", "", "abc", time.Now())
+	doc := renderDrawnMockUI(spec, "home", "mobile", "", "abc", time.Now())
 	if body := rec.Body.String(); !strings.Contains(body, "There is no mock to show yet") || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
 		t.Fatalf("a frame with no mock must say so in the page, not answer JSON or nothing: %q", body)
 	}
@@ -212,14 +212,14 @@ func TestNoFrameIsEverABlankPage(t *testing.T) {
 	spec := sampleMock(rolecontext.TemplateDashboard, "calm")
 	spec.Screens = nil
 	for _, device := range []string{"desktop", "tablet", "mobile"} {
-		doc := renderMockUI(spec, "", device, "", "n", time.Now())
+		doc := renderDrawnMockUI(spec, "", device, "", "n", time.Now())
 		if !strings.Contains(doc, "no screens to show yet") {
 			t.Errorf("%s: a mock without screens drew %q instead of saying why", device, doc)
 		}
 	}
 	spec = sampleMock(rolecontext.TemplateDashboard, "calm")
 	spec.Screens = []rolecontext.MockScreen{{ID: "home", Name: "Home"}}
-	doc := renderMockUI(spec, "an-id-that-was-removed", "desktop", "", "n", time.Now())
+	doc := renderDrawnMockUI(spec, "an-id-that-was-removed", "desktop", "", "n", time.Now())
 	if !strings.Contains(doc, "<h1>") || !strings.Contains(doc, "Home") {
 		t.Errorf("an unknown screen must draw the first screen: %q", doc)
 	}
@@ -238,7 +238,7 @@ func TestEveryShapeOfMockDrawsAPageThatIsNotBlank(t *testing.T) {
 						}
 						spec.Screens = append(spec.Screens, sc)
 					}
-					doc := renderMockUI(spec, "s0", "desktop", "", "n", time.Now())
+					doc := renderDrawnMockUI(spec, "s0", "desktop", "", "n", time.Now())
 					if !strings.Contains(doc, "<body") || !strings.Contains(doc, "<h1") {
 						t.Fatalf("%s/%s items=%d screens=%d drew no page: %.200q", tpl, mood, items, screens, doc)
 					}
