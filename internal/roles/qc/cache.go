@@ -5,8 +5,8 @@ import (
 	"encoding/hex"
 	"path/filepath"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func shortHash(parts ...string) string {

@@ -8,9 +8,9 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/catalogue"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/catalogue"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 type stockMustHave struct {

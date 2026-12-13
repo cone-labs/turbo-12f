@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cage"
+	"github.com/cone-labs/turbo-12f/internal/cage"
 )
 
 func (w *cageWorld) register() string {

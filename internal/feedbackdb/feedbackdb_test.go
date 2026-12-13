@@ -10,10 +10,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
 )
 
 type fakeObjects struct {

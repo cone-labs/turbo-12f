@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/probe"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagefix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/probe"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/cagefix"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 func TestProbeCommandPassesUnderLandlock(t *testing.T) {

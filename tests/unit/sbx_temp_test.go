@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func TestSbxVerificationTempDirIsPrivatePerTaskAndNotInTheStateHome(t *testing.T) {

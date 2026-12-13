@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
 )
 
 type fakeGitHub struct {

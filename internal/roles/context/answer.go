@@ -9,10 +9,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 const ToolName = "context_turn"

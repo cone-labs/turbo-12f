@@ -7,10 +7,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 const e2eTier = "e2e"

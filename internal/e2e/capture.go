@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 const (

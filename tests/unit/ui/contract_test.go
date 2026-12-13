@@ -13,14 +13,14 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/observer"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/observer"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 type tsTokKind int

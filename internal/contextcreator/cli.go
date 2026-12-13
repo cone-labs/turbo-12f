@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/drive"
 )
 
 const usage = `usage: t12-cc COMMAND --home DIR [flags]

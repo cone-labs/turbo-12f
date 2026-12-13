@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/ccrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/ccrpc"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 func TestPrepareConfiguresOmpClaudeAndRejectsUnknownHarness(t *testing.T) {

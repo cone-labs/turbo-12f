@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 const (

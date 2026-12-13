@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 func TestAToyGoTaskGoesFromAnalyzerThroughRedGreenRefactorToFinalAndVerifies(t *testing.T) {

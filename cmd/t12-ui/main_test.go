@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
-	"github.com/huyle-gradion/turbo-12f/internal/observer"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/observer"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 func openHome(t *testing.T, dir string) record.Home {

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestFactoryFailureCorrelatesWithLogsWithoutRevealingInternals(t *testing.T) {

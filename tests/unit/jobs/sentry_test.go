@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
-	"github.com/huyle-gradion/turbo-12f/tests/support/httpfake"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
+	"github.com/cone-labs/turbo-12f/tests/support/httpfake"
 )
 
 const sentryBase = "https://sentry.io/api/0/organizations/acme/issues/"

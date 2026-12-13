@@ -14,14 +14,14 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/limits"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/limits"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/tests/support/jobfix"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 var t12Bin string

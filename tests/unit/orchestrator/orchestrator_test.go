@@ -11,12 +11,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/mergequeue"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/mergequeue"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
 )
 
 func gitRepo(t *testing.T) string {

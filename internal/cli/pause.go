@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func runCommand(e env, set *flag.FlagSet, args []string, required []string, fn func(host stepHost) error) error {

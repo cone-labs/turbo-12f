@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const tryReq = "r-20261202-100000-ab12"

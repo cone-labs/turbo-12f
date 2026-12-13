@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgecontract"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/tests/support/forgecontract"
+	"github.com/cone-labs/turbo-12f/tests/support/forgefake"
 )
 
 var adapterBin, t12Bin string

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const Server = "t12"

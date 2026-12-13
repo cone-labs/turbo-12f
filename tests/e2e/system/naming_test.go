@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const dbPackage = "github.com/huyle-gradion/turbo-12f/internal/db"
+const dbPackage = "github.com/cone-labs/turbo-12f/internal/db"
 
 func TestTheCoreAndTheCageProgramsLinkNoNetworkCodeButTheDatabaseClient(t *testing.T) {
 	t.Parallel()
@@ -24,7 +24,7 @@ func TestTheCoreAndTheCageProgramsLinkNoNetworkCodeButTheDatabaseClient(t *testi
 		}
 		for line := range strings.SplitSeq(string(out), "\n") {
 			pkg, imports, _ := strings.Cut(line, "|")
-			if pkg == "" || pkg == dbPackage || !strings.HasPrefix(pkg, "github.com/huyle-gradion/turbo-12f/") {
+			if pkg == "" || pkg == dbPackage || !strings.HasPrefix(pkg, "github.com/cone-labs/turbo-12f/") {
 				continue
 			}
 			if slices.Contains(strings.Fields(imports), "net/http") {

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/board"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestAProjectsBoardAndCIReadGitHubWithTheProjectsConnectionBeforeTheFactorysLogin(t *testing.T) {

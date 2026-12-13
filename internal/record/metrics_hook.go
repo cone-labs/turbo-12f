@@ -1,7 +1,7 @@
 package record
 
 import (
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
 )
 
 var metricEvents = map[string]bool{

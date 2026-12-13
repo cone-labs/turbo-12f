@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 const storageBudget = 15 * time.Second

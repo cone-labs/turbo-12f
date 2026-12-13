@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func (s *Server) bugbashAccess(w http.ResponseWriter, r *http.Request, v viewer) (a reqAccess, tester, invited, ok bool) {

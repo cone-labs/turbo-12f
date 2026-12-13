@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/tests/support/runnerfix"
 )
 
 var tddRoles = []string{"analyzer", "red", "green", "refactor", "red", "verifier", "reviewer-bugs", "reviewer-quality"}

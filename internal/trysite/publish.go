@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/hosting"
+	"github.com/cone-labs/turbo-12f/internal/hosting"
 )
 
 type Request struct {

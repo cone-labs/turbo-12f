@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 // ReviewEnv sets what the rubric judge does to a plan that is ready to confirm: off, warn (the default) or block.

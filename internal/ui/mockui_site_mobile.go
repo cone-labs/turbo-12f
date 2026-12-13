@@ -1,6 +1,6 @@
 package ui
 
-import rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+import rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 
 // The Finch site is one illustrated hero whose pictures cannot be made static, so a playful mood changes the colours only.
 func siteForMobileApp(scr rolecontext.MockScreen, device string) string {

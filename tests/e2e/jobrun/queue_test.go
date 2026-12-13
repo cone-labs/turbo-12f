@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanestate"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/jobfix"
+	"github.com/cone-labs/turbo-12f/tests/support/lanestate"
 )
 
 type queueEnv struct {

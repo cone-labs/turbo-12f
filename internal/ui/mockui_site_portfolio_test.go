@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func portfolioSamples() map[string]rolecontext.MockUISpec {

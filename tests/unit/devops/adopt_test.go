@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 func initExistingRepo(t *testing.T, branch string, files map[string]string) string {

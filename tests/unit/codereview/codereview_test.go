@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/codereview"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/codereview"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
 )
 
 func TestMain(m *testing.M) { os.Exit(privatetmp.Run(m)) }

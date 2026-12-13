@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 var (

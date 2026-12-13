@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/credhome"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/skills"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/credhome"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/skills"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type Pin struct {

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func (e Engine) runTier(l lane, commit, tier string, argv []string, label string) (Outcome, error) {

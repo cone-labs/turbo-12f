@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
 )
 
 type stubRunner struct {

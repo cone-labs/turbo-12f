@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 func TestOnlyTechnicalModeMayShowDeveloperWordsToThePerson(t *testing.T) {

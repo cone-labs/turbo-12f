@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/delivery"
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/tests/support/httpfake"
-	"github.com/huyle-gradion/turbo-12f/tests/support/intakefake"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/delivery"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/tests/support/httpfake"
+	"github.com/cone-labs/turbo-12f/tests/support/intakefake"
 )
 
 const (
@@ -338,7 +338,7 @@ func TestProjectAndTagComeFromTheProfile(t *testing.T) {
 
 func TestTheIntakeAdaptersImportOnlyTheStandardLibraryAndTheSharedHelpers(t *testing.T) {
 	t.Parallel()
-	const prefix = "github.com/huyle-gradion/turbo-12f/"
+	const prefix = "github.com/cone-labs/turbo-12f/"
 	allowed := map[string]bool{prefix + "internal/adapters/common": true, prefix + "internal/store": true,
 		prefix + "internal/model": true, prefix + "internal/record": true}
 	files, err := filepath.Glob("../../../internal/adapters/intake/*.go")

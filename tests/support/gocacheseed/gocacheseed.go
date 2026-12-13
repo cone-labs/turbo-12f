@@ -16,8 +16,8 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
 )
 
 type T interface {

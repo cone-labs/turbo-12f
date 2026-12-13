@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/schema"
 )
 
 type Tool struct {

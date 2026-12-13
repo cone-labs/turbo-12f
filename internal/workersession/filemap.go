@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
 )
 
 const fileMapLimit = 400

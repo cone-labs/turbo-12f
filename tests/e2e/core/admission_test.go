@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 func setTask(t *testing.T, r *toyrepo.Repo, key string, value any) {

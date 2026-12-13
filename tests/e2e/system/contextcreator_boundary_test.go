@@ -12,7 +12,7 @@ import (
 
 func TestNoNonLegacyPackageImportsContextCreator(t *testing.T) {
 	t.Parallel()
-	const modulePrefix = "github.com/huyle-gradion/turbo-12f/"
+	const modulePrefix = "github.com/cone-labs/turbo-12f/"
 	const legacyPrefix = modulePrefix + "internal/contextcreator"
 	moduleRoot, err := filepath.Abs("../../..")
 	if err != nil {

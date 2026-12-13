@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/tests/support/lanesim"
 )
 
 func lnTimeSim(t *testing.T, options ...lnOption) (sim *lanesim.Sim, unit, e2e *float64) {

@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/limits"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/retro"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/limits"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/retro"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func requireHome(home record.Home) error {

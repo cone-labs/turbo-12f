@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (

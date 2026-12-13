@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func (a *actEnv) redRefused(check, want string, testFile, text string, line int) {

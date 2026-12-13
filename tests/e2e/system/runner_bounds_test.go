@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func TestRunRemovesTheNamedContainerWhenADockerRunTimesOut(t *testing.T) {

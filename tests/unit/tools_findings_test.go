@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/tools"
+	"github.com/cone-labs/turbo-12f/internal/tools"
 )
 
 func toolsValidFinding() toolsObj {

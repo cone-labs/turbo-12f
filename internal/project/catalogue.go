@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/catalogue"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/catalogue"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var MustHaveIDs = []string{"goal", "users", "pages", "core-journey", "look", "out-of-scope"}

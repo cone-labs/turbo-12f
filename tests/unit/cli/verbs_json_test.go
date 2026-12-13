@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 func runCLI(deps cli.Deps, args ...string) (int, string, string) {

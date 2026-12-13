@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const MapFile = "skills/map.json"

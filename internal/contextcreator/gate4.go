@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 type BuilderTest struct {

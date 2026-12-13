@@ -3,9 +3,9 @@ package ui
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestStartBuildLaneAnswersPausedLaneWhileBuildIsBusy(t *testing.T) {

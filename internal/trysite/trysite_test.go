@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	adapterhosting "github.com/huyle-gradion/turbo-12f/internal/adapters/hosting"
-	"github.com/huyle-gradion/turbo-12f/internal/hosting"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	adapterhosting "github.com/cone-labs/turbo-12f/internal/adapters/hosting"
+	"github.com/cone-labs/turbo-12f/internal/hosting"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 type fakeProvider struct {

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 //go:embed sitetemplates/*.html.gz sitetemplates/*.slots.json

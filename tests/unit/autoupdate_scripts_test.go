@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func factoryScriptsDir(t *testing.T) string {

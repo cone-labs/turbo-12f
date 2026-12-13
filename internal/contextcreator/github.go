@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/intake"
 )
 
 type githubIssue struct {

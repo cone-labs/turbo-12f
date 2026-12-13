@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cage"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagefix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/cage"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/cagefix"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 type cageRig struct {

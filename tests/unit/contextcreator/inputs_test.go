@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/inputs"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/inputs"
 )
 
 func TestTextFilesAreReadAsTheyAre(t *testing.T) {

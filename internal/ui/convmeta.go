@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 const convTitleRunes = 120

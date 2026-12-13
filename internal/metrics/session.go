@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 func SessionSpanID(conversation, session string) string { return "s:" + conversation + ":" + session }

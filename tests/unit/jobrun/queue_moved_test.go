@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/queue"
-	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/queue"
+	"github.com/cone-labs/turbo-12f/tests/support/jobfix"
 )
 
 func runQueue(f *jobfix.Fix, queueDir string, max string) (code int, stdout, stderr string) {

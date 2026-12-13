@@ -1,6 +1,6 @@
 package ui
 
-import rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+import rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 
 func siteForBlog(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, _ string) string {
 	look := ""

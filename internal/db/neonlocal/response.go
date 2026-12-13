@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/pgwire"
+	"github.com/cone-labs/turbo-12f/internal/db/pgwire"
 )
 
 // Type OIDs whose text Neon turns into a JSON value when Neon-Raw-Text-Output is off. Every other type, int8

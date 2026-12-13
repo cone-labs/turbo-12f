@@ -3,7 +3,7 @@ package intake
 import (
 	"testing"
 
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/intake"
 )
 
 func TestHTMLToMarkdownDoesWhatPythonsHTMLParserDid(t *testing.T) {

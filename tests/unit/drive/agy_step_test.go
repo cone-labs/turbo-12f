@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func TestAgyHarnessWorkerStepUsesSchemaModeIsolatesHomeRetriesRejectionAndLogsRuns(t *testing.T) {

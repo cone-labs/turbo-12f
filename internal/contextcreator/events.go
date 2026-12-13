@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/ccstate"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/ccstate"
+	"github.com/cone-labs/turbo-12f/internal/schema"
 )
 
 type LogEvent struct {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 var colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

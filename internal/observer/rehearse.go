@@ -1,6 +1,6 @@
 package observer
 
-import "github.com/huyle-gradion/turbo-12f/internal/approvals"
+import "github.com/cone-labs/turbo-12f/internal/approvals"
 
 func (l *Loop) Waiting(act Actor, req string) ([]Item, error) {
 	pending, err := approvals.Pending(l.Home)

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/project"
 )
 
 func TestEmbeddedWebBlogCatalogue(t *testing.T) {

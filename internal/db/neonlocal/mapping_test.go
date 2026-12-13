@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/pgwire"
+	"github.com/cone-labs/turbo-12f/internal/db/pgwire"
 )
 
 func TestDecodeRequestParams(t *testing.T) {

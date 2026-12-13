@@ -3,7 +3,7 @@ package orchestrator
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestStopContextDeduplicatesBothContainmentDirections(t *testing.T) {

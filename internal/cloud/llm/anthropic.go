@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 const defaultAnthropicBase = "https://api.anthropic.com"

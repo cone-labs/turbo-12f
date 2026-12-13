@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/eval"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/eval"
+	"github.com/cone-labs/turbo-12f/internal/project"
 )
 
 func init() {

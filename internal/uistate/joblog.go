@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 func JobLogStream(key string) string { return "job-log:" + key }

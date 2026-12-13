@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/project"
 )
 
 var plainKeys = []string{"autonomy.level", "autonomy.auto_resolve_technical", "tools.docs", "capacity.agent_slots", "budgets.diff_cap_lines", "qc.unit_timeout_s", "merge_policy.mode", "budgets.retry_tokens_per_task", "roles.default.model", "roles.default.thinking"}

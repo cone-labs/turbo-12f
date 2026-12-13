@@ -3,7 +3,7 @@ package omprpc_test
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func TestASessionWhoseAssistantMessagesCostMoreThanTheCapIsAbortedWithTheCapAndTheSpend(t *testing.T) {

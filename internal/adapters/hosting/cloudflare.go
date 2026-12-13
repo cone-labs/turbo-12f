@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	core "github.com/huyle-gradion/turbo-12f/internal/hosting"
+	core "github.com/cone-labs/turbo-12f/internal/hosting"
 )
 
 const CloudflareBase = "https://api.cloudflare.com/client/v4"

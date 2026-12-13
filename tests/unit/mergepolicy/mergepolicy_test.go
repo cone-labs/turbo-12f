@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
 )
 
 func git(t *testing.T, dir string, args ...string) string {

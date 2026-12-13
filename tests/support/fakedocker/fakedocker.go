@@ -9,7 +9,7 @@ import (
 
 func Build(dir string) error {
 	_, file, _, _ := runtime.Caller(0)
-	cmd := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(dir, "docker"), "github.com/huyle-gradion/turbo-12f/tests/support/bin/fakedocker")
+	cmd := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(dir, "docker"), "github.com/cone-labs/turbo-12f/tests/support/bin/fakedocker")
 	cmd.Dir = filepath.Dir(file)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("building the fake docker: %v\n%s", err, out)

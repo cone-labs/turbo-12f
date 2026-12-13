@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/board"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/connections"
 )
 
 const boardSyncEvery = 2 * time.Minute

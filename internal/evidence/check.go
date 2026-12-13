@@ -2,9 +2,9 @@ package evidence
 
 import (
 	"fmt"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func Observed(ref any) map[string]any {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/hosting"
+	"github.com/cone-labs/turbo-12f/internal/hosting"
 )
 
 type Provider interface {

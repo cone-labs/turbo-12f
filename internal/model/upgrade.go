@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 var legacyRunKeys = map[string]string{"product": "project", "product_paths": "project_paths"}

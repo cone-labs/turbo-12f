@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func (c *mockCtx) composeScreen() string {

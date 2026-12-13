@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func pattern(p string) (*regexp.Regexp, error) { return regexp.Compile("(?m)" + p) }

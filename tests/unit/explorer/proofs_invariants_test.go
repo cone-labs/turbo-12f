@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/explorer"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/served"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/readonlysession"
+	"github.com/cone-labs/turbo-12f/internal/roles/explorer"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/served"
 )
 
 func TestOnlyProvedBlockingFindingsAreKeptAsProofsForTheReleaseBisect(t *testing.T) {

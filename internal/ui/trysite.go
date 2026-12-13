@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/trysite"
+	"github.com/cone-labs/turbo-12f/internal/trysite"
 )
 
 type trySiteView struct {

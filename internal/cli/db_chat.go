@@ -7,9 +7,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 var errNoChatDatabase = errors.New(chatdb.EnvURL + " is not set: there is no chat database to copy into; set it to the pooled Neon connection string of the chat project")

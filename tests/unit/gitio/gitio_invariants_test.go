@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
 )
 
 func git(t *testing.T, dir string, args ...string) string {

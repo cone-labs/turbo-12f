@@ -3,7 +3,7 @@ package delivery_test
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgecontract"
+	"github.com/cone-labs/turbo-12f/tests/support/forgecontract"
 )
 
 func TestForgeContract(t *testing.T) {

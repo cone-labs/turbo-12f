@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/tests/support/lanesim"
 )
 
 type lnOption func(*lanesim.Options)

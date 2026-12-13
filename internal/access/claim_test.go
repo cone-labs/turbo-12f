@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
 )
 
 func TestAPersonWithNoTeamStartsAProjectInAPersonalTeam(t *testing.T) {

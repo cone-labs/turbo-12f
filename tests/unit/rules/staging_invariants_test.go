@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func TestAChangeToStagingNeverOverwritesAMergeThatLandedWhileItWasMade(t *testing.T) {

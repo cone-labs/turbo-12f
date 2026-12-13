@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func specCheck(t *testing.T, body string, args ...string) (int, map[string]any, string) {

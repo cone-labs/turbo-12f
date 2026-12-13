@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
 )
 
 type call struct {

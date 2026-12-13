@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/board"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/observer"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/observer"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
 )
 
 func seedExtras(ctx context.Context, cfg Config) (boardCount, envCount, feedbackCount int, err error) {

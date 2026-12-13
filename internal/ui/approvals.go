@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
 )
 
 const recentApprovals = 20

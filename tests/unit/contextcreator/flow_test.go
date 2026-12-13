@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/tests/support/ccfake"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/tests/support/ccfake"
 )
 
 func TestStartOpensAConversationAndPrintsTheFirstMessage(t *testing.T) {

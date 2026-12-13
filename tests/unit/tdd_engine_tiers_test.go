@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 var engTierDirs = map[string]string{"unit": "tests/unit/", "e2e": "tests/e2e/"}

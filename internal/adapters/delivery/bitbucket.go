@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
 // minHash is the shortest abbreviated hash that is compared. Bitbucket reports 12

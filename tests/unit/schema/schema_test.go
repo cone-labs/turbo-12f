@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/schema"
 )
 
 func violations(s schema.S, v any) []string {

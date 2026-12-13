@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func withGoogleAndStripe() spec.Change {

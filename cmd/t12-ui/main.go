@@ -20,17 +20,17 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 var (

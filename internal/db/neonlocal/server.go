@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/pgwire"
+	"github.com/cone-labs/turbo-12f/internal/db/pgwire"
 )
 
 // Neon's limits on one request and one response body.

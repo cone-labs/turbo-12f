@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/skillfix"
+	"github.com/cone-labs/turbo-12f/tests/support/skillfix"
 )
 
 func TestASlowButSteadyDownloadIsNotCut(t *testing.T) {

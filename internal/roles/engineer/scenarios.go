@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	profile "github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	profile "github.com/cone-labs/turbo-12f/internal/project"
 )
 
 func (r *run) scenariosFailOnBase(candidate, label string, features []string) ([]Failure, error) {

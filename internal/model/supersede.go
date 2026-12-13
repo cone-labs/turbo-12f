@@ -3,8 +3,8 @@ package model
 import (
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func RejectSuperseded(h record.Home, taskID, runID string) error {

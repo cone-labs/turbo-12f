@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghcli"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
 )
 
 const defaultBaseURL = "https://api.github.com"

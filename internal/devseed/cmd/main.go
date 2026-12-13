@@ -7,12 +7,12 @@ import (
 	"os"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/devseed"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/devseed"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func main() {

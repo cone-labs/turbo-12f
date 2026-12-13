@@ -2,7 +2,7 @@ package jobrun
 
 import (
 	"bytes"
-	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
+	"github.com/cone-labs/turbo-12f/tests/support/serial"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/jobrun"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/jobrun"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/jobfix"
 )
 
 func runJob(f *jobfix.Fix, name string) (code int, stdout, stderr string) {

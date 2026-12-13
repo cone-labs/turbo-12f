@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	adaptersre "github.com/huyle-gradion/turbo-12f/internal/adapters/sre"
-	core "github.com/huyle-gradion/turbo-12f/internal/roles/sre"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	adaptersre "github.com/cone-labs/turbo-12f/internal/adapters/sre"
+	core "github.com/cone-labs/turbo-12f/internal/roles/sre"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

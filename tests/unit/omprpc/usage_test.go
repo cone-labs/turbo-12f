@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func TestASessionSumsWhatEachModelBilledOverItsMessages(t *testing.T) {

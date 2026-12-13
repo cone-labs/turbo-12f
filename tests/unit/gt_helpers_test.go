@@ -1,8 +1,8 @@
 package unit
 
 import (
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 type runnerObs = runner.Observation

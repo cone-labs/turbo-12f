@@ -1,6 +1,6 @@
 # Changelog
 
-Releases of [huyle-gradion/turbo-12f](https://github.com/huyle-gradion/turbo-12f).
+Releases of [cone-labs/turbo-12f](https://github.com/cone-labs/turbo-12f).
 Versions follow [Semantic Versioning](https://semver.org/); before 1.0 a
 breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,

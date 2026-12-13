@@ -15,9 +15,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 func TestExecRunnerReportsStatusOutputDirectoryAndEnvironment(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var (

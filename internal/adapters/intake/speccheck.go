@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
 var nativeDependencies = map[string]bool{"github": true, "gitlab": false, "asana": false}

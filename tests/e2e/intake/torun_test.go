@@ -10,10 +10,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 var (
@@ -31,7 +31,7 @@ func bins(t *testing.T) string {
 				return
 			}
 			out, err := exec.Command("go", "build", "-o", filepath.Join(binsDir, name),
-				"github.com/huyle-gradion/turbo-12f/cmd/"+name).CombinedOutput()
+				"github.com/cone-labs/turbo-12f/cmd/"+name).CombinedOutput()
 			if err != nil {
 				binsErr = &buildError{name, string(out)}
 			}

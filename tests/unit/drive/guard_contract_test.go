@@ -7,11 +7,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/ccrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/docs"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/ccrpc"
+	"github.com/cone-labs/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 func TestGuardTSContractsAndGlobMatchMatchGo(t *testing.T) {

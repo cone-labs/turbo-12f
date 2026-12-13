@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	core "github.com/huyle-gradion/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	core "github.com/cone-labs/turbo-12f/internal/docs"
 )
 
 const Upstream = "https://mcp.context7.com/mcp"

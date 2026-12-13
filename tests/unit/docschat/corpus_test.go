@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
 )
 
 func writeCorpusDir(t *testing.T, full string, toc string, withTOC bool) string {

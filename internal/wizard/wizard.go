@@ -15,17 +15,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
 	WorkspaceFile  = "t12-workspace.json"
 	Trunk          = "t12-trunk"
 	Label          = "factory"
-	DefaultFactory = "https://github.com/huyle-gradion/turbo-12f"
+	DefaultFactory = "https://github.com/cone-labs/turbo-12f"
 )
 
 type Env struct {

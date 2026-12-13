@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/workspace"
+	"github.com/cone-labs/turbo-12f/internal/workspace"
 )
 
 var hidden = []string{"tests/**", "**/*.test.ts", "eslint.config.*"}

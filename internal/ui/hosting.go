@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 func (s *Server) hostingOf(v viewer) (cloudflare, vercel bool) {

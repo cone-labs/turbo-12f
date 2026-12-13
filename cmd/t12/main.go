@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
 )
 
 func main() {

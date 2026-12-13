@@ -10,7 +10,7 @@ patch.
 ## Reporting a vulnerability
 
 Report it privately through
-[GitHub security advisories](https://github.com/huyle-gradion/turbo-12f/security/advisories/new),
+[GitHub security advisories](https://github.com/cone-labs/turbo-12f/security/advisories/new),
 or by email to huy.leminh@gradion.com. Do not open a public issue.
 
 Include the commit you tested, the command or task file that shows the

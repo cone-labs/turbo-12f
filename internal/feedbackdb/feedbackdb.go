@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/dbmigrate"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/dbmigrate"
 )
 
 const EnvURL = "T12_FEEDBACK_DATABASE_URL"

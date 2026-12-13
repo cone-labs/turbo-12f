@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	fwd "github.com/huyle-gradion/turbo-12f/internal/adapters/docs"
-	"github.com/huyle-gradion/turbo-12f/internal/docs"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	fwd "github.com/cone-labs/turbo-12f/internal/adapters/docs"
+	"github.com/cone-labs/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 type upstream struct {

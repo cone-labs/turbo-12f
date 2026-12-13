@@ -12,8 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/skills"
-	"github.com/huyle-gradion/turbo-12f/tests/support/skillfix"
+	"github.com/cone-labs/turbo-12f/internal/skills"
+	"github.com/cone-labs/turbo-12f/tests/support/skillfix"
 )
 
 var adapterBin string

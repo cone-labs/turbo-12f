@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	gapprofile "github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	gapprofile "github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const gapProfTiers = `"tiers": {"unit": {"command": ["go", "test"], "globs": ["tests/unit/**"]}}`

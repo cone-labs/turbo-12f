@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/board"
 )
 
 func httpGitHub(t *testing.T, h http.HandlerFunc) *board.HTTPGitHub {

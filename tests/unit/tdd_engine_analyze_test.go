@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 const engTwoTiers = `{"unit":{"command":["go","test","./tests/unit/..."],"globs":["tests/unit/**"]},` +

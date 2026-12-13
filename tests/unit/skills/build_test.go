@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/skills"
-	"github.com/huyle-gradion/turbo-12f/tests/support/skillfix"
+	"github.com/cone-labs/turbo-12f/internal/skills"
+	"github.com/cone-labs/turbo-12f/tests/support/skillfix"
 )
 
 func pinOf(t *testing.T, name, text string) skills.Pin {

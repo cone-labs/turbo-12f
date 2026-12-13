@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/board"
 )
 
 // The GitHub App (or the repository webhook) must subscribe to these events for the project board to follow GitHub

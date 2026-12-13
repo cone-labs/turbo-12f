@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/wizard"
+	"github.com/cone-labs/turbo-12f/internal/wizard"
 )
 
-const module = "github.com/huyle-gradion/turbo-12f"
+const module = "github.com/cone-labs/turbo-12f"
 
 func TestTheWizardImportsOnlyTheStandardLibraryAndTheFactoryItself(t *testing.T) {
 	t.Parallel()

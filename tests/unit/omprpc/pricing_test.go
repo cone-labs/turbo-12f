@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func almostEqual(a, b float64) bool {

@@ -19,7 +19,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var forbiddenBypassFlags = []string{"--dangerously-skip-permissions", "--no-sandbox", "--bypass-sandbox"}

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
-	"github.com/huyle-gradion/turbo-12f/tests/support/ccfake"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/tests/support/ccfake"
 )
 
 func folderOf(t *testing.T, files []any) *change.Folder {

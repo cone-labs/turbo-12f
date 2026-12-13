@@ -3,8 +3,8 @@ package ui
 import (
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/design/tokens"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/design/tokens"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 const (

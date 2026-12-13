@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/project"
 )
 
 type Capacity struct {

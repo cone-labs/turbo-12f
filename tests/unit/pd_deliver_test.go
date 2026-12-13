@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/delivery"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/delivery"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func (a *actEnv) pdReportWith(fields map[string]any) string {

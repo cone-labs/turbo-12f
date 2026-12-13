@@ -12,9 +12,9 @@ import (
 	"sync"
 	"testing"
 
-	adapterhosting "github.com/huyle-gradion/turbo-12f/internal/adapters/hosting"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	adapterhosting "github.com/cone-labs/turbo-12f/internal/adapters/hosting"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 type seen struct{ method, path, query, auth string }

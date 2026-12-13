@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
 func testEnv(vars map[string]string, client *http.Client) (common.Env, *bytes.Buffer) {

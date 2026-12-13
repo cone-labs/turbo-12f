@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func TestLaneCageRunsAgentCommandsInTheWorktreeWithNoNetwork(t *testing.T) {

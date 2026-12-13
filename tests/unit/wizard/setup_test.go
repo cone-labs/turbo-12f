@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/wizard"
-	"github.com/huyle-gradion/turbo-12f/tests/support/wizardfake"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/wizard"
+	"github.com/cone-labs/turbo-12f/tests/support/wizardfake"
 )
 
 func indexOf(t *testing.T, calls []wizardfake.Call, pred func(wizardfake.Call) bool) int {

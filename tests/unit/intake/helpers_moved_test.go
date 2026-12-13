@@ -14,12 +14,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
-	"github.com/huyle-gradion/turbo-12f/tests/support/intakefake"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/tests/support/intakefake"
 )
 
 const goodBodyIO = `Greeting is wrong.

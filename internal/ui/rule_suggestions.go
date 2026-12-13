@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/roles/deslop"
 )
 
 const maxSuggestionNameLen = 200

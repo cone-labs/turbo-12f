@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
 // sp is Python's \s for str patterns (str.isspace); Go's \s is ASCII only. A body that

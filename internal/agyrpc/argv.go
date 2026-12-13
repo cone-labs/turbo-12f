@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/docs"
 )
 
 type Options struct {

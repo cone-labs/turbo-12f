@@ -1,6 +1,6 @@
 package record
 
-import "github.com/huyle-gradion/turbo-12f/internal/db"
+import "github.com/cone-labs/turbo-12f/internal/db"
 
 type LogStamp struct {
 	Seq, ModNano int64

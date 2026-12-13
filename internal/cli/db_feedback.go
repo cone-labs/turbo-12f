@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
 )
 
 func dbMigrateSides(ctx context.Context, e env) error {

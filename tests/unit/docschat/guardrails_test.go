@@ -7,7 +7,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
 )
 
 func TestValidateRequestAndPromptGuardrails(t *testing.T) {

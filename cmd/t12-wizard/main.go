@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/wizard"
+	"github.com/cone-labs/turbo-12f/internal/wizard"
 )
 
 func main() {

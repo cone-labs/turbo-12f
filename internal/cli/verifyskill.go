@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 const formalNone = "none"

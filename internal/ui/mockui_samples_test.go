@@ -3,7 +3,7 @@ package ui
 import (
 	"maps"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func sampleTheme(bg, surface, text, muted, primary, secondary, accent string) rolecontext.MockTheme {

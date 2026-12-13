@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 type fakeDockerCLI struct {
