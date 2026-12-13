@@ -44,6 +44,28 @@ const sections = Number(flag("--sections", 0));
 // --keep 0,2,-1 keeps those sections (negative counts from the end); --list prints the sections so you can choose
 const keep = flag("--keep", "").split(",").filter(Boolean).map(Number);
 const list = args.includes("--list");
+// --roles "css=role;css=role" forces the role of every text inside an element that matches (the tool guesses by size and length,
+// which pairs a card's title with the wrong description when only some descriptions are long)
+// --tiles "css" turns every matching element (a video frame, a picture drawn as a background) into a tile in the project's colours;
+// --wordmarks "css" replaces every matching logo, however big, by the brand name set as one line the width of the logo
+// --lens "css=N;css=N" says how long the text in a matching element may be taken to be, where the original is much shorter than the
+// box (a one-word title over a wide column): the words of the project are chosen by that length
+const lens = flag("--lens", "")
+  .split(";")
+  .filter(Boolean)
+  .map((p) => [p.slice(0, p.lastIndexOf("=")), Number(p.slice(p.lastIndexOf("=") + 1))]);
+// --scrub removes what is not a slot and still tells the original page's words: text of hidden boxes, labels, titles and data attributes
+// --fluid-tiles keeps the aspect ratio of a video or illustration tile instead of its pixel size, so it narrows with the page
+// --flatten "css" makes every matching element one piece of text (a sentence cut by inline links into five slots would be filled with five unrelated words)
+// --split-groups stops a card that is one link from being one group: its title and its category are two texts, not one text cut in two
+// --css "rules" adds rules to the page (text that stood in white on a deep shade of the brand colour must stay white on a dark project)
+// --still removes the page's animations and transitions: a page whose content fades in on load is empty for a screenshot taken at once
+const tiles = flag("--tiles", "");
+const wordmarks = flag("--wordmarks", "");
+const forcedRoles = flag("--roles", "")
+  .split(";")
+  .filter(Boolean)
+  .map((p) => [p.slice(0, p.lastIndexOf("=")), p.slice(p.lastIndexOf("=") + 1)]);
 
 // Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
 const scrollThrough = async (stay) => {
@@ -58,9 +80,12 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list }) => {
+const extractPage = async ({ drop, sections, keep, list, forcedRoles = [], lens = [], tiles = "", wordmarks = "", splitGroups = false, flatten = "", fluid = false, scrub = false }) => {
+  const tileBox = (r) => (fluid ? `width:100%;max-width:${Math.round(r.width)}px;height:auto;aspect-ratio:${Math.round(r.width)}/${Math.max(1, Math.round(r.height))}` : `width:${Math.round(r.width)}px;height:${Math.round(r.height)}px`);
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
+  if (flatten) for (const el of body.querySelectorAll(flatten)) el.textContent = el.textContent.replace(/\s+/g, " ").trim();
+  if (tiles) for (const el of body.querySelectorAll(tiles)) el.classList.add("mk-ph");
   const docH = document.documentElement.scrollHeight;
   const vw = innerWidth;
   const isHidden = (cs) => cs.display === "none" || cs.visibility === "hidden";
@@ -194,6 +219,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
       else if (text.length > 70) role = "para";
       else role = "text";
     }
+    if (role !== "brand" && role !== "wordmark" && role !== "nav") for (const [sel, forced] of forcedRoles) if (el.closest(sel)) role = forced;
     if (role === "title" && titleTop === null) titleTop = top;
     let nav;
     if (role === "nav") {
@@ -203,7 +229,29 @@ const extractPage = async ({ drop, sections, keep, list }) => {
         nav = Number(a.getAttribute("data-nav"));
       }
     }
-    slots.push({ i: slots.length, role, text, top: Math.round(top), fs: Math.round(fs), link: !!el.closest("a"), g: groupOf(el), nav, node: n });
+    const lenAs = lens.find(([sel]) => el.closest(sel))?.[1];
+    slots.push({ i: slots.length, role, text, top: Math.round(top), fs: Math.round(fs), link: !!el.closest("a"), g: groupOf(el), nav, lenAs, node: n });
+  }
+  if (wordmarks) {
+    for (const el of [...body.querySelectorAll(wordmarks)]) {
+      const r = el.getBoundingClientRect();
+      const w = Math.max(1, Math.round(r.width)),
+        h = Math.max(1, Math.round(r.height));
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.setAttribute("data-mk-wordmark", "");
+      if (el.getAttribute("class")) svg.setAttribute("class", el.getAttribute("class"));
+      svg.setAttribute("style", "display:block;width:100%;height:auto;overflow:hidden");
+      const t = document.createElementNS(ns, "text");
+      for (const [k, v] of Object.entries({ x: 0, y: Math.round(h * 0.8), "font-size": Math.round(h * 0.95), "font-weight": 700, "letter-spacing": "-0.02em", textLength: w, lengthAdjust: "spacingAndGlyphs", fill: "currentColor" })) t.setAttribute(k, String(v));
+      const node = document.createTextNode("Brand");
+      t.appendChild(node);
+      svg.appendChild(t);
+      el.replaceWith(svg);
+      groups.set(svg, groups.size);
+      slots.push({ i: slots.length, role: "brand", text: "Brand", top: Math.round(r.top + scrollY), fs: Math.round(h * 0.95), link: false, g: groups.get(svg), nav: undefined, node });
+    }
   }
   // a page without an h1 still has a headline: the biggest text near the top
   if (!slots.some((s) => s.role === "title")) {
@@ -211,6 +259,14 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     if (top && top.fs >= 28) {
       top.role = "title";
       titleTop = top.top;
+    }
+  }
+  if (splitGroups) {
+    const byRole = new Map();
+    for (const s of slots) {
+      const key = `${s.g}/${s.role}`;
+      if (!byRole.has(key)) byRole.set(key, byRole.size + 1000);
+      s.g = byRole.get(key);
     }
   }
   // lines of one headline or paragraph are separate text nodes; they share a group so the new text is cut over them
@@ -315,7 +371,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     const r = el.getBoundingClientRect();
     const d = document.createElement("div");
     d.className = `${el.getAttribute("class") ?? ""}${el.tagName === "VIDEO" ? " mk-ph" : ""}`.trim();
-    d.setAttribute("style", `width:${Math.round(r.width)}px;height:${Math.round(r.height)}px${el.tagName === "VIDEO" ? "" : ";visibility:hidden"}`);
+    d.setAttribute("style", `${tileBox(r)}${el.tagName === "VIDEO" ? "" : ";visibility:hidden"}`);
     el.replaceWith(d);
   }
   const imgs = [];
@@ -333,20 +389,31 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     if (!img.getAttribute("width") && r.width) img.setAttribute("width", String(w));
     if (!img.getAttribute("height") && r.height) img.setAttribute("height", String(h));
   }
-  for (const pic of body.querySelectorAll("picture")) pic.replaceWith(...pic.childNodes);
+  for (const pic of body.querySelectorAll("picture")) {
+    if (pic.classList.contains("mk-ph")) {
+      // a picture drawn as a tile keeps its box (the padding that holds its aspect ratio)
+      const d = document.createElement("div");
+      d.className = pic.className;
+      d.setAttribute("style", (pic.getAttribute("style") ?? "").replace(/background(-image)?:[^;]*;?/g, ""));
+      d.append(...pic.childNodes);
+      pic.replaceWith(d);
+    } else pic.replaceWith(...pic.childNodes);
+  }
   for (const svg of [...body.querySelectorAll("svg")]) {
     const r = svg.getBoundingClientRect();
     // illustrations: big, or heavy markup. Icons stay.
-    if (svg.outerHTML.length > 40000 || (r.width >= 200 && r.height >= 120)) {
+    if (!svg.hasAttribute("data-mk-wordmark") && (svg.outerHTML.length > 40000 || (r.width >= 200 && r.height >= 120))) {
       const d = document.createElement("div");
       d.className = `${svg.getAttribute("class") ?? ""} mk-ph`.trim();
-      d.setAttribute("style", `width:${Math.round(r.width)}px;height:${Math.round(r.height)}px`);
+      d.setAttribute("style", tileBox(r));
       svg.replaceWith(d);
     }
   }
   for (const el of body.querySelectorAll("*")) {
     for (const a of [...el.attributes]) {
       if (/^on/i.test(a.name) || a.name === "nonce" || a.name === "integrity" || a.name === "target" || a.name === "rel" || a.name === "ping") el.removeAttribute(a.name);
+      // lazy-loading scripts keep the picture's address in a data attribute: it names the site's own image
+      else if (a.name.startsWith("data-") && /^\s*(https?:)?\/\//.test(a.value)) el.removeAttribute(a.name);
     }
     if (el.tagName === "A") el.setAttribute("href", "#");
     if (el.tagName === "FORM") el.setAttribute("action", "#");
@@ -357,6 +424,22 @@ const extractPage = async ({ drop, sections, keep, list }) => {
         if ((p === "opacity" && parseFloat(v) < 1) || (p === "visibility" && v === "hidden") || (p === "filter" && /blur/.test(v))) el.style.removeProperty(p);
       }
       el.setAttribute("style", el.getAttribute("style").replace(/url\([^)]*\)/g, "none"));
+    }
+  }
+  if (scrub) {
+    const used = new Set((out.join("\n").match(/\[(data-[\w-]+)/g) ?? []).map((m) => m.slice(1)));
+    const keepData = (n) => used.has(n) || n === "data-nav" || n === "data-mk" || n === "data-mk-wordmark";
+    const textWalker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const dead = [];
+    while (textWalker.nextNode()) if (textWalker.currentNode.data.trim() && !/\{\{s\d+\}\}/.test(textWalker.currentNode.data)) dead.push(textWalker.currentNode);
+    for (const n of dead) n.remove();
+    for (const el of [document.documentElement, body, ...body.querySelectorAll("*")]) {
+      for (const a of [...el.attributes]) {
+        if (/^(aria-label|aria-description|title|alt|placeholder|value|content|label)$/.test(a.name) && /[a-z]/i.test(a.value)) el.removeAttribute(a.name);
+        else if (a.name.startsWith("data-") && !keepData(a.name)) el.removeAttribute(a.name);
+        // a style rule may select on the attribute, so it stays, without what it carried (an iframe's markup, a caption)
+        else if (a.name.startsWith("data-") && a.value.length > 24) el.setAttribute(a.name, "");
+      }
     }
   }
   const attrs = (el) => [...el.attributes].filter((a) => !/^(on|style$)/.test(a.name)).map((a) => `${a.name}="${a.value.replace(/"/g, "&quot;")}"`).join(" ");
@@ -372,7 +455,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     samples,
     bodyBg,
     bodyFg,
-    slots: slots.map(({ i, role, text, top, fs, link, g, nav }) => ({ i, role, text, len: text.length, top, fs, link, g, nav })),
+    slots: slots.map(({ i, role, text, top, fs, link, g, nav, lenAs }) => ({ i, role, text, len: lenAs ?? text.length, top, fs, link, g, nav })),
     docH,
   };
 };
@@ -394,7 +477,7 @@ if (rawFile) {
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
   await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => {});
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, forcedRoles, lens, tiles, wordmarks, splitGroups: args.includes("--split-groups"), flatten: flag("--flatten", ""), fluid: args.includes("--fluid-tiles"), scrub: args.includes("--scrub") });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -565,7 +648,7 @@ const doc = `<!doctype html>
 .mk-ph,img[data-mk]{background:radial-gradient(120% 90% at 18% 8%,color-mix(in oklab,var(--mk-primary) 34%,var(--mk-surface)),transparent 62%),radial-gradient(90% 90% at 92% 94%,color-mix(in oklab,var(--mk-secondary) 26%,var(--mk-surface)),transparent 58%),color-mix(in oklab,var(--mk-primary) 7%,var(--mk-surface))}
 .mk-ph{border-radius:inherit;box-sizing:border-box;border:1px solid color-mix(in oklab,var(--mk-text) 10%,transparent)}
 img[data-mk]{object-fit:cover}
-.mk-wm{color:var(--mk-text)}</style>
+.mk-wm{color:var(--mk-text)}${flag("--css", "") ? "\n" + flag("--css", "") : ""}${args.includes("--still") ? "\n*,*::before,*::after{animation:none!important;transition:none!important}" : ""}</style>
 </head>
 <body ${raw.bodyAttrs}${raw.bodyStyle ? ` style="${raw.bodyStyle.replace(/"/g, "&quot;")}"` : ""}>
 ${bodyHtml}
