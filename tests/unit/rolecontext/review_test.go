@@ -11,7 +11,6 @@ import (
 
 const judgeFinding = "say how many posts the page shows"
 
-// reviewHarness is the two-turn bakery conversation that ends ready, plus turns that send the same plan again.
 func reviewHarness(t *testing.T, extraTurns int) *fakeHarness {
 	t.Helper()
 	ready := func() map[string]any {

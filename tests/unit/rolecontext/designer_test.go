@@ -17,7 +17,7 @@ type designerFake struct {
 	failAfter int
 	status    string
 	prompts   []string
-	copy      []map[string]any // answers to the copy pass; none means that pass fails
+	copy      []map[string]any
 	copyRuns  int
 	maxCosts  []*float64
 	messages  [][]string

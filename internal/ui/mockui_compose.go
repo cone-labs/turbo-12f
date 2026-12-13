@@ -49,7 +49,6 @@ func (c *mockCtx) composeScreen() string {
 	return b.String()
 }
 
-// composeBar is the quick-add bar above a list or a board: a plus, what it adds, and the screen's one primary button.
 func (c *mockCtx) composeBar(verb, what string) string {
 	return fmt.Sprintf(`<div class="compose" data-k="compose">%s<span class="in">%s</span><button type="button" class="btn">%s</button></div>`,
 		iconPlus, esc(composerHint(verb, what)), esc(c.scr.Cta))
@@ -170,8 +169,6 @@ func srStatus(st string) string {
 	return ""
 }
 
-// markFor is what a ring holds: a tick when it is done, a cross when it failed, and nothing while it is open, so state is
-// never colour alone.
 func markFor(st string) string {
 	switch st {
 	case statusDone:
@@ -192,8 +189,6 @@ func band(label string, n int) string {
 	return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span></h2>`, iconChev, esc(label), n)
 }
 
-// listBody draws a list as bands of rows: by the group each row names in its detail, or, for a to-do list with some of it
-// done, what is open and what is done. A plain list stays one run of rows.
 func (c *mockCtx) listBody() string {
 	items := c.scr.Items
 	if len(items) == 0 {
@@ -248,7 +243,6 @@ func (c *mockCtx) listBody() string {
 	return b.String()
 }
 
-// card is one box on the board: a ring when the board is of tasks, then its title, its second line and its detail.
 func (c *mockCtx) card(it rolecontext.MockItem, st, metaText string) string {
 	ring := ""
 	if taskLike(c.scr) {
@@ -482,8 +476,6 @@ func money(v float64, unit string) string {
 	return unit + s
 }
 
-// bar is a gauge whose fill says where it stands: the project's colour while there is room, a warning from four fifths, settled
-// at exactly all of it, and over when it is past.
 func bar(pct float64, over bool, label string) string {
 	cls := ""
 	switch {

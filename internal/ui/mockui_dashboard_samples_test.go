@@ -8,7 +8,6 @@ func dashItem(title, text, meta string) rolecontext.MockItem {
 	return rolecontext.MockItem{Title: title, Text: text, Meta: meta}
 }
 
-// householdSpec is a family budget with a few things around it: the shape the budget reference (FlyBudget) is for.
 func householdSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateDashboard, Mood: "calm", Font: "sans", Brand: "Fairhaven Household",
@@ -56,7 +55,6 @@ func householdSpec() rolecontext.MockUISpec {
 	}
 }
 
-// studioSpec is a small design studio's back office: invoices, hours against a plan and a pipeline.
 func studioSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateDashboard, Mood: "bold", Font: "sans", Brand: "Northwind Studio",
@@ -89,7 +87,6 @@ func studioSpec() rolecontext.MockUISpec {
 	}
 }
 
-// bakerySpec is a bakery's back office: what is in the oven, the morning's deliveries and the stock in the pantry.
 func bakerySpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateDashboard, Mood: "warm", Font: "serif", Brand: "Corner Bakery",
@@ -121,7 +118,6 @@ func bakerySpec() rolecontext.MockUISpec {
 	}
 }
 
-// sproutPlaySpec is the phone app in its playful flavour: the same habits, rows as rewards and a tree that grows.
 func sproutPlaySpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateMobileApp, Mood: "playful", Font: "rounded", Brand: "SproutDo",
@@ -145,7 +141,6 @@ func sproutPlaySpec() rolecontext.MockUISpec {
 	}
 }
 
-// quillSpec is a calm task app with five screens: the pill shows four of them at a time.
 func quillSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateMobileApp, Mood: "calm", Font: "sans", Brand: "Quill Tasks",

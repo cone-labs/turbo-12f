@@ -463,7 +463,6 @@ func (t *StatusTracker) Step(e Event) {
 		t.Status.State = "confirmed"
 	case EvStepStarted:
 		finished := strings.HasPrefix(t.Status.State, "done") || t.Status.State == "release PR open"
-		// The test-site publish, the release and the roll-back run lane-less steps after the build is done; they are not building.
 		if e.Lane != "" || !finished {
 			t.Status.State = "building"
 		}

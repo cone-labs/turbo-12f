@@ -15,16 +15,9 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// Site templates are pages of real websites, taken as they are drawn: their layout, type, spacing, borders and
-// shadows. scripts/site-snapshot cuts a page down to one self-contained file with every colour written onto the
-// --mk-* variables and every piece of text turned into a numbered slot. This file puts a project's colours and
-// words into those slots; everything else stays the website's.
-
 //go:embed sitetemplates/*.html.gz sitetemplates/*.slots.json
 var siteTemplateFS embed.FS
 
-// siteSlot is one text box of a template: the role it plays, how long the original text was (the text itself is not
-// kept), the group of boxes that hold one text broken over lines, and which navigation link it belongs to.
 type siteSlot struct {
 	I    int    `json:"i"`
 	Role string `json:"role"`
@@ -36,10 +29,10 @@ type siteSlot struct {
 type siteTemplate struct {
 	html   string
 	slots  []siteSlot
-	groups [][]int // slot indexes by group, in page order
+	groups [][]int
 }
 
-var siteTemplates sync.Map // id -> *siteTemplate (nil when the id has no file)
+var siteTemplates sync.Map
 
 func siteTemplateByID(id string) *siteTemplate {
 	if v, ok := siteTemplates.Load(id); ok {
@@ -84,8 +77,6 @@ func loadSiteTemplate(id string) *siteTemplate {
 	return t
 }
 
-// siteTemplateFor names the site template a screen is drawn from on a device (desktop, tablet or mobile), or "" when its
-// family has none for it. A family chooses in its own file, so a family can be added without touching the others.
 func siteTemplateFor(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, device string) string {
 	switch spec.Template {
 	case rolecontext.TemplateLanding:
@@ -93,7 +84,7 @@ func siteTemplateFor(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, de
 	case rolecontext.TemplateDashboard:
 		return siteForDashboard(spec, scr, device)
 	case rolecontext.TemplateMobileApp:
-		return siteForMobileApp(spec, scr, device)
+		return siteForMobileApp(scr, device)
 	case rolecontext.TemplateEcommerce:
 		return siteForShop(spec, scr, device)
 	case rolecontext.TemplateCountdown:
@@ -114,7 +105,6 @@ func siteThemeCSS(th rolecontext.MockTheme) string {
 	if readableOn(th.Background) == "#ffffff" {
 		scheme = "dark"
 	}
-	// a grey primary has no hue to lend: its tints stay grey instead of turning pink
 	tint := 1
 	if hslSaturation(th.Primary) < .08 {
 		tint = 0
@@ -123,7 +113,6 @@ func siteThemeCSS(th rolecontext.MockTheme) string {
 		scheme, th.Background, th.Surface, th.Text, th.Muted, th.Primary, th.Secondary, th.Accent, readableOn(th.Primary), tint)
 }
 
-// siteDoc draws the screen c shows as the website template id, or reports false when the template is missing.
 func (c *mockCtx) siteDoc(id, nonce string) (string, bool) {
 	t := siteTemplateByID(id)
 	if t == nil {

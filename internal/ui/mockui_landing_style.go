@@ -1,7 +1,5 @@
 package ui
 
-// The calm landing is measured off one real site (design/mock-references/landing.md). Sizes are tokens (--t-h1, --t-h2,
-// --t-card, --t-lede) so font-size always reads var(--t-*); its radius is --r itself, set once on the page.
 const landingBaseCSS = `
 .lp{gap:0}
 .lp>*+*{margin-top:var(--sec)}

@@ -27,7 +27,6 @@ func siteTemplateIDs(t *testing.T) []string {
 	return ids
 }
 
-// A mock frame has no network: the page may not name another site to fetch, whatever the template was cut from.
 var siteNetworkRe = regexp.MustCompile(`(?i)(\bsrc|\bhref|\baction|\bposter|\bdata)\s*=\s*["']?(https?:)?//|url\(\s*["']?(https?:)?//|@import`)
 
 func TestSiteTemplatesAreSelfContained(t *testing.T) {
@@ -62,12 +61,10 @@ func TestSiteTemplatesAreSelfContained(t *testing.T) {
 
 var tagRe = regexp.MustCompile(`(?s)<(style|script)\b.*?</(style|script)>|<[^>]+>`)
 
-// pageText is what a reader sees: the markup removed, runs of space made one, entities decoded.
 func pageText(doc string) string {
 	return strings.Join(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(doc, " "))), " ")
 }
 
-// Every screen of a spec is a page of the template: all words filled, every nav link a link to a screen of the spec.
 func TestSiteTemplateDrawsEveryScreenWithTheProjectsWords(t *testing.T) {
 	for name, spec := range landingSamples() {
 		if siteTemplateFor(spec, spec.Screens[0], "desktop") == "" {
@@ -102,7 +99,6 @@ func TestSiteTemplateDrawsEveryScreenWithTheProjectsWords(t *testing.T) {
 	}
 }
 
-// A title broken over two lines is two text nodes; the project's headline is cut over them, not repeated in each.
 func TestSiteTemplateCutsOneTextOverItsLines(t *testing.T) {
 	tpl := &siteTemplate{
 		html: "{{s0}}<br>{{s1}}",
@@ -120,7 +116,6 @@ func TestSiteTemplateCutsOneTextOverItsLines(t *testing.T) {
 	}
 }
 
-// TestWriteSiteSamples writes every sample screen as the site-first renderer draws it, for looking at in a browser.
 func TestWriteSiteSamples(t *testing.T) {
 	dir := os.Getenv("T12_MOCK_HTML_DIR")
 	if dir == "" {
@@ -144,8 +139,6 @@ func TestWriteSiteSamples(t *testing.T) {
 	}
 }
 
-// A template has dozens of boxes of one kind; with the Copywriter's lists none is shown twice until the list runs out,
-// and without them the screen's few words repeat.
 func TestTheCopywritersListsStopTheSameWordsRepeating(t *testing.T) {
 	tpl := siteTemplateByID("tines")
 	if tpl == nil {

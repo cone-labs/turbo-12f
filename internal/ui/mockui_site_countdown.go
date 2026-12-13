@@ -7,8 +7,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// What a countdown screen is, the same reading the drawn pages make (countdownPage): the opening with the clock, the reply
-// form, or one more chapter (a schedule or a list of facts).
 const (
 	cdHome     = "home"
 	cdReply    = "reply"
@@ -35,11 +33,6 @@ func cdKindOf(spec rolecontext.MockUISpec, scr rolecontext.MockScreen) string {
 	return cdHome
 }
 
-// siteForCountdown picks the page a countdown screen is drawn from. The look is the one the drawn pages choose from mood and
-// font: elegant (wedding, birthday, anything calm or warm) follows the Aisle wedding site, bold (launch, new year, techy or
-// playful) follows the Figma Config 2027 page. Each look has a page for the opening (the clock to the target date), one for
-// the reply form, and a schedule and a list of facts for every other chapter. All of them are as wide as the device
-// asks: the pages are responsive, so desktop, tablet and mobile take the same template.
 func siteForCountdown(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, _ string) string {
 	look := (&mockCtx{spec: spec}).cdLook()
 	kind := cdKindOf(spec, scr)
@@ -70,7 +63,6 @@ var (
 	cdNavRe = regexp.MustCompile(`(?s)<!--mk-nav-->(.*?)<!--/mk-nav-->`)
 )
 
-// cdOpening is the screen the event is announced on: the first one with a target date, the first screen otherwise.
 func (c *mockCtx) cdOpening() rolecontext.MockScreen {
 	for _, s := range c.spec.Screens {
 		if s.Target != "" {
@@ -80,20 +72,6 @@ func (c *mockCtx) cdOpening() rolecontext.MockScreen {
 	return c.spec.Screens[0]
 }
 
-// cdSiteTokens fills what a countdown template says about the event, which is not a slot of free words:
-//
-//	{{target}}   the date the clock counts down to, for the viewer's script (data-target)
-//	{{date}}     that day in words, "12 June 2027"
-//	{{place}}    the tagline when it reads as a place, the time of day otherwise
-//	{{count}}    how many events the screen lists
-//	{{brand}}    the project's name
-//	{{name}} {{headline}} {{tagline}} {{cta}}   the screen's own name, headline, tagline and button
-//	{{eyebrow}}  the screen's eyebrow, its name when it has none
-//	{{time}}     the time of day of the target
-//	{{subhead}}  one line about the event: the tagline when it is not a place, else the first line the screen has
-//
-// and repeats the row a template was cut with (<!--mk-row-->) once for every item of the screen, as {{r.title}}, {{r.meta}}
-// {{r.text}}, {{r.hint}} (the text, else the meta) and {{r.line}} (meta and text in one line), and the link (<!--mk-nav-->) once for every screen, as {{n.id}}, {{n.name}} and {{n.cur}}. Every screen speaks of the one event, so the opening screen's date and place go on all of them.
 func (c *mockCtx) cdSiteTokens(page string) string {
 	open := c.cdOpening()
 	t := c.targetOf(c.scr.Target)

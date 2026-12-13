@@ -12,7 +12,6 @@ import (
 
 var cdDevices = []string{"desktop", "tablet", "mobile"}
 
-// cdLooks are the palettes a sample is looked at in: its own, a dark one, and one whose primary has no hue.
 func cdLooks(spec rolecontext.MockUISpec) map[string]rolecontext.MockUISpec {
 	dark, grey := spec, spec
 	dark.Theme = sampleTheme("#0f1115", "#171a21", "#e8e8ea", "#9a9aa3", "#7aa2ff", "#c792ea", "#f2c14e")
@@ -20,8 +19,6 @@ func cdLooks(spec rolecontext.MockUISpec) map[string]rolecontext.MockUISpec {
 	return map[string]rolecontext.MockUISpec{"own": spec, "dark": dark, "grey": grey}
 }
 
-// cdSiteSamples are the family's samples plus the wedding told in the bold look and with a programme of its own, so that every page of
-// both looks (opening, reply, schedule, facts) is on show.
 func cdSiteSamples() map[string]rolecontext.MockUISpec {
 	out := cdSamples()
 	bold := cdWeddingSpec()
@@ -35,8 +32,6 @@ func cdSiteSamples() map[string]rolecontext.MockUISpec {
 	return out
 }
 
-// TestWriteSiteCountdownSamples writes every sample screen as the site-first renderer draws it, in three palettes and on three
-// devices, for looking at in a browser.
 func TestWriteSiteCountdownSamples(t *testing.T) {
 	dir := os.Getenv("T12_MOCK_HTML_DIR")
 	if dir == "" {
@@ -59,7 +54,6 @@ func TestWriteSiteCountdownSamples(t *testing.T) {
 	}
 }
 
-// Every sample screen of the family is a page of a site template on every device, filled with the project's words.
 func TestSiteCountdownEveryScreenIsATemplate(t *testing.T) {
 	for name, spec := range cdSiteSamples() {
 		for _, sc := range spec.Screens {
@@ -93,8 +87,6 @@ func TestSiteCountdownEveryScreenIsATemplate(t *testing.T) {
 	}
 }
 
-// The look is the drawn pages' choice (cdLook): calm, warm and elegant moods, and serif or rounded type, follow the Aisle wedding
-// page; bold, techy and playful moods, and any other type, the Config page. The page of a screen is chosen by what it is.
 func TestSiteCountdownChoosesALookAndAPagePerScreen(t *testing.T) {
 	timed := rolecontext.MockScreen{ID: "programme", Name: "Programme", Headline: "The day", Items: []rolecontext.MockItem{{Title: "Welcome", Meta: "10:00"}, {Title: "Lunch", Meta: "12:30"}, {Title: "Talk", Meta: "14:00"}}}
 	facts := rolecontext.MockScreen{ID: "travel", Name: "Travel", Headline: "Getting there", Items: []rolecontext.MockItem{{Title: "Train", Text: "From the station", Meta: "20 min"}}}
@@ -102,7 +94,7 @@ func TestSiteCountdownChoosesALookAndAPagePerScreen(t *testing.T) {
 	home := rolecontext.MockScreen{ID: "home", Name: "Event", Headline: "Our day", Target: "2027-06-12T16:00:00", Items: []rolecontext.MockItem{{Title: "Ceremony", Meta: "16:00"}}}
 	cases := []struct {
 		name, mood, font string
-		want             map[string]string // screen id -> template
+		want             map[string]string
 	}{
 		{"elegant", "elegant", "sans", map[string]string{"home": "countdown-aisle-home", "rsvp": "countdown-aisle-rsvp", "programme": "countdown-aisle-schedule", "travel": "countdown-aisle-list"}},
 		{"warm", "warm", "sans", map[string]string{"home": "countdown-aisle-home", "rsvp": "countdown-aisle-rsvp"}},
@@ -134,8 +126,6 @@ func TestSiteCountdownChoosesALookAndAPagePerScreen(t *testing.T) {
 	}
 }
 
-// The first screen of a spec without a target still has the opening (the drawn pages do the same), and a later screen with a
-// target is an opening too.
 func TestSiteCountdownTheOpeningIsTheFirstScreenOrOneWithATarget(t *testing.T) {
 	spec := cdWeddingSpec()
 	spec.Screens[0].Target = ""
@@ -151,7 +141,6 @@ func TestSiteCountdownTheOpeningIsTheFirstScreenOrOneWithATarget(t *testing.T) {
 
 var cdUnitRe = regexp.MustCompile(`data-u="([dhms])"`)
 
-// The clock counts down to the screen's target: the viewer's script fills every element with data-target and its data-u units.
 func TestSiteCountdownClockCountsDownToTheTarget(t *testing.T) {
 	for name, want := range map[string]string{"countdown-wedding": "2027-06-12T16:00:00", "countdown-launch": "2027-05-25T09:00:00", "countdown-birthday": "2027-03-20T18:00:00", "countdown-newyear": "2027-01-01T00:00:00"} {
 		spec := cdSamples()[name]
@@ -169,21 +158,17 @@ func TestSiteCountdownClockCountsDownToTheTarget(t *testing.T) {
 			}
 		}
 	}
-	// a screen that does not count down has no clock
 	spec := cdWeddingSpec()
 	for _, id := range []string{"rsvp", "travel"} {
 		if doc := renderMockUI(spec, id, "desktop", designBrand, "n", mockNow); strings.Contains(doc, `data-target="`) || cdUnitRe.MatchString(doc) {
 			t.Errorf("%s: a screen with no target has a clock", id)
 		}
 	}
-	// the page's script ticks the clock: the figures in the markup are only what shows before it runs
 	if !strings.Contains(frameScript, "[data-target]") || !strings.Contains(frameScript, `[data-u="'+k+'"]`) {
 		t.Fatal("the viewer script no longer drives data-target and data-u, so a template clock would not count")
 	}
 }
 
-// Every item of a schedule is a row, in the order the Copywriter wrote them, with its time and its words; not the pool of the page's
-// boxes, which would put the words of one item beside the time of another.
 func TestSiteCountdownScheduleRowsAreTheItemsInOrder(t *testing.T) {
 	for name, spec := range cdSiteSamples() {
 		for _, scr := range spec.Screens {
@@ -193,7 +178,6 @@ func TestSiteCountdownScheduleRowsAreTheItemsInOrder(t *testing.T) {
 			t.Run(name+"/"+scr.ID, func(t *testing.T) { cdRowsInOrder(t, spec, scr) })
 		}
 	}
-	// a screen with no items has no rows left over, whichever page it is
 	for _, spec := range []rolecontext.MockUISpec{cdWeddingSpec(), cdLaunchSpec()} {
 		for i := range spec.Screens {
 			spec.Screens[i].Items = nil
@@ -228,7 +212,6 @@ func cdRowsInOrder(t *testing.T, spec rolecontext.MockUISpec, scr rolecontext.Mo
 	}
 }
 
-// What every screen says of the event comes from the opening screen: its date, its place.
 func TestSiteCountdownEveryScreenSpeaksOfTheEvent(t *testing.T) {
 	spec := cdWeddingSpec()
 	spec.Screens = append(spec.Screens, rolecontext.MockScreen{ID: "programme", Name: "Programme", Headline: "The day", Items: []rolecontext.MockItem{{Title: "Welcome", Meta: "10:00"}, {Title: "Lunch", Meta: "12:30"}}})
@@ -250,7 +233,6 @@ func TestSiteCountdownEveryScreenSpeaksOfTheEvent(t *testing.T) {
 	}
 }
 
-// The menu has a link for every screen, however many a spec has, and marks the shown one.
 func TestSiteCountdownMenuHasALinkPerScreen(t *testing.T) {
 	for _, base := range []rolecontext.MockUISpec{cdWeddingSpec(), cdLaunchSpec()} {
 		spec := base
@@ -271,7 +253,6 @@ func TestSiteCountdownMenuHasALinkPerScreen(t *testing.T) {
 	}
 }
 
-// A reply is a choice and the fields to fill; the page does not wait, disabled, for an answer the mock cannot give.
 func TestSiteCountdownReplyPageIsLive(t *testing.T) {
 	doc := renderMockUI(cdWeddingSpec(), "rsvp", "desktop", designBrand, "n", mockNow)
 	text := pageText(doc)
@@ -285,7 +266,6 @@ func TestSiteCountdownReplyPageIsLive(t *testing.T) {
 	}
 }
 
-// Nothing of the sites the templates were cut from is left in what a reader sees: their names, their couple, their conference.
 func TestSiteCountdownTemplatesKeepNoWordOfTheirSources(t *testing.T) {
 	forbidden := []string{"figma", "config 20", "aisle", "ingrid", "matteo", "copenhagen", "kanalhuset", "pier 80", "san francisco", "early bird", "leadership collective"}
 	n := 0
@@ -306,7 +286,6 @@ func TestSiteCountdownTemplatesKeepNoWordOfTheirSources(t *testing.T) {
 	}
 }
 
-// A palette with no hue (a grey primary) and a dark one still give a page where the text on the primary fill reads.
 func TestSiteCountdownTextOnThePrimaryReads(t *testing.T) {
 	for name, base := range cdSamples() {
 		for look, spec := range cdLooks(base) {

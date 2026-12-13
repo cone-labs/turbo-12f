@@ -168,7 +168,6 @@ func sproutSpec() rolecontext.MockUISpec {
 	}
 }
 
-// drawnSpecs are the specs that no website template answers for: the game family and the calm landing.
 func drawnSpecs() map[string]rolecontext.MockUISpec {
 	specs := map[string]rolecontext.MockUISpec{"game": gameSpec(), "action-game": actionGameSpec()}
 	maps.Copy(specs, smoothLandings())

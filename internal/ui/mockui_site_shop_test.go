@@ -10,8 +10,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// shopSiteSpecs are the shop samples plus a spec with the pages a shop has besides its products: a story (a list that sells
-// nothing), a contact form and a settings page.
 func shopSiteSpecs() map[string]rolecontext.MockUISpec {
 	specs := shopSamples()
 	bakery := specs["bakery"]
@@ -45,8 +43,6 @@ func shopSiteSpecs() map[string]rolecontext.MockUISpec {
 
 var shopDevices = []string{"desktop", "tablet", "mobile"}
 
-// Every screen of every shop spec is drawn from a site template on every device: nothing is left to the drawn shop, no
-// slot is left open, and the brand, the headline, a link to every screen and the comment layer are on the page.
 func TestShopScreensAreAllDrawnFromSiteTemplates(t *testing.T) {
 	for name, spec := range shopSiteSpecs() {
 		for _, sc := range spec.Screens {
@@ -67,7 +63,6 @@ func TestShopScreensAreAllDrawnFromSiteTemplates(t *testing.T) {
 				if !strings.Contains(text, spec.Brand) {
 					t.Errorf("%s/%s/%s: the brand %q is missing from the page", name, sc.ID, device, spec.Brand)
 				}
-				// a headline longer than the title box allows gives way to the screen's name
 				if head := clipWords(sc.Headline, 24); len(sc.Headline) <= 60 && !strings.Contains(text, head) {
 					t.Errorf("%s/%s/%s: the headline %q is missing from the page", name, sc.ID, device, head)
 				}
@@ -106,8 +101,6 @@ func siteShopItems(n int) []rolecontext.MockItem {
 	return items
 }
 
-// The look is the mood's, as the drawn shop chose it; the page is the screen's layout; a shelf of up to four products is
-// one row, longer is two; a cart is the one-row shelf; what sells nothing is the store's text page; a form is its form.
 func TestShopSiteTemplateFollowsMoodAndLayout(t *testing.T) {
 	shelf := func(n int) rolecontext.MockScreen {
 		return rolecontext.MockScreen{ID: "shop", Name: "Shop", Headline: "Shop", Layout: "list", Items: siteShopItems(n)}
@@ -152,7 +145,6 @@ func TestShopSiteTemplateFollowsMoodAndLayout(t *testing.T) {
 			}
 		}
 	}
-	// no mood: a dark ground is the clean shop, a light one too (the calm shop stands in for the clean one)
 	dark := siteShopSpec("", shelf(8))
 	dark.Theme = sampleTheme("#0b0b12", "#16161f", "#f5f5f7", "#a1a1aa", "#a78bfa", "#38bdf8", "#f59e0b")
 	if got := siteTemplateFor(dark, dark.Screens[0], "desktop"); got != "shop-horizon-shelf" {
@@ -160,7 +152,6 @@ func TestShopSiteTemplateFollowsMoodAndLayout(t *testing.T) {
 	}
 }
 
-// The screen's own products fill the cards of the shelf and the cart, in order, with their prices.
 func TestShopShelfAndCartShowTheScreensProductsAndPrices(t *testing.T) {
 	for name, spec := range shopSamples() {
 		for _, sc := range spec.Screens {
@@ -184,7 +175,6 @@ func TestShopShelfAndCartShowTheScreensProductsAndPrices(t *testing.T) {
 	}
 }
 
-// The product page is the screen's own: its title, its price and its facts.
 func TestShopProductPageHoldsTheProductsPriceAndFacts(t *testing.T) {
 	for name, spec := range shopSamples() {
 		for _, sc := range spec.Screens {
@@ -212,7 +202,6 @@ func TestShopProductPageHoldsTheProductsPriceAndFacts(t *testing.T) {
 	}
 }
 
-// A form's fields are the screen's items.
 func TestShopFormPageHoldsTheFormsFields(t *testing.T) {
 	spec := shopSiteSpecs()["story"]
 	text := pageText(renderMockUI(spec, "contact", "desktop", designBrand, "n", mockNow))
@@ -226,7 +215,6 @@ func TestShopFormPageHoldsTheFormsFields(t *testing.T) {
 	}
 }
 
-// A template keeps none of the store's words: every text is a slot, so the page holds no sentence of its own.
 func TestShopTemplatesHoldNoTextOfTheirOwn(t *testing.T) {
 	slotRe := regexp.MustCompile(`\{\{[a-z0-9]+\}\}`)
 	for _, id := range siteTemplateIDs(t) {
@@ -240,8 +228,6 @@ func TestShopTemplatesHoldNoTextOfTheirOwn(t *testing.T) {
 			break
 		}
 		low := strings.ToLower(tpl.html)
-		// class names and the style sheet stay as they are; what a reader sees, and what an attribute says, may not name
-		// the store, its products or its files
 		for _, m := range regexp.MustCompile(`(?s)<style.*?</style>`).Split(low, -1) {
 			if hit := ownNames.FindString(attrAndText(m)); hit != "" {
 				t.Errorf("%s: the page still names %q", id, hit)
@@ -257,12 +243,10 @@ var (
 	tagName = regexp.MustCompile(`</?[a-z][\w-]*`)
 )
 
-// attrAndText is what a page says outside its class names, ids and tag names.
 func attrAndText(doc string) string {
 	return tagName.ReplaceAllString(classRe.ReplaceAllString(doc, ""), "<")
 }
 
-// TestWriteShopSiteSamples writes every shop sample screen as the site-first renderer draws it, for looking at in a browser.
 func TestWriteShopSiteSamples(t *testing.T) {
 	dir := os.Getenv("T12_MOCK_HTML_DIR")
 	if dir == "" {

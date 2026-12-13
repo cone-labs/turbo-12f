@@ -463,7 +463,6 @@ function Conversation({
   detailed: boolean
   pendingPath: string | null
   run: RunAction
-  /** The page data came from the server, not from the copy saved at the last visit. */
   live: boolean
 }) {
   const [preview, setPreview] = useState<PreviewImage | null>(null)

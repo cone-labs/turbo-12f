@@ -19,9 +19,6 @@ const (
 	reviewBlock reviewMode = "block"
 )
 
-// maxBlockingReviews bounds block mode: the judge failed 18 of 21 confirmed changes on its first run and changed its verdict
-// between runs on 6 of them (docs/evidence/spec-judge-2026-12-13), so a person is never held for more than this many
-// failing reviews in a row.
 const maxBlockingReviews = 2
 
 func reviewModeOf(o Options) (reviewMode, error) {
@@ -46,7 +43,6 @@ type reviewFinding struct {
 	Reason      string `json:"reason"`
 }
 
-// review is what the rubric judge said about one draft that was ready to confirm.
 type review struct {
 	Draft    string          `json:"draft"`
 	Passed   bool            `json:"passed"`
@@ -70,8 +66,6 @@ func (r *review) lines() []string {
 	return out
 }
 
-// reviewDraft runs the judge on a draft that is ready to confirm, once for each distinct draft. A judge that cannot
-// finish never holds the turn: it is logged and the plan goes on without a review.
 func reviewDraft(home record.Home, req string, st *state, change spec.Change, opts Options) *review {
 	mode, err := reviewModeOf(opts)
 	if err != nil || mode == reviewOff {
@@ -83,8 +77,6 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 		if prev.Passed {
 			return prev
 		}
-		// The same plan was flagged and a turn went by without changing it: do not pay for the same verdict again, but count
-		// the turn, so a person is never held by findings the Context creator judged wrong.
 		again := *prev
 		again.Round++
 		again.Blocking = mode == reviewBlock && again.Round <= maxBlockingReviews
@@ -112,7 +104,6 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 	return r
 }
 
-// reviewNote is what the person reads under the plan when the judge found gaps.
 func reviewNote(r *review) string {
 	if r == nil || r.Passed {
 		return ""
@@ -133,7 +124,6 @@ func reviewNote(r *review) string {
 	return b.String()
 }
 
-// reviewPrompt hands the findings to the Context creator for the turn that follows them.
 func reviewPrompt(r *review) string {
 	lines := r.lines()
 	if len(lines) == 0 {

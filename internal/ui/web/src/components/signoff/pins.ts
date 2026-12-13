@@ -11,7 +11,6 @@ export type Pin = {
   y: number
   note: string
   issue?: { number: number; url: string }
-  /** When this session placed the pin; the compare pane pops a pin in only for a moment after this. */
   placedAt?: number
 }
 

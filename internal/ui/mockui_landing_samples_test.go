@@ -8,7 +8,6 @@ func lpItem(title, text, meta string) rolecontext.MockItem {
 	return rolecontext.MockItem{Title: title, Text: text, Meta: meta}
 }
 
-// physioLanding is a calm clinic page: it should draw as the smooth flavour.
 func physioLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "calm", Font: "serif", Brand: "Maple Street Physio",
@@ -30,7 +29,6 @@ func physioLanding() rolecontext.MockUISpec {
 	}
 }
 
-// relayLanding is a punchy developer product with a saturated orange: the neon flavour.
 func relayLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "bold", Font: "sans", Brand: "Relay",
@@ -53,7 +51,6 @@ func relayLanding() rolecontext.MockUISpec {
 	}
 }
 
-// quillLanding is a dark technical page: minimal, dark tokens.
 func quillLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "dark", Font: "sans", Brand: "Quill",
@@ -74,7 +71,6 @@ func quillLanding() rolecontext.MockUISpec {
 	}
 }
 
-// quillLight is the same product on a light page with five things to say: minimal, ring cards.
 func quillLight() rolecontext.MockUISpec {
 	s := quillLanding()
 	s.Brand, s.Mood = "Quill Notes", "techy"
@@ -83,7 +79,6 @@ func quillLight() rolecontext.MockUISpec {
 	return s
 }
 
-// loafLanding is a playful bakery page with six things to say: the cute flavour.
 func loafLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "playful", Font: "rounded", Brand: "Little Loaf",
@@ -108,7 +103,6 @@ func loafLanding() rolecontext.MockUISpec {
 	}
 }
 
-// vowsLanding is a wedding site: festive mood on a pale page, two screens, three things.
 func vowsLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "festive", Font: "serif", Brand: "Ana & Tom",
@@ -126,7 +120,6 @@ func vowsLanding() rolecontext.MockUISpec {
 	}
 }
 
-// tangleLanding is an automation product on a cream page with one purple ink: the cute flavour, drawn after tines.com.
 func tangleLanding() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateLanding, Mood: "playful", Font: "sans", Brand: "Tangle",
@@ -155,7 +148,6 @@ func landingSamples() map[string]rolecontext.MockUISpec {
 	return map[string]rolecontext.MockUISpec{"physio": physioLanding(), "relay": relayLanding(), "quill": quillLanding(), "quill-light": quillLight(), "loaf": loafLanding(), "tangle": tangleLanding(), "vows": vowsLanding()}
 }
 
-// landingThemes are palettes a person might choose: pastel, dark, a yellow primary on white, greys, neon on black.
 func landingThemes() map[string]rolecontext.MockTheme {
 	return map[string]rolecontext.MockTheme{
 		"pastel":   sampleTheme("#fdf2f8", "#ffffff", "#4a044e", "#86198f", "#c026d3", "#0891b2", "#ea580c"),

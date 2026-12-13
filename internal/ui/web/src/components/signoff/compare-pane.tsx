@@ -143,7 +143,6 @@ export function PaneLabel({ children, className }: { children: ReactNode; classN
   return <span className={cn("bg-foreground/80 text-background pointer-events-none absolute top-2 z-10 rounded-full px-2.5 py-0.5 text-xs font-medium shadow-sm", className ?? "inset-s-2")}>{children}</span>
 }
 
-/** A pin or the draft `+` pops in only when it was just placed, not each time the viewer or a layout mounts it again. */
 const POP_MS = 1500
 const pop = "transition-[scale,opacity] spring-spatial-fast starting:opacity-0 motion-safe:starting:scale-75"
 

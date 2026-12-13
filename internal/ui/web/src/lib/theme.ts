@@ -34,12 +34,7 @@ export function applyScheme(scheme: ColorScheme) {
   document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.setAttribute("content", scheme)
 }
 
-/**
- * Applies the scheme a person just picked. The whole page crossfades in a view transition (index.css sets its spring):
- * without it only elements that carry a colour transition ease, so surfaces and controls change at different moments.
- * It applies at once under reduced motion, under Pause animations, when the scheme does not change, and where the
- * browser has no view transitions. The OS switching its scheme stays instant (`applyScheme`).
- */
+/** Applies a picked scheme with a page-wide crossfade; instant under reduced motion, paused animations, or without view transitions. */
 export function changeScheme(scheme: ColorScheme) {
   const root = document.documentElement
   const unchanged = root.classList.contains("dark") === (scheme === "dark")

@@ -11,13 +11,11 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// blogSamples are the three blog specs of the drawn renderer, one for each look, and the worst case of each.
 func blogSamples() map[string]rolecontext.MockUISpec {
 	return map[string]rolecontext.MockUISpec{"journal": journalSpec(), "engineering": engineeringSpec(), "essays": essaysSpec(),
 		"worst-paper": worstCase(rolecontext.TemplateBlog, "warm"), "worst-dark": worstCase(rolecontext.TemplateBlog, "techy"), "worst-card": worstCase(rolecontext.TemplateBlog, "elegant")}
 }
 
-// withBlogCopy gives every screen the lists the Copywriter would write, so a long page has words to show.
 func withBlogCopy(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	screens := append([]rolecontext.MockScreen(nil), spec.Screens...)
 	for i := range screens {
@@ -47,8 +45,6 @@ func withBlogCopy(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	return spec
 }
 
-// blogPalette recolours a spec the way a project would: its own colours, a dark palette, a grey primary, a vivid one, or
-// a grey primary on a dark ground.
 func blogPalette(spec rolecontext.MockUISpec, kind string) rolecontext.MockUISpec {
 	switch kind {
 	case "dark":
@@ -63,7 +59,6 @@ func blogPalette(spec rolecontext.MockUISpec, kind string) rolecontext.MockUISpe
 	return spec
 }
 
-// TestWriteBlogSamples writes every sample screen as the site-first renderer draws it, for looking at in a browser.
 func TestWriteBlogSamples(t *testing.T) {
 	dir := os.Getenv("T12_MOCK_HTML_DIR")
 	if dir == "" {
@@ -94,8 +89,6 @@ func TestWriteBlogSamples(t *testing.T) {
 	}
 }
 
-// The look is the drawn flavour's choice: the mood decides, so a project that asks for a techy blog gets the dark
-// editorial page and not the paper one, whatever its colours.
 func TestTheMoodPicksTheBlogLook(t *testing.T) {
 	post := rolecontext.MockScreen{ID: "posts", Name: "Posts", Headline: "All posts"}
 	for mood, want := range map[string]string{
@@ -110,8 +103,6 @@ func TestTheMoodPicksTheBlogLook(t *testing.T) {
 	}
 }
 
-// A list of posts is an index page, an article is an article page, and so is a screen that is a page of reading: the
-// drawn blog has no form or settings page, so an "About" or a "Subscribe" screen is text, not a grid of cards.
 func TestTheScreensLayoutPicksTheBlogPage(t *testing.T) {
 	for _, c := range []struct {
 		scr  rolecontext.MockScreen
@@ -139,8 +130,6 @@ func TestTheScreensLayoutPicksTheBlogPage(t *testing.T) {
 	}
 }
 
-// Every screen of every blog sample comes from a template on every device, whatever the palette: the drawn blog is never
-// reached, the project's words and colours are on the page, nothing is left unfilled, and each screen can be switched to.
 func TestEveryBlogScreenIsDrawnFromATemplate(t *testing.T) {
 	for name, base := range blogSamples() {
 		worst := strings.HasPrefix(name, "worst-")
@@ -189,10 +178,8 @@ func TestEveryBlogScreenIsDrawnFromATemplate(t *testing.T) {
 	}
 }
 
-// A blog can have six screens (an index, an article, a tag, an about page, ...). Each look must have six navigation
-// links on both of its pages, or the sixth screen cannot be reached from the page.
 func TestEveryLookHasALinkForEverySixScreens(t *testing.T) {
-	var screens []rolecontext.MockScreen
+	screens := make([]rolecontext.MockScreen, 0, 6)
 	for i := range 6 {
 		id := fmt.Sprintf("s%d", i)
 		screens = append(screens, rolecontext.MockScreen{ID: id, Name: "Screen " + id, Headline: "Headline " + id, Items: []rolecontext.MockItem{{Title: "A post", Text: "Some words about it."}}})
@@ -213,8 +200,6 @@ func TestEveryLookHasALinkForEverySixScreens(t *testing.T) {
 
 var blogParagraphRe = regexp.MustCompile(`(?s)<p\b[^>]*>(.*?)</p>`)
 
-// An article page is long. With the Copywriter's lines every paragraph is a different text; without them the screen's own
-// few words repeat, and the page must still be whole.
 func TestTheCopywritersLinesFillAnArticle(t *testing.T) {
 	distinct := func(doc string) int {
 		seen := map[string]bool{}
@@ -245,8 +230,6 @@ func TestTheCopywritersLinesFillAnArticle(t *testing.T) {
 	}
 }
 
-// Nothing of the website a template was cut from may stay in it: its name, its articles' titles, its authors. The build
-// refuses to write such a page (--forbid); this keeps a rebuild without the flag from sneaking one in.
 func TestBlogTemplatesCarryNoWordOfTheirSources(t *testing.T) {
 	sources := regexp.MustCompile(`(?i)anthropic|claude|maggie|appleton|enlightenment|moedinger|saarinen|linear logo|--color-linear|linear\.app`)
 	for _, look := range []string{"paper", "dark", "card"} {

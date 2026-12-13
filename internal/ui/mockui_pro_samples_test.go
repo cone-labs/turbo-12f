@@ -4,7 +4,6 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-// relaySpec is a hosting platform's console, a techy data app: the shape Neon's console is for. Invented sample data.
 func relaySpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateDashboard, Mood: "techy", Font: "sans", Brand: "Relay Cloud",
@@ -58,7 +57,6 @@ func relaySpec() rolecontext.MockUISpec {
 	}
 }
 
-// ledgerSpec is a dark money app: the owner's Vercel dashboard is the reference for it.
 func ledgerSpec() rolecontext.MockUISpec {
 	s := householdSpec()
 	s.Mood, s.Brand = "dark", "Fairhaven Household"

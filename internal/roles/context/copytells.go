@@ -2,11 +2,7 @@ package rolecontext
 
 import "regexp"
 
-// copyTells finds the habits that make website copy read as written by a model, so the Copywriter's lists do not teach
-// every mock the same voice. The rules and their reasons are the ones in Taste Skill's copy-tells reference (Leon Lin,
-// MIT licence, github.com/Leonxlnx/taste-skill, version 2.5.1), cut down to what a one-line entry can show. Only rules
-// that rarely misfire on an honest line are here: a word that is literal in some trades (a climbing harness, bespoke
-// tailoring, an elevated terrace) is left out.
+// Rules derived from Taste Skill's copy-tells reference (Leon Lin, MIT licence, github.com/Leonxlnx/taste-skill, version 2.5.1).
 
 type copyTell struct {
 	re     *regexp.Regexp
@@ -30,7 +26,6 @@ var copyTells = []copyTell{
 	tell("a proof figure nobody measured; use a figure the mock gives", `\b(\d+x (faster|better|more)|\d{1,3}(,\d{3})+\+? (teams|customers|users|companies))\b`),
 }
 
-// copyTellOf names why an entry reads as model-written, or returns "" when it does not.
 func copyTellOf(s string) string {
 	for _, t := range copyTells {
 		if t.re.MatchString(s) {

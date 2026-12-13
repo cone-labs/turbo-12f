@@ -17,7 +17,6 @@ func landingFlavourOfSample(t *testing.T, doc string) landingFlavour {
 	return landingFlavour(m[1])
 }
 
-// smoothLandings are the landing samples whose mood and colours pick the calm flavour, the one landing page still drawn.
 func smoothLandings() map[string]rolecontext.MockUISpec {
 	out := map[string]rolecontext.MockUISpec{}
 	for name, spec := range landingSamples() {
@@ -65,7 +64,6 @@ func TestTheLandingFlavourFollowsMoodPageBrightnessAndPrimarySaturation(t *testi
 	}
 }
 
-// Only the calm landing is drawn here; every other flavour is a page of a real website.
 func TestOnlyTheCalmLandingIsDrawnAndEveryOtherFlavourIsAWebsitePage(t *testing.T) {
 	if len(smoothLandings()) == 0 {
 		t.Fatal("no landing sample takes the calm flavour")

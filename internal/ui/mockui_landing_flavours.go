@@ -9,8 +9,6 @@ func svgBox(vb, body string) string {
 	return `<svg viewBox="` + vb + `" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` + body + `</svg>`
 }
 
-// ---------- smooth ----------
-
 func (c *mockCtx) smoothHero() string {
 	s := c.scr
 	var b strings.Builder

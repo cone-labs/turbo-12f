@@ -16,7 +16,6 @@ func tkDone(title, text, meta string) rolecontext.MockItem {
 
 var plannerTheme = sampleTheme("#ffffff", "#f1f3f5", "#17191c", "#5c6169", "#047857", "#0891b2", "#7c3aed")
 
-// plannerScreens is a small remote worker's task app: the screens OpenTodo has, with invented work in them.
 func plannerScreens() []rolecontext.MockScreen {
 	return []rolecontext.MockScreen{
 		{ID: "inbox", Layout: "list", Name: "Inbox", Eyebrow: "2 to sort", Headline: "Inbox", Tagline: "Two things landed here. Sort them into a project when you are ready.", Cta: "Add a task",
@@ -78,12 +77,10 @@ func openTodoSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{Template: rolecontext.TemplateDashboard, Mood: "calm", Font: "sans", Brand: "Quill Tasks", Theme: plannerTheme, Screens: plannerScreens()}
 }
 
-// quillPhoneSpec is the same app on a phone: four tabs and the round add button.
 func quillPhoneSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{Template: rolecontext.TemplateMobileApp, Mood: "calm", Font: "sans", Brand: "Quill Tasks", Theme: plannerTheme, Screens: plannerScreens()}
 }
 
-// sproutPhoneSpec is a habit app in Finch's mood: the same habits as rewards, a scene above them and a tree that grows.
 func sproutPhoneSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateMobileApp, Mood: "playful", Font: "rounded", Brand: "Sprout",
@@ -110,8 +107,6 @@ func sproutPhoneSpec() rolecontext.MockUISpec {
 	}
 }
 
-// stressSpec is a task app fed the worst data a person can type: long and unbreakable words, many labels, one-letter titles,
-// an empty screen and a long list.
 func stressSpec(template string) rolecontext.MockUISpec {
 	long := strings.Repeat("Reconciliation", 6)
 	var many []rolecontext.MockItem

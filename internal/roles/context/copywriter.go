@@ -15,10 +15,6 @@ import (
 	"github.com/huyle-gradion/turbo-12f/internal/spec"
 )
 
-// The Copywriter fills a mock's template pages. A page taken from a real website has dozens of text boxes (card titles,
-// paragraphs, table headers, figures, a row of partner names); the screen's own words fill a handful. So after the
-// Designer, the Copywriter writes lists of words for each screen, and the renderer picks from them by role and length.
-
 const (
 	CopywriterPromptFile = "prompts/copywriter.md"
 	CopywriterToolName   = "copy_pass"
@@ -95,7 +91,6 @@ func cleanPool(rule copyRule, in []string) ([]string, error) {
 			return nil, fmt.Errorf("%s: %q is too short; at least %d words", rule.name, s, rule.minWords)
 		}
 		seen[strings.ToLower(s)] = true
-		// an entry that reads as model-written costs the mock nothing but itself: the pool keeps the rest
 		if why := copyTellOf(s); why != "" {
 			if len(tells) < 4 {
 				tells = append(tells, fmt.Sprintf("%q (%s)", s, why))
@@ -113,7 +108,6 @@ func cleanPool(rule copyRule, in []string) ([]string, error) {
 	return out, nil
 }
 
-// mergeCopy puts the pass's lists on a copy of the mock. Every screen needs its lists; none may be added or repeated.
 func mergeCopy(mock MockUISpec, p copyPass) (MockUISpec, error) {
 	out := mock
 	out.Screens = slices.Clone(mock.Screens)
@@ -196,8 +190,6 @@ func runCopywriter(home record.Home, req string, st *state, o Options, c spec.Ch
 	return out, nil
 }
 
-// addCopy writes the lists for the mock a turn drew. A failed pass keeps the mock without them: the renderer then fills a
-// page from the screen's own words.
 func addCopy(home record.Home, req string, st *state, o Options, m *merged, spent float64) {
 	if m.MockUI == nil || !o.designerOn() {
 		return

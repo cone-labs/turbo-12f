@@ -221,15 +221,10 @@ func JudgeChange(home record.Home, req string, c spec.Change, living string, o O
 	return judgeChange(home, req, c, living, o, judgeRun{step: "spec-judge", blocking: true, failClosed: true})
 }
 
-// judgeRun says how one judge run is recorded. A blocking run files its findings as blocking and fails the report; a
-// fail-closed run files a judge that could not finish as a blocked report. The live review is neither fail-closed nor,
-// past its round cap, blocking.
 type judgeRun struct {
 	step                 string
 	blocking, failClosed bool
-	// skipSingular leaves out the `singular` characteristic: a flag on it asks for a split, and a split grows the plan
-	// (docs/evidence/spec-judge-ab-2026-12-13).
-	skipSingular bool
+	skipSingular         bool
 }
 
 const skipSingularNote = "\n\nDo not judge `singular`: a requirement that states more than one thing passes on that count, and the verdict for the set must not ask to split requirements."

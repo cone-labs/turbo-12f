@@ -103,8 +103,6 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
       </div>
 
       <div className="relative mt-5">
-        {/* The line and the marker travel with `scale` and `translate` (compositor only) when a step finishes. Keyed by
-            conversation, so opening another one starts at its own position instead of sliding there. */}
         <div key={id} className="relative me-7 h-6">
           <span aria-hidden className="track-dots absolute inset-x-0 top-1/2 h-1 -translate-y-1/2" />
           <span

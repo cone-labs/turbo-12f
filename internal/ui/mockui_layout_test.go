@@ -160,7 +160,6 @@ func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 			t.Errorf("the schedule lacks %q", want)
 		}
 	}
-	// a block is a title and its span: in a task app a span with how long it lasts under the title, elsewhere a time at its right
 	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b>(?:<span class="meta num">|<small>)([^<]+)<`)
 	got := slot.FindAllStringSubmatch(doc, -1)
 	want := []struct{ top, height, title, time string }{
@@ -375,7 +374,6 @@ func TestABarSaysWhereItStandsByItsFill(t *testing.T) {
 	}
 }
 
-// A quantity read "25 kg" as 25 thousand, so a pantry of flour drew bars that were empty.
 func TestAUnitThatStartsWithKIsNotAThousand(t *testing.T) {
 	q, ok := quantityOf("18 / 25 kg")
 	if !ok || q.Value != 18 || q.Max != 25 {
@@ -386,14 +384,11 @@ func TestAUnitThatStartsWithKIsNotAThousand(t *testing.T) {
 	}
 }
 
-// calmed is a spec drawn by the page composer: the game family and the calm landing are what no website template answers for, and
-// the screens of a calm landing that are not a list or a chart (a calendar, a board, a form, a settings page) are composed.
 func calmed(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	spec.Template, spec.Mood = rolecontext.TemplateLanding, "calm"
 	return spec
 }
 
-// composed is a spec whose screens are all drawn by the page composer: the game family does it for every screen after the first.
 func composed(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	spec.Template = rolecontext.TemplateGame
 	spec.Screens = append([]rolecontext.MockScreen{{ID: "title-screen", Name: "Title", Headline: "Title"}}, spec.Screens...)

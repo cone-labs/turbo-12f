@@ -61,8 +61,7 @@ type MockItem struct {
 	Emoji string `json:"emoji,omitempty"`
 }
 
-// MockCopy is the words a page built from a real website's template can take beyond the screen's own: lists to fill its
-// many text boxes by length and role. The Copywriter writes them; the Context creator never sees or sends them.
+// MockCopy is the Copywriter's word lists for a template page; the Context creator never sees or sends them.
 type MockCopy struct {
 	Headings []string `json:"headings,omitempty"`
 	Lines    []string `json:"lines,omitempty"`
