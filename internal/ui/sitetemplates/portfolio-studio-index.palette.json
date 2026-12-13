@@ -1,0 +1,12 @@
+{
+ "source": "www.pentagram.com/work",
+ "bg": "oklch(1 0 0)",
+ "text": "oklch(0.2178 0 0)",
+ "primary": "oklch(0.5875 0.2315 26)",
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 116,
+  "kept": 4
+ }
+}
