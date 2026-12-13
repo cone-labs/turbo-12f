@@ -8,13 +8,13 @@ const roots = ["src"]
 const extensions = [".ts", ".tsx", ".css"]
 const skipDirs = new Set(["node_modules", "dist"])
 
-const rawColourAllowlist = new Set([
-  "src/index.css",
-  "src/components/language-mark.tsx",
-  "src/components/mock/designs.ts",
-  "src/components/signoff/annotate.ts",
-  "src/components/interactive-question-card.tsx",
-])
+const rawColourAllowlist: Record<string, string> = {
+  "src/index.css": "token definitions (the light/dark values the rest of the UI reads through var())",
+  "src/components/language-mark.tsx": "each language's brand colour, shown as data next to its name",
+  "src/components/mock/designs.ts": "palettes of the mock designs the user is choosing between (content, not chrome)",
+  "src/components/signoff/annotate.ts": "pen colours painted into the user's screenshot annotation (image data)",
+  "src/components/interactive-question-card.tsx": "fallback look options, swatches of the user's product palette",
+}
 
 const paletteNames =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose"
@@ -49,7 +49,7 @@ const rules: Array<{
     id: "raw-colour",
     message: "Raw colour value; use a CSS variable from tokens.css",
     test: /(?<![&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/,
-    allowlisted: (file) => rawColourAllowlist.has(file),
+    allowlisted: (file) => file in rawColourAllowlist,
   },
   {
     id: "emoji",

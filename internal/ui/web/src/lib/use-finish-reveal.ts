@@ -2,11 +2,11 @@ import { useEffect, useRef } from "react"
 
 import { springCss } from "@/lib/motion"
 
-export function useFinishReveal<T extends HTMLElement>(conversationId: string, finished: boolean, fresh: boolean) {
+export function useFinishReveal<T extends HTMLElement>(conversationId: string, finished: boolean, { isFresh }: { isFresh: boolean }) {
   const ref = useRef<T>(null)
   const was = useRef<{ id: string; finished: boolean } | null>(null)
   useEffect(() => {
-    if (!fresh) return
+    if (!isFresh) return
     const before = was.current?.id === conversationId ? was.current.finished : true
     was.current = { id: conversationId, finished }
     const el = ref.current
@@ -20,6 +20,6 @@ export function useFinishReveal<T extends HTMLElement>(conversationId: string, f
       return
     }
     el.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], springCss("spatial-slow"))
-  }, [conversationId, finished, fresh])
+  }, [conversationId, finished, isFresh])
   return ref
 }

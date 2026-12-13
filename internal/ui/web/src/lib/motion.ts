@@ -10,6 +10,8 @@ export const springs = {
   "effects-slow": { dampingRatio: 1, stiffness: 800 },
 } as const
 
+export const overlaySpringClasses = { enter: "spring-spatial-default", exit: "data-ending-style:spring-spatial-fast" } as const
+
 export type SpringName = keyof typeof springs
 
 const reducedSprings: Record<SpringName, SpringName> = {

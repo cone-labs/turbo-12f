@@ -13,23 +13,23 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-const mock = (fresh: string | null): RailPanel => ({
+const mock = (contentToken: string | null): RailPanel => ({
   id: "mock",
   title: "Mock UI",
   sub: "Needs your OK",
   icon: Browsers,
   description: "The mock.",
-  fresh,
+  contentToken,
   children: <p>mock body</p>,
 })
 
-const plan = (fresh: string | null): RailPanel => ({
+const plan = (contentToken: string | null): RailPanel => ({
   id: "plan",
   title: "Plan",
   sub: "Needs your OK",
   icon: ClipboardText,
   description: "The plan.",
-  fresh,
+  contentToken,
   children: <p>plan body</p>,
 })
 
@@ -102,7 +102,7 @@ test("a saved copy of the data being replaced by the server's is not new content
 })
 
 test("a panel whose own data is still the saved copy is not opened by the fresh data", async () => {
-  const update = await mount([{ ...mock("m1"), ready: false }])
+  const update = await mount([{ ...mock("m1"), dataIsCurrent: false }])
   await update([mock("m2")])
   expect(screen.queryByText("mock body")).toBeNull()
   expect(button("Mock UI, Needs your OK, new")).toBeTruthy()

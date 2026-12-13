@@ -5,6 +5,7 @@ import { createContext, useContext } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 
+import { overlaySpringClasses } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/cone-labs/button";
 
@@ -17,7 +18,7 @@ const cssAnimationPresets = {
 	],
 };
 
-const modalTransition = "spring-spatial-default data-ending-style:spring-spatial-fast";
+const modalTransition = `${overlaySpringClasses.enter} ${overlaySpringClasses.exit}`;
 
 interface DialogContextValue {
 	modal: boolean | "trap-focus";

@@ -25,10 +25,4 @@ A line, or the line after a `design-check: allow <reason>` comment, can opt out 
 
 ## Raw-colour allowlist
 
-Files whose raw colours are token definitions or user-visible data, not styling:
-
-- `src/index.css`: token definitions (the light/dark values the rest of the UI reads through `var()`)
-- `src/components/language-mark.tsx`: each language's brand colour, shown as data next to its name
-- `src/components/mock/designs.ts`: palettes of the mock designs the user is choosing between (content, not chrome)
-- `src/components/signoff/annotate.ts`: pen colours painted into the user's screenshot annotation (image data)
-- `src/components/interactive-question-card.tsx`: fallback look options, swatches of the user's product palette
+Files whose raw colours are token definitions or user-visible data, not styling, are listed in `rawColourAllowlist` in `check-design.ts`, each with its reason.

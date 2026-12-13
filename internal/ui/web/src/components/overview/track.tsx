@@ -91,7 +91,7 @@ function Marker({ mood, paused }: { mood: Mood; paused: boolean }) {
 
 export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, actions, status }: { id: string; fresh: boolean; reading: Reading; lanes: Lane[]; detailed: boolean; title: string; actions?: ReactNode; status?: ReactNode }) {
   const { sectors, here, position, finished, mood } = reading
-  const flag = useFinishReveal<HTMLSpanElement>(id, finished, fresh)
+  const flag = useFinishReveal<HTMLSpanElement>(id, finished, { isFresh: fresh })
   return (
     <section aria-labelledby="track-title" className="bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs md:p-5">
       {finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-y-0 end-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)] rtl:[mask-image:linear-gradient(to_right,black,transparent)]" />}

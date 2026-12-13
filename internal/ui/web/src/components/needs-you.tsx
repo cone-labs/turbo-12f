@@ -163,7 +163,7 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
   )
 }
 
-function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
+export function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
   const reduce = useReducedMotion() ?? false
   const present = useIsPresent()
   const leaving = !present && !reduce

@@ -550,7 +550,7 @@ function Conversation({
       sub: !showDraftRepoCard ? "Draft files" : d.repoConfirmed ? "Name set" : "Needs a name",
       icon: FolderSimple,
       description: "The local draft project and the GitHub repository name it will get.",
-      fresh: showDraftRepoCard && !d.repoConfirmed ? `repo:${d.suggestedRepoName ?? ""}` : null,
+      contentToken: showDraftRepoCard && !d.repoConfirmed ? `repo:${d.suggestedRepoName ?? ""}` : null,
       children: (
         <div className="space-y-4">
           {showDraftRepoCard && (
@@ -579,7 +579,7 @@ function Conversation({
       sub: mock.approved ? "Approved" : earlyMock ? "Early draft" : "Needs your OK",
       icon: Browsers,
       description: "The mock of the screens and what you can do with it.",
-      fresh: mock.approved || skipMockUI ? null : `mock:${mock.rev}:${earlyMock ? "early" : "plan"}`,
+      contentToken: mock.approved || skipMockUI ? null : `mock:${mock.rev}:${earlyMock ? "early" : "plan"}`,
       children: (
         <MockUIStudio
           framed={false}
@@ -603,7 +603,7 @@ function Conversation({
       sub: d.confirmed ? "Confirmed" : d.access.acceptor ? "Needs your OK" : "Ready to read",
       icon: ClipboardText,
       description: d.confirmed ? "The plan that was confirmed." : "The plan in plain words, to confirm or change.",
-      fresh: d.confirmed ? null : `plan:${tokenOf(d.plain ?? "")}`,
+      contentToken: d.confirmed ? null : `plan:${tokenOf(d.plain ?? "")}`,
       children: d.confirmed ? (
         <div className="space-y-3">
           <p className="text-muted-foreground text-xs">Confirmed by {d.confirmed}</p>
@@ -620,9 +620,9 @@ function Conversation({
     sub: count(decisionList?.length ?? 0, "decision"),
     icon: Scales,
     description: "What was decided for you and by you in this conversation.",
-    fresh: decisionList && decisionList.length > 0 ? `decisions:${decisionList.length}` : null,
-    ready: decisionsPage.fresh,
-    show: decisionList !== undefined && decisionList.length > 0,
+    contentToken: decisionList && decisionList.length > 0 ? `decisions:${decisionList.length}` : null,
+    dataIsCurrent: decisionsPage.fresh,
+    visible: decisionList !== undefined && decisionList.length > 0,
     children: decisionsPage.data && (
       <DecisionsPanel
         decisions={decisionsPage.data.decisions}

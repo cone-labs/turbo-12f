@@ -14,7 +14,7 @@ import {
   useRailDrawer,
   type RailId,
 } from "@/components/conversation/observer-slot"
-import { newContent, readSeen, writeSeen, type Baseline, type Seen } from "@/components/conversation/rail-seen"
+import { newContent, readSeen, recordBaseline, shouldAutoOpen, writeSeen, type Baseline, type Seen } from "@/components/conversation/rail-seen"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
@@ -31,9 +31,9 @@ export type RailPanel = {
   sub: string
   icon: Icon
   description: string
-  fresh: string | null
-  ready?: boolean
-  show?: boolean
+  contentToken: string | null
+  dataIsCurrent?: boolean
+  visible?: boolean
   children: ReactNode
 }
 
@@ -69,7 +69,7 @@ const buttonClass =
   "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
 
 export function ConversationRail({ conversation, live, panels: offered }: { conversation: string; live: boolean; panels: RailPanel[] }) {
-  const panels = offered.filter((p) => p.show !== false)
+  const panels = offered.filter((p) => p.visible !== false)
   const dock = useObserverDock()
   const open = useRailDrawer()
   const observerOpen = useObserverDrawerOpen()
@@ -97,7 +97,7 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
 
   const markSeen = useCallback(
     (id: RailId) => {
-      const token = panelsRef.current.find((p) => p.id === id)?.fresh
+      const token = panelsRef.current.find((p) => p.id === id)?.contentToken
       if (!token || seenRef.current[id] === token) return
       seenRef.current = { ...seenRef.current, [id]: token }
       writeSeen(conversation, seenRef.current)
@@ -136,7 +136,7 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
   })
 
   const shownPanel = open !== null ? panels.find((p) => p.id === open) : undefined
-  const shownToken = shownPanel?.fresh
+  const shownToken = shownPanel?.contentToken
   useEffect(() => {
     if (open !== null && shownToken) markSeen(open)
   }, [open, shownToken, markSeen])
@@ -149,21 +149,25 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
   }, [open, panels])
 
   useEffect(() => {
-    const first = !armed.current
+    const baselineOnly = !armed.current
     armed.current = live
     baseline.current ??= new Map()
-    const id = newContent(
-      baseline.current,
-      offered.map((p) => ({ id: p.id, fresh: p.fresh, ready: p.ready ?? true })),
-      seenRef.current,
-      first,
-    )
-    if (id === null || !beside) return
-    if (observerOpen || explainOpen || choicesOpen || anyLeaving || leaving !== null) return
-    if (open !== null && shownPanel?.fresh !== null) return
-    if (dock.drawer?.closest("aside")?.contains(document.activeElement)) return
-    if (document.querySelector(OVERLAY)) return
-    openPanel(id, true)
+    const offers = offered.map((p) => ({ id: p.id, contentToken: p.contentToken, dataIsCurrent: p.dataIsCurrent ?? true }))
+    if (baselineOnly) {
+      recordBaseline(baseline.current, offers)
+      return
+    }
+    const arrived = newContent(baseline.current, offers, seenRef.current)
+    if (arrived === null) return
+    const autoOpen = shouldAutoOpen({
+      arrived,
+      roomBeside: beside,
+      otherDrawerShowing: observerOpen || explainOpen || choicesOpen || anyLeaving || leaving !== null,
+      openPanelHasNews: open !== null && shownPanel?.contentToken !== null,
+      focusInDrawer: Boolean(dock.drawer?.closest("aside")?.contains(document.activeElement)),
+      overlayShowing: document.querySelector(OVERLAY) !== null,
+    })
+    if (autoOpen) openPanel(arrived, true)
   }, [offered])
 
   useEffect(() => {
@@ -210,7 +214,7 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
   if (!slot || panels.length === 0) return null
 
   const buttons = panels.map((p) => {
-    const unseen = p.fresh !== null && seen[p.id] !== p.fresh
+    const unseen = p.contentToken !== null && seen[p.id] !== p.contentToken
     const Glyph = p.icon
     return (
       <button

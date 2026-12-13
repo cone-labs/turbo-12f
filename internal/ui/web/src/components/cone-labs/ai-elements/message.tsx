@@ -328,11 +328,19 @@ function AIMessageBranchPage({ className = "", children, ...props }: AIMessageBr
 	);
 }
 
-async function copyText(text: string): Promise<void> {
+async function tryClipboardApi(text: string): Promise<boolean> {
 	try {
 		await navigator.clipboard.writeText(text);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+async function copyText(text: string): Promise<void> {
+	if (await tryClipboardApi(text)) {
 		return;
-	} catch {}
+	}
 	const textarea = document.createElement("textarea");
 	textarea.value = text;
 	textarea.style.position = "fixed";

@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, CheckCircle, MagicWand, PencilSimple, Sparkle } from "@phosphor-icons/react"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import type { ContextQuestion, QuestionOption } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
@@ -106,6 +106,36 @@ export function batchAnswerText(items: { question: string; answer: string }[]): 
   return items.map((it, i) => `${i + 1}. ${it.question}\nAnswer: ${it.answer}`).join("\n\n")
 }
 
+function useStepSlide(step: number) {
+  const body = useRef<HTMLDivElement>(null)
+  const shownStep = useRef(step)
+  const lastFocus = useRef<EventTarget | null>(null)
+  const viaPointer = useRef(false)
+  const slide = useRef<Animation | null>(null)
+  useLayoutEffect(() => {
+    const el = body.current
+    const from = shownStep.current
+    shownStep.current = step
+    if (from === step || !el) return
+    slide.current?.cancel()
+    slide.current = null
+    const active = document.activeElement
+    if (lastFocus.current instanceof Node && !lastFocus.current.isConnected && (active === null || active === document.body)) {
+      el.querySelector<HTMLElement>("button:enabled, textarea:enabled")?.focus()
+    }
+    if (!viaPointer.current || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const dx = step > from ? "0.5rem" : "-0.5rem"
+    slide.current = el.animate([{ opacity: 0, transform: `translateX(${dx})` }, { opacity: 1, transform: "none" }], springCss("spatial-default"))
+  }, [step])
+  const rememberFocus = useCallback((target: EventTarget) => {
+    lastFocus.current = target
+  }, [])
+  const setViaPointer = useCallback((next: boolean) => {
+    viaPointer.current = next
+  }, [])
+  return { body, setViaPointer, rememberFocus }
+}
+
 export function InteractiveQuestionCard({
   questions,
   canDecide,
@@ -128,26 +158,7 @@ export function InteractiveQuestionCard({
   const total = questions.length
   const [step, setStep] = useState(0)
   const [entries, setEntries] = useState<Record<string, Entry>>({})
-  const stepBody = useRef<HTMLDivElement>(null)
-  const shownStep = useRef(step)
-  const lastFocus = useRef<EventTarget | null>(null)
-  const pointerStep = useRef(false)
-  const stepAnim = useRef<Animation | null>(null)
-  useLayoutEffect(() => {
-    const el = stepBody.current
-    const from = shownStep.current
-    shownStep.current = step
-    if (from === step || !el) return
-    stepAnim.current?.cancel()
-    stepAnim.current = null
-    const active = document.activeElement
-    if (lastFocus.current instanceof Node && !lastFocus.current.isConnected && (active === null || active === document.body)) {
-      el.querySelector<HTMLElement>("button:enabled, textarea:enabled")?.focus()
-    }
-    if (!pointerStep.current || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const dx = step > from ? "0.5rem" : "-0.5rem"
-    stepAnim.current = el.animate([{ opacity: 0, transform: `translateX(${dx})` }, { opacity: 1, transform: "none" }], springCss("spatial-default"))
-  }, [step])
+  const { body: stepBody, setViaPointer, rememberFocus } = useStepSlide(step)
 
   const resolved = questions.map((q, i) => {
     const { kind, options } = fallbackOptionsFor(q)
@@ -222,21 +233,21 @@ export function InteractiveQuestionCard({
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target) || k.disabled) return
       if (e.key === "ArrowLeft") {
         e.preventDefault()
-        pointerStep.current = false
+        setViaPointer(false)
         k.goBack()
       } else if (e.key === "ArrowRight") {
         e.preventDefault()
-        pointerStep.current = false
+        setViaPointer(false)
         k.goForward()
       } else if (!k.reviewing && /^[1-9]$/.test(e.key) && Number(e.key) <= k.optionCount) {
         e.preventDefault()
-        pointerStep.current = false
+        setViaPointer(false)
         k.pick(k.at, Number(e.key) - 1)
       }
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
-  }, [])
+  }, [setViaPointer])
 
   if (total === 0 || !current) return null
   const category = mustHaveLabels[current.q.must_have] ?? current.q.must_have
@@ -248,10 +259,10 @@ export function InteractiveQuestionCard({
       className="border-border bg-card gap-4 p-4 sm:p-5"
       aria-label="Interactive question"
       onPointerDownCapture={() => {
-        pointerStep.current = true
+        setViaPointer(true)
       }}
       onKeyDownCapture={() => {
-        pointerStep.current = false
+        setViaPointer(false)
       }}
     >
       <div className="space-y-2.5">
@@ -300,7 +311,7 @@ export function InteractiveQuestionCard({
         ref={stepBody}
         className="flex flex-col gap-4"
         onFocus={(e) => {
-          lastFocus.current = e.target
+          rememberFocus(e.target)
         }}
       >
       {reviewing ? (
