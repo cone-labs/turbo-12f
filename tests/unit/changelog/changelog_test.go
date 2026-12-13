@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 const (
@@ -20,7 +22,7 @@ var (
 
 func TestEveryChangelogEntryIsAtMostTwoShortLines(t *testing.T) {
 	t.Parallel()
-	data, err := os.ReadFile("../../../CHANGELOG.md")
+	data, err := os.ReadFile(repo.Path("CHANGELOG.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

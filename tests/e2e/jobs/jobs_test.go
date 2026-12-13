@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 var adapterBin string
@@ -22,7 +23,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	adapterBin = filepath.Join(dir, "t12-adapter")
-	if out, err := exec.Command("go", "build", "-o", adapterBin, "../../../cmd/t12-adapter").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", adapterBin, repo.Path("cmd", "t12-adapter")).CombinedOutput(); err != nil {
 		panic(string(out))
 	}
 	code := m.Run()

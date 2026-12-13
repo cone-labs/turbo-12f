@@ -5,10 +5,12 @@ import (
 	"os"
 	"regexp"
 	"testing"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func TestTheWorkflowTimeoutIsTheWorkerRunLimitTheCredentialOutlives(t *testing.T) {
-	raw, err := os.ReadFile("../../../.github/workflows/t12-worker.yml")
+	raw, err := os.ReadFile(repo.Path(".github", "workflows", "t12-worker.yml"))
 	if err != nil {
 		t.Fatal(err)
 	}

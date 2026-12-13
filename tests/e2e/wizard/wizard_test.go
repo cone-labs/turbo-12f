@@ -18,6 +18,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 	"github.com/cone-labs/turbo-12f/tests/support/wizardfake"
 )
 
@@ -34,7 +35,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	wizardBin, fakeBin = filepath.Join(dir, "t12-wizard"), filepath.Join(dir, "wizardfake")
-	for out, pkg := range map[string]string{wizardBin: "../../../cmd/t12-wizard", fakeBin: "../../support/bin/wizardfake"} {
+	for out, pkg := range map[string]string{wizardBin: repo.Path("cmd", "t12-wizard"), fakeBin: repo.Path("tests", "support", "bin", "wizardfake")} {
 		if msg, err := exec.Command("go", "build", "-o", out, pkg).CombinedOutput(); err != nil {
 			panic(string(msg))
 		}

@@ -9,17 +9,17 @@ import (
 	"testing"
 
 	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func TestSetupScriptClaudeHarnessAndEnv(t *testing.T) {
 	t.Parallel()
-	scriptsDir := factoryScriptsDir(t)
 	repoDir := filepath.Join(t.TempDir(), "repo")
 	if err := os.MkdirAll(filepath.Join(repoDir, "scripts"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"setup.sh", "container-engine.sh"} {
-		data, err := os.ReadFile(filepath.Join(scriptsDir, name))
+		data, err := os.ReadFile(repo.Path("scripts", name))
 		if err != nil {
 			t.Fatal(err)
 		}

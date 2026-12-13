@@ -8,6 +8,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/model"
 	"github.com/cone-labs/turbo-12f/internal/profile"
 	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func newLoop(t *testing.T) map[string]any {
@@ -117,7 +118,7 @@ func TestIntakeIsValidatedAndOnlyTheProfileMaySetIt(t *testing.T) {
 
 func TestTheExampleTaskIsAValidTask(t *testing.T) {
 	t.Parallel()
-	data, err := os.ReadFile("../../../examples/task.json")
+	data, err := os.ReadFile(repo.Path("examples", "task.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

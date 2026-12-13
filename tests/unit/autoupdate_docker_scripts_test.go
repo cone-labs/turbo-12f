@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func TestAutoupdateDockerLockHealthPhaseAndRollback(t *testing.T) {
@@ -303,7 +304,7 @@ exit 0
 		t.Parallel()
 		isolated := t.TempDir()
 		wrapper := filepath.Join(isolated, "autoupdate-docker.sh")
-		data, err := os.ReadFile(filepath.Join(factoryScriptsDir(t), "autoupdate-docker.sh"))
+		data, err := os.ReadFile(repo.Path("scripts", "autoupdate-docker.sh"))
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func TestAutoupdateDockerColimaAutoDetectsSocketAndDefaultsDarwinRoot(t *testing.T) {
@@ -335,7 +337,7 @@ func TestAutoupdateDockerReviewRegressions(t *testing.T) {
 		fakeHome := shortTempDir(t)
 		root := filepath.Join(fakeHome, "t12")
 
-		examplePath := filepath.Clean(filepath.Join(factoryScriptsDir(t), "..", ".env.compose.example"))
+		examplePath := repo.Path(".env.compose.example")
 		exampleBytes, err := os.ReadFile(examplePath)
 		if err != nil {
 			t.Fatal(err)
@@ -526,7 +528,7 @@ exit 0
 
 func TestContainerEngineScriptEdgeCases(t *testing.T) {
 	t.Parallel()
-	cePath := filepath.Join(factoryScriptsDir(t), "container-engine.sh")
+	cePath := repo.Path("scripts", "container-engine.sh")
 
 	t.Run("fallback ignores default and other profiles unless T12_COLIMA_PROFILE is set", func(t *testing.T) {
 		t.Parallel()
@@ -788,7 +790,7 @@ func TestInstallLaunchAgentsContainerMode(t *testing.T) {
 	writeExec(t, filepath.Join(binDir, "uname"), "#!/usr/bin/env bash\necho Darwin\n")
 	writeExec(t, filepath.Join(binDir, "mise"), "#!/usr/bin/env bash\nexit 0\n")
 
-	script := filepath.Join(factoryScriptsDir(t), "install-launchagents.sh")
+	script := repo.Path("scripts", "install-launchagents.sh")
 
 	for _, badArgs := range [][]string{
 		{"--engine", "bogus"},
@@ -888,8 +890,8 @@ func TestInstallLaunchAgentsContainerMode(t *testing.T) {
 
 func TestSetupScriptDoesNotMutateGlobalDockerContext(t *testing.T) {
 	t.Parallel()
-	cePath := filepath.Join(factoryScriptsDir(t), "container-engine.sh")
-	setupPath := filepath.Join(factoryScriptsDir(t), "setup.sh")
+	cePath := repo.Path("scripts", "container-engine.sh")
+	setupPath := repo.Path("scripts", "setup.sh")
 
 	setupData, err := os.ReadFile(setupPath)
 	if err != nil {

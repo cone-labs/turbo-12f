@@ -21,6 +21,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/spec"
 	"github.com/cone-labs/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 type tsTokKind int
@@ -832,8 +833,7 @@ func seedContractApp(t *testing.T) (*app, string, string) {
 
 func TestUIContractsMatchTypeScriptAndLiveHandlers(t *testing.T) {
 	t.Parallel()
-	factoryRoot := filepath.Join("..", "..", "..")
-	typesSrc, err := os.ReadFile(filepath.Join(factoryRoot, "internal", "ui", "web", "src", "api", "types.ts"))
+	typesSrc, err := os.ReadFile(repo.Path("internal", "ui", "web", "src", "api", "types.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -842,7 +842,7 @@ func TestUIContractsMatchTypeScriptAndLiveHandlers(t *testing.T) {
 	bindings := ui.ContractTypes()
 
 	t.Run("routes-covered", func(t *testing.T) {
-		serverSrc, err := os.ReadFile(filepath.Join(factoryRoot, "internal", "ui", "server.go"))
+		serverSrc, err := os.ReadFile(repo.Path("internal", "ui", "server.go"))
 		if err != nil {
 			t.Fatal(err)
 		}

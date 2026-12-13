@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func ev(seq int, at float64, typ, lane, role string, detail map[string]any) Event {
@@ -442,7 +444,7 @@ func TestPixelDiffRatio(t *testing.T) {
 }
 
 func TestCatalogueIsDocumented(t *testing.T) {
-	raw, err := os.ReadFile("../../docs/metrics.md")
+	raw, err := os.ReadFile(repo.Path("docs", "metrics.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

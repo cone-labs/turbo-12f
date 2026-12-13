@@ -16,6 +16,7 @@ import (
 	fwd "github.com/cone-labs/turbo-12f/internal/adapters/docs"
 	"github.com/cone-labs/turbo-12f/internal/docs"
 	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 type upstream struct {
@@ -139,7 +140,7 @@ func TestAForwarderThatCannotStartLeavesTheSessionWithoutDocsAndSaysSo(t *testin
 
 func TestCallSocketAndAttachAgainstLiveForwarder(t *testing.T) {
 	bin := t.TempDir()
-	if out, err := exec.Command("go", "build", "-o", bin, "../../../cmd/t12-adapter").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", bin, repo.Path("cmd", "t12-adapter")).CombinedOutput(); err != nil {
 		t.Fatalf("build t12-adapter: %v\n%s", err, out)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))

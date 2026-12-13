@@ -3,7 +3,6 @@ package drive_test
 import (
 	"encoding/json"
 	"os/exec"
-	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -12,6 +11,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/docs"
 	"github.com/cone-labs/turbo-12f/internal/globs"
 	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func TestGuardTSContractsAndGlobMatchMatchGo(t *testing.T) {
@@ -24,10 +24,7 @@ func TestGuardTSContractsAndGlobMatchMatchGo(t *testing.T) {
 		}
 	}
 
-	guardTS, err := filepath.Abs(filepath.Join("..", "..", "..", "assets", "adapters", "omp", "guard.ts"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	guardTS := repo.Path("assets", "adapters", "omp", "guard.ts")
 	type globCase struct {
 		Glob string `json:"glob"`
 		Path string `json:"path"`

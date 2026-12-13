@@ -12,6 +12,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/runner"
 	"github.com/cone-labs/turbo-12f/internal/sandbox"
 	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func shortTempDir(t *testing.T) string {
@@ -55,7 +56,7 @@ func staleUnixSocket(t *testing.T, sockPath string) {
 
 func copyScript(t *testing.T, srcName, dstPath string) {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(factoryScriptsDir(t), srcName))
+	data, err := os.ReadFile(repo.Path("scripts", srcName))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -585,7 +586,7 @@ exit 1
 
 func TestDockerHostDiscoveryMatchesBetweenGoAndContainerEngineScript(t *testing.T) {
 	t.Parallel()
-	cePath := filepath.Join(factoryScriptsDir(t), "container-engine.sh")
+	cePath := repo.Path("scripts", "container-engine.sh")
 	home := shortTempDir(t)
 	staleColimaHome := shortTempDir(t)
 	staleUnixSocket(t, filepath.Join(staleColimaHome, "t12", "docker.sock"))

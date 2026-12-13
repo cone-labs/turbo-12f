@@ -19,6 +19,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/tests/support/httpfake"
 	"github.com/cone-labs/turbo-12f/tests/support/intakefake"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 const (
@@ -341,7 +342,7 @@ func TestTheIntakeAdaptersImportOnlyTheStandardLibraryAndTheSharedHelpers(t *tes
 	const prefix = "github.com/cone-labs/turbo-12f/"
 	allowed := map[string]bool{prefix + "internal/adapters/common": true, prefix + "internal/store": true,
 		prefix + "internal/model": true, prefix + "internal/record": true}
-	files, err := filepath.Glob("../../../internal/adapters/intake/*.go")
+	files, err := filepath.Glob(repo.Path("internal", "adapters", "intake", "*.go"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no sources: %v", err)
 	}

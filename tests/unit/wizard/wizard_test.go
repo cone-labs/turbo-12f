@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/cone-labs/turbo-12f/internal/wizard"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 const module = "github.com/cone-labs/turbo-12f"
@@ -14,7 +15,7 @@ const module = "github.com/cone-labs/turbo-12f"
 func TestTheWizardImportsOnlyTheStandardLibraryAndTheFactoryItself(t *testing.T) {
 	t.Parallel()
 	cmd := exec.Command("go", "list", "-buildvcs=false", "-deps", "-f", "{{.ImportPath}} {{.Standard}}", "./cmd/t12-wizard")
-	cmd.Dir = filepath.Join("..", "..", "..")
+	cmd.Dir = repo.Root()
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("go list: %v", err)
