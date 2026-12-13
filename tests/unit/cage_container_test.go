@@ -38,8 +38,8 @@ func (h *cageHost) Physical(dir string) (string, bool) {
 	if h.kinds[dir] != container.Dir {
 		return "", false
 	}
-	if real, ok := h.links[dir]; ok {
-		return real, true
+	if actual, ok := h.links[dir]; ok {
+		return actual, true
 	}
 	return dir, true
 }

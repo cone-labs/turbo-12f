@@ -1204,18 +1204,18 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 		if repoSlug != "" {
 			visibleRepos[name] = repoSlug
 		}
-		if cap := s.maxIssues(projects[name]); cap > 0 && cap != page.MaxIssues {
-			visibleCaps[name] = cap
+		if capacity := s.maxIssues(projects[name]); capacity > 0 && capacity != page.MaxIssues {
+			visibleCaps[name] = capacity
 		}
-		healthy, diagnostic := projectFSHealth(projects[name])
+		capacity, diagnostic := projectFSHealth(projects[name])
 		if s.Cloud != nil {
 			var cpPtr *record.ConnectedProject
 			if cp, ok := inv.connectedByName[name]; ok {
 				cpPtr = &cp
 			}
-			healthy, diagnostic = s.cloudRequestHealth(cpPtr)
+			capacity, diagnostic = s.cloudRequestHealth(cpPtr)
 		}
-		stat := projectStat{Name: name, Repository: repoSlug, Role: st.RoleIn(v.User, name), Healthy: healthy, Diagnostic: diagnostic}
+		stat := projectStat{Name: name, Repository: repoSlug, Role: st.RoleIn(v.User, name), Healthy: capacity, Diagnostic: diagnostic}
 		for _, row := range page.Requests {
 			if row.Project == name {
 				stat.Requests++

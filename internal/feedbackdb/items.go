@@ -97,12 +97,12 @@ const (
 
 func ObjectKey(sha string) string { return "feedback/" + sha }
 
-func clip(s string, max int) string {
+func clip(s string, limit int) string {
 	s = strings.ToValidUTF8(strings.TrimSpace(s), "")
-	if utf8.RuneCountInString(s) <= max {
+	if utf8.RuneCountInString(s) <= limit {
 		return s
 	}
-	return string([]rune(s)[:max])
+	return string([]rune(s)[:limit])
 }
 
 func (d *Draft) clean() error {

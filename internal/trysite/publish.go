@@ -103,7 +103,7 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 		out.State, out.Reason = Refused, reason
 		return out, s.recordRefusal(ctx, req.Project, provider, req.RequestID, req.By, reason)
 	}
-	declined := func(provider string, r *Refusal) (Outcome, error) {
+	declined := func(provider string, r *RefusalError) (Outcome, error) {
 		if r.Cooldown {
 			out.State, out.Reason = Refused, r.Reason
 			return out, nil
@@ -149,7 +149,7 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 			return out, err
 		}
 		if refusal == nil {
-			refusal = &Refusal{Reason: "The factory's free test sites are all in use; try again in a few minutes."}
+			refusal = &RefusalError{Reason: "The factory's free test sites are all in use; try again in a few minutes."}
 		}
 		return declined(prov.Name(), refusal)
 	}

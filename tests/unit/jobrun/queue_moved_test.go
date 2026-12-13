@@ -17,12 +17,12 @@ import (
 	"github.com/cone-labs/turbo-12f/tests/support/jobfix"
 )
 
-func runQueue(f *jobfix.Fix, queueDir string, max string) (code int, stdout, stderr string) {
+func runQueue(f *jobfix.Fix, queueDir string, limit string) (code int, stdout, stderr string) {
 	var out, errb bytes.Buffer
 	env := common.OSEnv()
 	env.Stdout, env.Stderr = &out, &errb
 	env.Open = f.Open
-	code = queue.Main([]string{"--home", f.Home, "--queue", queueDir, "--max", max}, env)
+	code = queue.Main([]string{"--home", f.Home, "--queue", queueDir, "--max", limit}, env)
 	return code, out.String(), errb.String()
 }
 

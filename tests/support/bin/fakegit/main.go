@@ -27,8 +27,8 @@ func main() {
 		}
 		return
 	}
-	real := os.Getenv("REAL_GIT")
-	err := syscall.Exec(real, append([]string{real}, args...), os.Environ())
-	fmt.Fprintf(os.Stderr, "fake git: cannot run %s: %v\n", real, err)
+	actual := os.Getenv("REAL_GIT")
+	err := syscall.Exec(actual, append([]string{actual}, args...), os.Environ())
+	fmt.Fprintf(os.Stderr, "fake git: cannot run %s: %v\n", actual, err)
 	os.Exit(127)
 }

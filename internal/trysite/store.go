@@ -34,13 +34,13 @@ func (s Store) now() time.Time {
 
 const advisoryLock = 7412030
 
-type Refusal struct {
+type RefusalError struct {
 	Reason   string
 	FreesAt  time.Time
 	Cooldown bool
 }
 
-func (r *Refusal) Error() string { return r.Reason }
+func (r *RefusalError) Error() string { return r.Reason }
 
 func until(now, t time.Time) string {
 	d := t.Sub(now).Round(time.Minute)
@@ -86,12 +86,12 @@ WHERE project = $1::text AND created_at > $2::timestamptz AND (state = 'live' OR
 	return last.Add(ProjectInterval), nil
 }
 
-func (s Store) Check(ctx context.Context, project string, l Limits) (*Refusal, error) {
+func (s Store) Check(ctx context.Context, project string, l Limits) (*RefusalError, error) {
 	now := s.now()
 	if frees, err := s.nextStart(ctx, project); err != nil {
 		return nil, err
 	} else if !frees.IsZero() {
-		return &Refusal{FreesAt: frees, Cooldown: true, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
+		return &RefusalError{FreesAt: frees, Cooldown: true, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
 			int(ProjectInterval.Hours()), clock(frees), until(now, frees))}, nil
 	}
 	res, err := s.DB.Query(ctx, `SELECT project, max(expires_at) FROM try_sites
@@ -104,7 +104,7 @@ WHERE state IN ('building', 'live') AND expires_at > $1::timestamptz AND project
 		if err := res.Row(res.Len()-l.MaxLive).Scan(new(string), &first); err != nil {
 			return nil, err
 		}
-		return &Refusal{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
+		return &RefusalError{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
 			plural(l.MaxLive, "site", "sites"), clock(*first), until(now, *first))}, nil
 	}
 	return nil, nil

@@ -451,7 +451,7 @@ func (f *Fixture) Sessions() []Session {
 	for _, line := range Lines(f.t, f.OmpLog) {
 		var rec struct {
 			Argv    []string       `json:"argv"`
-			Ts      float64        `json:"ts"`
+			TS      float64        `json:"ts"`
 			Pid     int            `json:"pid"`
 			Role    string         `json:"role"`
 			Session string         `json:"session"`
@@ -461,7 +461,7 @@ func (f *Fixture) Sessions() []Session {
 			f.t.Fatalf("omp log: %v", err)
 		}
 		if rec.Argv != nil {
-			sessions = append(sessions, Session{Argv: rec.Argv, Start: rec.Ts, Role: rec.Role, ID: rec.Session})
+			sessions = append(sessions, Session{Argv: rec.Argv, Start: rec.TS, Role: rec.Role, ID: rec.Session})
 			pids = append(pids, rec.Pid)
 			continue
 		}

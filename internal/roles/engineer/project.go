@@ -146,14 +146,14 @@ func linkDep(resolved, target string) error {
 func installRoots(argv0 string) []string {
 	var roots []string
 	for _, name := range []string{argv0, "node"} {
-		path, err := exec.LookPath(name)
+		actual, err := exec.LookPath(name)
 		if err != nil {
 			continue
 		}
-		if real, err := filepath.EvalSymlinks(path); err == nil {
-			path = real
+		if resolved, err := filepath.EvalSymlinks(actual); err == nil {
+			actual = resolved
 		}
-		bin := filepath.Dir(path)
+		bin := filepath.Dir(actual)
 		roots = append(roots, bin, filepath.Dir(bin))
 	}
 	return roots

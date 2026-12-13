@@ -118,10 +118,10 @@ func conversationOf(st *state) (thisTurn, request, words string, activeImgs []Im
 	return strings.Join(now, "\n"), request, strings.Join(all, "\n"), activeImgs
 }
 
-func snippet(s string, max int) string {
+func snippet(s string, limit int) string {
 	r := []rune(strings.Join(strings.Fields(s), " "))
-	if len(r) > max {
-		return string(r[:max-3]) + "..."
+	if len(r) > limit {
+		return string(r[:limit-3]) + "..."
 	}
 	return string(r)
 }

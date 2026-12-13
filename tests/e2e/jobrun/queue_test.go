@@ -54,9 +54,9 @@ func (q *queueEnv) exec(bin string, args ...string) result {
 	return result{code, out.String(), errb.String()}
 }
 
-func (q *queueEnv) pass(max string) map[string][2]string {
+func (q *queueEnv) pass(limit string) map[string][2]string {
 	q.t.Helper()
-	r := q.exec(queueBin, "--home", q.f.Home, "--queue", q.queue, "--max", max)
+	r := q.exec(queueBin, "--home", q.f.Home, "--queue", q.queue, "--max", limit)
 	if r.code != 0 {
 		q.t.Fatalf("t12-queue exited %d: %s", r.code, r.stderr)
 	}

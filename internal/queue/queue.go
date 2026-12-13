@@ -242,7 +242,7 @@ func Main(args []string, env common.Env) int {
 			err = pass(env, home, dir, *maxActive)
 		}
 	}
-	var busy lockBusy
+	var busy lockBusyError
 	switch {
 	case errors.As(err, &busy):
 		fmt.Fprintln(env.Stderr, "error: another t12-queue pass is running on this state home")
@@ -254,9 +254,9 @@ func Main(args []string, env common.Env) int {
 	return 0
 }
 
-type lockBusy struct{}
+type lockBusyError struct{}
 
-func (lockBusy) Error() string { return "busy" }
+func (lockBusyError) Error() string { return "busy" }
 
 const AdmissionLease = "queue:admission"
 
@@ -267,7 +267,7 @@ func pass(env common.Env, home record.Home, queueDir string, maxActive int) erro
 		return admit(env, home, queueDir, maxActive)
 	})
 	if errors.Is(err, record.ErrBusy) {
-		return lockBusy{}
+		return lockBusyError{}
 	}
 	return err
 }

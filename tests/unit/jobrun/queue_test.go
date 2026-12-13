@@ -48,10 +48,10 @@ func run(id, phase string, touches ...string) queue.Run {
 	return queue.Run{TaskID: id, Phase: phase, Base: "main", Candidate: "cand-" + id, Touches: touches}
 }
 
-func pass(t *testing.T, h *fakeHost, runs []queue.Run, tasks []queue.Task, max int) []string {
+func pass(t *testing.T, h *fakeHost, runs []queue.Run, tasks []queue.Task, limit int) []string {
 	t.Helper()
 	var out bytes.Buffer
-	if err := queue.Admit(h, "/home", runs, tasks, max, &out); err != nil {
+	if err := queue.Admit(h, "/home", runs, tasks, limit, &out); err != nil {
 		t.Fatalf("Admit: %v", err)
 	}
 	if out.Len() == 0 {

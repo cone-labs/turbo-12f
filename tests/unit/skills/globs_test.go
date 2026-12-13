@@ -92,8 +92,8 @@ func TestTheMatcherUsesTheCompiledPatternOfEveryGlob(t *testing.T) {
 			t.Errorf("%q vs %q: the matcher says %v, the compiled pattern %q says the opposite", row.glob, row.path, got, re)
 		}
 	}
-	any := workspace.Matcher([]string{"tests/**", "[z-a]", "spec/**"})
-	if !any("spec/a.rb") || !any("tests/a.rb") || any("lib/a.rb") {
+	anything := workspace.Matcher([]string{"tests/**", "[z-a]", "spec/**"})
+	if !anything("spec/a.rb") || !anything("tests/a.rb") || anything("lib/a.rb") {
 		t.Error("a glob that does not compile must match nothing and leave the others working")
 	}
 	if workspace.Matcher(nil)("tests/a.py") {

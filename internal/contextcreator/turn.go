@@ -336,7 +336,7 @@ func turnsLeft(st *State) int {
 	return max(0, st.MaxTurns-(st.Turns+1))
 }
 
-type sessionFail struct {
+type sessionError struct {
 	status      string
 	detail      string
 	errs        []GateError
@@ -344,7 +344,7 @@ type sessionFail struct {
 	what        string
 }
 
-func (f *sessionFail) Error() string {
+func (f *sessionError) Error() string {
 	return fmt.Sprintf("%s ended %q: %s", f.what, f.status, f.detail)
 }
 
@@ -398,7 +398,7 @@ func containsWords(text, quote string) bool {
 
 func isWordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
-func (e *Engine) runTurn(st *State) (*TurnReply, *sessionFail, error) {
+func (e *Engine) runTurn(st *State) (*TurnReply, *sessionError, error) {
 	fr, _, err := e.frameOf(st)
 	if err != nil {
 		return nil, nil, err
@@ -461,7 +461,7 @@ func (e *Engine) runTurn(st *State) (*TurnReply, *sessionFail, error) {
 	}
 	st.addUsage(usageOf(KindTurn, st.Config.promptOf(CreatorSystemFile), st.Turns+1, outcome, began))
 	if outcome.Status != omprpc.StatusAccepted || accepted == nil {
-		fail := &sessionFail{status: outcome.Status, detail: outcome.Detail, what: fmt.Sprintf("the Context creator's turn %d", st.Turns+1)}
+		fail := &sessionError{status: outcome.Status, detail: outcome.Detail, what: fmt.Sprintf("the Context creator's turn %d", st.Turns+1)}
 		if last != nil {
 			fail.errs = last.Errors
 			fail.gateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused

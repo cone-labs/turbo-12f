@@ -433,17 +433,17 @@ func ToolchainDirs(getenv func(string) string, userHome string) ([]string, error
 		if !filepath.IsAbs(entry) {
 			return nil, fmt.Errorf("T12_TOOLCHAIN_DIRS entry %q is not an absolute path", entry)
 		}
-		real, err := filepath.EvalSymlinks(entry)
+		resolved, err := filepath.EvalSymlinks(entry)
 		if err != nil {
-			real = filepath.Clean(entry)
+			resolved = filepath.Clean(entry)
 		}
-		if info, err := os.Stat(real); err != nil || !info.IsDir() {
+		if info, err := os.Stat(resolved); err != nil || !info.IsDir() {
 			return nil, fmt.Errorf("T12_TOOLCHAIN_DIRS entry %q is not a directory", entry)
 		}
-		if real == realHome || real == "/" || strings.HasPrefix(realHome+"/", real+"/") {
+		if resolved == realHome || resolved == "/" || strings.HasPrefix(realHome+"/", resolved+"/") {
 			return nil, fmt.Errorf("T12_TOOLCHAIN_DIRS entry %q would expose the home directory or more; name the toolchain's own install dir", entry)
 		}
-		dirs = append(dirs, real)
+		dirs = append(dirs, resolved)
 	}
 	return dirs, nil
 }
@@ -533,8 +533,8 @@ func DockerRunArgvIn(name, image, worktree, workdir, verifyHome, tempDir, goCach
 // bind resolves symlinks in the source: Colima shares /private/var/folders, not the /var/folders link, and would mount an empty directory.
 func bind(path, mode string) string {
 	src := path
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		src = real
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		src = resolved
 	}
 	return src + ":" + path + ":" + mode
 }

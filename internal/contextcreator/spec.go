@@ -76,7 +76,7 @@ type specInput struct {
 	Errors      string
 }
 
-func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionFail, error) {
+func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionError, error) {
 	fr, _, err := e.frameOf(st)
 	if err != nil {
 		return nil, nil, err
@@ -136,7 +136,7 @@ func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionFail, error) {
 	}
 	st.addUsage(usageOf(KindSpec, st.Config.promptOf(SpecSystemFile), st.Turns, outcome, began))
 	if outcome.Status != omprpc.StatusAccepted || accepted == nil {
-		fail := &sessionFail{status: outcome.Status, detail: outcome.Detail, what: "the spec writer's session"}
+		fail := &sessionError{status: outcome.Status, detail: outcome.Detail, what: "the spec writer's session"}
 		if last != nil {
 			fail.errs = last.Errors
 			fail.gateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused

@@ -25,8 +25,8 @@ func TestExecRunnerReportsStatusOutputDirectoryAndEnvironment(t *testing.T) {
 	dir := t.TempDir()
 	code, stdout, stderr := adapter.ExecRunner(
 		[]string{"sh", "-c", `echo "out $PWD $T12_PROBE"; echo err >&2; exit 3`}, dir, []string{"T12_PROBE=yes", "PATH=" + os.Getenv("PATH")})
-	real, _ := filepath.EvalSymlinks(dir)
-	if code != 3 || strings.TrimSpace(stdout) != "out "+real+" yes" || strings.TrimSpace(stderr) != "err" {
+	actual, _ := filepath.EvalSymlinks(dir)
+	if code != 3 || strings.TrimSpace(stdout) != "out "+actual+" yes" || strings.TrimSpace(stderr) != "err" {
 		t.Fatalf("code %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 }

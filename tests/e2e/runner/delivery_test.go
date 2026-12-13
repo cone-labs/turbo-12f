@@ -51,11 +51,11 @@ func (g forge) prepare(t *testing.T, ids ...string) {
 
 func (g forge) drive(t *testing.T, tokens []string, env map[string]string) string {
 	t.Helper()
-	real, err := exec.LookPath("git")
+	actual, err := exec.LookPath("git")
 	if err != nil {
 		t.Fatal(err)
 	}
-	set := map[string]string{"PATH": g.fakebin + string(os.PathListSeparator) + os.Getenv("PATH"), "REAL_GIT": real,
+	set := map[string]string{"PATH": g.fakebin + string(os.PathListSeparator) + os.Getenv("PATH"), "REAL_GIT": actual,
 		"FAKE_PUSH_LOG": g.pushLog, "FAKE_ADAPTER_LOG": g.adapterLog}
 	for _, name := range tokens {
 		set[name] = "not-a-real-token"

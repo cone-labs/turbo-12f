@@ -177,7 +177,7 @@ printf '%s\n' '{"event":"result","result":{"status":"ERROR","error":"API key not
 		Role: "context-creator", Harness: "agy", Model: "gemini-4-neon", Thinking: "medium", ScratchDir: scratch,
 		WorkerPrompt: "system", Cmd: []string{agy}, AgySchema: map[string]any{"type": "object"},
 		Env:      map[string]string{"T12_ROLE_KIND": "context-creator", "T12_WORKTREE": dir},
-		Environ:  re.Apply([]string{"PATH=" + os.Getenv("PATH"), "GEMINI_API_KEY=the-factorys-own-key"}),
+		Environ:  re.Apply([]string{"PATH=" + os.Getenv("PATH"), "GEMINI_API_KEY=the-factory-own-key"}),
 		RealHome: re.Dir,
 	})
 	if err != nil {

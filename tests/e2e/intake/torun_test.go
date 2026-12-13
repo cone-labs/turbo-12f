@@ -19,26 +19,26 @@ import (
 var (
 	binsOnce sync.Once
 	binsDir  string
-	binsErr  error
+	errBins  error
 )
 
 func bins(t *testing.T) string {
 	t.Helper()
 	binsOnce.Do(func() {
-		binsDir, binsErr = os.MkdirTemp("", "t12-bins-")
+		binsDir, errBins = os.MkdirTemp("", "t12-bins-")
 		for _, name := range []string{"t12", "t12-queue", "t12-adapter"} {
-			if binsErr != nil {
+			if errBins != nil {
 				return
 			}
 			out, err := exec.Command("go", "build", "-o", filepath.Join(binsDir, name),
 				"github.com/cone-labs/turbo-12f/cmd/"+name).CombinedOutput()
 			if err != nil {
-				binsErr = &buildError{name, string(out)}
+				errBins = &buildError{name, string(out)}
 			}
 		}
 	})
-	if binsErr != nil {
-		t.Fatal(binsErr)
+	if errBins != nil {
+		t.Fatal(errBins)
 	}
 	return binsDir
 }

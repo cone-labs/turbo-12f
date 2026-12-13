@@ -190,13 +190,13 @@ func escapeDelimiters(s string) string {
 	return closingTagRe.ReplaceAllString(s, "&lt;/$1")
 }
 
-func truncateRunes(s string, max int) string {
-	if max <= 0 {
+func truncateRunes(s string, limit int) string {
+	if limit <= 0 {
 		return ""
 	}
 	n := 0
 	for i := range s {
-		if n == max {
+		if n == limit {
 			return s[:i]
 		}
 		n++

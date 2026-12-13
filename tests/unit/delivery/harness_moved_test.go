@@ -40,13 +40,13 @@ func (harnessIO) SetOrigin(t *testing.T, repo, url string) {
 
 func (harnessIO) Run(t *testing.T, adapter string, args []string, env map[string]string, home record.Home) forgecontract.Result {
 	var stdout, stderr bytes.Buffer
-	real := common.OSEnv()
+	actual := common.OSEnv()
 	code := delivery.Main(adapter, args, common.Env{
 		Stdout: &stdout, Stderr: &stderr,
 		Open:   func(string) (record.Home, error) { return home, nil },
 		Getenv: func(key string) string { return env[key] },
-		Git:    real.Git,
-		Now:    real.Now,
+		Git:    actual.Git,
+		Now:    actual.Now,
 	})
 	return forgecontract.Result{Code: code, Stdout: stdout.String(), Stderr: stderr.String()}
 }

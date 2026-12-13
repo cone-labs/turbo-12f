@@ -22,7 +22,7 @@ func Main(adapter string, args []string, env common.Env) int {
 	case "sonarqube":
 		return sonarqube(args, env)
 	}
-	return env.Exit(common.Fatal{Code: 2, Msg: fmt.Sprintf("jobs: unknown adapter %q", adapter)})
+	return env.Exit(common.FatalError{Code: 2, Msg: fmt.Sprintf("jobs: unknown adapter %q", adapter)})
 }
 
 type options struct {
@@ -32,7 +32,7 @@ type options struct {
 func readArgs(adapter string, args []string) (options, map[string]any, error) {
 	var o options
 	if len(args) == 0 || args[0] != "job" {
-		return o, nil, common.Fatal{Code: 2, Msg: fmt.Sprintf("usage: %s job --job JSON --repo R --commit C --home H --out F", adapter)}
+		return o, nil, common.FatalError{Code: 2, Msg: fmt.Sprintf("usage: %s job --job JSON --repo R --commit C --home H --out F", adapter)}
 	}
 	set := flag.NewFlagSet(adapter, flag.ContinueOnError)
 	set.SetOutput(io.Discard)
@@ -42,7 +42,7 @@ func readArgs(adapter string, args []string) (options, map[string]any, error) {
 	set.StringVar(&o.home, "home", "", "")
 	set.StringVar(&o.out, "out", "", "")
 	if err := set.Parse(args[1:]); err != nil {
-		return o, nil, common.Fatal{Code: 2, Msg: fmt.Sprintf("%s: %v", adapter, err)}
+		return o, nil, common.FatalError{Code: 2, Msg: fmt.Sprintf("%s: %v", adapter, err)}
 	}
 	if o.job == "" {
 		return o, nil, common.Die("%s: --job is required", adapter)

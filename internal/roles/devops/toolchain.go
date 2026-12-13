@@ -21,11 +21,11 @@ func SuggestToolchainDirs() ([]string, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s is not on PATH", tool)
 		}
-		real, err := filepath.EvalSymlinks(path)
+		actual, err := filepath.EvalSymlinks(path)
 		if err != nil {
 			return nil, err
 		}
-		bin := filepath.Dir(real)
+		bin := filepath.Dir(actual)
 		if slices.Contains(systemBinDirs, bin) {
 			continue
 		}

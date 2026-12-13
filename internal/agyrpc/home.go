@@ -54,8 +54,8 @@ func samePath(a, b string) bool {
 		if abs, err := filepath.Abs(p); err == nil {
 			p = abs
 		}
-		if real, err := filepath.EvalSymlinks(p); err == nil {
-			return real
+		if actual, err := filepath.EvalSymlinks(p); err == nil {
+			return actual
 		}
 		return filepath.Clean(p)
 	}

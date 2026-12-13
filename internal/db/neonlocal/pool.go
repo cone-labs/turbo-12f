@@ -26,8 +26,8 @@ type idleConn struct {
 	when time.Time
 }
 
-func newPool(network, addr string, max int) *pool {
-	return &pool{network: network, addr: addr, sem: make(chan struct{}, max), idle: map[string][]idleConn{}}
+func newPool(network, addr string, limit int) *pool {
+	return &pool{network: network, addr: addr, sem: make(chan struct{}, limit), idle: map[string][]idleConn{}}
 }
 
 func (p *pool) get(ctx context.Context, spec connSpec) (*pgwire.Conn, error) {

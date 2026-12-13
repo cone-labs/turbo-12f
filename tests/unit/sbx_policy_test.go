@@ -355,12 +355,12 @@ func TestSbxDockerRunArgv(t *testing.T) {
 // link (/var/folders on macOS), so the source is the resolved path and the target the path as given.
 func TestSbxDockerRunArgvMountsTheRealDirectoryAtThePathAsGiven(t *testing.T) {
 	t.Parallel()
-	real := t.TempDir()
+	actual := t.TempDir()
 	link := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(real, link); err != nil {
+	if err := os.Symlink(actual, link); err != nil {
 		t.Fatal(err)
 	}
-	resolved, err := filepath.EvalSymlinks(real)
+	resolved, err := filepath.EvalSymlinks(actual)
 	if err != nil {
 		t.Fatal(err)
 	}

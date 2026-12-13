@@ -173,7 +173,7 @@ func (o *optString) Set(v string) error {
 	return nil
 }
 
-func (w *wizard) parse(name string, args []string, min, max int, define func(*flag.FlagSet)) ([]string, error) {
+func (w *wizard) parse(name string, args []string, floor, limit int, define func(*flag.FlagSet)) ([]string, error) {
 	set := flag.NewFlagSet("t12-wizard "+name, flag.ContinueOnError)
 	if define != nil {
 		define(set)
@@ -195,7 +195,7 @@ func (w *wizard) parse(name string, args []string, min, max int, define func(*fl
 		}
 		pos, args = append(pos, rest[0]), rest[1:]
 	}
-	if len(pos) < min || max >= 0 && len(pos) > max {
+	if len(pos) < floor || limit >= 0 && len(pos) > limit {
 		return nil, exit{2, fmt.Sprintf("%s\nt12-wizard %s: error: wrong number of arguments: %q", usage, name, pos)}
 	}
 	return pos, nil

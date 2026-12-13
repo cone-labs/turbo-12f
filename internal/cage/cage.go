@@ -85,11 +85,11 @@ func realPath(path string) (string, bool) {
 	if err != nil {
 		return path, false
 	}
-	real, err := filepath.EvalSymlinks(abs)
+	actual, err := filepath.EvalSymlinks(abs)
 	if err != nil {
 		return abs, false
 	}
-	return real, true
+	return actual, true
 }
 
 func abs(paths []string) ([]string, error) {
@@ -105,10 +105,10 @@ func abs(paths []string) ([]string, error) {
 }
 
 func CheckInstall(exe, home string) error {
-	real, _ := realPath(exe)
-	if within(home, real) {
+	actual, _ := realPath(exe)
+	if within(home, actual) {
 		return fmt.Errorf("refusing: this t12-cage (%s) runs from inside the state home; "+
-			"a builder never supplies its own cage, run the installed factory instead", real)
+			"a builder never supplies its own cage, run the installed factory instead", actual)
 	}
 	return nil
 }
@@ -163,14 +163,14 @@ func NewPlan(req Request, tmp string, d Deps) (Plan, error) {
 	extra := []string{tmp}
 	extra = append(extra, req.Write...)
 	for i, path := range extra {
-		real, exists := realPath(path)
+		actual, exists := realPath(path)
 		if !exists {
-			return Plan{}, fmt.Errorf("refusing: writable path does not exist: %s", real)
+			return Plan{}, fmt.Errorf("refusing: writable path does not exist: %s", actual)
 		}
-		extra[i] = real
+		extra[i] = actual
 		for _, protected := range []string{commonDir, home} {
-			if overlap(real, protected) {
-				return Plan{}, fmt.Errorf("refusing: writable path %s overlaps %s, which the cage protects", real, protected)
+			if overlap(actual, protected) {
+				return Plan{}, fmt.Errorf("refusing: writable path %s overlaps %s, which the cage protects", actual, protected)
 			}
 		}
 	}

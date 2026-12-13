@@ -381,8 +381,8 @@ func TestRemoveLeavesNoWorktreeRegistered(t *testing.T) {
 	t.Parallel()
 	r := newRepo(t)
 	r.blind()
-	real, _ := filepath.EvalSymlinks(r.dest)
-	if !strings.Contains(r.registered(), real) {
+	actual, _ := filepath.EvalSymlinks(r.dest)
+	if !strings.Contains(r.registered(), actual) {
 		t.Fatalf("the worktree is not registered:\n%s", r.registered())
 	}
 	if err := workspace.Remove(r.dest); err != nil {

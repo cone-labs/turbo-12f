@@ -60,8 +60,8 @@ func Argv(d Deps, args []string) ([]string, error) {
 	}
 	mounts := []string{d.Root}
 	add := func(path string) {
-		if real, ok := h.Physical(path); ok && !slices.Contains(mounts, real) {
-			mounts = append(mounts, real)
+		if actual, ok := h.Physical(path); ok && !slices.Contains(mounts, actual) {
+			mounts = append(mounts, actual)
 		}
 	}
 	home, prev := "", ""
@@ -180,14 +180,14 @@ func (osHost) Physical(dir string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	real, err := filepath.EvalSymlinks(abs)
+	actual, err := filepath.EvalSymlinks(abs)
 	if err != nil {
 		return "", false
 	}
-	if info, err := os.Stat(real); err != nil || !info.IsDir() {
+	if info, err := os.Stat(actual); err != nil || !info.IsDir() {
 		return "", false
 	}
-	return real, true
+	return actual, true
 }
 
 func (osHost) HomeRepo(dir string) (string, error) {

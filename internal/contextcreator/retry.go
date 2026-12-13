@@ -19,7 +19,7 @@ func (e *Engine) retryTokens() int {
 	return DefaultRetryTokens
 }
 
-func (e *Engine) sessionFailed(st *State, res *Result, f *sessionFail, paused string) (stop bool, err error) {
+func (e *Engine) sessionFailed(st *State, res *Result, f *sessionError, paused string) (stop bool, err error) {
 	if len(f.errs) > 0 {
 		st.Errors = f.errs[:min(len(f.errs), maxStoredErrors)]
 	}

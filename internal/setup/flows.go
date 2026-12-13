@@ -263,7 +263,7 @@ func (m *Manager) watchFlowPipes(provider string, gen uint64, stdout, stderr io.
 	return doneCh
 }
 
-func (m *Manager) finishFlowFailure(provider string, gen uint64, flowCtx context.Context, res flowResult, expiredMsg string, secrets []string) {
+func (m *Manager) finishFlowFailure(flowCtx context.Context, provider string, gen uint64, res flowResult, expiredMsg string, secrets []string) {
 	lower := strings.ToLower(res.summary + " " + res.err.Error())
 	state := FlowFailed
 	errMsg := RedactSecrets(res.err.Error(), secrets...)
@@ -361,7 +361,7 @@ func (m *Manager) streamFlow(provider, bin string, args, env []string, stdin str
 			m.markFlowSucceeded(provider, gen, msg)
 			return
 		}
-		m.finishFlowFailure(provider, gen, flowCtx, res, "Sign-in code or browser session expired. Retry to start a fresh sign-in.", secrets)
+		m.finishFlowFailure(flowCtx, provider, gen, res, "Sign-in code or browser session expired. Retry to start a fresh sign-in.", secrets)
 	}()
 
 	return *m.flowSnapshot(provider), nil
@@ -521,7 +521,7 @@ func (m *Manager) StartAgyOAuth() (FlowView, error) {
 					m.markFlowSucceeded("agy", gen, "agy sign-in finished.")
 					return
 				}
-				m.finishFlowFailure("agy", gen, flowCtx, res, "agy sign-in timed out. Run the SSH-safe command in a terminal or retry.", secrets)
+				m.finishFlowFailure(flowCtx, "agy", gen, res, "agy sign-in timed out. Run the SSH-safe command in a terminal or retry.", secrets)
 				return
 			}
 		}

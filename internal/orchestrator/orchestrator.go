@@ -700,11 +700,11 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 		if out.Question != "" {
 			if out.Category != EscalationUnrecoverable {
 				if cfg.AutoResolveTechnical {
-					cap := cfg.AutoResolveCap
-					if cap <= 0 {
-						cap = 3
+					capacity := cfg.AutoResolveCap
+					if capacity <= 0 {
+						capacity = 3
 					}
-					if state.answers < cap {
+					if state.answers < capacity {
 						reply, err := autoResolveTechnical(cfg, id, step, out)
 						if err != nil {
 							return nil, err

@@ -85,7 +85,7 @@ func linkDeps(run model.Run, worktree, checkout string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var real []string
+	var actual []string
 	for _, dep := range model.StringList(run["verify_deps"]) {
 		source, target := filepath.Join(worktree, dep), filepath.Join(checkout, dep)
 		if _, err := os.Stat(source); err != nil {
@@ -115,9 +115,9 @@ func linkDeps(run model.Run, worktree, checkout string) ([]string, error) {
 		if err := os.Symlink(resolved, target); err != nil {
 			return nil, err
 		}
-		real = append(real, resolved)
+		actual = append(actual, resolved)
 	}
-	return real, nil
+	return actual, nil
 }
 
 func evidenceBase(name string) string { return strings.TrimSuffix(name, ".txt") }

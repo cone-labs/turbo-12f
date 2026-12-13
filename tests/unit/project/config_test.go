@@ -59,12 +59,12 @@ func mustProblem(t *testing.T, projectJSON string, prefs *string, want string) {
 	t.Fatalf("no problem containing %q in %v", want, problems)
 }
 
-func replace(t *testing.T, s, old, new string) string {
+func replace(t *testing.T, s, old, fresh string) string {
 	t.Helper()
 	if !strings.Contains(s, old) {
 		t.Fatalf("%q not in fixture", old)
 	}
-	return strings.Replace(s, old, new, 1)
+	return strings.Replace(s, old, fresh, 1)
 }
 
 func TestProjectDefaults(t *testing.T) {

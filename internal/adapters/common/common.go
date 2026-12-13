@@ -76,21 +76,21 @@ func (e Env) OriginURL(dir string) string {
 func (e Env) Printf(format string, args ...any) { fmt.Fprintf(e.Stdout, format+"\n", args...) }
 func (e Env) Errorf(format string, args ...any) { fmt.Fprintf(e.Stderr, format+"\n", args...) }
 
-type Fatal struct {
+type FatalError struct {
 	Code int
 	Msg  string
 }
 
-func (f Fatal) Error() string { return f.Msg }
+func (f FatalError) Error() string { return f.Msg }
 
-func Die(format string, args ...any) error { return Fatal{Code: 1, Msg: fmt.Sprintf(format, args...)} }
+func Die(format string, args ...any) error { return FatalError{Code: 1, Msg: fmt.Sprintf(format, args...)} }
 
 func (e Env) Exit(err error) int {
 	if err == nil {
 		return 0
 	}
 	code := 1
-	if f, ok := err.(Fatal); ok {
+	if f, ok := err.(FatalError); ok {
 		code = f.Code
 	}
 	fmt.Fprintln(e.Stderr, err.Error())

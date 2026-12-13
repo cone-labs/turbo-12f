@@ -18,8 +18,8 @@ func Setup() (cleanup func()) {
 	for _, parent := range parents() {
 		if dir, err := os.MkdirTemp(parent, "t12-"); err == nil {
 			// macOS's /var/folders is a link to /private/var.
-			if real, err := filepath.EvalSymlinks(dir); err == nil {
-				dir = real
+			if actual, err := filepath.EvalSymlinks(dir); err == nil {
+				dir = actual
 			}
 			os.Setenv("TMPDIR", dir)
 			Parent = parent

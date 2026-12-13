@@ -109,8 +109,8 @@ func dispatch(args []string, stdout io.Writer, d Deps) (int, error) {
 }
 
 func openHome(dir string, d Deps) (record.Home, error) {
-	real, _ := realPath(filepath.Clean(dir))
-	if err := CheckInstall(d.Exe, real); err != nil {
+	actual, _ := realPath(filepath.Clean(dir))
+	if err := CheckInstall(d.Exe, actual); err != nil {
 		return record.Home{}, err
 	}
 	client := d.DB
@@ -120,5 +120,5 @@ func openHome(dir string, d Deps) (record.Home, error) {
 			return record.Home{}, err
 		}
 	}
-	return record.Open(client, real)
+	return record.Open(client, actual)
 }

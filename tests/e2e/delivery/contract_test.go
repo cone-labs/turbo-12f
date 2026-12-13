@@ -24,12 +24,12 @@ type inProcess struct{ harness }
 
 func (inProcess) Run(t *testing.T, adapter string, args []string, env map[string]string, h record.Home) forgecontract.Result {
 	var stdout, stderr bytes.Buffer
-	real := common.OSEnv()
+	actual := common.OSEnv()
 	code := delivery.Main(adapter, args, common.Env{
 		Stdout: &stdout, Stderr: &stderr,
 		Getenv: func(key string) string { return env[key] },
-		Git:    real.Git,
-		Now:    real.Now,
+		Git:    actual.Git,
+		Now:    actual.Now,
 		Open:   func(string) (record.Home, error) { return h, nil },
 	})
 	return forgecontract.Result{Code: code, Stdout: stdout.String(), Stderr: stderr.String()}
