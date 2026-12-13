@@ -16,6 +16,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/project"
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
@@ -294,8 +295,9 @@ func (s *Server) entriesWith(convs []uistate.Conversation, saved map[string]json
 		}
 		sem := make(chan struct{}, homeBuildParallel)
 		var wg sync.WaitGroup
-		for _, i := range need {
-			wg.Go(func() {
+		errs := make([]error, len(need))
+		for k, i := range need {
+			safego.GoErr(&wg, &errs[k], "load request "+convs[i].ID, func() {
 				sem <- struct{}{}
 				defer func() { <-sem }()
 				if entry, ok := s.loadHomeReqOf(convs[i]); ok {
@@ -304,6 +306,9 @@ func (s *Server) entriesWith(convs []uistate.Conversation, saved map[string]json
 			})
 		}
 		wg.Wait()
+		if err := errors.Join(errs...); err != nil {
+			return nil, err
+		}
 	}
 	entries := make([]*homeReqEntry, 0, len(convs))
 	for _, e := range built {

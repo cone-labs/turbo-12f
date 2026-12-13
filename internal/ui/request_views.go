@@ -21,6 +21,7 @@ import (
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 	"github.com/cone-labs/turbo-12f/internal/roles/release"
 	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/spec"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
@@ -85,20 +86,29 @@ func (s *Server) baseOf(a reqAccess, r *http.Request) pageBase {
 		stateSum  rolecontext.StateSummary
 		stateErr  error
 		meta      uistate.ConvMeta
+		cpErr     error
+		metaErr   error
 		wg        sync.WaitGroup
 	)
 	if a.Project != "" {
-		wg.Go(func() {
+		safego.GoErr(&wg, &cpErr, "find project", func() {
 			var perr error
 			if cp, cpOK, perr = s.Home.FindProjectByName(a.Project); perr != nil {
 				cpOK = false
 			}
 		})
 	}
-	wg.Go(func() { status, statusErr = s.Home.LogStatus(a.ID) })
-	wg.Go(func() { stateSum, stateErr = rolecontext.HomeSummary(s.Home, a.ID) })
-	wg.Go(func() { meta = s.readConvMeta(a.ID) })
+	safego.GoErr(&wg, &statusErr, "request status", func() { status, statusErr = s.Home.LogStatus(a.ID) })
+	safego.GoErr(&wg, &stateErr, "request state summary", func() { stateSum, stateErr = rolecontext.HomeSummary(s.Home, a.ID) })
+	safego.GoErr(&wg, &metaErr, "conversation meta", func() { meta = s.readConvMeta(a.ID) })
 	wg.Wait()
+	if cpErr != nil {
+		cpOK = false
+		fmt.Fprintf(s.Log, "t12 ui: request %s: %v\n", a.ID, cpErr)
+	}
+	if metaErr != nil {
+		fmt.Fprintf(s.Log, "t12 ui: request %s: %v\n", a.ID, metaErr)
+	}
 	var prodDir, prodRepo, prodDefaultBranch string
 	if cpOK {
 		prodDir = cp.RepoDir

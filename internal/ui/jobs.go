@@ -17,6 +17,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 type jobs struct {
@@ -234,7 +235,7 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 	}
 	jb := &job{isRunning: true, note: note, kind: args[0], pid: cmd.Process.Pid, startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
 	s.jobs.byID[slot.key] = jb
-	go func() {
+	safego.Go(s.Log, "t12 ui: job "+args[0], func() {
 		if cleanup != nil {
 			defer cleanup()
 		}
@@ -242,21 +243,23 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		release()
 		succeeded := err == nil
 		logFile.Close()
-		s.jobs.mu.Lock()
-		jb.isRunning = false
-		switch {
-		case succeeded:
-			jb.paused, jb.stopped = nil, nil
-		case jb.paused == nil && jb.stopped == nil:
-			lines, _ := live.snapshot()
-			jb.failed = jobFailureMessageWithLines(tail.String(), lines, err)
-		}
-		close(jb.ended)
-		s.jobs.mu.Unlock()
+		func() {
+			s.jobs.mu.Lock()
+			defer s.jobs.mu.Unlock()
+			jb.isRunning = false
+			switch {
+			case succeeded:
+				jb.paused, jb.stopped = nil, nil
+			case jb.paused == nil && jb.stopped == nil:
+				lines, _ := live.snapshot()
+				jb.failed = jobFailureMessageWithLines(tail.String(), lines, err)
+			}
+			close(jb.ended)
+		}()
 		if succeeded && onSuccess != nil {
 			onSuccess()
 		}
-	}()
+	})
 	return nil
 }
 

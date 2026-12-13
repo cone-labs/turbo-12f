@@ -20,6 +20,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/roles/release"
 	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
@@ -324,7 +325,7 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	results := make([]gateEntry, len(jobs))
 	var wg sync.WaitGroup
 	for i, j := range jobs {
-		wg.Go(func() {
+		safego.GoErr(&wg, &results[i].err, "release gate of "+j.req, func() {
 			g, carried, _, err := s.releaseGateFor(context.Background(), j.req)
 			results[i] = gateEntry{gate: g, carried: carried, err: err}
 		})

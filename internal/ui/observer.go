@@ -20,6 +20,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/readonlysession"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
@@ -289,16 +290,16 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		connected []record.ConnectedProject
 		ready     bool
 		verdicts  map[int64]observer.Verdict
-		errs      [6]error
+		errs      [7]error
 		wg        sync.WaitGroup
 	)
-	wg.Go(func() { set, errs[0] = observer.ReadSetting(s.Home) })
-	wg.Go(func() { entries, errs[1] = s.observerEntries() })
-	wg.Go(func() { st, errs[2] = s.Access.Read() })
-	wg.Go(func() { convs, errs[3] = s.state().Conversations(s.ctx()) })
-	wg.Go(func() { connected, errs[4] = s.Home.ConnectedProjects() })
-	wg.Go(func() { verdicts, errs[5] = observer.ReadVerdicts(s.Home) })
-	wg.Go(func() { _, ready, _ = s.readProfile("observer profile", v.User.Email) })
+	safego.GoErr(&wg, &errs[0], "observer setting", func() { set, errs[0] = observer.ReadSetting(s.Home) })
+	safego.GoErr(&wg, &errs[1], "observer entries", func() { entries, errs[1] = s.observerEntries() })
+	safego.GoErr(&wg, &errs[2], "access state", func() { st, errs[2] = s.Access.Read() })
+	safego.GoErr(&wg, &errs[3], "conversations", func() { convs, errs[3] = s.state().Conversations(s.ctx()) })
+	safego.GoErr(&wg, &errs[4], "connected projects", func() { connected, errs[4] = s.Home.ConnectedProjects() })
+	safego.GoErr(&wg, &errs[5], "observer verdicts", func() { verdicts, errs[5] = observer.ReadVerdicts(s.Home) })
+	safego.GoErr(&wg, &errs[6], "observer profile", func() { _, ready, _ = s.readProfile("observer profile", v.User.Email) })
 	wg.Wait()
 	if err := errors.Join(errs[:]...); err != nil {
 		s.fail(w, err)

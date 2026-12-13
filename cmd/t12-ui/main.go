@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 
 	"github.com/cone-labs/turbo-12f/internal/access"
 	"github.com/cone-labs/turbo-12f/internal/chatdb"
@@ -260,9 +261,11 @@ func runWithContext(baseCtx context.Context, args []string, stdout, stderr io.Wr
 			if ctx.Err() != nil {
 				return
 			}
-			if err := srv.MailInbox(); err != nil {
-				fmt.Fprintf(stderr, "t12 ui: inbox mail: %v\n", err)
-			}
+			safego.Run(stderr, "t12 ui: inbox mail", func() {
+				if err := srv.MailInbox(); err != nil {
+					fmt.Fprintf(stderr, "t12 ui: inbox mail: %v\n", err)
+				}
+			})
 			select {
 			case <-ctx.Done():
 				return

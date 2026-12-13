@@ -365,6 +365,11 @@ func (h *handler) handleChat(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	outCh := make(chan runOutcome, 1)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				outCh <- runOutcome{err: fmt.Errorf("docs chat runner panic: %v", r)}
+			}
+		}()
 		rawOut, runErr := h.cfg.Runner.Run(runCtx, h.cfg.Model, h.cfg.Thinking, prompt)
 		outCh <- runOutcome{raw: rawOut, err: runErr}
 	}()

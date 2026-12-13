@@ -11,6 +11,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/access"
 	"github.com/cone-labs/turbo-12f/internal/board"
 	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 const boardSyncEvery = 2 * time.Minute
@@ -118,7 +119,7 @@ func (s *Server) startBoardSync() {
 				case <-s.boardLoop.stop:
 					return
 				case <-t.C:
-					s.syncBoards(every)
+					safego.Run(s.Log, "t12 ui: board sync", func() { s.syncBoards(every) })
 				}
 			}
 		})

@@ -11,6 +11,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/roles/release"
 	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
@@ -36,11 +37,11 @@ func (s *Server) saveSummary(key string, v any) {
 	if !s.summaryOn() {
 		return
 	}
-	go func() {
+	safego.Go(s.Log, "t12 ui: store summary "+key, func() {
 		if err := s.state().SaveSummary(s.ctx(), key, v); err != nil {
 			fmt.Fprintf(s.Log, "t12 ui: store summary %s: %v\n", key, err)
 		}
-	}()
+	})
 }
 
 type entryDoc struct {

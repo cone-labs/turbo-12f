@@ -570,3 +570,39 @@ func TestALaneRowIsNamedAndAimedAtItsLane(t *testing.T) {
 		t.Errorf("run: %q %v", run.Label(), run.UnitArgs())
 	}
 }
+
+type panickingLane struct {
+	*board
+	unit string
+}
+
+func (p panickingLane) Step(row drive.Row) drive.StepResult {
+	if row.Unit == p.unit {
+		panic("lane exploded")
+	}
+	return p.board.Step(row)
+}
+
+func TestAStepThatPanicsIsRecordedAsAStuckLaneAndItsSiblingStillRuns(t *testing.T) {
+	t.Parallel()
+	b := newBoard(t)
+	b.lanes(2, "U1", "U2")
+	s := &sched{}
+	s.Scheduler = drive.NewScheduler(b, panickingLane{board: b, unit: "U1"}, drive.SchedulerOptions{
+		LaneCap: 4, BackoffBase: 10, BackoffMax: 25,
+		Sleep: func(d time.Duration) { s.slept, s.now = append(s.slept, d), s.now+d },
+		Now:   func() time.Time { return time.Unix(0, 0).Add(s.now) },
+		Out:   io.Discard,
+	})
+	untilQuiet(t, s, "t")
+	stuck := s.Stuck()
+	if why := stuck[drive.Key{Task: "t", Unit: "U1"}]; !strings.Contains(why, "step panic: lane exploded") {
+		t.Errorf("stuck = %v, want U1 recorded with the panic", stuck)
+	}
+	if _, bad := stuck[drive.Key{Task: "t", Unit: "U2"}]; bad {
+		t.Errorf("stuck = %v, the sibling lane must not be stuck", stuck)
+	}
+	if next := b.find(drive.Key{Task: "t", Unit: "U2"}).Next; next != "human: done" {
+		t.Errorf("U2 next = %q, want the sibling to have run", next)
+	}
+}

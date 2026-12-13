@@ -17,6 +17,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/approvals"
 	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 const Every = 10 * time.Second
@@ -322,12 +323,14 @@ func (l *Loop) Run(every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
-		if err := l.Tick(); err != nil {
-			fmt.Fprintf(l.logOut(), "t12 ui: observer: %v\n", err)
-		}
-		if l.OnTick != nil {
-			l.OnTick()
-		}
+		safego.Run(l.logOut(), "t12 ui: observer tick", func() {
+			if err := l.Tick(); err != nil {
+				fmt.Fprintf(l.logOut(), "t12 ui: observer: %v\n", err)
+			}
+			if l.OnTick != nil {
+				l.OnTick()
+			}
+		})
 		select {
 		case <-l.Stop:
 			return

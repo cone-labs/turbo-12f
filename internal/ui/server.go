@@ -29,6 +29,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
 	"github.com/cone-labs/turbo-12f/internal/metrics"
 	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/setup"
 	"github.com/cone-labs/turbo-12f/internal/store"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
@@ -833,10 +834,12 @@ func (s *Server) signUp(w http.ResponseWriter, r *http.Request) {
 		return
 	case res.Link != "":
 		s.signIns.Go(func() {
-			s.send(email, "Confirm your email", "Open this link within 15 minutes to confirm your email and finish creating your account:\n\n"+s.linkURL(res.Link)+"\n")
+			safego.Run(s.Log, "t12 ui: confirmation mail", func() {
+				s.send(email, "Confirm your email", "Open this link within 15 minutes to confirm your email and finish creating your account:\n\n"+s.linkURL(res.Link)+"\n")
+			})
 		})
 	case res.Existing:
-		s.signIns.Go(func() { s.mailSignInLink(email) })
+		s.signIns.Go(func() { safego.Run(s.Log, "t12 ui: sign-in mail", func() { s.mailSignInLink(email) }) })
 	}
 	okJSON(w, fields{"signedIn": false, "verify": true})
 }
@@ -845,7 +848,7 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
 	email := access.Normalize(r.PostFormValue("email"))
 	s.signIns.Go(func() {
-		s.mailSignInLink(email)
+		safego.Run(s.Log, "t12 ui: sign-in mail", func() { s.mailSignInLink(email) })
 	})
 	writeJSON(w, http.StatusOK, fields{"sent": true})
 }
@@ -1088,20 +1091,20 @@ type homeInputs struct {
 
 func (s *Server) readHomeInputs(email string) (homeInputs, error) {
 	var in homeInputs
-	var errs [3]error
+	var errs [7]error
 	var wg sync.WaitGroup
-	wg.Go(func() { in.st, errs[0] = s.Access.Read() })
-	wg.Go(func() { in.convs, errs[1] = s.state().Conversations(s.ctx()) })
-	wg.Go(func() { in.connected, errs[2] = s.Home.ConnectedProjects() })
-	wg.Go(func() { in.locked = s.Home.RequestLockProbe() })
-	wg.Go(func() {
+	safego.GoErr(&wg, &errs[0], "access state", func() { in.st, errs[0] = s.Access.Read() })
+	safego.GoErr(&wg, &errs[1], "conversations", func() { in.convs, errs[1] = s.state().Conversations(s.ctx()) })
+	safego.GoErr(&wg, &errs[2], "connected projects", func() { in.connected, errs[2] = s.Home.ConnectedProjects() })
+	safego.GoErr(&wg, &errs[3], "request lock probe", func() { in.locked = s.Home.RequestLockProbe() })
+	safego.GoErr(&wg, &errs[4], "notifications", func() {
 		var err error
 		if in.notes, err = s.Access.ReadNotifications(email); err != nil {
 			in.notes = access.NotificationState{}
 		}
 	})
-	wg.Go(func() { in.gates.ledger = s.ledgerStamp() })
-	wg.Go(func() { in.saved = s.savedSummaries() })
+	safego.GoErr(&wg, &errs[5], "ledger stamp", func() { in.gates.ledger = s.ledgerStamp() })
+	safego.GoErr(&wg, &errs[6], "saved summaries", func() { in.saved = s.savedSummaries() })
 	wg.Wait()
 	in.gates.convs, in.gates.saved, in.gates.list = convsStamp(in.convs), in.saved, in.convs
 	return in, errors.Join(errs[:]...)
