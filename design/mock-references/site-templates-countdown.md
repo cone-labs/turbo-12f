@@ -50,8 +50,9 @@ markers that `cdSiteTokens` (`mockui_site_countdown.go`, called once from `siteD
 
 `--clock sel`, `--rows sel --row-fields "title=sel;meta=sel;text=sel;hint=sel;line=sel"`, `--nav-row sel`, `--set "sel => text | …"`
 (text that is not a slot, or a `{{token}}`), `--replace "sel => html | …"`, `--enable sel`, `--drop` (existing), `--css rules`,
-`--dedupe-copies` (a rolling hover label drawn twice is one slot, not two halves of the text), `--scrub-labels` (removes
-`aria-label` and `title`, which carry the original site's words), `--inline-colours` (maps colours written in `style="--x:#hex"`
+`--dedupe-copies` (a rolling hover label drawn twice is one slot, not two halves of the text), `--scrub` (removes
+`aria-label` and `title`, which carry the original site's words, and every other word that is not a slot; the clock's labels, `--set`
+and `--replace` text and `{{tokens}}` stay), `--inline-colours` (maps colours written in `style="--x:#hex"`
 attributes: Aisle sets its whole palette that way, so without it the page ignored the project's colours), `--fonts "A,B"`
 (embeds exactly these families, one file once for all the weights it serves: an Aisle page carries 120 KB of fonts instead of 240 KB,
 and its serif, which the default budget never reached, now draws the names). Rebuilding `cloudflare` with the changed tool

@@ -36,7 +36,7 @@ New, additive flags in `snapshot.mjs` (a build without them is what it was: `ver
 | Flag | Why the blogs needed it |
 | :--- | :--- |
 | `--unwrap "sel"` | An article paragraph with links, bold words and notes was a dozen text nodes, each filled with unrelated words. Unwrapped, a paragraph is one text. |
-| `--nav "sel"` | The paper bar and the card footer are buttons and plain links; they become navigation (`data-nav`) so every screen (up to six) has a link on the page, and `--nav` wins over the `footer` role. |
+| `--nav-text "sel"` | The paper bar and the card footer are buttons and plain links; they become navigation (`data-nav`) so every screen (up to six) has a link on the page, and `--nav` wins over the `footer` role. |
 | `--group "sel"` | A Linear card is one link holding title, description and byline: one group, so the description was cut over all three boxes. Each now holds its own text. |
 | `--para "sel"` | A body paragraph shorter than 70 characters was read as a label and got "Field report". With `--para` it takes the Copywriter's lines. |
 | `--animate` | The snapshot pauses animations while it measures and that rule stayed in the page, so every `opacity:0` entrance (Maggie Appleton: the whole page) never ran and the template was blank. Needs the page's own CSS animations (all under 0.3 s). |

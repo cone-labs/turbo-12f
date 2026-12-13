@@ -51,10 +51,13 @@ listed with the pages that use them in the family notes, and every one is off un
 | Blog | `site-templates-blog.md` | `blog-paper-*`, `blog-dark-*`, `blog-card-*` |
 | Portfolio | `site-templates-portfolio.md` | `portfolio-studio-*`, `portfolio-calm-*`, `portfolio-web-*` |
 
-Some flag names exist several times for reasons of history: `--scrub` (words outside slots), `--scrub-attrs` (shop: attributes that
-hold an original text, and a build that fails when one is left) and `--scrub-account` (dashboard: ids and data attributes of a
-signed-in account); `--role`, `--role-as`, `--roles` and `--app-roles` each force the role of the text inside a selector, with
-different separators (mobile, shop, portfolio, dashboard). Merge them the next time one of them is touched.
+`--scrub` is one flag for everything of the original page that is not a slot: loose and hidden text, svg titles, labels, alt and
+title, `value` and `name`, ids with long numbers, `data-*` values, attributes that hold an original text, a path, a URL or a
+platform's key, class names made of an original text, unused logo sprites. What the tool keeps on purpose (`--literal`, a clock's
+labels, `--set` and `--replace` text, `{{tokens}}`) stays, and so does an attribute the page's own CSS selects on (it is emptied
+unless a selector names its value). The build fails when an original text is left, and `--forbid` adds names to refuse. `--role
+"css=>role||css=>role"` forces the role of the text inside an element; the first matching rule wins, it beats the tool's guess but not
+a numbered screen link, and `css=>title:first` applies it to the first match only.
 
 `scripts/site-snapshot/templates/*.json` lists every template, one file per family (an array of entries, or
 `{ presets, templates }`: id, mirror folder, path, options; a `@name` option expands a preset). `node build.mjs [id…]` serves

@@ -63,8 +63,12 @@ const groupSel = flag("--group", "");
 // a short paragraph (under 70 characters) is read as a label; --para "sel" says the text inside matching elements is body text
 // whatever its length, so it takes the Copywriter's lines and not its labels
 const paraSel = flag("--para", "");
-// --scrub removes every word of the page that is not a slot: text in hidden boxes, svg titles, aria-label/title/placeholder
-// attributes and logo sprites nothing draws, so no title, name or account of the website stays in the template
+// --scrub removes every word of the page that is not a slot, so no title, name or account of the website stays in the template:
+// text in hidden boxes and loose text (except what --literal, --clock, --set and --replace keep), svg titles, aria-label, title,
+// alt, value and name attributes, placeholders, ids with long numbers, data-* attributes that no rule selects or that carry long
+// values, attributes that hold one of the original texts or a path, a URL or a platform's key, class names made of an original
+// text (or of a --forbid word), logo sprites nothing draws. For a page read in a signed-in browser it is the account's guard.
+// The build fails when an original text is still on the page.
 const scrub = args.includes("--scrub");
 // --css "rules" adds rules to the template for what only the page's scripts did (a masonry grid cut into columns at the width
 // of the snapshot, a row that scrolls); they are the only CSS the template has that the website did not write
@@ -72,7 +76,6 @@ const scrub = args.includes("--scrub");
 //   --nav "sel"          the buttons or links that switch screens: numbered 0,1,2 within their parent, their first text is a nav slot,
 //                        and the item that shows as current is rewritten so aria-current="page" (put on the shown screen) styles it
 //   --nav-extra "a,b"    more elements that switch screens (a menu button), numbered after the nav items
-//   --role "sel->role;…" text inside sel takes this role (the first rule that matches wins)
 //   --brand "sel"        text inside sel is the brand;  --brand-add "sel"  adds a brand text after the parent of sel;
 //   --brand-bar "sel"    adds a brand text (div.mk-brand-bar, for --fix to style) before the first element matching sel
 //   --blank "sel"        text inside sel is removed (initials of a demo account);  --merge "sel"  the element's text becomes one text
@@ -85,7 +88,6 @@ const scrub = args.includes("--scrub");
 const pageOpts = {
   nav: flag("--nav", ""),
   navExtra: flagAll("--nav-extra", ",").split(",").filter(Boolean),
-  roles: flagAll("--role", ";").split(";").filter(Boolean).map((r) => [r.slice(0, r.lastIndexOf("->")), r.slice(r.lastIndexOf("->") + 2)]),
   brand: flag("--brand", ""),
   brandAdd: flag("--brand-add", ""),
   brandBar: flag("--brand-bar", ""),
@@ -118,10 +120,18 @@ const navRow = flag("--nav-row", "");
 // --css "rules": a few rules added to the page, for what the page's own scripts did at a width (a menu it hid on a phone)
 // --replace "selector => html | selector => html": puts this markup (a {{token}} in it is filled by the renderer) in the elements
 const replace = flag("--replace", "").split("|").map((p) => p.split("=>").map((s) => s.trim())).filter((p) => p.length === 2 && p[0]);
-// --scrub-labels: removes aria-label and title attributes, which carry the original site's words outside the slots
-const scrubLabels = args.includes("--scrub-labels");
-// --roles "css=role;css=role" forces the role of every text inside an element that matches (the tool guesses by size and length,
-// which pairs a card's title with the wrong description when only some descriptions are long)
+// --role "css=>role||css=>role" gives every text inside an element that matches that role (title, heading, para, eyebrow, cta, nav,
+// brand, value, text, ...), where the tool's guess from size, length and look is wrong (a product name in small capitals is not an
+// eyebrow; a card's title is paired with the wrong description when only some descriptions are long). The first rule that matches a
+// text wins and beats the tool's guess, but not the text of a screen link that --nav numbered. "css=>title:first" applies the rule
+// only to the first element that matches. The flag may be given several times, and a preset's rules and a page's own join.
+const roleRules = flagAll("--role", "||")
+  .split("||")
+  .filter(Boolean)
+  .map((r) => {
+    const role = r.slice(r.lastIndexOf("=>") + 2).trim();
+    return [r.slice(0, r.lastIndexOf("=>")).trim(), role.replace(/:first$/, ""), role.endsWith(":first")];
+  });
 // --tiles "css" turns every matching element (a video frame, a picture drawn as a background) into a tile in the project's colours;
 // --wordmarks "css" replaces every matching logo, however big, by the brand name set as one line the width of the logo
 // --lens "css=N;css=N" says how long the text in a matching element may be taken to be, where the original is much shorter than the
@@ -130,7 +140,6 @@ const lens = flag("--lens", "")
   .split(";")
   .filter(Boolean)
   .map((p) => [p.slice(0, p.lastIndexOf("=")), Number(p.slice(p.lastIndexOf("=") + 1))]);
-// --scrub removes what is not a slot and still tells the original page's words: text of hidden boxes, labels, titles and data attributes
 // --fluid-tiles keeps the aspect ratio of a video or illustration tile instead of its pixel size, so it narrows with the page
 // --flatten "css" makes every matching element one piece of text (a sentence cut by inline links into five slots would be filled with five unrelated words)
 // --split-groups stops a card that is one link from being one group: its title and its category are two texts, not one text cut in two
@@ -138,21 +147,11 @@ const lens = flag("--lens", "")
 // --still removes the page's animations and transitions: a page whose content fades in on load is empty for a screenshot taken at once
 const tiles = flag("--tiles", "");
 const wordmarks = flag("--wordmarks", "");
-const forcedRoles = flag("--roles", "")
-  .split(";")
-  .filter(Boolean)
-  .map((p) => [p.slice(0, p.lastIndexOf("=")), p.slice(p.lastIndexOf("=") + 1)]);
-// --role-as "sel=>role;sel=>role" gives every text inside a match that role, where the guess from its look is wrong
-// (a product name set in small capitals is not an eyebrow)
-// --scrub-attrs removes what the page still says outside its slots: an attribute that holds one of the original texts (a product
-// name in a data attribute, an aria-label) and hidden text nodes; the build fails when an original text is still on the page
-const scrubAttrs = args.includes("--scrub-attrs");
 // --show "sel,sel" makes what a script hides until it is asked for (a slide-over form, a drawer) part of the page
 const show = flag("--show", "");
 // --clone "sel=>N" repeats the last match of sel in every parent that has fewer than N, so a menu of two links can hold the
 // six screens of a project
 const clones = flag("--clone", "").split(";").filter(Boolean).map((p) => p.split("=>").map((s) => s.trim()));
-const shopRoles = flag("--role-as", "").split(";").filter(Boolean).map((p) => p.split("=>").map((s) => s.trim()));
 // App shells (a dashboard: a sidebar of screens, charts, rows of data); all off unless asked for. Rules of the family files above are
 // not repeated; what is here is what the dashboard family added:
 //   --side-nav N       the first N short links of a sidebar (or a phone's tab bar) are navigation (role nav, data-nav), and the page is
@@ -161,21 +160,16 @@ const shopRoles = flag("--role-as", "").split(";").filter(Boolean).map((p) => p.
 //   --mobile-nav       the strip of pills (see --side); the link of the shown screen is styled like the page's own active link
 //   --keep-svg         chart-like inline svg stays (recoloured onto --mk-*; axis words other than figures and dates are removed)
 //   --unclip           scroll containers as tall as the window grow to their content, so the page scrolls as a whole
-//   --scrub-account    removes what can name an account (title, aria-label, placeholder, value, ids with digits, long data-*, every
-//                      text that is not a slot): for pages read in a signed-in browser
 //   --click "a||b"     clicks these (css, or text=Words) in turn before the page is read; --wait ms waits afterwards
 //   --scheme dark      the colour scheme the browser asks for; --storage file a Playwright storage state (a signed-in session)
 //   --height 800       the window's height (100vh)
 //   --brand-el "css"   the element that holds the logo (when it is not a link); its content becomes the brand name
 //   --brand-new "css"  a page with no logo of its own (a phone's top bar): a brand is added after the first child of this element
-//   --app-roles "css=role||css=role"  the text inside the first match of each gets this role (title, heading, ...) whatever it looks like
 //   --nav-w 40 --nav-left 420  size and place a navigation link may have (a phone's tab bar has narrow links, anywhere across the width)
 const sideNav = Number(flag("--side-nav", 0));
 const keepSvg = args.includes("--keep-svg");
 const unclip = args.includes("--unclip");
-const scrubAccount = args.includes("--scrub-account");
 const brandEl = flag("--brand-el", "");
-const roleRules = flag("--app-roles", "").split("||").filter(Boolean).map((r) => r.split(/=(?=[a-z]+$)/));
 const sideSel = flag("--side", "");
 const mobileNav = args.includes("--mobile-nav");
 const brandNew = flag("--brand-new", "");
@@ -195,10 +189,23 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub = false, nav, navExtra = [], roles = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false, clock = "", dedupe = false, set = [], rows = "", rowFields = [], enable = "", navRow = "", scrubLabels = false, replace = [], forcedRoles = [], lens = [], tiles = "", wordmarks = "", splitGroups = false, flatten = "", fluid = false, shopRoles = [], scrubAttrs = false, clones = [], show = "", forbid = [], sideNav = 0, keepSvg = false, unclip = false, scrubAccount = false, brandEl = "", roleRules = [], sideSel = "", mobileNav = false, navW = 80, navLeft = 330, brandNew = "" }) => {
+const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub = false, nav, navExtra = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false, clock = "", dedupe = false, set = [], rows = "", rowFields = [], enable = "", navRow = "", replace = [], lens = [], tiles = "", wordmarks = "", splitGroups = false, flatten = "", fluid = false, clones = [], show = "", forbid = [], sideNav = 0, keepSvg = false, unclip = false, brandEl = "", roleRules = [], sideSel = "", mobileNav = false, navW = 80, navLeft = 330, brandNew = "" }) => {
   const tileBox = (r) => (fluid ? `width:100%;max-width:${Math.round(r.width)}px;height:auto;aspect-ratio:${Math.round(r.width)}/${Math.max(1, Math.round(r.height))}` : `width:${Math.round(r.width)}px;height:${Math.round(r.height)}px`);
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
+  // scrub empties an attribute the page's own style sheets select on (a variant picker styled by [data-option-available], a field by
+  // [name]) and removes every other one, so layout survives and the words do not
+  const sheetText = scrub
+    ? [...document.styleSheets].map((s) => { try { return [...s.cssRules].map((r) => r.cssText).join("\n"); } catch { return ""; } }).join("\n")
+    : "";
+  const cssAttrs = new Set([...sheetText.matchAll(/\[\s*([\w:-]+)/g)].map((m) => m[1].toLowerCase()));
+  // a rule like [data-option-id="template-1-size"] names its value: that value stays (it is in the template's CSS anyway)
+  const scrubAttr = (el, name) => {
+    const v = el.getAttribute(name) ?? "";
+    if (cssAttrs.has(name.toLowerCase()) && v.length >= 3 && [`="${v}"`, `='${v}'`, `=${v}]`, `="${v}" `, `*="${v}`].some((s) => sheetText.includes(s))) return;
+    if (cssAttrs.has(name.toLowerCase())) el.setAttribute(name, "");
+    else el.removeAttribute(name);
+  };
   if (flatten) for (const el of body.querySelectorAll(flatten)) el.textContent = el.textContent.replace(/\s+/g, " ").trim();
   if (tiles) for (const el of body.querySelectorAll(tiles)) el.classList.add("mk-ph");
   // ---- 0. app pages: screen switches, brand, text to clear or join (see the flags above) ----
@@ -444,7 +451,7 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     }
   }
   if (enable) for (const el of body.querySelectorAll(enable)) el.removeAttribute("disabled");
-  if (scrubLabels) for (const el of body.querySelectorAll("[aria-label],[title]")) for (const a of ["aria-label", "title"]) el.removeAttribute(a);
+  if (scrub) for (const el of body.querySelectorAll("[aria-label],[title]")) for (const a of ["aria-label", "title"]) if (!/\{\{/.test(el.getAttribute(a))) scrubAttr(el, a);
   const slots = [];
   let titleTop = null;
   let navCount = 0;
@@ -511,9 +518,15 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     if ((box && box.contains(el)) || fixedNodes.has(n)) continue;
     const text = n.data.trim();
     if (!text) continue;
-    if (literal && el.closest(literal)) continue;
+    if (literal && el.closest(literal)) {
+      fixedNodes.add(n);
+      continue;
+    }
     // in an app, the days, months, hours and day numbers of a calendar are not words to replace
-    if (sideNav > 0 && /^(\d{1,2}(:\d{2})?(\s?[ap]m)?|(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?)$/i.test(text) && text.length <= 9 && !n.parentElement?.closest("a,button")) continue;
+    if (sideNav > 0 && /^(\d{1,2}(:\d{2})?(\s?[ap]m)?|(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?)$/i.test(text) && text.length <= 9 && !n.parentElement?.closest("a,button")) {
+      fixedNodes.add(n);
+      continue;
+    }
     const cs = getComputedStyle(el);
     if (isHidden(cs) && !el.closest("nav,header")) continue;
     const r = el.getBoundingClientRect();
@@ -527,16 +540,12 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     const figure = /\d/.test(text) && text.length <= 24 && (text.match(/\d/g) ?? []).length >= text.replace(/[\d\W_]/g, "").length * 0.5;
     let role;
     const owner = navItems.size ? el.closest("[data-nav]") : null;
-    const forced = shopRoles.find(([sel]) => el.closest(sel));
     const label = owner && navItems.has(owner) && !navLabelled.has(owner) && /[A-Za-z]/.test(text) && !el.closest(".sr-only");
-    const ruled = roles.find(([sel]) => el.closest(sel));
-    const appRule = roleRules.find(([css]) => [...body.querySelectorAll(css)].slice(0, 1).some((e) => e.contains(el)));
-    if (forced) role = forced[1];
-    else if (appRule) role = appRule[1];
+    const ruled = label ? null : roleRules.find(([sel, , first]) => (first ? body.querySelector(sel)?.contains(el) : el.closest(sel)));
+    if (ruled) role = ruled[1];
     else if (label) role = "nav";
     else if (brandSel && el.closest(brandSel)) role = "brand";
     else if (el.closest(".mk-brand-add,.mk-brand-bar")) role = "brand";
-    else if (ruled) role = ruled[1];
     else if (brand && brand.contains(el)) role = "brand";
     else if (el.closest(".mk-wm")) role = "wordmark";
     else if (navText && el.closest(navText)) role = "nav";
@@ -562,7 +571,6 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
       else if (text.length > 70) role = "para";
       else role = "text";
     }
-    if (role !== "brand" && role !== "wordmark" && role !== "nav") for (const [sel, forced] of forcedRoles) if (el.closest(sel)) role = forced;
     if (role === "title" && titleTop === null) titleTop = top;
     let nav;
     if (label) {
@@ -784,19 +792,18 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
     const rest = [];
     while (walk.nextNode()) rest.push(walk.currentNode);
-    for (const n of rest) if (n.data.trim() && !/^\s*\{\{s\d+\}\}\s*$/.test(n.data)) n.data = "";
-    for (const el of body.querySelectorAll("[aria-label],[aria-description],[aria-roledescription],[title],[placeholder],[alt]")) {
-      for (const a of ["aria-label", "aria-description", "aria-roledescription", "title", "placeholder", "alt"]) el.removeAttribute(a);
+    // what the tool itself keeps as it is (a clock's labels, --literal text, a {{token}} the renderer fills) is not loose text; an svg
+    // chart kept by --keep-svg keeps its axis words
+    for (const n of rest) {
+      if (!n.data.trim() || /\{\{/.test(n.data) || fixedNodes.has(n) || (box && box.contains(n))) continue;
+      if (n.parentElement?.closest(keepSvg ? "svg,style,textarea,option" : "style,textarea,option")) continue;
+      n.data = "";
+    }
+    for (const el of body.querySelectorAll("[aria-label],[aria-description],[aria-roledescription],[title],[alt]")) {
+      for (const a of ["aria-label", "aria-description", "aria-roledescription", "title", "alt"]) if (el.hasAttribute(a) && !/\{\{/.test(el.getAttribute(a))) scrubAttr(el, a);
     }
     const used = new Set([...body.querySelectorAll("use")].map((u) => (u.getAttribute("href") ?? u.getAttribute("xlink:href") ?? "").replace(/^#/, "")));
     for (const sym of body.querySelectorAll("symbol")) if (!used.has(sym.id)) sym.remove();
-  }
-  // a page from an account: text that was not made a slot (hidden measuring spans, say) is not kept either
-  if (scrubAccount) {
-    const w2 = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    const loose = [];
-    while (w2.nextNode()) if (w2.currentNode.data.trim() && !/\{\{s\d+\}\}/.test(w2.currentNode.data) && !w2.currentNode.parentElement?.closest("svg,style,textarea,option")) loose.push(w2.currentNode);
-    for (const n of loose) n.data = "";
   }
   // a narrow window has no room for a sidebar: its links become a strip of pills above the page
   if (mobileNav && sideSel) {
@@ -891,31 +898,31 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
       el.setAttribute("style", el.getAttribute("style").replace(/url\([^)]*\)/g, "none"));
     }
     if (sideNav > 0) el.removeAttribute("aria-current");
-    if (scrubAccount) {
-      el.removeAttribute("title");
-      for (const a of ["aria-label", "aria-description", "aria-valuetext", "alt", "value", "name", "aria-roledescription"]) el.removeAttribute(a);
-      for (const a of ["id", "for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "data-key", "data-id", "headers"]) if (/\d{4,}/.test(el.getAttribute(a) ?? "")) el.removeAttribute(a);
-      if (el.hasAttribute("placeholder")) el.setAttribute("placeholder", /search|find/i.test(el.getAttribute("placeholder")) ? "Search" : "");
-      for (const a of [...el.attributes]) if (a.name.startsWith("data-") && a.name !== "data-nav" && !a.name.startsWith("data-mk") && !/^[\w-]{1,14}$/.test(a.value)) el.removeAttribute(a.name);
+    if (scrub) {
+      const own = (v) => /\{\{(?!s\d+\}\})/.test(v ?? "");
+      for (const a of ["title", "aria-label", "aria-description", "aria-valuetext", "alt", "value", "name", "aria-roledescription"]) if (el.hasAttribute(a) && !own(el.getAttribute(a))) scrubAttr(el, a);
+      for (const a of ["id", "for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "data-key", "data-id", "headers"]) if (/\d{4,}/.test(el.getAttribute(a) ?? "") && !sheetText.includes(`#${el.getAttribute(a)}`)) scrubAttr(el, a);
+      if (el.hasAttribute("placeholder") && !/\{\{s\d+\}\}/.test(el.getAttribute("placeholder"))) el.removeAttribute("placeholder");
+      for (const a of [...el.attributes]) if (a.name.startsWith("data-") && a.name !== "data-nav" && !a.name.startsWith("data-mk") && !own(a.value) && !/^[\w-]{1,14}$/.test(a.value)) scrubAttr(el, a.name);
     }
   }
   if (scrub) {
     const used = new Set((out.join("\n").match(/\[(data-[\w-]+)/g) ?? []).map((m) => m.slice(1)));
-    const keepData = (n) => used.has(n) || n === "data-nav" || n === "data-mk" || n === "data-mk-wordmark";
-    const textWalker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    const dead = [];
-    while (textWalker.nextNode()) if (textWalker.currentNode.data.trim() && !/\{\{s\d+\}\}/.test(textWalker.currentNode.data)) dead.push(textWalker.currentNode);
-    for (const n of dead) n.remove();
+    // the tool's own markers (a screen link, a clock's units and target) are no word of the page
+    const keepData = (n) => used.has(n) || cssAttrs.has(n) || n.startsWith("data-mk") || n === "data-nav" || n === "data-screen" || n === "data-u" || n === "data-target";
     for (const el of [document.documentElement, body, ...body.querySelectorAll("*")]) {
       for (const a of [...el.attributes]) {
-        if (/^(aria-label|aria-description|title|alt|placeholder|value|content|label)$/.test(a.name) && /[a-z]/i.test(a.value)) el.removeAttribute(a.name);
-        else if (a.name.startsWith("data-") && !keepData(a.name)) el.removeAttribute(a.name);
+        if (/^(aria-label|aria-description|title|alt|value|content|label)$/.test(a.name) && /[a-z]/i.test(a.value) && !/\{\{/.test(a.value)) scrubAttr(el, a.name);
+        // the screen links the tool numbered are data-nav="0", "1", ...; a page's own data-nav="products" is its words
+        else if (a.name === "data-nav" && !/^\d+$/.test(a.value)) el.removeAttribute(a.name);
+        else if (a.name.startsWith("data-") && !keepData(a.name)) scrubAttr(el, a.name);
         // a style rule may select on the attribute, so it stays, without what it carried (an iframe's markup, a caption)
-        else if (a.name.startsWith("data-") && a.value.length > 24) el.setAttribute(a.name, "");
+        else if (a.name.startsWith("data-") && a.value.length > 24 && !sheetText.includes(`="${a.value}"`)) el.setAttribute(a.name, "");
       }
     }
   }
-  if (scrubAttrs) {
+  if (scrub) {
+    const own = (v) => /\{\{(?!s\d+\}\})/.test(v ?? "");
     const said = [...new Set(slots.map((s) => s.text.toLowerCase()).filter((t) => t.length >= 6))];
     const slugs = said.map((t) => t.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).filter((t) => t.length >= 6);
     // a path, a URL, a file name or a JSON blob in an attribute names the original's products, files and vendor
@@ -931,16 +938,12 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
         if (/^(class|id|style|href|src|srcset|viewbox|d|data-nav|data-mk|width|height)$/i.test(a.name)) continue;
         const v = a.value.toLowerCase();
         // the platform's own names and keys: they say whose page this was and are no use without its scripts
-        if (/shopify|token|instance|pixel/i.test(a.name)) el.removeAttribute(a.name);
-        else if (said.some((t) => v.includes(t)) || slugs.some((t) => v.includes(t)) || leak.test(a.value) || a.value.includes("{{")) el.removeAttribute(a.name);
+        if (own(a.value)) continue;
+        if (/shopify|token|instance|pixel/i.test(a.name)) scrubAttr(el, a.name);
+        else if (said.some((t) => v.includes(t)) || slugs.some((t) => v.includes(t)) || leak.test(a.value) || /\{\{s\d+\}\}/.test(a.value)) scrubAttr(el, a.name);
       }
     }
-    const left = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-    const spare = [];
-    while (left.nextNode()) if (left.currentNode.data.trim() && !left.currentNode.data.includes("{{s") && !left.currentNode.parentElement?.closest("script,style,svg,template")) spare.push(left.currentNode);
-    for (const n of spare) n.data = "";
   }
-  if (scrubAccount) for (const t of body.querySelectorAll("svg title")) t.remove();
   const attrs = (el) => [...el.attributes].filter((a) => !/^(on|style$)/.test(a.name)).map((a) => `${a.name}="${a.value.replace(/"/g, "&quot;")}"`).join(" ");
   return {
     title: document.title,
@@ -993,7 +996,7 @@ if (rawFile) {
   }
   if (flag("--wait", "")) await page.waitForTimeout(Number(flag("--wait", 0)));
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, ...pageOpts, clock, dedupe, set, rows, rowFields, enable, navRow, scrubLabels, replace, forcedRoles, lens, tiles, wordmarks, splitGroups: args.includes("--split-groups"), flatten: flag("--flatten", ""), fluid: args.includes("--fluid-tiles"), shopRoles, scrubAttrs, clones, show, forbid: flag("--forbid", "").toLowerCase().split(",").filter(Boolean), sideNav, keepSvg, unclip, scrubAccount, brandEl, roleRules, sideSel, mobileNav, navW, navLeft, brandNew });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, ...pageOpts, clock, dedupe, set, rows, rowFields, enable, navRow, replace, lens, tiles, wordmarks, splitGroups: args.includes("--split-groups"), flatten: flag("--flatten", ""), fluid: args.includes("--fluid-tiles"), clones, show, forbid: flag("--forbid", "").toLowerCase().split(",").filter(Boolean), sideNav, keepSvg, unclip, brandEl, roleRules, sideSel, mobileNav, navW, navLeft, brandNew });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -1290,12 +1293,25 @@ for (const pair of flag("--rename", "").split("||").filter(Boolean)) {
   const [from, to] = pair.split("=>");
   doc = doc.replace(new RegExp(from, "gi"), (m) => (m[0] !== m[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to));
 }
-if (scrubAttrs) {
-  const page = bodyHtml.replace(/<\/?[\w-]+/g, "<").replace(/\s(class|id|style|for|href|src|srcset|aria-controls|aria-labelledby|aria-describedby)="[^"]*"/g, "").toLowerCase();
+if (scrub) {
+  // text between tags and the values of attributes that are not ids or addresses (an attribute's own name is no text of the page)
+  const page = [
+    ...[...bodyHtml.matchAll(/>([^<]+)</g)].map((m) => m[1]),
+    // a value that one of the template's own CSS selectors names ([data-kind="security"]) is in the repository already
+    ...[...bodyHtml.matchAll(/\s(?!(?:class|id|style|for|href|src|srcset|aria-controls|aria-labelledby|aria-describedby)=)[\w:-]+="([^"]*)"/g)]
+      .map((m) => m[1])
+      .filter((v) => !css.includes(`="${v}"`) && !css.includes(`='${v}'`) && !css.includes(`=${v}]`)),
+  ]
+    .join(" \n ")
+    .toLowerCase();
   const said = raw.slots.map((s) => s.text.toLowerCase()).filter((t) => t.length >= 6);
   const left = said.filter((t) => page.includes(t) || page.includes(t.replace(/&/g, "&amp;")));
   if (left.length) {
-    console.error(`${name}: the page still holds original text: ${[...new Set(left)].slice(0, 8).join(" | ")}; nothing is written`);
+    const where = (t) => {
+      const at = Math.max(page.indexOf(t), page.indexOf(t.replace(/&/g, "&amp;")));
+      return `${JSON.stringify(t)} in …${page.slice(Math.max(0, at - 40), at + t.length + 20)}…`;
+    };
+    console.error(`${name}: the page still holds original text: ${[...new Set(left)].slice(0, 4).map(where).join(" | ")}; nothing is written`);
     process.exit(4);
   }
 }

@@ -29,7 +29,7 @@ Existing: `--keep`, `--drop`. Added, all additive and off by default:
 
 - `--rehost host`: the mirrors link their CSS as `//host/...`, which makes the sheet cross-origin so its rules cannot be read
   (the page came out unstyled). The document is served with those links made local.
-- `--role "sel=>role;..."`: forces a text role (Volare sets product names in small capitals, which read as eyebrows and so
+- `--role "sel=>role||sel=>role"`: forces a text role (Volare sets product names in small capitals, which read as eyebrows and so
   never received the screen's products).
 - `--clone "sel=>N"`: Horizon's menu has two links; it is repeated to six so every screen of a six-screen project has a link.
 - `--show sel`: Volare's wholesale form is hidden by script until opened; it is made part of the page.
@@ -37,7 +37,8 @@ Existing: `--keep`, `--drop`. Added, all additive and off by default:
 - `--tw-opacity`: Volare is Tailwind, which writes colours as `rgb(77 97 82 / var(--tw-text-opacity))`; without it none of
   its colours were recoloured (a dark project got a cream page). The opacity variable is replaced by 1.
 - `--scrub`: removes attributes that carry the original's product names, slugs, paths, file names, JSON and platform keys,
-  and hidden text; the build fails when an original text is left. `--forbid` adds the store names.
+  and hidden text; the build fails when an original text is left. `--forbid` adds the store names. (Before the flags were merged
+  this was `--scrub-attrs`.)
 - The tool now also drops slots of text inside removed dialogs (their `{{sN}}` was not on the page) and tries the next font
   format when a mirror holds only `.woff`.
 

@@ -6,14 +6,14 @@
     "flags": [
       "--rehost",
       "volarebread.com",
-      "--scrub-attrs",
+      "--scrub",
       "--tw-opacity",
       "--forbid",
       "volare,hamilton",
       "--drop",
       "[id$=slideover],.main-nav__dropdown,.price-item--sale,.cart-trigger__count,.main-nav__bar .nav__link:nth-last-child(-n+2),footer nav a:nth-child(n+4),[id*=video_carousel],[id$=__product-grid] .tw-col:nth-child(n+9)",
-      "--role-as",
-      "footer a.heading=>brand;#header-notification=>eyebrow;.card--product .h5=>heading;button.nav__link=>cta"
+      "--role",
+      "footer a.heading=>brand||#header-notification=>eyebrow||.card--product .h5=>heading||button.nav__link=>cta"
     ]
   },
   {
@@ -23,14 +23,14 @@
     "flags": [
       "--rehost",
       "volarebread.com",
-      "--scrub-attrs",
+      "--scrub",
       "--tw-opacity",
       "--forbid",
       "volare,hamilton",
       "--drop",
       "[id$=slideover],.main-nav__dropdown,.price-item--sale,.cart-trigger__count,.main-nav__bar .nav__link:nth-last-child(-n+2),footer nav a:nth-child(n+4),[id*=video_carousel],[id$=__product-grid] .tw-col:nth-child(n+5)",
-      "--role-as",
-      "footer a.heading=>brand;#header-notification=>eyebrow;.card--product .h5=>heading;button.nav__link=>cta"
+      "--role",
+      "footer a.heading=>brand||#header-notification=>eyebrow||.card--product .h5=>heading||button.nav__link=>cta"
     ]
   },
   {
@@ -40,7 +40,7 @@
     "flags": [
       "--rehost",
       "volarebread.com",
-      "--scrub-attrs",
+      "--scrub",
       "--tw-opacity",
       "--forbid",
       "volare,hamilton",
@@ -48,8 +48,8 @@
       "0,1,3",
       "--drop",
       "[id$=slideover],.main-nav__dropdown,.price-item--sale,button.nav__link,.main-nav__bar .nav__link:nth-last-child(-n+2),footer nav a:nth-child(n+4)",
-      "--role-as",
-      "footer a.heading=>brand;#header-notification=>eyebrow"
+      "--role",
+      "footer a.heading=>brand||#header-notification=>eyebrow"
     ]
   },
   {
@@ -59,7 +59,7 @@
     "flags": [
       "--rehost",
       "volarebread.com",
-      "--scrub-attrs",
+      "--scrub",
       "--tw-opacity",
       "--forbid",
       "volare,hamilton",
@@ -67,8 +67,8 @@
       "1,2,4",
       "--drop",
       "[id$=slideover],.main-nav__dropdown,.price-item--sale,button.nav__link,.main-nav__bar .nav__link:nth-last-child(-n+2),footer nav a:nth-child(n+4)",
-      "--role-as",
-      "footer a.heading=>brand;#header-notification=>eyebrow"
+      "--role",
+      "footer a.heading=>brand||#header-notification=>eyebrow"
     ]
   },
   {
@@ -78,7 +78,7 @@
     "flags": [
       "--rehost",
       "volarebread.com",
-      "--scrub-attrs",
+      "--scrub",
       "--tw-opacity",
       "--forbid",
       "volare,hamilton",
@@ -86,8 +86,8 @@
       "[id$=wholesale-enquiry-slideover]",
       "--drop",
       ".content-wrap,[id$=cart-slideover],[id$=newsletter-slideover],[id$=contact-slideover],.main-nav__dropdown,.price-item--sale,button.nav__link,.main-nav__bar .nav__link:nth-last-child(-n+2),footer nav a:nth-child(n+4)",
-      "--role-as",
-      "footer a.heading=>brand;#header-notification=>eyebrow;[id$=wholesale-enquiry-slideover] p.uppercase=>title;.form-group label=>heading"
+      "--role",
+      "footer a.heading=>brand||#header-notification=>eyebrow||[id$=wholesale-enquiry-slideover] p.uppercase=>title||.form-group label=>heading"
     ]
   },
   {
@@ -97,7 +97,7 @@
     "flags": [
       "--rehost",
       "theme-horizon-demo.myshopify.com",
-      "--scrub-attrs",
+      "--scrub",
       "--forbid",
       "saturdays,tuck tapered",
       "--css",
@@ -106,7 +106,7 @@
       ".menu-list__list-item:has(a)=>6;.menu-drawer__list-item--flat=>6",
       "--drop",
       ".menu-drawer__featured-content,.skip-to-content-link,.facets__filters-wrapper,sorting-filter-component,.products-count-wrapper [role=status],.facets-remove,quick-add-component,.product-grid-view-zoom-out--details,.facets-block-wrapper--vertical,li.product-grid__item:nth-of-type(n+9)",
-      "--role-as",
+      "--role",
       ".menu-drawer__menu-item-text=>nav"
     ]
   },
@@ -117,7 +117,7 @@
     "flags": [
       "--rehost",
       "theme-horizon-demo.myshopify.com",
-      "--scrub-attrs",
+      "--scrub",
       "--forbid",
       "saturdays,tuck tapered",
       "--css",
@@ -126,7 +126,7 @@
       ".menu-list__list-item:has(a)=>6;.menu-drawer__list-item--flat=>6",
       "--drop",
       ".menu-drawer__featured-content,.skip-to-content-link,.facets__filters-wrapper,sorting-filter-component,.products-count-wrapper [role=status],.facets-remove,quick-add-component,.product-grid-view-zoom-out--details,.facets-block-wrapper--vertical,li.product-grid__item:nth-of-type(n+5)",
-      "--role-as",
+      "--role",
       ".menu-drawer__menu-item-text=>nav"
     ]
   },
@@ -137,7 +137,7 @@
     "flags": [
       "--rehost",
       "theme-horizon-demo.myshopify.com",
-      "--scrub-attrs",
+      "--scrub",
       "--forbid",
       "shaggy,cardigan",
       "--css",
@@ -146,7 +146,7 @@
       ".menu-list__list-item:has(a)=>6;.menu-drawer__list-item--flat=>6",
       "--drop",
       ".menu-drawer__featured-content,.skip-to-content-link,.sticky-add-to-cart,[ref=\"dots[]\"],product-recommendations",
-      "--role-as",
+      "--role",
       ".menu-drawer__menu-item-text=>nav"
     ]
   },
@@ -157,15 +157,15 @@
     "flags": [
       "--rehost",
       "theme-horizon-demo.myshopify.com",
-      "--scrub-attrs",
+      "--scrub",
       "--css",
       ".page-wrapper{height:auto!important;overflow:visible!important}.menu-drawer-container:not([open]) .menu-drawer{display:none!important}overflow-list{flex-direction:row!important;flex-wrap:nowrap!important;gap:24px}.header-menu{min-width:max-content}.menu-list__list-item{height:auto!important;min-height:0!important}.menu-list__list-item:has(button){display:none!important}",
       "--clone",
       ".menu-list__list-item:has(a)=>6;.menu-drawer__list-item--flat=>6",
       "--drop",
       ".menu-drawer__featured-content,.skip-to-content-link,[id*=product_list]",
-      "--role-as",
-      "[id*=__hero_] h2=>title;[id*=__hero_] a=>cta;.menu-drawer__menu-item-text=>nav"
+      "--role",
+      "[id*=__hero_] h2=>title||[id*=__hero_] a=>cta||.menu-drawer__menu-item-text=>nav"
     ]
   }
 ]

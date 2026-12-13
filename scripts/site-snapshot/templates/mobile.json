@@ -15,7 +15,7 @@
       "--literal",
       ".tabular-nums:not([data-breadcrumb]):not([data-field-badge]):not(.user-text),.quick-add-lead,ol.grid-cols-7 *,aside#sidebar .uppercase,aside#sidebar nav button.inline-flex,div[class*=\"/dayhead\"] *,.text-end.text-hint,span.rounded-control.border.border-default>button,div.ms-auto:has(>span.rounded-control.border) .ui-btn,[role=columnheader],[data-segment-label],.block.text-hint.text-faint,div.pb-4.pt-1 div.mt-2 .ui-btn",
       "--role",
-      "h1->title;.ui-btn->cta;div.mt-2.text-prose->lede;header div.text-muted->eyebrow;div.text-prose->eyebrow;.line-clamp-2->heading;h2->eyebrow;li .font-medium->heading;li .text-faint->text",
+      "h1=>title||.ui-btn=>cta||div.mt-2.text-prose=>lede||header div.text-muted=>eyebrow||div.text-prose=>eyebrow||.line-clamp-2=>heading||h2=>eyebrow||li .font-medium=>heading||li .text-faint=>text",
       "--strip-attrs",
       "data-tip,title,aria-label,data-initials",
       "--forbid",

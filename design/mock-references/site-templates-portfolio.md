@@ -44,7 +44,7 @@ A look has three pages: an **index** (the work as a grid or a list), a **case** 
 ## What was done to the pages
 
 Flags in `templates.json`: `--drop` the hidden mobile menu, screen-reader text, the floating filter pill, hover-only tags,
-a fifth header link, grid rows past the second, the sign-up badge; `--roles` so a card's title and description are different
+a fifth header link, grid rows past the second, the sign-up badge; `--role` so a card's title and description are different
 roles (the tool guessed by length and paired a title with another project's text), the person's name is the brand, the
 footer links are navigation (every screen of the spec can be reached); `--lens` so a one-word title takes the project's
 headline; `--split-groups` so a title and its category are two texts; `--flatten` so a bio cut by inline links is one text;
@@ -55,7 +55,7 @@ may break an unbreakable word; `--scrub` so no hidden text, caption, title attri
 the file (`TestPortfolioTemplatesKeepNoWordOfTheirSource` holds the embedded files to it without naming any word).
 
 `snapshot.mjs` gained these flags (all off by default; cloudflare, vercel and tines were rebuilt and differ only by capture
-noise): `--roles --lens --tiles --wordmarks --flatten --split-groups --fluid-tiles --still --css --scrub`. One change is
+noise): `--role --lens --tiles --wordmarks --flatten --split-groups --fluid-tiles --still --css --scrub`. One change is
 not behind a flag: a `data-*` attribute that holds an address (a lazy-loader's image URL) is removed.
 
 ## Looked at

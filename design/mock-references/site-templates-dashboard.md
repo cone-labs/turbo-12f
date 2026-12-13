@@ -32,12 +32,11 @@ Fonts came from the browser's cache (`fontData`), styles blocked by CORS through
 project, team, domain, e-mail and id seen; `TestAccountTemplatesKeepNoNameFromTheAccount` checks the committed pages.
 
 Tool flags added to `snapshot.mjs` (all off unless given; the three older templates build as before): `--side-nav N`, `--side`,
-`--mobile-nav`, `--keep-svg`, `--unclip`, `--scrub-account`, `--click`, `--wait`, `--scheme`, `--storage`, `--height`, `--brand-el`,
-`--brand-new`, `--app-roles`, `--nav-w`, `--nav-left` (`--css` is the shared one); `build.mjs` accepts `"url"` entries (a running app).
-Three of them were renamed when the families were merged because another family uses the name differently: `--scrub-account` (was
-`--scrub`, which the blog and portfolio use for every word of the page that is not a slot), `--brand-el` (was `--brand`, the phone
-app's text-is-the-brand) and `--app-roles` (was `--roles`, portfolio's, which separates rules with `;`). What they do is in the header
-of `snapshot.mjs`. In app mode (`--side-nav`) the tool also: groups a row's texts separately, keeps calendar days, months and hours
+`--mobile-nav`, `--keep-svg`, `--unclip`, `--click`, `--wait`, `--scheme`, `--storage`, `--height`, `--brand-el`,
+`--brand-new`, `--nav-w`, `--nav-left` (`--css`, `--scrub` and `--role` are the shared ones); `build.mjs` accepts `"url"` entries (a
+running app). `--brand-el` was renamed when the families were merged (the phone app's `--brand` is text-is-the-brand). The dashboard's
+`--scrub-account` and `--app-roles` are now the shared `--scrub` and `--role` (`css=>title:first` applies a rule to the first match
+only). What the flags do is in the header of `snapshot.mjs`. In app mode (`--side-nav`) the tool also: groups a row's texts separately, keeps calendar days, months and hours
 literal, rewrites neutrals so a dark source page works on a light project (`light-dark()`), keeps a dark panel dark on a dark project,
 and recolours single-hue charts onto the primary.
 
