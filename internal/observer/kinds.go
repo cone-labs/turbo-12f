@@ -85,6 +85,7 @@ type Item struct {
 	Source         string
 	Question       string
 	Facts          map[string]any
+	Offer          []Action `json:"-"`
 	Evidence       []string
 	NeedsName      bool
 	For            string
@@ -96,6 +97,13 @@ type Item struct {
 }
 
 func (it Item) Key() string { return key(it.Kind, it.Request, it.Source) }
+
+func (it Item) Actions() []Action {
+	if len(it.Offer) > 0 {
+		return it.Offer
+	}
+	return kinds[it.Kind].actions
+}
 
 func key(k Kind, req, source string) string { return string(k) + " " + req + " " + source }
 
@@ -354,7 +362,16 @@ func detectParked(s *scan) ([]Item, error) {
 		if !ok {
 			continue
 		}
-		out = append(out, s.item(ApprovePart, t.Lane, fmt.Sprintf("%s@%d", t.Lane, e.Seq),
+		source := fmt.Sprintf("%s@%d", t.Lane, e.Seq)
+		if t.Crashed {
+			it := s.item(ApprovePart, t.Lane, source,
+				fmt.Sprintf("The part %q crashed while it ran and waits for a person. There is nothing to approve: send it back with what should change, or leave it?", t.Title),
+				map[string]any{"part": t.Title, "waiting_for": t.Reason, "crashed": true})
+			it.Offer = []Action{ActSendBack, ActWait}
+			out = append(out, it)
+			continue
+		}
+		out = append(out, s.item(ApprovePart, t.Lane, source,
 			fmt.Sprintf("The part %q waits for an OK before it goes on. Approve it or send it back?", t.Title),
 			map[string]any{"part": t.Title, "waiting_for": t.Reason}))
 	}

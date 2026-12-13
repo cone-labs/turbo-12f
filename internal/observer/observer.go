@@ -181,12 +181,11 @@ type Choice struct {
 }
 
 func Check(it Item, c Choice) string {
-	spec, known := kinds[it.Kind]
-	if !known {
+	if _, known := kinds[it.Kind]; !known {
 		return fmt.Sprintf("%q is not an item kind", it.Kind)
 	}
-	if !slices.Contains(spec.actions, c.Action) {
-		return fmt.Sprintf("action %q is not one of %s for a %s item", c.Action, joinActions(spec.actions), it.Kind)
+	if allowed := it.Actions(); !slices.Contains(allowed, c.Action) {
+		return fmt.Sprintf("action %q is not one of %s for a %s item", c.Action, joinActions(allowed), it.Kind)
 	}
 	text := strings.TrimSpace(c.Text)
 	switch rule := actions[c.Action].text; {

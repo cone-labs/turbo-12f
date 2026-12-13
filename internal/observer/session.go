@@ -32,7 +32,7 @@ func decide(home record.Home, o readonlysession.Options, it Item) (Choice, error
 	if err != nil {
 		return Choice{}, err
 	}
-	allowed := kinds[it.Kind].actions
+	allowed := it.Actions()
 	var offered []map[string]any
 	names := make([]string, len(allowed))
 	for i, a := range allowed {

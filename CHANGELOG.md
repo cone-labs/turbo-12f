@@ -33,10 +33,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
 - Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
 - Mocks are real website pages in your colours and words, not drawn copies; only the calm landing and games are drawn.
+- A conversation's header shows its project above the title, then the id, repository and issues, with Pause and Stop
+  beside the title.
 
 ### Fixed
 
 - "Work on this issue" no longer scrolls smoothly when reduced motion is on.
+- A part stopped by a crash offers only Send back, not Approve, and the Observer and `t12 approve` agree.
 
 ### Fixed
 
