@@ -1,5 +1,20 @@
 [
   { "id": "cloudflare", "site": "www.cloudflare.com", "path": "/", "flags": ["--sections", "3"] },
   { "id": "vercel", "site": "vercel.com", "path": "/home.html", "flags": ["--sections", "3", "--no-scripts"] },
-  { "id": "tines", "site": "www.tines.com", "path": "/", "flags": ["--sections", "4"] }
+  { "id": "tines", "site": "www.tines.com", "path": "/", "flags": ["--sections", "4"] },
+  { "id": "app-today-m", "site": "demo.open-todo.app", "path": "/snapshots/otd-today-390.html", "flags": ["@opentodo-phone"] },
+  { "id": "app-inbox-m", "site": "demo.open-todo.app", "path": "/snapshots/otd-inbox-390.html", "flags": ["@opentodo-phone"] },
+  { "id": "app-upcoming-m", "site": "demo.open-todo.app", "path": "/snapshots/otd-upcoming-390.html", "flags": ["@opentodo-phone"] },
+  { "id": "app-anytime-m", "site": "demo.open-todo.app", "path": "/snapshots/otd-anytime-390.html", "flags": ["@opentodo-phone"] },
+  { "id": "app-calendar-m", "site": "demo.open-todo.app", "path": "/snapshots/otd-calendar-day-390.html", "flags": ["@opentodo-phone", "--fix", "div.add-room-end>div.min-w-full>div.isolate{margin-top:-372px}"] },
+  { "id": "app-views-m", "site": "demo.open-todo.app", "path": "/snapshots/otd-views-390.html", "flags": ["@opentodo-phone"] },
+  { "id": "app-today", "site": "demo.open-todo.app", "path": "/snapshots/otd-today.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-inbox", "site": "demo.open-todo.app", "path": "/snapshots/otd-inbox.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-upcoming", "site": "demo.open-todo.app", "path": "/snapshots/otd-upcoming.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-anytime", "site": "demo.open-todo.app", "path": "/snapshots/otd-anytime.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-week", "site": "demo.open-todo.app", "path": "/snapshots/otd-calendar-week.html", "flags": ["@opentodo-desktop", "--fix", "div.add-room-end>div.min-w-full>div.isolate{margin-top:-372px}"] },
+  { "id": "app-month", "site": "demo.open-todo.app", "path": "/snapshots/otd-calendar-month.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-board", "site": "demo.open-todo.app", "path": "/snapshots/otd-project-board.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-project", "site": "demo.open-todo.app", "path": "/snapshots/otd-project-list.html", "flags": ["@opentodo-desktop"] },
+  { "id": "app-views", "site": "demo.open-todo.app", "path": "/snapshots/otd-views.html", "flags": ["@opentodo-desktop"] }
 ]

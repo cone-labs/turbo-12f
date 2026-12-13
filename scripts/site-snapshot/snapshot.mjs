@@ -22,6 +22,8 @@ const { chromium } = createRequire(path.join(wms, "package.json"))("playwright")
 
 const args = process.argv.slice(2);
 const flag = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
+// a flag given more than once (a preset and the page's own) is joined
+const flagAll = (n, sep) => args.flatMap((a, i) => (a === n ? [args[i + 1]] : [])).join(sep);
 const rawFile = flag("--raw", "");
 const [url, outDir] = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
 if (!args.includes("--print-extract") && (!outDir || (!url && !rawFile))) {
@@ -39,11 +41,41 @@ const PLACEHOLDER_SVG = (w, h) =>
   )}`;
 
 // dev overlays and consent walls that are not part of the page's design
-const drop = ["[data-dev-chrome]", "nextjs-portal", "[data-nextjs-toast]", "#__next-build-watcher", "[id*=cookie i]", "[class*=cookie-banner i]", ...flag("--drop", "").split(",").filter(Boolean)].join(",");
+const drop = ["[data-dev-chrome]", "nextjs-portal", "[data-nextjs-toast]", "#__next-build-watcher", "[id*=cookie i]", "[class*=cookie-banner i]", ...flagAll("--drop", ",").split(",").filter(Boolean)].join(",");
 const sections = Number(flag("--sections", 0));
 // --keep 0,2,-1 keeps those sections (negative counts from the end); --list prints the sections so you can choose
 const keep = flag("--keep", "").split(",").filter(Boolean).map(Number);
 const list = args.includes("--list");
+// App pages (a sidebar or tab bar of screens, rows of data), all additive:
+//   --nav "sel"          the buttons or links that switch screens: numbered 0,1,2 within their parent, their first text is a nav slot,
+//                        and the item that shows as current is rewritten so aria-current="page" (put on the shown screen) styles it
+//   --nav-extra "a,b"    more elements that switch screens (a menu button), numbered after the nav items
+//   --role "sel->role;…" text inside sel takes this role (the first rule that matches wins)
+//   --brand "sel"        text inside sel is the brand;  --brand-add "sel"  adds a brand text after the parent of sel;
+//   --brand-bar "sel"    adds a brand text (div.mk-brand-bar, for --fix to style) before the first element matching sel
+//   --blank "sel"        text inside sel is removed (initials of a demo account);  --merge "sel"  the element's text becomes one text
+//   --literal "sel"      text inside sel stays as it is: counts, weekdays and hours, the words of the app's own chrome
+//   --strip-attrs "a,b"  attributes removed from every element (tooltips and labels that name the demo's account)
+//   --solo "sel"         every text inside sel is its own box, not one text over the boxes of a button (a row of an app holds a title, a time and a label)
+//   --placeholders       the placeholder of an input is a text box too (role cta: "Add a task…")
+//   --min-len "role:n"   boxes of this role are recorded as at least n characters long (a short title that must take a long one)
+//   --fix "css"          rules added after the page's own, to turn an app shell that scrolls inside itself into a page
+const pageOpts = {
+  nav: flag("--nav", ""),
+  navExtra: flagAll("--nav-extra", ",").split(",").filter(Boolean),
+  roles: flagAll("--role", ";").split(";").filter(Boolean).map((r) => [r.slice(0, r.lastIndexOf("->")), r.slice(r.lastIndexOf("->") + 2)]),
+  brand: flag("--brand", ""),
+  brandAdd: flag("--brand-add", ""),
+  brandBar: flag("--brand-bar", ""),
+  blank: flag("--blank", ""),
+  merge: flag("--merge", ""),
+  literal: flagAll("--literal", ","),
+  stripAttrs: flag("--strip-attrs", "").split(",").filter(Boolean),
+  solo: flagAll("--solo", ","),
+  placeholders: args.includes("--placeholders"),
+};
+const minLen = Object.fromEntries(flagAll("--min-len", ";").split(";").filter(Boolean).map((r) => [r.split(":")[0], Number(r.split(":")[1])]));
+const fixCss = flagAll("--fix", "\n");
 
 // Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
 const scrollThrough = async (stay) => {
@@ -58,9 +90,66 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list }) => {
+const extractPage = async ({ drop, sections, keep, list, nav, navExtra = [], roles = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false }) => {
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
+  // ---- 0. app pages: screen switches, brand, text to clear or join (see the flags above) ----
+  const navItems = new Set();
+  const navLabelled = new Set();
+  const navRules = [];
+  if (nav) {
+    const byParent = new Map();
+    for (const el of body.querySelectorAll(nav)) {
+      if (!byParent.has(el.parentElement)) byParent.set(el.parentElement, []);
+      byParent.get(el.parentElement).push(el);
+    }
+    let width = 0;
+    for (const items of byParent.values()) {
+      items.forEach((el, i) => {
+        el.setAttribute("data-nav", String(i));
+        navItems.add(el);
+      });
+      width = Math.max(width, items.length);
+      const cur = items.find((el) => el.getAttribute("aria-current") === "page" || el.getAttribute("aria-selected") === "true");
+      const rest = items.find((el) => el !== cur && !el.hasAttribute("aria-current"));
+      if (cur && rest) {
+        const a = getComputedStyle(cur);
+        const b = getComputedStyle(rest);
+        const props = ["background-color", "color", "font-weight", "box-shadow", "border-top-color", "border-top-width", "border-top-style"];
+        const decl = props.filter((p) => a.getPropertyValue(p) !== b.getPropertyValue(p)).map((p) => `${p}:${a.getPropertyValue(p)}!important`);
+        if (decl.length) navRules.push(`[data-screen][aria-current="page"]{${decl.join(";")}}`);
+        cur.className = rest.className;
+        for (const n of ["data-tone"]) if (rest.hasAttribute(n)) cur.setAttribute(n, rest.getAttribute(n));
+        cur.removeAttribute("aria-current");
+      }
+    }
+    navExtra.forEach((s, k) => body.querySelector(s)?.setAttribute("data-nav", String(width + k)));
+  }
+  if (brandAdd) {
+    const at = body.querySelector(brandAdd)?.parentElement;
+    if (at) {
+      const s = document.createElement("span");
+      s.className = "mk-brand-add";
+      s.textContent = "Brand";
+      at.after(s);
+    }
+  }
+  if (brandBar) {
+    const at = body.querySelector(brandBar);
+    if (at) {
+      const d = document.createElement("div");
+      d.className = "mk-brand-bar";
+      d.textContent = "Brand";
+      at.before(d);
+    }
+  }
+  if (merge) for (const el of body.querySelectorAll(merge)) el.textContent = el.textContent.replace(/\s+/g, " ").trim();
+  if (blank) {
+    for (const el of body.querySelectorAll(blank)) {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) w.currentNode.data = "";
+    }
+  }
   const docH = document.documentElement.scrollHeight;
   const vw = innerWidth;
   const isHidden = (cs) => cs.display === "none" || cs.visibility === "hidden";
@@ -166,6 +255,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     if (!el || el.closest("script,style,noscript,svg,textarea,select,option,template,head")) continue;
     const text = n.data.trim();
     if (!text) continue;
+    if (literal && el.closest(literal)) continue;
     const cs = getComputedStyle(el);
     if (isHidden(cs) && !el.closest("nav,header")) continue;
     const r = el.getBoundingClientRect();
@@ -173,7 +263,14 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     const fs = parseFloat(cs.fontSize);
     const inHead = !!el.closest("header,nav,[role=navigation]") && top < 160;
     let role;
-    if (brand && brand.contains(el)) role = "brand";
+    const owner = navItems.size ? el.closest("[data-nav]") : null;
+    const label = owner && navItems.has(owner) && !navLabelled.has(owner) && /[A-Za-z]/.test(text) && !el.closest(".sr-only");
+    const ruled = roles.find(([sel]) => el.closest(sel));
+    if (label) role = "nav";
+    else if (brandSel && el.closest(brandSel)) role = "brand";
+    else if (el.closest(".mk-brand-add,.mk-brand-bar")) role = "brand";
+    else if (ruled) role = ruled[1];
+    else if (brand && brand.contains(el)) role = "brand";
     else if (el.closest(".mk-wm")) role = "wordmark";
     else if (el.closest("footer")) role = "footer";
     else {
@@ -196,14 +293,30 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     }
     if (role === "title" && titleTop === null) titleTop = top;
     let nav;
-    if (role === "nav") {
+    if (label) {
+      navLabelled.add(owner);
+      nav = Number(owner.getAttribute("data-nav"));
+    } else if (role === "nav") {
       const a = el.closest("a");
       if (a) {
         if (!a.hasAttribute("data-nav")) a.setAttribute("data-nav", String(navCount++));
         nav = Number(a.getAttribute("data-nav"));
       }
     }
-    slots.push({ i: slots.length, role, text, top: Math.round(top), fs: Math.round(fs), link: !!el.closest("a"), g: groupOf(el), nav, node: n });
+    // each text of a screen switch is its own box: the label becomes the screen's name, a count stays a count
+    const own = (owner && navItems.has(owner)) || (solo && el.closest(solo) && !el.closest("h1,h2,h3,h4,h5,h6,p"));
+    if (own && !groups.has(el)) groups.set(el, groups.size);
+    slots.push({ i: slots.length, role, text, top: Math.round(top), fs: Math.round(fs), link: !!el.closest("a"), g: own ? groups.get(el) : groupOf(el), nav, node: n });
+  }
+  if (placeholders) {
+    // first in the list, so the screen's own add button is the word they take
+    const fields = [];
+    for (const el of body.querySelectorAll("input[placeholder],textarea[placeholder]")) {
+      const text = el.getAttribute("placeholder").trim();
+      if (text) fields.push({ i: 0, role: "cta", text, top: Math.round(el.getBoundingClientRect().top + scrollY), fs: 15, link: false, g: 100000 + fields.length, attr: [el, "placeholder"] });
+    }
+    slots.unshift(...fields);
+    slots.forEach((s, k) => (s.i = k));
   }
   // a page without an h1 still has a headline: the biggest text near the top
   if (!slots.some((s) => s.role === "title")) {
@@ -305,6 +418,11 @@ const extractPage = async ({ drop, sections, keep, list }) => {
 
   // ---- 4. strip the page down and mark the slots ----
   for (const s of slots) {
+    if (s.attr) {
+      s.attr[0].setAttribute(s.attr[1], `{{s${s.i}}}`);
+      delete s.attr;
+      continue;
+    }
     const lead = s.node.data.match(/^\s*/)[0];
     const trail = s.node.data.match(/\s*$/)[0];
     s.node.data = `${lead}{{s${s.i}}}${trail}`;
@@ -346,7 +464,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
   }
   for (const el of body.querySelectorAll("*")) {
     for (const a of [...el.attributes]) {
-      if (/^on/i.test(a.name) || a.name === "nonce" || a.name === "integrity" || a.name === "target" || a.name === "rel" || a.name === "ping") el.removeAttribute(a.name);
+      if (/^on/i.test(a.name) || a.name === "nonce" || a.name === "integrity" || a.name === "target" || a.name === "rel" || a.name === "ping" || stripAttrs.includes(a.name)) el.removeAttribute(a.name);
     }
     if (el.tagName === "A") el.setAttribute("href", "#");
     if (el.tagName === "FORM") el.setAttribute("action", "#");
@@ -366,7 +484,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     bodyAttrs: attrs(body),
     bodyStyle: body.getAttribute("style") ?? "",
     body: body.innerHTML,
-    css: out,
+    css: [...out, ...navRules],
     fonts,
     families: [...families.entries()],
     samples,
@@ -394,7 +512,7 @@ if (rawFile) {
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
   await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => {});
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, ...pageOpts });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -565,7 +683,7 @@ const doc = `<!doctype html>
 .mk-ph,img[data-mk]{background:radial-gradient(120% 90% at 18% 8%,color-mix(in oklab,var(--mk-primary) 34%,var(--mk-surface)),transparent 62%),radial-gradient(90% 90% at 92% 94%,color-mix(in oklab,var(--mk-secondary) 26%,var(--mk-surface)),transparent 58%),color-mix(in oklab,var(--mk-primary) 7%,var(--mk-surface))}
 .mk-ph{border-radius:inherit;box-sizing:border-box;border:1px solid color-mix(in oklab,var(--mk-text) 10%,transparent)}
 img[data-mk]{object-fit:cover}
-.mk-wm{color:var(--mk-text)}</style>
+.mk-wm{color:var(--mk-text)}${fixCss ? `\n${fixCss}` : ""}</style>
 </head>
 <body ${raw.bodyAttrs}${raw.bodyStyle ? ` style="${raw.bodyStyle.replace(/"/g, "&quot;")}"` : ""}>
 ${bodyHtml}
@@ -582,7 +700,7 @@ for (const w of flag("--forbid", "").split(",").filter(Boolean)) {
 mkdirSync(outDir, { recursive: true });
 writeFileSync(path.join(outDir, `${name}.html.gz`), gzipSync(doc, { level: 9 }));
 // the repository keeps no word of the original page: a slot is its role and the length of what stood there
-writeFileSync(path.join(outDir, `${name}.slots.json`), JSON.stringify(raw.slots.map(({ i, role, len, g, nav }) => ({ i, role, len, g, ...(nav === undefined ? {} : { nav }) }))));
+writeFileSync(path.join(outDir, `${name}.slots.json`), JSON.stringify(raw.slots.map(({ i, role, len, g, nav }) => ({ i, role, len: Math.max(len, minLen[role] ?? 0), g, ...(nav === undefined ? {} : { nav }) }))));
 if (args.includes("--plain")) writeFileSync(path.join(outDir, `${name}.html`), doc);
 const hex = (o) => (o ? `oklch(${num(o.L)} ${num(o.C)} ${Math.round(o.h)})` : null);
 writeFileSync(
