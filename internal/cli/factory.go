@@ -203,7 +203,7 @@ func (s *runSession) releaseStale() (bool, error) {
 	return !stored, err
 }
 
-func cmdRun(e env, set *flag.FlagSet, args []string) error {
+func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	skipReview := set.Bool("skip-review", false, "Code review writes a stub report without a model session")
@@ -224,7 +224,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	err = withRunLocks(h, *req, func() error {
 		if *answer != "" {
 			if err := orchestrator.AnswerLane(h, *req, *lane, *answer, *by); err != nil {

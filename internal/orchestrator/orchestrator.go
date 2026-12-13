@@ -8,6 +8,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -401,21 +402,45 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 		running[task.ID] = true
 		chain := r.chain(task.ID, map[string]int{})
 		go func() {
-			ctx, split, err := r.lane(task, state, chain)
+			step := ""
+			defer func() {
+				if p := recover(); p != nil {
+					results <- laneResult{id: task.ID, err: r.parkPanicked(task.ID, step, p, debug.Stack())}
+				}
+			}()
+			ctx, split, err := r.lane(task, state, chain, &step)
 			results <- laneResult{id: task.ID, ctx: ctx, split: split, err: err}
 		}()
 	}
 	return anyPaused, nil
 }
 
-func (r *run) lane(task strategist.Task, state lane, chain int) (Ctx, []strategist.Task, error) {
-	r.openMu.Lock()
-	ctx, err := openLane(r.cfg, task)
-	r.openMu.Unlock()
+const panicStackLimit = 4 << 10
+
+func (r *run) parkPanicked(id, step string, panicked any, stack []byte) error {
+	stack = stack[:min(len(stack), panicStackLimit)]
+	value := fmt.Sprint(panicked)
+	_, err := r.cfg.Home.Append(r.cfg.Request, record.Event{Lane: id, Step: step, Type: EvParked, Detail: map[string]any{
+		"waiting_for": fmt.Sprintf("the lane %s crashed: %s; a person should look at it, then run the request again to try the step once more, or send the lane back", id, value),
+		"panic":       value,
+		"stack":       string(stack),
+	}})
+	if err != nil {
+		return errors.Join(err, fmt.Errorf("lane %s panicked: %v", id, panicked))
+	}
+	return errParked
+}
+
+func (r *run) lane(task strategist.Task, state lane, chain int, step *string) (Ctx, []strategist.Task, error) {
+	ctx, err := func() (Ctx, error) {
+		r.openMu.Lock()
+		defer r.openMu.Unlock()
+		return openLane(r.cfg, task)
+	}()
 	if err != nil {
 		return ctx, nil, err
 	}
-	split, err := r.runLane(ctx, state, chain)
+	split, err := r.runLane(ctx, state, chain, step)
 	return ctx, split, err
 }
 
@@ -636,7 +661,7 @@ func rootHash(step string, fs []record.Finding) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error) {
+func (r *run) runLane(ctx Ctx, state lane, chain int, at *string) ([]strategist.Task, error) {
 	cfg := r.cfg
 	id := ctx.Lane
 	ctx.Resume = state.resume
@@ -660,6 +685,7 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 		if state.done[step] {
 			continue
 		}
+		*at = step
 		if step == Engineer {
 			if err := syncWorktreeIfPending(cfg, id, &state, &ctx); err != nil {
 				return nil, err

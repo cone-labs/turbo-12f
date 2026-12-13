@@ -17,7 +17,7 @@ func init() {
 	commands["bugbash"] = command{"mark|report [--home DIR] --conversation ID --by EMAIL [--step N --result pass|fail] [--note TEXT] [--id NEWID]", cmdBugbash}
 }
 
-func cmdBugbash(e env, set *flag.FlagSet, args []string) error {
+func cmdBugbash(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -56,7 +56,7 @@ func cmdBugbash(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if *by == "" {
 		if u, err := user.Current(); err == nil {
 			*by = u.Username

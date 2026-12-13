@@ -88,7 +88,7 @@ func acceptorOf(h record.Home, req string) (string, error) {
 	return acceptor, nil
 }
 
-func cmdApprove(e env, set *flag.FlagSet, args []string) error {
+func cmdApprove(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	lane := set.String("lane", "", "the parked lane")
@@ -103,7 +103,7 @@ func cmdApprove(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	parked, err := parkedLaneStates(h, *req)
 	if err != nil {
 		return err

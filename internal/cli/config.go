@@ -24,7 +24,7 @@ func init() {
 		"list|approve|reject [--home DIR] [--proposal NAME --by NAME --why TEXT]", cmdConfig}
 }
 
-func cmdConfig(e env, set *flag.FlagSet, args []string) error {
+func cmdConfig(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -83,7 +83,7 @@ func cmdConfig(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if verb == "list" {
 		changes, err := project.ConfigChanges(h)
 		if err != nil {

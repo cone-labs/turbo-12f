@@ -316,7 +316,11 @@ func isTailscaleURL(raw string) bool {
 func sweepStaleCheckouts(h record.Home, stderr io.Writer) {
 	rel, busy, err := h.TryExclusiveActivity()
 	if err == nil && !busy {
-		defer rel()
+		defer func() {
+			if rerr := rel(); rerr != nil {
+				fmt.Fprintf(stderr, "t12 ui: sweep checkouts: %v\n", rerr)
+			}
+		}()
 		if _, serr := sandbox.SweepIdleCheckouts(h.Dir); serr != nil {
 			fmt.Fprintf(stderr, "t12 ui: sweep checkouts: %v\n", serr)
 		}
@@ -442,7 +446,10 @@ func runCheckActivity(ctx context.Context, homeDir string, stderr io.Writer) int
 		return 3
 	}
 	if rel != nil {
-		rel()
+		if err := rel(); err != nil {
+			fmt.Fprintf(stderr, "t12 ui: %v\n", err)
+			return 1
+		}
 	}
 	return 0
 }

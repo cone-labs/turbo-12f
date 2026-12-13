@@ -66,9 +66,7 @@ func (s *Server) Close() {
 	s.jobs.mu.Unlock()
 	wg.Wait()
 	s.signIns.Wait()
-	if release != nil {
-		release()
-	}
+	s.releaseDrain(release)
 }
 
 func (s *Server) controlOf(id string) controlView { return s.controlWith(id, s.Home.RequestLocked) }

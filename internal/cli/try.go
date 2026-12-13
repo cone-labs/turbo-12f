@@ -23,7 +23,7 @@ func init() {
 	commands["try"] = command{"publish [--home DIR] --conversation ID [--by NAME] [--ref BRANCH] | sweep", cmdTry}
 }
 
-func cmdTry(e env, set *flag.FlagSet, args []string) error {
+func cmdTry(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -55,11 +55,11 @@ func cmdTry(e env, set *flag.FlagSet, args []string) error {
 		if *req == "" {
 			return errors.New("--conversation is required")
 		}
-		h, unlock, err := e.openActiveHome(*home)
-		if err != nil {
-			return err
+		h, unlock, openErr := e.openActiveHome(*home)
+		if openErr != nil {
+			return openErr
 		}
-		defer unlock()
+		defer record.ReleaseInto(&err, unlock)
 		return tryPublish(e, h, cfg, *req, *by, *ref)
 	}
 	set.Usage()

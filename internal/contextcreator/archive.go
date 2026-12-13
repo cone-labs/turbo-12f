@@ -8,11 +8,12 @@ import (
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func ArchiveBranchOf(id string) string { return "archive/" + id }
 
-func (e *Engine) Archive(id, repo, trunk string) error {
+func (e *Engine) Archive(id, repo, trunk string) (err error) {
 	if e.Home == "" {
 		return errors.New("--home is required")
 	}
@@ -20,7 +21,7 @@ func (e *Engine) Archive(id, repo, trunk string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	st, err := e.store.Load(id)
 	if err != nil {
 		return err

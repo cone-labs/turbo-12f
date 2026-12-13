@@ -92,7 +92,7 @@ func (e *Engine) Start(a StartArgs) (string, error) {
 	return id, err
 }
 
-func (e *Engine) start(ctx context.Context, a StartArgs) (string, *Result, error) {
+func (e *Engine) start(ctx context.Context, a StartArgs) (_ string, _ *Result, err error) {
 	if err := e.checkOptions(); err != nil {
 		return "", nil, err
 	}
@@ -158,7 +158,7 @@ func (e *Engine) start(ctx context.Context, a StartArgs) (string, *Result, error
 	if err != nil {
 		return "", nil, err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 
 	cfg, err := CurrentConfig(e.Model)
 	if err != nil {
@@ -250,7 +250,7 @@ func (e *Engine) terminalAuthor(id string) (string, error) {
 	return e.git(st.Repo).identity(e.getenv), nil
 }
 
-func (e *Engine) Step(ctx context.Context, id string, ev Event) (*Result, error) {
+func (e *Engine) Step(ctx context.Context, id string, ev Event) (_ *Result, err error) {
 	if err := e.checkOptions(); err != nil {
 		return nil, err
 	}
@@ -258,7 +258,7 @@ func (e *Engine) Step(ctx context.Context, id string, ev Event) (*Result, error)
 	if err != nil {
 		return nil, err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	st, err := e.store.Load(id)
 	if err != nil {
 		return nil, err

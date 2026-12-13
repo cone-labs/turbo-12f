@@ -30,7 +30,7 @@ func cmdSRE(e env, set *flag.FlagSet, args []string) error {
 	return errUsage
 }
 
-func sreWatch(e env, set *flag.FlagSet, args []string) error {
+func sreWatch(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "the conversation the window's report belongs to")
 	url := set.String("url", "", "what to probe, e.g. https://bakery-blog-staging.example.workers.dev/healthz")
@@ -44,7 +44,7 @@ func sreWatch(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	b, err := release.BoundOf(h, *req)
 	if err != nil {
 		return err
@@ -74,7 +74,7 @@ func sreWatch(e env, set *flag.FlagSet, args []string) error {
 	return nil
 }
 
-func sreTriage(e env, set *flag.FlagSet, args []string) error {
+func sreTriage(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "the conversation whose SRE window failed")
 	rollback := set.Bool("rollback", false, "roll production back to the previous promoted version first (within 24 hours)")
@@ -85,7 +85,7 @@ func sreTriage(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	b, err := release.BoundOf(h, *req)
 	if err != nil {
 		return err

@@ -373,7 +373,7 @@ var errBusy = errors.New("another t12-cc command is working on this conversation
 
 func leaseName(id string) string { return "context:" + id }
 
-func (s Store) Lock(id string) (func(), error) {
+func (s Store) Lock(id string) (func() error, error) {
 	if err := ccstate.CheckID(id); err != nil {
 		return nil, err
 	}

@@ -267,7 +267,7 @@ func applyRequestIssueUpdate(
 	return res, updatedConv, nil
 }
 
-func cmdAsk(e env, set *flag.FlagSet, args []string) error {
+func cmdAsk(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation to answer")
 	answer := set.String("answer", "", "the person's answer")
@@ -522,7 +522,7 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return failErr(err)
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	var res rolecontext.Result
 	var updatedConv rolecontext.Conversation
 	switch {

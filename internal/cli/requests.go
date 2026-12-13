@@ -22,7 +22,7 @@ func conversationFlag(set *flag.FlagSet, usage string) *string {
 	return &id
 }
 
-func (e env) openActiveHome(home string) (record.Home, func(), error) {
+func (e env) openActiveHome(home string) (record.Home, func() error, error) {
 	h, err := e.openHome(home)
 	if err != nil {
 		return record.Home{}, nil, err
@@ -34,7 +34,7 @@ func (e env) openActiveHome(home string) (record.Home, func(), error) {
 	return h, unlock, nil
 }
 
-func (e env) openHomeMode(home string, lock bool) (record.Home, func(), error) {
+func (e env) openHomeMode(home string, lock bool) (record.Home, func() error, error) {
 	if lock {
 		return e.openActiveHome(home)
 	}
@@ -42,7 +42,7 @@ func (e env) openHomeMode(home string, lock bool) (record.Home, func(), error) {
 	if err != nil {
 		return record.Home{}, nil, err
 	}
-	return h, func() {}, nil
+	return h, func() error { return nil }, nil
 }
 
 func cmdRequest(e env, set *flag.FlagSet, args []string) error {
@@ -216,7 +216,7 @@ func writeRequestDecisions(e env, h record.Home, req string, detailed, asJSON bo
 	return nil
 }
 
-func cmdRequestIssues(e env, set *flag.FlagSet, args []string) error {
+func cmdRequestIssues(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	clearAll := set.Bool("clear", false, "clear all attached GitHub issues")
@@ -281,7 +281,7 @@ func cmdRequestIssues(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	res, view, err := applyRequestIssueUpdate(e, h, *req, addRefs, removeRefs, setRefs, *clearAll, *issuesFile, *note, *by)
 	if err != nil {
 		return err

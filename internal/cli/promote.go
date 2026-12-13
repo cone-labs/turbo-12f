@@ -15,7 +15,7 @@ func init() {
 	commands["promote"] = command{"[--home DIR] --conversation ID [--ref main]", cmdPromote}
 }
 
-func cmdPromote(e env, set *flag.FlagSet, args []string) error {
+func cmdPromote(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "the conversation whose release was merged")
 	ref := set.String("ref", "", "the branch production runs (default the project's main branch)")
@@ -26,7 +26,7 @@ func cmdPromote(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	b, err := release.BoundOf(h, *req)
 	if err != nil {
 		return err

@@ -197,16 +197,8 @@ func (h Home) acquireActivity() (func() error, error) {
 	}
 }
 
-func (h Home) AcquireActivity() (func(), error) {
-	release, err := h.acquireActivity()
-	if err != nil {
-		return nil, err
-	}
-	return quiet(release), nil
-}
-
-func quiet(release func() error) func() {
-	return func() { _ = release() }
+func (h Home) AcquireActivity() (func() error, error) {
+	return h.acquireActivity()
 }
 
 func (h Home) WithActivity(fn func() error) (err error) {
@@ -218,7 +210,7 @@ func (h Home) WithActivity(fn func() error) (err error) {
 	return fn()
 }
 
-func (h Home) TryExclusiveActivity() (release func(), busy bool, err error) {
+func (h Home) TryExclusiveActivity() (release func() error, busy bool, err error) {
 	owner := db.NewOwner("drain")
 	l, err := h.DB.AcquireLease(h.ctx(), drainLease, owner, leaseTTL)
 	if errors.Is(err, db.ErrLeaseHeld) {
@@ -232,10 +224,10 @@ func (h Home) TryExclusiveActivity() (release func(), busy bool, err error) {
 		_ = l.Release(h.ctx())
 		return nil, err == nil, err
 	}
-	return quiet(h.hold(l)), false, nil
+	return h.hold(l), false, nil
 }
 
-func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func(), err error) {
+func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func() error, err error) {
 	owner := db.NewOwner("hold")
 	var deadline time.Time
 	if wait > 0 {
@@ -244,11 +236,17 @@ func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func(), e
 	for {
 		l, err := h.DB.AcquireLease(h.ctx(), name, owner, ttl)
 		if err == nil {
-			return quiet(h.hold(l)), nil
+			return h.hold(l), nil
 		}
 		if !errors.Is(err, db.ErrLeaseHeld) || wait == 0 || (wait > 0 && time.Now().After(deadline)) {
 			return nil, err
 		}
 		time.Sleep(activityPoll/2 + time.Duration(rand.Int64N(int64(activityPoll))))
+	}
+}
+
+func ReleaseInto(errp *error, release func() error) {
+	if rerr := release(); rerr != nil {
+		*errp = errors.Join(*errp, rerr)
 	}
 }

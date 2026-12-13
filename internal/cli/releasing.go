@@ -22,7 +22,7 @@ func init() {
 	commands["release"] = command{"signoff|hold|gate|merge [--home DIR] --conversation ID [--by NAME] [--why TEXT]", cmdRelease}
 }
 
-func cmdRelease(e env, set *flag.FlagSet, args []string) error {
+func cmdRelease(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -49,7 +49,7 @@ func cmdRelease(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if *by == "" {
 		if u, err := user.Current(); err == nil {
 			*by = u.Username

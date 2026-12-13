@@ -44,7 +44,7 @@ func recordIntegrations(h record.Home, repo, projectName, req string, c rolecont
 	return projectenv.Open(h).SetIntegrations(projectName, req, change.Integrations)
 }
 
-func cmdConfirm(e env, set *flag.FlagSet, args []string) error {
+func cmdConfirm(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	acceptor := set.String("acceptor", "", "the person who accepts the conversation")
@@ -58,7 +58,7 @@ func cmdConfirm(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	conv, convErr := rolecontext.View(h, *req)
 	projectName := *name
 	if projectName == "" && convErr == nil {

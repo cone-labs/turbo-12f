@@ -12,6 +12,7 @@ import (
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 	"github.com/cone-labs/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type githubIssue struct {
@@ -125,12 +126,12 @@ func (e *Engine) postComment(s *Source, body string) (int64, error) {
 	return numberOf(obj["id"]), nil
 }
 
-func (e *Engine) mutate(id string, fn func(*State)) error {
+func (e *Engine) mutate(id string, fn func(*State)) (err error) {
 	unlock, err := e.store.Lock(id)
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	st, err := e.store.Load(id)
 	if err != nil {
 		return err

@@ -64,7 +64,7 @@ func (p serverPhase) String() string {
 type drainGate struct {
 	phase     serverPhase
 	gen       uint64
-	release   func()
+	release   func() error
 	stopTimer func() bool
 }
 
@@ -91,7 +91,7 @@ func (d *drainGate) armTimerLocked(afterFunc func(time.Duration, func()) func() 
 	}
 }
 
-func (d *drainGate) clearLocked(gen uint64) (func(), bool) {
+func (d *drainGate) clearLocked(gen uint64) (func() error, bool) {
 	if d.phase != phaseDraining || d.gen != gen {
 		return nil, false
 	}
@@ -102,7 +102,7 @@ func (d *drainGate) clearLocked(gen uint64) (func(), bool) {
 	return rel, true
 }
 
-func (d *drainGate) enterLocked(afterFunc func(time.Duration, func()) func() bool, release func(), hold time.Duration, cancelFn func(uint64)) bool {
+func (d *drainGate) enterLocked(afterFunc func(time.Duration, func()) func() bool, release func() error, hold time.Duration, cancelFn func(uint64)) bool {
 	d.release = release
 	return d.renewLocked(afterFunc, hold, cancelFn)
 }
@@ -127,7 +127,7 @@ func (d *drainGate) beginClosingLocked() bool {
 	return true
 }
 
-func (d *drainGate) closeLocked() func() {
+func (d *drainGate) closeLocked() func() error {
 	d.phase = phaseClosed
 	d.stopTimerLocked()
 	rel := d.release
@@ -232,9 +232,20 @@ func (s *Server) probeExternalLocked(serving bool) (bool, error) {
 		return true, nil
 	}
 	if rel != nil {
-		rel()
+		if err := rel(); err != nil {
+			return false, err
+		}
 	}
 	return false, nil
+}
+
+func (s *Server) releaseDrain(release func() error) {
+	if release == nil {
+		return
+	}
+	if err := release(); err != nil && s.Log != nil {
+		fmt.Fprintf(s.Log, "t12 ui: drain lock lost before release: %v\n", err)
+	}
 }
 
 func (s *Server) AdminStatus(waitPreview bool) AdminStatus {
@@ -294,7 +305,7 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 		out.shouldRetryObs = true
 		return out
 	}
-	var release func()
+	var release func() error
 	if s.Home.Dir != "" {
 		rel, busy, err := s.Home.TryExclusiveActivity()
 		if err != nil || busy {
@@ -346,9 +357,7 @@ func (s *Server) cancelDrain(gen uint64) {
 	if loop := s.observerLoop(); loop != nil {
 		loop.CancelDrain()
 	}
-	if release != nil {
-		release()
-	}
+	s.releaseDrain(release)
 }
 
 func (s *Server) beginShutdown() error {

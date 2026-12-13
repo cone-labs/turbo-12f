@@ -18,7 +18,7 @@ func init() {
 	commands["rules"] = command{"list|approve|reject|judge [--home DIR] [--proposal NAME --by NAME --project-dir DIR --why TEXT] [--rule ID --verdict confirm|dismiss]", cmdRules}
 }
 
-func cmdRules(e env, set *flag.FlagSet, args []string) error {
+func cmdRules(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -38,11 +38,11 @@ func cmdRules(e env, set *flag.FlagSet, args []string) error {
 		if *ruleID == "" || (*verdict != "confirm" && *verdict != "dismiss") {
 			return errors.New("--rule and --verdict (confirm or dismiss) are required")
 		}
-		h, unlock, err := e.openActiveHome(*home)
-		if err != nil {
-			return err
+		h, unlock, openErr := e.openActiveHome(*home)
+		if openErr != nil {
+			return openErr
 		}
-		defer unlock()
+		defer record.ReleaseInto(&err, unlock)
 		if err := deslop.Judge(h, *ruleID, *verdict == "confirm"); err != nil {
 			return err
 		}
@@ -105,7 +105,7 @@ func cmdRules(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if isGuardrail {
 		gp, err := deslop.DecideGuardrail(h, *name, verb == "approve", *by, *why)
 		if err != nil {
