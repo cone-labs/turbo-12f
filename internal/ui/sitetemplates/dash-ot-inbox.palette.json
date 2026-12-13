@@ -1,0 +1,12 @@
+{
+ "source": "demo.open-todo.app/snapshots/otd-inbox.html",
+ "bg": "oklch(0.9542 0.0034 248)",
+ "text": "oklch(0.2126 0.0067 258)",
+ "primary": "oklch(0.5081 0.1049 166)",
+ "secondary": "oklch(0.5461 0.2152 263)",
+ "accent": "oklch(0.645 0.1574 58)",
+ "colours": {
+  "mapped": 231,
+  "kept": 25
+ }
+}

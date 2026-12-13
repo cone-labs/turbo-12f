@@ -1,0 +1,12 @@
+{
+ "source": "flybudget.org/demo/#/transactions",
+ "bg": "oklch(0.9846 0.0017 248)",
+ "text": "oklch(0 0 0)",
+ "primary": "oklch(0.5461 0.2152 263)",
+ "secondary": "oklch(0.596 0.1274 163)",
+ "accent": null,
+ "colours": {
+  "mapped": 65,
+  "kept": 4
+ }
+}

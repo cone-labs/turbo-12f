@@ -39,11 +39,13 @@ const up = async (port) => {
 let failed = 0;
 for (const e of entries) {
   if (only.length && !only.includes(e.id)) continue;
-  const port = await freePort();
-  const server = spawn("node", ["src/cli.js", "serve", path.join(wms, "sites", e.site), "--port", String(port)], { cwd: wms, stdio: "ignore" });
+  // an entry with "url" is a running app (the factory's own, from scripts/dev.sh) read with the session in $T12_STATE; no mirror
+  const port = e.url ? 0 : await freePort();
+  const server = e.url ? { kill() {} } : spawn("node", ["src/cli.js", "serve", path.join(wms, "sites", e.site), "--port", String(port)], { cwd: wms, stdio: "ignore" });
   try {
-    if (!(await up(port))) throw new Error(`the mirror of ${e.site} did not start`);
-    const run = spawnSync("node", [path.join(here, "snapshot.mjs"), `http://127.0.0.1:${port}${e.path ?? "/"}`, out, "--name", e.id, "--source", `${e.site}${e.path ?? "/"}`, ...(e.flags ?? [])], { stdio: "inherit" });
+    if (!e.url && !(await up(port))) throw new Error(`the mirror of ${e.site} did not start`);
+    const flags = (e.flags ?? []).map((f) => f.replace("$T12_STATE", process.env.T12_STATE ?? ""));
+    const run = spawnSync("node", [path.join(here, "snapshot.mjs"), e.url ?? `http://127.0.0.1:${port}${e.path ?? "/"}`, out, "--name", e.id, "--source", e.url ? `t12 ${e.path ?? ""}` : `${e.site}${e.path ?? "/"}`, ...flags], { stdio: "inherit" });
     if (run.status !== 0) throw new Error(`snapshot of ${e.id} exited ${run.status}`);
   } catch (err) {
     failed++;
