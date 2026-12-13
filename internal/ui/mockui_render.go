@@ -181,7 +181,7 @@ func renderMockUIAs(spec rolecontext.MockUISpec, screenID, device, design, nonce
 	}
 	c := &mockCtx{spec: spec, scr: spec.Screens[idx], idx: idx, device: device, now: now, th: d.theme(spec.Theme), design: d, designAsked: design}
 	if siteFirst {
-		if id := siteTemplateFor(c.spec, c.scr); id != "" {
+		if id := siteTemplateFor(c.spec, c.scr, device); id != "" {
 			if doc, ok := c.siteDoc(id, nonce); ok {
 				return doc
 			}

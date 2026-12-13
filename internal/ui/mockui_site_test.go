@@ -70,7 +70,7 @@ func pageText(doc string) string {
 // Every screen of a spec is a page of the template: all words filled, every nav link a link to a screen of the spec.
 func TestSiteTemplateDrawsEveryScreenWithTheProjectsWords(t *testing.T) {
 	for name, spec := range landingSamples() {
-		if siteTemplateFor(spec, spec.Screens[0]) == "" {
+		if siteTemplateFor(spec, spec.Screens[0], "desktop") == "" {
 			continue
 		}
 		for _, sc := range spec.Screens {
@@ -130,7 +130,7 @@ func TestWriteSiteSamples(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, spec := range landingSamples() {
-		if siteTemplateFor(spec, spec.Screens[0]) == "" {
+		if siteTemplateFor(spec, spec.Screens[0], "desktop") == "" {
 			continue
 		}
 		for _, s := range spec.Screens {

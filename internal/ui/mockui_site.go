@@ -84,24 +84,24 @@ func loadSiteTemplate(id string) *siteTemplate {
 	return t
 }
 
-// siteTemplateFor names the site template a screen is drawn from, or "" when its family has none for it. A family
-// chooses in its own file, so a family can be added without touching the others.
-func siteTemplateFor(spec rolecontext.MockUISpec, scr rolecontext.MockScreen) string {
+// siteTemplateFor names the site template a screen is drawn from on a device (desktop, tablet or mobile), or "" when its
+// family has none for it. A family chooses in its own file, so a family can be added without touching the others.
+func siteTemplateFor(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, device string) string {
 	switch spec.Template {
 	case rolecontext.TemplateLanding:
-		return siteForLanding(spec, scr)
+		return siteForLanding(spec, scr, device)
 	case rolecontext.TemplateDashboard:
-		return siteForDashboard(spec, scr)
+		return siteForDashboard(spec, scr, device)
 	case rolecontext.TemplateMobileApp:
-		return siteForMobileApp(spec, scr)
+		return siteForMobileApp(spec, scr, device)
 	case rolecontext.TemplateEcommerce:
-		return siteForShop(spec, scr)
+		return siteForShop(spec, scr, device)
 	case rolecontext.TemplateCountdown:
-		return siteForCountdown(spec, scr)
+		return siteForCountdown(spec, scr, device)
 	case rolecontext.TemplateBlog:
-		return siteForBlog(spec, scr)
+		return siteForBlog(spec, scr, device)
 	case rolecontext.TemplatePortfolio:
-		return siteForPortfolio(spec, scr)
+		return siteForPortfolio(spec, scr, device)
 	}
 	return ""
 }
