@@ -54,8 +54,9 @@ const unwrap = flag("--unwrap", "");
 // as pills; the viewer's screen switch then works on them
 const navText = flag("--nav-text", "");
 // the snapshot pauses the page's animations while it measures, and that rule would stay in the template: an entrance that starts at
-// opacity 0 never leaves it. --animate leaves the rule out of the output so the page's own CSS animations play (they are short)
-const animate = args.includes("--animate");
+// opacity 0 never leaves it, so the rule is left out of the output and the page's own CSS animations play (they are short).
+// --pause keeps the rule, for a page whose animations loop forever and would move under a screenshot.
+const animate = !args.includes("--pause");
 // a text broken over several boxes is one group, and a link that holds a title, a description and a date would be one group
 // too. --group "sel" names the elements that hold one text each (a card's description, its byline), so each is filled alone
 const groupSel = flag("--group", "");

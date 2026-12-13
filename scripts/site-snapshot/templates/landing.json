@@ -3,28 +3,18 @@
     "id": "cloudflare",
     "site": "www.cloudflare.com",
     "path": "/",
-    "flags": [
-      "--sections",
-      "3"
-    ]
+    "flags": ["--sections", "3", "--scrub", "--strip-attrs", "props,component-url,renderer-url,before-hydration-url,opts", "--rename", "cloudflare=>house", "--forbid", "cloudflare"]
   },
   {
     "id": "vercel",
     "site": "vercel.com",
     "path": "/home.html",
-    "flags": [
-      "--sections",
-      "3",
-      "--no-scripts"
-    ]
+    "flags": ["--sections", "3", "--no-scripts", "--scrub", "--forbid", "vercel"]
   },
   {
     "id": "tines",
     "site": "www.tines.com",
     "path": "/",
-    "flags": [
-      "--sections",
-      "4"
-    ]
+    "flags": ["--sections", "4", "--scrub", "--rename", "tines=>house", "--forbid", "tines"]
   }
 ]
