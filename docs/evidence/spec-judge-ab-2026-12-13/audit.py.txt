@@ -6,8 +6,8 @@ the order swapped. The prompts do not mention the review, the judge, or which pl
 import json, os, re, subprocess, sys, random
 from concurrent.futures import ThreadPoolExecutor
 
-OUT = '/tmp/ab/out'
-AUD = '/tmp/ab/audit'
+OUT = os.environ.get('OUT', '/tmp/ab/out')
+AUD = os.environ.get('AUD', '/tmp/ab/audit')
 MODEL = os.environ.get('AUDITOR', 'openai-codex/gpt-6-luna')
 os.makedirs(AUD, exist_ok=True)
 

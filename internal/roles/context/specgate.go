@@ -227,7 +227,12 @@ func JudgeChange(home record.Home, req string, c spec.Change, living string, o O
 type judgeRun struct {
 	step                 string
 	blocking, failClosed bool
+	// skipSingular leaves out the `singular` characteristic: a flag on it asks for a split, and a split grows the plan
+	// (docs/evidence/spec-judge-ab-2026-12-13).
+	skipSingular bool
 }
+
+const skipSingularNote = "\n\nDo not judge `singular`: a requirement that states more than one thing passes on that count, and the verdict for the set must not ask to split requirements."
 
 func judgeChange(home record.Home, req string, c spec.Change, living string, o Options, run judgeRun) (SpecJudgeResult, error) {
 	step, blocking := run.step, run.blocking
@@ -244,7 +249,11 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 	}
 	at := logAt{home, req, step}
 	started := o.now()
-	judged, outcome, err := runChecked(o, at, judgeSession(), id+"/judge", judgePrompt(text, requirements, living),
+	prompt := judgePrompt(text, requirements, living)
+	if run.skipSingular {
+		prompt += skipSingularNote
+	}
+	judged, outcome, err := runChecked(o, at, judgeSession(), id+"/judge", prompt,
 		func(j judgement) error { return checkJudgement(j, ids) })
 	ended := o.now()
 	res := SpecJudgeResult{
@@ -268,6 +277,13 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 		ref, werr := home.WriteReport(report)
 		res.Report = ref
 		return res, errors.Join(err, werr)
+	}
+	if run.skipSingular {
+		for i, r := range judged.Requirements {
+			if r.Verdict == verdictFail && r.Characteristic == "singular" {
+				judged.Requirements[i].Verdict = verdictPass
+			}
+		}
 	}
 	res.Findings = judgeFindings(judged)
 	res.Passed = len(res.Findings) == 0

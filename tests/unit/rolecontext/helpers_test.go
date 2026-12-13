@@ -117,6 +117,8 @@ type fakeHarness struct {
 	gateFailWith string
 	gate         []string
 	judgeFails   int
+	judgeKind    string
+	gatePrompts  []string
 	trace        []omprpc.TraceStep
 	whileRunning func(omprpc.Spec)
 	mu           sync.Mutex
@@ -166,6 +168,7 @@ func (f *fakeHarness) gateAnswer(prompt string) (string, map[string]any) {
 	if !strings.HasPrefix(prompt, "<change>") || start < 0 || end < start {
 		return "", nil
 	}
+	f.gatePrompts = append(f.gatePrompts, prompt)
 	var ids []string
 	for line := range strings.SplitSeq(prompt[start+len("<requirements>\n"):end], "\n") {
 		ids = append(ids, strings.SplitN(line, ":", 2)[0])
@@ -175,7 +178,11 @@ func (f *fakeHarness) gateAnswer(prompt string) (string, map[string]any) {
 		for i, id := range ids {
 			item := map[string]any{"id": id, "verdict": "pass"}
 			if i == 0 && f.judgeFails > 0 {
-				item = map[string]any{"id": id, "verdict": "fail", "characteristic": "unambiguous", "reason": "say how many posts the page shows"}
+				kind := "unambiguous"
+				if f.judgeKind != "" {
+					kind = f.judgeKind
+				}
+				item = map[string]any{"id": id, "verdict": "fail", "characteristic": kind, "reason": "say how many posts the page shows"}
 			}
 			items = append(items, item)
 		}

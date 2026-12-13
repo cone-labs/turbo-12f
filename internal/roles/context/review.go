@@ -96,7 +96,7 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 	}
 	blocking := mode == reviewBlock && round <= maxBlockingReviews
 	uiProgress("context: a reviewer is reading the plan")
-	res, err := judgeChange(home, req, change, "", opts, judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), blocking: blocking})
+	res, err := judgeChange(home, req, change, "", opts, judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), blocking: blocking, skipSingular: true})
 	if err != nil {
 		uiProgress("context: the review could not finish: %v", err)
 		return nil
@@ -141,10 +141,14 @@ func reviewPrompt(r *review) string {
 	}
 	var b strings.Builder
 	b.WriteString("\n## A reviewer's findings on your last draft\n\n")
-	b.WriteString("A reviewer who had not seen this conversation read your last draft and found these gaps. Each is something a builder would have to guess. " +
-		"Close every one you can this turn, whether or not the person mentions them: add the missing scenario or number when the person's words or the catalogue give it. " +
-		"When only the person can say it, ask it as an `open_point` with a recommended answer. When it is yours to decide, decide it out loud in `decided`. " +
-		"Never invent a requirement or a number the person did not give. If a finding is wrong, leave the draft as it is.\n\n")
+	b.WriteString("A reviewer who had not seen this conversation read your last draft and found these gaps. Each is a place a builder would have to guess. " +
+		"For each finding do exactly one of these, whether or not the person mentions it:\n" +
+		"1. The person's own words, or an entry of the catalogue, already give the answer: put it in the draft. Change only what the finding names. " +
+		"Add no other requirement or scenario, and do not split a requirement because it states more than one thing.\n" +
+		"2. Otherwise ask the person: an `open_point` question with a recommended answer they can take by saying yes. " +
+		"Ask at most 5 this turn, the most consequential first, and leave the rest for a later round.\n" +
+		"Do not settle a finding yourself in `decided`, and never invent a number, a wording or a rule the person did not give. " +
+		"If a finding is wrong, leave the draft as it is.\n\n")
 	for _, l := range lines {
 		b.WriteString("- " + l + "\n")
 	}

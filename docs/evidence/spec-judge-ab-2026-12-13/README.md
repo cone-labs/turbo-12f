@@ -21,7 +21,7 @@ to pay for what it costs? The earlier note measured the judge alone. This one me
   and two pairwise comparisons with the order swapped. 6 of 48 audit calls returned no JSON and were left out.
 - **Not measured.** Builds. See the last section.
 
-## Results
+## Results, round 1 (the first prompt)
 
 Plan size and cost, per request (cost is what the harness recorded per Context turn and judge session):
 
@@ -80,11 +80,59 @@ Pairwise, 16 comparisons (2 per request, order swapped): P1 has fewer guesses in
   mean of 6 and a standard deviation of 6.8 (10 matched requests), so detecting a 30% change would take about 220 builds per
   arm. Builds also cannot be forked from a shared P0 today (a confirmed conversation cannot be copied).
 
+## Round 2: ask instead of decide, and leave `singular` out
+
+Two changes, made after round 1 and measured the same way (same eight scripts, new conversations, `out2`, 47 of 48 audit calls parsed):
+
+1. The turn after the findings tells the creator, for each finding, either to put in the draft what the person's words or the
+   catalogue already give (changing only what the finding names, adding no other requirement or scenario, no split), or to ask
+   the person an `open_point` with a recommended answer (at most 5 a turn); it may not settle a finding in `decided`.
+2. The live review tells the judge not to judge `singular` or ask for splits in the set verdict, and drops any `singular`
+   finding that still comes back.
+
+The prefix is a new conversation per request, so P0 differs from round 1. Compare the change from P0 to P1, not the levels.
+
+| Request | Gaps in P0 / P1 | Requirements | Scenarios | Decided-for-you | Questions put to the person | Turns after P0 | Cost off | + review | + fix turns and re-review | Guesses P0 to P1 (high) |
+| :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| bakery-blog | 5 / 3 | 12 to 12 | 19 to 27 | 5 to 5 | 5 | 2 | $0.65 | $0.06 | $0.80 | 5.5 to 10.5 (2.0 to 4.0) |
+| dog-walking | 2 / 3 | 14 to 14 | 17 to 18 | 6 to 6 | 1 | 2 | $0.55 | $0.06 | $0.59 | 6.0 to 4.0 (4.0 to 2.0) |
+| flower-shop | 4 / 2 | 12 to 14 | 26 to 32 | 4 to 6 | 1 | 2 | $1.19 | $0.07 | $0.71 | 6.0 to 8.0 (4.0 to 4.0) |
+| habit-tracker | 2 / 0 | 17 to 18 | 20 to 23 | 8 to 8 | 2 | 2 | $1.06 | $0.07 | $0.58 | 7.0 to 7.0 (3.0 to 1.5) |
+| memory-game | 2 / 0 | 10 to 13 | 16 to 20 | 4 to 4 | 3 | 2 | $0.78 | $0.07 | $0.42 | 5.0 to 5.0 (0.5 to 1.0) |
+| photo-portfolio | 3 / 4 | 13 to 16 | 19 to 27 | 8 to 9 | 3 | 2 | $1.18 | $0.06 | $0.68 | 6.5 to 7.5 (3.0 to 3.5) |
+| recipe-box | 6 / 3 | 12 to 12 | 20 to 33 | 5 to 5 | 5 | 2 | $1.03 | $0.06 | $0.64 | 9.5 to 8.5 (3.5 to 2.5) |
+| wedding-countdown | 5 / 3 | 14 to 14 | 22 to 35 | 6 to 6 | 5 | 2 | $0.92 | $0.07 | $0.89 | 4.0 to 6.0 (2.0 to 2.5) |
+
+| Mean over the eight | Round 1 (P0 to P1) | Round 2 (P0 to P1) |
+| :--- | :--- | :--- |
+| Requirements | 12.5 to 18.1 (+45%) | 13.0 to 14.1 (+8%) |
+| Scenarios | 17.4 to 31.5 (+81%) | 19.9 to 26.9 (+35%) |
+| Decided-for-you requirements | 5.9 to 10.5 | 5.8 to 6.1 |
+| Requirements the person accepted | 4.2 to 5.1 | 5.0 to 5.8 |
+| Gaps listed | 6.1 to 2.6 | 3.6 to 2.2 |
+| Questions put to the person | 0.5 | 3.1 |
+| Turns after P0 | 1.1 | 2.0 |
+| Extra cost per conversation | $0.69 | $0.73 |
+| Extra fix-turn seconds | 202 | 197 |
+| Blind guesses (high weight) | 6.8 to 7.2 (3.1 to 2.6) | 6.2 to 7.1 (2.8 to 2.6) |
+| Blind additions beyond the words | 15.1 to 15.6 | 13.2 to 15.6 |
+| Pairwise: fewer guesses / more additions / rather build | P1 16 of 16 / P1 16 of 16 / P1 9, P0 7 | P1 16 of 16 / P1 16 of 16 / P1 11, P0 5 |
+
+- **The two harms are fixed.** Requirement growth fell from +45% to +8%, scenario growth from +81% to +35%, and the creator no
+  longer decides for the person: decided-for-you requirements stay at 5.8 to 6.1. It now asks 3.1 questions per conversation
+  (up to 5), and the scripted person answers "You decide.", which takes the recommended answer as accepted.
+- **It costs the same.** Asking takes a second turn, so the extra cost ($0.73) and time (197 s) match round 1.
+- **The benefit is still not shown.** Blind guesses 6.2 to 7.1, high weight 2.8 to 2.6 (3 requests down, 4 up, 1 same; noise
+  is about 2 per audit). Behaviour beyond the person's words rose by 2.4, which is what accepted recommendations are. In
+  the pairwise comparison the engineer rather builds P1 in 11 of 16 (9 of 16 in round 1); that is not significant either.
+- **The absolute and pairwise audits disagree**, P1 has fewer guesses in 16 of 16 comparisons but not in the counts, so this
+  audit cannot separate the arms at this noise.
+
 ## What follows from it
 
 - `warn` stays the default: ignoring it costs about 6% of the Context conversation and changes nothing, and the gap lists are
   mostly concrete.
-- The fix path is the weak part and is not worth promoting to `block` as it stands. Two changes to try, each measured the
-  same way before it ships (ADR 0003): turn findings into questions to the person (or recommended answers they can accept)
-  instead of announced decisions, and drop `singular` findings from what the creator is asked to act on, since they ask for
-  splits and the splits are the inflation.
+- The round-2 prompt and the `singular` skip ship: they remove the inflation and the deciding at no extra cost. They do not
+  prove a gain, so nothing here supports `block`.
+- To show a gain, the next measurement has to be downstream (builds), which this setup cannot afford; or a more reliable
+  plan-level measure than a blind LLM count (for example, builder escalations on a cheap Analyzer-only run).

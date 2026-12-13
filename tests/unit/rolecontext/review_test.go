@@ -80,6 +80,42 @@ func TestAFlaggedReadyPlanStaysConfirmableAndTheGapsGoToThePerson(t *testing.T) 
 	}
 }
 
+func TestAFindingOnOneRequirementStatingTwoThingsIsNotRaised(t *testing.T) {
+	h := newHome(t)
+	f := reviewHarness(t, 0)
+	f.judgeFails, f.judgeKind = 1, "singular"
+	res := reviewTurns(t, h, f, "")
+	if !res.Ready || strings.Contains(res.Message, "reviewer") {
+		t.Fatalf("a singular finding reached the person: %+v", res)
+	}
+	g, err := rolecontext.Gate(h, "r-1")
+	if err != nil || len(g.Review) != 0 {
+		t.Fatalf("gate = %+v, %v", g, err)
+	}
+	if len(f.gatePrompts) != 1 || !strings.Contains(f.gatePrompts[0], "Do not judge `singular`") {
+		t.Fatalf("the live review did not tell the judge to leave singular out: %q", f.gatePrompts)
+	}
+}
+
+func TestTheFindingsTellTheCreatorToAskAndNotToDecide(t *testing.T) {
+	h := newHome(t)
+	f := reviewHarness(t, 1)
+	f.judgeFails = 1
+	reviewTurns(t, h, f, "")
+	if _, err := rolecontext.Answer(h, "r-1", "fix them", reviewOpts(f, "")); err != nil {
+		t.Fatal(err)
+	}
+	p := f.specs[2].Prompt
+	for _, want := range []string{"an `open_point` question with a recommended answer", "Ask at most 5 this turn", "do not split a requirement", "Do not settle a finding yourself in `decided`"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("the turn after the findings lacks %q:\n%s", want, p)
+		}
+	}
+	if strings.Contains(p, "decide it out loud") {
+		t.Errorf("the turn after the findings still tells the creator to decide for the person:\n%s", p)
+	}
+}
+
 func TestAPlanThatPassesTheJudgeSaysNothingMore(t *testing.T) {
 	h := newHome(t)
 	f := reviewHarness(t, 0)
