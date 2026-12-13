@@ -1,11 +1,11 @@
 import { LazyMotion, m } from "motion/react"
 import { useState, type ReactNode } from "react"
-import { LOG, PHASE_ORDER, T, frameAt, type Frame, type Phase } from "../lib/factory-script"
+import { LOG, PHASE_ORDER, T, frameAt, type Frame, type Phase } from "@/lib/factory-script"
 import { Check, Merge, Pause, Play, Ring } from "./icons"
 import { LanePips } from "./LanePips"
 import { useClock, useInView, useReducedMotion } from "./use-motion"
 
-const loadFeatures = () => import("../lib/motion-features").then((mod) => mod.default)
+const loadFeatures = () => import("@/lib/motion-features").then((mod) => mod.default)
 
 export type ChainLink = { hash: string; prev: string }
 

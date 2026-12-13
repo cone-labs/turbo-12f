@@ -6,7 +6,7 @@ import {
   type LlmsPageInfo,
   REPO_OPTIONAL_LINKS,
   renderLlmsTxt,
-} from '../lib/llms-guide';
+} from '@/lib/llms-guide';
 import { walkMdx } from './lib/walk-mdx';
 
 interface BunGlobalWithYaml {

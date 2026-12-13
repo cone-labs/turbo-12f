@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "sonner/dist/styles.css";
 @import "../node_modules/vaul-base/style.css";
-@import "../../../../design/tokens/tokens.css";
+@import "@design/tokens/tokens.css";
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant fit (&:is([data-fit] *));

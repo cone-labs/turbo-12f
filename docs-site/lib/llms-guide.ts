@@ -1,9 +1,9 @@
-import architectureMeta from '../content/docs/architecture/meta.json';
-import developmentMeta from '../content/docs/development/meta.json';
-import fundamentalsMeta from '../content/docs/fundamentals/meta.json';
-import gettingStartedMeta from '../content/docs/getting-started/meta.json';
-import rootMeta from '../content/docs/meta.json';
-import referenceMeta from '../content/docs/reference/meta.json';
+import architectureMeta from '@/content/docs/architecture/meta.json';
+import developmentMeta from '@/content/docs/development/meta.json';
+import fundamentalsMeta from '@/content/docs/fundamentals/meta.json';
+import gettingStartedMeta from '@/content/docs/getting-started/meta.json';
+import rootMeta from '@/content/docs/meta.json';
+import referenceMeta from '@/content/docs/reference/meta.json';
 
 export interface LlmsPageInfo {
   readonly slug: string;

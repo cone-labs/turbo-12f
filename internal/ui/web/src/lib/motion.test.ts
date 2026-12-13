@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test"
-import indexHtml from "../../index.html?raw"
-import motionInit from "../../public/motion-init.js?raw"
+import indexHtml from "@web/index.html?raw"
+import motionInit from "@public/motion-init.js?raw"
 import { motionPauseScript, spring, springCss } from "@/lib/motion"
 
 describe("motion", () => {

@@ -4,7 +4,7 @@ import {
   buildTranscriptMarkdown,
   getPageContextLabel,
   getStarterPrompts,
-} from "../lib/docs-chat-prompts";
+} from "@/lib/docs-chat-prompts";
 import { formatQuotePreview, isSafeHref, parseMarkdownBlocks } from "./docs-chat-markdown";
 
 describe("parseMarkdownBlocks", () => {

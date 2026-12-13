@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import app from "../../src/worker/index"
+import app from "@/worker/index"
 
 function fakeAssets(): Fetcher {
   return {

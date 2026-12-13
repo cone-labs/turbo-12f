@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import { POST as chatPOST } from "../api/docs-chat";
-import { GET as statusGET } from "../api/docs-chat/status";
+import { POST as chatPOST } from "@/api/docs-chat";
+import { GET as statusGET } from "@/api/docs-chat/status";
 import {
   resetCorpusCache,
   resolveProvider,
   runDocsChat,
-} from "../api/_lib";
+} from "@/api/_lib";
 import {
   askDocsChat,
   DocsChatReplySchema,

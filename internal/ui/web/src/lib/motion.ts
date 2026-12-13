@@ -1,5 +1,5 @@
 import type { Transition } from "motion/react"
-import { turboTokens } from "../../../../../design/tokens/tokens"
+import { turboTokens } from "@design/tokens/tokens"
 
 export const springs = {
   "spatial-fast": { dampingRatio: 0.6, stiffness: 800 },

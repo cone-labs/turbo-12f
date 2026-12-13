@@ -34,7 +34,14 @@ const cspSafeLibraries: Plugin = {
 
 export default defineConfig({
   plugins: [cspSafeLibraries, react(), tailwindcss()],
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "@design": fileURLToPath(new URL("../../../design", import.meta.url)),
+      "@public": fileURLToPath(new URL("./public", import.meta.url)),
+      "@web": fileURLToPath(new URL(".", import.meta.url)),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
   build: { outDir: "dist", emptyOutDir: true, sourcemap: false, assetsInlineLimit: 0 },
   server: {
     port: 5173,
@@ -54,5 +61,8 @@ export default defineConfig({
   lint: {
     plugins: ["typescript", "react", "oxc"],
     ignorePatterns: ["dist/**", "src/components/cone-labs/**", "src/hooks/**"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ regex: "^\\.\\./", message: "Import through an alias, not a parent-relative path." }] }],
+    },
   },
 })

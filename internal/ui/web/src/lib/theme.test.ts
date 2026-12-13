@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
-import themeInit from "../../public/theme-init.js?raw"
+import themeInit from "@public/theme-init.js?raw"
 import { readThemePref, resolveScheme } from "@/lib/theme"
 
 function stubSystemScheme(isDark: boolean) {
