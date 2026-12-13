@@ -172,7 +172,7 @@ func TestStepReleaseCachedFailingCheckWithoutWorktree(t *testing.T) {
 	if out.Verdict != record.Pass {
 		t.Fatalf("stepRelease() verdict = %q, want %q", out.Verdict, record.Pass)
 	}
-	if s.runAgain {
+	if s.shouldRunAgain {
 		t.Fatalf("s.runAgain = true, want false")
 	}
 }

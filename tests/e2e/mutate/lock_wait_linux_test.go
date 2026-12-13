@@ -24,9 +24,9 @@ func TestWithRunLockWaitsForTheHolderWithoutBurningCPU(t *testing.T) {
 	<-held
 
 	type outcome struct {
-		cpu      time.Duration
-		err      error
-		afterRel bool
+		cpu            time.Duration
+		err            error
+		isAfterRelease bool
 	}
 	released := make(chan struct{})
 	done := make(chan outcome, 1)
@@ -45,7 +45,7 @@ func TestWithRunLockWaitsForTheHolderWithoutBurningCPU(t *testing.T) {
 		out.err = model.WithRunLock(home, "t", func() error {
 			select {
 			case <-released:
-				out.afterRel = true
+				out.isAfterRelease = true
 			default:
 			}
 			return nil
@@ -63,7 +63,7 @@ func TestWithRunLockWaitsForTheHolderWithoutBurningCPU(t *testing.T) {
 	if out.err != nil {
 		t.Fatalf("the second command failed instead of waiting: %v", out.err)
 	}
-	if !out.afterRel {
+	if !out.isAfterRelease {
 		t.Error("the second command ran while the first still held the lock")
 	}
 	if out.cpu > 60*time.Millisecond {

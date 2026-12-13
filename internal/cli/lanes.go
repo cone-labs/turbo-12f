@@ -121,7 +121,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	if status := model.Str(lane["status"]); status != "paused" {
 		return fmt.Errorf("lane %s is %s, not paused", unit, profile.Repr(status))
 	}
-	if repairCap.set {
+	if repairCap.isSet {
 		return errors.New("--repair-cap belongs to the run: resume without --unit")
 	}
 	pending := model.OpenEscalation(lane)
@@ -133,7 +133,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	}
 	limit := tdd.CycleLimit(run, lane)
 	cycleLimit := limit
-	if cycleLimitFlag.set {
+	if cycleLimitFlag.isSet {
 		cycleLimit = cycleLimitFlag.value
 	}
 	if cycleLimit < limit {
@@ -148,7 +148,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	shareOps, hasOps := model.Obj(lane["budget"])["op_limit"]
 	ops := model.Int(shareOps)
 	opLimit := ops
-	if opLimitFlag.set {
+	if opLimitFlag.isSet {
 		opLimit = opLimitFlag.value
 		if !hasOps || opLimit <= ops {
 			return fmt.Errorf("--op-limit can only raise the lane's operation share (now %s)", profile.Repr(shareOps))
@@ -198,7 +198,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	if cycleLimit != limit {
 		budget["cycle_limit"] = cycleLimit
 	}
-	if opLimitFlag.set {
+	if opLimitFlag.isSet {
 		budget["op_limit"] = opLimit
 	}
 	host := stepHost{env: e, home: home, run: run, lane: lane}

@@ -155,8 +155,8 @@ func TestAScreenWithNoStylesBlocksOnlyWhenTheLaneMadeOrChangedIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	candidate := []struct {
-		file, body         string
-		unstyled, overflow bool
+		file, body              string
+		isUnstyled, hasOverflow bool
 	}{
 		{"BLOG-SC-001--1-home--375x812.png", "home-v1", true, false},
 		{"BLOG-SC-001--2-about--375x812.png", "about-v1", true, true},
@@ -169,7 +169,7 @@ func TestAScreenWithNoStylesBlocksOnlyWhenTheLaneMadeOrChangedIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := shot(c.file, c.body)
-		s.Unstyled, s.Overflow = c.unstyled, c.overflow
+		s.Unstyled, s.Overflow = c.isUnstyled, c.hasOverflow
 		shots = append(shots, qc.Shot{Shot: s, Ref: ref})
 	}
 	calls := 0

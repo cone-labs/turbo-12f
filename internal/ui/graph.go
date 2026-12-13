@@ -18,13 +18,13 @@ type flowGraphPage struct {
 }
 
 type streamFingerprint struct {
-	size    int64
-	mtime   int64
-	working bool
-	job     string
-	action  string
-	paused  bool
-	stopped bool
+	size      int64
+	mtime     int64
+	isWorking bool
+	job       string
+	action    string
+	isPaused  bool
+	isStopped bool
 }
 
 func (s *Server) flowTitle(id string) string {
@@ -70,11 +70,11 @@ func (s *Server) graphPage(w http.ResponseWriter, r *http.Request, v viewer) {
 func (s *Server) streamFingerprint(id string) streamFingerprint {
 	ctrl := s.controlOf(id)
 	fp := streamFingerprint{
-		working: ctrl.Working,
-		job:     ctrl.Job,
-		action:  s.activeActionOf(id),
-		paused:  ctrl.Paused != nil,
-		stopped: ctrl.Stopped != nil,
+		isWorking: ctrl.Working,
+		job:       ctrl.Job,
+		action:    s.activeActionOf(id),
+		isPaused:  ctrl.Paused != nil,
+		isStopped: ctrl.Stopped != nil,
 	}
 	if size, modNano, ok := s.Home.EventsStat(id); ok {
 		fp.size = size

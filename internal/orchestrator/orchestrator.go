@@ -267,7 +267,7 @@ func (r *run) hasReadyLane() (bool, error) {
 			continue
 		}
 		state := laneStateFrom(events, flow, task.ID)
-		if state.finished || state.paused {
+		if state.isFinished || state.isPaused {
 			continue
 		}
 		if pausedDeps(events, flow, r.tasks, task) != "" {
@@ -377,10 +377,10 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 			continue
 		}
 		state := laneStateFrom(events, flow, task.ID)
-		if state.finished {
+		if state.isFinished {
 			continue
 		}
-		if state.paused {
+		if state.isPaused {
 			anyPaused = true
 			continue
 		}
@@ -455,7 +455,7 @@ func (r *run) finished(events []record.Event, flow Flow, id string) bool {
 		return true
 	}
 	st := laneStateFrom(events, flow, id)
-	if !st.finished {
+	if !st.isFinished {
 		return false
 	}
 	for _, t := range r.tasks {
@@ -543,7 +543,7 @@ func pausedDeps(events []record.Event, flow Flow, tasks []strategist.Task, task 
 			if t.ID != d && t.Parent != d {
 				continue
 			}
-			if laneStateFrom(events, flow, t.ID).paused {
+			if laneStateFrom(events, flow, t.ID).isPaused {
 				paused = append(paused, t.ID)
 			}
 		}
@@ -681,7 +681,7 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 				return r.steps[step](ctx)
 			}
 			kind := slotOf(step)
-			r.slots.acquire(kind, priority{fix: ctx.Resume != "", chain: chain})
+			r.slots.acquire(kind, priority{isFix: ctx.Resume != "", chain: chain})
 			defer r.slots.release(kind)
 			return r.steps[step](ctx)
 		}
@@ -767,13 +767,13 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			switch step {
 			case Analyze:
 				files = stringsOf(out.Detail["files"])
-				if state.sizeCap {
+				if state.hasSizeCap {
 					ctx.Resume = ""
-					state.sizeCap = false
+					state.hasSizeCap = false
 				}
 			case Engineer:
 				ctx.Resume = ""
-				state.sizeCap = false
+				state.hasSizeCap = false
 			case review:
 				r.queue.add(1)
 				queued = true
@@ -1041,7 +1041,7 @@ func hasDeferredSprintTasks(cfg Config, tasks []strategist.Task) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if !st.finished {
+		if !st.isFinished {
 			return true, nil
 		}
 	}
@@ -1092,17 +1092,17 @@ func taskIDs(ts []strategist.Task) []string {
 }
 
 type lane struct {
-	done        map[string]bool
-	fixes       int
-	answers     int
-	hashes      map[string]int
-	resume      string
-	syncStaging bool
-	sizeCap     bool
-	finished    bool
-	paused      bool
-	waitsOn     string
-	files       []string
+	done              map[string]bool
+	fixes             int
+	answers           int
+	hashes            map[string]int
+	resume            string
+	shouldSyncStaging bool
+	hasSizeCap        bool
+	isFinished        bool
+	isPaused          bool
+	waitsOn           string
+	files             []string
 }
 
 func laneState(h record.Home, req, id string) (lane, error) {
@@ -1128,13 +1128,13 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 			switch e.Step {
 			case Engineer:
 				st.resume = ""
-				st.syncStaging = false
-				st.sizeCap = false
+				st.shouldSyncStaging = false
+				st.hasSizeCap = false
 			case Analyze:
 				st.files = stringsOf(e.Detail["files"])
-				if st.sizeCap {
+				if st.hasSizeCap {
 					st.resume = ""
-					st.sizeCap = false
+					st.hasSizeCap = false
 				}
 			}
 		case EvSendBack:
@@ -1144,8 +1144,8 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 				st.hashes[hash]++
 			}
 			st.resume, _ = e.Detail["resume"].(string)
-			st.syncStaging, _ = e.Detail["sync_staging"].(bool)
-			st.sizeCap, _ = e.Detail["size_cap"].(bool)
+			st.shouldSyncStaging, _ = e.Detail["sync_staging"].(bool)
+			st.hasSizeCap, _ = e.Detail["size_cap"].(bool)
 			to := flow.SendBackTarget(e)
 			for _, s := range flow.Steps[flow.Index(to):] {
 				delete(st.done, s)
@@ -1156,19 +1156,19 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 				st.answers++
 			} else {
 				text = st.hearPerson(flow, events[:i], id, text)
-				if st.paused {
-					st.paused, st.fixes, st.hashes = false, 0, map[string]int{}
+				if st.isPaused {
+					st.isPaused, st.fixes, st.hashes = false, 0, map[string]int{}
 				}
 			}
 			st.resume = strings.TrimSpace(st.resume + "\n\n" + text)
 		case record.EvLaneDone, EvLaneSplit, EvLaneSuperseded:
-			st.finished = true
+			st.isFinished = true
 		case record.EvProblem:
 			if waits, isWait := DependencyWait(e); isWait {
 				st.waitsOn = waits
 				continue
 			}
-			st.paused = true
+			st.isPaused = true
 		}
 	}
 	return st

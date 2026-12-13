@@ -25,7 +25,7 @@ func TestARuleIsProposedForMergingWithoutWaitingOnlyAfterTwentyDecisionsAndOverN
 	t.Parallel()
 	for _, tc := range []struct {
 		approved, sentBack int
-		proposed           bool
+		isProposed         bool
 	}{
 		{20, 0, true},
 		{19, 0, false},
@@ -45,8 +45,8 @@ func TestARuleIsProposedForMergingWithoutWaitingOnlyAfterTwentyDecisionsAndOverN
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := len(sc.Proposals) == 1 && sc.Proposals[0].Kind == "merge-policy-auth"; got != tc.proposed || (!tc.proposed && len(sc.Proposals) != 0) {
-			t.Errorf("%d approved and %d sent back: proposals %+v, want proposed=%v", tc.approved, tc.sentBack, sc.Proposals, tc.proposed)
+		if got := len(sc.Proposals) == 1 && sc.Proposals[0].Kind == "merge-policy-auth"; got != tc.isProposed || (!tc.isProposed && len(sc.Proposals) != 0) {
+			t.Errorf("%d approved and %d sent back: proposals %+v, want proposed=%v", tc.approved, tc.sentBack, sc.Proposals, tc.isProposed)
 		}
 	}
 }
@@ -55,7 +55,7 @@ func TestOnlyTheLatestOutcomeOfADecisionCountsTowardsAProposal(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		first, last string
-		proposed    bool
+		isProposed  bool
 		outcomes    int
 	}{
 		{rollup.Bad, rollup.Good, false, 0},
@@ -75,7 +75,7 @@ func TestOnlyTheLatestOutcomeOfADecisionCountsTowardsAProposal(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := len(sc.Proposals) == 1; got != tc.proposed || len(sc.Outcomes) != tc.outcomes {
+		if got := len(sc.Proposals) == 1; got != tc.isProposed || len(sc.Outcomes) != tc.outcomes {
 			t.Errorf("%s then %s: proposals %+v outcomes %d", tc.first, tc.last, sc.Proposals, len(sc.Outcomes))
 		}
 	}

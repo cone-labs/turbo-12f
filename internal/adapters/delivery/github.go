@@ -20,7 +20,7 @@ func githubRemote(url string) string {
 var github = forge{
 	adapter: "github", command: "create-pr", targetFlag: "repo",
 	targetHelp: "owner/name (default: task field github_repo, then origin remote)",
-	apiBase:    "https://api.github.com", changeText: true,
+	apiBase:    "https://api.github.com", hasChangeText: true,
 	tokenEnv: "GITHUB_TOKEN",
 	noTarget: "error: cannot determine owner/name; pass --repo or set github_repo in the task",
 

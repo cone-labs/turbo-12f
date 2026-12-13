@@ -125,7 +125,7 @@ func (s *Server) sql(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out []byte
-	if req.batch {
+	if req.isBatch {
 		out = []byte(`{"results":[`)
 	}
 	for i, res := range results {
@@ -143,10 +143,10 @@ func (s *Server) sql(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if req.batch {
+	if req.isBatch {
 		out = append(out, "]}"...)
 	}
-	s.cfg.Logger.Debug("sql", "stmts", len(req.queries), "batch", req.batch, "took", time.Since(started))
+	s.cfg.Logger.Debug("sql", "stmts", len(req.queries), "batch", req.isBatch, "took", time.Since(started))
 	write(w, http.StatusOK, out)
 }
 
@@ -157,7 +157,7 @@ func (s *Server) run(ctx context.Context, spec connSpec, req *request, opts batc
 	}
 	defer s.pool.put(spec, c)
 	results := make([]*pgwire.Result, 0, len(req.queries))
-	if !req.batch {
+	if !req.isBatch {
 		res, err := c.Query(ctx, req.queries[0].sql, req.queries[0].params)
 		if err != nil {
 			return nil, err

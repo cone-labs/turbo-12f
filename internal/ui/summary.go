@@ -68,7 +68,7 @@ func (s *Server) entryDocOf(e *homeReqEntry) entryDoc {
 	return entryDoc{Build: s.summaryBuild(), Stamp: e.stamp, Title: e.title, FullTitle: e.fullTitle, Now: e.now,
 		Source: e.source, Sources: e.sources, Repository: e.repository, State: e.state, Opener: e.opener,
 		BoundRepo: e.boundRepo, StateProject: e.stateProject, Draft: e.draft, Tasks: e.tasks, TasksDone: e.tasksDone,
-		TasksTotal: e.tasksTotal, Updated: e.updated, Delivered: e.delivered}
+		TasksTotal: e.tasksTotal, Updated: e.updated, Delivered: e.isDelivered}
 }
 
 func (s *Server) savedEntry(saved map[string]json.RawMessage, c uistate.Conversation) (*homeReqEntry, bool) {
@@ -83,7 +83,7 @@ func (s *Server) savedEntry(saved map[string]json.RawMessage, c uistate.Conversa
 	return &homeReqEntry{id: c.ID, stamp: d.Stamp, meta: c.Meta, title: d.Title, fullTitle: d.FullTitle, now: d.Now,
 		source: d.Source, sources: d.Sources, repository: d.Repository, state: d.State, opener: d.Opener,
 		boundRepo: d.BoundRepo, stateProject: d.StateProject, draft: d.Draft, tasks: d.Tasks, tasksDone: d.TasksDone,
-		tasksTotal: d.TasksTotal, updated: d.Updated, delivered: d.Delivered}, true
+		tasksTotal: d.TasksTotal, updated: d.Updated, isDelivered: d.Delivered}, true
 }
 
 type gateDoc struct {

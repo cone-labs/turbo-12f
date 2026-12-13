@@ -603,7 +603,7 @@ func TestDockerHostDiscoveryMatchesBetweenGoAndContainerEngineScript(t *testing.
 		profile     string
 		colimaHome  string
 		dockerHost  string
-		defaultOK   bool
+		isDefaultOK bool
 		wantHost    string
 		wantBashErr bool
 	}{
@@ -622,26 +622,26 @@ func TestDockerHostDiscoveryMatchesBetweenGoAndContainerEngineScript(t *testing.
 			wantHost: "unix://" + customSock,
 		},
 		{
-			name:      "macos docker desktop answering on auto",
-			osName:    "Darwin",
-			engine:    "auto",
-			defaultOK: true,
-			wantHost:  "",
+			name:        "macos docker desktop answering on auto",
+			osName:      "Darwin",
+			engine:      "auto",
+			isDefaultOK: true,
+			wantHost:    "",
 		},
 		{
-			name:      "linux docker explicit mode",
-			osName:    "Linux",
-			engine:    "docker",
-			defaultOK: true,
-			wantHost:  "",
+			name:        "linux docker explicit mode",
+			osName:      "Linux",
+			engine:      "docker",
+			isDefaultOK: true,
+			wantHost:    "",
 		},
 		{
-			name:       "linux explicit DOCKER_HOST wins",
-			osName:     "Linux",
-			engine:     "docker",
-			dockerHost: "unix://" + t12Sock,
-			defaultOK:  true,
-			wantHost:   "unix://" + t12Sock,
+			name:        "linux explicit DOCKER_HOST wins",
+			osName:      "Linux",
+			engine:      "docker",
+			dockerHost:  "unix://" + t12Sock,
+			isDefaultOK: true,
+			wantHost:    "unix://" + t12Sock,
 		},
 		{
 			name:        "invalid backslash profile rejected by both",
@@ -663,7 +663,7 @@ func TestDockerHostDiscoveryMatchesBetweenGoAndContainerEngineScript(t *testing.
 			}
 			goHost := sandbox.ResolveDockerHost(func(k string) string { return envMap[k] }, os.Stat, func(host string) bool {
 				if host == "" {
-					return tc.defaultOK
+					return tc.isDefaultOK
 				}
 				return host == "unix://"+t12Sock || host == "unix://"+customSock || host == "unix://"+defSock
 			})
@@ -674,7 +674,7 @@ func TestDockerHostDiscoveryMatchesBetweenGoAndContainerEngineScript(t *testing.
 			binDir := t.TempDir()
 			writeExec(t, filepath.Join(binDir, "uname"), "#!/usr/bin/env bash\necho "+tc.osName+"\n")
 			defaultInfo := "exit 1"
-			if tc.defaultOK {
+			if tc.isDefaultOK {
 				defaultInfo = "exit 0"
 			}
 			writeExec(t, filepath.Join(binDir, "docker"), `#!/usr/bin/env bash

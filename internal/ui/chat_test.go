@@ -162,7 +162,7 @@ func TestRefusedMessageIsReportedAndNotKept(t *testing.T) {
 func TestRefusedRedrawDoesNotLeakMockRedrawEvent(t *testing.T) {
 	refuse := func(record.Home, CloudAskInput) error { return errors.New("request is already confirmed") }
 	f := newChatFixture(t, true, refuse)
-	if err := f.srv.submitAnswer(f.a, f.v, turnSubmission{text: "make it calmer", redrawMock: true}, false); err == nil {
+	if err := f.srv.submitAnswer(f.a, f.v, turnSubmission{text: "make it calmer", shouldRedrawMock: true}, false); err == nil {
 		t.Fatal("expected refusal error")
 	}
 	events, err := f.srv.Home.Events(chatReq)
@@ -179,7 +179,7 @@ func TestRefusedRedrawDoesNotLeakMockRedrawEvent(t *testing.T) {
 		return nil
 	}
 	f2 := newChatFixture(t, false, accept)
-	if err := f2.srv.submitAnswer(f2.a, f2.v, turnSubmission{text: "make it calmer", redrawMock: true}, false); err != nil {
+	if err := f2.srv.submitAnswer(f2.a, f2.v, turnSubmission{text: "make it calmer", shouldRedrawMock: true}, false); err != nil {
 		t.Fatal(err)
 	}
 	if !gotRedraw {

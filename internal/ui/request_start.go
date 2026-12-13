@@ -422,7 +422,7 @@ func (s *Server) waitForRequestStart(ctx context.Context, id string) error {
 		if _, _, ok := s.Home.EventsStat(id); ok {
 			return nil
 		}
-		if jb := s.jobs.get(id); !jb.running {
+		if jb := s.jobs.get(id); !jb.isRunning {
 			if s.Home.RequestExists(id) {
 				return nil
 			}

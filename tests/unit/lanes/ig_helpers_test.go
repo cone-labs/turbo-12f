@@ -111,18 +111,18 @@ func igTimed(inner lanesim.TestsFn, base, per float64) lanesim.TestsFn {
 }
 
 type igSwitch struct {
-	on, killed bool
-	output     string
+	isOn, isKilled bool
+	output         string
 }
 
 func (s *igSwitch) wrap(inner lanesim.TestsFn) lanesim.TestsFn {
 	return func(files map[string]string, tier string, argv []string) tdd.Outcome {
 		out := inner(files, tier, argv)
-		if !s.on || tier != "unit" {
+		if !s.isOn || tier != "unit" {
 			return out
 		}
 		out.Slow, out.DurationS = true, 12
-		if s.killed {
+		if s.isKilled {
 			out.TimedOut, out.ExitCode, out.DurationS = true, -1, 10
 		}
 		if out.ExitCode == 0 || out.TimedOut {

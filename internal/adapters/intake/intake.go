@@ -21,7 +21,7 @@ const profilePath = ".t12/project.json"
 type forge struct {
 	idPrefix, tokenEnv string
 	scope              [2]string
-	dependsText        bool
+	usesDependsText    bool
 	apiBase            string
 	list               func(env common.Env, apiBase, scope, label, token string) ([]issue, error)
 }
@@ -97,7 +97,7 @@ func Main(adapter string, args []string, env common.Env) int {
 		}
 		rec = &h
 	}
-	return env.Exit(sync(env, issues, adapter, scope, f.idPrefix, abs, rec, f.dependsText, projects))
+	return env.Exit(sync(env, issues, adapter, scope, f.idPrefix, abs, rec, f.usesDependsText, projects))
 }
 
 func firstSet(flagValue string, profileValue any) string {

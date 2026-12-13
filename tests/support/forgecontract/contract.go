@@ -45,10 +45,10 @@ type Ctx struct {
 	Dir  string
 	Fake forgefake.Fake
 
-	Slash   bool
-	NoToken bool
-	base    string
-	started bool
+	Slash      bool
+	NoToken    bool
+	base       string
+	hasStarted bool
 }
 
 func Run(t *testing.T, newHarness NewHarness, programOnly bool) {
@@ -140,7 +140,7 @@ func (c *Ctx) Start(s forgefake.Scenario) string {
 func (c *Ctx) start(fake forgefake.Fake) string {
 	c.Fake = fake
 	c.base = c.H.Serve(c.T, fake)
-	c.started = true
+	c.hasStarted = true
 	url := c.base + c.F.URLSuffix
 	if c.Slash {
 		url += "/"
@@ -150,10 +150,10 @@ func (c *Ctx) start(fake forgefake.Fake) string {
 
 func (c *Ctx) Run(home record.Home, s forgefake.Scenario, extra ...string) (Result, string) {
 	c.T.Helper()
-	if !c.started {
+	if !c.hasStarted {
 		c.Start(s)
 	}
-	c.started = false
+	c.hasStarted = false
 	url := c.base + c.F.URLSuffix
 	if c.Slash {
 		url += "/"

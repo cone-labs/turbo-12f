@@ -53,17 +53,17 @@ func TestPrepareRecordsTheSandboxAdapterTheHostResolved(t *testing.T) {
 		image     any
 		wantError string
 	}{
-		{"landlock host", fakeHost{landlock: true}, nil, "landlock", nil, ""},
+		{"landlock host", fakeHost{hasLandlock: true}, nil, "landlock", nil, ""},
 		{"host without landlock", fakeHost{}, nil, "none", nil, ""},
-		{"docker the task asks for", fakeHost{landlock: true, docker: true, images: map[string]bool{"golang:1.27": true}},
+		{"docker the task asks for", fakeHost{hasLandlock: true, usesDocker: true, images: map[string]bool{"golang:1.27": true}},
 			map[string]any{"sandbox_adapter": "docker"}, "docker", "golang:1.27", ""},
-		{"environment asks for docker", fakeHost{landlock: true, env: map[string]string{"T12_SANDBOX_ADAPTER": "docker"}}, nil, nil, nil, "Docker is unavailable"},
+		{"environment asks for docker", fakeHost{hasLandlock: true, env: map[string]string{"T12_SANDBOX_ADAPTER": "docker"}}, nil, nil, nil, "Docker is unavailable"},
 		{"environment asks for landlock on a host without it", fakeHost{env: map[string]string{"T12_SANDBOX_ADAPTER": "landlock"}}, nil, nil, nil, "this kernel cannot do it"},
-		{"the task overrides the environment", fakeHost{landlock: true, env: map[string]string{"T12_SANDBOX_ADAPTER": "docker"}},
+		{"the task overrides the environment", fakeHost{hasLandlock: true, env: map[string]string{"T12_SANDBOX_ADAPTER": "docker"}},
 			map[string]any{"sandbox_adapter": "landlock"}, "landlock", nil, ""},
-		{"environment image", fakeHost{docker: true, env: map[string]string{"T12_SANDBOX_ADAPTER": "docker", "T12_SANDBOX_IMAGE": "img:1"}, images: map[string]bool{"img:1": true}},
+		{"environment image", fakeHost{usesDocker: true, env: map[string]string{"T12_SANDBOX_ADAPTER": "docker", "T12_SANDBOX_IMAGE": "img:1"}, images: map[string]bool{"img:1": true}},
 			nil, "docker", "img:1", ""},
-		{"unknown adapter", fakeHost{landlock: true}, map[string]any{"sandbox_adapter": "chroot"}, nil, nil, "unknown sandbox_adapter"},
+		{"unknown adapter", fakeHost{hasLandlock: true}, map[string]any{"sandbox_adapter": "chroot"}, nil, nil, "unknown sandbox_adapter"},
 	}
 	for _, c := range cases {
 		e := newPrep(t)
@@ -170,7 +170,7 @@ func TestPrepareUsageErrorsExitTwoAndRefusalsExitOne(t *testing.T) {
 	if code, _, _ := e.prepare("--carry"); code != 1 {
 		t.Errorf("--carry alone exited %d, want 1 (a refusal, not a usage error)", code)
 	}
-	e.git.dirty = true
+	e.git.isDirty = true
 	if code, _, _ := e.prepare(); code != 1 {
 		t.Errorf("a dirty repo exited %d, want 1", code)
 	}

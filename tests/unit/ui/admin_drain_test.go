@@ -23,9 +23,9 @@ import (
 )
 
 type fakeTimerEntry struct {
-	fn      func()
-	stopped bool
-	fired   bool
+	fn        func()
+	isStopped bool
+	hasFired  bool
 }
 
 type fakeTimers struct {
@@ -41,10 +41,10 @@ func (ft *fakeTimers) afterFunc(_ time.Duration, fn func()) func() bool {
 	return func() bool {
 		ft.mu.Lock()
 		defer ft.mu.Unlock()
-		if e.stopped || e.fired {
+		if e.isStopped || e.hasFired {
 			return false
 		}
-		e.stopped = true
+		e.isStopped = true
 		return true
 	}
 }
@@ -58,16 +58,16 @@ func (ft *fakeTimers) snapshot() []*fakeTimerEntry {
 func (ft *fakeTimers) isStopped(e *fakeTimerEntry) bool {
 	ft.mu.Lock()
 	defer ft.mu.Unlock()
-	return e.stopped
+	return e.isStopped
 }
 
 func (ft *fakeTimers) fireEntry(e *fakeTimerEntry) bool {
 	ft.mu.Lock()
-	if e.stopped || e.fired {
+	if e.isStopped || e.hasFired {
 		ft.mu.Unlock()
 		return false
 	}
-	e.fired = true
+	e.hasFired = true
 	ft.mu.Unlock()
 	e.fn()
 	return true

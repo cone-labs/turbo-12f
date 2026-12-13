@@ -466,7 +466,7 @@ func tddStatus(run model.Run) any {
 
 type check struct {
 	name   string
-	ok     bool
+	isOK   bool
 	detail string
 }
 

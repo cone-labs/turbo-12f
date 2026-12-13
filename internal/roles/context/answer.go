@@ -201,11 +201,11 @@ type sessionKind struct {
 	args                              schema.S
 	rejections                        int
 	mode                              Mode
-	streamsSteps                      bool
+	shouldStreamSteps                 bool
 }
 
 func turnSession() sessionKind {
-	return sessionKind{prompt: PromptFile, skills: "context-creator", tool: ToolName, description: ToolDescription, args: argsSchema(), streamsSteps: true}
+	return sessionKind{prompt: PromptFile, skills: "context-creator", tool: ToolName, description: ToolDescription, args: argsSchema(), shouldStreamSteps: true}
 }
 
 func (k sessionKind) hostTool() map[string]any {

@@ -271,7 +271,7 @@ type (
 	pair      struct{ a, b string }
 	memberVal struct {
 		role, by, invite string
-		pending          bool
+		isPending        bool
 		created          float64
 	}
 	rows struct {
@@ -327,7 +327,7 @@ func (st State) rows() rows {
 			r.wsMembers[pair{slug, email}] = memberVal{role: role}
 		}
 		for email, inv := range wt.Invites {
-			r.wsMembers[pair{slug, email}] = memberVal{role: inv.Role, by: inv.By, invite: inv.ID, pending: true, created: inv.Created}
+			r.wsMembers[pair{slug, email}] = memberVal{role: inv.Role, by: inv.By, invite: inv.ID, isPending: true, created: inv.Created}
 		}
 		for _, p := range wt.Projects {
 			if _, taken := r.wsProjects[p]; !taken {
@@ -400,7 +400,7 @@ ON CONFLICT (name) DO UPDATE SET doc = EXCLUDED.doc`, slug, wsDocFromVal(v))
 
 func putWsMember(k pair, v memberVal) db.Stmt {
 	var invitedAt any
-	if v.pending {
+	if v.isPending {
 		invitedAt = v.created
 	}
 	return db.Idem(`INSERT INTO workspace_members (slug, email, role, invited_by, invited_at, invite_id)

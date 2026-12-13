@@ -21,7 +21,7 @@ type frame = map[string]any
 
 type verdict struct {
 	status, detail string
-	abort          bool
+	shouldAbort    bool
 }
 
 type session struct {
@@ -31,7 +31,7 @@ type session struct {
 	nudge         string
 	stage         string
 	promptID      string
-	nudged        bool
+	wasNudged     bool
 	turns         int
 	rejections    int
 	lastRejection string
@@ -39,7 +39,7 @@ type session struct {
 	extErrors     []string
 	systemPrompt  []any
 	tools         []string
-	retrying      bool
+	isRetrying    bool
 	rateError     string
 	spent         float64
 	usage         []ModelUsage
@@ -141,7 +141,7 @@ func (s *session) readFrame() (frame, readState) {
 }
 
 func (s *session) conclude(v verdict) Outcome {
-	if v.abort {
+	if v.shouldAbort {
 		s.wp.Send(frame{"id": "a1", "type": "abort"})
 	}
 	s.wp.CloseStdin()
@@ -153,7 +153,7 @@ func (s *session) timedOut() Outcome {
 	s.wp.Proc.Kill()
 	s.wp.CloseStdin()
 	s.wp.DrainLines(DrainGrace, nil)
-	if s.retrying || s.rateError != "" {
+	if s.isRetrying || s.rateError != "" {
 		return s.rateLimitedOutcome()
 	}
 	seconds := strconv.FormatFloat(s.spec.Timeout.Seconds(), 'f', -1, 64)
@@ -259,10 +259,10 @@ func (s *session) onFrame(f frame) *verdict {
 		s.addUsage(f["model"], f["usage"])
 		return s.spend(usageCost(f["usage"]))
 	case "auto_retry_start":
-		s.retrying = true
+		s.isRetrying = true
 		s.wp.Note("omp: a model request failed; retrying")
 	case "auto_retry_end":
-		s.retrying = false
+		s.isRetrying = false
 		if success, ok := f["success"].(bool); ok && !success {
 			reason := "no reason given"
 			if final := f["finalError"]; final != nil && final != "" {
@@ -513,17 +513,17 @@ func (s *session) onPromptResult(f frame) *verdict {
 		}
 		return &verdict{StatusError, message, false}
 	}
-	if s.rateError != "" && !s.retrying {
+	if s.rateError != "" && !s.isRetrying {
 		return &verdict{StatusRateLimited, s.rateError, false}
 	}
-	if s.nudged {
+	if s.wasNudged {
 		detail := "no tool call after the follow-up prompt"
 		if s.lastRejection != "" {
 			detail += "; last rejection: " + s.lastRejection
 		}
 		return &verdict{StatusNoCall, detail, false}
 	}
-	s.nudged = true
+	s.wasNudged = true
 	s.sendPrompt("p2", s.nudge)
 	return nil
 }

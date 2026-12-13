@@ -21,24 +21,24 @@ import (
 const repo = "acme/bakery"
 
 type stubGitHub struct {
-	mu          sync.Mutex
-	issues      map[int]board.GHIssue
-	next        int
-	creates     []board.IssueInput
-	updates     map[int][]board.IssueInput
-	lists       []board.ListQuery
-	failCreate  error
-	failUpdate  error
-	failList    error
-	etag        string
-	pulls       map[int]board.GHPull
-	checks      map[string]board.GHChecks
-	comments    []board.GHComment
-	listRemain  int
-	lostCreates bool
-	failComment error
-	comments2   []string
-	createdAt   time.Time
+	mu              sync.Mutex
+	issues          map[int]board.GHIssue
+	next            int
+	creates         []board.IssueInput
+	updates         map[int][]board.IssueInput
+	lists           []board.ListQuery
+	failCreate      error
+	failUpdate      error
+	failList        error
+	etag            string
+	pulls           map[int]board.GHPull
+	checks          map[string]board.GHChecks
+	comments        []board.GHComment
+	listRemain      int
+	isLosingCreates bool
+	failComment     error
+	comments2       []string
+	createdAt       time.Time
 }
 
 func (g *stubGitHub) createTime() time.Time {
@@ -66,7 +66,7 @@ func (g *stubGitHub) CreateIssue(_ context.Context, r string, in board.IssueInpu
 		Assignees: in.Assignees, URL: fmt.Sprintf("https://github.com/%s/issues/%d", repo, g.next), UpdatedAt: g.createTime()}
 	g.issues[iss.Number] = iss
 	g.creates = append(g.creates, in)
-	if g.lostCreates {
+	if g.isLosingCreates {
 		return board.GHIssue{}, errors.New("connection reset after the issue was created")
 	}
 	return iss, nil
@@ -573,12 +573,12 @@ func TestConflictLastWriterWinsWithAudit(t *testing.T) {
 
 func TestLostCreateAnswerIsAdoptedByMarkerNotDuplicated(t *testing.T) {
 	r := newRig(t, repo)
-	r.gh.lostCreates = true
+	r.gh.isLosingCreates = true
 	out, err := r.svc.Create(ctx(t), r.p, r.me, board.CreateInput{Title: "Lost answer"})
 	if err != nil || out.Issue.GitHub != nil {
 		t.Fatalf("%+v %v", out, err)
 	}
-	r.gh.lostCreates = false
+	r.gh.isLosingCreates = false
 	if _, err := r.svc.Sync(ctx(t), r.p, r.me); err != nil {
 		t.Fatal(err)
 	}

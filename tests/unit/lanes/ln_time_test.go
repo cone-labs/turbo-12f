@@ -26,9 +26,9 @@ func lnTimeSim(t *testing.T, options ...lnOption) (sim *lanesim.Sim, unit, e2e *
 func TestARedThatTakesMoreThanTheLanesTimeShareIsRefusedAsSlow(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name     string
-		duration float64
-		accepted bool
+		name       string
+		duration   float64
+		isAccepted bool
 	}{
 		{"a unit run quicker than the base", 0.4, true},
 		{"a unit run exactly at the base", 1, true},
@@ -44,7 +44,7 @@ func TestARedThatTakesMoreThanTheLanesTimeShareIsRefusedAsSlow(t *testing.T) {
 			*unit = c.duration
 			_, err := red(sim, "U1", "a")
 			lane := sim.Lane("U1")
-			if c.accepted {
+			if c.isAccepted {
 				if err != nil || lane["step"] != "green" {
 					t.Fatalf("red refused: %v (step %v)", err, lane["step"])
 				}

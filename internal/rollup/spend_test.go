@@ -20,7 +20,7 @@ func TestRoleCostsCountEverySession(t *testing.T) {
 		return record.RoleReport{Role: role, Lane: lane, Ended: at.Add(time.Duration(start+secs) * time.Second), Cost: cost}
 	}
 	d := data{
-		priced: true,
+		isPriced: true,
 		sessions: []session{
 			span("context-creator", "", 0, 30, 100, 0.10),
 			span("context-creator", "", 40, 20, 50, 0.05),

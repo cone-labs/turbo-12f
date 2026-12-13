@@ -21,12 +21,12 @@ var files embed.FS
 var migrations = dbmigrate.Set{FS: files, Package: "feedbackdb", Database: "feedback database", Table: "feedback_migrations", Lock: "t12-feedback-migrate", Tag: "t12feedback"}
 
 type Store struct {
-	db       *db.Client
-	objects  db.ObjectStore
-	separate bool
+	db         *db.Client
+	objects    db.ObjectStore
+	isSeparate bool
 
-	mu       sync.Mutex
-	migrated bool
+	mu         sync.Mutex
+	isMigrated bool
 }
 
 func New(c *db.Client, objects db.ObjectStore) *Store { return &Store{db: c, objects: objects} }
@@ -54,11 +54,11 @@ func Open(getenv func(string) string, factory *db.Client) (*Store, error) {
 		return nil, fmt.Errorf("%s: %w", EnvURL, err)
 	}
 	st := New(c, objects)
-	st.separate = true
+	st.isSeparate = true
 	return st, nil
 }
 
-func (s *Store) Separate() bool { return s != nil && s.separate }
+func (s *Store) Separate() bool { return s != nil && s.isSeparate }
 
 func (s *Store) DB() *db.Client { return s.db }
 
@@ -71,12 +71,12 @@ func (s *Store) Migrate(ctx context.Context) ([]int, error) { return migrations.
 func (s *Store) ready(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.migrated {
+	if s.isMigrated {
 		return nil
 	}
 	if _, err := s.Migrate(ctx); err != nil {
 		return err
 	}
-	s.migrated = true
+	s.isMigrated = true
 	return nil
 }

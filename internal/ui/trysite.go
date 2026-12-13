@@ -31,7 +31,7 @@ func (s *Server) trySiteOfProject(project string, canPublish bool) *trySiteView 
 		return nil
 	}
 	view := &trySiteView{Status: st, CanPublish: canPublish, TTLMinutes: int(limits.TTL / time.Minute), IntervalHours: int(trysite.ProjectInterval / time.Hour)}
-	if j := s.cloudJob(trysite.Slot(project)); j.running {
+	if j := s.cloudJob(trysite.Slot(project)); j.isRunning {
 		view.Busy = true
 		view.State, view.URL, view.Reason = trysite.Building, "", ""
 	} else if j.failed != "" && j.startedAt > st.At.Unix() {

@@ -14,8 +14,8 @@ func TestOnlyARunThatEndedAsAFactoryOutcomeIsNotAFailedJob(t *testing.T) {
 	exit := func(code int) error { return exec.Command("sh", "-c", "exit "+strconv.Itoa(code)).Run() }
 
 	for name, tc := range map[string]struct {
-		err     error
-		outcome bool
+		err              error
+		isFactoryOutcome bool
 	}{
 		"blocked or waiting":       {exit(orchestrator.ExitOutcome), true},
 		"blocked, then wrapped":    {fmt.Errorf("run: %w", exit(orchestrator.ExitOutcome)), true},
@@ -26,8 +26,8 @@ func TestOnlyARunThatEndedAsAFactoryOutcomeIsNotAFailedJob(t *testing.T) {
 		"authentication is absent": {errors.New("GitHub authentication is missing"), false},
 		"no error":                 {nil, false},
 	} {
-		if got := isFactoryOutcome(tc.err); got != tc.outcome {
-			t.Errorf("%s: isFactoryOutcome(%v) = %t, want %t", name, tc.err, got, tc.outcome)
+		if got := isFactoryOutcome(tc.err); got != tc.isFactoryOutcome {
+			t.Errorf("%s: isFactoryOutcome(%v) = %t, want %t", name, tc.err, got, tc.isFactoryOutcome)
 		}
 	}
 }

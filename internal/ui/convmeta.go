@@ -86,7 +86,7 @@ func (s *Server) deleteRequest(w http.ResponseWriter, r *http.Request, v viewer)
 		deny(w, http.StatusConflict, "the factory is working on this conversation; stop it before deleting")
 		return
 	}
-	if entry, found := s.loadHomeReq(a.ID); found && entry.delivered {
+	if entry, found := s.loadHomeReq(a.ID); found && entry.isDelivered {
 		deny(w, http.StatusConflict, "a released conversation is part of the project's history; archive it instead")
 		return
 	}

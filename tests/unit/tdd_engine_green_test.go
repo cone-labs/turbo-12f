@@ -583,7 +583,7 @@ func TestEngFinalPinsTheCandidateAndMovesToQC(t *testing.T) {
 func TestEngFinalAFailingFinalGoesBackToGreenWithFindings(t *testing.T) {
 	t.Parallel()
 	c := engToFinal(t)
-	c.failTests = true
+	c.shouldFailTests = true
 	_, err := c.eng.Final()
 	c.wantRefused(err, "tests")
 	engEqual(t, "step", c.step(), "green")

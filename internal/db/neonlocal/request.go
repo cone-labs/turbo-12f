@@ -19,7 +19,7 @@ type rawQuery struct {
 }
 
 type request struct {
-	batch   bool
+	isBatch bool
 	queries []query
 }
 
@@ -38,7 +38,7 @@ func decodeRequest(body []byte) (*request, error) {
 	case top.Queries != nil && top.Query != nil:
 		return nil, errors.New(`invalid request body: give either "query" or "queries", not both`)
 	case top.Queries != nil:
-		req.batch = true
+		req.isBatch = true
 		raws = *top.Queries
 	case top.Query != nil:
 		raws = []rawQuery{top.rawQuery}
@@ -150,9 +150,9 @@ func quoteArrayElem(b *strings.Builder, s string) {
 }
 
 type batchOptions struct {
-	isolation  string
-	readOnly   bool
-	deferrable bool
+	isolation    string
+	isReadOnly   bool
+	isDeferrable bool
 }
 
 var isolationLevels = map[string]string{
@@ -172,10 +172,10 @@ func parseBatchOptions(isolation, readOnly, deferrable string) (batchOptions, er
 		o.isolation = lvl
 	}
 	var err error
-	if o.readOnly, err = parseBool("Neon-Batch-Read-Only", readOnly); err != nil {
+	if o.isReadOnly, err = parseBool("Neon-Batch-Read-Only", readOnly); err != nil {
 		return o, err
 	}
-	o.deferrable, err = parseBool("Neon-Batch-Deferrable", deferrable)
+	o.isDeferrable, err = parseBool("Neon-Batch-Deferrable", deferrable)
 	return o, err
 }
 
@@ -194,10 +194,10 @@ func (o batchOptions) begin() string {
 	if o.isolation != "" {
 		s += " ISOLATION LEVEL " + o.isolation
 	}
-	if o.readOnly {
+	if o.isReadOnly {
 		s += " READ ONLY"
 	}
-	if o.deferrable {
+	if o.isDeferrable {
 		s += " DEFERRABLE"
 	}
 	return s

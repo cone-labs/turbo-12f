@@ -163,7 +163,7 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) err
 		return s.deliverAnswer(a, v, sub, false)
 	}
 	recordQueued := func() {
-		if sub.redrawMock {
+		if sub.shouldRedrawMock {
 			if rerr := rolecontext.RequestMockRedraw(s.Home, a.ID, email); rerr != nil {
 				fmt.Fprintf(s.Log, "t12 ui: record mock redraw for %s: %v\n", a.ID, rerr)
 			}

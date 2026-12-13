@@ -53,17 +53,17 @@ func cmdPrepare(e env, set *flag.FlagSet, args []string) error {
 		trunk = t
 	}
 	repo, _ := config["repo"].(string)
-	a := admission{env: e, home: homeDir, repo: repo, trunk: trunk, task: task, taskID: taskID, supersede: *supersede, carry: *carry}
+	a := admission{env: e, home: homeDir, repo: repo, trunk: trunk, task: task, taskID: taskID, shouldSupersede: *supersede, shouldCarry: *carry}
 	return withRunActivity(homeDir, taskID, a.admit)
 }
 
 type admission struct {
 	env
-	home             record.Home
-	repo, trunk      string
-	task             map[string]any
-	taskID           string
-	supersede, carry bool
+	home                         record.Home
+	repo, trunk                  string
+	task                         map[string]any
+	taskID                       string
+	shouldSupersede, shouldCarry bool
 }
 
 func (a admission) admit() error {
@@ -180,7 +180,7 @@ func (a admission) admit() error {
 			return err
 		}
 		run["supersedes"] = archive
-		if a.carry {
+		if a.shouldCarry {
 			if carried, err = a.carryFrom(old, archive); err != nil {
 				return err
 			}
@@ -281,7 +281,7 @@ func (a admission) supersededRun() (model.Run, error) {
 	} else if !exists {
 		return nil, nil
 	}
-	if !a.supersede {
+	if !a.shouldSupersede {
 		return nil, fmt.Errorf("run already exists for task %q; refusing to overwrite — stop it, then re-run prepare with --supersede", a.taskID)
 	}
 	old, err := model.ReadRun(a.home, a.taskID)

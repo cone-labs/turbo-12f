@@ -139,7 +139,7 @@ func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionError, error) {
 		fail := &sessionError{status: outcome.Status, detail: outcome.Detail, what: "the spec writer's session"}
 		if last != nil {
 			fail.errs = last.Errors
-			fail.gateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused
+			fail.isGateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused
 		}
 		return nil, fail, nil
 	}

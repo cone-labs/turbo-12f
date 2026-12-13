@@ -394,7 +394,7 @@ type perConversation struct {
 	conversation string
 	at           time.Time
 	value        float64
-	cur          bool
+	isCurrent    bool
 }
 
 func (s *Store) trends(ctx context.Context, scope, project string, from, to time.Time, offenders int) ([]SloppinessMetric, []SloppinessOffender, int, error) {
@@ -413,10 +413,10 @@ FROM s WHERE ($4::text = '' OR proj = $4::text) GROUP BY metric, conversation_id
 	err = res.Each(func(r db.Row) error {
 		var p perConversation
 		var n int64
-		if err := r.Scan(&p.metric, &p.conversation, &p.cur, &p.at, &p.value, &n); err != nil {
+		if err := r.Scan(&p.metric, &p.conversation, &p.isCurrent, &p.at, &p.value, &n); err != nil {
 			return err
 		}
-		if p.cur {
+		if p.isCurrent {
 			total += int(n)
 		}
 		rows = append(rows, p)
@@ -435,7 +435,7 @@ FROM s WHERE ($4::text = '' OR proj = $4::text) GROUP BY metric, conversation_id
 	offences := map[string][]SloppinessOffence{}
 	seen := map[string]time.Time{}
 	for _, p := range rows {
-		if !p.cur {
+		if !p.isCurrent {
 			if def, ok := Lookup(p.metric); ok && !def.Hidden {
 				a := byMetric[p.metric]
 				if a == nil {

@@ -21,7 +21,7 @@ func toolCalls(t *testing.T, mode, tools string) omprpc.Outcome {
 
 type call struct {
 	name     string
-	failed   bool
+	isFailed bool
 	at, secs int64
 }
 

@@ -10,12 +10,12 @@ import (
 )
 
 type cliRoutingCase struct {
-	name       string
-	args       []string
-	chdirHome  bool
-	wantCode   int
-	wantStdout string
-	wantStderr string
+	name            string
+	args            []string
+	shouldChdirHome bool
+	wantCode        int
+	wantStdout      string
+	wantStderr      string
 }
 
 func runCLIRoutingCases(t *testing.T, homeDir string, cases []cliRoutingCase) {
@@ -24,7 +24,7 @@ func runCLIRoutingCases(t *testing.T, homeDir string, cases []cliRoutingCase) {
 	deps.DB = dbtest.New(t)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.chdirHome {
+			if tc.shouldChdirHome {
 				t.Chdir(homeDir)
 			}
 			var out, errOut bytes.Buffer

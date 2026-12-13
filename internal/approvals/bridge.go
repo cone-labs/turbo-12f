@@ -27,8 +27,8 @@ const (
 var bridges sync.Map
 
 type spooled struct {
-	dir     string
-	decided bool
+	dir       string
+	isDecided bool
 }
 
 type bridge struct {
@@ -124,14 +124,14 @@ func (b *bridge) sync(final bool) error {
 	}
 	var open []string
 	for id, k := range b.known {
-		if k.decided {
+		if k.isDecided {
 			continue
 		}
 		if d, ok := readSpoolDecision(k.dir, id); ok {
 			if err := decideRow(b.h, id, d); err != nil && !errors.Is(err, ErrDecided) {
 				return err
 			}
-			k.decided = true
+			k.isDecided = true
 			continue
 		}
 		open = append(open, id)
@@ -158,7 +158,7 @@ func (b *bridge) sync(final bool) error {
 		if err := writeSpoolDecision(k.dir, id, d); err != nil {
 			return err
 		}
-		k.decided = true
+		k.isDecided = true
 		return nil
 	})
 }

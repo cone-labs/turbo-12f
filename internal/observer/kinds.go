@@ -189,13 +189,13 @@ type scan struct {
 }
 
 type gateView struct {
-	gate      release.GateResult
-	checks    release.Checks
-	ran       bool
-	inRelease bool
-	signOffs  []release.SignOff
-	holds     []release.Hold
-	err       error
+	gate        release.GateResult
+	checks      release.Checks
+	hasRun      bool
+	isInRelease bool
+	signOffs    []release.SignOff
+	holds       []release.Hold
+	err         error
 }
 
 func (g *gateView) failedChecks() []string {
@@ -263,8 +263,8 @@ func (s *scan) releaseGate() *gateView {
 		s.gate.err = err
 		return s.gate
 	}
-	s.gate.gate, s.gate.checks, s.gate.ran, s.gate.signOffs, s.gate.holds = g, checks, ran, signOffs, holds
-	s.gate.inRelease = slices.ContainsFunc(carried, func(c release.Carried) bool { return c.Request == s.req })
+	s.gate.gate, s.gate.checks, s.gate.hasRun, s.gate.signOffs, s.gate.holds = g, checks, ran, signOffs, holds
+	s.gate.isInRelease = slices.ContainsFunc(carried, func(c release.Carried) bool { return c.Request == s.req })
 	return s.gate
 }
 
@@ -430,7 +430,7 @@ func detectPlan(s *scan) ([]Item, error) {
 
 func detectSignOff(s *scan) ([]Item, error) {
 	g := s.releaseGate()
-	if g.err != nil || !g.inRelease || !g.ran || !g.checks.Pass() {
+	if g.err != nil || !g.isInRelease || !g.hasRun || !g.checks.Pass() {
 		return nil, nil
 	}
 	standing := g.gate.States[s.req]
@@ -445,7 +445,7 @@ func detectSignOff(s *scan) ([]Item, error) {
 func detectRedGate(s *scan) ([]Item, error) {
 	g := s.releaseGate()
 	failed := g.failedChecks()
-	if g.err != nil || !g.inRelease || !g.ran || len(failed) == 0 || g.gate.States[s.req] == "held back" {
+	if g.err != nil || !g.isInRelease || !g.hasRun || len(failed) == 0 || g.gate.States[s.req] == "held back" {
 		return nil, nil
 	}
 	return []Item{s.item(Hold, "", "tree-"+short(g.gate.Tree)+"-"+short(store.SHA256([]byte(strings.Join(failed, "\n")))),

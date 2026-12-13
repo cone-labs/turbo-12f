@@ -129,7 +129,7 @@ func (m *Manager) setFlow(provider string, af *activeFlow) uint64 {
 	prev := m.flows[provider]
 	var prevCancel context.CancelFunc
 	if prev != nil && prev.view.State == FlowPending && prev.cancel != nil {
-		prev.cancelled = true
+		prev.isCancelled = true
 		prevCancel = prev.cancel
 	}
 	m.nextGen++
@@ -156,7 +156,7 @@ func (m *Manager) isCancelled(provider string, gen uint64) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	af := m.flows[provider]
-	return af != nil && af.gen == gen && af.cancelled
+	return af != nil && af.gen == gen && af.isCancelled
 }
 
 func (m *Manager) CancelFlow(provider string) FlowView {
@@ -168,7 +168,7 @@ func (m *Manager) CancelFlow(provider string) FlowView {
 	}
 	var cancel context.CancelFunc
 	if af.view.State == FlowPending {
-		af.cancelled = true
+		af.isCancelled = true
 		cancel = af.cancel
 		af.view.State = FlowCancelled
 		af.view.Message = "Sign-in cancelled."
@@ -394,10 +394,10 @@ func (m *Manager) StartGitHubOAuth() (FlowView, error) {
 }
 
 type fileStamp struct {
-	exists  bool
-	size    int64
-	modNano int64
-	sha     string
+	isPresent bool
+	size      int64
+	modNano   int64
+	sha       string
 }
 
 func statStamp(path string) fileStamp {
@@ -408,10 +408,10 @@ func statStamp(path string) fileStamp {
 	data, _ := os.ReadFile(path)
 	sum := sha256.Sum256(data)
 	return fileStamp{
-		exists:  true,
-		size:    info.Size(),
-		modNano: info.ModTime().UnixNano(),
-		sha:     hex.EncodeToString(sum[:]),
+		isPresent: true,
+		size:      info.Size(),
+		modNano:   info.ModTime().UnixNano(),
+		sha:       hex.EncodeToString(sum[:]),
 	}
 }
 
@@ -444,18 +444,18 @@ func ompAuthChanged(realHome, profile string, before map[string]fileStamp) bool 
 		return false
 	}
 	authPath := filepath.Join(base, "auth.json")
-	if cur := statStamp(authPath); cur.exists && cur != before[authPath] {
+	if cur := statStamp(authPath); cur.isPresent && cur != before[authPath] {
 		return true
 	}
 	dbPath := filepath.Join(base, "agent.db")
 	curDB := statStamp(dbPath)
-	return curDB.exists && curDB.size > 0 && curDB != before[dbPath]
+	return curDB.isPresent && curDB.size > 0 && curDB != before[dbPath]
 }
 
 func agyTokensChanged(realHome string, before map[string]fileStamp) bool {
 	for _, p := range agyTokenPaths(realHome) {
 		cur := statStamp(p)
-		if cur.exists && cur != before[p] {
+		if cur.isPresent && cur != before[p] {
 			return true
 		}
 	}

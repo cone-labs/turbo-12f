@@ -113,9 +113,9 @@ const (
 )
 
 type tsProp struct {
-	name     string
-	optional bool
-	expr     *tsExpr
+	name       string
+	isOptional bool
+	expr       *tsExpr
 }
 
 type tsExpr struct {
@@ -226,7 +226,7 @@ func (p *tsParser) parsePrimary(t *testing.T) *tsExpr {
 				t.Fatalf("expected ':' after property %s, got %+v", key.val, p.peek())
 			}
 			val := p.parseUnion(t)
-			props = append(props, tsProp{name: key.val, optional: opt, expr: val})
+			props = append(props, tsProp{name: key.val, isOptional: opt, expr: val})
 			p.matchPunct(";")
 			p.matchPunct(",")
 		}
@@ -317,24 +317,24 @@ const (
 )
 
 type tsField struct {
-	optional bool
-	schema   *tsSchema
+	isOptional bool
+	schema     *tsSchema
 }
 
 type tsSchema struct {
-	kind     tsSchemaKind
-	primKind string
-	nullable bool
-	fields   map[string]tsField
-	elem     *tsSchema
-	branches []*tsSchema
+	kind       tsSchemaKind
+	primKind   string
+	isNullable bool
+	fields     map[string]tsField
+	elem       *tsSchema
+	branches   []*tsSchema
 }
 
 func resolveTS(t *testing.T, defs map[string]*tsExpr, e *tsExpr) *tsSchema {
 	t.Helper()
 	switch e.kind {
 	case exprPrim:
-		return &tsSchema{kind: schemaPrim, primKind: e.primKind, nullable: e.primKind == "null"}
+		return &tsSchema{kind: schemaPrim, primKind: e.primKind, isNullable: e.primKind == "null"}
 	case exprRef:
 		def, ok := defs[e.name]
 		if !ok {
@@ -351,7 +351,7 @@ func resolveTS(t *testing.T, defs map[string]*tsExpr, e *tsExpr) *tsSchema {
 			if _, dup := fields[prop.name]; dup {
 				t.Errorf("duplicate TS object property %q", prop.name)
 			}
-			fields[prop.name] = tsField{optional: prop.optional, schema: resolveTS(t, defs, prop.expr)}
+			fields[prop.name] = tsField{isOptional: prop.isOptional, schema: resolveTS(t, defs, prop.expr)}
 		}
 		return &tsSchema{kind: schemaObject, fields: fields}
 	case exprIntersect:
@@ -392,24 +392,24 @@ func resolveTS(t *testing.T, defs map[string]*tsExpr, e *tsExpr) *tsSchema {
 			}
 			if sub.kind == schemaUnion {
 				nonNull = append(nonNull, sub.branches...)
-				nullable = nullable || sub.nullable
+				nullable = nullable || sub.isNullable
 				continue
 			}
-			if sub.nullable {
+			if sub.isNullable {
 				nullable = true
 				cp := *sub
-				cp.nullable = false
+				cp.isNullable = false
 				nonNull = append(nonNull, &cp)
 				continue
 			}
 			nonNull = append(nonNull, sub)
 		}
 		if len(nonNull) == 0 {
-			return &tsSchema{kind: schemaPrim, primKind: "null", nullable: true}
+			return &tsSchema{kind: schemaPrim, primKind: "null", isNullable: true}
 		}
 		if len(nonNull) == 1 {
 			cp := *nonNull[0]
-			cp.nullable = cp.nullable || nullable
+			cp.isNullable = cp.isNullable || nullable
 			return &cp
 		}
 		if pk := nonNull[0].primKind; nonNull[0].kind == schemaPrim && (pk == "string" || pk == "number" || pk == "boolean") {
@@ -421,10 +421,10 @@ func resolveTS(t *testing.T, defs map[string]*tsExpr, e *tsExpr) *tsSchema {
 				}
 			}
 			if samePrim {
-				return &tsSchema{kind: schemaPrim, primKind: pk, nullable: nullable}
+				return &tsSchema{kind: schemaPrim, primKind: pk, isNullable: nullable}
 			}
 		}
-		return &tsSchema{kind: schemaUnion, nullable: nullable, branches: nonNull}
+		return &tsSchema{kind: schemaUnion, isNullable: nullable, branches: nonNull}
 	default:
 		t.Fatalf("unknown TS expr kind %v", e.kind)
 		return nil
@@ -432,8 +432,8 @@ func resolveTS(t *testing.T, defs map[string]*tsExpr, e *tsExpr) *tsSchema {
 }
 
 type goFieldInfo struct {
-	typ       reflect.Type
-	omitempty bool
+	typ         reflect.Type
+	isOmitEmpty bool
 }
 
 func jsonTagName(sf reflect.StructField) (name string, omitempty, skip bool) {
@@ -513,7 +513,7 @@ func collectGoFields(t reflect.Type) map[string]goFieldInfo {
 			if skip {
 				continue
 			}
-			out[name] = goFieldInfo{typ: sf.Type, omitempty: omitempty}
+			out[name] = goFieldInfo{typ: sf.Type, isOmitEmpty: omitempty}
 		}
 	}
 	walk(t)
@@ -548,13 +548,13 @@ func compareGoAndTS(t *testing.T, ctx string, goTyp reflect.Type, ts *tsSchema) 
 				t.Errorf("%s: Go field %q (%s) missing in TypeScript", ctx, name, gf.typ)
 				continue
 			}
-			if gf.typ.Kind() == reflect.Pointer && !gf.omitempty && !tf.schema.nullable {
+			if gf.typ.Kind() == reflect.Pointer && !gf.isOmitEmpty && !tf.schema.isNullable {
 				t.Errorf("%s.%s: Go pointer field (%s) without omitempty must be nullable in TypeScript", ctx, name, gf.typ)
 			}
-			if gf.omitempty && !tf.optional {
+			if gf.isOmitEmpty && !tf.isOptional {
 				t.Errorf("%s.%s: Go field has omitempty but TypeScript property is not optional", ctx, name)
 			}
-			if !gf.omitempty && tf.optional {
+			if !gf.isOmitEmpty && tf.isOptional {
 				t.Errorf("%s.%s: Go field is always emitted (no omitempty) but TypeScript property is optional", ctx, name)
 			}
 			compareGoAndTS(t, ctx+"."+name, gf.typ, tf.schema)
@@ -597,7 +597,7 @@ func compareGoAndTS(t *testing.T, ctx string, goTyp reflect.Type, ts *tsSchema) 
 
 func matchesLiveJSON(raw any, ts *tsSchema) bool {
 	if raw == nil {
-		return ts.nullable
+		return ts.isNullable
 	}
 	switch ts.kind {
 	case schemaPrim:
@@ -628,7 +628,7 @@ func matchesLiveJSON(raw any, ts *tsSchema) bool {
 			}
 		}
 		for k, tf := range ts.fields {
-			if !tf.optional {
+			if !tf.isOptional {
 				if _, exists := obj[k]; !exists {
 					return false
 				}
@@ -672,7 +672,7 @@ func matchesLiveJSON(raw any, ts *tsSchema) bool {
 func validateLiveJSON(t *testing.T, ctx string, raw any, ts *tsSchema) {
 	t.Helper()
 	if raw == nil {
-		if !ts.nullable {
+		if !ts.isNullable {
 			t.Errorf("%s: got JSON null for non-nullable TS schema", ctx)
 		}
 		return
@@ -712,7 +712,7 @@ func validateLiveJSON(t *testing.T, ctx string, raw any, ts *tsSchema) {
 			validateLiveJSON(t, ctx+"."+k, v, tf.schema)
 		}
 		for k, tf := range ts.fields {
-			if !tf.optional {
+			if !tf.isOptional {
 				if _, exists := obj[k]; !exists {
 					t.Errorf("%s: live JSON missing required TS key %q", ctx, k)
 				}

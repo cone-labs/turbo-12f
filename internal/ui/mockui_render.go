@@ -179,7 +179,7 @@ func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce s
 	line := rgba(th.Text, .16)
 	if !d.Brand {
 		line = d.pal.BorderHex
-		if d.dark {
+		if d.isDark {
 			line = rgba(d.pal.BorderHex, .7)
 		}
 	}

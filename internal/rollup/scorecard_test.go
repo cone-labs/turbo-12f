@@ -98,14 +98,14 @@ func TestBuildProposalsScopedSuppressionAndRedaction(t *testing.T) {
 	}
 
 	props, _, errs := buildProposals(proposalInputs{
-		day:                 "2026-11-03",
-		now:                 now,
-		requestCount:        1,
-		escapedCauses:       escaped,
-		gProps:              gProps,
-		gErrs:               []string{"corrupt global doc"},
-		only:                scope,
-		includeGlobalErrors: false,
+		day:                       "2026-11-03",
+		now:                       now,
+		requestCount:              1,
+		escapedCauses:             escaped,
+		gProps:                    gProps,
+		gErrs:                     []string{"corrupt global doc"},
+		only:                      scope,
+		shouldIncludeGlobalErrors: false,
 	})
 
 	if len(errs) != 0 {

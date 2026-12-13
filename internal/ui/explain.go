@@ -413,7 +413,7 @@ func (s *Server) failedJobsFor(a reqAccess) []explainJobFailure {
 	})
 	var out []explainJobFailure
 	for _, c := range candidates {
-		if c.jb.running || c.jb.failed == "" {
+		if c.jb.isRunning || c.jb.failed == "" {
 			continue
 		}
 		lines, _ := c.jb.live.snapshot()
@@ -585,7 +585,7 @@ func explainCheapModel(rm project.RoleModel) project.RoleModel {
 
 type explainRoute struct {
 	harness, model, thinking string
-	worker                   bool
+	isWorker                 bool
 	run                      func(omprpc.Spec) omprpc.Outcome
 	cleanup                  func()
 	environ                  []string
@@ -600,7 +600,7 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 	}
 	defer route.cleanup()
 	var answer string
-	if route.worker {
+	if route.isWorker {
 		answer, err = s.explainOnWorker(email, id, prompt, images, route)
 	} else {
 		answer, err = runExplainSession(id, prompt, images, route)
@@ -838,7 +838,7 @@ func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, expl
 			return explainRoute{}, conflictErr(err)
 		}
 		cheap := explainCheapModel(rm)
-		return explainRoute{harness: cheap.Harness, model: cheap.Model, thinking: cheap.Thinking, worker: true, cleanup: func() {}}, nil
+		return explainRoute{harness: cheap.Harness, model: cheap.Model, thinking: cheap.Thinking, isWorker: true, cleanup: func() {}}, nil
 	}
 	return explainRoute{harness: harness, model: cfg.Model, thinking: explainCheapModel(project.RoleModel{Harness: harness, Model: cfg.Model}).Thinking, run: llm.NewSession(cfg), cleanup: func() {}}, nil
 }

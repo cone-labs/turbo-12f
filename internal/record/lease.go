@@ -46,7 +46,7 @@ func (h Home) WithLease(name string, ttl, wait time.Duration, fn func(ctx contex
 const leaseViewTTL = 3 * time.Second
 
 func (h Home) LeaseHeld(name string) bool {
-	if h.cacheEvents {
+	if h.shouldCacheEvents {
 		names, err := h.DB.LiveLeaseNames(h.ctx(), leaseViewTTL)
 		_, held := names[name]
 		return err == nil && held
@@ -118,7 +118,7 @@ func (h Home) RequestLockedAny(kinds []RequestLock, req string) bool {
 	if h.DB == nil || len(kinds) == 0 || checkID("request", req) != nil {
 		return false
 	}
-	if h.cacheEvents {
+	if h.shouldCacheEvents {
 		for _, k := range kinds {
 			if h.LeaseHeld(k.lease(req)) {
 				return true
@@ -136,7 +136,7 @@ func (h Home) RequestLockedAny(kinds []RequestLock, req string) bool {
 
 func (h Home) RequestLockProbe() func(kind RequestLock, req string) bool {
 	live := map[string]bool{}
-	if h.DB != nil && h.cacheEvents {
+	if h.DB != nil && h.shouldCacheEvents {
 		if names, err := h.DB.LiveLeaseNames(h.ctx(), leaseViewTTL); err == nil {
 			return func(kind RequestLock, req string) bool { _, ok := names[kind.lease(req)]; return ok }
 		}

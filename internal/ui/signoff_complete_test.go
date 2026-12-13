@@ -17,11 +17,11 @@ import (
 
 type buildingCloud struct {
 	*capturingCloudBackend
-	building bool
+	isBuilding bool
 }
 
 func (b *buildingCloud) JobStatus(_ record.Home, key string) (CloudJobStatus, bool) {
-	if b.building && key == runJob(tryReq) {
+	if b.isBuilding && key == runJob(tryReq) {
 		return CloudJobStatus{Running: true}, true
 	}
 	return CloudJobStatus{}, false
@@ -135,7 +135,7 @@ func TestSignOffIsOfferedOnlyOnceEveryPartIsBuiltAndTheFactoryIsDone(t *testing.
 	}
 
 	mergeLane(t, f, "t2")
-	cloud.building = true
+	cloud.isBuilding = true
 	if signOffNotified(t, f, op) {
 		t.Fatal("notified while the factory is building")
 	}
@@ -143,7 +143,7 @@ func TestSignOffIsOfferedOnlyOnceEveryPartIsBuiltAndTheFactoryIsDone(t *testing.
 		t.Fatalf("sign-off while building = %d %q", code, msg)
 	}
 
-	cloud.building = false
+	cloud.isBuilding = false
 	if !signOffNotified(t, f, op) {
 		t.Fatal("no sign-off notification once the run is complete")
 	}

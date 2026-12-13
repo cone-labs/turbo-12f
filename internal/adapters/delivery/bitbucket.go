@@ -42,10 +42,10 @@ func bitbucketTip(branchBody any, branch, candidate string) (outcome, detail str
 
 var bitbucket = forge{
 	adapter: "bitbucket", command: "create-pr", targetFlag: "repo",
-	targetHelp: "workspace/slug (default: task field bitbucket_repo, then origin remote)",
-	changeText: true,
-	tokenEnv:   "BITBUCKET_TOKEN",
-	urlEnv:     "BITBUCKET_URL", urlDefault: "https://api.bitbucket.org/2.0",
+	targetHelp:    "workspace/slug (default: task field bitbucket_repo, then origin remote)",
+	hasChangeText: true,
+	tokenEnv:      "BITBUCKET_TOKEN",
+	urlEnv:        "BITBUCKET_URL", urlDefault: "https://api.bitbucket.org/2.0",
 	noTarget: "error: cannot determine workspace/slug; pass --repo or set bitbucket_repo in the task",
 
 	noun: "pull request", label: "PR #", idKey: "id", collection: "/pullrequests",

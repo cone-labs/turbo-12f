@@ -53,8 +53,8 @@ type Env struct {
 type Engine struct {
 	Options
 	Env
-	store Store
-	hints bool
+	store           Store
+	shouldShowHints bool
 }
 
 func NewEngine(o Options, env Env) *Engine {
@@ -82,7 +82,7 @@ func NewEngine(o Options, env Env) *Engine {
 	if env.Session == nil {
 		env.Session = omprpc.RunWorker
 	}
-	return &Engine{Options: o, Env: env, store: Store{DB: o.DB, Home: o.Home}, hints: true}
+	return &Engine{Options: o, Env: env, store: Store{DB: o.DB, Home: o.Home}, shouldShowHints: true}
 }
 
 func (e *Engine) getenv(key string) string {

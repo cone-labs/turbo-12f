@@ -41,7 +41,7 @@ func (s *runSession) stepRelease(c orchestrator.Ctx) (orchestrator.Outcome, erro
 		if err != nil {
 			return orchestrator.Outcome{}, err
 		}
-		s.runAgain = s.runAgain || again
+		s.shouldRunAgain = s.shouldRunAgain || again
 	}
 	gate, carried, _, err := release.GateFor(s.h, c.Request)
 	if err != nil {
@@ -166,7 +166,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 	checks.Checks = append(checks.Checks, release.Check{Name: "every screen", Verdict: string(u.Verdict), Findings: len(blockingOnly(u.Findings))})
 	rin := redteam.Input{Home: s.h, Request: c.Request, Lane: rc.Lane, Worktree: wt, Base: base, OSVCache: redteam.DefaultOSVCache(),
 		Serve: s.cmds.Serve, ServeURL: s.p.ServeURL, Image: s.p.CageImage, TestCommands: [][]string{s.cmds.Unit}}
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		_, cage, err := s.laneCage(rc)
 		if err != nil {
 			return checks, err
@@ -217,7 +217,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 		return checks, err
 	}
 	if live.Preferences.QC.Explorer {
-		if s.skipReview {
+		if s.shouldSkipReview {
 			s.say(c, "release check explorer: on, but --skip-review runs no agent\n")
 			return checks, ledger.SaveChecks(checks)
 		}

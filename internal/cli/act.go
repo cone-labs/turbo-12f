@@ -52,7 +52,7 @@ func cmdAct(e env, set *flag.FlagSet, args []string) error {
 	return withHomeActivity(homeDir, func() error {
 		if run, err := model.LoadRun(homeDir, *taskID); err == nil && integrationGreenPending(run) {
 			return model.WithIntegrationLock(homeDir, *taskID, func() error {
-				a.integrationLocked = true
+				a.isIntegrationLocked = true
 				return a.act()
 			})
 		}
@@ -64,7 +64,7 @@ type actCall struct {
 	env
 	home                                                                record.Home
 	taskID, role, session, input, runID, raw, parsedBy, patchPath, unit string
-	integrationLocked                                                   bool
+	isIntegrationLocked                                                 bool
 	run                                                                 model.Run
 	lane                                                                map[string]any
 	host                                                                stepHost
@@ -109,7 +109,7 @@ func (a *actCall) act() error {
 		return fmt.Errorf("run is %s; no worker output is accepted", phase)
 	}
 	integrating := a.lane == nil && integrationGreenPending(run)
-	if integrating != a.integrationLocked {
+	if integrating != a.isIntegrationLocked {
 		return errors.New("the run moved between locking and acting; retry the call")
 	}
 	a.host = stepHost{env: a.env, home: a.home, run: run}

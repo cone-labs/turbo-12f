@@ -131,12 +131,12 @@ func (h Home) loadSnapshots(reqs []string) map[string]snapshotDoc {
 }
 
 func (e *eventEntry) seed(req string, d snapshotDoc) {
-	e.snapTried = true
+	e.hasTriedSnap = true
 	events, err := unpackEvents(req, d.Events, d.Seq)
 	if err != nil || len(events) == 0 || events[len(events)-1].Hash != d.Hash {
 		return
 	}
-	e.events, e.seeded, e.snapSeq = events, true, d.Seq
+	e.events, e.isSeeded, e.snapSeq = events, true, d.Seq
 	if d.Verified != nil && d.Verified.Seq > 0 && d.Verified.Seq <= d.Seq {
 		e.snapVer = *d.Verified
 		e.snapVerAt = d.Verified.At
@@ -144,21 +144,21 @@ func (e *eventEntry) seed(req string, d snapshotDoc) {
 }
 
 func (h Home) seedOne(req string, e *eventEntry) {
-	if len(e.events) > 0 || e.snapTried {
+	if len(e.events) > 0 || e.hasTriedSnap {
 		return
 	}
-	e.snapTried = true
+	e.hasTriedSnap = true
 	if d, ok := h.loadSnapshots([]string{req})[req]; ok {
 		e.seed(req, d)
 	}
 }
 
 func (e *eventEntry) reset() {
-	e.events, e.seeded, e.snapSeq, e.snapVer, e.snapVerSeq, e.snapVerAt = nil, false, 0, snapshotVerified{}, 0, 0
+	e.events, e.isSeeded, e.snapSeq, e.snapVer, e.snapVerSeq, e.snapVerAt = nil, false, 0, snapshotVerified{}, 0, 0
 }
 
 func (h Home) persistSnapshot(req string, e *eventEntry) {
-	if !h.cachesLogs() || e.noSnap {
+	if !h.cachesLogs() || e.hasNoSnap {
 		return
 	}
 	n := len(e.events)
@@ -166,7 +166,7 @@ func (h Home) persistSnapshot(req string, e *eventEntry) {
 	if v := h.verifiedLogs().get(req); v.seq > 0 && v.seq <= n && e.events[v.seq-1].Hash == v.hash {
 		ver = &snapshotVerified{Seq: v.seq, Files: v.files, At: v.at.Unix()}
 	}
-	if e.seeded && ver == nil {
+	if e.isSeeded && ver == nil {
 		return
 	}
 	every := h.snapshotEvery()
@@ -175,7 +175,7 @@ func (h Home) persistSnapshot(req string, e *eventEntry) {
 	}
 	if err := h.writeSnapshot(req, e.events, ver); err != nil {
 		if errors.Is(err, errSnapshotRoundTrip) {
-			e.noSnap = true
+			e.hasNoSnap = true
 		}
 		return
 	}
@@ -239,7 +239,7 @@ func (h Home) SaveSnapshot(req string) error {
 	e := h.eventCache().entry(req)
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if len(e.events) == 0 || e.seeded {
+	if len(e.events) == 0 || e.isSeeded {
 		return fmt.Errorf("request %s: no log held to snapshot", req)
 	}
 	var ver *snapshotVerified
@@ -259,9 +259,9 @@ type blobSnapshots struct {
 }
 
 type blobSnapshotState struct {
-	mu     sync.Mutex
-	loaded bool
-	stored int
+	mu       sync.Mutex
+	isLoaded bool
+	stored   int
 }
 
 func (h Home) blobSnapshots() *blobSnapshots {
@@ -350,10 +350,10 @@ func (h Home) snapshotBlobs(req, typ string) map[string][]byte {
 	st := h.blobSnapshots().get(blobSnapshotKey(req, typ))
 	st.mu.Lock()
 	defer st.mu.Unlock()
-	if st.loaded {
+	if st.isLoaded {
 		return nil
 	}
-	st.loaded = true
+	st.isLoaded = true
 	row, err := h.DB.QueryRow(h.ctx(), `SELECT doc FROM documents WHERE kind = $1 AND key = $2`, KindLogBlobs, blobSnapshotKey(req, typ))
 	if err != nil {
 		return nil

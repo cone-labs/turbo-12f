@@ -126,7 +126,7 @@ func (t Tiers) buildGoTests(spec TierSpec, plan goTestPlan, build *Observation, 
 			withTests = append(withTests, len(built.packages)-1)
 		}
 	}
-	if plan.json && len(withTests) > 0 {
+	if plan.shouldUseJSON && len(withTests) > 0 {
 		tool, err := step(plan.toolArgv())
 		if err != nil {
 			return nil, err
@@ -226,10 +226,10 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 		box = &readOnly
 	}
 	type result struct {
-		obs     Observation
-		ran     bool
-		overran bool
-		err     error
+		obs        Observation
+		hasRun     bool
+		hasOverrun bool
+		err        error
 	}
 	results := make([]result, len(built.packages))
 	started := time.Now()
@@ -251,12 +251,12 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 			defer func() { <-slots }()
 			left := time.Until(deadline)
 			if left <= 0 {
-				results[i].overran = true
+				results[i].hasOverrun = true
 				return
 			}
 			results[i].obs, results[i].err = exec(Spec{Argv: plan.binaryArgv(built.test2json, p.ImportPath, p.Binary), Dir: p.Dir, Env: env,
-				Sandbox: box, Timeout: left, GoJSON: spec.GoJSON && plan.json, Combined: !plan.json})
-			results[i].ran = true
+				Sandbox: box, Timeout: left, GoJSON: spec.GoJSON && plan.shouldUseJSON, Combined: !plan.shouldUseJSON})
+			results[i].hasRun = true
 		}()
 	}
 	wg.Wait()
@@ -268,25 +268,25 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 		if r.err != nil {
 			return obs, r.err
 		}
-		if r.ran && (obs.Sandbox == "none" || obs.Sandbox == "") {
+		if r.hasRun && (obs.Sandbox == "none" || obs.Sandbox == "") {
 			obs.Sandbox, obs.ToolchainDirs = r.obs.Sandbox, r.obs.ToolchainDirs
 		}
-		timedOut := r.overran || r.obs.TimedOut
+		timedOut := r.hasOverrun || r.obs.TimedOut
 		obs.TimedOut = obs.TimedOut || timedOut
-		failed := r.ran && r.obs.ExitCode != 0
+		failed := r.hasRun && r.obs.ExitCode != 0
 		failedAny = failedAny || failed || timedOut
 		switch {
 		case p.Binary == "":
-			stdout.WriteString(noTestFiles(p.ImportPath, plan.json))
-		case !r.ran:
-		case plan.json:
+			stdout.WriteString(noTestFiles(p.ImportPath, plan.shouldUseJSON))
+		case !r.hasRun:
+		case plan.shouldUseJSON:
 			stdout.WriteString(withPackageEnd(r.obs.Stdout, p.ImportPath, r.obs.DurationS, failed, timedOut))
 		default:
-			stdout.WriteString(plainPackage(r.obs.Stdout, p.ImportPath, r.obs.DurationS, failed, timedOut, plan.verbose))
+			stdout.WriteString(plainPackage(r.obs.Stdout, p.ImportPath, r.obs.DurationS, failed, timedOut, plan.shouldBeVerbose))
 		}
 		stderr.WriteString(r.obs.Stderr)
 	}
-	if failedAny && !plan.json {
+	if failedAny && !plan.shouldUseJSON {
 		stdout.WriteString("FAIL\n")
 	}
 	obs.Stdout, obs.Stderr = stdout.String(), stderr.String()

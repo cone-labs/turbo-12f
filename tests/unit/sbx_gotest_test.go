@@ -198,9 +198,9 @@ func TestAGoTestTierIsBuiltAsOneBinaryPerPackageAndRunAsBinaries(t *testing.T) {
 func TestOnlyAGoTestCommandWhoseFlagsTheBinaryRunReproducesIsRunAsBinaries(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name    string
-		command []string
-		binary  bool
+		name     string
+		command  []string
+		isBinary bool
 	}{
 		{"plain", []string{"go", "test", "./..."}, true},
 		{"-C", []string{"go", "-C", "factory", "test", "./tests/unit/..."}, true},
@@ -229,10 +229,10 @@ func TestOnlyAGoTestCommandWhoseFlagsTheBinaryRunReproducesIsRunAsBinaries(t *te
 			continue
 		}
 		listed := slices.Contains(f.specs[0].Argv, "list")
-		if listed != c.binary {
-			t.Errorf("%s: run as binaries = %t, want %t (commands %q)", c.name, listed, c.binary, f.commands())
+		if listed != c.isBinary {
+			t.Errorf("%s: run as binaries = %t, want %t (commands %q)", c.name, listed, c.isBinary, f.commands())
 		}
-		if !c.binary && (len(f.specs) != 1 || !slices.Equal(f.specs[0].Argv, c.command) || f.specs[0].Timeout != runner.UnitLimit) {
+		if !c.isBinary && (len(f.specs) != 1 || !slices.Equal(f.specs[0].Argv, c.command) || f.specs[0].Timeout != runner.UnitLimit) {
 			t.Errorf("%s: the command was not run as it is under the limit: %q", c.name, f.commands())
 		}
 	}
@@ -243,7 +243,7 @@ func TestGoTestIndexFindsTheTestSubcommandOfAGoCommand(t *testing.T) {
 	for _, c := range []struct {
 		argv []string
 		at   int
-		ok   bool
+		isOK bool
 	}{
 		{[]string{"go", "test", "./..."}, 1, true},
 		{[]string{"go", "-C", "factory", "test", "./..."}, 3, true},
@@ -254,8 +254,8 @@ func TestGoTestIndexFindsTheTestSubcommandOfAGoCommand(t *testing.T) {
 		{nil, 0, false},
 		{[]string{"gofmt", "test"}, 0, false},
 	} {
-		if at, ok := runner.GoTestIndex(c.argv); at != c.at || ok != c.ok {
-			t.Errorf("GoTestIndex(%q) = %d, %t, want %d, %t", c.argv, at, ok, c.at, c.ok)
+		if at, ok := runner.GoTestIndex(c.argv); at != c.at || ok != c.isOK {
+			t.Errorf("GoTestIndex(%q) = %d, %t, want %d, %t", c.argv, at, ok, c.at, c.isOK)
 		}
 	}
 }

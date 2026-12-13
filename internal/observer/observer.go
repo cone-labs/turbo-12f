@@ -274,10 +274,10 @@ type Loop struct {
 	Stop   <-chan struct{}
 	OnTick func()
 
-	mu       sync.Mutex
-	current  *Current
-	ticking  bool
-	draining bool
+	mu         sync.Mutex
+	current    *Current
+	isTicking  bool
+	isDraining bool
 }
 
 func (l *Loop) Status() (State, *Current) {
@@ -297,7 +297,7 @@ func (l *Loop) Status() (State, *Current) {
 
 func (l *Loop) Active() bool {
 	l.mu.Lock()
-	active := l.ticking || l.current != nil
+	active := l.isTicking || l.current != nil
 	l.mu.Unlock()
 	return active
 }
@@ -305,16 +305,16 @@ func (l *Loop) Active() bool {
 func (l *Loop) TryDrain() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.ticking || l.current != nil {
+	if l.isTicking || l.current != nil {
 		return false
 	}
-	l.draining = true
+	l.isDraining = true
 	return true
 }
 
 func (l *Loop) CancelDrain() {
 	l.mu.Lock()
-	l.draining = false
+	l.isDraining = false
 	l.mu.Unlock()
 }
 
@@ -338,7 +338,7 @@ func (l *Loop) Run(every time.Duration) {
 
 func (l *Loop) Tick() error {
 	l.mu.Lock()
-	draining := l.draining
+	draining := l.isDraining
 	l.mu.Unlock()
 	if draining {
 		return nil
@@ -348,15 +348,15 @@ func (l *Loop) Tick() error {
 		return err
 	}
 	l.mu.Lock()
-	if l.draining {
+	if l.isDraining {
 		l.mu.Unlock()
 		return nil
 	}
-	l.ticking = true
+	l.isTicking = true
 	l.mu.Unlock()
 	defer func() {
 		l.mu.Lock()
-		l.ticking = false
+		l.isTicking = false
 		l.mu.Unlock()
 	}()
 	if err := l.recover(); err != nil {

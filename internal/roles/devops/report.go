@@ -8,8 +8,8 @@ import (
 )
 
 type builder struct {
-	r       record.RoleReport
-	blocked bool
+	r         record.RoleReport
+	isBlocked bool
 }
 
 func newBuilder(s *session, step string) *builder {
@@ -31,13 +31,13 @@ func (b *builder) finding(severity, id, format string, args ...any) {
 }
 
 func (b *builder) block(id, format string, args ...any) {
-	b.blocked = true
+	b.isBlocked = true
 	b.finding(record.Blocking, id, format, args...)
 }
 
 func (b *builder) verdict() record.Verdict {
 	switch {
-	case b.blocked:
+	case b.isBlocked:
 		return record.Blocked
 	case len(b.r.Findings) > 0 && hasBlocking(b.r.Findings):
 		return record.Fail

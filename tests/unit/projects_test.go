@@ -124,9 +124,9 @@ func TestProjectsABadProjectsKeyIsRefusedWithTheReason(t *testing.T) {
 func TestProjectsPathsThatCouldMatchOneFileAreRefused(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name  string
-		paths [2]string
-		clash bool
+		name     string
+		paths    [2]string
+		hasClash bool
 	}{
 		{"the same glob", [2]string{"a/**", "a/**"}, true},
 		{"one inside the other", [2]string{"a/**", "a/docs/**"}, true},
@@ -139,7 +139,7 @@ func TestProjectsPathsThatCouldMatchOneFileAreRefused(t *testing.T) {
 	} {
 		text := `{"version": 3, "projects": {"p": {"paths": ["` + c.paths[0] + `"]}, "q": {"paths": ["` + c.paths[1] + `"]}}}`
 		_, err := profile.Parse([]byte(text))
-		if c.clash != (err != nil && strings.Contains(err.Error(), "projects p and q overlap")) {
+		if c.hasClash != (err != nil && strings.Contains(err.Error(), "projects p and q overlap")) {
 			t.Errorf("%s: %v", c.name, err)
 		}
 	}

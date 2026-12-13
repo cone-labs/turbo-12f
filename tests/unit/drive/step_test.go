@@ -482,8 +482,8 @@ func TestAnAcceptedCallGoesToActWithItsSessionRawTranscriptAndRunIDAndEndsTheSes
 func TestACallActRefusesGoesBackToTheModelUnlessTheRunWasSuperseded(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		stderr string
-		final  bool
+		stderr  string
+		isFinal bool
 	}{{"the tests do not fail\n", false}, {"run RID " + drive.Superseded + "\n", true}} {
 		r := newRig(t)
 		r.writeRun("demo-1", nil)
@@ -495,7 +495,7 @@ func TestACallActRefusesGoesBackToTheModelUnlessTheRunWasSuperseded(t *testing.T
 			return omprpc.Outcome{Status: omprpc.StatusRejected, Detail: "refused"}
 		}
 		result := r.d.Step(row("red: red"))
-		if ok || final != c.final || message != strings.TrimSpace(c.stderr) || result.Line != "red rejected: refused" {
+		if ok || final != c.isFinal || message != strings.TrimSpace(c.stderr) || result.Line != "red rejected: refused" {
 			t.Errorf("%q: ok %v final %v message %q line %q", c.stderr, ok, final, message, result.Line)
 		}
 	}

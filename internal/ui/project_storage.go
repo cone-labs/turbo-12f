@@ -44,22 +44,22 @@ type projectStoragePage struct {
 }
 
 type diskUse struct {
-	bytes   int64
-	files   int
-	partial bool
+	bytes     int64
+	files     int
+	isPartial bool
 }
 
 func (a *diskUse) add(b diskUse) {
 	a.bytes += b.bytes
 	a.files += b.files
-	a.partial = a.partial || b.partial
+	a.isPartial = a.isPartial || b.isPartial
 }
 
 func dirUse(root string, deadline time.Time) diskUse {
 	var out diskUse
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if time.Now().After(deadline) {
-			out.partial = true
+			out.isPartial = true
 			return fs.SkipAll
 		}
 		if err != nil {
@@ -168,7 +168,7 @@ func (s *Server) projectStoragePage(w http.ResponseWriter, r *http.Request, v vi
 	for _, it := range items {
 		page.Total += it.Bytes
 	}
-	page.Partial = evidence.partial || records.partial || checkouts.partial || worktrees.partial || previews.partial || artifacts.partial || caches.partial
+	page.Partial = evidence.isPartial || records.isPartial || checkouts.isPartial || worktrees.isPartial || previews.isPartial || artifacts.isPartial || caches.isPartial
 	slices.SortFunc(page.Conversations, func(a, b storageConversation) int {
 		if a.Bytes != b.Bytes {
 			if a.Bytes > b.Bytes {

@@ -39,31 +39,31 @@ func init() {
 }
 
 type runSession struct {
-	e          env
-	h          record.Home
-	b          binding
-	p          project.Project
-	prefs      project.Preferences
-	au         project.Autonomy
-	cmds       project.Commands
-	change     spec.Change
-	rules      strategist.Rules
-	adapter    string
-	image      string
-	features   map[string]string
-	screenIDs  []string
-	checkSlots int
-	skipReview bool
+	e                env
+	h                record.Home
+	b                binding
+	p                project.Project
+	prefs            project.Preferences
+	au               project.Autonomy
+	cmds             project.Commands
+	change           spec.Change
+	rules            strategist.Rules
+	adapter          string
+	image            string
+	features         map[string]string
+	screenIDs        []string
+	checkSlots       int
+	shouldSkipReview bool
 
-	outMu     sync.Mutex
-	mu        sync.Mutex
-	lanes     map[string]*sandbox.Lane
-	installed map[string]bool
-	checked   map[string]sessionChecks
-	gateSlots chan struct{}
-	plans     map[string]*analyzer.Plan
-	deploys   *devops.Batch
-	runAgain  bool
+	outMu          sync.Mutex
+	mu             sync.Mutex
+	lanes          map[string]*sandbox.Lane
+	installed      map[string]bool
+	checked        map[string]sessionChecks
+	gateSlots      chan struct{}
+	plans          map[string]*analyzer.Plan
+	deploys        *devops.Batch
+	shouldRunAgain bool
 }
 
 func (s *runSession) stopCages() {
@@ -239,7 +239,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 			return err
 		}
 		s := &runSession{
-			e: e, h: h, b: b, skipReview: *skipReview,
+			e: e, h: h, b: b, shouldSkipReview: *skipReview,
 			lanes: map[string]*sandbox.Lane{}, plans: map[string]*analyzer.Plan{},
 		}
 		snapshot := b.confirmed
@@ -428,7 +428,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 				fmt.Fprintf(e.stdout, "release: %s: %s\n", out.Verdict, strings.Join(msgs, "; "))
 				return errFailed
 			}
-			if !s.runAgain {
+			if !s.shouldRunAgain {
 				s.closeRun(*req)
 				return nil
 			}
@@ -436,8 +436,8 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		} else {
 			err = orchestrator.Run(cfg, steps)
 		}
-		for pass := 0; err == nil && s.runAgain && pass < 3; pass++ {
-			s.runAgain = false
+		for pass := 0; err == nil && s.shouldRunAgain && pass < 3; pass++ {
+			s.shouldRunAgain = false
 			fmt.Fprintf(e.stdout, "\nthe release started fix lanes: running them\n")
 			err = orchestrator.Run(cfg, steps)
 		}

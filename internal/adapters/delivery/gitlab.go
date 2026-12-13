@@ -9,10 +9,10 @@ import (
 
 var gitlab = forge{
 	adapter: "gitlab", command: "create-mr", targetFlag: "project",
-	targetHelp: "group/name (default: task field gitlab_project, then origin remote)",
-	changeText: true,
-	tokenEnv:   "GITLAB_TOKEN",
-	urlEnv:     "GITLAB_URL", urlDefault: "https://gitlab.com",
+	targetHelp:    "group/name (default: task field gitlab_project, then origin remote)",
+	hasChangeText: true,
+	tokenEnv:      "GITLAB_TOKEN",
+	urlEnv:        "GITLAB_URL", urlDefault: "https://gitlab.com",
 	noTarget: "error: cannot determine the GitLab project; pass --project or set gitlab_project in the task",
 
 	issueAdapter: "gitlab-issues",

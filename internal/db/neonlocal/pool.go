@@ -18,7 +18,7 @@ type pool struct {
 	sem           chan struct{}
 	mu            sync.Mutex
 	idle          map[string][]idleConn
-	closed        bool
+	isClosed      bool
 }
 
 type idleConn struct {
@@ -102,7 +102,7 @@ func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 	}
 	key := spec.key()
 	p.mu.Lock()
-	if !p.closed && len(p.idle[key]) < idlePerKey {
+	if !p.isClosed && len(p.idle[key]) < idlePerKey {
 		p.idle[key] = append(p.idle[key], idleConn{c, time.Now()})
 		p.mu.Unlock()
 		return
@@ -113,7 +113,7 @@ func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 
 func (p *pool) close() {
 	p.mu.Lock()
-	p.closed = true
+	p.isClosed = true
 	idle := p.idle
 	p.idle = map[string][]idleConn{}
 	p.mu.Unlock()

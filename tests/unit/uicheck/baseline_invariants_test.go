@@ -22,7 +22,7 @@ const (
 
 type baseCapture struct {
 	file, body string
-	stable     bool
+	isStable   bool
 }
 
 func baseRun(captures []baseCapture, index bool, exit int) func(runner.Spec) (runner.Observation, error) {
@@ -41,7 +41,7 @@ func baseRun(captures []baseCapture, index bool, exit int) func(runner.Spec) (ru
 				return obs, err
 			}
 			sh := shot(c.file, c.body)
-			sh.Stable = c.stable
+			sh.Stable = c.isStable
 			line, _ := json.Marshal(sh)
 			lines.Write(append(line, '\n'))
 		}

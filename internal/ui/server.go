@@ -1138,7 +1138,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 		if repoView == nil && project != "" && projectRepos[project] != "" {
 			repoView = repositoryFromSlug(projectRepos[project], "")
 		}
-		canDelete := !e.delivered && ((project != "" && st.CapsIn(v.User, project).Run) ||
+		canDelete := !e.isDelivered && ((project != "" && st.CapsIn(v.User, project).Run) ||
 			(project == "" && (access.IsAcceptor(v.User, e.opener) || (e.meta.Team != "" && access.CapsOf(st.TeamRole(v.User, e.meta.Team)).Run))))
 		row := requestRow{
 			ID:         e.id,
@@ -1176,12 +1176,12 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 		}
 		page.Requests = append(page.Requests, row)
 		inboxInputs = append(inboxInputs, inboxInput{
-			row:       row,
-			opener:    e.opener,
-			tasks:     e.tasks,
-			boundRepo: e.boundRepo,
-			delivered: e.delivered,
-			active:    active,
+			row:         row,
+			opener:      e.opener,
+			tasks:       e.tasks,
+			boundRepo:   e.boundRepo,
+			isDelivered: e.isDelivered,
+			active:      active,
 		})
 	}
 	byNewest := func(a, b requestRow) int { return strings.Compare(b.ID, a.ID) }
@@ -1277,7 +1277,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	for _, id := range st.TesterOf(v.User) {
 		if e, ok := byID[id]; ok {
-			if !e.delivered {
+			if !e.isDelivered {
 				page.Testing = append(page.Testing, id)
 			}
 			continue

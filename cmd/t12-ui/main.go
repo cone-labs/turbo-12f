@@ -105,8 +105,8 @@ func runWithContext(baseCtx context.Context, args []string, stdout, stderr io.Wr
 	mode := modeServe
 	modes := 0
 	for _, entry := range []struct {
-		on bool
-		m  uiMode
+		isEnabled bool
+		m         uiMode
 	}{
 		{*serveDir != "", modeServeDir},
 		{*checkActivity, modeCheckActivity},
@@ -115,7 +115,7 @@ func runWithContext(baseCtx context.Context, args []string, stdout, stderr io.Wr
 		{*drainFlag, modeDrain},
 		{*shutdownFlag, modeShutdown},
 	} {
-		if entry.on {
+		if entry.isEnabled {
 			modes++
 			mode = entry.m
 		}

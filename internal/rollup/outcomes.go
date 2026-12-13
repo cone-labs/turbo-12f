@@ -24,12 +24,12 @@ type Outcome struct {
 
 type outcomeReq struct {
 	id, repo              string
-	released              bool
-	delivered             bool
-	rolledBack            bool
-	anyProblem            bool
-	requestBlocked        bool
-	extraTry              bool
+	isReleased            bool
+	isDelivered           bool
+	isRolledBack          bool
+	hasProblem            bool
+	isRequestBlocked      bool
+	hasExtraTry           bool
 	merged                map[string]bool
 	laneProblem           map[string]bool
 	humanApprovalSendBack map[string]bool
@@ -65,21 +65,21 @@ func summarizeOutcomeEvents(id string, events []record.Event, decisions []record
 			r.repo, _ = e.Detail["repo"].(string)
 		case e.Type == record.EvStepDone && e.Step == "preflight":
 			if preflightBlocked {
-				r.requestBlocked = false
+				r.isRequestBlocked = false
 				preflightBlocked = false
 			}
 		case e.Type == record.EvStepDone && e.Step == orchestrator.Release:
-			r.released = true
+			r.isReleased = true
 		case e.Type == record.EvDelivered:
-			r.delivered = true
+			r.isDelivered = true
 			if e.Detail["rolled_back"] == true {
-				r.rolledBack = true
+				r.isRolledBack = true
 			}
 		case e.Type == record.EvRequestBlocked:
-			r.requestBlocked = true
+			r.isRequestBlocked = true
 			preflightBlocked = e.Step == "preflight"
 		case e.Type == record.EvProblem:
-			r.anyProblem = true
+			r.hasProblem = true
 			if e.Lane != "" {
 				r.laneProblem[e.Lane] = true
 			}
@@ -87,7 +87,7 @@ func summarizeOutcomeEvents(id string, events []record.Event, decisions []record
 			r.merged[e.Lane] = true
 		case e.Type == orchestrator.EvSendBack:
 			if e.Detail["kind"] == "retry-token" {
-				r.extraTry = true
+				r.hasExtraTry = true
 			}
 			if e.Lane != "" && e.Detail["by"] != "observer" && e.Detail["hash"] == "approval-"+e.Lane {
 				r.humanApprovalSendBack[e.Lane] = true
@@ -104,9 +104,9 @@ func evalOutcomes(r outcomeReq, later []outcomeReq) []Outcome {
 		switch d.Kind {
 		case "route":
 			switch {
-			case !r.released:
+			case !r.isReleased:
 				continue
-			case r.extraTry:
+			case r.hasExtraTry:
 				o.Value, o.Why = Bad, "a lane of the request needed an extra try"
 			default:
 				o.Value, o.Why = Good, "every lane merged without an extra try"
@@ -136,7 +136,7 @@ func evalOutcomes(r outcomeReq, later []outcomeReq) []Outcome {
 			switch {
 			case changedIn != "":
 				o.Value, o.Why = Changed, "request "+changedIn+" chose differently"
-			case r.released:
+			case r.isReleased:
 				o.Value, o.Why = Kept, "it shipped and no later request changed it"
 			default:
 				continue
@@ -150,9 +150,9 @@ func evalOutcomes(r outcomeReq, later []outcomeReq) []Outcome {
 				o.Value, o.Why = Bad, "the lane needed another strategist route"
 			case d.Lane != "" && r.merged[d.Lane]:
 				o.Value, o.Why = Good, "the lane merged after this route"
-			case d.Lane == "" && r.released:
+			case d.Lane == "" && r.isReleased:
 				o.Value, o.Why = Good, "the request reached release after this route"
-			case (d.Lane != "" && r.laneProblem[d.Lane]) || r.requestBlocked:
+			case (d.Lane != "" && r.laneProblem[d.Lane]) || r.isRequestBlocked:
 				o.Value, o.Why = Bad, "the lane blocked after this route"
 			default:
 				continue
@@ -164,11 +164,11 @@ func evalOutcomes(r outcomeReq, later []outcomeReq) []Outcome {
 			switch {
 			case overturned:
 				o.Value, o.Why = Overturned, "a later triage classified the alert differently"
-			case strings.EqualFold(strings.TrimSpace(d.Choice), "noise") && (r.rolledBack || r.anyProblem || r.requestBlocked):
+			case strings.EqualFold(strings.TrimSpace(d.Choice), "noise") && (r.isRolledBack || r.hasProblem || r.isRequestBlocked):
 				o.Value, o.Why = Bad, "classified as noise but the request hit a problem or rollback"
-			case r.delivered && !r.rolledBack:
+			case r.isDelivered && !r.isRolledBack:
 				o.Value, o.Why = Good, "the triage stood through delivery"
-			case r.released && !r.anyProblem && !r.requestBlocked:
+			case r.isReleased && !r.hasProblem && !r.isRequestBlocked:
 				o.Value, o.Why = Good, "the triage stood through release"
 			default:
 				continue
@@ -180,11 +180,11 @@ func evalOutcomes(r outcomeReq, later []outcomeReq) []Outcome {
 			switch {
 			case d.Lane != "" && r.humanApprovalSendBack[d.Lane]:
 				o.Value, o.Why = Overturned, "a person sent the lane back after the Observer acted"
-			case r.rolledBack:
+			case r.isRolledBack:
 				o.Value, o.Why = Bad, "the release rolled back after the Observer acted"
-			case (d.Lane != "" && r.merged[d.Lane]) || r.delivered || r.released:
+			case (d.Lane != "" && r.merged[d.Lane]) || r.isDelivered || r.isReleased:
 				o.Value, o.Why = Good, "the work proceeded cleanly after the Observer acted"
-			case (d.Lane != "" && r.laneProblem[d.Lane]) || r.requestBlocked:
+			case (d.Lane != "" && r.laneProblem[d.Lane]) || r.isRequestBlocked:
 				o.Value, o.Why = Bad, "the work blocked after the Observer acted"
 			default:
 				continue

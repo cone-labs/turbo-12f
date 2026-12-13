@@ -40,7 +40,7 @@ type flagSet struct {
 	targetFlag       string
 	targetHelp       string
 	apiBase          string
-	changeText       bool
+	hasChangeText    bool
 }
 
 func (s flagSet) parse(env common.Env, args []string) (f flags, code int, ok bool) {
@@ -58,7 +58,7 @@ func (s flagSet) parse(env common.Env, args []string) (f flags, code int, ok boo
 	if s.apiBase != "" {
 		fs.StringVar(&f.apiBase, "api-base", s.apiBase, "API base URL")
 	}
-	if s.changeText {
+	if s.hasChangeText {
 		fs.Func("title", "change request title", func(v string) error { f.title = &v; return nil })
 		fs.Func("body", "change request body", func(v string) error { f.body = &v; return nil })
 	}

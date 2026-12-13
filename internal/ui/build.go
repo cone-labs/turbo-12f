@@ -119,7 +119,7 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request, v viewer) {
 		okJSON(w, fields{"url": pv.URL})
 		return
 	}
-	if pv := s.jobs.get(previewKey); pv.running {
+	if pv := s.jobs.get(previewKey); pv.isRunning {
 		if pv.note == a.Project {
 			okJSON(w)
 			return

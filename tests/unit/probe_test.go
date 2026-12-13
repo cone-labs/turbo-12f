@@ -370,7 +370,7 @@ func newProbeFixture(t *testing.T, extra map[string]any) *probeFixture {
 		t.Fatal(err)
 	}
 	f := &probeFixture{h: h, home: home, git: git, exec: &probeExec{answer: probeDenied}}
-	f.deps = cli.Deps{DB: h.DB, Git: git, Host: fakeHost{landlock: true}, Run: f.exec.Run,
+	f.deps = cli.Deps{DB: h.DB, Git: git, Host: fakeHost{hasLandlock: true}, Run: f.exec.Run,
 		Trees: func(string) tdd.Repo { return newBaseWorld(nil) }}
 	return f
 }

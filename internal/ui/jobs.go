@@ -25,7 +25,7 @@ type jobs struct {
 }
 
 type job struct {
-	running   bool
+	isRunning bool
 	failed    string
 	note      string
 	kind      string
@@ -129,7 +129,7 @@ func tailLines(lines []string, limit int) []string {
 }
 
 func (j job) failureLines() []string {
-	if j.running || j.failed == "" || j.live == nil {
+	if j.isRunning || j.failed == "" || j.live == nil {
 		return nil
 	}
 	lines, _ := j.live.snapshot()
@@ -232,7 +232,7 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		logFile.Close()
 		return fmt.Errorf("cannot start t12: %w", err)
 	}
-	jb := &job{running: true, note: note, kind: args[0], pid: cmd.Process.Pid, startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
+	jb := &job{isRunning: true, note: note, kind: args[0], pid: cmd.Process.Pid, startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
 	s.jobs.byID[slot.key] = jb
 	go func() {
 		if cleanup != nil {
@@ -243,7 +243,7 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		succeeded := err == nil
 		logFile.Close()
 		s.jobs.mu.Lock()
-		jb.running = false
+		jb.isRunning = false
 		switch {
 		case succeeded:
 			jb.paused, jb.stopped = nil, nil
@@ -340,7 +340,7 @@ func (s *Server) slotBusyLocked(slot jobSlot) bool {
 	if slot.key == "" {
 		return false
 	}
-	if jb := s.jobs.byID[slot.key]; jb != nil && jb.running {
+	if jb := s.jobs.byID[slot.key]; jb != nil && jb.isRunning {
 		return true
 	}
 	return s.slotExternallyLocked(slot)
@@ -348,32 +348,32 @@ func (s *Server) slotBusyLocked(slot jobSlot) bool {
 
 func (s *Server) actionBusy(id string) bool {
 	if s.Cloud != nil {
-		return s.cloudJob(id).running
+		return s.cloudJob(id).isRunning
 	}
-	return s.jobs.get(id).running || s.slotExternallyLocked(actionSlot(id))
+	return s.jobs.get(id).isRunning || s.slotExternallyLocked(actionSlot(id))
 }
 
 func (s *Server) buildBusy(id string) bool {
 	if s.Cloud != nil {
-		return s.cloudJob(runJob(id)).running
+		return s.cloudJob(runJob(id)).isRunning
 	}
-	return s.jobs.get(runJob(id)).running || s.slotExternallyLocked(buildSlot(id))
+	return s.jobs.get(runJob(id)).isRunning || s.slotExternallyLocked(buildSlot(id))
 }
 
 func (s *Server) activeActionOf(id string) string {
 	if s.Cloud != nil {
-		if jb := s.cloudJob(id); jb.running && jb.kind != "" {
+		if jb := s.cloudJob(id); jb.isRunning && jb.kind != "" {
 			return jb.kind
 		}
-		if jb := s.cloudJob(runJob(id)); jb.running {
+		if jb := s.cloudJob(runJob(id)); jb.isRunning {
 			return "run"
 		}
 		return ""
 	}
-	if jb := s.jobs.get(id); jb.running && jb.kind != "" {
+	if jb := s.jobs.get(id); jb.isRunning && jb.kind != "" {
 		return jb.kind
 	}
-	if jb := s.jobs.get(runJob(id)); jb.running {
+	if jb := s.jobs.get(runJob(id)); jb.isRunning {
 		return "run"
 	}
 	switch {
@@ -425,15 +425,15 @@ func cleanProgressLine(line string) string {
 func (s *Server) liveActivityOf(id string) *liveActivity {
 	var jb job
 	if s.Cloud != nil {
-		if r := s.cloudJob(runJob(id)); r.running {
+		if r := s.cloudJob(runJob(id)); r.isRunning {
 			jb = r
-		} else if a := s.cloudJob(id); a.running {
+		} else if a := s.cloudJob(id); a.isRunning {
 			jb = a
 		}
 	} else {
-		if r := s.jobs.get(runJob(id)); r.running {
+		if r := s.jobs.get(runJob(id)); r.isRunning {
 			jb = r
-		} else if a := s.jobs.get(id); a.running {
+		} else if a := s.jobs.get(id); a.isRunning {
 			jb = a
 		}
 	}

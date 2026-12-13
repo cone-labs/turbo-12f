@@ -146,7 +146,7 @@ func TestEngWithJSON(t *testing.T) {
 		name string
 		in   []string
 		want []string
-		ok   bool
+		isOK bool
 	}{
 		{"plain", []string{"go", "test", "./..."}, []string{"go", "test", "-json", "./..."}, true},
 		{"flags after test", []string{"go", "test", "-count=1", "-race", "./..."}, []string{"go", "test", "-json", "-count=1", "-race", "./..."}, true},
@@ -164,8 +164,8 @@ func TestEngWithJSON(t *testing.T) {
 		{"gofmt is not go", []string{"gofmt", "test"}, []string{"gofmt", "test"}, false},
 	} {
 		got, ok := tdd.WithJSON(tc.in)
-		if ok != tc.ok || !stringsEqual(got, tc.want) {
-			t.Errorf("%s: WithJSON(%v) = %v, %v; want %v, %v", tc.name, tc.in, got, ok, tc.want, tc.ok)
+		if ok != tc.isOK || !stringsEqual(got, tc.want) {
+			t.Errorf("%s: WithJSON(%v) = %v, %v; want %v, %v", tc.name, tc.in, got, ok, tc.want, tc.isOK)
 		}
 	}
 }

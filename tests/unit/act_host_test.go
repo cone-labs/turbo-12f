@@ -162,21 +162,21 @@ func TestARedTierRunThatPassesTheBuildButFailsToBuildIsRefusedAsRedBuild(t *test
 func TestATierOverItsLimitIsSlowAndAtTheLimitIsNot(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		name     string
-		seconds  float64
-		timedOut bool
-		slow     bool
+		name       string
+		seconds    float64
+		isTimedOut bool
+		isSlow     bool
 	}{{"killed at the limit", 10, true, true}, {"ran 10.5 s", 10.5, false, true}, {"ran 10 s", 10, false, false}, {"ran 0.5 s", 0.5, false, false}} {
 		a := newAct(t, actSetup{})
 		a.analyze().ok(t)
 		a.ts.tests = func(files map[string]string, tier string, argv []string) tdd.Outcome {
 			out := pyTests(files, tier, argv)
-			out.DurationS, out.TimedOut = c.seconds, c.timedOut
+			out.DurationS, out.TimedOut = c.seconds, c.isTimedOut
 			return out
 		}
 		a.red(actTestPath, actTestFile, actLastLine)
-		if got := a.lastCheck() == "red-slow"; got != c.slow {
-			t.Errorf("%s: last check %q, slow = %v", c.name, a.lastCheck(), c.slow)
+		if got := a.lastCheck() == "red-slow"; got != c.isSlow {
+			t.Errorf("%s: last check %q, slow = %v", c.name, a.lastCheck(), c.isSlow)
 		}
 	}
 }

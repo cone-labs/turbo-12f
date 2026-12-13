@@ -40,8 +40,8 @@ type cloudRuntime struct {
 	baseURL       string
 	webhookSecret string
 
-	bootMu   sync.Mutex
-	bootDone bool
+	bootMu     sync.Mutex
+	isBootDone bool
 }
 
 var (
@@ -278,7 +278,7 @@ func restoreRewritePath(r *http.Request) {
 func (c *cloudRuntime) ensureOperatorBootstrap() error {
 	c.bootMu.Lock()
 	defer c.bootMu.Unlock()
-	if c.bootDone {
+	if c.isBootDone {
 		return nil
 	}
 	st, err := c.server.Access.Read()
@@ -286,7 +286,7 @@ func (c *cloudRuntime) ensureOperatorBootstrap() error {
 		return err
 	}
 	if st.HasOperator() {
-		c.bootDone = true
+		c.isBootDone = true
 		return nil
 	}
 	email := strings.TrimSpace(os.Getenv("T12_OPERATOR_EMAIL"))
@@ -296,12 +296,12 @@ func (c *cloudRuntime) ensureOperatorBootstrap() error {
 	}
 	if err := c.server.Access.SetPasswordFromShell(email, pw, true); err != nil {
 		if again, rerr := c.server.Access.Read(); rerr == nil && again.HasOperator() {
-			c.bootDone = true
+			c.isBootDone = true
 			return nil
 		}
 		return err
 	}
-	c.bootDone = true
+	c.isBootDone = true
 	return nil
 }
 

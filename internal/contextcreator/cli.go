@@ -354,7 +354,7 @@ func readAnswer(in io.Reader) (string, error) {
 }
 
 func (e *Engine) Chat(id string, a StartArgs) error {
-	e.hints = false
+	e.shouldShowHints = false
 	if err := e.checkOptions(); err != nil {
 		return err
 	}
@@ -461,7 +461,7 @@ func (e *Engine) printResult(res *Result) {
 
 func (e *Engine) sayContact(c *Contact, id string, maxTurns int, cost float64) {
 	e.printf("\n%s\n\n[turn %d of %d, %s; %s so far]\n", ContactText(*c, true), c.Turn, maxTurns, c.Move, dollars(cost))
-	if e.hints {
+	if e.shouldShowHints {
 		e.printf("answer with: t12-cc reply --home %s --id %s --text \"...\"\n", e.Home, id)
 	}
 }

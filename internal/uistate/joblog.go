@@ -20,12 +20,12 @@ type LogWriter struct {
 	stream  string
 	onError func(error)
 
-	mu      sync.Mutex
-	partial []byte
-	lines   []string
-	closed  bool
-	stop    chan struct{}
-	done    chan struct{}
+	mu       sync.Mutex
+	partial  []byte
+	lines    []string
+	isClosed bool
+	stop     chan struct{}
+	done     chan struct{}
 }
 
 func (s Store) NewLogWriter(key string, onError func(error)) *LogWriter {
@@ -95,11 +95,11 @@ SELECT $1, jsonb_build_object('text', t) FROM unnest($2::text[]) WITH ORDINALITY
 
 func (w *LogWriter) Close() error {
 	w.mu.Lock()
-	if w.closed {
+	if w.isClosed {
 		w.mu.Unlock()
 		return nil
 	}
-	w.closed = true
+	w.isClosed = true
 	if len(w.partial) > 0 {
 		w.lines = append(w.lines, string(w.partial))
 		w.partial = nil

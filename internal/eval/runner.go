@@ -115,7 +115,7 @@ type sessionTracker struct {
 	rejectedDetails []string
 	toolCalls       []string
 	tokens          int
-	accepted        bool
+	isAccepted      bool
 	capturedExpects []string
 }
 
@@ -137,7 +137,7 @@ func (t *sessionTracker) wrapSession(inner func(omprpc.Spec) omprpc.Outcome, rol
 					t.rejections++
 					t.rejectedDetails = append(t.rejectedDetails, fmt.Sprintf("attempt %d (%s): %s", t.attempts, name, msg))
 				} else {
-					t.accepted = true
+					t.isAccepted = true
 					if role == RoleRedTeam && name == redteam.AttackerTool {
 						t.capturedExpects = extractRedTeamExpects(args)
 					}
@@ -160,7 +160,7 @@ func (t *sessionTracker) wrapSession(inner func(omprpc.Spec) omprpc.Outcome, rol
 			t.tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
 		}
 		if out.Status != omprpc.StatusAccepted {
-			t.accepted = false
+			t.isAccepted = false
 		}
 		return out
 	}
@@ -575,7 +575,7 @@ func collectTrajectory(home record.Home, reqID string, role Role, tracker *sessi
 	rejectedDetails := slices.Clone(tracker.rejectedDetails)
 	toolCalls := slices.Clone(tracker.toolCalls)
 	tokens := tracker.tokens
-	accepted := tracker.accepted
+	accepted := tracker.isAccepted
 	tracker.mu.Unlock()
 
 	if !hasInjectedSession {

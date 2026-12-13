@@ -110,7 +110,7 @@ func (s *Server) cloudJob(key string) job {
 		live.lines = slices.Clone(st.Lines)
 	}
 	return job{
-		running:   st.Running,
+		isRunning: st.Running,
 		failed:    st.Failed,
 		kind:      st.Action,
 		startedAt: st.StartedAt,

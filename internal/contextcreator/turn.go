@@ -337,11 +337,11 @@ func turnsLeft(st *State) int {
 }
 
 type sessionError struct {
-	status      string
-	detail      string
-	errs        []GateError
-	gateRefused bool
-	what        string
+	status        string
+	detail        string
+	errs          []GateError
+	isGateRefused bool
+	what          string
 }
 
 func (f *sessionError) Error() string {
@@ -464,7 +464,7 @@ func (e *Engine) runTurn(st *State) (*TurnReply, *sessionError, error) {
 		fail := &sessionError{status: outcome.Status, detail: outcome.Detail, what: fmt.Sprintf("the Context creator's turn %d", st.Turns+1)}
 		if last != nil {
 			fail.errs = last.Errors
-			fail.gateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused
+			fail.isGateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused
 		}
 		return nil, fail, nil
 	}

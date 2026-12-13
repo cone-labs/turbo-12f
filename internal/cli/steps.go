@@ -228,10 +228,10 @@ func (h stepHost) RunTier(commit, tier string, argv []string, name string) (tdd.
 }
 
 type commandRun struct {
-	stdin    string
-	program  bool
-	env      map[string]string
-	readOnly []string
+	stdin              string
+	shouldMountProgram bool
+	env                map[string]string
+	readOnly           []string
 }
 
 func (h stepHost) observeCommand(commit string, argv []string, with commandRun) (runner.Observation, []string, error) {
@@ -242,7 +242,7 @@ func (h stepHost) observeCommand(commit string, argv []string, with commandRun) 
 	defer c.remove()
 	sb := *c.sandbox
 	sb.ReadOnly = append(append([]string{}, sb.ReadOnly...), with.readOnly...)
-	if with.program {
+	if with.shouldMountProgram {
 		if path, err := exec.LookPath(argv[0]); err == nil {
 			sb.ReadOnly = append(sb.ReadOnly, filepath.Dir(path))
 		}

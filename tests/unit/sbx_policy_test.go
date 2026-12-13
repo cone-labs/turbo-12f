@@ -278,11 +278,11 @@ func TestSbxToolchainDirsAcceptDeclaredDirectoriesAsRealPaths(t *testing.T) {
 }
 
 type sbxHost struct {
-	env              map[string]string
-	os               string
-	mac              int
-	landlock, docker bool
-	images           map[string]bool
+	env                     map[string]string
+	os                      string
+	mac                     int
+	hasLandlock, usesDocker bool
+	images                  map[string]bool
 }
 
 func (h *sbxHost) Getenv(key string) string { return h.env[key] }
@@ -293,8 +293,8 @@ func (h *sbxHost) GOOS() string {
 	return h.os
 }
 func (h *sbxHost) MacOSMajor() (int, error)         { return h.mac, nil }
-func (h *sbxHost) LandlockAvailable() bool          { return h.landlock }
-func (h *sbxHost) DockerAvailable() bool            { return h.docker }
+func (h *sbxHost) LandlockAvailable() bool          { return h.hasLandlock }
+func (h *sbxHost) DockerAvailable() bool            { return h.usesDocker }
 func (h *sbxHost) DockerImagePresent(i string) bool { return h.images[i] }
 
 func TestSbxDockerRunArgv(t *testing.T) {
@@ -372,7 +372,7 @@ func TestSbxDockerRunArgvMountsTheRealDirectoryAtThePathAsGiven(t *testing.T) {
 
 func TestSbxResolveAdapterDocker(t *testing.T) {
 	t.Parallel()
-	host := &sbxHost{docker: true, images: map[string]bool{"golang:1.27": true, "node:22-slim": true, "python:3.12-slim": true}}
+	host := &sbxHost{usesDocker: true, images: map[string]bool{"golang:1.27": true, "node:22-slim": true, "python:3.12-slim": true}}
 	adapter, image, err := sandbox.ResolveAdapter(host, "docker", "")
 	if err != nil || adapter != "docker" || image != "golang:1.27" {
 		t.Errorf("default image: %q %q %v", adapter, image, err)
@@ -393,15 +393,15 @@ func TestSbxResolveAdapterDocker(t *testing.T) {
 
 func TestSbxResolveAdapterFailsClosed(t *testing.T) {
 	t.Parallel()
-	noDocker := &sbxHost{landlock: true}
+	noDocker := &sbxHost{hasLandlock: true}
 	if _, _, err := sandbox.ResolveAdapter(noDocker, "docker", ""); err == nil || !strings.Contains(err.Error(), "Docker is unavailable") {
 		t.Errorf("docker without a daemon: %v", err)
 	}
-	noImage := &sbxHost{docker: true, images: map[string]bool{}}
+	noImage := &sbxHost{usesDocker: true, images: map[string]bool{}}
 	if _, _, err := sandbox.ResolveAdapter(noImage, "docker", ""); err == nil || !strings.Contains(err.Error(), "docker pull golang:1.27") {
 		t.Errorf("docker without the image: %v", err)
 	}
-	if _, _, err := sandbox.ResolveAdapter(&sbxHost{docker: true}, "bogus", ""); err == nil || !strings.Contains(err.Error(), "bogus") {
+	if _, _, err := sandbox.ResolveAdapter(&sbxHost{usesDocker: true}, "bogus", ""); err == nil || !strings.Contains(err.Error(), "bogus") {
 		t.Errorf("unknown adapter: %v", err)
 	}
 	if _, _, err := sandbox.ResolveAdapter(&sbxHost{}, "landlock", ""); err == nil {
@@ -415,17 +415,17 @@ func TestSbxResolveAdapterFailsClosed(t *testing.T) {
 func TestSbxResolveAdapterOnMacOSNeedsDockerAndAModernMacOS(t *testing.T) {
 	t.Parallel()
 	ready := map[string]bool{"golang:1.27": true}
-	if adapter, image, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 26, docker: true, images: ready}, "", ""); err != nil || adapter != "docker" || image != "golang:1.27" {
+	if adapter, image, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 26, usesDocker: true, images: ready}, "", ""); err != nil || adapter != "docker" || image != "golang:1.27" {
 		t.Errorf("macOS 26 with Docker and the image: %q %q %v", adapter, image, err)
 	}
 	if _, _, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 26}, "", ""); err == nil || !strings.Contains(err.Error(), "Docker is unavailable") {
 		t.Errorf("macOS without a Docker daemon did not refuse: %v", err)
 	}
-	if _, _, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 26, docker: true}, "", ""); err == nil || !strings.Contains(err.Error(), "docker pull") {
+	if _, _, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 26, usesDocker: true}, "", ""); err == nil || !strings.Contains(err.Error(), "docker pull") {
 		t.Errorf("macOS without the image did not refuse: %v", err)
 	}
 	for _, request := range []string{"", "docker"} {
-		if _, _, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 15, docker: true, images: ready}, request, ""); err == nil || !strings.Contains(err.Error(), "macOS 26 or later") {
+		if _, _, err := sandbox.ResolveAdapter(&sbxHost{os: "darwin", mac: 15, usesDocker: true, images: ready}, request, ""); err == nil || !strings.Contains(err.Error(), "macOS 26 or later") {
 			t.Errorf("macOS 15 (request %q) was not refused: %v", request, err)
 		}
 	}
@@ -436,7 +436,7 @@ func TestSbxResolveAdapterOnMacOSNeedsDockerAndAModernMacOS(t *testing.T) {
 
 func TestSbxResolveAdapterEnvOverrideAndAuto(t *testing.T) {
 	t.Parallel()
-	host := &sbxHost{docker: true, landlock: true, images: map[string]bool{"golang:1.27": true},
+	host := &sbxHost{usesDocker: true, hasLandlock: true, images: map[string]bool{"golang:1.27": true},
 		env: map[string]string{"T12_SANDBOX_ADAPTER": "docker"}}
 	if adapter, _, err := sandbox.ResolveAdapter(host, "", ""); err != nil || adapter != "docker" {
 		t.Errorf("env override: %q %v", adapter, err)
@@ -445,15 +445,15 @@ func TestSbxResolveAdapterEnvOverrideAndAuto(t *testing.T) {
 		t.Errorf("the task's adapter lost to the environment: %q", adapter)
 	}
 	for _, c := range []struct {
-		landlock bool
-		want     string
+		hasLandlock bool
+		want        string
 	}{{true, "landlock"}, {false, "none"}} {
-		adapter, image, err := sandbox.ResolveAdapter(&sbxHost{landlock: c.landlock}, "", "")
+		adapter, image, err := sandbox.ResolveAdapter(&sbxHost{hasLandlock: c.hasLandlock}, "", "")
 		if err != nil || adapter != c.want || image != "" {
-			t.Errorf("auto with landlock=%t: %q %q %v, want %q and no image", c.landlock, adapter, image, err, c.want)
+			t.Errorf("auto with landlock=%t: %q %q %v, want %q and no image", c.hasLandlock, adapter, image, err, c.want)
 		}
 	}
-	if adapter, _, _ := sandbox.ResolveAdapter(&sbxHost{landlock: true}, "auto", ""); adapter != "landlock" {
+	if adapter, _, _ := sandbox.ResolveAdapter(&sbxHost{hasLandlock: true}, "auto", ""); adapter != "landlock" {
 		t.Errorf("explicit auto: %q", adapter)
 	}
 }

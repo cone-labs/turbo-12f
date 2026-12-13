@@ -21,16 +21,16 @@ import (
 )
 
 type fakeProvider struct {
-	name   string
-	server bool
-	mu     sync.Mutex
-	pub    []string
-	del    []string
-	failOn string
+	name         string
+	servesServer bool
+	mu           sync.Mutex
+	pub          []string
+	del          []string
+	failOn       string
 }
 
 func (f *fakeProvider) Name() string       { return f.name }
-func (f *fakeProvider) ServesServer() bool { return f.server }
+func (f *fakeProvider) ServesServer() bool { return f.servesServer }
 func (f *fakeProvider) Publish(_ context.Context, s Site) (Published, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -82,7 +82,7 @@ func publish(t *testing.T, s Store, p Provider, project string, info hosting.Pro
 
 func TestAProjectPublishesAndIsLiveForTwoHoursThenExpired(t *testing.T) {
 	s, clk := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	out := publish(t, s, p, "sproutdo", hosting.Project{})
 	if out.State != Live || out.URL != "https://try-sproutdo.test" || !out.ExpiresAt.Equal(clk.now().Add(2*time.Hour)) {
 		t.Fatalf("outcome = %+v", out)
@@ -103,7 +103,7 @@ func TestAProjectPublishesAndIsLiveForTwoHoursThenExpired(t *testing.T) {
 
 func TestPublishRefusesAtThreeLiveAndSaysWhenOneFreesUp(t *testing.T) {
 	s, clk := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	publish(t, s, p, "a", hosting.Project{})
 	clk.add(10 * time.Minute)
 	publish(t, s, p, "b", hosting.Project{})
@@ -140,7 +140,7 @@ func TestPublishRefusesAtThreeLiveAndSaysWhenOneFreesUp(t *testing.T) {
 
 func TestAProjectPublishesOnceEveryTenHoursMeasuredFromTheStartOfTheLastOne(t *testing.T) {
 	s, clk := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	if out := publish(t, s, p, "busy", hosting.Project{}); out.State != Live {
 		t.Fatalf("first publish: %+v", out)
 	}
@@ -171,7 +171,7 @@ func TestAProjectPublishesOnceEveryTenHoursMeasuredFromTheStartOfTheLastOne(t *t
 
 func TestAPublishThatFailedBeforeGoingLiveDoesNotUseTheAllowance(t *testing.T) {
 	s, clk := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true, failOn: "try-flaky"}
+	p := &fakeProvider{name: "cloudflare", servesServer: true, failOn: "try-flaky"}
 	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}}
 	if _, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "flaky"}, okBuild); err == nil {
 		t.Fatal("expected the upload to fail")
@@ -207,7 +207,7 @@ func TestABuildInFlightUsesTheAllowanceAndAnAbandonedOneDoesNot(t *testing.T) {
 
 func TestExpiredSitesAreDeletedByTheNextPublishAndLiveOnesAreKept(t *testing.T) {
 	s, clk := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	publish(t, s, p, "old", hosting.Project{})
 	clk.add(time.Hour)
 	publish(t, s, p, "young", hosting.Project{})
@@ -228,7 +228,7 @@ func TestExpiredSitesAreDeletedByTheNextPublishAndLiveOnesAreKept(t *testing.T) 
 
 func TestRepublishingDoesNotDeleteTheNewSiteWhenTheOldRowExpires(t *testing.T) {
 	s, clk := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	cfg := Config{Limits: Limits{TTL: 12 * time.Hour, MaxLive: 3}}
 	for i := range 2 {
 		if out, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "same"}, okBuild); err != nil || out.State != Live {
@@ -250,7 +250,7 @@ func TestRepublishingDoesNotDeleteTheNewSiteWhenTheOldRowExpires(t *testing.T) {
 
 func TestAProjectThatNeedsItsServerIsToldToUseItsOwnAccountOnVercel(t *testing.T) {
 	s, _ := setup(t)
-	vercel := &fakeProvider{name: "vercel", server: false}
+	vercel := &fakeProvider{name: "vercel", servesServer: false}
 	info := hosting.Project{NeedsServer: true, Why: "it uses a D1 database"}
 	out := publish(t, s, vercel, "withdb", info)
 	if out.State != Refused || !strings.Contains(out.Reason, "needs its own account") || !strings.Contains(out.Reason, "D1 database") {
@@ -262,7 +262,7 @@ func TestAProjectThatNeedsItsServerIsToldToUseItsOwnAccountOnVercel(t *testing.T
 	if static := publish(t, s, vercel, "static", hosting.Project{}); static.State != Live {
 		t.Fatalf("a static app publishes on Vercel: %+v", static)
 	}
-	cf := &fakeProvider{name: "cloudflare", server: true}
+	cf := &fakeProvider{name: "cloudflare", servesServer: true}
 	out, err := s.Publish(context.Background(), Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}},
 		[]Provider{vercel, cf}, Request{Project: "withdb", Info: info}, okBuild)
 	if err != nil || out.State != Live || out.Provider != "cloudflare" {
@@ -281,7 +281,7 @@ func TestPublishSaysSoWhenTheFactoryHasNoAccount(t *testing.T) {
 
 func TestFailedBuildAndFailedUploadAreRecordedAndNeverBlockTheSlot(t *testing.T) {
 	s, _ := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true, failOn: "try-bad"}
+	p := &fakeProvider{name: "cloudflare", servesServer: true, failOn: "try-bad"}
 	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 1}}
 	_, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "nobuild"},
 		func(context.Context) (string, error) { return "", errors.New("vite exploded") })
@@ -308,7 +308,7 @@ func TestFailedBuildAndFailedUploadAreRecordedAndNeverBlockTheSlot(t *testing.T)
 
 func TestParallelPublishesNeverExceedTheLiveLimit(t *testing.T) {
 	s, _ := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}}
 	var wg sync.WaitGroup
 	outs := make([]Outcome, 6)
@@ -337,7 +337,7 @@ func TestParallelPublishesNeverExceedTheLiveLimit(t *testing.T) {
 
 func TestCheckIsWhatTheServerAsksBeforeSpendingAWorkerRun(t *testing.T) {
 	s, _ := setup(t)
-	p := &fakeProvider{name: "cloudflare", server: true}
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	l := Limits{TTL: time.Hour, MaxLive: 2}
 	if r, err := s.Check(context.Background(), "x", l); err != nil || r != nil {
 		t.Fatalf("empty factory: %v %v", r, err)
@@ -448,7 +448,7 @@ func (p *secretProvider) Publish(ctx context.Context, s Site) (Published, error)
 
 func TestAMissingIntegrationKeyRefusesTheTestSiteBeforeAnythingIsBuiltAndAKeyIsHandedToTheWorker(t *testing.T) {
 	s, _ := setup(t)
-	p := &secretProvider{fakeProvider: fakeProvider{name: "cloudflare", server: true}}
+	p := &secretProvider{fakeProvider: fakeProvider{name: "cloudflare", servesServer: true}}
 	built := false
 	build := func(context.Context) (string, error) { built = true; return "/dist", nil }
 	cfg := Config{Limits: Limits{TTL: 2 * time.Hour, MaxLive: 3}}

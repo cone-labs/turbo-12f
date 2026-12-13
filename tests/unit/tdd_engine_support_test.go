@@ -135,14 +135,14 @@ func engByTier(dirs map[string]string) testsFn {
 }
 
 type engCase struct {
-	t         *testing.T
-	w         *world
-	run       model.Run
-	tdd       map[string]any
-	eng       tdd.Engine
-	host      *fakeEngineHost
-	failTests bool
-	override  func(tier string) (tdd.Outcome, bool)
+	t               *testing.T
+	w               *world
+	run             model.Run
+	tdd             map[string]any
+	eng             tdd.Engine
+	host            *fakeEngineHost
+	shouldFailTests bool
+	override        func(tier string) (tdd.Outcome, bool)
 }
 
 type engOpts struct {
@@ -177,7 +177,7 @@ func newEng(t *testing.T, opts engOpts) *engCase {
 				return out
 			}
 		}
-		if c.failTests {
+		if c.shouldFailTests {
 			return failing("forced failure\n")
 		}
 		return tests(files, tier, argv)

@@ -61,12 +61,12 @@ func (s *Server) boardRuns(w http.ResponseWriter, r *http.Request, v viewer, a b
 			}
 			if card.Column != "done" {
 				inputs = append(inputs, inboxInput{
-					row:       requestRow{ID: e.id, Title: e.title, Project: pc.name, Updated: e.updated},
-					opener:    e.opener,
-					tasks:     e.tasks,
-					boundRepo: e.boundRepo,
-					delivered: e.delivered,
-					active:    func() bool { return s.controlOf(e.id).halted() },
+					row:         requestRow{ID: e.id, Title: e.title, Project: pc.name, Updated: e.updated},
+					opener:      e.opener,
+					tasks:       e.tasks,
+					boundRepo:   e.boundRepo,
+					isDelivered: e.isDelivered,
+					active:      func() bool { return s.controlOf(e.id).halted() },
 				})
 			}
 		}
@@ -121,7 +121,7 @@ func (s *Server) boardRunOf(e *homeReqEntry, a boardAccess, v viewer, asked, asl
 	switch {
 	case !confirmed:
 		run.Stage = 0
-	case e.delivered && !run.Stuck:
+	case e.isDelivered && !run.Stuck:
 		run.Stage = 4
 	case len(e.tasks) > 0 && ready == len(e.tasks) && !run.Stuck:
 		run.Stage = 3

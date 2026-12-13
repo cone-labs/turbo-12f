@@ -43,7 +43,7 @@ func cmdVerify(e env, set *flag.FlagSet, args []string) error {
 	for _, c := range checks {
 		line := "PASS " + c.name
 		switch {
-		case !c.ok:
+		case !c.isOK:
 			failed = true
 			line = "FAIL " + c.name
 			if c.detail != "" {

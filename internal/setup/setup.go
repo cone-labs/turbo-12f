@@ -120,10 +120,10 @@ type FlowCmdFunc func(ctx context.Context, name string, args []string, env []str
 type RunCmdFunc func(ctx context.Context, name string, args []string, env []string) (stdout, stderr string, err error)
 
 type activeFlow struct {
-	view      FlowView
-	cancel    context.CancelFunc
-	cancelled bool
-	gen       uint64
+	view        FlowView
+	cancel      context.CancelFunc
+	isCancelled bool
+	gen         uint64
 }
 
 type Manager struct {
@@ -306,7 +306,7 @@ func (m *Manager) Close() {
 	var cancels []context.CancelFunc
 	for _, af := range m.flows {
 		if af != nil && af.view.State == FlowPending && af.cancel != nil {
-			af.cancelled = true
+			af.isCancelled = true
 			cancels = append(cancels, af.cancel)
 		}
 	}

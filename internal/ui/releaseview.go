@@ -272,12 +272,12 @@ type gateEntry struct {
 }
 
 type inboxInput struct {
-	row       requestRow
-	opener    string
-	tasks     []rollup.Task
-	boundRepo string
-	delivered bool
-	active    func() bool
+	row         requestRow
+	opener      string
+	tasks       []rollup.Task
+	boundRepo   string
+	isDelivered bool
+	active      func() bool
 }
 
 type gateInputs struct {
@@ -291,7 +291,7 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	var jobs []job
 	seen := map[string]bool{}
 	for _, in := range items {
-		if in.delivered || !canAcceptConversation(st, v.User, in.row.Project, in.opener) ||
+		if in.isDelivered || !canAcceptConversation(st, v.User, in.row.Project, in.opener) ||
 			!allPartsReady(in.tasks, taskState) {
 			continue
 		}
@@ -349,7 +349,7 @@ func (s *Server) inboxSplit(st access.State, v viewer, items []inboxInput, gi ga
 	s.prefillGates(st, v, items, gates, gi)
 	paused = map[string]bool{}
 	for _, in := range items {
-		more, err := s.inboxFor(st, v, in.row, in.opener, in.tasks, in.boundRepo, in.delivered, gates)
+		more, err := s.inboxFor(st, v, in.row, in.opener, in.tasks, in.boundRepo, in.isDelivered, gates)
 		if err != nil {
 			fmt.Fprintf(s.Log, "t12 ui: inbox of %s, request %s: %v\n", v.User.Email, in.row.ID, err)
 			continue

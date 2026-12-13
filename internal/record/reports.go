@@ -430,10 +430,10 @@ type Status struct {
 }
 
 type StatusTracker struct {
-	Status     Status
-	prOpen     bool
-	trackLanes bool
-	open       map[string]bool
+	Status           Status
+	isPROpen         bool
+	shouldTrackLanes bool
+	open             map[string]bool
 }
 
 const (
@@ -448,9 +448,9 @@ func NewStatusTracker(req string, trackLanes bool) StatusTracker {
 		lanes = map[string]string{}
 	}
 	return StatusTracker{
-		Status:     Status{Request: req, State: "asking", Lanes: lanes},
-		trackLanes: trackLanes,
-		open:       map[string]bool{},
+		Status:           Status{Request: req, State: "asking", Lanes: lanes},
+		shouldTrackLanes: trackLanes,
+		open:             map[string]bool{},
 	}
 }
 
@@ -466,11 +466,11 @@ func (t *StatusTracker) Step(e Event) {
 		if e.Lane != "" || !finished {
 			t.Status.State = "building"
 		}
-		if t.trackLanes && e.Lane != "" {
+		if t.shouldTrackLanes && e.Lane != "" {
 			t.Status.Lanes[e.Lane] = e.Step
 		}
 	case EvStepDone:
-		if t.trackLanes && e.Lane != "" {
+		if t.shouldTrackLanes && e.Lane != "" {
 			t.Status.Lanes[e.Lane] = e.Step + " done"
 		}
 		if e.Step == "preflight" && t.Status.State == "blocked" {
@@ -478,14 +478,14 @@ func (t *StatusTracker) Step(e Event) {
 		}
 		if e.Step == "release" {
 			t.Status.State = "done: release ready for review"
-			if t.prOpen {
+			if t.isPROpen {
 				t.Status.State = "done: release PR open"
 			}
 		}
 	case EvRequestBlocked, EvProblem:
 		t.Status.State = "blocked"
 	case EvReleasePR:
-		t.prOpen = true
+		t.isPROpen = true
 		t.Status.State = "release PR open"
 	case evTaskAdded:
 		if e.Lane != "" {
@@ -499,7 +499,7 @@ func (t *StatusTracker) Step(e Event) {
 			return
 		}
 		t.Status.State = "done: on staging"
-		if t.prOpen {
+		if t.isPROpen {
 			t.Status.State = "done: release PR open"
 		}
 	case EvRoleReport:

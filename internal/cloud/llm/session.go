@@ -34,7 +34,7 @@ type providerResponse struct {
 type turnFeedback struct {
 	callID  string
 	name    string
-	ok      bool
+	isOK    bool
 	message string
 }
 
@@ -185,7 +185,7 @@ func NewSession(cfg Config) func(omprpc.Spec) omprpc.Outcome {
 					return out
 				}
 			}
-			fb := turnFeedback{callID: resp.toolID, name: resp.toolName, ok: ok, message: msg}
+			fb := turnFeedback{callID: resp.toolID, name: resp.toolName, isOK: ok, message: msg}
 			history = appendToolResult(cfg.Provider, history, fb)
 		}
 		out.Status = omprpc.StatusTurnCap

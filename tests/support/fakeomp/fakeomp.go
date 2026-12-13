@@ -59,25 +59,25 @@ type fake struct {
 	mode    string
 	logPath string
 
-	hostTools   []string
-	builtin     []string
-	steps       []map[string]any
-	haveSteps   bool
-	firstPrompt *string
-	nextStep    int
-	badSent     bool
-	prompts     int
-	promptID    any
-	active      bool
-	callN       int
-	currentCall string
-	uiPending   func()
-	uiSent      bool
-	errorText   *string
-	lastBad     bool
-	callTool    any
-	toolsSent   bool
-	toolNames   map[string]any
+	hostTools    []string
+	builtin      []string
+	steps        []map[string]any
+	hasSteps     bool
+	firstPrompt  *string
+	nextStep     int
+	hasSentBad   bool
+	prompts      int
+	promptID     any
+	isActive     bool
+	callN        int
+	currentCall  string
+	uiPending    func()
+	hasSentUI    bool
+	errorText    *string
+	wasLastBad   bool
+	callTool     any
+	hasSentTools bool
+	toolNames    map[string]any
 }
 
 func (f *fake) die(code int, format string, a ...any) {
@@ -204,7 +204,7 @@ func (f *fake) runDelegate(text string) map[string]any {
 }
 
 func (f *fake) scriptSteps() []map[string]any {
-	if f.haveSteps {
+	if f.hasSteps {
 		return f.steps
 	}
 	script, delegate := f.env("FAKE_OMP_SCRIPT"), f.env("FAKE_OMP_DELEGATE")
@@ -226,7 +226,7 @@ func (f *fake) scriptSteps() []map[string]any {
 	default:
 		f.steps = []map[string]any{{"tool": "done", "args": map[string]any{}}}
 	}
-	f.haveSteps = true
+	f.hasSteps = true
 	return f.steps
 }
 
@@ -286,7 +286,7 @@ func assistantMessage(cost string) frame {
 }
 
 func (f *fake) finish(status string) {
-	f.active = false
+	f.isActive = false
 	f.currentCall = ""
 	f.emit(frame{"type": "prompt_result", "id": f.promptID, "agentInvoked": true,
 		"status": status, "sessionSettled": true})
@@ -315,7 +315,7 @@ func (f *fake) handle(in frame) {
 			"model": "fake/model", "sessionId": "fake-session"})
 	case "abort":
 		f.respond(in, nil)
-		if f.active {
+		if f.isActive {
 			f.finish("aborted")
 		}
 	case "prompt":
@@ -339,7 +339,7 @@ func (f *fake) onPrompt(in frame) {
 		message, _ := in["message"].(string)
 		f.firstPrompt = &message
 	}
-	f.active = true
+	f.isActive = true
 	f.emit(frame{"type": "agent_start"})
 	if f.prompts == 1 && f.env("FAKE_OMP_NOISE") != "" {
 		f.emit(frame{"type": "extension_error", "event": "tool_call", "extensionPath": "/ext/guard.ts", "error": "boom"})
@@ -374,7 +374,7 @@ func (f *fake) spin() {
 		line, state := f.in.readline(false)
 		for state == haveLine {
 			f.handle(f.parse(line))
-			if !f.active {
+			if !f.isActive {
 				return
 			}
 			line, state = f.in.readline(false)
@@ -461,8 +461,8 @@ func (f *fake) rateLimit() {
 func (f *fake) startCall() {
 	f.turn()
 	f.builtinTools()
-	if f.mode == "ui" && !f.uiSent {
-		f.uiSent = true
+	if f.mode == "ui" && !f.hasSentUI {
+		f.hasSentUI = true
 		f.uiPending = f.emitCall
 		f.emit(frame{"type": "extension_ui_request", "id": "ui_1", "method": "confirm",
 			"title": "Proceed?", "message": "fake omp asks a question"})
@@ -473,10 +473,10 @@ func (f *fake) startCall() {
 
 func (f *fake) builtinTools() {
 	text := f.env("FAKE_OMP_TOOLS")
-	if text == "" || f.toolsSent {
+	if text == "" || f.hasSentTools {
 		return
 	}
-	f.toolsSent = true
+	f.hasSentTools = true
 	var items []map[string]any
 	if err := decode(text, &items); err != nil {
 		f.die(1, "fake omp: bad FAKE_OMP_TOOLS: %v", err)
@@ -506,7 +506,7 @@ func (f *fake) builtinTools() {
 
 func (f *fake) emitCall() {
 	steps := f.scriptSteps()
-	if f.env("FAKE_OMP_DELEGATE") != "" && f.env("FAKE_OMP_SCRIPT") == "" && f.errorText != nil && !f.lastBad {
+	if f.env("FAKE_OMP_DELEGATE") != "" && f.env("FAKE_OMP_SCRIPT") == "" && f.errorText != nil && !f.wasLastBad {
 		f.steps = append(steps, f.runDelegate("TOOL ERROR: "+*f.errorText))
 		steps = f.steps
 		f.nextStep = len(steps) - 1
@@ -517,10 +517,10 @@ func (f *fake) emitCall() {
 	if args == nil {
 		args = map[string]any{}
 	}
-	f.lastBad = false
-	if f.mode == "bad-then-good" && !f.badSent {
-		f.badSent = true
-		f.lastBad = true
+	f.wasLastBad = false
+	if f.mode == "bad-then-good" && !f.hasSentBad {
+		f.hasSentBad = true
+		f.wasLastBad = true
 		args = map[string]any{"wrong": true}
 	} else {
 		f.nextStep++

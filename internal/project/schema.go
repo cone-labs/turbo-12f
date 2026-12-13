@@ -40,17 +40,17 @@ const (
 )
 
 type setting struct {
-	key      string
-	kind     kind
-	required bool
-	min, max int
-	enum     []string
-	safety   bool
-	help     string
+	key        string
+	kind       kind
+	isRequired bool
+	min, max   int
+	enum       []string
+	isSafety   bool
+	help       string
 }
 
 func (s setting) describe() string {
-	if s.safety {
+	if s.isSafety {
 		return s.help + " (safety group: a change needs approval)"
 	}
 	return s.help
@@ -58,28 +58,28 @@ func (s setting) describe() string {
 
 var projectSettings = []setting{
 	{key: "schema", kind: kInt, min: SchemaVersion, max: SchemaVersion, help: "version of this file's layout"},
-	{key: "name", kind: kSlug, required: true, help: "the project's name"},
-	{key: "type", kind: kEnum, required: true, enum: ProjectTypes, help: "the project type; it picks the default catalogue"},
-	{key: "stack", kind: kString, required: true, help: "the technology the project is built on"},
+	{key: "name", kind: kSlug, isRequired: true, help: "the project's name"},
+	{key: "type", kind: kEnum, isRequired: true, enum: ProjectTypes, help: "the project type; it picks the default catalogue"},
+	{key: "stack", kind: kString, isRequired: true, help: "the technology the project is built on"},
 	{key: "repository", kind: kRepo, help: "the GitHub repository slug (owner/repo) for this project"},
 	{key: "cage_image", kind: kString, help: "the docker image the project's commands and its dependency install run in when Docker is the cage (macOS); unset is the factory's own image"},
 	{key: "branches.staging", kind: kString, help: "the branch every change merges into first (the test site)"},
 	{key: "branches.main", kind: kString, help: "the branch a person releases to (the live site)"},
 	{key: "delivery.target", kind: kEnum, enum: DeliveryTargets, help: "where the project is deployed"},
-	{key: "commands.install", kind: kArgv, required: true, help: "installs dependencies, the only step with network: on the host, or in cage_image when Docker is the cage"},
-	{key: "commands.build", kind: kArgv, required: true, help: "builds the project"},
-	{key: "commands.lint", kind: kArgv, required: true, help: "static lint"},
-	{key: "commands.typecheck", kind: kArgv, required: true, help: "type check"},
-	{key: "commands.unit", kind: kArgv, required: true, help: "runs every unit test"},
-	{key: "commands.unit_files", kind: kArgv, required: true, help: "runs only the named unit-test files; " + FilesPlaceholder + " stands for them"},
+	{key: "commands.install", kind: kArgv, isRequired: true, help: "installs dependencies, the only step with network: on the host, or in cage_image when Docker is the cage"},
+	{key: "commands.build", kind: kArgv, isRequired: true, help: "builds the project"},
+	{key: "commands.lint", kind: kArgv, isRequired: true, help: "static lint"},
+	{key: "commands.typecheck", kind: kArgv, isRequired: true, help: "type check"},
+	{key: "commands.unit", kind: kArgv, isRequired: true, help: "runs every unit test"},
+	{key: "commands.unit_files", kind: kArgv, isRequired: true, help: "runs only the named unit-test files; " + FilesPlaceholder + " stands for them"},
 	{key: "commands.mutate", kind: kArgv, help: "mutation testing of the changed lines (QC static); " + MutatePlaceholder + " stands for them, and it writes " + MutationReport},
 	{key: "commands.e2e", kind: kArgv, help: "runs the Given/When/Then scenarios in a browser against the running project (QC E2E) and writes " + E2EReport},
 	{key: "commands.serve", kind: kArgv, help: "starts the project on a fresh local database in the cage (Red team's origin check); it listens on serve_url"},
 	{key: "serve_url", kind: kString, help: "the address commands.serve listens on inside the cage, with a /healthz that answers once it is up"},
-	{key: "commands.deploy_dry_run", kind: kArgv, required: true, help: "builds the deployable and stops before uploading it"},
-	{key: "globs.test", kind: kGlobs, required: true, help: "paths that are test files"},
-	{key: "globs.source", kind: kGlobs, required: true, help: "paths that are project source"},
-	{key: "deslop.exclude_paths", kind: kGlobs, safety: true, help: "generated files Deslop never reads and the builder diff cap skips; it hides code from those checks"},
+	{key: "commands.deploy_dry_run", kind: kArgv, isRequired: true, help: "builds the deployable and stops before uploading it"},
+	{key: "globs.test", kind: kGlobs, isRequired: true, help: "paths that are test files"},
+	{key: "globs.source", kind: kGlobs, isRequired: true, help: "paths that are project source"},
+	{key: "deslop.exclude_paths", kind: kGlobs, isSafety: true, help: "generated files Deslop never reads and the builder diff cap skips; it hides code from those checks"},
 }
 
 func roleOverrideSettings(group, desc string) []setting {
@@ -101,20 +101,20 @@ var preferenceSettings = append([]setting{
 		append(roleOverrideSettings("explorer", "QC Explorer"),
 			append(roleOverrideSettings("observer", "Observer"),
 				[]setting{
-					{key: "budgets.retry_tokens_per_task", kind: kInt, min: 0, max: 5, safety: true, help: "extra tries a request may spend after a blocking finding"},
-					{key: "budgets.fix_attempts_per_lane", kind: kInt, min: 1, max: 5, safety: true, help: "mechanical fix attempts the Engineer gets in one lane"},
+					{key: "budgets.retry_tokens_per_task", kind: kInt, min: 0, max: 5, isSafety: true, help: "extra tries a request may spend after a blocking finding"},
+					{key: "budgets.fix_attempts_per_lane", kind: kInt, min: 1, max: 5, isSafety: true, help: "mechanical fix attempts the Engineer gets in one lane"},
 					{key: "budgets.diff_cap_lines", kind: kInt, min: 0, max: MaxDiffCapLines, help: "most added production source lines one candidate may carry (tests, E2E files, lockfiles, deletions, renames and binary assets do not count; 0 disables the cap)"},
 					{key: "budgets.wait_hours", kind: kInt, min: -1, max: MaxWaitHours, help: "hours a conversation may wait on a person (an unanswered question, a part that needs an OK, a sign-off) before it is paused and stops costing resources until someone acts (0 is 24 hours, -1 never pauses)"},
 					{key: "capacity.agent_slots", kind: kInt, min: 1, max: 16, help: "agent sessions that run at once across the request's lanes"},
 					{key: "capacity.check_slots", kind: kInt, min: 0, max: 64, help: "checks (QC, merges, dry-runs) that run at once; 0 is half the CPU cores"},
 					{key: "capacity.overlap", kind: kEnum, enum: OverlapPolicies, help: "parallel: lanes that plan the same files meet at the merge; wait: the later lane waits for the earlier merge"},
 					{key: "capacity.quiet_window_s", kind: kInt, min: 0, max: 3600, help: "seconds the merge queue stays empty before the staging tip is deployed"},
-					{key: "merge_policy.mode", kind: kEnum, enum: MergeModes, safety: true, help: "rules: a rule match waits for a person; auto: matches are recorded, never block"},
-					{key: "merge_policy.rules", kind: kStrings, safety: true, help: "the merge_policy rules that run"},
-					{key: "merge_policy.approvers", kind: kStrings, safety: true, help: "people who may approve a merge_policy match (data-loss is the acceptor's)"},
-					{key: "autonomy.level", kind: kEnum, enum: AutonomyLevels, safety: true, help: "how much the factory does without you. review: every part waits for your OK and never auto-resolves questions. default: the budgets and merge policy as set. auto: more tries and a failed step runs again. turbo: auto with the most tries, and a merge policy match never waits. The cage, the release sign-off and the repeat cap hold at every level"},
+					{key: "merge_policy.mode", kind: kEnum, enum: MergeModes, isSafety: true, help: "rules: a rule match waits for a person; auto: matches are recorded, never block"},
+					{key: "merge_policy.rules", kind: kStrings, isSafety: true, help: "the merge_policy rules that run"},
+					{key: "merge_policy.approvers", kind: kStrings, isSafety: true, help: "people who may approve a merge_policy match (data-loss is the acceptor's)"},
+					{key: "autonomy.level", kind: kEnum, enum: AutonomyLevels, isSafety: true, help: "how much the factory does without you. review: every part waits for your OK and never auto-resolves questions. default: the budgets and merge policy as set. auto: more tries and a failed step runs again. turbo: auto with the most tries, and a merge policy match never waits. The cage, the release sign-off and the repeat cap hold at every level"},
 					{key: "autonomy.auto_resolve_technical", kind: kEnum, enum: AutoResolveModes, help: "whether the factory resolves non-trivial technical questions on its own while running. inherit (default): follow the team setting. on: auto-resolve technical questions without pausing (unrecoverable errors still pause). off: pause and ask a person"},
-					{key: "strategist.rules", kind: kStrings, safety: true, help: "the project's routing rules, STEP/SEVERITY=ROUTE; they win over the base table, and only an Operator adds one"},
+					{key: "strategist.rules", kind: kStrings, isSafety: true, help: "the project's routing rules, STEP/SEVERITY=ROUTE; they win over the base table, and only an Operator adds one"},
 					{key: "tools.docs", kind: kEnum, enum: DocsTools, help: "context7: the Engineer, Analyzer and Code review may look up library docs through the factory's forwarder; off: no lookups"},
 					{key: "qc.explorer", kind: kBool, enum: []string{"false", "true"}, help: "true: an agent explores the running app like a user once per release, and a finding it proves on a fresh app blocks the release; false (the default): no explorer"},
 					{key: "qc.unit_timeout_s", kind: kInt, min: 0, max: MaxUnitTimeoutS, help: "seconds the QC unit test step may run before failing as slow (0 disables the slow-test cap and uses the 10-minute step timeout)"},
@@ -187,7 +187,7 @@ func (c Config) Fields() ([]Field, error) {
 				}
 			}
 			out = append(out, Field{Key: s.key, File: file, Kind: kindNames[s.kind], Help: s.help, Enum: enum, Min: s.min, Max: s.max,
-				Safety: s.safety, Required: s.required, Value: string(shown), Set: present[s.key]})
+				Safety: s.isSafety, Required: s.isRequired, Value: string(shown), Set: present[s.key]})
 		}
 		return nil
 	}
@@ -255,7 +255,7 @@ func validate(raw map[string]any, settings []setting) (problems []string, presen
 	}
 	walk(raw, "")
 	for _, s := range settings {
-		if s.required && !present[s.key] {
+		if s.isRequired && !present[s.key] {
 			problems = append(problems, fmt.Sprintf("%s: required and missing", s.key))
 		}
 	}

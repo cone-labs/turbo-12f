@@ -302,20 +302,20 @@ func (s *Server) buildProjectInventory(entries []*homeReqEntry, connected []reco
 
 	repoNames := map[string]struct {
 		name string
-		ok   bool
+		isOK bool
 	}{}
 	resolveRepo := func(repo string) (string, bool) {
 		if repo == "" {
 			return "", false
 		}
 		if res, ok := repoNames[repo]; ok {
-			return res.name, res.ok
+			return res.name, res.isOK
 		}
 		name, ok := s.projectNameForRepo(repo)
 		repoNames[repo] = struct {
 			name string
-			ok   bool
-		}{name: name, ok: ok}
+			isOK bool
+		}{name: name, isOK: ok}
 		return name, ok
 	}
 

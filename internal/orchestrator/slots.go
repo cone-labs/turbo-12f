@@ -26,13 +26,13 @@ func slotOf(step string) string {
 }
 
 type priority struct {
-	fix   bool
+	isFix bool
 	chain int
 }
 
 func (p priority) before(q priority) bool {
-	if p.fix != q.fix {
-		return p.fix
+	if p.isFix != q.isFix {
+		return p.isFix
 	}
 	return p.chain > q.chain
 }

@@ -326,7 +326,7 @@ func (s *runSession) stepDeslop(c orchestrator.Ctx) (orchestrator.Outcome, error
 	in := deslop.Input{Home: s.h, Request: c.Request, Lane: c.Lane, Worktree: c.Worktree, Base: c.Base,
 		Stack: s.p.Stack, SourceGlobs: s.p.Globs.Source, TestGlobs: s.p.Globs.Test,
 		Exclude: s.p.Deslop.ExcludePaths, TestCommands: [][]string{s.cmds.Unit}}
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		wt, cage, err := s.laneCage(c)
 		if err != nil {
 			return orchestrator.Outcome{}, err
@@ -360,7 +360,7 @@ func (s *runSession) stepRedTeam(c orchestrator.Ctx) (orchestrator.Outcome, erro
 	for _, l := range taskChange(s.change, c.Task).Requirements() {
 		in.Criteria = append(in.Criteria, l.Requirement.ID+": "+l.Requirement.Text)
 	}
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		_, cage, err := s.laneCage(c)
 		if err != nil {
 			return orchestrator.Outcome{}, err
@@ -410,9 +410,9 @@ func (s *runSession) codeReview(c orchestrator.Ctx, maxCostUSD float64) (orchest
 		criteria = append(criteria, l.Requirement.ID+": "+l.Requirement.Text)
 	}
 	crModel := s.prefs.Roles.For("code-review")
-	opt := codereview.Options{Skip: s.skipReview, Harness: crModel.Harness, Model: crModel.Model, Thinking: crModel.Thinking, MaxCostUSD: maxCostUSD}
+	opt := codereview.Options{Skip: s.shouldSkipReview, Harness: crModel.Harness, Model: crModel.Model, Thinking: crModel.Thinking, MaxCostUSD: maxCostUSD}
 	wt := c.Worktree
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		var err error
 		if wt, opt.Cage, err = s.laneCage(c); err != nil {
 			return orchestrator.Outcome{}, err

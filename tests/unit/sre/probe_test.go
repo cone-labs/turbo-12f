@@ -21,7 +21,7 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { retu
 type countingBody struct {
 	remaining int
 	readBytes int
-	closed    bool
+	isClosed  bool
 }
 
 func (b *countingBody) Read(p []byte) (int, error) {
@@ -38,7 +38,7 @@ func (b *countingBody) Read(p []byte) (int, error) {
 }
 
 func (b *countingBody) Close() error {
-	b.closed = true
+	b.isClosed = true
 	return nil
 }
 
@@ -104,8 +104,8 @@ func TestAdapterProbeHTTPStatusesErrorsTruncationAndStdoutFailure(t *testing.T) 
 			if gotURL != "https://shop.example/healthz" || probe.URL != "https://shop.example/healthz" || probe.Status != status || probe.Error != "" || probe.At.IsZero() {
 				t.Fatalf("status %d: unexpected probe=%+v gotURL=%q", status, probe, gotURL)
 			}
-			if !body.closed || body.readBytes != 64 {
-				t.Fatalf("body closed=%t read=%d, want true and 64", body.closed, body.readBytes)
+			if !body.isClosed || body.readBytes != 64 {
+				t.Fatalf("body closed=%t read=%d, want true and 64", body.isClosed, body.readBytes)
 			}
 		}
 	})
@@ -144,8 +144,8 @@ func TestAdapterProbeHTTPStatusesErrorsTruncationAndStdoutFailure(t *testing.T) 
 		if code != 0 {
 			t.Fatalf("exit code = %d, want 0", code)
 		}
-		if !body.closed || body.readBytes != 1<<20 {
-			t.Fatalf("body closed=%t read=%d, want true and %d", body.closed, body.readBytes, 1<<20)
+		if !body.isClosed || body.readBytes != 1<<20 {
+			t.Fatalf("body closed=%t read=%d, want true and %d", body.isClosed, body.readBytes, 1<<20)
 		}
 	})
 

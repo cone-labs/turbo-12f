@@ -219,25 +219,25 @@ func (in *Input) normalize() error {
 }
 
 type run struct {
-	in           Input
-	tree         gitio.Tree
-	base         string
-	scratch      string
-	context      []record.ContextItem
-	docs         []string
-	prod         *project
-	started      time.Time
-	promptTmpl   *template.Template
-	promptSHA    string
-	skillText    string
-	skillItems   []record.ContextItem
-	res          Result
-	refs         []record.Ref
-	did          []string
-	rounds       int
-	gateErr      error
-	trimOffered  bool
-	baseE2ECache map[string][]Failure
+	in             Input
+	tree           gitio.Tree
+	base           string
+	scratch        string
+	context        []record.ContextItem
+	docs           []string
+	prod           *project
+	started        time.Time
+	promptTmpl     *template.Template
+	promptSHA      string
+	skillText      string
+	skillItems     []record.ContextItem
+	res            Result
+	refs           []record.Ref
+	did            []string
+	rounds         int
+	gateErr        error
+	hasOfferedTrim bool
+	baseE2ECache   map[string][]Failure
 }
 
 func Run(in Input) (Result, error) {
@@ -324,7 +324,7 @@ func (r *run) loop() error {
 			r.res.QuestionOptions, r.res.QuestionRecommended, r.res.QuestionTechnical, r.res.QuestionCategory = sess.options, sess.recommended, sess.technical, sess.category
 			return nil
 		}
-		if sess.checked {
+		if sess.hasChecked {
 			r.res.Summary, r.res.Tests = sess.final.Summary, sess.final.Tests
 			r.res.Requirements, r.res.Scenarios = sess.final.Requirements, sess.final.Scenarios
 			r.res.Candidate, previous = sess.candidate, sess.final.Summary

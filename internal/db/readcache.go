@@ -6,9 +6,9 @@ import (
 )
 
 type cacheEntry[V any] struct {
-	v     V
-	found bool
-	at    time.Time
+	v       V
+	isFound bool
+	at      time.Time
 }
 
 type cacheCall struct {
@@ -31,7 +31,7 @@ func (c *ReadCache[V]) Load(key string, ttl time.Duration, read func() (V, bool,
 		c.mu.Lock()
 		if e, ok := c.m[key]; ok && time.Since(e.at) < ttl {
 			c.mu.Unlock()
-			return e.v, e.found, nil
+			return e.v, e.isFound, nil
 		}
 		if call, busy := c.inflight[key]; busy {
 			c.mu.Unlock()
@@ -76,5 +76,5 @@ func (c *ReadCache[V]) store(key string, v V, found bool) {
 	if c.m == nil {
 		c.m = map[string]cacheEntry[V]{}
 	}
-	c.m[key] = cacheEntry[V]{v: v, found: found, at: time.Now()}
+	c.m[key] = cacheEntry[V]{v: v, isFound: found, at: time.Now()}
 }

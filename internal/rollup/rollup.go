@@ -62,7 +62,7 @@ type data struct {
 	events    []record.Event
 	reports   []record.RoleReport
 	decisions []record.Decision
-	priced    bool
+	isPriced  bool
 	extra     []Unattached
 	sessions  []session
 }
@@ -83,7 +83,7 @@ func loadWith(h record.Home, req string, pr *Pricing) (data, error) {
 	if pr == nil {
 		pr = PricingOf(h, []string{req})
 	}
-	d.reports, d.extra, d.priced = pr.apply(req, d.reports)
+	d.reports, d.extra, d.isPriced = pr.apply(req, d.reports)
 	for _, e := range d.events {
 		if e.Type != record.EvSession {
 			continue

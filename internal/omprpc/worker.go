@@ -106,7 +106,7 @@ type WorkerProcess struct {
 	transcript   *os.File
 	done         chan struct{}
 	exit         <-chan int
-	exited       bool
+	hasExited    bool
 	exitCode     int
 	stderrEnd    <-chan struct{}
 }
@@ -212,9 +212,9 @@ func pumpLines(r io.Reader, out chan<- string, done <-chan struct{}) {
 }
 
 func (w *WorkerProcess) Close() {
-	if !w.exited {
+	if !w.hasExited {
 		w.Proc.Kill()
-		w.exitCode, w.exited = <-w.exit, true
+		w.exitCode, w.hasExited = <-w.exit, true
 	}
 	close(w.done)
 	_ = w.transcript.Close()
@@ -267,7 +267,7 @@ func (w *WorkerProcess) CloseStdin() {
 }
 
 func (w *WorkerProcess) WaitExit(grace time.Duration) int {
-	if w.exited {
+	if w.hasExited {
 		return w.exitCode
 	}
 	select {
@@ -276,7 +276,7 @@ func (w *WorkerProcess) WaitExit(grace time.Duration) int {
 		w.Proc.Kill()
 		w.exitCode = <-w.exit
 	}
-	w.exited = true
+	w.hasExited = true
 	return w.exitCode
 }
 

@@ -27,11 +27,11 @@ func eventsOf(t *testing.T, home record.Home, kind string) []record.Event {
 
 func TestAStepThatCouldNotRunRunsAgainWhenTheProjectAllowsRetriesAndStopsTheLaneOtherwise(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		retries int
-		fails   int
-		blocked bool
-		reruns  int
+		name      string
+		retries   int
+		fails     int
+		isBlocked bool
+		reruns    int
 	}{
 		{"no retries stops at the first failure", 0, 1, true, 0},
 		{"one retry covers one failure", 1, 1, false, 1},
@@ -54,8 +54,8 @@ func TestAStepThatCouldNotRunRunsAgainWhenTheProjectAllowsRetriesAndStopsTheLane
 				return inner(c)
 			}
 			err := orchestrator.Run(cfg, steps)
-			if tc.blocked != errors.Is(err, orchestrator.ErrBlocked) || (!tc.blocked && err != nil) {
-				t.Fatalf("run ended with %v, want blocked=%v", err, tc.blocked)
+			if tc.isBlocked != errors.Is(err, orchestrator.ErrBlocked) || (!tc.isBlocked && err != nil) {
+				t.Fatalf("run ended with %v, want blocked=%v", err, tc.isBlocked)
 			}
 			if got := len(eventsOf(t, home, orchestrator.EvRetried)); got != tc.reruns {
 				t.Errorf("%d step-retried events, want %d", got, tc.reruns)

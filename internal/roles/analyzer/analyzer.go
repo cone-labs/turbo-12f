@@ -102,7 +102,7 @@ type run struct {
 	refs             []record.Ref
 	did              []string
 	plan             *Plan
-	reproOK          bool
+	isReproOK        bool
 	escal            string
 	escalOptions     []string
 	escalRecommended string
@@ -248,7 +248,7 @@ func (r *run) report(res Result) (record.Ref, error) {
 		if len(p.RiskTags) > 0 {
 			rep.Done = append(rep.Done, "Risk tags: "+strings.Join(p.RiskTags, ", "))
 		}
-		if r.reproOK {
+		if r.isReproOK {
 			rep.Done = append(rep.Done, fmt.Sprintf("The repro %s fails on base", p.Repro.Test))
 		}
 		if len(p.Split) > 0 {
@@ -376,7 +376,7 @@ func (r *run) reproFailsOnBase(repro Repro) (string, error) {
 	case obs.ExitCode == 0:
 		return fmt.Sprintf("repro: %s passes on the current code, so it does not reproduce the bug; make it fail for the reason you found", repro.Test), nil
 	}
-	r.reproOK = true
+	r.isReproOK = true
 	return "", nil
 }
 

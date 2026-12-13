@@ -58,7 +58,7 @@ func (s *Server) Close() {
 	s.jobs.mu.Lock()
 	release := s.drain.closeLocked()
 	for _, jb := range s.jobs.byID {
-		if jb.running && jb.pid > 0 {
+		if jb.isRunning && jb.pid > 0 {
 			pid, ended := jb.pid, jb.ended
 			wg.Go(func() { terminate(pid, ended, haltGrace) })
 		}
@@ -81,8 +81,8 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 			if !pausable(jb.kind) {
 				continue
 			}
-			c.Working = c.Working || jb.running
-			if jb.running && jb.paused == nil && jb.stopped == nil && c.Job == "" {
+			c.Working = c.Working || jb.isRunning
+			if jb.isRunning && jb.paused == nil && jb.stopped == nil && c.Job == "" {
 				c.Job = jb.kind
 			}
 			if c.Paused == nil {
@@ -100,8 +100,8 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 		if !pausable(jb.kind) {
 			continue
 		}
-		c.Working = c.Working || jb.running
-		if jb.running && jb.paused == nil && jb.stopped == nil && c.Job == "" {
+		c.Working = c.Working || jb.isRunning
+		if jb.isRunning && jb.paused == nil && jb.stopped == nil && c.Job == "" {
 			c.Job = jb.kind
 		}
 		if c.Paused == nil {
@@ -112,13 +112,13 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 		}
 	}
 	for _, ext := range []struct {
-		active bool
-		job    string
+		isActive bool
+		job      string
 	}{
-		{!run.running && locked(record.LockRun, id), "run"},
-		{!act.running && locked(record.LockAsk, id), "ask"},
+		{!run.isRunning && locked(record.LockRun, id), "run"},
+		{!act.isRunning && locked(record.LockAsk, id), "ask"},
 	} {
-		if !ext.active {
+		if !ext.isActive {
 			continue
 		}
 		c.Working = true
@@ -135,7 +135,7 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 func (j *jobs) halt(key string, paused bool, by string) error {
 	j.mu.Lock()
 	jb := j.byID[key]
-	if jb == nil || !jb.running || !pausable(jb.kind) || jb.paused != nil || jb.stopped != nil {
+	if jb == nil || !jb.isRunning || !pausable(jb.kind) || jb.paused != nil || jb.stopped != nil {
 		j.mu.Unlock()
 		return errNotWorking
 	}

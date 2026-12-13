@@ -62,19 +62,19 @@ func RunsGo(argvs ...[]string) bool {
 }
 
 type goTestPlan struct {
-	goBin, dir string
-	build      []string
-	packages   []string
-	run        []string
-	args       []string
-	verbose    bool
-	json       bool
-	parallel   int
+	goBin, dir      string
+	build           []string
+	packages        []string
+	run             []string
+	args            []string
+	shouldBeVerbose bool
+	shouldUseJSON   bool
+	parallel        int
 }
 
 type goFlag struct {
-	kind  byte
-	value bool
+	kind       byte
+	takesValue bool
 }
 
 var goTestFlags = map[string]goFlag{
@@ -117,7 +117,7 @@ func planGoTest(argv []string) (plan goTestPlan, ok bool) {
 		if !known {
 			return plan, false
 		}
-		if flag.value && !hasValue {
+		if flag.takesValue && !hasValue {
 			if i+1 >= len(rest) {
 				return plan, false
 			}
@@ -125,7 +125,7 @@ func planGoTest(argv []string) (plan goTestPlan, ok bool) {
 			value = rest[i]
 		}
 		on := true
-		if !flag.value && hasValue {
+		if !flag.takesValue && hasValue {
 			var err error
 			if on, err = strconv.ParseBool(value); err != nil {
 				return plan, false
@@ -133,9 +133,9 @@ func planGoTest(argv []string) (plan goTestPlan, ok bool) {
 		}
 		switch {
 		case flag.kind == 'v':
-			plan.verbose = on
+			plan.shouldBeVerbose = on
 		case flag.kind == 'j':
-			plan.json = on
+			plan.shouldUseJSON = on
 		case flag.kind == 'p':
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 1 {
@@ -143,13 +143,13 @@ func planGoTest(argv []string) (plan goTestPlan, ok bool) {
 			}
 			plan.parallel = n
 			plan.build = append(plan.build, "-p="+value)
-		case flag.kind == 'b' && flag.value:
+		case flag.kind == 'b' && flag.takesValue:
 			plan.build = append(plan.build, "-"+name+"="+value)
 		case flag.kind == 'b' && on:
 			plan.build = append(plan.build, "-"+name)
 		case name == "timeout":
 			timeout = value
-		case flag.value:
+		case flag.takesValue:
 			run = append(run, "-test."+name+"="+value)
 		case on:
 			run = append(run, "-test."+name+"=true")
@@ -182,13 +182,13 @@ func (p goTestPlan) compileArgv(importPath, file string) []string {
 func (p goTestPlan) binaryArgv(test2json, importPath, binary string) []string {
 	var out []string
 	switch {
-	case p.json:
+	case p.shouldUseJSON:
 		out = []string{test2json, "-p", importPath, "-t", binary}
 		out = append(out, p.run...)
 		out = append(out, "-test.v=test2json")
 	default:
 		out = append([]string{binary}, p.run...)
-		if p.verbose {
+		if p.shouldBeVerbose {
 			out = append(out, "-test.v=true")
 		}
 	}

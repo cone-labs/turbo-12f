@@ -321,9 +321,9 @@ func Run(ctx context.Context, cfg Config) error {
 		return err
 	}
 	type job struct {
-		m         Mutant
-		uncovered bool
-		tiers     [][]string
+		m           Mutant
+		isUncovered bool
+		tiers       [][]string
 	}
 	var queue []job
 	for _, m := range mutants {
@@ -339,7 +339,7 @@ func Run(ctx context.Context, cfg Config) error {
 				reach[i] = i
 			}
 		}
-		j := job{m: m, uncovered: uncovered, tiers: make([][]string, len(cfg.Tests))}
+		j := job{m: m, isUncovered: uncovered, tiers: make([][]string, len(cfg.Tests))}
 		for _, i := range reach {
 			j.tiers[tierOf[i]] = append(j.tiers[tierOf[i]], testPaths[i])
 		}
@@ -348,7 +348,7 @@ func Run(ctx context.Context, cfg Config) error {
 	}
 	uncoveredCount := 0
 	for _, j := range queue {
-		if j.uncovered {
+		if j.isUncovered {
 			uncoveredCount++
 		}
 	}
@@ -377,7 +377,7 @@ func Run(ctx context.Context, cfg Config) error {
 			for j := range work {
 				began := time.Now()
 				res, err := testMutant(ctx, ws, modPath, j.m, srcs[j.m.File], j.tiers, importPathOf(pkgs, cfg.Module, j.m.File), timeout)
-				res.Uncovered = j.uncovered
+				res.Uncovered = j.isUncovered
 				select {
 				case done <- outcome{res, err, time.Since(began)}:
 				case <-ctx.Done():

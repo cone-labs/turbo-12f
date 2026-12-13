@@ -177,7 +177,7 @@ func (s *Server) collectJobsLocked() ([]ActiveJob, bool) {
 	active := []ActiveJob{}
 	previewRunning := false
 	for id, jb := range s.jobs.byID {
-		if !jb.running {
+		if !jb.isRunning {
 			continue
 		}
 		if id == previewKey {
@@ -257,14 +257,14 @@ var (
 )
 
 type drainOutcome struct {
-	phase           serverPhase
-	active          []ActiveJob
-	previewRunning  bool
-	externalBusy    bool
-	drained         bool
-	triggerShutdown bool
-	obsRetry        bool
-	err             error
+	phase                 serverPhase
+	active                []ActiveJob
+	isPreviewRunning      bool
+	isExternalBusy        bool
+	isDrained             bool
+	shouldTriggerShutdown bool
+	shouldRetryObs        bool
+	err                   error
 }
 
 func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutcome {
@@ -272,7 +272,7 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 	defer s.jobs.mu.Unlock()
 	active, previewRunning := s.collectJobsLocked()
 	phase := s.drain.phase
-	out := drainOutcome{phase: phase, active: active, previewRunning: previewRunning}
+	out := drainOutcome{phase: phase, active: active, isPreviewRunning: previewRunning}
 	if phase == phaseClosing || phase == phaseClosed {
 		out.err = errServerClosing
 		return out
@@ -281,9 +281,9 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 		if waitPreview && previewRunning {
 			return out
 		}
-		out.triggerShutdown = s.drain.renewLocked(s.AfterFunc, hold, s.cancelDrain)
+		out.shouldTriggerShutdown = s.drain.renewLocked(s.AfterFunc, hold, s.cancelDrain)
 		out.phase = s.drain.phase
-		out.drained = true
+		out.isDrained = true
 		return out
 	}
 	if len(active) > 0 || (waitPreview && previewRunning) {
@@ -291,7 +291,7 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 	}
 	loop := s.observerLoop()
 	if loop != nil && !loop.TryDrain() {
-		out.obsRetry = true
+		out.shouldRetryObs = true
 		return out
 	}
 	var release func()
@@ -301,15 +301,15 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 			if loop != nil {
 				loop.CancelDrain()
 			}
-			out.externalBusy = true
+			out.isExternalBusy = true
 			out.err = err
 			return out
 		}
 		release = rel
 	}
-	out.triggerShutdown = s.drain.enterLocked(s.AfterFunc, release, hold, s.cancelDrain)
+	out.shouldTriggerShutdown = s.drain.enterLocked(s.AfterFunc, release, hold, s.cancelDrain)
 	out.phase = s.drain.phase
-	out.drained = true
+	out.isDrained = true
 	return out
 }
 
@@ -322,10 +322,10 @@ func (s *Server) tryDrain(waitPreview bool, hold time.Duration) (AdminStatus, bo
 	}
 	res := s.tryDrainLocked(waitPreview, hold)
 	obsState, obsActive := s.observerInfo()
-	if res.obsRetry {
+	if res.shouldRetryObs {
 		obsActive = true
 	}
-	return s.buildStatus(res.phase, res.active, res.previewRunning, res.externalBusy, obsState, obsActive, waitPreview), res.drained, res.triggerShutdown, res.err
+	return s.buildStatus(res.phase, res.active, res.isPreviewRunning, res.isExternalBusy, obsState, obsActive, waitPreview), res.isDrained, res.shouldTriggerShutdown, res.err
 }
 
 func (s *Server) TryDrain(waitPreview bool, hold time.Duration) (AdminStatus, bool, error) {

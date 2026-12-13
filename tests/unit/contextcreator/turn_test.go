@@ -430,7 +430,7 @@ func TestASaidQuoteIsCheckedInTheTurnItClaimsAndOnWordBoundaries(t *testing.T) {
 	for name, c := range map[string]struct {
 		quote string
 		turn  int
-		ok    bool
+		isOK  bool
 	}{
 		"the turn it was said in":     {"no photos, ever", 2, true},
 		"inside a word":               {"no", 1, false},
@@ -441,7 +441,7 @@ func TestASaidQuoteIsCheckedInTheTurnItClaimsAndOnWordBoundaries(t *testing.T) {
 		"the brief is turn 0":         {"reps want to untick", 0, true},
 		"a part of a word at the end": {"photos, eve", 2, false},
 	} {
-		if err := check(c.quote, c.turn); (err == nil) != c.ok {
+		if err := check(c.quote, c.turn); (err == nil) != c.isOK {
 			t.Errorf("%s: quote %q in turn %d: %v", name, c.quote, c.turn, err)
 		}
 	}

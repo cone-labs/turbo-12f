@@ -105,13 +105,13 @@ func setVersionHeaders(h http.Header, tag string) {
 
 type versionWriter struct {
 	http.ResponseWriter
-	tag   string
-	wrote bool
+	tag        string
+	hasWritten bool
 }
 
 func (w *versionWriter) WriteHeader(code int) {
-	if !w.wrote {
-		w.wrote = true
+	if !w.hasWritten {
+		w.hasWritten = true
 		if code == http.StatusOK {
 			setVersionHeaders(w.Header(), w.tag)
 		}
@@ -120,7 +120,7 @@ func (w *versionWriter) WriteHeader(code int) {
 }
 
 func (w *versionWriter) Write(b []byte) (int, error) {
-	if !w.wrote {
+	if !w.hasWritten {
 		w.WriteHeader(http.StatusOK)
 	}
 	return w.ResponseWriter.Write(b)
@@ -240,7 +240,7 @@ func (s *Server) jobsStamp(withOutput bool, keys ...string) string {
 	defer s.jobs.mu.Unlock()
 	one := func(key string, jb *job) uint64 {
 		h := fnv.New64a()
-		fmt.Fprintf(h, "%s|%t|%s|%s|%s|%d|%d|%v|%v", key, jb.running, jb.failed, jb.note, jb.kind, jb.pid, jb.startedAt, jb.paused, jb.stopped)
+		fmt.Fprintf(h, "%s|%t|%s|%s|%s|%d|%d|%v|%v", key, jb.isRunning, jb.failed, jb.note, jb.kind, jb.pid, jb.startedAt, jb.paused, jb.stopped)
 		if withOutput && jb.live != nil {
 			jb.live.mu.Lock()
 			fmt.Fprintf(h, "|%d", jb.live.seq)

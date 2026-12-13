@@ -358,17 +358,17 @@ func ScoreViewFor(h record.Home, window time.Duration, now time.Time, only map[s
 		gErrs = append(gErrs, gReadErr.Error())
 	}
 	proposals, outcomes, propErrs := buildProposals(proposalInputs{
-		day:                 sc.From.UTC().Format("2006-01-02"),
-		now:                 now,
-		requestCount:        len(sc.Requests),
-		latestOutcome:       latestOutcome,
-		approved:            approved,
-		sentBack:            sentBack,
-		escapedCauses:       escapedCauses,
-		gProps:              gProps,
-		gErrs:               gErrs,
-		only:                only,
-		includeGlobalErrors: only == nil,
+		day:                       sc.From.UTC().Format("2006-01-02"),
+		now:                       now,
+		requestCount:              len(sc.Requests),
+		latestOutcome:             latestOutcome,
+		approved:                  approved,
+		sentBack:                  sentBack,
+		escapedCauses:             escapedCauses,
+		gProps:                    gProps,
+		gErrs:                     gErrs,
+		only:                      only,
+		shouldIncludeGlobalErrors: only == nil,
 	})
 	sc.Outcomes = outcomes
 	sc.Proposals = proposals
@@ -384,17 +384,17 @@ func ScoreViewFor(h record.Home, window time.Duration, now time.Time, only map[s
 }
 
 type proposalInputs struct {
-	day                 string
-	now                 time.Time
-	requestCount        int
-	latestOutcome       map[string]Outcome
-	approved            map[string]int
-	sentBack            map[string]int
-	escapedCauses       map[string][]Escaped
-	gProps              map[string]deslop.GuardrailProposal
-	gErrs               []string
-	only                map[string]bool
-	includeGlobalErrors bool
+	day                       string
+	now                       time.Time
+	requestCount              int
+	latestOutcome             map[string]Outcome
+	approved                  map[string]int
+	sentBack                  map[string]int
+	escapedCauses             map[string][]Escaped
+	gProps                    map[string]deslop.GuardrailProposal
+	gErrs                     []string
+	only                      map[string]bool
+	shouldIncludeGlobalErrors bool
 }
 
 func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
@@ -437,7 +437,7 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 		}
 	}
 	var propErrs []string
-	if in.includeGlobalErrors {
+	if in.shouldIncludeGlobalErrors {
 		for _, ge := range in.gErrs {
 			if !slices.Contains(propErrs, ge) {
 				propErrs = append(propErrs, ge)
@@ -601,17 +601,17 @@ func ProjectProposals(h record.Home, window time.Duration, now time.Time, ids []
 		gErrs = append(gErrs, gReadErr.Error())
 	}
 	proposals, _, propErrs := buildProposals(proposalInputs{
-		day:                 from.UTC().Format("2006-01-02"),
-		now:                 now,
-		requestCount:        inWindow,
-		latestOutcome:       latestOutcome,
-		approved:            approved,
-		sentBack:            sentBack,
-		escapedCauses:       escapedCauses,
-		gProps:              gProps,
-		gErrs:               gErrs,
-		only:                only,
-		includeGlobalErrors: includeGlobalErrors,
+		day:                       from.UTC().Format("2006-01-02"),
+		now:                       now,
+		requestCount:              inWindow,
+		latestOutcome:             latestOutcome,
+		approved:                  approved,
+		sentBack:                  sentBack,
+		escapedCauses:             escapedCauses,
+		gProps:                    gProps,
+		gErrs:                     gErrs,
+		only:                      only,
+		shouldIncludeGlobalErrors: includeGlobalErrors,
 	})
 	rows := make([]ProposalRow, 0, len(proposals))
 	for _, p := range proposals {

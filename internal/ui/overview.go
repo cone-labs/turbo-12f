@@ -33,10 +33,10 @@ func (s *Server) previewOfProject(projectName string) previewView {
 		return s.cloudPreviewView(projectName)
 	}
 	pv := s.jobs.get(previewKey)
-	out := previewView{Running: pv.running && pv.note == projectName, URL: "http://127.0.0.1:" + strconv.Itoa(previewPort())}
-	if pv.running && pv.note != projectName {
+	out := previewView{Running: pv.isRunning && pv.note == projectName, URL: "http://127.0.0.1:" + strconv.Itoa(previewPort())}
+	if pv.isRunning && pv.note != projectName {
 		out.Other = pv.note
-	} else if !pv.running && pv.note == projectName {
+	} else if !pv.isRunning && pv.note == projectName {
 		out.Failed = pv.failed
 	}
 	return out

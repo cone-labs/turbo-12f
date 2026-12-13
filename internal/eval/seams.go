@@ -487,11 +487,11 @@ func CheckSendBackAndWaiverSeam(h record.Home, req string, tokensPerTask int) []
 	seenAnalyzeHashes := map[[2]string]int{}
 
 	type waiverState struct {
-		planKey        string
-		hasMatch       bool
-		matchKey       string
-		matchWouldWait bool
-		hasApproval    bool
+		planKey      string
+		hasMatch     bool
+		matchKey     string
+		hasMatchWait bool
+		hasApproval  bool
 	}
 	waivers := map[string]*waiverState{}
 	stateOf := func(lane string) *waiverState {
@@ -534,7 +534,7 @@ func CheckSendBackAndWaiverSeam(h record.Home, req string, tokensPerTask int) []
 			}
 			if e.Step == orchestrator.Engineer {
 				st := waivers[e.Lane]
-				if st != nil && st.hasMatch && !st.matchWouldWait && !st.hasApproval {
+				if st != nil && st.hasMatch && !st.hasMatchWait && !st.hasApproval {
 					issues = append(issues, SeamIssue{
 						Seam:    SeamSendBackWaiver,
 						Rule:    "diffcap-waiver-unapproved-completion",
@@ -554,7 +554,7 @@ func CheckSendBackAndWaiverSeam(h record.Home, req string, tokensPerTask int) []
 			st := stateOf(e.Lane)
 			st.hasMatch = true
 			st.matchKey = patchID
-			st.matchWouldWait = wouldWait
+			st.hasMatchWait = wouldWait
 			st.hasApproval = false
 			if st.planKey != "" && patchID != st.planKey {
 				issues = append(issues, SeamIssue{
@@ -580,7 +580,7 @@ func CheckSendBackAndWaiverSeam(h record.Home, req string, tokensPerTask int) []
 				})
 				continue
 			}
-			if st.matchWouldWait {
+			if st.hasMatchWait {
 				issues = append(issues, SeamIssue{
 					Seam:    SeamSendBackWaiver,
 					Rule:    "diffcap-waiver-turbo-parked",

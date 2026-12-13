@@ -179,7 +179,7 @@ func appendToolResult(provider string, history []any, fb turnFeedback) []any {
 				Type:      "tool_result",
 				ToolUseID: fb.callID,
 				Content:   fb.message,
-				IsError:   !fb.ok,
+				IsError:   !fb.isOK,
 			}},
 		})
 	case "gemini":
@@ -189,7 +189,7 @@ func appendToolResult(provider string, history []any, fb turnFeedback) []any {
 				"functionResponse": map[string]any{
 					"name": fb.name,
 					"response": map[string]any{
-						"ok":      fb.ok,
+						"ok":      fb.isOK,
 						"message": fb.message,
 					},
 				},

@@ -20,22 +20,22 @@ const (
 )
 
 type fakeGit struct {
-	mu          sync.Mutex
-	repos       map[string][]string
-	files       map[string]string
-	folders     map[string]bool
-	refs        map[string]string
-	commitFiles map[string]map[string]string
-	dirty       bool
-	noHistory   bool
-	workDiff    string
-	worktrees   map[string]string
-	deleted     []string
-	removed     []string
-	checkouts   []string
-	unchecked   int
-	fileReads   []string
-	skip        func(string) bool
+	mu           sync.Mutex
+	repos        map[string][]string
+	files        map[string]string
+	folders      map[string]bool
+	refs         map[string]string
+	commitFiles  map[string]map[string]string
+	isDirty      bool
+	hasNoHistory bool
+	workDiff     string
+	worktrees    map[string]string
+	deleted      []string
+	removed      []string
+	checkouts    []string
+	unchecked    int
+	fileReads    []string
+	skip         func(string) bool
 }
 
 func newFakeGit(repo string, branches ...string) *fakeGit {
@@ -63,8 +63,8 @@ func (g *fakeGit) RevParse(dir, ref string) (string, error) {
 	return "", fmt.Errorf("unknown ref %s", ref)
 }
 
-func (g *fakeGit) IsClean(string) (bool, error)      { return !g.dirty, nil }
-func (g *fakeGit) SharesHistory(_, _, _ string) bool { return !g.noHistory }
+func (g *fakeGit) IsClean(string) (bool, error)      { return !g.isDirty, nil }
+func (g *fakeGit) SharesHistory(_, _, _ string) bool { return !g.hasNoHistory }
 func (g *fakeGit) BranchExists(dir, branch string) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -165,12 +165,12 @@ func (g *fakeGit) WorkDiff(_, _ string, skip func(string) bool) (string, error) 
 var _ gitio.Git = (*fakeGit)(nil)
 
 type fakeHost struct {
-	env      map[string]string
-	os       string
-	mac      int
-	landlock bool
-	docker   bool
-	images   map[string]bool
+	env         map[string]string
+	os          string
+	mac         int
+	hasLandlock bool
+	usesDocker  bool
+	images      map[string]bool
 }
 
 func (h fakeHost) Getenv(key string) string { return h.env[key] }
@@ -181,8 +181,8 @@ func (h fakeHost) GOOS() string {
 	return h.os
 }
 func (h fakeHost) MacOSMajor() (int, error)         { return h.mac, nil }
-func (h fakeHost) LandlockAvailable() bool          { return h.landlock }
-func (h fakeHost) DockerAvailable() bool            { return h.docker }
+func (h fakeHost) LandlockAvailable() bool          { return h.hasLandlock }
+func (h fakeHost) DockerAvailable() bool            { return h.usesDocker }
 func (h fakeHost) DockerImagePresent(i string) bool { return h.images[i] }
 
 type fakeTiers struct {

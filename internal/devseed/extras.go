@@ -43,7 +43,7 @@ func seedBoard(ctx context.Context, cfg Config) (int, error) {
 		labels     []string
 		requestID  string
 		confidence int
-		closed     bool
+		isClosed   bool
 		age        time.Duration
 		comments   []struct{ by, text string }
 	}
@@ -115,7 +115,7 @@ func seedBoard(ctx context.Context, cfg Config) (int, error) {
 			assignee:   MemberEmail,
 			labels:     []string{"a11y"},
 			confidence: 5,
-			closed:     true,
+			isClosed:   true,
 			age:        7 * 24 * time.Hour,
 		},
 		{
@@ -126,7 +126,7 @@ func seedBoard(ctx context.Context, cfg Config) (int, error) {
 			assignee:   OperatorEmail,
 			labels:     []string{"perf"},
 			confidence: 5,
-			closed:     true,
+			isClosed:   true,
 			age:        10 * 24 * time.Hour,
 		},
 	}
@@ -143,7 +143,7 @@ func seedBoard(ctx context.Context, cfg Config) (int, error) {
 			RequestID: s.requestID,
 			CreatedBy: OperatorEmail,
 			Now:       now.Add(-s.age),
-			Closed:    s.closed,
+			Closed:    s.isClosed,
 		})
 		if err != nil {
 			return 0, fmt.Errorf("devseed: board insert %s: %w", s.id, err)

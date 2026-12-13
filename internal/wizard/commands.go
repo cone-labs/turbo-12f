@@ -231,7 +231,7 @@ func (w *wizard) answer(ws Workspace, n int, given optString) error {
 	}
 	w.printf("%v", asked["question"])
 	answer := given.value
-	if !given.set {
+	if !given.isSet {
 		answer, _ = w.input("Your answer: ")
 	}
 	if answer == "" {

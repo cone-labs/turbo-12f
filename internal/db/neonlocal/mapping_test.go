@@ -14,7 +14,7 @@ func TestDecodeRequestParams(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if req.batch || len(req.queries) != 1 {
+	if req.isBatch || len(req.queries) != 1 {
 		t.Fatalf("request = %+v", req)
 	}
 	want := []string{"<NULL>", `a"b`, "42", "-1.5e3", "true", `{"k":[1,2]}`, `{1,NULL,"x y","q\"t\\z",{"n"},"{\"o\":1}"}`, "{}"}
@@ -33,10 +33,10 @@ func TestDecodeRequestParams(t *testing.T) {
 
 func TestDecodeRequestShapes(t *testing.T) {
 	req, err := decodeRequest([]byte(`{"queries":[{"query":"a","params":[]},{"query":"b"}]}`))
-	if err != nil || !req.batch || len(req.queries) != 2 || req.queries[1].sql != "b" || len(req.queries[1].params) != 0 {
+	if err != nil || !req.isBatch || len(req.queries) != 2 || req.queries[1].sql != "b" || len(req.queries[1].params) != 0 {
 		t.Fatalf("batch = %+v, %v", req, err)
 	}
-	if req, err := decodeRequest([]byte(`{"queries":[]}`)); err != nil || !req.batch || len(req.queries) != 0 {
+	if req, err := decodeRequest([]byte(`{"queries":[]}`)); err != nil || !req.isBatch || len(req.queries) != 0 {
 		t.Fatalf("empty batch = %+v, %v", req, err)
 	}
 	for name, body := range map[string]string{

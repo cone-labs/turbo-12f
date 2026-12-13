@@ -369,7 +369,7 @@ func (s *Server) primaryStagedRequest(ids []string, entries map[string]*homeReqE
 		var delivered bool
 		if e := entries[id]; e != nil {
 			tasks = e.tasks
-			delivered = e.delivered
+			delivered = e.isDelivered
 		} else {
 			var err error
 			if tasks, err = rollup.Tasks(s.Home, id); err != nil {
@@ -404,7 +404,7 @@ func (s *Server) projectReleaseState(v viewer, ids []string, entries map[string]
 		var reqDelivered bool
 		if e := entries[id]; e != nil {
 			tasks = e.tasks
-			reqDelivered = e.delivered
+			reqDelivered = e.isDelivered
 		} else {
 			var err error
 			if tasks, err = rollup.Tasks(s.Home, id); err != nil {
@@ -539,7 +539,7 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 		var tasks []rollup.Task
 		title := s.title(row.ID, row.Title)
 		if e != nil {
-			opener, boundRepo, delivered, tasks = e.opener, e.boundRepo, e.delivered, e.tasks
+			opener, boundRepo, delivered, tasks = e.opener, e.boundRepo, e.isDelivered, e.tasks
 		} else {
 			opener, _ = access.Opener(s.Home, row.ID)
 			tasks, _ = rollup.Tasks(s.Home, row.ID)
@@ -547,12 +547,12 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 		openersByID[row.ID] = rollup.NormalizeActor(opener)
 		halted := func() bool { return s.controlOf(row.ID).halted() }
 		inboxInputs = append(inboxInputs, inboxInput{
-			row:       requestRow{ID: row.ID, Title: title, Project: name, Updated: row.Updated},
-			opener:    opener,
-			tasks:     tasks,
-			boundRepo: boundRepo,
-			delivered: delivered,
-			active:    halted,
+			row:         requestRow{ID: row.ID, Title: title, Project: name, Updated: row.Updated},
+			opener:      opener,
+			tasks:       tasks,
+			boundRepo:   boundRepo,
+			isDelivered: delivered,
+			active:      halted,
 		})
 		if line := s.staleLine(name, row.Updated); line != "" && rollup.WaitsOnPerson(row.State, tasks, false) && !halted() {
 			asleep[row.ID] = line

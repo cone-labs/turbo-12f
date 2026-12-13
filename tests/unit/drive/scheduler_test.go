@@ -14,15 +14,15 @@ import (
 )
 
 type board struct {
-	mu        sync.Mutex
-	rows      []*drive.Row
-	script    map[drive.Key][]drive.StepResult
-	started   []drive.Key
-	gate      chan struct{}
-	block     map[drive.Key]chan struct{}
-	events    chan drive.Key
-	nextAfter map[drive.Key][]string
-	refuse    bool
+	mu           sync.Mutex
+	rows         []*drive.Row
+	script       map[drive.Key][]drive.StepResult
+	started      []drive.Key
+	gate         chan struct{}
+	block        map[drive.Key]chan struct{}
+	events       chan drive.Key
+	nextAfter    map[drive.Key][]string
+	shouldRefuse bool
 }
 
 func (b *board) Rows() ([]drive.Row, error) {
@@ -57,7 +57,7 @@ func (b *board) Step(row drive.Row) drive.StepResult {
 	if queue := b.script[k]; len(queue) > 0 {
 		result, b.script[k] = queue[0], queue[1:]
 	}
-	if b.refuse {
+	if b.shouldRefuse {
 		return drive.StepResult{Line: "refused"}
 	}
 	if !result.RateLimited {
@@ -407,7 +407,7 @@ func TestAStepThatLeavesItsLaneWhereItWasIsNotRetriedAndStarvesNoSibling(t *test
 	t.Parallel()
 	for _, maxLanes := range []int{1, 2} {
 		b := newBoard(t)
-		b.refuse = true
+		b.shouldRefuse = true
 		b.lanes(maxLanes, "U1", "U2")
 		s := newSched(b)
 		untilQuiet(t, s, "t")

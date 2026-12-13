@@ -101,7 +101,7 @@ func cmdEscalate(e env, set *flag.FlagSet, args []string) error {
 
 type optionalInt struct {
 	value int
-	set   bool
+	isSet bool
 }
 
 func (o *optionalInt) String() string { return strconv.Itoa(o.value) }
@@ -111,7 +111,7 @@ func (o *optionalInt) Set(s string) error {
 	if err != nil {
 		return errors.New("must be an integer")
 	}
-	o.value, o.set = n, true
+	o.value, o.isSet = n, true
 	return nil
 }
 
@@ -132,7 +132,7 @@ func cmdResume(e env, set *flag.FlagSet, args []string) error {
 			return resumeLane(e, home, taskID, *unit, strings.TrimSpace(*answer), repairCap, cycleLimit, opLimit)
 		})
 	}
-	if opLimit.set {
+	if opLimit.isSet {
 		return errors.New("--op-limit belongs to a lane: resume with --unit")
 	}
 	return withRunHost(e, home, taskID, func(host stepHost) error {
@@ -155,10 +155,10 @@ func resume(host stepHost, answer string, repairCapFlag, cycleLimitFlag optional
 	}
 	b := model.Obj(run["budgets"])
 	repairCap, cycleLimit := model.Int(b["repair_cap"]), model.Int(b["cycle_limit"])
-	if repairCapFlag.set {
+	if repairCapFlag.isSet {
 		repairCap = repairCapFlag.value
 	}
-	if cycleLimitFlag.set {
+	if cycleLimitFlag.isSet {
 		cycleLimit = cycleLimitFlag.value
 	}
 	if repairCap < model.Int(b["repair_cap"]) || cycleLimit < model.Int(b["cycle_limit"]) {

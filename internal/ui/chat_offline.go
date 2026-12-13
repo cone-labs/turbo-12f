@@ -148,7 +148,7 @@ func (o *offlineChat) answer(w http.ResponseWriter, r *http.Request, id string) 
 		return true
 	}
 	text := strings.TrimSpace(sub.text)
-	if sub.decide {
+	if sub.shouldDecide {
 		text = "Decide for me."
 	}
 	if text == "" {

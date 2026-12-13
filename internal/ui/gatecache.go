@@ -75,7 +75,7 @@ func (s *Server) gateStamp(ledger, convs, repo string) string {
 	}
 	branch := cmp.Or(cfg.Branches.Staging, project.DefaultStagingBranch)
 	ref, _ := statFile(filepath.Join(p.gitDir, "refs", "heads", filepath.FromSlash(branch)))
-	if !ref.exists && !p.packed.exists {
+	if !ref.isPresent && !p.packed.isPresent {
 		return ""
 	}
 	return fmt.Sprintf("%s|%s|%v|%s|%v", ledger, convs, p, branch, ref)

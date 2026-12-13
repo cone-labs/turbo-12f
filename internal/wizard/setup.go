@@ -65,7 +65,7 @@ func (w *wizard) setup(rest, args []string) error {
 	retry := "t12-wizard " + join(args)
 
 	for i, a := range answers {
-		if got[i].set {
+		if got[i].isSet {
 			continue
 		}
 		v, ok := w.input(a.prompt + ": ")

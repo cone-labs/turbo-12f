@@ -368,14 +368,14 @@ func TestEngSuiteBudgetProblemRoundsTheMeasureToTheMillisecond(t *testing.T) {
 	for _, tc := range []struct {
 		suite float64
 		items int
-		ok    bool
+		isOK  bool
 	}{
 		{9.5, 5, true}, {9.7, 3, true}, {9.5, 6, false}, {9.7, 4, false}, {10, 0, true},
 		{10.0004, 0, true}, {10.0006, 0, false}, {0, 100, true}, {0, 101, false},
 	} {
 		got := tdd.SuiteBudgetProblem(tc.suite, tc.items)
-		if (got == "") != tc.ok {
-			t.Errorf("SuiteBudgetProblem(%v, %d) = %q, want ok=%v", tc.suite, tc.items, got, tc.ok)
+		if (got == "") != tc.isOK {
+			t.Errorf("SuiteBudgetProblem(%v, %d) = %q, want ok=%v", tc.suite, tc.items, got, tc.isOK)
 		}
 	}
 }

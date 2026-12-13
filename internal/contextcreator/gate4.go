@@ -267,15 +267,15 @@ func (e *Engine) runGates(st *State, res *Result) (sentBack bool, err error) {
 }
 
 type gate4Error struct {
-	msg         string
-	rateLimited bool
+	msg           string
+	isRateLimited bool
 }
 
 func (g *gate4Error) Error() string { return g.msg }
 
 func (e *Engine) gate4Error(st *State, now time.Time, detail string, rateLimited bool) error {
 	st.Gates.Gate4, st.Gates.Detail, st.Gates.At = "error", detail, now.UTC().Format(time.RFC3339)
-	return &gate4Error{msg: detail, rateLimited: rateLimited}
+	return &gate4Error{msg: detail, isRateLimited: rateLimited}
 }
 
 func (e *Engine) runBuilder(st *State, files sessionFiles, rendered, index, living string, ids []string) builderRun {

@@ -164,12 +164,12 @@ func (w *wizard) dispatch(args []string) error {
 
 type optString struct {
 	value string
-	set   bool
+	isSet bool
 }
 
 func (o *optString) String() string { return o.value }
 func (o *optString) Set(v string) error {
-	o.value, o.set = v, true
+	o.value, o.isSet = v, true
 	return nil
 }
 

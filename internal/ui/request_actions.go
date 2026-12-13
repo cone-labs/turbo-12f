@@ -87,12 +87,12 @@ func (s *Server) answerRequest(v viewer, id, text string, decide, isObserver boo
 	if msg := s.mayWrite(a); msg != "" {
 		return forbid(msg)
 	}
-	return s.submitAnswer(a, v, turnSubmission{text: text, decide: decide}, isObserver)
+	return s.submitAnswer(a, v, turnSubmission{text: text, shouldDecide: decide}, isObserver)
 }
 
 func (s *Server) submitAnswer(a reqAccess, v viewer, sub turnSubmission, isObserver bool) error {
 	sub.text = strings.TrimSpace(sub.text)
-	if sub.decide {
+	if sub.shouldDecide {
 		sub.text = "Decide for me."
 	}
 	if s.Chat != nil && !isObserver && sub.text != "" && len(sub.images) == 0 {
@@ -126,7 +126,7 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 			First:      false,
 			By:         by,
 			Images:     paths,
-			RedrawMock: sub.redrawMock,
+			RedrawMock: sub.shouldRedrawMock,
 			Mode:       sub.mode,
 		}))
 	}
@@ -134,7 +134,7 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 	if sub.text != "" {
 		args = append(args, "--answer", sub.text)
 	}
-	if sub.redrawMock {
+	if sub.shouldRedrawMock {
 		args = append(args, "--redraw-mock")
 	}
 	if sub.mode != "" {
@@ -921,18 +921,18 @@ func (s *Server) updateRequestIssues(w http.ResponseWriter, r *http.Request, v v
 const maxMultipartBody = int64(imginput.MaxPerTurn*imginput.MaxBytes) + (1 << 20)
 
 type turnSubmission struct {
-	text       string
-	issues     []string
-	project    string
-	team       string
-	repo       string
-	harness    string
-	model      string
-	thinking   string
-	decide     bool
-	redrawMock bool
-	mode       rolecontext.Mode
-	images     []imginput.Input
+	text             string
+	issues           []string
+	project          string
+	team             string
+	repo             string
+	harness          string
+	model            string
+	thinking         string
+	shouldDecide     bool
+	shouldRedrawMock bool
+	mode             rolecontext.Mode
+	images           []imginput.Input
 }
 
 func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission, error) {
@@ -952,8 +952,8 @@ func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission
 	sub.harness = strings.TrimSpace(form.Get("harness"))
 	sub.model = strings.TrimSpace(form.Get("model"))
 	sub.thinking = strings.TrimSpace(form.Get("thinking"))
-	sub.decide = form.Get("decide") == "1"
-	sub.redrawMock = form.Get("redraw_mock") == "1"
+	sub.shouldDecide = form.Get("decide") == "1"
+	sub.shouldRedrawMock = form.Get("redraw_mock") == "1"
 	if raw := strings.TrimSpace(form.Get("mode")); raw != "" {
 		if sub.mode, err = rolecontext.ParseMode(raw); err != nil {
 			return sub, err

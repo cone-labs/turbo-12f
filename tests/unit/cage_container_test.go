@@ -11,7 +11,7 @@ import (
 )
 
 type cageHost struct {
-	image    bool
+	hasImage bool
 	kinds    map[string]container.Kind
 	links    map[string]string
 	repos    map[string]string
@@ -22,7 +22,7 @@ type cageHost struct {
 	mkdirErr error
 }
 
-func (h *cageHost) ImagePresent(string) bool { return h.image }
+func (h *cageHost) ImagePresent(string) bool { return h.hasImage }
 
 func (h *cageHost) MkdirAll(p string) error {
 	h.mkdirs = append(h.mkdirs, p)
@@ -50,7 +50,7 @@ func (h *cageHost) GitConfig(key string) string { return h.git[key] }
 func (h *cageHost) Cwd() string                 { return h.cwd }
 
 func newCageHost() *cageHost {
-	return &cageHost{image: true, cwd: "/work", git: map[string]string{},
+	return &cageHost{hasImage: true, cwd: "/work", git: map[string]string{},
 		kinds: map[string]container.Kind{"/work": container.Dir, "/opt/t12": container.Dir},
 		links: map[string]string{}, repos: map[string]string{}}
 }
@@ -101,7 +101,7 @@ func TestCageContainerArgvHasEveryRestriction(t *testing.T) {
 func TestCageContainerRefusesAnImageThatIsNotPresentLocally(t *testing.T) {
 	t.Parallel()
 	h := newCageHost()
-	h.image = false
+	h.hasImage = false
 	var stderr bytes.Buffer
 	pulled := false
 	d := h.deps()
