@@ -66,6 +66,10 @@ func (r *review) lines() []string {
 	return out
 }
 
+func isBlockingRound(mode reviewMode, round int) bool {
+	return mode == reviewBlock && round <= maxBlockingReviews
+}
+
 func reviewDraft(home record.Home, req string, st *state, change spec.Change, opts Options) *review {
 	mode, err := reviewModeOf(opts)
 	if err != nil || mode == reviewOff {
@@ -79,14 +83,14 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 		}
 		again := *prev
 		again.Round++
-		again.Blocking = mode == reviewBlock && again.Round <= maxBlockingReviews
+		again.Blocking = isBlockingRound(mode, again.Round)
 		return &again
 	}
 	round := 1
 	if prev != nil && !prev.Passed {
 		round = prev.Round + 1
 	}
-	blocking := mode == reviewBlock && round <= maxBlockingReviews
+	blocking := isBlockingRound(mode, round)
 	uiProgress("context: a reviewer is reading the plan")
 	run := judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), isBlocking: blocking, isSingularSkipped: true}
 	res, err := judgeChange(home, req, change, "", opts, run)

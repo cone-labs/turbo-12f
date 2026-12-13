@@ -227,6 +227,14 @@ type judgeRun struct {
 	isSingularSkipped        bool
 }
 
+func waiveSingular(reqs []judgedReq) {
+	for i, r := range reqs {
+		if r.Verdict == verdictFail && r.Characteristic == "singular" {
+			reqs[i].Verdict = verdictPass
+		}
+	}
+}
+
 const skipSingularNote = "\n\nDo not judge `singular`: a requirement that states more than one thing passes on that count, and the verdict for the set must not ask to split requirements."
 
 func judgeChange(home record.Home, req string, c spec.Change, living string, o Options, run judgeRun) (SpecJudgeResult, error) {
@@ -274,11 +282,7 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 		return res, errors.Join(err, werr)
 	}
 	if run.isSingularSkipped {
-		for i, r := range judged.Requirements {
-			if r.Verdict == verdictFail && r.Characteristic == "singular" {
-				judged.Requirements[i].Verdict = verdictPass
-			}
-		}
+		waiveSingular(judged.Requirements)
 	}
 	res.Findings = judgeFindings(judged)
 	res.Passed = len(res.Findings) == 0
