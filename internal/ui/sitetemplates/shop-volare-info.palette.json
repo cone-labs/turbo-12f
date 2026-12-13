@@ -1,0 +1,12 @@
+{
+ "source": "volarebread.com__product/products/volare-grain-sourdough",
+ "bg": "oklch(0.9712 0.0092 107)",
+ "text": "oklch(0.4713 0.0342 153)",
+ "primary": null,
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 40,
+  "kept": 3
+ }
+}

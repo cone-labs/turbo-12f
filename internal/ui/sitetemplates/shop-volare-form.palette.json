@@ -1,0 +1,12 @@
+{
+ "source": "volarebread.com__shelf/collections/sourdough-breads",
+ "bg": "oklch(0.9712 0.0092 107)",
+ "text": "oklch(0.4713 0.0342 153)",
+ "primary": null,
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 36,
+  "kept": 3
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "source": "theme-horizon-demo.myshopify.com__shelf/collections/all",
+ "bg": "oklch(1 0 0)",
+ "text": "oklch(0 0 0)",
+ "primary": null,
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 77,
+  "kept": 4
+ }
+}

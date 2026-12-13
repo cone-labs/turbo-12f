@@ -44,6 +44,17 @@ const sections = Number(flag("--sections", 0));
 // --keep 0,2,-1 keeps those sections (negative counts from the end); --list prints the sections so you can choose
 const keep = flag("--keep", "").split(",").filter(Boolean).map(Number);
 const list = args.includes("--list");
+// --role "sel=>role;sel=>role" gives every text inside a match that role, where the guess from its look is wrong
+// (a product name set in small capitals is not an eyebrow)
+// --scrub removes what the page still says outside its slots: an attribute that holds one of the original texts (a product
+// name in a data attribute, an aria-label) and hidden text nodes; the build fails when an original text is still on the page
+const scrub = args.includes("--scrub");
+// --show "sel,sel" makes what a script hides until it is asked for (a slide-over form, a drawer) part of the page
+const show = flag("--show", "");
+// --clone "sel=>N" repeats the last match of sel in every parent that has fewer than N, so a menu of two links can hold the
+// six screens of a project
+const clones = flag("--clone", "").split(";").filter(Boolean).map((p) => p.split("=>").map((s) => s.trim()));
+const forcedRoles = flag("--role", "").split(";").filter(Boolean).map((p) => p.split("=>").map((s) => s.trim()));
 
 // Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
 const scrollThrough = async (stay) => {
@@ -58,9 +69,26 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list }) => {
+const extractPage = async ({ drop, sections, keep, list, forcedRoles = [], scrub = false, clones = [], show = "", forbid = [] }) => {
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
+  if (show) {
+    for (const root of body.querySelectorAll(show)) {
+      for (const el of [root, ...root.querySelectorAll("*")]) if (getComputedStyle(el).visibility === "hidden") el.style.setProperty("visibility", "visible", "important");
+    }
+  }
+  for (const [sel, n] of clones) {
+    const byParent = new Map();
+    for (const el of body.querySelectorAll(sel)) byParent.set(el.parentElement, [...(byParent.get(el.parentElement) ?? []), el]);
+    for (const els of byParent.values()) {
+      let last = els.at(-1);
+      for (let k = els.length; k < Number(n); k++) {
+        const copy = last.cloneNode(true);
+        last.after(copy);
+        last = copy;
+      }
+    }
+  }
   const docH = document.documentElement.scrollHeight;
   const vw = innerWidth;
   const isHidden = (cs) => cs.display === "none" || cs.visibility === "hidden";
@@ -173,7 +201,9 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     const fs = parseFloat(cs.fontSize);
     const inHead = !!el.closest("header,nav,[role=navigation]") && top < 160;
     let role;
-    if (brand && brand.contains(el)) role = "brand";
+    const forced = forcedRoles.find(([sel]) => el.closest(sel));
+    if (forced) role = forced[1];
+    else if (brand && brand.contains(el)) role = "brand";
     else if (el.closest(".mk-wm")) role = "wordmark";
     else if (el.closest("footer")) role = "footer";
     else {
@@ -304,13 +334,16 @@ const extractPage = async ({ drop, sections, keep, list }) => {
   }
 
   // ---- 4. strip the page down and mark the slots ----
+  for (const el of body.querySelectorAll("script,noscript,iframe,object,embed,audio,template,link,meta,style,source,track,dialog:not([open])")) el.remove();
+  // text inside what was just removed (a closed dialog) has no place on the page, so it gets no slot
+  slots.splice(0, slots.length, ...slots.filter((s) => body.contains(s.node)));
+  slots.forEach((s, i) => (s.i = i));
   for (const s of slots) {
     const lead = s.node.data.match(/^\s*/)[0];
     const trail = s.node.data.match(/\s*$/)[0];
     s.node.data = `${lead}{{s${s.i}}}${trail}`;
     delete s.node;
   }
-  for (const el of body.querySelectorAll("script,noscript,iframe,object,embed,audio,template,link,meta,style,source,track,dialog:not([open])")) el.remove();
   for (const el of [...body.querySelectorAll("video,canvas")]) {
     const r = el.getBoundingClientRect();
     const d = document.createElement("div");
@@ -359,6 +392,31 @@ const extractPage = async ({ drop, sections, keep, list }) => {
       el.setAttribute("style", el.getAttribute("style").replace(/url\([^)]*\)/g, "none"));
     }
   }
+  if (scrub) {
+    const said = [...new Set(slots.map((s) => s.text.toLowerCase()).filter((t) => t.length >= 6))];
+    const slugs = said.map((t) => t.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).filter((t) => t.length >= 6);
+    // a path, a URL, a file name or a JSON blob in an attribute names the original's products, files and vendor
+    const leak = /^\s*[[{]|^\s*(https?:)?\/\/|(^|[\s"'(])\/[\w.-]+\/|\.(jpe?g|png|webp|gif|svg|avif)(\?|$|\s)/i;
+    for (const el of [document.documentElement, body, ...body.querySelectorAll("*")]) {
+      if (el === document.documentElement || el === body) {
+        // the page's own class can be a product's handle (<body class="product volare-grain-sourdough">)
+        const kept = [...el.classList].filter((c) => !slugs.some((s) => s.includes("-") && c.toLowerCase().includes(s)) && !forbid.some((w) => c.toLowerCase().includes(w)));
+        if (kept.length !== el.classList.length) el.setAttribute("class", kept.join(" "));
+        continue;
+      }
+      for (const a of [...el.attributes]) {
+        if (/^(class|id|style|href|src|srcset|viewbox|d|data-nav|data-mk|width|height)$/i.test(a.name)) continue;
+        const v = a.value.toLowerCase();
+        // the platform's own names and keys: they say whose page this was and are no use without its scripts
+        if (/shopify|token|instance|pixel/i.test(a.name)) el.removeAttribute(a.name);
+        else if (said.some((t) => v.includes(t)) || slugs.some((t) => v.includes(t)) || leak.test(a.value) || a.value.includes("{{")) el.removeAttribute(a.name);
+      }
+    }
+    const left = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const spare = [];
+    while (left.nextNode()) if (left.currentNode.data.trim() && !left.currentNode.data.includes("{{s") && !left.currentNode.parentElement?.closest("script,style,svg,template")) spare.push(left.currentNode);
+    for (const n of spare) n.data = "";
+  }
   const attrs = (el) => [...el.attributes].filter((a) => !/^(on|style$)/.test(a.name)).map((a) => `${a.name}="${a.value.replace(/"/g, "&quot;")}"`).join(" ");
   return {
     title: document.title,
@@ -389,12 +447,23 @@ if (rawFile) {
   // --no-scripts: take the server-rendered page only (for sites whose own scripts redirect or blank the page)
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
   if (args.includes("--no-scripts")) await ctx.route("**/*", (r) => (r.request().resourceType() === "script" ? r.abort() : r.continue()));
+  // --rehost host: a stylesheet linked as //host/... is cross-origin to the mirror and its rules cannot be read; the
+  // mirror holds the file, so the page is served with those links made local
+  const rehost = flag("--rehost", "");
+  if (rehost) {
+    const own = new RegExp(`(https?:)?//${rehost.replace(/\./g, "\\.")}/`, "g");
+    await ctx.route("**/*", async (r) => {
+      if (r.request().resourceType() !== "document") return r.fallback();
+      const res = await r.fetch();
+      await r.fulfill({ response: res, body: (await res.text()).replace(own, "/") });
+    });
+  }
   const page = await ctx.newPage();
   if (list) page.on("console", (m) => console.log(m.text()));
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
   await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => {});
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, forcedRoles, scrub, clones, show, forbid: flag("--forbid", "").toLowerCase().split(",").filter(Boolean) });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -469,7 +538,10 @@ const mapColour = (str) => {
 const colourRe = /(#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*(?:\([^()]*\)[^()]*)*\)|\b(?:white|black)\b)/gi;
 const propHasColour = /^(color|background|background-color|background-image|border(-[a-z]+)*(-color)?|outline(-color)?|fill|stroke|box-shadow|text-shadow|text-decoration(-color)?|caret-color|accent-color|column-rule(-color)?|--.*)$/;
 
-const root = postcss.parse(raw.css.join("\n"));
+// --tw-opacity: Tailwind writes colours as rgb(77 97 82 / var(--tw-text-opacity)); the colour rewriter reads whole colours,
+// so the opacity variable (1 unless a utility changes it) becomes its default
+const cssText = raw.css.join("\n");
+const root = postcss.parse(args.includes("--tw-opacity") ? cssText.replace(/\/\s*var\(--tw-[a-z-]*opacity\)/g, "/ 1") : cssText);
 // fonts: keep only faces the page draws, as data URIs, within a budget
 let fontBytes = 0;
 const fontCss = [];
@@ -477,15 +549,24 @@ const wanted = new Set(raw.families.filter(([, n]) => n > 0).map(([f]) => f));
 for (const f of raw.fonts) {
   if (!wanted.has(f.family)) continue;
   if (f.range && !/U\+0(000|020)?-?/i.test(f.range) && !/U\+0000-00FF/i.test(f.range)) continue;
-  const m = f.src.match(/url\(["']?([^"')]+\.woff2)[^)]*\)/i) ?? f.src.match(/url\(["']?([^"')]+\.(?:woff|ttf|otf))[^)]*\)/i);
-  if (!m) continue;
+  // woff2 first; a mirror may hold only the older formats, so the next one is tried when a file is missing
+  const urls = [...f.src.matchAll(/url\(["']?([^"')]+\.(?:woff2|woff|ttf|otf))[^)]*\)/gi)].map((u) => u[1]).sort((a, b) => /woff2/i.test(b) - /woff2/i.test(a));
+  if (!urls.length) continue;
   try {
-    const res = await fetch(new URL(m[1], f.base));
-    if (!res.ok) continue;
+    let res = null;
+    let got = "";
+    for (const u of urls) {
+      res = await fetch(new URL(u, f.base)).catch(() => null);
+      if (res?.ok) {
+        got = u;
+        break;
+      }
+    }
+    if (!res?.ok) continue;
     const buf = Buffer.from(await res.arrayBuffer());
     if (fontBytes + buf.length > FONT_BUDGET || buf.length > 190_000) continue;
     fontBytes += buf.length;
-    const fmt = /woff2/i.test(m[1]) ? "woff2" : /woff/i.test(m[1]) ? "woff" : "truetype";
+    const fmt = /woff2/i.test(got) ? "woff2" : /woff/i.test(got) ? "woff" : "truetype";
     fontCss.push(`@font-face{font-family:"${f.family}";font-weight:${f.weight};font-style:${f.style};font-display:block;src:url(data:font/${fmt};base64,${buf.toString("base64")}) format("${fmt}")}`);
   } catch {
     /* font unavailable: the fallback face draws instead */
@@ -565,17 +646,27 @@ const doc = `<!doctype html>
 .mk-ph,img[data-mk]{background:radial-gradient(120% 90% at 18% 8%,color-mix(in oklab,var(--mk-primary) 34%,var(--mk-surface)),transparent 62%),radial-gradient(90% 90% at 92% 94%,color-mix(in oklab,var(--mk-secondary) 26%,var(--mk-surface)),transparent 58%),color-mix(in oklab,var(--mk-primary) 7%,var(--mk-surface))}
 .mk-ph{border-radius:inherit;box-sizing:border-box;border:1px solid color-mix(in oklab,var(--mk-text) 10%,transparent)}
 img[data-mk]{object-fit:cover}
-.mk-wm{color:var(--mk-text)}</style>
+.mk-wm{color:var(--mk-text)}${flag("--css", "")}</style>
 </head>
 <body ${raw.bodyAttrs}${raw.bodyStyle ? ` style="${raw.bodyStyle.replace(/"/g, "&quot;")}"` : ""}>
 ${bodyHtml}
 </body>
 </html>
 `;
+if (scrub) {
+  const page = bodyHtml.replace(/<\/?[\w-]+/g, "<").replace(/\s(class|id|style|for|href|src|srcset|aria-controls|aria-labelledby|aria-describedby)="[^"]*"/g, "").toLowerCase();
+  const said = raw.slots.map((s) => s.text.toLowerCase()).filter((t) => t.length >= 6);
+  const left = said.filter((t) => page.includes(t) || page.includes(t.replace(/&/g, "&amp;")));
+  if (left.length) {
+    console.error(`${name}: the page still holds original text: ${[...new Set(left)].slice(0, 8).join(" | ")}; nothing is written`);
+    process.exit(4);
+  }
+}
 // --forbid a,b: words that must not be in the page (a signed-in account's names); nothing is written when one is
 for (const w of flag("--forbid", "").split(",").filter(Boolean)) {
-  if (doc.toLowerCase().includes(w.toLowerCase())) {
-    console.error(`${name}: the page still holds "${w}"; nothing is written`);
+  const at = doc.toLowerCase().indexOf(w.toLowerCase());
+  if (at >= 0) {
+    console.error(`${name}: the page still holds "${w}"${scrub ? ` (…${doc.slice(Math.max(0, at - 50), at + w.length + 30).replace(/\s+/g, " ")}…)` : ""}; nothing is written`);
     process.exit(3);
   }
 }
