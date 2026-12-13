@@ -306,6 +306,28 @@ func TestFailedBuildAndFailedUploadAreRecordedAndNeverBlockTheSlot(t *testing.T)
 	}
 }
 
+func TestABuildThatDiesWithItsCancelledContextStillMarksTheSiteFailed(t *testing.T) {
+	s, _ := setup(t)
+	p := &fakeProvider{name: "cloudflare", servesServer: true}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 1}}
+	_, err := s.Publish(ctx, cfg, []Provider{p}, Request{Project: "cancelled"}, func(ctx context.Context) (string, error) {
+		cancel()
+		return "", ctx.Err()
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want the build's cancellation", err)
+	}
+	st, serr := s.StatusOf(context.Background(), "cancelled")
+	if serr != nil || st.State != Failed {
+		t.Fatalf("status = %+v, %v; a cancelled build must not leave the site building", st, serr)
+	}
+	if out, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "other"}, okBuild); err != nil || out.State != Live {
+		t.Fatalf("the cancelled build holds the only slot: %+v, %v", out, err)
+	}
+}
+
 func TestParallelPublishesNeverExceedTheLiveLimit(t *testing.T) {
 	s, _ := setup(t)
 	p := &fakeProvider{name: "cloudflare", servesServer: true}

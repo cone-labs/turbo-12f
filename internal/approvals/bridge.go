@@ -277,6 +277,10 @@ func EndSession(h record.Home, g Guard) error {
 	return finish
 }
 
+func EndSessionInto(h record.Home, g Guard, err *error) {
+	*err = errors.Join(*err, EndSession(h, g))
+}
+
 func (b *bridge) cleanSpool() {
 	b.mu.Lock()
 	defer b.mu.Unlock()

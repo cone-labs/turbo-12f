@@ -298,8 +298,7 @@ func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName
 		ref, gerr := connections.Open(home).Grant(who, reqID, credentialGrantTTL)
 		if gerr != nil {
 			rec.Status, rec.Conclusion, rec.EndedAt, rec.Error = "completed", "failure", time.Now().Unix(), gerr.Error()
-			_ = cloudstate.Open(home).SaveJob(rec)
-			return gerr
+			return errors.Join(gerr, cloudstate.Open(home).SaveJob(rec))
 		}
 		inputs["credentials"] = ref
 	}
@@ -310,8 +309,7 @@ func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName
 		rec.Conclusion = "failure"
 		rec.EndedAt = time.Now().Unix()
 		rec.Error = err.Error()
-		_ = cloudstate.Open(home).SaveJob(rec)
-		return err
+		return errors.Join(err, cloudstate.Open(home).SaveJob(rec))
 	}
 	return nil
 }
@@ -488,10 +486,12 @@ func (b *Backend) ConnectProject(home record.Home, meta ghrepo.Repo, slug, proje
 		return devops.ConnectResult{}, err
 	}
 	if !adopted {
-		_ = b.Dispatch(home, "p:"+slug, "", "connect", slug, repoSlug, actor, map[string]string{
+		if err := b.Dispatch(home, "p:"+slug, "", "connect", slug, repoSlug, actor, map[string]string{
 			"project_type":   pType,
 			"default_branch": defaultBranch,
-		})
+		}); err != nil {
+			return devops.ConnectResult{}, fmt.Errorf("dispatching the connect worker for %s: %w", slug, err)
+		}
 	}
 	return devops.ConnectResult{
 		Slug:          slug,

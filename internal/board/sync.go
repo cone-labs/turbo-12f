@@ -428,10 +428,12 @@ func (s *Service) reconcilePR(ctx context.Context, p Project, actor Actor, iss *
 		if err := s.Factory.Steer(ctx, actor, iss.RequestID, checksHint(failed, pr)); err != nil {
 			res.Warnings = append(res.Warnings, fmt.Sprintf("Could not ask the factory to fix the checks of #%d: %v", iss.Number, err))
 		} else {
-			_ = s.Store.UpdateCardState(ctx, p.Name, iss.ID, func(c *CardState) {
+			if err := s.Store.UpdateCardState(ctx, p.Name, iss.ID, func(c *CardState) {
 				c.FixedSHAs = append(c.FixedSHAs, pr.HeadSHA)
 				c.FixAttempts++
-			})
+			}); err != nil {
+				res.Warnings = append(res.Warnings, fmt.Sprintf("Could not record the fix attempt for #%d, so the factory may be asked again: %v", iss.Number, err))
+			}
 			note := fmt.Sprintf("Asked the factory to fix %d failing check%s on #%d", len(failed), plural(len(failed)), iss.Number)
 			s.audit(ctx, p, Audit{By: "automation", Action: "fix-checks", Issue: iss.ID, Number: iss.Number, Detail: map[string]any{"sha": pr.HeadSHA, "failed": len(failed)}})
 			s.noteRun(ctx, p, AutoChecks, note)
@@ -455,10 +457,12 @@ func (s *Service) reconcilePR(ctx context.Context, p Project, actor Actor, iss *
 				res.Warnings = append(res.Warnings, fmt.Sprintf("Could not ask the factory to address the comments on #%d: %v", iss.Number, err))
 				return nil
 			}
-			_ = s.Store.UpdateCardState(ctx, p.Name, iss.ID, func(c *CardState) {
+			if err := s.Store.UpdateCardState(ctx, p.Name, iss.ID, func(c *CardState) {
 				c.LastCommentAt = latest
 				c.CommentRounds++
-			})
+			}); err != nil {
+				res.Warnings = append(res.Warnings, fmt.Sprintf("Could not record the comment round for #%d, so the factory may be asked again: %v", iss.Number, err))
+			}
 			note := fmt.Sprintf("Asked the factory to address %d comment%s on #%d", len(comments), plural(len(comments)), iss.Number)
 			s.audit(ctx, p, Audit{By: "automation", Action: "address-comments", Issue: iss.ID, Number: iss.Number, Detail: map[string]any{"comments": len(comments)}})
 			s.noteRun(ctx, p, AutoComments, note)

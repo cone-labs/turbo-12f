@@ -381,7 +381,10 @@ type osvReport struct {
 
 func osv(in Input, commit string) ([]record.Finding, int, string, error) {
 	lock, err := gitio.Exec.FileAt(in.Worktree, commit, "package-lock.json")
-	if err != nil || lock == nil {
+	if err != nil {
+		return nil, 0, "", fmt.Errorf("reading package-lock.json at %.12s: %w", commit, err)
+	}
+	if lock == nil {
 		return nil, 0, "no package-lock.json", nil
 	}
 	// With no database osv-scanner --offline reports nothing at all, which would read as "no advisories".

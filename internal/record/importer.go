@@ -52,15 +52,19 @@ func importProjects(ctx context.Context, e *importer.Env) error {
 
 func importConversations(ctx context.Context, e *importer.Env) error {
 	byDir := map[string]string{}
-	if res, err := e.DB.Query(ctx, `SELECT repo_dir, name FROM projects WHERE repo_dir <> ''`); err == nil {
-		_ = res.Each(func(r db.Row) error {
-			var dir, name string
-			if err := r.Scan(&dir, &name); err != nil {
-				return err
-			}
-			byDir[filepath.Clean(dir)] = name
-			return nil
-		})
+	res, err := e.DB.Query(ctx, `SELECT repo_dir, name FROM projects WHERE repo_dir <> ''`)
+	if err != nil {
+		return fmt.Errorf("reading the imported projects: %w", err)
+	}
+	if err := res.Each(func(r db.Row) error {
+		var dir, name string
+		if err := r.Scan(&dir, &name); err != nil {
+			return err
+		}
+		byDir[filepath.Clean(dir)] = name
+		return nil
+	}); err != nil {
+		return fmt.Errorf("reading the imported projects: %w", err)
 	}
 	dirs, err := e.ReadDir("requests")
 	if err != nil {

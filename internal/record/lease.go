@@ -150,8 +150,9 @@ func (h Home) RequestLockProbe() func(kind RequestLock, req string) bool {
 	return func(kind RequestLock, req string) bool { return live[kind.lease(req)] }
 }
 
-func (h Home) hold(l *db.Lease) func() {
+func (h Home) hold(l *db.Lease) func() error {
 	stop, done := make(chan struct{}), make(chan struct{})
+	var lost error
 	go func() {
 		defer close(done)
 		tick := time.NewTicker(l.TTL / 3)
@@ -161,20 +162,24 @@ func (h Home) hold(l *db.Lease) func() {
 			case <-stop:
 				return
 			case <-tick.C:
-				_ = l.Renew(h.ctx())
+				if err := l.Renew(h.ctx()); errors.Is(err, db.ErrLeaseLost) {
+					lost = err
+					return
+				}
 			}
 		}
 	}()
-	return sync.OnceFunc(func() {
+	return sync.OnceValue(func() error {
 		close(stop)
 		<-done
 		rel, cancel := context.WithTimeout(h.ctx(), 10*time.Second)
 		defer cancel()
 		_ = l.Release(rel)
+		return lost
 	})
 }
 
-func (h Home) AcquireActivity() (func(), error) {
+func (h Home) acquireActivity() (func() error, error) {
 	owner := db.NewOwner("activity")
 	for {
 		l, err := h.DB.AcquireLease(h.ctx(), activityNames+owner, owner, activityTTL)
@@ -192,12 +197,24 @@ func (h Home) AcquireActivity() (func(), error) {
 	}
 }
 
-func (h Home) WithActivity(fn func() error) error {
-	release, err := h.AcquireActivity()
+func (h Home) AcquireActivity() (func(), error) {
+	release, err := h.acquireActivity()
+	if err != nil {
+		return nil, err
+	}
+	return quiet(release), nil
+}
+
+func quiet(release func() error) func() {
+	return func() { _ = release() }
+}
+
+func (h Home) WithActivity(fn func() error) (err error) {
+	release, err := h.acquireActivity()
 	if err != nil {
 		return err
 	}
-	defer release()
+	defer func() { err = errors.Join(err, release()) }()
 	return fn()
 }
 
@@ -215,7 +232,7 @@ func (h Home) TryExclusiveActivity() (release func(), busy bool, err error) {
 		_ = l.Release(h.ctx())
 		return nil, err == nil, err
 	}
-	return h.hold(l), false, nil
+	return quiet(h.hold(l)), false, nil
 }
 
 func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func(), err error) {
@@ -227,7 +244,7 @@ func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func(), e
 	for {
 		l, err := h.DB.AcquireLease(h.ctx(), name, owner, ttl)
 		if err == nil {
-			return h.hold(l), nil
+			return quiet(h.hold(l)), nil
 		}
 		if !errors.Is(err, db.ErrLeaseHeld) || wait == 0 || (wait > 0 && time.Now().After(deadline)) {
 			return nil, err

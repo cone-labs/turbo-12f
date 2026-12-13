@@ -169,6 +169,10 @@ func laneRows(home record.Home, run model.Run, done bool) ([]map[string]any, err
 	if err != nil {
 		return nil, err
 	}
+	laneOps, err := model.LaneOpsUsed(home, taskID)
+	if err != nil {
+		return nil, err
+	}
 	pending := model.PendingMerge(run)
 	var rows []map[string]any
 	for _, lane := range lanes {
@@ -184,7 +188,7 @@ func laneRows(home record.Home, run model.Run, done bool) ([]map[string]any, err
 		if after, ok := strings.CutPrefix(next, "waiting: "); ok {
 			row["waiting"] = after
 		}
-		budgetLeft(row, run, done, model.LaneOpsUsed(home, taskID))
+		budgetLeft(row, run, done, laneOps)
 		rows = append(rows, row)
 	}
 	return rows, nil
@@ -223,7 +227,11 @@ func cmdBoard(e env, set *flag.FlagSet, args []string) error {
 		if pending := model.PendingReviews(run); len(pending) > 0 {
 			row["parallel"] = pending
 		}
-		budgetLeft(row, run, done, model.LaneOpsUsed(home, taskID))
+		laneOps, err := model.LaneOpsUsed(home, taskID)
+		if err != nil {
+			return err
+		}
+		budgetLeft(row, run, done, laneOps)
 		rows = append(rows, row)
 		if phase == "tdd" {
 			lanes, err := laneRows(home, run, done)

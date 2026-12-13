@@ -344,7 +344,9 @@ func cmdContext(e env, set *flag.FlagSet, args []string) error {
 		if lane, err = model.LoadLane(homeDir, *taskID, *unit); err != nil {
 			return err
 		}
-		run = laneRunOf(homeDir, run)
+		if run, err = laneRunOf(homeDir, run); err != nil {
+			return err
+		}
 		record, worktree, branch, escalations = lane, lane["worktree"], lane["branch"], lane["escalations"]
 	}
 	budgets := model.Obj(run["budgets"])

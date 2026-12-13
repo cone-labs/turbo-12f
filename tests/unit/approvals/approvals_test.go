@@ -511,3 +511,31 @@ func TestPendingPrunesAsksOlderThanTheRetention(t *testing.T) {
 		t.Errorf("after the prune: old %v, kept %v, open %v; want false, true, true", exists(old), exists(kept), exists(open))
 	}
 }
+
+func TestEndSessionIntoJoinsAFailedEndIntoTheCallersError(t *testing.T) {
+	t.Parallel()
+	h := recordtest.New(t)
+	g, err := approvals.GuardFor(h, "", "api", "engineer", time.Now().Add(10*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.DB.Exec(context.Background(), `ALTER TABLE approvals RENAME TO approvals_unreadable`); err != nil {
+		t.Fatal(err)
+	}
+	errWork := errors.New("the session's own failure")
+	session := func(workErr error) (err error) {
+		defer approvals.EndSessionInto(h, g, &err)
+		return workErr
+	}
+	if err := session(nil); err == nil {
+		t.Fatal("a session that could not be ended reported success")
+	}
+	g2, err := approvals.GuardFor(h, "", "api", "engineer", time.Now().Add(10*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	g = g2
+	if err := session(errWork); !errors.Is(err, errWork) || err.Error() == errWork.Error() {
+		t.Fatalf("err = %v, want the session's own failure joined with the failed end", err)
+	}
+}

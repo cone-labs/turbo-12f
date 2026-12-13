@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
 	"github.com/cone-labs/turbo-12f/internal/imginput"
 )
@@ -192,6 +193,7 @@ func (f *stubFactory) Signals(_ context.Context, id string) (board.ConvSignals, 
 }
 
 type rig struct {
+	db  *db.Client
 	svc *board.Service
 	gh  *stubGitHub
 	fac *stubFactory
@@ -205,7 +207,7 @@ func newRig(t *testing.T, repository string) *rig {
 	gh, fac := newGitHub(), &stubFactory{}
 	svc := board.NewService(c, gh).With(fac)
 	svc.MinSyncInterval = 0
-	return &rig{svc: svc, gh: gh, fac: fac, p: board.Project{Name: "bakery", Repository: repository}, me: board.Actor{Email: "lan@example.com", CanRun: true}}
+	return &rig{db: c, svc: svc, gh: gh, fac: fac, p: board.Project{Name: "bakery", Repository: repository}, me: board.Actor{Email: "lan@example.com", CanRun: true}}
 }
 
 func ctx(t *testing.T) context.Context {
@@ -676,6 +678,35 @@ func TestVerifyAutomations(t *testing.T) {
 	got, _ = r.svc.Issue(ctx(t), r.p, iss.ID)
 	if got.Column != board.Done || r.gh.issues[101].State != "closed" {
 		t.Fatalf("a merged pull request closes the task and its issue: %+v / %s", got, r.gh.issues[101].State)
+	}
+}
+
+func TestAFixAttemptThatCannotBeRecordedIsReportedSoTheFactoryIsNotAskedBlindlyAgain(t *testing.T) {
+	r := newRig(t, repo)
+	iss := r.create(t, "Checkout")
+	prURL := "https://github.com/acme/bakery/pull/5"
+	out, err := r.svc.Move(ctx(t), r.p, r.me, iss.ID, board.Implement, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.fac.signals[out.Issue.RequestID] = board.ConvSignals{Title: "Checkout", Confirmed: true, PRURL: prURL}
+	r.gh.pulls[5] = board.GHPull{Number: 5, URL: prURL, State: "open", HeadSHA: "abc123"}
+	r.gh.checks["abc123"] = board.GHChecks{Checks: []board.GHCheck{{Name: "unit", State: "failed"}}}
+	r.set(t, board.AutoChecks, true)
+	for _, stmt := range []string{
+		`CREATE FUNCTION refuse_card_state() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'card state is read-only'; END $$`,
+		`CREATE TRIGGER refuse_card_state BEFORE INSERT OR UPDATE ON documents FOR EACH ROW WHEN (NEW.kind = 'board-card-state') EXECUTE FUNCTION refuse_card_state()`,
+	} {
+		if _, err := r.db.Exec(ctx(t), stmt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, err := r.svc.Sync(ctx(t), r.p, r.me)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.fac.steered) != 1 || !slices.ContainsFunc(res.Warnings, func(w string) bool { return strings.Contains(w, "Could not record the fix attempt") }) {
+		t.Fatalf("steered %v, warnings %q: want the lost fix attempt reported", r.fac.steered, res.Warnings)
 	}
 }
 

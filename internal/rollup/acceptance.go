@@ -2,6 +2,7 @@ package rollup
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -9,6 +10,8 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/roles/analyzer"
 )
+
+var ErrNoPlan = errors.New("no plan")
 
 func Plan(h record.Home, req, lane string) (*analyzer.Plan, error) {
 	events, err := h.Events(req)
@@ -25,6 +28,9 @@ func PlanFromEvents(h record.Home, req string, events []record.Event, lane strin
 		}
 		path, _ := ev.Detail["plan"].(string)
 		sum, _ := ev.Detail["plan_sha256"].(string)
+		if path == "" && sum == "" {
+			continue
+		}
 		data, err := h.ReadBlob(req, record.Ref{Path: path, SHA256: sum})
 		if err != nil {
 			return nil, fmt.Errorf("the lane's plan: %w", err)
@@ -35,7 +41,7 @@ func PlanFromEvents(h record.Home, req string, events []record.Event, lane strin
 		}
 		return &p, nil
 	}
-	return nil, fmt.Errorf("lane %s has no plan: the Analyze step has not passed", lane)
+	return nil, fmt.Errorf("lane %s: %w: the Analyze step has not passed", lane, ErrNoPlan)
 }
 
 type AcceptanceRow struct {

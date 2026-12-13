@@ -2,6 +2,7 @@ package trysite
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -158,13 +159,13 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 
 	dist, err := build(ctx)
 	if err != nil {
-		_ = s.markFailed(ctx, id, "The build failed: "+err.Error(), false)
-		return out, fmt.Errorf("building the test site: %w", err)
+		markErr := s.markFailed(context.WithoutCancel(ctx), id, "The build failed: "+err.Error(), false)
+		return out, errors.Join(fmt.Errorf("building the test site: %w", err), markErr)
 	}
 	pub, err := prov.Publish(ctx, Site{Name: name, Dist: dist, Project: req.Info, Domain: cfg.Host(req.Project), Databases: dbs, Secrets: req.Secrets})
 	if err != nil {
-		_ = s.markFailed(ctx, id, "The upload to "+prov.Name()+" failed: "+err.Error(), true)
-		return out, fmt.Errorf("publishing the test site on %s: %w", prov.Name(), err)
+		markErr := s.markFailed(context.WithoutCancel(ctx), id, "The upload to "+prov.Name()+" failed: "+err.Error(), true)
+		return out, errors.Join(fmt.Errorf("publishing the test site on %s: %w", prov.Name(), err), markErr)
 	}
 	expires, err := s.markLive(ctx, id, pub.URL, cfg.TTL)
 	if err != nil {

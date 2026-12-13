@@ -82,3 +82,41 @@ func TestALaterUnpredictedScreenChangeLapsesOnlyTheSignOffsThatCarryThatScreen(t
 		t.Fatalf("states %v: only the request that carries settings lapses", g.States)
 	}
 }
+
+func TestALaneWhosePlanCannotBeReadFailsTheCarryInsteadOfDroppingItsScenarios(t *testing.T) {
+	t.Parallel()
+	const repo = "/p/bakery"
+	for name, c := range map[string]struct {
+		analyze map[string]any
+		wantErr bool
+	}{
+		"the Analyze step never passed":  {nil, false},
+		"the plan's hash does not match": {map[string]any{"by": "orchestrator", "plan": "plans/t1.json", "plan_sha256": "bad"}, true},
+	} {
+		h := recordtest.New(t)
+		const id = "r-bakery"
+		if _, err := h.Create(id, map[string]any{"title": id}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.Blob(id, "plans/t1.json", []byte(`{"screens":["home"],"criteria":[]}`)); err != nil {
+			t.Fatal(err)
+		}
+		events := []record.Event{
+			{Type: record.EvProjectBound, Detail: map[string]any{"repo": repo}},
+			{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"title": id}},
+		}
+		if c.analyze != nil {
+			events = append(events, record.Event{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.Analyze, Detail: c.analyze})
+		}
+		events = append(events, record.Event{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.Merge, Detail: map[string]any{"by": "orchestrator"}})
+		for _, ev := range events {
+			if _, err := h.Append(id, ev); err != nil {
+				t.Fatal(err)
+			}
+		}
+		carried, _, err := release.CarriedBy(h, repo)
+		if (err != nil) != c.wantErr || (err == nil && len(carried) != 1) {
+			t.Errorf("%s: CarriedBy = %+v, %v; want error %v", name, carried, err, c.wantErr)
+		}
+	}
+}

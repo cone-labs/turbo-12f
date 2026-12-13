@@ -1,6 +1,7 @@
 package release
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -119,8 +120,11 @@ func carriedBy(h record.Home, repo string) ([]Carried, []ScreenChange, map[strin
 		c := Carried{Request: id}
 		for _, t := range rollup.TasksFromEvents(events) {
 			plan, err := rollup.PlanFromEvents(h, id, events, t.Lane)
-			if err != nil {
+			if errors.Is(err, rollup.ErrNoPlan) {
 				continue
+			}
+			if err != nil {
+				return nil, nil, nil, err
 			}
 			for _, m := range plan.Criteria {
 				c.Scenarios = append(c.Scenarios, m.ID)

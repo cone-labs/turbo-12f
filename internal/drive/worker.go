@@ -172,7 +172,11 @@ func (d *Driver) workerStep(row Row, role string) StepResult {
 	if err != nil {
 		return failed("%s step failed: approvals: %v", role, err)
 	}
-	defer approvals.EndSession(d.Home, ask)
+	defer func() {
+		if err := approvals.EndSession(d.Home, ask); err != nil {
+			fmt.Fprintf(d.Stderr, "warning: ending the approval session of %s: %v\n", name, err)
+		}
+	}()
 	guardJSON, err := policy.GuardJSON(context, mounts, ask, omprpc.ToolNames(hostTools)...)
 	if err == nil {
 		err = os.WriteFile(guardPath, guardJSON, 0o600)

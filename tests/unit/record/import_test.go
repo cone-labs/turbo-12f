@@ -149,3 +149,18 @@ func TestProjectStepResolvesABoundRepositoryThroughItsProjectConfig(t *testing.T
 		t.Fatalf("project = %q (%v), want bakery-blog", got, err)
 	}
 }
+
+func TestImportOfConversationsFailsWhenTheImportedProjectsCannotBeRead(t *testing.T) {
+	c := dbtest.New(t)
+	home := filepath.Join(t.TempDir(), "home")
+	if err := os.MkdirAll(filepath.Join(home, "requests"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Exec(context.Background(), `ALTER TABLE projects RENAME TO projects_unreadable`); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := importer.Run(context.Background(), c, home, importer.Options{Only: []string{"conversations"}})
+	if err == nil && !rep.Failed() {
+		t.Fatalf("importing conversations without being able to read their projects succeeded: %+v", rep)
+	}
+}

@@ -27,10 +27,14 @@ func checkLaneWorktree(e env, lane map[string]any) error {
 	return checkTree(e, model.Str(lane["worktree"]), model.Str(lane["branch"]))
 }
 
-func laneRunOf(home record.Home, run model.Run) model.Run {
+func laneRunOf(home record.Home, run model.Run) (model.Run, error) {
+	laneOps, err := model.LaneOpsUsed(home, model.TaskID(run))
+	if err != nil {
+		return nil, err
+	}
 	budgets := model.Obj(run["budgets"])
-	budgets["ops_used"] = model.Int(budgets["ops_used"]) + model.LaneOpsUsed(home, model.TaskID(run))
-	return run
+	budgets["ops_used"] = model.Int(budgets["ops_used"]) + laneOps
+	return run, nil
 }
 
 func escalateLane(host stepHost, lane map[string]any, question string) error {
@@ -70,7 +74,11 @@ func integrateLane(e env, home record.Home, taskID, unit string) error {
 	if err != nil {
 		return err
 	}
-	if err := model.CheckBudgets(laneRunOf(home, model.Clone(run))); err != nil {
+	budgeted, err := laneRunOf(home, model.Clone(run))
+	if err != nil {
+		return err
+	}
+	if err := model.CheckBudgets(budgeted); err != nil {
 		return err
 	}
 	if err := requireProbes(run); err != nil {

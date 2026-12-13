@@ -56,7 +56,7 @@ func upgradeRun(h record.Home, taskID string) (bool, error) {
 	err := WithRunLock(h, taskID, func() error {
 		run, err := ReadRun(h, taskID)
 		if err != nil {
-			return nil
+			return err
 		}
 		if fmt.Sprint(run["version"]) != "7" {
 			return nil

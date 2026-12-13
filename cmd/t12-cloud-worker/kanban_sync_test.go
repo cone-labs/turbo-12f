@@ -41,6 +41,7 @@ type fakeBoard struct {
 	listCalls   int
 	srv         *httptest.Server
 	milestoneID int
+	refusePatch bool
 }
 
 func newFakeBoard(t *testing.T) *fakeBoard {
@@ -103,6 +104,8 @@ func (b *fakeBoard) serve(w http.ResponseWriter, r *http.Request) {
 		b.issues = append(b.issues, iss)
 		w.WriteHeader(http.StatusCreated)
 		_, _ = fmt.Fprintf(w, `{"number":%d,"title":%q,"state":"open","html_url":"https://github.com/acme/app/issues/%d"}`, iss.Number, iss.Title, iss.Number)
+	case r.Method == http.MethodPatch && b.refusePatch:
+		http.Error(w, `{"message":"validation failed"}`, http.StatusUnprocessableEntity)
 	case r.Method == http.MethodPatch && strings.HasPrefix(path, "/repos/acme/app/issues/"):
 		var n int
 		_, _ = fmt.Sscanf(strings.TrimPrefix(path, "/repos/acme/app/issues/"), "%d", &n)
@@ -348,5 +351,46 @@ func TestSupersededLaneClosesBoardIssue(t *testing.T) {
 	defer board.mu.Unlock()
 	if iss.State != "closed" || !slices.Contains(iss.Labels, kanban.StatusDone) {
 		t.Fatalf("superseded t2 issue: state = %q labels = %v, want closed + %s", iss.State, iss.Labels, kanban.StatusDone)
+	}
+}
+
+func TestADoneLaneIssueThatCouldNotBeClosedWhenOpenedIsClosedByALaterSync(t *testing.T) {
+	const reqID = "r-20261201-100000-aa07"
+	board := newFakeBoard(t)
+	home := newPlannedRequest(t, reqID, "t1")
+	appendEvents(t, home, reqID, record.Event{Lane: "t1", Type: record.EvLaneDone})
+
+	board.mu.Lock()
+	board.refusePatch = true
+	board.mu.Unlock()
+	syncOnce(t, board, home, reqID)
+	iss := board.issueFor(t, "t1")
+	board.mu.Lock()
+	if iss.State != "open" {
+		t.Fatalf("the close was refused, yet the issue is %q", iss.State)
+	}
+	board.refusePatch = false
+	board.mu.Unlock()
+
+	syncOnce(t, board, home, reqID)
+	board.mu.Lock()
+	defer board.mu.Unlock()
+	if iss.State != "closed" {
+		t.Fatalf("a done lane whose issue could not be closed when it was opened stays %q on every later sync", iss.State)
+	}
+}
+
+func TestAJobRecordThatCannotBeReadStopsTheWorkerInsteadOfReplacingIt(t *testing.T) {
+	home := recordtest.New(t)
+	cfg := workerConfig{JobKey: "r-1", Action: "run", State: cloudstate.Open(home)}
+	if rec, err := cfg.startJobRecord(); err != nil || rec.Status != "in_progress" || rec.Key != "r-1" {
+		t.Fatalf("a missing record must start fresh: %+v, %v", rec, err)
+	}
+	if _, err := home.DB.Exec(context.Background(), `ALTER TABLE cloud_jobs RENAME TO cloud_jobs_unreadable`); err != nil {
+		t.Fatal(err)
+	}
+	cfg.JobKey = "r-2"
+	if rec, err := cfg.startJobRecord(); err == nil {
+		t.Fatalf("an unreadable job record was replaced by %+v", rec)
 	}
 }

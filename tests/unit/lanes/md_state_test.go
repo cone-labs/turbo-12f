@@ -1,6 +1,7 @@
 package lanes
 
 import (
+	"context"
 	"encoding/json"
 	"maps"
 	"path/filepath"
@@ -278,8 +279,8 @@ func TestMdLaneOpsAreCountedInEachLaneAndMergedOnesAreNotCountedTwice(t *testing
 			for unit, v := range tc.lanes {
 				lanestate.Save(t, home, lanestate.Lane(home, run, unit, v[0].(string), map[string]any{"ops_used": v[1]}))
 			}
-			if got := model.LaneOpsUsed(home, lanestate.Task); got != tc.want {
-				t.Errorf("LaneOpsUsed = %d, want %d", got, tc.want)
+			if got, err := model.LaneOpsUsed(home, lanestate.Task); err != nil || got != tc.want {
+				t.Errorf("LaneOpsUsed = %d, %v, want %d", got, err, tc.want)
 			}
 		})
 	}
@@ -488,5 +489,27 @@ func TestMdTheRunWaitsOnLanesUntilEveryOneIsMerged(t *testing.T) {
 	model.Obj(model.List(run["lanes"])[1])["status"] = "merged"
 	if got := model.NextStep(run); got != "tdd-step" {
 		t.Errorf("next step %q with every lane merged, want tdd-step", got)
+	}
+}
+
+func TestLaneOpsUsedReportsALaneListThatCannotBeRead(t *testing.T) {
+	t.Parallel()
+	home := lanestate.Home(t)
+	if _, err := home.DB.Exec(context.Background(), `ALTER TABLE lanes RENAME TO lanes_unreadable`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := model.LaneOpsUsed(home, lanestate.Task); err == nil {
+		t.Fatalf("LaneOpsUsed = %d with no error; a budget check must not pass on an unreadable lane list", got)
+	}
+}
+
+func TestUpgradeRunsReportsARunItCannotRead(t *testing.T) {
+	t.Parallel()
+	home := lanestate.Home(t)
+	if _, err := home.DB.Exec(context.Background(), `INSERT INTO runs (id, version, doc) VALUES ('demo-1', 7, '[]'::jsonb)`); err != nil {
+		t.Fatal(err)
+	}
+	if upgraded, err := model.UpgradeRuns(home); err == nil {
+		t.Fatalf("UpgradeRuns = %v with no error for a version 7 run that cannot be read", upgraded)
 	}
 }

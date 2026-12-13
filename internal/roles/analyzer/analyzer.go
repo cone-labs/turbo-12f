@@ -405,7 +405,7 @@ func (r *run) prompt() (string, error) {
 	return b.String(), err
 }
 
-func (r *run) session() (omprpc.Outcome, error) {
+func (r *run) session() (_ omprpc.Outcome, err error) {
 	in := r.in
 	text, err := r.prompt()
 	if err != nil {
@@ -428,7 +428,7 @@ func (r *run) session() (omprpc.Outcome, error) {
 	if err != nil {
 		return omprpc.Outcome{}, fmt.Errorf("analyzer: %w", err)
 	}
-	defer approvals.EndSession(in.Home, ask)
+	defer approvals.EndSessionInto(in.Home, ask, &err)
 	session := in.Session
 	if session == nil {
 		runFn, finish, err := r.realSpec(&spec, ask)

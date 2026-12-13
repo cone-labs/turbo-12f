@@ -167,15 +167,18 @@ func ListLanes(h record.Home, taskID string) ([]Run, error) {
 	return db.Collect(res, decodeDoc)
 }
 
-func LaneOpsUsed(h record.Home, taskID string) int {
-	lanes, _ := ListLanes(h, taskID)
+func LaneOpsUsed(h record.Home, taskID string) (int, error) {
+	lanes, err := ListLanes(h, taskID)
+	if err != nil {
+		return 0, fmt.Errorf("counting the operations of the lanes of %s: %w", taskID, err)
+	}
 	total := 0
 	for _, lane := range lanes {
 		if lane["status"] != "merged" {
 			total += Int(lane["ops_used"])
 		}
 	}
-	return total
+	return total, nil
 }
 
 func IntegrateHead(lanes []Run) string {

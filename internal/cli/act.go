@@ -120,7 +120,11 @@ func (a *actCall) act() error {
 		}
 		a.host.lane = a.lane
 		budgets := model.Obj(run["budgets"])
-		budgets["ops_used"] = model.Int(budgets["ops_used"]) + model.LaneOpsUsed(a.home, a.taskID)
+		laneOps, err := model.LaneOpsUsed(a.home, a.taskID)
+		if err != nil {
+			return err
+		}
+		budgets["ops_used"] = model.Int(budgets["ops_used"]) + laneOps
 	case integrating:
 		a.host = integratingHost(a.env, a.home, run)
 	}

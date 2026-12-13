@@ -147,7 +147,7 @@ func stringSliceArg(v any) []string {
 	return out
 }
 
-func (r *run) runSession(attempt int, failures, previous string) (*sessionResult, error) {
+func (r *run) runSession(attempt int, failures, previous string) (_ *sessionResult, err error) {
 	in := r.in
 	prompt, err := r.renderPrompt(failures, previous)
 	if err != nil {
@@ -169,7 +169,7 @@ func (r *run) runSession(attempt int, failures, previous string) (*sessionResult
 	if err != nil {
 		return nil, err
 	}
-	defer approvals.EndSession(in.Home, ask)
+	defer approvals.EndSessionInto(in.Home, ask, &err)
 	session := in.Session
 	if session == nil {
 		runFn, cleanup, err := r.realSpec(&spec, n, transcript, ask)
