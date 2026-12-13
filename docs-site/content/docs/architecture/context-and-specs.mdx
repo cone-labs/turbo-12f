@@ -149,7 +149,7 @@ When a draft is ready (all six must-haves given, no open point left, lint clean)
 
 - **Next turn:** the findings go into the Context creator's prompt as `## A reviewer's findings on your last draft`. It closes what the person's words or the catalogue answer, asks the rest as an `open_point` with a recommended answer, and never invents a number. Saying "fix them" is enough.
 - **Fails open:** a judge session that cannot finish is logged and the plan goes on without a review. Its report is never `blocked`, so the request graph does not wait on it.
-- **Cost:** one extra session of about 10,000 tokens on a ready turn; a draft that did not change is not judged again.
+- **Cost:** one extra session of about 10,000 tokens (about $0.06 and 15 s) on a ready turn; a draft that did not change is not judged again. Acting on the findings costs a whole creator turn more: on 8 local conversations "fix them" added about $0.69 and 3.4 minutes (+72%), grew the plan by 45% in requirements and 81% in scenarios, and a blind engineer found no clear drop in guesses. See [the A/B](https://github.com/cone-labs/turbo-12f/blob/main/docs/evidence/spec-judge-ab-2026-12-13/README.md).
 - **Why advisory:** on 21 confirmed changes from earlier runs the judge failed 18 on its first run and changed its verdict between runs on 6, and in the 10 changes that could be matched to a run its finding counts did not track how often the builders sent work back. See [the measurement](https://github.com/cone-labs/turbo-12f/blob/main/docs/evidence/spec-judge-2026-12-13/README.md).
 
 ## Three readiness gates
