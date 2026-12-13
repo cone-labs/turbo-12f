@@ -18,7 +18,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
   brief for the builders. It never changes your words, and a failed pass keeps the mock as it was.
 - Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
   light and dark at 375, 768 and 1280 px.
-- A copywriter writes the words a mock's pages are filled from, so a long page stops repeating a few phrases.
+- A copywriter writes the words a mock's pages are filled from, so a long page stops repeating a few phrases, and it
+  drops lines that read as written by a model ("seamless", "not just X", made-up names and figures).
 
 ### Changed
 

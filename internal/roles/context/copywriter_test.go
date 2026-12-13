@@ -90,3 +90,52 @@ func TestTheCreatorNeverSeesTheCopywritersLists(t *testing.T) {
 		t.Fatalf("the Context creator was shown the lists:\n%s", p)
 	}
 }
+
+func TestLinesThatReadAsModelWrittenAreDroppedAndTheRestKept(t *testing.T) {
+	in := copyScreen{Screen: "today", MockCopy: goodCopy("today").MockCopy}
+	in.Headings = append(in.Headings,
+		"Unlock your potential", "Twelve rooms, honestly priced", "Meet Priya Okafor", "Not just a bakery, a neighbour", "Ready to transform?")
+	out, err := mergeCopy(designerMock(), copyPass{Screens: []copyScreen{in, goodCopy("settings")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := out.Screens[0].Copy.Headings
+	if len(got) != 9 {
+		t.Fatalf("the nine honest headings should survive and the five with tells go; got %d: %v", len(got), got)
+	}
+	for _, h := range got {
+		if strings.HasPrefix(h, "Unlock") || strings.Contains(h, "honestly") || strings.Contains(h, "Priya") || strings.Contains(h, "Not just") || strings.Contains(h, "transform") {
+			t.Fatalf("a model tell stayed in the pool: %q", h)
+		}
+	}
+}
+
+func TestAPoolMadeOfTellsIsRefusedAndNamesThem(t *testing.T) {
+	in := goodCopy("today")
+	in.Lines = []string{
+		"Our seamless workflow lets teams move fast without friction every single day.",
+		"It isn't a slogan, it's how we run the kitchen from open to close every morning.",
+		"We simply care about bread, and we carefully bake every loaf we sell to you.",
+		"Say goodbye to cold toast and long queues at the counter on busy Saturday mornings.",
+		"Orders close at noon for next-day pickup at the side door by the car park.",
+		"Loaves cost between four and nine dollars depending on size and flour used.",
+		"The oven runs from five in the morning and the first bake is out by seven.",
+		"Ask at the counter about gluten-free days, which change each week with the flour.",
+	}
+	_, err := mergeCopy(designerMock(), copyPass{Screens: []copyScreen{in, goodCopy("settings")}})
+	if err == nil || !strings.Contains(err.Error(), "written by a model") || !strings.Contains(err.Error(), "seamless") {
+		t.Fatalf("wanted a refusal that names the tells, got %v", err)
+	}
+}
+
+func TestPlainSpecificCopyShowsNoTell(t *testing.T) {
+	for _, s := range []string{
+		"Pickup 7 to 9, back door", "Closed on Mondays", "Two rye loaves, one seeded", "Order by noon for next-day pickup",
+		"Sourdough, 36-hour ferment", "Bring your own bag", "$4.50", "Dec 14", "Harness check before every climb",
+		"A bespoke suit takes six weeks to cut and fit", "The terrace is elevated above the street",
+	} {
+		if why := copyTellOf(s); why != "" {
+			t.Errorf("%q is plain and was flagged: %s", s, why)
+		}
+	}
+}

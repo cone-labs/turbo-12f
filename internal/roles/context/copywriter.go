@@ -76,7 +76,7 @@ func copywriterSession() sessionKind {
 }
 
 func cleanPool(rule copyRule, in []string) ([]string, error) {
-	var out []string
+	var out, tells []string
 	seen := map[string]bool{}
 	for _, raw := range in {
 		s := strings.Join(strings.Fields(raw), " ")
@@ -95,7 +95,17 @@ func cleanPool(rule copyRule, in []string) ([]string, error) {
 			return nil, fmt.Errorf("%s: %q is too short; at least %d words", rule.name, s, rule.minWords)
 		}
 		seen[strings.ToLower(s)] = true
+		// an entry that reads as model-written costs the mock nothing but itself: the pool keeps the rest
+		if why := copyTellOf(s); why != "" {
+			if len(tells) < 4 {
+				tells = append(tells, fmt.Sprintf("%q (%s)", s, why))
+			}
+			continue
+		}
 		out = append(out, s)
+	}
+	if len(out) < rule.min && len(tells) > 0 {
+		return nil, fmt.Errorf("%s: %d usable entries, because these read as written by a model: %s; write at least %d without such habits", rule.name, len(out), strings.Join(tells, "; "), rule.min)
 	}
 	if len(out) < rule.min {
 		return nil, fmt.Errorf("%s: %d usable entries; write at least %d, all different", rule.name, len(out), rule.min)

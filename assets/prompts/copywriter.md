@@ -24,8 +24,21 @@ For every screen of the mock, one entry with six lists. The page for that screen
 ## How to write it
 
 - Say what this project, on this screen, would really say. A bakery's pages talk about loaves, pickup times and flour; a clinic's about visits, plans and waiting lists. Use the mock's own items, prices, dates and names where they fit, and invent only what a page of this kind would plausibly have around them.
-- Match the mood in `<mock_ui>`: a playful project writes lightly, a technical one plainly.
+- Match the mood in `<mock_ui>`: a playful project writes lightly, a technical one plainly. Pick one voice for this project, from who buys and what it costs (a clinic is plain and exact, a market stall is short and warm, a developer tool is dry and technical) and keep it on every screen. Do not default to the voice every model has: warm, wry, a little literary, a dry joke ending each line.
+- Specific beats grand. A line names the thing, the number or the place from the mock ("Pickup 7 to 9, back door"), not a claim that would fit any business. Let lines differ in length and shape: one may run long, one may be a few words. Headings are a name, a verb and its object, or a plain sentence, not two fragments ("Twelve rooms. Three ways to stay.") or a number pair ("Four projects, four problems").
 - Every entry stands alone: it may be shown in any box of its kind, in any order, next to any other. No entry refers to another ("see above", "as follows"), and none repeats another.
 - Do not repeat the screen's own headline or tagline as an entry.
 - Words only: no links, addresses, markup, colours or emoji. No filler such as "Lorem ipsum" or "Your title here".
-- Do not claim what the person never said about the business as a fact that matters (a certification, an award, a price list they did not give). Plausible ordinary detail is fine; a mock is a preview of wording.
+- Do not claim what the person never said about the business as a fact that matters (a certification, an award, a price list they did not give). Plausible ordinary detail is fine; a mock is a preview of wording. Do not invent a precise detail to look real: a batch number, "6:12 a.m.", "38% fewer", "10,000+ teams", a testimonial with a number and a punchline.
+- Names (`names`, and any person or business named in a line) fit the project's town and trade. Never the names every model reaches for: Priya, Okafor, Amara, Aisha, Marcus, Dana, Nora, Theo, Fieldnote, Kestrel, Halcyon, Brightloop, Acme, Northwind, Lumen, Nimbus, Apex, Zenith, Vertex.
+
+## Habits that give model copy away
+
+The factory drops an entry that shows one of these, and refuses the list when too few entries are left, so write without them:
+
+- Hype and stand-in words: unlock, unleash, empower, seamless, effortless, robust, powerful, cutting-edge, world-class, game-changing, transformative, holistic, leverage, reimagine, delve, tapestry. Each stands in for a fact: say the fact.
+- Stock lines: "Whether you're A or B", "Say goodbye to", "Look no further", "at your fingertips", "in just a few clicks", "Ready to transform", "made simple".
+- Virtue words a page says about itself: honest, genuinely, truly, actually, simply, carefully, thoughtful. Show it with a fact or an admitted limit.
+- "Not X but Y" and its substitutes ("rather than", "isn't a slogan, it's a promise", "not just a"), and a run of "No X. No Y." State the positive fact once.
+- Em dashes and exclamation marks.
+- The page talking about itself: "This section shows", "Here are 3 reasons", "Below you'll find".
