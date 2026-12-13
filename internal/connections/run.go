@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -207,7 +208,7 @@ func (c Credentials) Prepare(dir string, shared bool, hostHome, ompProfile strin
 			if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 				return RunEnv{}, err
 			}
-			if err := os.Symlink(src, dst); err != nil && !os.IsExist(err) {
+			if err := os.Symlink(src, dst); err != nil && !errors.Is(err, fs.ErrExist) {
 				return RunEnv{}, err
 			}
 		}

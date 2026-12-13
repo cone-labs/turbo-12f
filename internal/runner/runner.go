@@ -198,7 +198,7 @@ func Run(spec Spec) (Observation, error) {
 	if cmd.Path == "" {
 		path, err := exec.LookPath(argv[0])
 		if err != nil {
-			return obs, fmt.Errorf("cannot launch %s: %v", strings.Join(argv, " "), err)
+			return obs, fmt.Errorf("cannot launch %s: %w", strings.Join(argv, " "), err)
 		}
 		cmd.Path, cmd.Args = path, argv
 	}
@@ -237,7 +237,7 @@ func Run(spec Spec) (Observation, error) {
 		d.write.Close()
 	}
 	if err != nil {
-		return obs, fmt.Errorf("cannot launch %s: %v", strings.Join(argv, " "), err)
+		return obs, fmt.Errorf("cannot launch %s: %w", strings.Join(argv, " "), err)
 	}
 	procgroup.Track(cmd.Process.Pid)
 	out.start()

@@ -251,7 +251,7 @@ func CheckPointer(worktree, gitDir string) error {
 		actual, err = io.ReadAll(io.LimitReader(f, int64(len(expected))+1))
 	}
 	if err != nil {
-		return fmt.Errorf("refusing: cannot read the worktree's .git pointer: %v", err)
+		return fmt.Errorf("refusing: cannot read the worktree's .git pointer: %w", err)
 	}
 	if string(actual) != expected {
 		return fmt.Errorf("refusing: the worktree's .git pointer changed since prepare (expected '%s'); "+

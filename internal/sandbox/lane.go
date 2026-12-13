@@ -40,7 +40,7 @@ func StartLane(spec LaneSpec) (*Lane, error) {
 	}
 	version, err := dockerOutput(docker, "--host", host, "version", "--format", "{{.Server.Version}}")
 	if err != nil {
-		return nil, fmt.Errorf("the lane cage cannot reach the docker daemon at %s: %v", host, err)
+		return nil, fmt.Errorf("the lane cage cannot reach the docker daemon at %s: %w", host, err)
 	}
 	var b [6]byte
 	_, _ = rand.Read(b[:])
@@ -48,7 +48,7 @@ func StartLane(spec LaneSpec) (*Lane, error) {
 	run := DockerRunArgv(l.Name, spec.Image, spec.Worktree, spec.VerifyHome, spec.TempDir, "", spec.Env, []string{"sleep", "infinity"}, spec.ReadOnly)
 	argv := append([]string{"--host", host, "run", "-d", "--label", laneLabel + "=" + spec.Label}, run[2:]...)
 	if _, err := dockerOutput(docker, argv...); err != nil {
-		return nil, fmt.Errorf("the lane cage did not start: %v", err)
+		return nil, fmt.Errorf("the lane cage did not start: %w", err)
 	}
 	return l, nil
 }
@@ -69,7 +69,7 @@ func RemoveLanes(label string) error {
 func dockerEndpoint() (string, string, error) {
 	docker, err := exec.LookPath("docker")
 	if err != nil {
-		return "", "", fmt.Errorf("the lane cage needs docker: %v", err)
+		return "", "", fmt.Errorf("the lane cage needs docker: %w", err)
 	}
 	if docker, err = filepath.Abs(docker); err != nil {
 		return "", "", err
@@ -79,7 +79,7 @@ func dockerEndpoint() (string, string, error) {
 	}
 	host, err := dockerOutput(docker, "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
 	if err != nil {
-		return "", "", fmt.Errorf("the lane cage cannot find the docker daemon: %v", err)
+		return "", "", fmt.Errorf("the lane cage cannot find the docker daemon: %w", err)
 	}
 	return docker, host, nil
 }
@@ -111,7 +111,7 @@ func dockerOutput(docker string, args ...string) (string, error) {
 		if errText == "" {
 			errText = text
 		}
-		return "", fmt.Errorf("%v: %s", err, errText)
+		return "", fmt.Errorf("%w: %s", err, errText)
 	}
 	return text, nil
 }

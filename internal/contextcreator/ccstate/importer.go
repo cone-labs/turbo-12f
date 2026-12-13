@@ -2,6 +2,7 @@ package ccstate
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -45,7 +46,7 @@ func importConversations(ctx context.Context, e *importer.Env) error {
 			root := e.Path(base, sub)
 			err := filepath.WalkDir(root, func(p string, de fs.DirEntry, err error) error {
 				if err != nil {
-					if os.IsNotExist(err) {
+					if errors.Is(err, fs.ErrNotExist) {
 						return nil
 					}
 					return err

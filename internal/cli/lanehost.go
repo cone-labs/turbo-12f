@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -218,7 +220,7 @@ func excludeFromGit(repo, dep string) error {
 	exclude := filepath.Join(common, "info", "exclude")
 	entry := "/" + strings.Trim(dep, "/")
 	text, err := os.ReadFile(exclude)
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	if slices.Contains(strings.Split(string(text), "\n"), entry) {

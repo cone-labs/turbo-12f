@@ -30,7 +30,7 @@ func decodeRequest(body []byte) (*request, error) {
 	}
 	dec := json.NewDecoder(bytes.NewReader(body))
 	if err := dec.Decode(&top); err != nil {
-		return nil, fmt.Errorf("invalid request body: %v", err)
+		return nil, fmt.Errorf("invalid request body: %w", err)
 	}
 	var raws []rawQuery
 	req := &request{}
@@ -53,7 +53,7 @@ func decodeRequest(body []byte) (*request, error) {
 		for j, p := range rq.Params {
 			s, err := paramText(p)
 			if err != nil {
-				return nil, fmt.Errorf("invalid request body: parameter $%d: %v", j+1, err)
+				return nil, fmt.Errorf("invalid request body: parameter $%d: %w", j+1, err)
 			}
 			q.params[j] = s
 		}

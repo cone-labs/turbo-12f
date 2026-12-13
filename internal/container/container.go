@@ -73,7 +73,7 @@ func Argv(d Deps, args []string) ([]string, error) {
 		}
 		if prev == "--home" {
 			if err := h.MkdirAll(value); err != nil {
-				return nil, fmt.Errorf("cannot create %s: %v", value, err)
+				return nil, fmt.Errorf("cannot create %s: %w", value, err)
 			}
 			home = value
 		}
@@ -90,7 +90,7 @@ func Argv(d Deps, args []string) ([]string, error) {
 	if home != "" {
 		repo, err := h.HomeRepo(home)
 		if err != nil {
-			return nil, fmt.Errorf("cannot read the state home's config: %v", err)
+			return nil, fmt.Errorf("cannot read the state home's config: %w", err)
 		}
 		if repo != "" {
 			add(repo)

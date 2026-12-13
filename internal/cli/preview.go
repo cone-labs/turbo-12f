@@ -2,8 +2,10 @@ package cli
 
 import (
 	"cmp"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -66,7 +68,7 @@ func cmdPreview(e env, set *flag.FlagSet, args []string) error {
 	}
 	slot := fmt.Sprintf("preview-%s-%d", p.Name, *port)
 	wt := filepath.Join(h.Dir, "worktrees", slot)
-	if _, err := os.Stat(wt); os.IsNotExist(err) {
+	if _, err := os.Stat(wt); errors.Is(err, fs.ErrNotExist) {
 		if _, err := gitio.Run(b.Repo, "worktree", "add", "-q", "--detach", wt, commit); err != nil {
 			return err
 		}

@@ -94,7 +94,7 @@ func (e *eventEntry) extend(req string, rows []db.EventRow) (bool, error) {
 	for _, r := range rows {
 		var ev Event
 		if err := json.Unmarshal(r.Line, &ev); err != nil {
-			return false, fmt.Errorf("request %s event %d: %v", req, r.Seq, err)
+			return false, fmt.Errorf("request %s event %d: %w", req, r.Seq, err)
 		}
 		if ev.Seq != next || ev.Prev != prev {
 			return false, nil
@@ -149,7 +149,7 @@ func (h Home) uncachedEvents(req string) ([]Event, []db.EventRow, error) {
 	for _, r := range rows {
 		var ev Event
 		if err := json.Unmarshal(r.Line, &ev); err != nil {
-			return nil, nil, fmt.Errorf("request %s event %d: %v", req, r.Seq, err)
+			return nil, nil, fmt.Errorf("request %s event %d: %w", req, r.Seq, err)
 		}
 		events = append(events, ev)
 	}

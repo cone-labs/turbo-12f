@@ -2,7 +2,9 @@ package spec
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -48,11 +50,11 @@ func LoadDir(dir, id string) (Change, error) {
 func LoadFrom(read func(name string) (string, error), id string) (Change, error) {
 	proposal, err := read("proposal.md")
 	if err != nil {
-		return Change{}, fmt.Errorf("change %s: %v", id, err)
+		return Change{}, fmt.Errorf("change %s: %w", id, err)
 	}
 	c, capNames, err := parseProposal(proposal)
 	if err != nil {
-		return Change{}, fmt.Errorf("change %s: proposal.md: %v", id, err)
+		return Change{}, fmt.Errorf("change %s: proposal.md: %w", id, err)
 	}
 	if c.ID != id {
 		return Change{}, fmt.Errorf("change %s: proposal.md names change %q", id, c.ID)
@@ -60,43 +62,43 @@ func LoadFrom(read func(name string) (string, error), id string) (Change, error)
 	for _, name := range capNames {
 		text, err := read("specs/" + name + "/spec.md")
 		if err != nil {
-			return Change{}, fmt.Errorf("change %s: %v", id, err)
+			return Change{}, fmt.Errorf("change %s: %w", id, err)
 		}
 		cp, err := parseCapability(name, text)
 		if err != nil {
-			return Change{}, fmt.Errorf("change %s: specs/%s/spec.md: %v", id, name, err)
+			return Change{}, fmt.Errorf("change %s: specs/%s/spec.md: %w", id, name, err)
 		}
 		c.Capabilities = append(c.Capabilities, cp)
 	}
 	if text, err := read("glossary.md"); err == nil {
 		c.Glossary = parseGlossary(text)
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Change{}, err
 	}
 	if text, err := read("decisions.md"); err == nil {
 		if c.Decisions, err = parseDecisions(text); err != nil {
-			return Change{}, fmt.Errorf("change %s: decisions.md: %v", id, err)
+			return Change{}, fmt.Errorf("change %s: decisions.md: %w", id, err)
 		}
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Change{}, err
 	}
 	if text, err := read("design.md"); err == nil {
 		c.Design = strings.TrimSpace(text)
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Change{}, err
 	}
 	if text, err := read("attachments.json"); err == nil {
 		if err := json.Unmarshal([]byte(text), &c.Attachments); err != nil {
-			return Change{}, fmt.Errorf("change %s: attachments.json: %v", id, err)
+			return Change{}, fmt.Errorf("change %s: attachments.json: %w", id, err)
 		}
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Change{}, err
 	}
 	if text, err := read("integrations.json"); err == nil {
 		if err := json.Unmarshal([]byte(text), &c.Integrations); err != nil {
-			return Change{}, fmt.Errorf("change %s: integrations.json: %v", id, err)
+			return Change{}, fmt.Errorf("change %s: integrations.json: %w", id, err)
 		}
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Change{}, err
 	}
 	return c, nil
@@ -157,7 +159,7 @@ func parseProposal(text string) (Change, []string, error) {
 		}
 	}
 	if c.ID == "" {
-		return c, nil, fmt.Errorf("no Change line")
+		return c, nil, errors.New("no Change line")
 	}
 	var req []string
 	for _, line := range body["Request"] {

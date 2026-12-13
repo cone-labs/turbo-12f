@@ -1,6 +1,7 @@
 package contextcreator
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -89,7 +90,8 @@ func sentBackProblem(st *State) string {
 }
 
 func (e *Engine) gateFailed(st *State, err error) error {
-	if g, ok := err.(*gate4Error); ok && g.isRateLimited {
+	var g *gate4Error
+	if errors.As(err, &g) && g.isRateLimited {
 		st.PausedFor = PausedRateLimit
 		_ = e.logEvent(st, LogEvent{Type: LogRateLimit, Detail: g.msg}, e.Now())
 	} else {

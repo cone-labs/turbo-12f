@@ -15,6 +15,28 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
+type notImported struct {
+	what string
+	errs []error
+}
+
+func (n notImported) Error() string {
+	msgs := make([]string, len(n.errs))
+	for i, err := range n.errs {
+		msgs[i] = err.Error()
+	}
+	return fmt.Sprintf("%d %s were not imported:\n  %s", len(n.errs), n.what, strings.Join(msgs, "\n  "))
+}
+
+func (n notImported) Unwrap() []error { return n.errs }
+
+func NotImported(what string, errs []error) error {
+	if len(errs) == 0 {
+		return nil
+	}
+	return notImported{what: what, errs: errs}
+}
+
 func RequestScope(id string) string { return "request:" + id }
 func RunScope(id string) string     { return "run:" + id }
 
@@ -68,7 +90,7 @@ func importFiles(ctx context.Context, e *Env) error {
 	if err != nil {
 		return err
 	}
-	var errs []string
+	var errs []error
 	for _, d := range requests {
 		if !d.IsDir() || !idPattern.MatchString(d.Name()) {
 			continue
@@ -77,7 +99,7 @@ func importFiles(ctx context.Context, e *Env) error {
 			return rel == "events.jsonl" || strings.HasSuffix(rel, ".lock")
 		})
 		if err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
 	evidence, err := e.ReadDir("evidence")
@@ -89,13 +111,10 @@ func importFiles(ctx context.Context, e *Env) error {
 			continue
 		}
 		if err := e.ImportTree(ctx, RunScope(d.Name()), "evidence/"+d.Name(), nil); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%d folders were not imported:\n  %s", len(errs), strings.Join(errs, "\n  "))
-	}
-	return nil
+	return NotImported("folders", errs)
 }
 
 func importRuns(ctx context.Context, e *Env) error {
@@ -103,14 +122,14 @@ func importRuns(ctx context.Context, e *Env) error {
 	if err != nil {
 		return err
 	}
-	var errs []string
+	var errs []error
 	for _, f := range entries {
 		id, ok := strings.CutSuffix(f.Name(), ".json")
 		if !ok || f.IsDir() || !runNamePattern.MatchString(id) {
 			continue
 		}
 		if err := e.importRun(ctx, id); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
 	for _, d := range entries {
@@ -119,7 +138,7 @@ func importRuns(ctx context.Context, e *Env) error {
 		}
 		lanes, err := e.ReadDir("runs/" + d.Name() + "/lanes")
 		if err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 			continue
 		}
 		for _, l := range lanes {
@@ -128,23 +147,20 @@ func importRuns(ctx context.Context, e *Env) error {
 				continue
 			}
 			if err := e.importLane(ctx, d.Name(), unit, "runs/"+d.Name()+"/lanes/"+l.Name()); err != nil {
-				errs = append(errs, err.Error())
+				errs = append(errs, err)
 			}
 		}
 	}
 	var cfg any
 	if found, err := e.ReadJSON("config.json", &cfg); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, err)
 	} else if found {
 		if err := e.putDoc(ctx, "home-config", "", cfg); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 		e.Count("config", 1)
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%d run files were not imported:\n  %s", len(errs), strings.Join(errs, "\n  "))
-	}
-	return nil
+	return NotImported("run files", errs)
 }
 
 func (e *Env) importRun(ctx context.Context, id string) error {

@@ -1,6 +1,8 @@
 package unit
 
 import (
+	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -90,5 +92,13 @@ func TestABadProfileIsRefusedWithTheReason(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: got %v, want %q", name, err, c.want)
 		}
+	}
+}
+
+func TestAProfileThatIsNotJSONKeepsTheDecoderErrorMatchable(t *testing.T) {
+	_, err := profile.Parse([]byte(`{"version": 3,`))
+	var syntax *json.SyntaxError
+	if err == nil || !strings.Contains(err.Error(), "is not a valid JSON object") || !errors.As(err, &syntax) {
+		t.Fatalf("got %v, want the profile message wrapping a *json.SyntaxError", err)
 	}
 }

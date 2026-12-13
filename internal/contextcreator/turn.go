@@ -2,6 +2,7 @@ package contextcreator
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -444,8 +445,8 @@ func (e *Engine) runTurn(st *State) (*TurnReply, *sessionError, error) {
 		}
 		reply, err := CheckTurn(args, tc)
 		if err != nil {
-			ce, _ := err.(*CallError)
-			if ce == nil {
+			var ce *CallError
+			if !errors.As(err, &ce) {
 				ce = callError("call", "", "%v", err)
 			}
 			last = ce

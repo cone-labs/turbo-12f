@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -197,7 +198,7 @@ func applyPreference(h record.Home, repo, key, value, by, why, approval string) 
 			return err
 		}
 		prefsJSON, err := os.ReadFile(filepath.Join(dir, project.PreferencesPath))
-		if err != nil && !os.IsNotExist(err) {
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 		out, _, err := project.SetPreference(projectJSON, prefsJSON, key, value)

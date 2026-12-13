@@ -89,6 +89,9 @@ func (f flags) options() (Options, error) {
 func parse(set *flag.FlagSet, args []string, required ...string) error {
 	set.SetOutput(io.Discard)
 	if err := set.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return err
+		}
 		return &usageError{err.Error()}
 	}
 	if set.NArg() > 0 {

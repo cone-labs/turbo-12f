@@ -3,6 +3,7 @@ package rolecontext
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -79,7 +80,7 @@ func resolveRepoStaging(repo string) (branch, commit string, err error) {
 	staging := project.StagingBranchOf(repo)
 	commit, err = gitio.Exec.RevParse(repo, staging)
 	if err != nil {
-		return "", "", fmt.Errorf("%s has no %s branch: is it a project the factory made? %v", repo, staging, err)
+		return "", "", fmt.Errorf("%s has no %s branch: is it a project the factory made? %w", repo, staging, err)
 	}
 	return staging, commit, nil
 }
@@ -121,7 +122,7 @@ func loadProject(repoDir string) (*projectContext, error) {
 		Stack:         prod.Stack,
 	}
 	entries, err := os.ReadDir(filepath.Join(checkout, "openspec", "changes"))
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
 	type dated struct {

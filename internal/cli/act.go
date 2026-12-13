@@ -284,7 +284,7 @@ func (a *actCall) toIntegrationGreen(cause error) error {
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("%v; %s", cause, moved)
+		return fmt.Errorf("%w; %s", cause, moved)
 	})
 }
 
@@ -312,7 +312,7 @@ func (a *actCall) check(data []byte, kind string, seq int, integrating bool) (to
 		return
 	}
 	if body, err = os.ReadFile(a.patchPath); err != nil {
-		rejected, err = fmt.Errorf("cannot read --patch %s: %v", a.patchPath, err), nil
+		rejected, err = fmt.Errorf("cannot read --patch %s: %w", a.patchPath, err), nil
 		return
 	}
 	if a.detail["patch"], err = evidence.Write(a.home, a.taskID, fmt.Sprintf("%sworker-patch-%d.patch", a.prefix, seq), body); err != nil {

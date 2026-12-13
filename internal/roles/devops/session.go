@@ -147,7 +147,7 @@ func (s *session) checkout(repoDir, step, commit string) (string, func(), error)
 	dir := s.checkoutDir(step)
 	remove, err := gitio.Exec.DetachedCheckout(repoDir, dir, commit)
 	if err != nil {
-		return "", nil, fmt.Errorf("cannot check out %s: %v", commit, err)
+		return "", nil, fmt.Errorf("cannot check out %s: %w", commit, err)
 	}
 	return dir, remove, nil
 }

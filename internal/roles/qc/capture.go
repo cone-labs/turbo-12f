@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,7 +23,7 @@ const StepUICapture = "ui-capture"
 
 func (r *run) uiCapture() error {
 	index, err := os.ReadFile(filepath.Join(r.in.Worktree, filepath.FromSlash(e2e.ShotsIndex)))
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	var shots []e2e.Shot

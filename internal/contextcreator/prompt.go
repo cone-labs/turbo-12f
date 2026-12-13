@@ -26,7 +26,7 @@ const maxFileShown = 64 << 10
 func embedded(name string) (string, error) {
 	b, err := factory.Files.ReadFile(name)
 	if err != nil {
-		return "", fmt.Errorf("the factory has no %s: %v", name, err)
+		return "", fmt.Errorf("the factory has no %s: %w", name, err)
 	}
 	return string(b), nil
 }
@@ -38,11 +38,11 @@ func render(file string, data any) (string, error) {
 	}
 	t, err := template.New(file).Parse(text)
 	if err != nil {
-		return "", fmt.Errorf("%s: %v", file, err)
+		return "", fmt.Errorf("%s: %w", file, err)
 	}
 	var b strings.Builder
 	if err := t.Execute(&b, data); err != nil {
-		return "", fmt.Errorf("%s: %v", file, err)
+		return "", fmt.Errorf("%s: %w", file, err)
 	}
 	return b.String(), nil
 }

@@ -139,7 +139,7 @@ func recordedCommit(last string) (string, error) {
 func cubicFindings(stdout string) ([]finding, error) {
 	value, err := decode([]byte(stdout))
 	if err != nil {
-		return nil, fmt.Errorf("review output is not JSON: %v", err)
+		return nil, fmt.Errorf("review output is not JSON: %w", err)
 	}
 	data, isObject := value.(map[string]any)
 	if !isObject {
@@ -156,7 +156,7 @@ func cubicFindings(stdout string) ([]finding, error) {
 	for _, issue := range issues {
 		f, err := cubicFinding(issue)
 		if err != nil {
-			return nil, fmt.Errorf("issue is malformed: %v", err)
+			return nil, fmt.Errorf("issue is malformed: %w", err)
 		}
 		findings = append(findings, f)
 	}

@@ -2,7 +2,9 @@ package record_test
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
+	"errors"
 	"strings"
 	"sync"
 	"testing"
@@ -101,5 +103,39 @@ func TestReadFilesReturnsCompressedAndRawFilesIntact(t *testing.T) {
 		if !bytes.Equal(got[p], want) {
 			t.Fatalf("%s: read %d bytes, want %d identical bytes", p, len(got[p]), len(want))
 		}
+	}
+}
+
+func TestAMissingFileIsNamedAndStillMatchesErrNoFile(t *testing.T) {
+	home := recordtest.New(t)
+	for name, call := range map[string]func() error{
+		"ReadFile": func() error { _, err := home.ReadFile("request:r-1", "reports/gone.json"); return err },
+		"FileSum":  func() error { _, err := home.FileSum("request:r-1", "reports/gone.json"); return err },
+	} {
+		err := call()
+		if !errors.Is(err, record.ErrNoFile) {
+			t.Fatalf("%s: %v does not match record.ErrNoFile", name, err)
+		}
+		if msg := err.Error(); !strings.Contains(msg, "request:r-1") || !strings.Contains(msg, "reports/gone.json") {
+			t.Fatalf("%s: %q names neither the scope nor the path", name, msg)
+		}
+	}
+}
+
+func TestADamagedChunkKeepsItsCauseMatchable(t *testing.T) {
+	home := recordtest.New(t)
+	sum, err := home.WriteFile("request:r-1", "notes.txt", []byte("hello"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := home.DB.Exec(context.Background(), `UPDATE blob_chunks SET data = $2, encoding = 'gzip' WHERE sha256 = $1`, sum, []byte("this is not gzip data at all")); err != nil {
+		t.Fatal(err)
+	}
+	_, err = home.ReadFile("request:r-1", "notes.txt")
+	if !errors.Is(err, gzip.ErrHeader) {
+		t.Fatalf("got %v, want a wrapped gzip.ErrHeader", err)
+	}
+	if !strings.Contains(err.Error(), "file notes.txt is damaged in the database") {
+		t.Fatalf("got %q", err)
 	}
 }

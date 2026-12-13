@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -28,7 +30,7 @@ func isAdoptedExistingRepo(repoDir string, prod project.Project) bool {
 		return true
 	}
 	_, err := os.Stat(project.ConfigPathIn(repoDir))
-	return os.IsNotExist(err)
+	return errors.Is(err, fs.ErrNotExist)
 }
 
 func recordIntegrations(h record.Home, repo, projectName, req string, c rolecontext.ConfirmResult) error {

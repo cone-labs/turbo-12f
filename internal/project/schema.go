@@ -2,6 +2,7 @@ package project
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -375,11 +376,11 @@ func stringList(v any) ([]string, bool) {
 func decodeObject(data []byte) (map[string]any, error) {
 	var v any
 	if err := store.Decode(data, &v); err != nil {
-		return nil, fmt.Errorf("not valid JSON: %v", err)
+		return nil, fmt.Errorf("not valid JSON: %w", err)
 	}
 	obj, ok := v.(map[string]any)
 	if !ok {
-		return nil, fmt.Errorf("must be a JSON object")
+		return nil, errors.New("must be a JSON object")
 	}
 	return obj, nil
 }

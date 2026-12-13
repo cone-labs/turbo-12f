@@ -71,7 +71,7 @@ func (e *Engine) readables(st *State, fr frame, turns []Turn) ([]readable, error
 			err = errors.New("the stored input is missing")
 		}
 		if err != nil {
-			return nil, fmt.Errorf("conversation %s: input %s: %v", st.ID, in.Name, err)
+			return nil, fmt.Errorf("conversation %s: input %s: %w", st.ID, in.Name, err)
 		}
 		out = append(out, readable{Path: path, Text: string(b)})
 	}

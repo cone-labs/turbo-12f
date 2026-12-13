@@ -1,7 +1,9 @@
 package spec_test
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -530,5 +532,12 @@ func TestLintFlagsCapabilityDependencyCyclesAndAllowsDiamond(t *testing.T) {
 			strings.Contains(p.Message, "alpha") && strings.Contains(p.Message, "beta") && strings.Contains(p.Message, "gamma")
 	}) {
 		t.Fatalf("expected cycle message naming alpha, beta, gamma on 3-node cycle, got %+v", ps)
+	}
+}
+
+func TestLoadingAChangeThatIsNotThereKeepsTheFilesystemCauseMatchable(t *testing.T) {
+	_, err := spec.LoadDir(t.TempDir(), "x-1")
+	if err == nil || !strings.Contains(err.Error(), "change x-1") || !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("got %v, want the change named and fs.ErrNotExist matchable", err)
 	}
 }

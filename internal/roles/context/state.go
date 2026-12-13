@@ -126,7 +126,7 @@ func loadState(home record.Home, req string) (*state, error) {
 	}
 	var st state
 	if err := store.Decode(doc.Data, &st); err != nil {
-		return nil, fmt.Errorf("request %s: the conversation state is unreadable: %v", req, err)
+		return nil, fmt.Errorf("request %s: the conversation state is unreadable: %w", req, err)
 	}
 	st.rev = doc.Rev
 	return &st, nil
@@ -355,7 +355,7 @@ func HomeSummary(home record.Home, req string) (StateSummary, error) {
 		Issues []AttachedIssue `json:"issues"`
 	}
 	if err := store.Decode(doc.Data, &raw); err != nil {
-		return StateSummary{}, fmt.Errorf("request %s: the conversation state is unreadable: %v", req, err)
+		return StateSummary{}, fmt.Errorf("request %s: the conversation state is unreadable: %w", req, err)
 	}
 	out := StateSummary{ChangeID: raw.ChangeID}
 	if raw.Draft != nil {

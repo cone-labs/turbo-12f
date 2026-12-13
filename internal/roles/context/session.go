@@ -96,7 +96,7 @@ func (o Options) validate() error {
 func readFile(fsys fs.FS, name string) ([]byte, error) {
 	b, err := fs.ReadFile(fsys, name)
 	if err != nil {
-		return nil, fmt.Errorf("embedded file %s: %v", name, err)
+		return nil, fmt.Errorf("embedded file %s: %w", name, err)
 	}
 	return b, nil
 }

@@ -25,7 +25,7 @@ func (e Engine) EngineerDone(args map[string]any) (string, error) {
 		return "", err
 	}
 	if err := e.atLastGood(l, false); err != nil {
-		return "", fmt.Errorf("%v; do not commit: leave the change uncommitted in the worktree, the core commits it", err)
+		return "", fmt.Errorf("%w; do not commit: leave the change uncommitted in the worktree, the core commits it", err)
 	}
 	tdd, repo := l.tdd, l.repo
 	refuse := func(check, message string) (string, error) {

@@ -87,25 +87,25 @@ func Open(in Input) (Result, error) {
 		}
 		for _, br := range branches {
 			if out, errOut, err := ghrepo.OSGitRun(context.Background(), in.Repo, "push", "origin", "--", "refs/heads/"+br+":refs/heads/"+br); err != nil {
-				return res, writeBlocked(in, start, did, fmt.Errorf("push %s: %v %s", br, err, strings.TrimSpace(out+"\n"+errOut)))
+				return res, writeBlocked(in, start, did, fmt.Errorf("push %s: %w %s", br, err, strings.TrimSpace(out+"\n"+errOut)))
 			}
 		}
 		did = append(did, pushedMsg)
 		url, err := gh(in.Repo, "pr", "list", "--repo", in.Slug, "--base", in.Main, "--head", in.Staging, "--state", "open", "--json", "url", "-q", ".[0].url")
 		if err != nil {
-			return res, writeBlocked(in, start, did, fmt.Errorf("gh pr list: %v %s", err, url))
+			return res, writeBlocked(in, start, did, fmt.Errorf("gh pr list: %w %s", err, url))
 		}
 		title := "Release: " + time.Now().UTC().Format("2006-01-02")
 		if url == "" {
 			out, err := gh(in.Repo, "pr", "create", "--repo", in.Slug, "--base", in.Main, "--head", in.Staging, "--title", title, "--body", body)
 			if err != nil {
-				return res, writeBlocked(in, start, did, fmt.Errorf("gh pr create: %v %s", err, out))
+				return res, writeBlocked(in, start, did, fmt.Errorf("gh pr create: %w %s", err, out))
 			}
 			url = store.LastLine(out)
 			did = append(did, "opened the release pull request")
 		} else {
 			if out, err := gh(in.Repo, "pr", "edit", url, "--body", body); err != nil {
-				return res, writeBlocked(in, start, did, fmt.Errorf("gh pr edit: %v %s", err, out))
+				return res, writeBlocked(in, start, did, fmt.Errorf("gh pr edit: %w %s", err, out))
 			}
 			did = append(did, "updated the release pull request")
 		}
@@ -138,10 +138,10 @@ func writeBlocked(in Input, start time.Time, did []string, cause error) error {
 func ensureRemote(in Input) error {
 	if out, err := gh(in.Repo, "repo", "view", in.Slug, "--json", "name"); err != nil {
 		if in.Adopted {
-			return fmt.Errorf("gh repo view %s: %v %s", in.Slug, err, out)
+			return fmt.Errorf("gh repo view %s: %w %s", in.Slug, err, out)
 		}
 		if out, err := gh(in.Repo, "repo", "create", in.Slug, "--private"); err != nil {
-			return fmt.Errorf("gh repo create %s: %v %s", in.Slug, err, out)
+			return fmt.Errorf("gh repo create %s: %w %s", in.Slug, err, out)
 		}
 	}
 	wantRef, err := ghrepo.ParseRepoRef(in.Slug)
@@ -151,7 +151,7 @@ func ensureRemote(in Input) error {
 	url := wantRef.CloneURL()
 	if cur, err := gitio.Run(in.Repo, "remote", "get-url", "origin"); err != nil {
 		if out, err := gitio.Run(in.Repo, "remote", "add", "origin", url); err != nil {
-			return fmt.Errorf("git remote add: %v %s", err, out)
+			return fmt.Errorf("git remote add: %w %s", err, out)
 		}
 	} else if !ghrepo.SameOriginRepo(cur, wantRef) {
 		return fmt.Errorf("origin is %s, expected %s", strings.TrimSpace(cur), url)

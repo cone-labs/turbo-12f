@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -59,7 +60,10 @@ func stagingConfig(repo string) (project.Config, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			return project.Config{}, errors.New(project.ConfigPath + " missing on staging")
 		}
-		return cfg, errors.New("staging's settings fail their check: " + err.Error())
+		if errors.Is(err, project.ErrConfigCheck) {
+			return cfg, fmt.Errorf("staging's settings fail their check: %w", err)
+		}
+		return cfg, fmt.Errorf("reading staging's settings: %w", err)
 	}
 	return cfg, nil
 }

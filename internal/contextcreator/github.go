@@ -170,7 +170,7 @@ func (e *Engine) deliverGitHub(id string, res *Result) error {
 	}
 	commentID, err := e.postComment(st.Source, text)
 	if err != nil {
-		return fmt.Errorf("%v; the conversation keeps its message: the next poll posts it again", err)
+		return fmt.Errorf("%w; the conversation keeps its message: the next poll posts it again", err)
 	}
 	turn := 0
 	if c := res.Contact(); c != nil {
@@ -208,7 +208,7 @@ func (e *Engine) Poll(ctx context.Context, id string) error {
 	for _, one := range ids {
 		action, err := e.pollOne(ctx, one)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %v", one, err))
+			errs = append(errs, fmt.Errorf("%s: %w", one, err))
 			continue
 		}
 		e.printf("%s: %s\n", one, action)

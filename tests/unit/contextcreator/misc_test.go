@@ -361,6 +361,16 @@ func TestTheCommandLineRefusesWhatItCannotRun(t *testing.T) {
 	}
 }
 
+func TestAskingASubcommandForHelpPrintsTheUsageAndSucceeds(t *testing.T) {
+	g := newRig(t, rigOptions{})
+	c := &cli{t: t, g: g}
+	for _, args := range [][]string{{"start", "-h"}, {"status", "--help"}} {
+		if code := c.run("", args...); code != 0 || !strings.Contains(c.stdout.String(), "usage: t12-cc") || c.stderr.Len() != 0 {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", args, code, c.stdout.String(), c.stderr.String())
+		}
+	}
+}
+
 func TestACommandLineRunsAConversationFromRequestFileToConfirm(t *testing.T) {
 	g := newRig(t, rigOptions{})
 	c := &cli{t: t, g: g}

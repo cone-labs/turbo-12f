@@ -80,7 +80,7 @@ func SetPreference(projectJSON, prefsJSON []byte, key, value string) ([]byte, bo
 		var list []any
 		if strings.HasPrefix(strings.TrimSpace(value), "[") {
 			if err := json.Unmarshal([]byte(value), &list); err != nil {
-				return nil, false, fmt.Errorf("%s: %v", key, err)
+				return nil, false, fmt.Errorf("%s: %w", key, err)
 			}
 		} else {
 			for item := range strings.SplitSeq(value, ",") {

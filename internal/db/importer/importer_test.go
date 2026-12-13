@@ -379,3 +379,16 @@ func TestOnlyOneImportAtATime(t *testing.T) {
 		t.Fatalf("concurrent import = %v", err)
 	}
 }
+
+func TestNotImportedKeepsEveryCauseMatchableUnderTheSameMessage(t *testing.T) {
+	if err := importer.NotImported("folders", nil); err != nil {
+		t.Fatalf("nothing failed, got %v", err)
+	}
+	err := importer.NotImported("event logs", []error{errors.New("a: broken"), db.ErrTransient})
+	if want := "2 event logs were not imported:\n  a: broken\n  " + db.ErrTransient.Error(); err.Error() != want {
+		t.Fatalf("message %q, want %q", err, want)
+	}
+	if !errors.Is(err, db.ErrTransient) {
+		t.Fatalf("%v does not match db.ErrTransient", err)
+	}
+}

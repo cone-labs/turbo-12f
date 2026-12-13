@@ -2,6 +2,7 @@ package rolecontext
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -35,7 +36,7 @@ func Open(home record.Home, req, text string, opts Options) error {
 	}
 	openedTitle, turnText := resolveStartTextAndTitle(clean, opts, startIssues)
 	if turnText == "" && len(imgs) == 0 {
-		return fmt.Errorf("the request is empty: say what you want built or attach an image")
+		return errors.New("the request is empty: say what you want built or attach an image")
 	}
 	stamp := opts.now().UTC().Format(time.RFC3339)
 	_, err = locked(home, req, func() (Result, error) {
@@ -91,7 +92,7 @@ func openRequest(home record.Home, req, openedTitle string, imgs []imginput.Inpu
 func Start(home record.Home, req, text string, opts Options) (Result, error) {
 	clean := strings.TrimSpace(text)
 	if clean == "" && opts.Issue == nil && len(opts.Issues) == 0 && len(opts.Images) == 0 {
-		return Result{}, fmt.Errorf("the request is empty: say what you want built or attach an image")
+		return Result{}, errors.New("the request is empty: say what you want built or attach an image")
 	}
 	return locked(home, req, func() (Result, error) { return runTurn(home, req, clean, opts, true) })
 }
@@ -110,7 +111,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 		return Result{}, err
 	}
 	if first && clean == "" && opts.Issue == nil && len(opts.Issues) == 0 && len(imgs) == 0 {
-		return Result{}, fmt.Errorf("the request is empty: say what you want built or attach an image")
+		return Result{}, errors.New("the request is empty: say what you want built or attach an image")
 	}
 	started := opts.now()
 
@@ -139,7 +140,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 		var openedTitle string
 		openedTitle, turnText = resolveStartTextAndTitle(turnText, opts, startIssues)
 		if turnText == "" && len(imgs) == 0 {
-			return Result{}, fmt.Errorf("the request is empty: say what you want built or attach an image")
+			return Result{}, errors.New("the request is empty: say what you want built or attach an image")
 		}
 
 		stamp := started.UTC().Format(time.RFC3339)
@@ -259,7 +260,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 			return Result{}, err
 		}
 	} else if !st.Pending {
-		return Result{}, fmt.Errorf("nothing to answer: say something, attach an image, or confirm")
+		return Result{}, errors.New("nothing to answer: say something, attach an image, or confirm")
 	}
 
 	return executeTurn(home, req, st, cat, opts, started)
@@ -578,7 +579,7 @@ func failTurn(home record.Home, req string, st *state, opts Options, outcome omp
 		Started: started, Ended: ended, Cost: costOf(opts, outcome, started, ended),
 	})
 	if werr != nil {
-		return fmt.Errorf("%v (the role report failed too: %v)", cause, werr)
+		return fmt.Errorf("%w (the role report failed too: %w)", cause, werr)
 	}
 	return cause
 }

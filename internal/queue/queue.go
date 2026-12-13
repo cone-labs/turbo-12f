@@ -153,7 +153,7 @@ func LoadRuns(h record.Home) ([]Run, error) {
 	for _, name := range names {
 		rec, err := model.ReadRun(h, name)
 		if err != nil {
-			return nil, fmt.Errorf("run %s: %v", name, err)
+			return nil, fmt.Errorf("run %s: %w", name, err)
 		}
 		id, _ := rec["task_id"].(string)
 		phase, _ := rec["phase"].(string)
@@ -183,7 +183,7 @@ func LoadTasks(dir string) ([]Task, error) {
 		file := filepath.Join(dir, e.Name())
 		var rec map[string]any
 		if err := store.LoadJSON(file, &rec); err != nil {
-			return nil, fmt.Errorf("%s: %v", file, err)
+			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 		task := Task{ID: "None", Path: file, Touches: Normalize(rec["touches"])}
 		if id, ok := rec["id"].(string); ok {
@@ -224,7 +224,7 @@ func (h osHost) Prepare(home, taskPath string) (bool, string, error) {
 	case errors.As(err, &exit):
 		return false, stderr.String(), nil
 	}
-	return false, "", fmt.Errorf("cannot run %s: %v", h.t12, err)
+	return false, "", fmt.Errorf("cannot run %s: %w", h.t12, err)
 }
 
 func Main(args []string, env common.Env) int {

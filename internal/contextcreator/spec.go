@@ -2,6 +2,7 @@ package contextcreator
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -119,8 +120,8 @@ func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionError, error) {
 		}
 		reply, err := CheckChange(args, st.FirstRun, mapMD)
 		if err != nil {
-			ce, _ := err.(*CallError)
-			if ce == nil {
+			var ce *CallError
+			if !errors.As(err, &ce) {
 				ce = callError("call", "", "%v", err)
 			}
 			last = ce

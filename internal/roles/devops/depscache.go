@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"math"
 	"os"
 	"os/exec"
@@ -279,7 +280,7 @@ func loadDepsCache(cacheDir string) (depsCacheMeta, string, bool) {
 }
 
 func evictCacheDir(cacheRoot, cacheDir string) {
-	if _, err := os.Lstat(cacheDir); os.IsNotExist(err) {
+	if _, err := os.Lstat(cacheDir); errors.Is(err, fs.ErrNotExist) {
 		return
 	}
 	trash := filepath.Join(cacheRoot, filepath.Base(cacheDir)+".dead-"+strings.ToLower(rand.Text()[:8]))
@@ -295,7 +296,7 @@ func (s *session) restoreDepsCache(dir string, argv []string, key, cacheDir stri
 	dst := filepath.Join(dir, "node_modules")
 	if err := copyNodeModules(cachedNM, dst); err != nil {
 		if rmErr := os.RemoveAll(dst); rmErr != nil {
-			return ran{}, false, "", fmt.Errorf("remove partial node_modules after deps cache restore failure (%v): %w", err, rmErr)
+			return ran{}, false, "", fmt.Errorf("remove partial node_modules after deps cache restore failure (%w): %w", err, rmErr)
 		}
 		return ran{}, false, fmt.Sprintf("Deps cache restore for key %s failed: %v", key, err), nil
 	}

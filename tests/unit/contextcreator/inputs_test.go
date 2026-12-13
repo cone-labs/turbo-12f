@@ -161,6 +161,8 @@ func TestAnXlsxIsReadAsSheetsOfTabSeparatedRows(t *testing.T) {
 	}
 	if _, err := (inputs.Options{}).Convert(filepath.Join(dir, "bad.xlsx")); err == nil || !strings.Contains(err.Error(), "input bad.xlsx: not a valid xlsx workbook") {
 		t.Errorf("a file that is not a workbook: %v", err)
+	} else if !errors.Is(err, zip.ErrFormat) {
+		t.Errorf("a file that is not a workbook lost its cause: %v", err)
 	}
 }
 

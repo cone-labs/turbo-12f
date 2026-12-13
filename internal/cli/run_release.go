@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -110,7 +111,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 		return release.Checks{}, err
 	}
 	wt := filepath.Join(s.h.Dir, "worktrees", c.Request+"@"+orchestrator.ReleaseLane)
-	if _, err := os.Stat(wt); os.IsNotExist(err) {
+	if _, err := os.Stat(wt); errors.Is(err, fs.ErrNotExist) {
 		if _, err := gitio.Run(s.b.repo, "worktree", "add", "-q", "--detach", wt, commit); err != nil {
 			return release.Checks{}, err
 		}

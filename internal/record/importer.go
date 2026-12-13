@@ -70,22 +70,19 @@ func importConversations(ctx context.Context, e *importer.Env) error {
 	if err != nil {
 		return err
 	}
-	var errs []string
+	var errs []error
 	for _, d := range dirs {
 		if !d.IsDir() || !idPattern.MatchString(d.Name()) {
 			continue
 		}
 		if err := importConversation(ctx, e, d.Name(), byDir); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
 	if err := importHomeDecisions(ctx, e); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, err)
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%d request folders were not imported:\n  %s", len(errs), strings.Join(errs, "\n  "))
-	}
-	return nil
+	return importer.NotImported("request folders", errs)
 }
 
 func importConversation(ctx context.Context, e *importer.Env, req string, byDir map[string]string) error {

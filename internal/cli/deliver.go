@@ -57,7 +57,7 @@ func deliver(host stepHost, adapter, reportPath string, resolves bool) error {
 	}
 	var parsed any
 	if err := store.Decode(data, &parsed); err != nil {
-		return fmt.Errorf("delivery report is not valid JSON: %v", err)
+		return fmt.Errorf("delivery report is not valid JSON: %w", err)
 	}
 	report, ok := parsed.(map[string]any)
 	if !ok {

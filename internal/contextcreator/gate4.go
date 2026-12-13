@@ -47,7 +47,7 @@ func CheckBuilder(args map[string]any, ids []string) ([]BuilderRequirement, erro
 		Requirements []BuilderRequirement `json:"requirements"`
 	}
 	if err := json.Unmarshal(raw, &in); err != nil {
-		return nil, fmt.Errorf("wrong field type: %v", err)
+		return nil, fmt.Errorf("wrong field type: %w", err)
 	}
 	got := make([]string, len(in.Requirements))
 	for i, r := range in.Requirements {
@@ -81,7 +81,7 @@ func CheckVerdicts(args map[string]any, ids []string) ([]Verdict, error) {
 		Requirements []Verdict `json:"requirements"`
 	}
 	if err := json.Unmarshal(raw, &in); err != nil {
-		return nil, fmt.Errorf("wrong field type: %v", err)
+		return nil, fmt.Errorf("wrong field type: %w", err)
 	}
 	got := make([]string, len(in.Requirements))
 	for i, r := range in.Requirements {

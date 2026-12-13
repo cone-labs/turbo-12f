@@ -83,14 +83,17 @@ type FatalError struct {
 
 func (f FatalError) Error() string { return f.Msg }
 
-func Die(format string, args ...any) error { return FatalError{Code: 1, Msg: fmt.Sprintf(format, args...)} }
+func Die(format string, args ...any) error {
+	return FatalError{Code: 1, Msg: fmt.Sprintf(format, args...)}
+}
 
 func (e Env) Exit(err error) int {
 	if err == nil {
 		return 0
 	}
 	code := 1
-	if f, ok := err.(FatalError); ok {
+	var f FatalError
+	if errors.As(err, &f) {
 		code = f.Code
 	}
 	fmt.Fprintln(e.Stderr, err.Error())

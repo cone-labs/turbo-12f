@@ -1,7 +1,9 @@
 package devops
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -90,7 +92,7 @@ func DeployDryRun(home record.Home, spec DeploySpec) (DeployResult, error) {
 	}
 	b.done("Toolchain: %s", tc)
 
-	if _, err := os.Stat(filepath.Join(dir, "node_modules")); os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "node_modules")); errors.Is(err, fs.ErrNotExist) {
 		install, err := s.installWithCache(dir, prod.Commands.Install, func() (ran, error) {
 			return s.install(dir, prod.Commands.Install, 0)
 		})

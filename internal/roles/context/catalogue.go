@@ -48,11 +48,11 @@ func loadCatalogue(opts Options) (loadedCatalogue, error) {
 	}
 	data, err := fs.ReadFile(fsys, typ+".json")
 	if err != nil {
-		return loadedCatalogue{}, fmt.Errorf("no catalogue for project type %q: %v", typ, err)
+		return loadedCatalogue{}, fmt.Errorf("no catalogue for project type %q: %w", typ, err)
 	}
 	var c loadedCatalogue
 	if err := json.Unmarshal(data, &c); err != nil {
-		return loadedCatalogue{}, fmt.Errorf("catalogue %s: %v", typ, err)
+		return loadedCatalogue{}, fmt.Errorf("catalogue %s: %w", typ, err)
 	}
 	if c.Version < 1 {
 		return loadedCatalogue{}, fmt.Errorf("catalogue %s has no version", typ)

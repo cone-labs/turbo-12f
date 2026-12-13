@@ -129,7 +129,7 @@ func intakeProfile(env common.Env, adapter, repoConfig, trunkRepo, trunk string)
 		source = repoConfig
 		data, err := os.ReadFile(repoConfig)
 		if err != nil {
-			return nil, nil, fmt.Errorf("cannot read %s: %v", source, err)
+			return nil, nil, fmt.Errorf("cannot read %s: %w", source, err)
 		}
 		text = string(data)
 	default:

@@ -192,7 +192,7 @@ func CheckStatic(entry map[string]any) error {
 		return fmt.Errorf("static check %s must have a non-empty argv command", quote(entry["name"]))
 	}
 	if err := sandbox.CheckCommand(Strings(entry["command"])); err != nil {
-		return fmt.Errorf("static check %s rejected at admission: %v", quote(entry["name"]), err)
+		return fmt.Errorf("static check %s rejected at admission: %w", quote(entry["name"]), err)
 	}
 	var extra []string
 	for key := range entry {
@@ -326,11 +326,11 @@ func NewRun(task map[string]any, repo, home, baseCommit string, roles map[string
 		static = append(static, map[string]any{"name": entry["name"], "command": Strings(entry["command"])})
 	}
 	if len(static) == 0 {
-		return nil, fmt.Errorf("task must declare at least one static check")
+		return nil, errors.New("task must declare at least one static check")
 	}
 	criteria, _ := task["acceptance_criteria"].([]any)
 	if len(criteria) == 0 {
-		return nil, fmt.Errorf("task must declare at least one acceptance criterion")
+		return nil, errors.New("task must declare at least one acceptance criterion")
 	}
 	required := slices.Clone(DefaultReviews)
 	if v, ok := task["required_reviews"]; ok {

@@ -45,7 +45,7 @@ func cmdPrepare(e env, set *flag.FlagSet, args []string) error {
 	}
 	var task map[string]any
 	if err := store.LoadJSON(*taskFile, &task); err != nil {
-		return fmt.Errorf("task file %s: %v", *taskFile, err)
+		return fmt.Errorf("task file %s: %w", *taskFile, err)
 	}
 	taskID, _ := task["id"].(string)
 	trunk := "main"
@@ -258,7 +258,7 @@ func sortedRoles(prof profile.Profile) []string {
 func checkCommands(merged map[string]any, prof profile.Profile) error {
 	check := func(key string, argv []string) error {
 		if err := sandbox.CheckCommand(argv); err != nil {
-			return fmt.Errorf("%s rejected at admission: %v", key, err)
+			return fmt.Errorf("%s rejected at admission: %w", key, err)
 		}
 		return nil
 	}

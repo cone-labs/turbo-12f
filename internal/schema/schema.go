@@ -89,7 +89,7 @@ func Unmarshal[T any](args map[string]any) (T, error) {
 		return out, err
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return out, fmt.Errorf("wrong field type: %v", err)
+		return out, fmt.Errorf("wrong field type: %w", err)
 	}
 	return out, nil
 }

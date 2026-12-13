@@ -462,7 +462,7 @@ func (e *Engine) failed(st *State, err error) error {
 	if serr := e.store.Save(st, e.Now()); serr != nil {
 		return errors.Join(err, serr)
 	}
-	return fmt.Errorf("%v\nconversation %s keeps its state: run `t12-cc resume --home %s --id %s` to try again",
+	return fmt.Errorf("%w\nconversation %s keeps its state: run `t12-cc resume --home %s --id %s` to try again",
 		err, st.ID, e.Home, st.ID)
 }
 

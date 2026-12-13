@@ -1251,7 +1251,7 @@ func openLane(cfg Config, task strategist.Task) (Ctx, error) {
 	if ctx.Base != "" {
 		if _, err := os.Stat(wt); err != nil {
 			if err := restoreLaneWorktree(cfg.Repo, wt, branch, ctx.Base); err != nil {
-				return ctx, fmt.Errorf("lane %s worktree %s is gone and could not be restored: %v", id, wt, err)
+				return ctx, fmt.Errorf("lane %s worktree %s is gone and could not be restored: %w", id, wt, err)
 			}
 		}
 		ctx.Base = gitio.AdvanceBase(cfg.Repo, branch, cfg.Staging, ctx.Base)
@@ -1259,7 +1259,7 @@ func openLane(cfg Config, task strategist.Task) (Ctx, error) {
 	}
 	base, err := gitio.Run(cfg.Repo, "rev-parse", cfg.Staging)
 	if err != nil {
-		return ctx, fmt.Errorf("no %s branch in %s: %v", cfg.Staging, cfg.Repo, err)
+		return ctx, fmt.Errorf("no %s branch in %s: %w", cfg.Staging, cfg.Repo, err)
 	}
 	if err := gitio.Exec.RemoveWorktreeForce(cfg.Repo, wt); err != nil {
 		return ctx, err
