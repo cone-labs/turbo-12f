@@ -1,0 +1,40 @@
+// Command zz-render prints the change files a builder reads for the plan P0 or P1 of a zz-ab outcome. Throwaway.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
+)
+
+func main() {
+	raw, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	var o struct {
+		P0 *struct{ Change spec.Change } `json:"p0"`
+		P1 *struct{ Change spec.Change } `json:"p1"`
+	}
+	if err := json.Unmarshal(raw, &o); err != nil {
+		panic(err)
+	}
+	p := o.P0
+	if os.Args[2] == "p1" {
+		p = o.P1
+	}
+	if p == nil {
+		return
+	}
+	for _, f := range spec.Files(p.Change) {
+		base := filepath.Base(f.Path)
+		if spec.IsView(base) || base == "attachments.json" {
+			continue
+		}
+		fmt.Printf("=== %s ===\n%s\n", f.Path, strings.TrimRight(f.Content, "\n"))
+	}
+}
