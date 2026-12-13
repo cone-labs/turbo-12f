@@ -218,19 +218,19 @@ func gateCost(o Options, started, ended time.Time, outcomes ...omprpc.Outcome) r
 }
 
 func JudgeChange(home record.Home, req string, c spec.Change, living string, o Options) (SpecJudgeResult, error) {
-	return judgeChange(home, req, c, living, o, judgeRun{step: "spec-judge", blocking: true, failClosed: true})
+	return judgeChange(home, req, c, living, o, judgeRun{step: "spec-judge", isBlocking: true, isFailClosed: true})
 }
 
 type judgeRun struct {
-	step                 string
-	blocking, failClosed bool
-	skipSingular         bool
+	step                     string
+	isBlocking, isFailClosed bool
+	isSingularSkipped        bool
 }
 
 const skipSingularNote = "\n\nDo not judge `singular`: a requirement that states more than one thing passes on that count, and the verdict for the set must not ask to split requirements."
 
 func judgeChange(home record.Home, req string, c spec.Change, living string, o Options, run judgeRun) (SpecJudgeResult, error) {
-	step, blocking := run.step, run.blocking
+	step, blocking := run.step, run.isBlocking
 	if home.DB == nil || req == "" {
 		return SpecJudgeResult{}, errors.New("rolecontext: state home and request id are required")
 	}
@@ -245,7 +245,7 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 	at := logAt{home, req, step}
 	started := o.now()
 	prompt := judgePrompt(text, requirements, living)
-	if run.skipSingular {
+	if run.isSingularSkipped {
 		prompt += skipSingularNote
 	}
 	judged, outcome, err := runChecked(o, at, judgeSession(), id+"/judge", prompt,
@@ -265,7 +265,7 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 	}
 	if err != nil {
 		report.Done, report.Next = nil, "Run the spec judge again"
-		if run.failClosed {
+		if run.isFailClosed {
 			report.Verdict = record.Blocked
 		}
 		report.NotDone = []string{"The spec judge could not finish: " + err.Error()}
@@ -273,7 +273,7 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 		res.Report = ref
 		return res, errors.Join(err, werr)
 	}
-	if run.skipSingular {
+	if run.isSingularSkipped {
 		for i, r := range judged.Requirements {
 			if r.Verdict == verdictFail && r.Characteristic == "singular" {
 				judged.Requirements[i].Verdict = verdictPass

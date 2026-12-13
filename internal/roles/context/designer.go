@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	DesignerPromptFile     = "prompts/designer.md"
+	designerPromptFile     = "prompts/designer.md"
 	DesignerToolName       = "design_pass"
 	DesignerSkillRole      = "designer"
 	DesignerOffEnv         = "T12_DESIGNER"
@@ -30,7 +30,7 @@ const (
 	designHeading      = "## Design direction"
 )
 
-var DesignSystems = []string{"turbo-12f", "client-brand", "geist", "optics", "shadcn-base-ui"}
+var designSystems = []string{"turbo-12f", "client-brand", "geist", "optics", "shadcn-base-ui"}
 
 var designSystemNames = map[string]string{
 	"turbo-12f":      "the turbo-12f design system",
@@ -134,11 +134,11 @@ func designerSession() sessionKind {
 		"layout":  schema.Described(schema.Enum(MockLayouts...), "dashboard and mobile-app templates only"),
 		"eyebrow": schema.Described(schema.String(), "only an empty string, which removes decorative words above the headline; never new words"),
 	}, "id")
-	return sessionKind{prompt: DesignerPromptFile, skills: DesignerSkillRole, tool: DesignerToolName,
+	return sessionKind{prompt: designerPromptFile, skills: DesignerSkillRole, tool: DesignerToolName,
 		description: "Hand back the design pass: the design system chosen, a design brief for the builders and, only where the mock needs it, a new mood, font, theme or per-screen layout, or an eyebrow removed. Call it exactly once.",
 		args: schema.Object(map[string]any{
-			"system":  schema.Described(schema.Enum(DesignSystems...), "the design system the look is taken from"),
-			"second":  schema.Described(schema.Enum(DesignSystems...), "a second source, only when it fixes one clear gap"),
+			"system":  schema.Described(schema.Enum(designSystems...), "the design system the look is taken from"),
+			"second":  schema.Described(schema.Enum(designSystems...), "a second source, only when it fixes one clear gap"),
 			"brief":   schema.Described(schema.Text(), fmt.Sprintf("the design direction for the builders, at most %d characters", maxDesignBrief)),
 			"mood":    schema.Described(schema.Enum(MockMoods...), "only when the Context creator's mood does not fit"),
 			"font":    schema.Described(schema.Enum(MockFonts...), "only when the Context creator's font does not fit"),

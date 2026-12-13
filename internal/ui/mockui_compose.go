@@ -195,15 +195,15 @@ func (c *mockCtx) listBody() string {
 		return ""
 	}
 	type group struct {
-		label string
-		rest  bool
-		idx   []int
+		label  string
+		isRest bool
+		idx    []int
 	}
 	var gs []group
 	if boardShaped(items) {
 		heads, members := groups(items)
 		for g, h := range heads {
-			gs = append(gs, group{label: h, rest: true, idx: members[g]})
+			gs = append(gs, group{label: h, isRest: true, idx: members[g]})
 		}
 	} else if taskLike(c.scr) {
 		var open, done []int
@@ -232,7 +232,7 @@ func (c *mockCtx) listBody() string {
 		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="list">`, band(g.label, len(g.idx)))
 		for _, i := range g.idx {
 			text := items[i].Meta
-			if g.rest {
+			if g.isRest {
 				_, text = groupOf(items[i])
 			}
 			b.WriteString(listRow(items[i], text))
@@ -532,7 +532,7 @@ func (c *mockCtx) chartBody() string {
 	t, qs, ok := sumOf(items)
 	var b strings.Builder
 	b.WriteString(`<div class="fin">`)
-	if t.same && t.n >= 2 {
+	if t.isSame && t.n >= 2 {
 		writeTotal(&b, t)
 	}
 	peak := 0.0

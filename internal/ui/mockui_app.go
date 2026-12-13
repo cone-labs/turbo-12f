@@ -26,7 +26,7 @@ type totals struct {
 	used, limit float64
 	unit, word  string
 	n           int
-	same        bool
+	isSame      bool
 }
 
 func ratioTail(meta string) string {
@@ -35,13 +35,13 @@ func ratioTail(meta string) string {
 
 func sumOf(items []rolecontext.MockItem) (t totals, qs []quantity, ok []bool) {
 	qs, ok = quantities(items)
-	t.same = true
+	t.isSame = true
 	for i, q := range qs {
 		if !ok[i] || !q.Ratio || q.Unit == "%" {
 			continue
 		}
 		if t.n > 0 && (q.Unit != t.unit || ratioTail(items[i].Meta) != t.word) {
-			t.same = t.same && q.Unit == t.unit
+			t.isSame = t.isSame && q.Unit == t.unit
 			t.word = ""
 		} else if t.n == 0 {
 			t.word = ratioTail(items[i].Meta)

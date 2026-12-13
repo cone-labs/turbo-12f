@@ -88,7 +88,7 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 	}
 	blocking := mode == reviewBlock && round <= maxBlockingReviews
 	uiProgress("context: a reviewer is reading the plan")
-	run := judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), blocking: blocking, skipSingular: true}
+	run := judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), isBlocking: blocking, isSingularSkipped: true}
 	res, err := judgeChange(home, req, change, "", opts, run)
 	if err != nil {
 		uiProgress("context: the review could not finish: %v", err)

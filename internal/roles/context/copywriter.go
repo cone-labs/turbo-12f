@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	CopywriterPromptFile = "prompts/copywriter.md"
+	copywriterPromptFile = "prompts/copywriter.md"
 	CopywriterToolName   = "copy_pass"
 	copywriterModelTurns = 3
 	maxCopyPool          = 30
@@ -66,7 +66,7 @@ func copywriterSession() sessionKind {
 		"names":    list("single invented names for a row of partners or customers, 1 or 2 words; never real companies"),
 		"values":   list("figures, prices, dates, times, percentages and counts as they would show in a table or card"),
 	}, "screen", "headings", "lines", "labels", "actions", "names", "values")
-	return sessionKind{prompt: CopywriterPromptFile, tool: CopywriterToolName,
+	return sessionKind{prompt: copywriterPromptFile, tool: CopywriterToolName,
 		description: "Hand back the words for each screen of the mock: lists the page's text boxes are filled from. Call it exactly once.",
 		args:        schema.Object(map[string]any{"screens": schema.Array(screen, maxMockScreens)}, "screens")}
 }
