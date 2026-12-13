@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -75,7 +76,11 @@ func (s *Server) projectEnvSet(w http.ResponseWriter, r *http.Request, v viewer)
 	}
 	entry, err := projectenv.Open(s.Home).Set(name, strings.TrimSpace(r.PostFormValue("name")), r.PostFormValue("value"), envs, v.User.Email)
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		if errors.Is(err, projectenv.ErrNoKey) {
+			deny(w, http.StatusServiceUnavailable, "this factory has no key to seal project variables with (T12_PROJECT_ENV_KEY); ask the Operator")
+			return
+		}
+		s.denyOrFail(w, err, http.StatusBadRequest)
 		return
 	}
 	okJSON(w, fields{"name": entry.Name, "environments": entry.Environments})

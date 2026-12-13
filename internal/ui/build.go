@@ -113,7 +113,7 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request, v viewer) {
 	if s.Cloud != nil {
 		pv := s.previewOf(a)
 		if pv.URL == "" {
-			done(w, errors.New(pv.Failed))
+			s.reply(w, errors.New(pv.Failed))
 			return
 		}
 		okJSON(w, fields{"url": pv.URL})
@@ -124,10 +124,10 @@ func (s *Server) preview(w http.ResponseWriter, r *http.Request, v viewer) {
 			okJSON(w)
 			return
 		}
-		done(w, fmt.Errorf("a preview of %s is running on port %d; the machine serves one project's preview at a time", pv.note, previewPort()))
+		s.reply(w, fmt.Errorf("a preview of %s is running on port %d; the machine serves one project's preview at a time", pv.note, previewPort()))
 		return
 	}
-	done(w, s.start(localSlot(previewKey).as(v.User.Email), a.Project, jobSlot{}, "preview", "--home", s.Home.Dir, "--request", a.ID, "--port", strconv.Itoa(previewPort())))
+	s.reply(w, s.start(localSlot(previewKey).as(v.User.Email), a.Project, jobSlot{}, "preview", "--home", s.Home.Dir, "--request", a.ID, "--port", strconv.Itoa(previewPort())))
 }
 
 const previewKey = "preview"

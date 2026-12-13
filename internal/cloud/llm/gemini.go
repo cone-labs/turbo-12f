@@ -95,8 +95,7 @@ func callGemini(ctx context.Context, client *http.Client, cfg Config, spec omprp
 	if base == "" {
 		base = defaultGeminiBase
 	}
-	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent?key=%s",
-		base, url.PathEscape(cfg.Model), url.QueryEscape(cfg.APIKey))
+	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", base, url.PathEscape(cfg.Model))
 
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
@@ -107,6 +106,7 @@ func callGemini(ctx context.Context, client *http.Client, cfg Config, spec omprp
 		return providerResponse{}, history, err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-goog-api-key", cfg.APIKey)
 
 	resp, err := client.Do(req)
 	if err != nil {

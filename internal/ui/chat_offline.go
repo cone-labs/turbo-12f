@@ -140,7 +140,7 @@ func (o *offlineChat) answer(w http.ResponseWriter, r *http.Request, id string) 
 	}
 	sub, err := parseTurnSubmission(w, r)
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return true
 	}
 	if len(sub.images) > 0 {

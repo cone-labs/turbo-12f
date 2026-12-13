@@ -1,11 +1,9 @@
 package ui
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 
-	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/roles/deslop"
 )
 
@@ -38,11 +36,7 @@ func (s *Server) rejectRuleSuggestion(w http.ResponseWriter, r *http.Request, v 
 		why = "Rejected from the project overview."
 	}
 	if _, err := deslop.DecideGuardrail(s.Home, name, false, v.User.Email, why); err != nil {
-		if errors.Is(err, db.ErrTransient) || errors.Is(err, db.ErrQuota) {
-			s.fail(w, err)
-			return
-		}
-		done(w, err)
+		s.reply(w, err)
 		return
 	}
 	okJSON(w)

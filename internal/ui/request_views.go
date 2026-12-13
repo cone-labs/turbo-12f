@@ -785,7 +785,7 @@ func (s *Server) requestImage(w http.ResponseWriter, r *http.Request, v viewer) 
 	}
 	data, err := s.Home.ReadBlob(a.ID, match.Ref)
 	if err != nil {
-		notFound(w)
+		s.notFoundOrFail(w, err)
 		return
 	}
 	validated, err := imginput.ValidateBytes(match.Name, data)

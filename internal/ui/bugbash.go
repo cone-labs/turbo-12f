@@ -201,13 +201,13 @@ func (s *Server) bugbashAction(verb string) handler {
 				return
 			}
 			if result == "fail" && note == "" {
-				done(w, errors.New("say what you saw for a fail"))
+				s.reply(w, errors.New("say what you saw for a fail"))
 				return
 			}
 			args = append(args, "--step", r.PostFormValue("step"), "--result", result)
 		case "report":
 			if note == "" {
-				done(w, errors.New("say what went wrong"))
+				s.reply(w, errors.New("say what went wrong"))
 				return
 			}
 		}
@@ -215,10 +215,10 @@ func (s *Server) bugbashAction(verb string) handler {
 			args = append(args, "--note", note)
 		}
 		if s.Cloud != nil {
-			done(w, s.cloudBugbashAction(a.ID, verb, r.PostFormValue("step"), r.PostFormValue("result"), note, v.User.Email))
+			s.reply(w, s.cloudBugbashAction(a.ID, verb, r.PostFormValue("step"), r.PostFormValue("result"), note, v.User.Email))
 			return
 		}
-		done(w, s.command(v.User.Email, a.ID, args...))
+		s.reply(w, s.command(v.User.Email, a.ID, args...))
 	}
 }
 

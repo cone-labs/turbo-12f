@@ -192,14 +192,14 @@ func (s *Server) haltJob(paused bool) func(http.ResponseWriter, *http.Request, v
 			}
 			key = a.ID
 		default:
-			done(w, errNotWorking)
+			s.reply(w, errNotWorking)
 			return
 		}
 		if s.Cloud != nil {
-			done(w, s.Cloud.CancelJob(s.Home, key, paused, v.User.Email))
+			s.reply(w, s.Cloud.CancelJob(s.Home, key, paused, v.User.Email))
 			return
 		}
-		done(w, s.jobs.halt(key, paused, v.User.Email))
+		s.reply(w, s.jobs.halt(key, paused, v.User.Email))
 	}
 }
 
@@ -218,7 +218,7 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 				deny(w, http.StatusForbidden, a.cannot("try the build again", "Developer"))
 				return
 			}
-			done(w, s.startBuild(v.User.Email, a.ID, "", false))
+			s.reply(w, s.startBuild(v.User.Email, a.ID, "", false))
 			return
 		}
 		c, err := rolecontext.View(s.Home, a.ID)
@@ -231,10 +231,10 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 				deny(w, http.StatusForbidden, a.cannot("try the conversation again", "Developer"))
 				return
 			}
-			done(w, s.Cloud.RunAsk(s.Home, CloudAskInput{RequestID: a.ID, First: false, By: v.User.Email}))
+			s.reply(w, s.Cloud.RunAsk(s.Home, CloudAskInput{RequestID: a.ID, First: false, By: v.User.Email}))
 			return
 		}
-		done(w, errors.New("nothing is paused on this conversation"))
+		s.reply(w, errors.New("nothing is paused on this conversation"))
 		return
 	}
 	if run := s.jobs.get(runJob(a.ID)); run.paused != nil {
@@ -242,7 +242,7 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 			deny(w, http.StatusForbidden, a.cannot("try the build again", "Developer"))
 			return
 		}
-		done(w, s.startBuild(v.User.Email, a.ID, "", false))
+		s.reply(w, s.startBuild(v.User.Email, a.ID, "", false))
 		return
 	}
 	jb := s.jobs.get(a.ID)
@@ -260,8 +260,8 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 			deny(w, http.StatusForbidden, a.cannot("try the conversation again", "Developer"))
 			return
 		}
-		done(w, s.command(v.User.Email, a.ID, "ask", "--home", s.Home.Dir, "--request", a.ID, "--resume"))
+		s.reply(w, s.command(v.User.Email, a.ID, "ask", "--home", s.Home.Dir, "--request", a.ID, "--resume"))
 		return
 	}
-	done(w, errors.New("nothing is paused on this conversation"))
+	s.reply(w, errors.New("nothing is paused on this conversation"))
 }

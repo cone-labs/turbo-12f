@@ -229,7 +229,7 @@ func (s *Server) evidence(w http.ResponseWriter, r *http.Request, v viewer) {
 	scope, file := record.RequestScope(a.ID), "evidence/"+name
 	sum, err := s.Home.FileSum(scope, file)
 	if err != nil {
-		notFound(w)
+		s.notFoundOrFail(w, err)
 		return
 	}
 	etag := `"` + sum + `"`
@@ -242,7 +242,7 @@ func (s *Server) evidence(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	data, err := s.Home.ReadFile(scope, file)
 	if err != nil {
-		notFound(w)
+		s.notFoundOrFail(w, err)
 		return
 	}
 	h.Set("X-Content-Type-Options", "nosniff")

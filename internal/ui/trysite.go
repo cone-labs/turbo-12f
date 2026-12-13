@@ -97,5 +97,5 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		deny(w, http.StatusConflict, refusal.Reason)
 		return
 	}
-	done(w, s.Cloud.Dispatch(s.Home, trysite.Slot(a.Project), a.ID, "try-publish", a.Project, b.GitHub, v.User.Email, nil))
+	s.reply(w, s.Cloud.Dispatch(s.Home, trysite.Slot(a.Project), a.ID, "try-publish", a.Project, b.GitHub, v.User.Email, nil))
 }

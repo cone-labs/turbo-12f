@@ -211,7 +211,7 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request, v viewer)
 		}
 		meta, gerr := calls.repo(ref.Slug())
 		if gerr != nil {
-			deny(w, githubErrorStatus(gerr), gerr.Error())
+			s.denyGitHubCall(w, gerr)
 			return
 		}
 		if cp, known, _ := s.Home.FindProjectByRepo(meta.FullName); known {
@@ -962,31 +962,37 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request, v viewer)
 		return
 	}
 
-	if set, oerr := observer.ReadSetting(s.Home); oerr == nil {
-		changed := false
-		if slices.Contains(set.Projects, name) {
-			set.Projects = slices.DeleteFunc(set.Projects, func(p string) bool { return p == name })
+	set, err := observer.ReadSetting(s.Home)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	changed := false
+	if slices.Contains(set.Projects, name) {
+		set.Projects = slices.DeleteFunc(set.Projects, func(p string) bool { return p == name })
+		changed = true
+	}
+	if deleteConvs && len(matchingIDs) > 0 {
+		convSet := make(map[string]struct{}, len(matchingIDs))
+		for _, id := range matchingIDs {
+			convSet[id] = struct{}{}
+		}
+		before := len(set.Conversations)
+		set.Conversations = slices.DeleteFunc(set.Conversations, func(id string) bool {
+			_, drop := convSet[id]
+			return drop
+		})
+		if len(set.Conversations) != before {
 			changed = true
 		}
-		if deleteConvs && len(matchingIDs) > 0 {
-			convSet := make(map[string]struct{}, len(matchingIDs))
-			for _, id := range matchingIDs {
-				convSet[id] = struct{}{}
-			}
-			before := len(set.Conversations)
-			set.Conversations = slices.DeleteFunc(set.Conversations, func(id string) bool {
-				_, drop := convSet[id]
-				return drop
-			})
-			if len(set.Conversations) != before {
-				changed = true
-			}
+	}
+	if changed {
+		if !set.HasTargets() {
+			set.On = false
 		}
-		if changed {
-			if !set.HasTargets() {
-				set.On = false
-			}
-			_ = observer.WriteSetting(s.Home, set)
+		if err := observer.WriteSetting(s.Home, set); err != nil {
+			s.fail(w, err)
+			return
 		}
 	}
 

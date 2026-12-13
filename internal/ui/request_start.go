@@ -27,7 +27,7 @@ type startTarget struct {
 func (s *Server) startRequest(w http.ResponseWriter, r *http.Request, v viewer) {
 	sub, err := parseTurnSubmission(w, r)
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return
 	}
 	id, err := s.startConversation(r.Context(), v, sub)
@@ -288,7 +288,7 @@ func (s *Server) resolveStartRepoTarget(st access.State, v viewer, rawRepo, proj
 	}
 	repoMeta, gerr := calls.repo(ref.Slug())
 	if gerr != nil {
-		return startTarget{}, &actionError{status: githubErrorStatus(gerr), err: gerr}
+		return startTarget{}, githubCallError(gerr)
 	}
 	canonicalSlug := cmp.Or(strings.TrimSpace(repoMeta.FullName), ref.Slug())
 	if !strings.EqualFold(canonicalSlug, ref.Slug()) {
@@ -344,7 +344,7 @@ func (s *Server) fetchStartIssues(rawIssues []string, target startTarget) ([]ghi
 	for _, ref := range refs {
 		iss, ferr := s.readIssue(ref.String())
 		if ferr != nil {
-			return nil, nil, nil, &actionError{status: githubErrorStatus(ferr), err: ferr}
+			return nil, nil, nil, githubCallError(ferr)
 		}
 		fetched = append(fetched, iss)
 	}

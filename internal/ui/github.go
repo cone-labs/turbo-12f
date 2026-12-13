@@ -121,6 +121,29 @@ func githubErrorStatus(err error) int {
 	}
 }
 
+type upstreamError struct{ err error }
+
+func (e *upstreamError) Error() string { return e.err.Error() }
+
+func (e *upstreamError) Unwrap() error { return e.err }
+
+func (s *Server) denyGitHubCall(w http.ResponseWriter, err error) {
+	var gerr *ghcli.Error
+	if errors.As(err, &gerr) {
+		deny(w, githubErrorStatus(err), err.Error())
+		return
+	}
+	s.fail(w, &upstreamError{err})
+}
+
+func githubCallError(err error) error {
+	var gerr *ghcli.Error
+	if errors.As(err, &gerr) {
+		return &actionError{status: githubErrorStatus(err), err: err}
+	}
+	return &upstreamError{err}
+}
+
 func (s *Server) denyGitHub(w http.ResponseWriter, err error) {
 	var nc *connections.NotConnectedError
 	if errors.As(err, &nc) || strings.Contains(err.Error(), "sign in with GitHub again") {
@@ -154,7 +177,7 @@ func (s *Server) githubRepos(w http.ResponseWriter, r *http.Request, v viewer) {
 			})
 			return
 		}
-		deny(w, githubErrorStatus(err), err.Error())
+		s.denyGitHubCall(w, err)
 		return
 	}
 
@@ -287,7 +310,7 @@ func (s *Server) githubIssues(w http.ResponseWriter, r *http.Request, v viewer) 
 			})
 			return
 		}
-		deny(w, githubErrorStatus(err), err.Error())
+		s.denyGitHubCall(w, err)
 		return
 	}
 	if issues == nil {

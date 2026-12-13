@@ -651,12 +651,19 @@ func okJSON(w http.ResponseWriter, extra ...fields) {
 	writeJSON(w, http.StatusOK, body)
 }
 
-func done(w http.ResponseWriter, err error) {
-	if err != nil {
+func infrastructureFailure(err error) bool {
+	return errors.Is(err, db.ErrQuota) || errors.Is(err, db.ErrTransient) || errors.Is(err, context.DeadlineExceeded)
+}
+
+func (s *Server) reply(w http.ResponseWriter, err error) {
+	switch {
+	case err == nil:
+		okJSON(w)
+	case infrastructureFailure(err):
+		s.fail(w, err)
+	default:
 		deny(w, http.StatusConflict, err.Error())
-		return
 	}
-	okJSON(w)
 }
 
 func (s *Server) fail(w http.ResponseWriter, err error) {
@@ -677,6 +684,9 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, db.ErrTransient):
 		status = http.StatusServiceUnavailable
 		body["detail"] = "The database is temporarily unavailable."
+	case errors.As(err, new(*upstreamError)):
+		status = http.StatusBadGateway
+		body["detail"] = "GitHub could not finish the request."
 	}
 	writeJSON(w, status, body)
 }
@@ -903,10 +913,15 @@ func (s *Server) linkURL(t string) string {
 
 func (s *Server) send(to, subject, body string) {
 	if s.Mail == nil {
-		if s.Log != nil {
-			fmt.Fprintf(s.Log, "t12 ui: no SMTP set up; give %s this link: %s", to, strings.TrimSpace(body[strings.LastIndex(body, "\n\n")+2:]))
-			fmt.Fprintln(s.Log)
+		if s.Log == nil {
+			return
 		}
+		if s.Cloud != nil {
+			fmt.Fprintf(s.Log, "t12 ui: no mail is set up; nothing was sent to %s\n", to)
+			return
+		}
+		fmt.Fprintf(s.Log, "t12 ui: no SMTP set up; give %s this link: %s", to, strings.TrimSpace(body[strings.LastIndex(body, "\n\n")+2:]))
+		fmt.Fprintln(s.Log)
 		return
 	}
 	if err := s.Mail(to, subject, body); err != nil && s.Log != nil {

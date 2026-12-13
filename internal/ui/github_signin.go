@@ -312,7 +312,11 @@ func (s *Server) githubCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	if link {
 		if err := s.Access.LinkGitHub(by, id); err != nil {
-			githubReturn(w, r, true, githubErrorCode(err))
+			code := githubErrorCode(err)
+			if code == "failed" {
+				fmt.Fprintf(s.Log, "t12 ui: github link: %v\n", err)
+			}
+			githubReturn(w, r, true, code)
 			return
 		}
 		s.keepGitHubToken(by.Email, id.Login, token)

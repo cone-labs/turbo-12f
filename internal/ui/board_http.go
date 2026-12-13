@@ -437,7 +437,7 @@ func (s *Server) boardCreate(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	form, files, cleanup, err := parseRequestForm(w, r, "could not read the ticket")
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return
 	}
 	if cleanup != nil {

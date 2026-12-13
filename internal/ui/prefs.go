@@ -198,7 +198,7 @@ func (s *Server) setPref(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	key, value, why := r.PostFormValue("key"), strings.TrimSpace(r.PostFormValue("value")), strings.TrimSpace(r.PostFormValue("why"))
 	if why == "" {
-		done(w, errors.New("say why, for the decision record"))
+		s.reply(w, errors.New("say why, for the decision record"))
 		return
 	}
 	if s.Cloud != nil {
@@ -206,12 +206,12 @@ func (s *Server) setPref(w http.ResponseWriter, r *http.Request, v viewer) {
 		if cp, found, _ := s.Home.FindProjectByName(name); found {
 			repoSlug = cp.Repository
 		}
-		done(w, s.Cloud.Dispatch(s.Home, "p:"+name, "", "config-set", name, repoSlug, v.User.Email, map[string]string{
+		s.reply(w, s.Cloud.Dispatch(s.Home, "p:"+name, "", "config-set", name, repoSlug, v.User.Email, map[string]string{
 			"key": key, "value": value, "why": why,
 		}))
 		return
 	}
-	done(w, s.start(localSlot("p:"+name).as(v.User.Email), "", jobSlot{}, "config", "set", "--repo", repo, "--home", s.Home.Dir,
+	s.reply(w, s.start(localSlot("p:"+name).as(v.User.Email), "", jobSlot{}, "config", "set", "--repo", repo, "--home", s.Home.Dir,
 		"--key", key, "--value", value, "--by", v.User.Email, "--why", why))
 }
 
@@ -240,16 +240,16 @@ func (s *Server) decidePref(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	if why == "" {
-		done(w, errors.New("say why, for the decision record"))
+		s.reply(w, errors.New("say why, for the decision record"))
 		return
 	}
 	if changes[i].By == v.User.Email && verb == "approve" {
 		if projectAdmins(st, name) > 1 {
-			done(w, errors.New("another Admin approves a safety-group change you made"))
+			s.reply(w, errors.New("another Admin approves a safety-group change you made"))
 			return
 		}
 		if r.PostFormValue("confirm") != "1" {
-			done(w, errors.New("you are the only Admin: tick the box to confirm your own safety-group change"))
+			s.reply(w, errors.New("you are the only Admin: tick the box to confirm your own safety-group change"))
 			return
 		}
 	}
@@ -258,11 +258,11 @@ func (s *Server) decidePref(w http.ResponseWriter, r *http.Request, v viewer) {
 		if cp, found, _ := s.Home.FindProjectByName(name); found {
 			repoSlug = cp.Repository
 		}
-		done(w, s.Cloud.Dispatch(s.Home, "p:"+name, "", "config-decide", name, repoSlug, v.User.Email, map[string]string{
+		s.reply(w, s.Cloud.Dispatch(s.Home, "p:"+name, "", "config-decide", name, repoSlug, v.User.Email, map[string]string{
 			"verb": verb, "proposal": proposal, "why": why,
 		}))
 		return
 	}
-	done(w, s.start(localSlot("p:"+name).as(v.User.Email), "", jobSlot{}, "config", verb, "--home", s.Home.Dir, "--proposal", proposal,
+	s.reply(w, s.start(localSlot("p:"+name).as(v.User.Email), "", jobSlot{}, "config", verb, "--home", s.Home.Dir, "--proposal", proposal,
 		"--by", v.User.Email, "--why", why, "--operator-checked"))
 }
