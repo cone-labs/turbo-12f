@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import { AnimatePresence } from "motion/react"
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 
@@ -98,4 +98,13 @@ test("a row that is leaving stays on screen but out of the tab order, pointer hi
 
   expect(row("approve")?.hasAttribute("inert")).toBe(true)
   expect(row("send back")?.hasAttribute("inert")).toBe(false)
+})
+
+test("a part waiting for an approval offers Send back and Approve, a part parked by a crash only Send back", () => {
+  render(<Needs parts={[part("Menu filter"), { ...part("Allergen filter"), crashed: true }]} />)
+
+  const buttons = (title: string) => within(rowOf(title)).queryAllByRole("button").map((b) => b.textContent)
+  expect(buttons("Menu filter")).toEqual(expect.arrayContaining(["Send back", "Approve"]))
+  expect(buttons("Allergen filter")).toContain("Send back")
+  expect(buttons("Allergen filter")).not.toContain("Approve")
 })

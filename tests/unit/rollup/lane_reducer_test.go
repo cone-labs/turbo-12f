@@ -221,3 +221,33 @@ func TestSendBackWithoutToResetsCompletedStepsFromEngineerOnward(t *testing.T) {
 		t.Fatalf("Status grid after send-back without to:\n%s", statusDetailed)
 	}
 }
+
+func TestOnlyALaneParkedByACrashIsMarkedCrashed(t *testing.T) {
+	t.Parallel()
+	events := []record.Event{
+		{Type: record.EvConfirmed},
+		{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t1", "type": "feature", "title": "Editor"}},
+		{Lane: "t1", Type: orchestrator.EvParked, Step: orchestrator.Engineer, Detail: map[string]any{
+			"waiting_for": "the lane t1 crashed: boom", "panic": "boom",
+		}},
+		{Lane: "t2", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": "t2", "type": "feature", "title": "Auth"}},
+		{Lane: "t2", Type: orchestrator.EvParked, Step: orchestrator.Policy, Detail: map[string]any{"waiting_for": "auth OK"}},
+	}
+	got := map[string]bool{}
+	for _, task := range rollup.TasksFromEvents(events) {
+		if task.State != rollup.StateYourOK {
+			t.Fatalf("lane %s is %q, want %q", task.Lane, task.State, rollup.StateYourOK)
+		}
+		got[task.Lane] = task.Crashed
+	}
+	if !got["t1"] || got["t2"] {
+		t.Fatalf("crashed flags = %v, want t1 crashed and t2 not", got)
+	}
+
+	events = append(events, record.Event{Lane: "t1", Type: orchestrator.EvParked, Step: orchestrator.Policy, Detail: map[string]any{"waiting_for": "auth OK"}})
+	for _, task := range rollup.TasksFromEvents(events) {
+		if task.Lane == "t1" && task.Crashed {
+			t.Fatalf("a lane parked again for an approval is still marked crashed: %+v", task)
+		}
+	}
+}

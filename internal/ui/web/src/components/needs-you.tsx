@@ -156,9 +156,11 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
         field={{ label: "What should change?" }}
         onConfirm={(note) => run(`/api/c/${id}/approve`, { lane: lane.lane, sendBack: note }, "Sent back with your note. Press Build it to continue.")}
       />
-      <Button size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/approve`, { lane: lane.lane }, "Approved. Press Build it to continue.")}>
-        Approve
-      </Button>
+      {!lane.crashed && (
+        <Button size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/approve`, { lane: lane.lane }, "Approved. Press Build it to continue.")}>
+          Approve
+        </Button>
+      )}
     </div>
   )
 }

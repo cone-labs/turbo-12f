@@ -34,6 +34,7 @@ type Task struct {
 	State     string `json:"state"`
 	Reason    string `json:"reason"`
 	Resumable bool   `json:"resumable"`
+	Crashed   bool   `json:"crashed,omitempty"`
 }
 
 type session struct {

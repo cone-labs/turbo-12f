@@ -29,6 +29,7 @@ type reducedLane struct {
 	state        string
 	reason       string
 	isResumable  bool
+	isCrashed    bool
 	isMerged     bool
 	prepared     int64
 	isSplit      bool
@@ -73,6 +74,7 @@ func (r *laneReducer) move(l *reducedLane, to string) {
 	l.state = to
 	l.reason = ""
 	l.isResumable = false
+	l.isCrashed = false
 }
 
 func (r *laneReducer) step(e record.Event) {
@@ -206,6 +208,7 @@ func (r *laneReducer) step(e record.Event) {
 		case e.Type == orchestrator.EvParked:
 			r.move(l, StateYourOK)
 			l.reason = detailString(e.Detail, "waiting_for")
+			l.isCrashed = detailString(e.Detail, "panic") != ""
 			step := cmp.Or(e.Step, orchestrator.Policy)
 			idx := l.ensureStep(step)
 			l.steps[idx].status = NodeParked
@@ -263,6 +266,7 @@ func (r *laneReducer) tasks() []Task {
 			State:     l.state,
 			Reason:    l.reason,
 			Resumable: l.isResumable,
+			Crashed:   l.isCrashed,
 		})
 	}
 	return out
