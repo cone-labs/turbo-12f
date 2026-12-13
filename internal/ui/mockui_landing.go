@@ -113,7 +113,7 @@ func hexOfHSL(h, s, l float64) string {
 	}
 	p := 2*l - q
 	channel := func(t float64) int {
-		t = t - math.Floor(t)
+		t -= math.Floor(t)
 		v := p
 		switch {
 		case t < 1.0/6:

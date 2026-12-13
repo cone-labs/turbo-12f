@@ -432,10 +432,10 @@ func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
 	if strings.Index(doc, `class="prog"`) > strings.Index(doc, `class="compose"`) {
 		t.Error("the progress sits above the quick add, not between it and the rows")
 	}
-	bad := doc[strings.Index(doc, `row row-toggle s-bad`):]
-	bad = bad[:strings.Index(bad, `</li>`)]
-	done := doc[strings.Index(doc, `row row-toggle s-done`):]
-	done = done[:strings.Index(done, `</li>`)]
+	_, bad, _ := strings.Cut(doc, `row row-toggle s-bad`)
+	bad, _, _ = strings.Cut(bad, `</li>`)
+	_, done, _ := strings.Cut(doc, `row row-toggle s-done`)
+	done, _, _ = strings.Cut(done, `</li>`)
 	if !strings.Contains(bad, `M3.5 3.5l5 5`) || strings.Contains(bad, `M2.5 6.5l2.5 2.5`) || !strings.Contains(done, `M2.5 6.5l2.5 2.5`) {
 		t.Error("a failed row is marked with a cross and a done row with a tick, so state is not colour alone")
 	}

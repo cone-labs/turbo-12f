@@ -296,7 +296,8 @@ func judgeChange(home record.Home, req string, c spec.Change, living string, o O
 			severity = record.Blocking
 			report.Verdict, report.Done, report.Next = record.Fail, nil, "Fix the open rubric findings in the change"
 		} else {
-			report.Done, report.Next = []string{"The rubric judge found gaps; the person was told and may confirm anyway"}, "The person reads the gaps and answers or confirms"
+			report.Done = []string{"The rubric judge found gaps; the person was told and may confirm anyway"}
+			report.Next = "The person reads the gaps and answers or confirms"
 		}
 		for i, f := range res.Findings {
 			report.Findings = append(report.Findings, record.Finding{

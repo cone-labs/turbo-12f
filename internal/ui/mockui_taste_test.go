@@ -21,7 +21,7 @@ func rootColours(doc string) map[string]string {
 }
 
 func TestEveryDesignKeepsItsTextReadable(t *testing.T) {
-	everyScreen(t, func(t *testing.T, name string, spec rolecontext.MockUISpec, screen, design, device, doc string) {
+	everyScreen(t, func(t *testing.T, name string, _ rolecontext.MockUISpec, screen, design, device, doc string) {
 		if device != "desktop" {
 			return
 		}

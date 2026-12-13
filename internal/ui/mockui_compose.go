@@ -507,29 +507,33 @@ func tally(q quantity, label string) string {
 	return b.String()
 }
 
+func writeTotal(b *strings.Builder, t totals) {
+	pct := 0.0
+	if t.limit > 0 {
+		pct = t.used / t.limit * 100
+	}
+	b.WriteString(`<div class="sum" data-k="total">`)
+	if isMoney(t.unit) {
+		word, tone := "left", ""
+		if t.used > t.limit {
+			word, tone = "over", " bad"
+		}
+		fmt.Fprintf(b, `<p class="lf%s"><strong class="num">%s</strong><span>%s</span></p>`, tone, esc(money(math.Abs(t.limit-t.used), t.unit)), word)
+	}
+	whole := money(t.limit, t.unit)
+	if !isMoney(t.unit) && t.word != "" {
+		whole += " " + t.word
+	}
+	fmt.Fprintf(b, `<b>%s</b><span>of %s in total</span>%s</div>`, esc(money(t.used, t.unit)), esc(whole), bar(pct, t.used > t.limit, "Total"))
+}
+
 func (c *mockCtx) chartBody() string {
 	items := c.scr.Items
 	t, qs, ok := sumOf(items)
 	var b strings.Builder
 	b.WriteString(`<div class="fin">`)
 	if t.same && t.n >= 2 {
-		pct := 0.0
-		if t.limit > 0 {
-			pct = t.used / t.limit * 100
-		}
-		b.WriteString(`<div class="sum" data-k="total">`)
-		if isMoney(t.unit) {
-			word, tone := "left", ""
-			if t.used > t.limit {
-				word, tone = "over", " bad"
-			}
-			fmt.Fprintf(&b, `<p class="lf%s"><strong class="num">%s</strong><span>%s</span></p>`, tone, esc(money(math.Abs(t.limit-t.used), t.unit)), word)
-		}
-		whole := money(t.limit, t.unit)
-		if !isMoney(t.unit) && t.word != "" {
-			whole += " " + t.word
-		}
-		fmt.Fprintf(&b, `<b>%s</b><span>of %s in total</span>%s</div>`, esc(money(t.used, t.unit)), esc(whole), bar(pct, t.used > t.limit, "Total"))
+		writeTotal(&b, t)
 	}
 	peak := 0.0
 	for i, q := range qs {

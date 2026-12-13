@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"slices"
+
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
@@ -194,7 +196,7 @@ func worstCase(template, mood string) rolecontext.MockUISpec {
 	}
 	if template == rolecontext.TemplatePortfolio {
 		screens[1].ID = "case-study"
-		screens[1].Items = append(items, mkItem("Sixth", "Value", ""))
+		screens[1].Items = append(slices.Clone(items), mkItem("Sixth", "Value", ""))
 	}
 	return rolecontext.MockUISpec{Template: template, Mood: mood, Font: "serif", Brand: "A Brand With An Impossibly Long Name Indeed", Theme: sampleTheme("#faf6f0", "#ffffff", "#1f1a17", "#6b5e55", "#9a3412", "#5b6b3d", "#d97706"), Screens: screens}
 }

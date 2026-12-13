@@ -88,7 +88,8 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 	}
 	blocking := mode == reviewBlock && round <= maxBlockingReviews
 	uiProgress("context: a reviewer is reading the plan")
-	res, err := judgeChange(home, req, change, "", opts, judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), blocking: blocking, skipSingular: true})
+	run := judgeRun{step: fmt.Sprintf("spec-gate-%d", st.Turns), blocking: blocking, skipSingular: true}
+	res, err := judgeChange(home, req, change, "", opts, run)
 	if err != nil {
 		uiProgress("context: the review could not finish: %v", err)
 		return nil
@@ -99,7 +100,11 @@ func reviewDraft(home record.Home, req string, st *state, change spec.Change, op
 		title[l.Requirement.ID] = l.Requirement.Title
 	}
 	for _, it := range res.Items {
-		r.Findings = append(r.Findings, reviewFinding{Requirement: it.ID, Title: title[it.ID], Reason: oneLineText(it.Reason)})
+		r.Findings = append(r.Findings, reviewFinding{
+			Requirement: it.ID,
+			Title:       title[it.ID],
+			Reason:      oneLineText(it.Reason),
+		})
 	}
 	return r
 }
