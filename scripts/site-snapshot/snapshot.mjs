@@ -153,6 +153,34 @@ const show = flag("--show", "");
 // six screens of a project
 const clones = flag("--clone", "").split(";").filter(Boolean).map((p) => p.split("=>").map((s) => s.trim()));
 const shopRoles = flag("--role-as", "").split(";").filter(Boolean).map((p) => p.split("=>").map((s) => s.trim()));
+// App shells (a dashboard: a sidebar of screens, charts, rows of data); all off unless asked for. Rules of the family files above are
+// not repeated; what is here is what the dashboard family added:
+//   --side-nav N       the first N short links of a sidebar (or a phone's tab bar) are navigation (role nav, data-nav), and the page is
+//                      read as an app: rows are grouped by their own text, calendar days and hours stay literal, figures are values
+//   --side "css"       the sidebar; with --mobile-nav it is hidden on narrow windows and its navigation links are a strip of pills
+//   --mobile-nav       the strip of pills (see --side); the link of the shown screen is styled like the page's own active link
+//   --keep-svg         chart-like inline svg stays (recoloured onto --mk-*; axis words other than figures and dates are removed)
+//   --unclip           scroll containers as tall as the window grow to their content, so the page scrolls as a whole
+//   --scrub-account    removes what can name an account (title, aria-label, placeholder, value, ids with digits, long data-*, every
+//                      text that is not a slot): for pages read in a signed-in browser
+//   --click "a||b"     clicks these (css, or text=Words) in turn before the page is read; --wait ms waits afterwards
+//   --scheme dark      the colour scheme the browser asks for; --storage file a Playwright storage state (a signed-in session)
+//   --height 800       the window's height (100vh)
+//   --brand-el "css"   the element that holds the logo (when it is not a link); its content becomes the brand name
+//   --brand-new "css"  a page with no logo of its own (a phone's top bar): a brand is added after the first child of this element
+//   --app-roles "css=role||css=role"  the text inside the first match of each gets this role (title, heading, ...) whatever it looks like
+//   --nav-w 40 --nav-left 420  size and place a navigation link may have (a phone's tab bar has narrow links, anywhere across the width)
+const sideNav = Number(flag("--side-nav", 0));
+const keepSvg = args.includes("--keep-svg");
+const unclip = args.includes("--unclip");
+const scrubAccount = args.includes("--scrub-account");
+const brandEl = flag("--brand-el", "");
+const roleRules = flag("--app-roles", "").split("||").filter(Boolean).map((r) => r.split(/=(?=[a-z]+$)/));
+const sideSel = flag("--side", "");
+const mobileNav = args.includes("--mobile-nav");
+const brandNew = flag("--brand-new", "");
+const navW = Number(flag("--nav-w", 80));
+const navLeft = Number(flag("--nav-left", 330));
 
 // Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
 const scrollThrough = async (stay) => {
@@ -167,7 +195,7 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub = false, nav, navExtra = [], roles = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false, clock = "", dedupe = false, set = [], rows = "", rowFields = [], enable = "", navRow = "", scrubLabels = false, replace = [], forcedRoles = [], lens = [], tiles = "", wordmarks = "", splitGroups = false, flatten = "", fluid = false, shopRoles = [], scrubAttrs = false, clones = [], show = "", forbid = [] }) => {
+const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub = false, nav, navExtra = [], roles = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false, clock = "", dedupe = false, set = [], rows = "", rowFields = [], enable = "", navRow = "", scrubLabels = false, replace = [], forcedRoles = [], lens = [], tiles = "", wordmarks = "", splitGroups = false, flatten = "", fluid = false, shopRoles = [], scrubAttrs = false, clones = [], show = "", forbid = [], sideNav = 0, keepSvg = false, unclip = false, scrubAccount = false, brandEl = "", roleRules = [], sideSel = "", mobileNav = false, navW = 80, navLeft = 330, brandNew = "" }) => {
   const tileBox = (r) => (fluid ? `width:100%;max-width:${Math.round(r.width)}px;height:auto;aspect-ratio:${Math.round(r.width)}/${Math.max(1, Math.round(r.height))}` : `width:${Math.round(r.width)}px;height:${Math.round(r.height)}px`);
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
@@ -250,6 +278,18 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   const docH = document.documentElement.scrollHeight;
   const vw = innerWidth;
   const isHidden = (cs) => cs.display === "none" || cs.visibility === "hidden";
+
+  // an app shell fills the window and scrolls inside: let its scroll containers grow, so the page scrolls as a whole
+  if (unclip) {
+    const wh = innerHeight;
+    for (const el of body.querySelectorAll("*")) {
+      const cs = getComputedStyle(el);
+      if (/auto|scroll|hidden|clip/.test(cs.overflowY) && el !== body) {
+        const h = el.getBoundingClientRect().height;
+        if (h >= wh * 0.55 && (el.scrollHeight > el.clientHeight + 2 || Math.abs(h - wh) < 4 || cs.height === `${wh}px`)) el.setAttribute("data-mk-unclip", "");
+      } else if (el.getBoundingClientRect().height >= wh - 4 && (cs.height === `${wh}px` || /vh|dvh|svh/.test(el.style.height) || /^100(d|s)?vh$/.test(cs.minHeight))) el.setAttribute("data-mk-unclip", "h");
+    }
+  }
 
   // ---- 1. palette samples and slots, read before anything is touched ----
   const samples = [];
@@ -409,7 +449,18 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   let titleTop = null;
   let navCount = 0;
   // the brand: the first link near the top left that holds a logo, or is named like one. Its content becomes the brand name.
-  const brand = [...body.querySelectorAll("a")].find((a) => {
+  if (brandNew) {
+    const host = body.querySelector(brandNew);
+    if (host) {
+      const s = document.createElement("span");
+      s.className = "mk-brandnew";
+      s.textContent = "Brand";
+      s.setAttribute("style", "flex:1;text-align:center;font-weight:700;font-size:15px;letter-spacing:-.01em;white-space:nowrap");
+      if (host.firstElementChild) host.firstElementChild.after(s);
+      else host.append(s);
+    }
+  }
+  const brand = (brandNew && body.querySelector(".mk-brandnew")) || (brandEl && body.querySelector(brandEl)) || [...body.querySelectorAll("a")].find((a) => {
     const r = a.getBoundingClientRect();
     return r.top < 140 && r.left < 360 && r.width > 0 && (/logo|brand/i.test(a.className + a.getAttribute("aria-label")) || a.querySelector("svg,img"));
   });
@@ -449,7 +500,8 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   while (walker.nextNode()) textNodes.push(walker.currentNode);
   const groups = new Map();
   const groupOf = (el) => {
-    const g = (groupSel ? el.closest(groupSel) : null) ?? el.closest("h1,h2,h3,h4,h5,h6,p,blockquote,figcaption") ?? el.closest("a,button") ?? el;
+    // in an app a row is one big link or button holding many texts: each text stays its own
+    const g = (groupSel ? el.closest(groupSel) : null) ?? el.closest("h1,h2,h3,h4,h5,h6,p,blockquote,figcaption") ?? (sideNav > 0 ? el : el.closest("a,button") ?? el);
     if (!groups.has(g)) groups.set(g, groups.size);
     return groups.get(g);
   };
@@ -460,18 +512,27 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     const text = n.data.trim();
     if (!text) continue;
     if (literal && el.closest(literal)) continue;
+    // in an app, the days, months, hours and day numbers of a calendar are not words to replace
+    if (sideNav > 0 && /^(\d{1,2}(:\d{2})?(\s?[ap]m)?|(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?)$/i.test(text) && text.length <= 9 && !n.parentElement?.closest("a,button")) continue;
     const cs = getComputedStyle(el);
     if (isHidden(cs) && !el.closest("nav,header")) continue;
     const r = el.getBoundingClientRect();
     const top = r.top + scrollY;
     const fs = parseFloat(cs.fontSize);
     const inHead = !!el.closest("header,nav,[role=navigation]") && top < 160;
+    const linkBox = el.closest("a,button,[role=link],[role=menuitem],[role=tab]");
+    const lb = linkBox && getComputedStyle(linkBox).backgroundColor.match(/[\d.]+/g)?.map(Number);
+    const filled = !!lb && (lb[3] ?? 1) >= 0.9 && Math.max(lb[0], lb[1], lb[2]) - Math.min(lb[0], lb[1], lb[2]) >= 40 && !(linkBox.getAttribute("aria-current") === "page" || linkBox.getAttribute("data-active") === "true");
+    const inSide = sideNav > 0 && !!linkBox && !filled && (!!sideSel || !el.closest("main,[role=main]")) && !!el.closest(sideSel || "aside,nav,[role=navigation],[data-sidebar],[class*=sidebar i]") && r.left < navLeft && linkBox.getBoundingClientRect().width >= navW && linkBox.getBoundingClientRect().height >= 20 && fs <= 17 && text.length <= 30 && (linkBox.hasAttribute("data-nav") || navCount < sideNav);
+    const figure = /\d/.test(text) && text.length <= 24 && (text.match(/\d/g) ?? []).length >= text.replace(/[\d\W_]/g, "").length * 0.5;
     let role;
     const owner = navItems.size ? el.closest("[data-nav]") : null;
     const forced = shopRoles.find(([sel]) => el.closest(sel));
     const label = owner && navItems.has(owner) && !navLabelled.has(owner) && /[A-Za-z]/.test(text) && !el.closest(".sr-only");
     const ruled = roles.find(([sel]) => el.closest(sel));
+    const appRule = roleRules.find(([css]) => [...body.querySelectorAll(css)].slice(0, 1).some((e) => e.contains(el)));
     if (forced) role = forced[1];
+    else if (appRule) role = appRule[1];
     else if (label) role = "nav";
     else if (brandSel && el.closest(brandSel)) role = "brand";
     else if (el.closest(".mk-brand-add,.mk-brand-bar")) role = "brand";
@@ -488,13 +549,15 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
         const hasBorder = parseFloat(b.borderTopWidth) > 0 && b.borderTopStyle !== "none";
         return (hasBg || hasBorder) && parseFloat(b.paddingLeft) >= 8;
       })();
-      if (btnLike) role = "cta";
-      else if (inHead && fs <= 22) role = "nav";
+      if (inSide) role = "nav";
+      else if (sideNav > 0 && figure && !el.closest("h1,h2,h3")) role = "value";
+      else if (btnLike) role = "cta";
+      else if (inHead && fs <= 22 && sideNav === 0) role = "nav";
       else if (el.closest("h1")) role = "title";
       else if (el.closest("h2,h3,h4,h5,h6")) role = "heading";
       else if (paraSel && el.closest(paraSel)) role = "para";
       else if (fs >= 30) role = "display";
-      else if (/\d/.test(text) && text.length <= 24 && (text.match(/\d/g) ?? []).length >= text.replace(/[\d\W_]/g, "").length * 0.5) role = "value";
+      else if (figure) role = "value";
       else if ((cs.textTransform === "uppercase" || parseFloat(cs.letterSpacing) > 0.8) && text.length < 40) role = "eyebrow";
       else if (text.length > 70) role = "para";
       else role = "text";
@@ -506,12 +569,13 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
       navLabelled.add(owner);
       nav = Number(owner.getAttribute("data-nav"));
     } else if (role === "nav") {
-      const a = (navText && el.closest(navText)) || el.closest("a");
+      const a = (navText && el.closest(navText)) || el.closest("a") || (sideNav > 0 ? linkBox : null);
       if (a) {
         if (!a.hasAttribute("data-nav")) a.setAttribute("data-nav", String(navCount++));
         nav = Number(a.getAttribute("data-nav"));
       }
     }
+    if (sideNav > 0 && role === "value") el.setAttribute("data-mk-v", "");
     const lenAs = lens.find(([sel]) => el.closest(sel))?.[1];
     // each text of a screen switch is its own box: the label becomes the screen's name, a count stays a count
     const own = (owner && navItems.has(owner)) || (solo && el.closest(solo) && !el.closest("h1,h2,h3,h4,h5,h6,p"));
@@ -552,7 +616,7 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   // a page without an h1 still has a headline: the biggest text near the top
   if (!slots.some((s) => s.role === "title")) {
     const top = slots.filter((s) => s.top < 900 && ["display", "heading", "text"].includes(s.role)).sort((a, b) => b.fs - a.fs)[0];
-    if (top && top.fs >= 28) {
+    if (top && top.fs >= (sideNav > 0 ? 18 : 28)) {
       top.role = "title";
       titleTop = top.top;
     }
@@ -647,6 +711,36 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
       /* cross-origin sheet: nothing to read */
     }
   }
+  // the active link of a sidebar: the shown screen takes its look, and the page's own active link takes the look of the others
+  if (sideNav > 0) {
+    const links = [...body.querySelectorAll("[data-nav]")];
+    const look = (a) => {
+      const cs = getComputedStyle(a);
+      return { "background-color": cs.backgroundColor, color: cs.color, "font-weight": cs.fontWeight, "box-shadow": cs.boxShadow, "border-left-color": cs.borderLeftColor, "border-left-width": cs.borderLeftWidth };
+    };
+    const looks = links.map(look);
+    const key = (l) => JSON.stringify(l);
+    const counts = new Map();
+    for (const l of looks) counts.set(key(l), (counts.get(key(l)) ?? 0) + 1);
+    const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const marked = links.findIndex((a) => a.getAttribute("aria-current") === "page" || a.getAttribute("data-active") === "true" || a.getAttribute("data-state") === "active" || a.getAttribute("aria-selected") === "true");
+    const odd = marked >= 0 ? marked : looks.findIndex((l) => key(l) !== common?.[0]);
+    if (common && odd >= 0 && (marked >= 0 ? key(looks[odd]) !== common[0] : counts.get(key(looks[odd])) === 1)) {
+      const decl = (l, keys) => keys.map((k) => `${k}:${l[k]}!important`).join(";");
+      const base = JSON.parse(common[0]);
+      const on = looks[odd];
+      const diff = Object.keys(base).filter((k) => base[k] !== on[k]);
+      links[odd].setAttribute("data-mk-was-on", "");
+      const scope = sideSel ? `${sideSel} ` : "";
+      out.push(`${scope}[data-screen]{${decl(base, diff)}}`, `${scope}[data-screen][aria-current="page"]{${decl(on, diff)}}`);
+      // an accent bar drawn with ::before moves with it
+      const pb = getComputedStyle(links[odd], "::before");
+      if (pb.content !== "none" && pb.content !== "normal" && pb.position === "absolute") {
+        out.push(`[data-mk-was-on]::before{display:none!important}`, `${scope}[data-screen][aria-current="page"]::before{display:block!important;content:"";position:absolute;left:${pb.left};top:${pb.top};bottom:${pb.bottom};width:${pb.width};background-color:${pb.backgroundColor};border-radius:${pb.borderRadius}}`);
+      }
+    }
+  }
+
   // font families the page really draws
   const families = new Map();
   for (const n of textNodes) {
@@ -697,6 +791,33 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     const used = new Set([...body.querySelectorAll("use")].map((u) => (u.getAttribute("href") ?? u.getAttribute("xlink:href") ?? "").replace(/^#/, "")));
     for (const sym of body.querySelectorAll("symbol")) if (!used.has(sym.id)) sym.remove();
   }
+  // a page from an account: text that was not made a slot (hidden measuring spans, say) is not kept either
+  if (scrubAccount) {
+    const w2 = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const loose = [];
+    while (w2.nextNode()) if (w2.currentNode.data.trim() && !/\{\{s\d+\}\}/.test(w2.currentNode.data) && !w2.currentNode.parentElement?.closest("svg,style,textarea,option")) loose.push(w2.currentNode);
+    for (const n of loose) n.data = "";
+  }
+  // a narrow window has no room for a sidebar: its links become a strip of pills above the page
+  if (mobileNav && sideSel) {
+    const side = body.querySelector(sideSel);
+    if (side) {
+      side.setAttribute("data-mk-side", "");
+      const strip = document.createElement("nav");
+      strip.className = "mk-mnav";
+      const seen = new Set();
+      for (const a of body.querySelectorAll("a[data-nav]")) {
+        if (seen.has(a.getAttribute("data-nav")) || !side.contains(a)) continue;
+        seen.add(a.getAttribute("data-nav"));
+        const c = a.cloneNode(true);
+        for (const x of c.querySelectorAll("svg,img")) x.remove();
+        c.removeAttribute("class");
+        c.removeAttribute("style");
+        strip.append(c);
+      }
+      side.parentElement.before(strip);
+    }
+  }
   for (const el of [...body.querySelectorAll("video,canvas")]) {
     const r = el.getBoundingClientRect();
     const d = document.createElement("div");
@@ -732,7 +853,21 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   for (const svg of [...body.querySelectorAll("svg")]) {
     const r = svg.getBoundingClientRect();
     // illustrations: big, or heavy markup. Icons stay.
-    if (!svg.hasAttribute("data-mk-wordmark") && (svg.outerHTML.length > 40000 || (r.width >= 200 && r.height >= 120))) {
+    const marks = svg.querySelectorAll("path,rect,line,circle,polyline,polygon,ellipse").length;
+    if (keepSvg && marks >= 3 && !svg.querySelector("image,foreignObject") && svg.outerHTML.length <= 60000 && r.width >= 60 && r.height >= 30) {
+      // a chart: it keeps its shapes; the words on its axes become generic ticks (figures and dates stay, every other word goes)
+      for (const t of svg.querySelectorAll("title,desc,animate,animateTransform,set")) t.remove();
+      for (const t of svg.querySelectorAll("text,tspan")) {
+        for (const n of [...t.childNodes]) if (n.nodeType === 3 && !/^[\s\d.,:/$€£¥%+\-−kKmMbB]*$|^\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?\s*\d{0,4}\s*$/.test(n.data)) n.data = "";
+      }
+      svg.setAttribute("data-mk-chart", "");
+      // it draws at the width it had here; on a narrower window it shrinks with its box instead of overflowing
+      if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${Math.round(r.width)} ${Math.round(r.height)}`);
+      svg.removeAttribute("width");
+      svg.removeAttribute("height");
+      svg.setAttribute("style", `${svg.getAttribute("style") ?? ""};width:100%;height:auto;max-width:100%`.replace(/^;/, ""));
+      if (svg.parentElement && Math.abs(svg.parentElement.getBoundingClientRect().width - r.width) < 4) svg.parentElement.setAttribute("data-mk-chartbox", "");
+    } else if (!svg.hasAttribute("data-mk-wordmark") && (svg.outerHTML.length > 40000 || (r.width >= 200 && r.height >= 120))) {
       const d = document.createElement("div");
       d.className = `${svg.getAttribute("class") ?? ""} mk-ph`.trim();
       d.setAttribute("style", tileBox(r));
@@ -754,6 +889,14 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
         if ((p === "opacity" && parseFloat(v) < 1) || (p === "visibility" && v === "hidden") || (p === "filter" && /blur/.test(v))) el.style.removeProperty(p);
       }
       el.setAttribute("style", el.getAttribute("style").replace(/url\([^)]*\)/g, "none"));
+    }
+    if (sideNav > 0) el.removeAttribute("aria-current");
+    if (scrubAccount) {
+      el.removeAttribute("title");
+      for (const a of ["aria-label", "aria-description", "aria-valuetext", "alt", "value", "name", "aria-roledescription"]) el.removeAttribute(a);
+      for (const a of ["id", "for", "aria-labelledby", "aria-describedby", "aria-controls", "aria-owns", "data-key", "data-id", "headers"]) if (/\d{4,}/.test(el.getAttribute(a) ?? "")) el.removeAttribute(a);
+      if (el.hasAttribute("placeholder")) el.setAttribute("placeholder", /search|find/i.test(el.getAttribute("placeholder")) ? "Search" : "");
+      for (const a of [...el.attributes]) if (a.name.startsWith("data-") && a.name !== "data-nav" && !a.name.startsWith("data-mk") && !/^[\w-]{1,14}$/.test(a.value)) el.removeAttribute(a.name);
     }
   }
   if (scrub) {
@@ -797,6 +940,7 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     while (left.nextNode()) if (left.currentNode.data.trim() && !left.currentNode.data.includes("{{s") && !left.currentNode.parentElement?.closest("script,style,svg,template")) spare.push(left.currentNode);
     for (const n of spare) n.data = "";
   }
+  if (scrubAccount) for (const t of body.querySelectorAll("svg title")) t.remove();
   const attrs = (el) => [...el.attributes].filter((a) => !/^(on|style$)/.test(a.name)).map((a) => `${a.name}="${a.value.replace(/"/g, "&quot;")}"`).join(" ");
   return {
     title: document.title,
@@ -825,7 +969,7 @@ if (rawFile) {
 } else {
   const browser = await chromium.launch();
   // --no-scripts: take the server-rendered page only (for sites whose own scripts redirect or blank the page)
-  const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width, height: Number(flag("--height", 900)) }, deviceScaleFactor: 1, colorScheme: flag("--scheme", "light"), ...(flag("--storage", "") ? { storageState: flag("--storage", "") } : {}) });
   if (args.includes("--no-scripts")) await ctx.route("**/*", (r) => (r.request().resourceType() === "script" ? r.abort() : r.continue()));
   // --rehost host: a stylesheet linked as //host/... is cross-origin to the mirror and its rules cannot be read; the
   // mirror holds the file, so the page is served with those links made local
@@ -843,8 +987,13 @@ if (rawFile) {
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
   const pause = await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => null);
   await pause?.evaluate((e) => e.setAttribute("data-mk-pause", ""));
+  for (const step of flag("--click", "").split("||").filter(Boolean)) {
+    await page.locator(step).first().click({ timeout: 10_000 }).catch((e) => console.error(`click ${step}: ${e.message.split("\n")[0]}`));
+    await page.waitForTimeout(500);
+  }
+  if (flag("--wait", "")) await page.waitForTimeout(Number(flag("--wait", 0)));
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, ...pageOpts, clock, dedupe, set, rows, rowFields, enable, navRow, scrubLabels, replace, forcedRoles, lens, tiles, wordmarks, splitGroups: args.includes("--split-groups"), flatten: flag("--flatten", ""), fluid: args.includes("--fluid-tiles"), shopRoles, scrubAttrs, clones, show, forbid: flag("--forbid", "").toLowerCase().split(",").filter(Boolean) });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, ...pageOpts, clock, dedupe, set, rows, rowFields, enable, navRow, scrubLabels, replace, forcedRoles, lens, tiles, wordmarks, splitGroups: args.includes("--split-groups"), flatten: flag("--flatten", ""), fluid: args.includes("--fluid-tiles"), shopRoles, scrubAttrs, clones, show, forbid: flag("--forbid", "").toLowerCase().split(",").filter(Boolean), sideNav, keepSvg, unclip, scrubAccount, brandEl, roleRules, sideSel, mobileNav, navW, navLeft, brandNew });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -859,6 +1008,13 @@ const toOk = (s) => {
 };
 const hueD = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 const CH = 0.055;
+// an app paints its ground on an inner container, not on body: the ground is the biggest filled area
+if (sideNav > 0) {
+  const ground = raw.samples
+    .filter((s) => s.k === "bg" && (toOk(s.c)?.a ?? 0) >= 0.9)
+    .sort((a, b) => b.w - a.w)[0];
+  if (ground) raw.bodyBg = ground.c;
+}
 const bg = toOk(raw.bodyBg) ?? { L: 1, C: 0, h: 0, a: 1 };
 const fg = toOk(raw.bodyFg) ?? { L: 0, C: 0, h: 0, a: 1 };
 const dOk = differenceEuclidean("oklab");
@@ -886,15 +1042,28 @@ const roles = { primary: pick[0]?.o ?? null, secondary: pick[1]?.o ?? null, acce
 
 // ---------------------------------------------------------------- css
 const num = (n) => +n.toFixed(4);
+let curProp = ""; // the declaration being mapped: a dark panel and light text on it need the property to be told apart
 const mixNeutral = (o) => {
   const span = fg.L - bg.L || 1;
   const s = (o.L - bg.L) / span;
+  const at = (t) => (t < 0.015 ? "var(--mk-bg)" : t > 0.985 ? "var(--mk-text)" : `color-mix(in oklab, var(--mk-bg) ${num((1 - t) * 100)}%, var(--mk-text))`);
   let expr;
   if (s < -0.03) expr = bg.L > 0.5 ? "var(--mk-surface)" : "var(--mk-bg)";
   else if (s >= 1.0) expr = "var(--mk-text)";
-  else {
+  else expr = at(Math.min(1, Math.max(0, s)));
+  // A dark page's panels are a few steps lighter than its ground; on a light project they need only a whisper of ink, so
+  // the steps are compressed there (an app has many panels and lines). The project's own colour scheme picks.
+  if (sideNav > 0 && bg.L < 0.5 && s >= -0.03 && s < 1.0) {
     const t = Math.min(1, Math.max(0, s));
-    expr = t < 0.015 ? "var(--mk-bg)" : t > 0.985 ? "var(--mk-text)" : `color-mix(in oklab, var(--mk-bg) ${num((1 - t) * 100)}%, var(--mk-text))`;
+    const f = t <= 0.4 ? 0.3 * t : 0.12 + ((t - 0.4) * 0.88) / 0.6;
+    expr = `light-dark(${at(f)}, ${expr})`;
+  } else if (sideNav > 0 && bg.L < 0.5 && s < -0.03) expr = "light-dark(var(--mk-surface), var(--mk-bg))";
+  else if (sideNav > 0 && bg.L >= 0.5 && /^background|^--.*(bg|background|surface|panel)/i.test(curProp) && s > 0.45 && s < 1.0) {
+    // a dark panel of a light page (a sidebar) stays a dark panel on a dark project
+    expr = `light-dark(${expr}, ${at(Math.min(0.3, 1 - s))})`;
+  } else if (sideNav > 0 && bg.L >= 0.5 && /^(color|fill|stroke)$|^--.*(text|foreground|fg)/i.test(curProp) && s < 0.3) {
+    // and the light text on it stays light
+    expr = `light-dark(${expr}, var(--mk-text))`;
   }
   return o.a < 0.999 ? `color-mix(in oklab, ${expr} ${num(o.a * 100)}%, transparent)` : expr;
 };
@@ -955,15 +1124,22 @@ for (const f of fontFaces) {
   try {
     let res = null;
     let got = "";
+    let data = null; // a page read in a signed-in browser brings the font bytes it already loaded (fontData: url -> base64); no request is made
     for (const u of urls) {
+      const bytes = raw.fontData?.[new URL(u, f.base).href];
+      if (bytes) {
+        data = Buffer.from(bytes, "base64");
+        got = u;
+        break;
+      }
       res = await fetch(new URL(u, f.base)).catch(() => null);
       if (res?.ok) {
         got = u;
         break;
       }
     }
-    if (!res?.ok) continue;
-    const buf = Buffer.from(await res.arrayBuffer());
+    if (!data && !res?.ok) continue;
+    const buf = data ?? Buffer.from(await res.arrayBuffer());
     if (fontBytes + buf.length > FONT_BUDGET || buf.length > 190_000) continue;
     fontBytes += buf.length;
     const fmt = /woff2/i.test(got) ? "woff2" : /woff/i.test(got) ? "woff" : "truetype";
@@ -992,6 +1168,8 @@ if (channelVars.size) {
     });
   });
 }
+// the project's colour scheme (set on :root by the mock) decides light-dark(); the page's own would override it
+if (sideNav > 0) root.walkDecls("color-scheme", (d) => void d.remove());
 const stat = { mapped: 0, kept: 0 };
 root.walkDecls((d) => {
   if (!propHasColour.test(d.prop)) return;
@@ -1000,6 +1178,7 @@ root.walkDecls((d) => {
   let changed = false;
   const next = d.value.replace(colourRe, (tok) => {
     if (/var\(|from\s/.test(tok)) return tok;
+    curProp = d.prop;
     const m = mapColour(tok);
     if (!m) {
       stat.kept++;
@@ -1032,6 +1211,12 @@ const kept = new Set([...css.matchAll(/animation(?:-name)?\s*:\s*([^;}{]+)/g)].f
 css = css.replace(/@keyframes\s+([\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, (all, n) => (kept.has(n) ? all : ""));
 
 // ---------------------------------------------------------------- output
+const MOBILE_NAV_CSS = `.mk-mnav{display:none}
+@media(max-width:860px){[data-mk-side]{display:none!important}
+.mk-mnav{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;position:sticky;top:0;z-index:60;flex:none;box-sizing:border-box;width:100%;background:var(--mk-surface);border-bottom:1px solid color-mix(in oklab,var(--mk-text) 12%,transparent);scrollbar-width:none}
+.mk-mnav a{display:block;white-space:nowrap;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;line-height:1.1;font-family:inherit;color:var(--mk-text);text-decoration:none;background:color-mix(in oklab,var(--mk-text) 6%,transparent)}
+.mk-mnav a[aria-current=page]{background:var(--mk-primary);color:var(--mk-on-primary)}}
+`;
 let bodyHtml = raw.body.replace(/__PH_(\d+)_(\d+)__/g, (_, w, h) => PLACEHOLDER_SVG(Number(w), Number(h)));
 // --inline-colours: a page that sets its colour variables in a style attribute (a theme written by script) gets them mapped too
 if (args.includes("--inline-colours")) {
@@ -1042,6 +1227,43 @@ if (args.includes("--inline-colours")) {
     });
   bodyHtml = bodyHtml.replace(/ style="([^"]*)"/g, (_, v) => ` style="${inline(v)}"`);
 }
+// A kept chart: colours in svg attributes cannot hold var(), so they move into the style attribute, mapped like the css.
+// a chart drawn in one hue (a bar chart of one series) takes the project's primary colour, whatever hue it was made in
+const chartHue = (svg) => {
+  const hues = new Set();
+  for (const [, v] of svg.matchAll(/\s(?:fill|stroke|stop-color)="([^"]*)"/g)) {
+    const o = toOk(v.trim());
+    if (o && o.a > 0.5 && o.C >= CH) hues.add(Math.round(o.h / 40));
+  }
+  return hues.size === 1 ? [...hues][0] : null;
+};
+const mapInline = (v) => v.replace(colourRe, (tok) => (/var\(|from\s/.test(tok) ? tok : (mapColour(tok)?.expr ?? tok)));
+bodyHtml = bodyHtml.replace(/<svg\b[^>]*\bdata-mk-chart\b[\s\S]*?<\/svg>/g, (svg) => {
+  const oneHue = chartHue(svg) !== null;
+  const chartColour = (val) => {
+    const m = mapColour(val);
+    if (m || !oneHue) return m;
+    const o = toOk(val);
+    return o && o.a > 0.5 && o.C >= CH ? { expr: `oklch(from var(--mk-primary) ${num(o.L)} calc(${num(o.C)} * var(--mk-tint, 1)) h)` } : null;
+  };
+  return svg.replace(/<([a-zA-Z]+)\b([^>]*?)(\/?)>/g, (all, tag, attrs, close) => {
+    if (/^(style|title|desc)$/i.test(tag)) return all;
+    let style = (attrs.match(/\sstyle="([^"]*)"/) ?? [])[1] ?? "";
+    let rest = attrs.replace(/\sstyle="[^"]*"/, "");
+    let moved = false;
+    rest = rest.replace(/\s(fill|stroke|stop-color|flood-color|color)="([^"]*)"/g, (a, prop, val) => {
+      if (/^(none|currentColor|inherit|transparent)$/i.test(val.trim()) || /url\(/.test(val)) return a;
+      const m = chartColour(val.trim());
+      if (!m) return a;
+      moved = true;
+      style = `${prop}:${m.expr};${style}`;
+      return "";
+    });
+    if (style) style = mapInline(style);
+    if (!moved && style === ((attrs.match(/\sstyle="([^"]*)"/) ?? [])[1] ?? "")) return all;
+    return `<${tag}${rest}${style ? ` style="${style.replace(/"/g, "'")}"` : ""}${close}>`;
+  });
+});
 let doc = `<!doctype html>
 <html ${raw.htmlAttrs}>
 <head>
@@ -1055,7 +1277,7 @@ let doc = `<!doctype html>
 .mk-ph,img[data-mk]{background:radial-gradient(120% 90% at 18% 8%,color-mix(in oklab,var(--mk-primary) 34%,var(--mk-surface)),transparent 62%),radial-gradient(90% 90% at 92% 94%,color-mix(in oklab,var(--mk-secondary) 26%,var(--mk-surface)),transparent 58%),color-mix(in oklab,var(--mk-primary) 7%,var(--mk-surface))}
 .mk-ph{border-radius:inherit;box-sizing:border-box;border:1px solid color-mix(in oklab,var(--mk-text) 10%,transparent)}
 img[data-mk]{object-fit:cover}
-.mk-wm{color:var(--mk-text)}${fixCss ? `\n${fixCss}` : ""}${args.includes("--still") ? "\n*,*::before,*::after{animation:none!important;transition:none!important}" : ""}</style>
+.mk-wm{color:var(--mk-text)}${keepSvg ? "\n[data-mk-chartbox]{width:100%!important;max-width:100%!important;height:auto!important}" : ""}${sideNav > 0 ? "\n[data-mk-v]{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}" : ""}${unclip ? "\n[data-mk-unclip]{height:auto!important;max-height:none!important;overflow:visible!important}\n[data-mk-unclip=h]{height:auto!important;min-height:100vh}" : ""}${mobileNav ? `\n${MOBILE_NAV_CSS}` : ""}${fixCss ? `\n${fixCss}` : ""}${args.includes("--still") ? "\n*,*::before,*::after{animation:none!important;transition:none!important}" : ""}</style>
 </head>
 <body ${raw.bodyAttrs}${raw.bodyStyle ? ` style="${raw.bodyStyle.replace(/"/g, "&quot;")}"` : ""}>
 ${bodyHtml}

@@ -1,0 +1,12 @@
+{
+ "source": "demo.open-todo.app/snapshots/otd-calendar-month.html",
+ "bg": "oklch(0.9542 0.0034 248)",
+ "text": "oklch(0.2126 0.0067 258)",
+ "primary": "oklch(0.5081 0.1049 166)",
+ "secondary": "oklch(0.645 0.1574 58)",
+ "accent": "oklch(0.6089 0.1109 222)",
+ "colours": {
+  "mapped": 216,
+  "kept": 32
+ }
+}
