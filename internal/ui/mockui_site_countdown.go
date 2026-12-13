@@ -36,7 +36,7 @@ func cdKindOf(spec rolecontext.MockUISpec, scr rolecontext.MockScreen) string {
 func siteForCountdown(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, _ string) string {
 	look := (&mockCtx{spec: spec}).cdLook()
 	kind := cdKindOf(spec, scr)
-	if look.bold {
+	if look.isBold {
 		switch kind {
 		case cdReply:
 			return "countdown-config-register"

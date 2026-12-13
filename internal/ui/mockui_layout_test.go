@@ -364,11 +364,11 @@ func TestAnUnknownLayoutOrDesignNeverBreaksAPage(t *testing.T) {
 
 func TestABarSaysWhereItStandsByItsFill(t *testing.T) {
 	for _, c := range []struct {
-		pct  float64
-		over bool
-		want string
+		pct    float64
+		isOver bool
+		want   string
 	}{{26, false, `<i style=`}, {79.9, false, `<i style=`}, {82, false, `<i class="warn"`}, {99.5, false, `<i class="warn"`}, {100, false, `<i class="full"`}, {104, true, `<i class="over"`}} {
-		if got := bar(c.pct, c.over, "x"); !strings.Contains(got, c.want) {
+		if got := bar(c.pct, c.isOver, "x"); !strings.Contains(got, c.want) {
 			t.Errorf("%.1f%% is drawn %s, want %s", c.pct, got, c.want)
 		}
 	}

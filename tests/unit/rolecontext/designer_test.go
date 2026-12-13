@@ -390,13 +390,13 @@ func withDesignNotes(notes string) func(map[string]any) {
 func TestAStaleBriefNeverSurvivesARedrawTheDesignerDidNotAnswer(t *testing.T) {
 	const oldBlock = "## Design direction\n\nSource: the turbo-12f design system.\nOLD-PALETTE: gold on night blue."
 	for name, tc := range map[string]struct {
-		off      bool
+		isOff    bool
 		failWith string
 		second   []map[string]any
 	}{
 		"refused": {second: []map[string]any{designArgs(set("second", "turbo-12f"))}},
 		"failed":  {failWith: "the model went away", second: nil},
-		"off":     {off: true},
+		"off":     {isOff: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := newHome(t)
@@ -417,7 +417,7 @@ func TestAStaleBriefNeverSurvivesARedrawTheDesignerDidNotAnswer(t *testing.T) {
 				t.Fatal(err)
 			}
 			o := d.opts()
-			o.Designer = !tc.off
+			o.Designer = !tc.isOff
 			if _, err := rolecontext.Answer(h, "r-1", answerText, o); err != nil {
 				t.Fatal(err)
 			}

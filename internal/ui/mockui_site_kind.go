@@ -87,7 +87,7 @@ func shopWarm(spec rolecontext.MockUISpec) bool {
 	return false
 }
 
-type cdLook struct{ bold bool }
+type cdLook struct{ isBold bool }
 
 func (c *mockCtx) cdLook() cdLook {
 	mood, font := strings.ToLower(c.spec.Mood), c.spec.Font
@@ -95,9 +95,9 @@ func (c *mockCtx) cdLook() cdLook {
 	case "elegant", "warm", "calm":
 		return cdLook{}
 	case "bold", "techy", "playful":
-		return cdLook{bold: true}
+		return cdLook{isBold: true}
 	}
-	return cdLook{bold: font != "serif" && font != "rounded"}
+	return cdLook{isBold: font != "serif" && font != "rounded"}
 }
 
 func (c *mockCtx) targetOf(raw string) time.Time {
