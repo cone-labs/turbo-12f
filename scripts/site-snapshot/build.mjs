@@ -43,7 +43,7 @@ for (const e of entries) {
   const server = spawn("node", ["src/cli.js", "serve", path.join(wms, "sites", e.site), "--port", String(port)], { cwd: wms, stdio: "ignore" });
   try {
     if (!(await up(port))) throw new Error(`the mirror of ${e.site} did not start`);
-    const run = spawnSync("node", [path.join(here, "snapshot.mjs"), `http://127.0.0.1:${port}${e.path ?? "/"}`, out, "--name", e.id, ...(e.flags ?? [])], { stdio: "inherit" });
+    const run = spawnSync("node", [path.join(here, "snapshot.mjs"), `http://127.0.0.1:${port}${e.path ?? "/"}`, out, "--name", e.id, "--source", `${e.site}${e.path ?? "/"}`, ...(e.flags ?? [])], { stdio: "inherit" });
     if (run.status !== 0) throw new Error(`snapshot of ${e.id} exited ${run.status}`);
   } catch (err) {
     failed++;

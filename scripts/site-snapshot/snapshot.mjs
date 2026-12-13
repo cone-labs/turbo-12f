@@ -11,7 +11,7 @@
 //
 // Needs Playwright (taken from WMS_DIR, the web-mirror-studio checkout) and the postcss and culori packages here.
 import { createRequire } from "node:module";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
 import postcss from "postcss";
@@ -22,13 +22,14 @@ const { chromium } = createRequire(path.join(wms, "package.json"))("playwright")
 
 const args = process.argv.slice(2);
 const flag = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
+const rawFile = flag("--raw", "");
 const [url, outDir] = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
-if (!url || !outDir) {
-  console.error("usage: snapshot.mjs <url> <out-dir> [--width 1280] [--name id]");
+if (!args.includes("--print-extract") && (!outDir || (!url && !rawFile))) {
+  console.error("usage: snapshot.mjs <url> <out-dir> [--width 1280] [--name id]   (or --raw file.json <ignored> <out-dir> --name id)");
   process.exit(2);
 }
 const width = Number(flag("--width", 1280));
-const name = flag("--name", new URL(url).hostname.replace(/^www\./, "").replace(/\W+/g, "-"));
+const name = flag("--name", url && url !== "-" ? new URL(url).hostname.replace(/^www\./, "").replace(/\W+/g, "-") : "page");
 
 const okl = converter("oklch");
 const FONT_BUDGET = 260_000;
@@ -37,16 +38,15 @@ const PLACEHOLDER_SVG = (w, h) =>
     `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><rect width='100%' height='100%' fill='%23808080' fill-opacity='.16'/></svg>`.replace(/%23/g, "#"),
   )}`;
 
-const browser = await chromium.launch();
-// --no-scripts: take the server-rendered page only (for sites whose own scripts redirect or blank the page)
-const noScripts = args.includes("--no-scripts");
-const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
-if (noScripts) await ctx.route("**/*", (r) => (r.request().resourceType() === "script" ? r.abort() : r.continue()));
-const page = await ctx.newPage();
-await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
-await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => {});
-// scroll through once so lazy and scroll-triggered content is in the DOM, then come back
-await page.evaluate(async (stay) => {
+// dev overlays and consent walls that are not part of the page's design
+const drop = ["[data-dev-chrome]", "nextjs-portal", "[data-nextjs-toast]", "#__next-build-watcher", "[id*=cookie i]", "[class*=cookie-banner i]", ...flag("--drop", "").split(",").filter(Boolean)].join(",");
+const sections = Number(flag("--sections", 0));
+// --keep 0,2,-1 keeps those sections (negative counts from the end); --list prints the sections so you can choose
+const keep = flag("--keep", "").split(",").filter(Boolean).map(Number);
+const list = args.includes("--list");
+
+// Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
+const scrollThrough = async (stay) => {
   const h = document.documentElement.scrollHeight;
   for (let y = 0; y < h; y += 500) {
     window.scrollTo(0, y);
@@ -54,16 +54,11 @@ await page.evaluate(async (stay) => {
   }
   if (!stay) window.scrollTo(0, 0);
   await new Promise((r) => setTimeout(r, 400));
-}, args.includes("--stay-bottom"));
+};
 
-// dev overlays and consent walls that are not part of the page's design
-const drop = ["[data-dev-chrome]", "nextjs-portal", "[data-nextjs-toast]", "#__next-build-watcher", "[id*=cookie i]", "[class*=cookie-banner i]", ...flag("--drop", "").split(",").filter(Boolean)].join(",");
-const sections = Number(flag("--sections", 0));
-// --keep 0,2,-1 keeps those sections (negative counts from the end); --list prints the sections so you can choose
-const keep = flag("--keep", "").split(",").filter(Boolean).map(Number);
-const list = args.includes("--list");
-if (list) page.on("console", (m) => console.log(m.text()));
-const raw = await page.evaluate(async ({ drop, sections, keep, list }) => {
+// Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
+// itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
+const extractPage = async ({ drop, sections, keep, list }) => {
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
   const docH = document.documentElement.scrollHeight;
@@ -380,8 +375,30 @@ const raw = await page.evaluate(async ({ drop, sections, keep, list }) => {
     slots: slots.map(({ i, role, text, top, fs, link, g, nav }) => ({ i, role, text, len: text.length, top, fs, link, g, nav })),
     docH,
   };
-}, { drop, sections, keep, list });
-await browser.close();
+};
+
+if (args.includes("--print-extract")) {
+  console.log(`(${extractPage.toString()})`);
+  process.exit(0);
+}
+let raw;
+if (rawFile) {
+  raw = JSON.parse(readFileSync(rawFile, "utf8"));
+} else {
+  const browser = await chromium.launch();
+  // --no-scripts: take the server-rendered page only (for sites whose own scripts redirect or blank the page)
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+  if (args.includes("--no-scripts")) await ctx.route("**/*", (r) => (r.request().resourceType() === "script" ? r.abort() : r.continue()));
+  const page = await ctx.newPage();
+  if (list) page.on("console", (m) => console.log(m.text()));
+  await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
+  await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => {});
+  await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list });
+  await browser.close();
+  // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
+  if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
+}
 
 // ---------------------------------------------------------------- palette
 const toOk = (s) => {
@@ -570,7 +587,7 @@ if (args.includes("--plain")) writeFileSync(path.join(outDir, `${name}.html`), d
 const hex = (o) => (o ? `oklch(${num(o.L)} ${num(o.C)} ${Math.round(o.h)})` : null);
 writeFileSync(
   path.join(outDir, `${name}.palette.json`),
-  JSON.stringify({ source: url, bg: hex(bg), text: hex(fg), primary: hex(roles.primary), secondary: hex(roles.secondary), accent: hex(roles.accent), colours: stat }, null, 1),
+  JSON.stringify({ source: flag("--source", url), bg: hex(bg), text: hex(fg), primary: hex(roles.primary), secondary: hex(roles.secondary), accent: hex(roles.accent), colours: stat }, null, 1),
 );
 console.log(`${name}: html ${(doc.length / 1024).toFixed(0)} KB (css ${(css.length / 1024).toFixed(0)} KB, fonts ${(fontBytes / 1024).toFixed(0)} KB), ${raw.slots.length} slots, colours mapped ${stat.mapped}, kept ${stat.kept}`);
 console.log("palette", { bg: hex(bg), text: hex(fg), primary: hex(roles.primary), secondary: hex(roles.secondary), accent: hex(roles.accent) });

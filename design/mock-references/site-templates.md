@@ -1,6 +1,6 @@
 # Site templates
 
-A mock page can be a real website, taken as it is drawn and made the project's own: its layout, type, spacing, borders and
+A mock page is a real website, taken as it is drawn and made the project's own: its layout, type, spacing, borders and
 shadows stay; its colours, words and images change. This replaces drawing a look from measurements (the notes next to this
 one), which scored 10 to 80 % against the sites it copied. Decision (2026-12-13, the owner): the factory takes other
 sites as templates and redesigns them a little (colours, text, borders); it does not draw its own imitation.
@@ -13,41 +13,66 @@ files into `internal/ui/sitetemplates/`:
 | File | What it holds |
 | :--- | :--- |
 | `<id>.html.gz` | One page: the CSS that matches this page, fonts the page draws (as data URIs), no script, no network. |
-| `<id>.slots.json` | Every piece of text: `i` (its slot), `role`, the original `text`, `g` (the group it is cut over), `nav` (which navigation link). |
+| `<id>.slots.json` | Every piece of text as `i` (its slot), `role`, `len` (how long the original was; the original is not kept), `g` (the group it is cut over), `nav` (which navigation link). |
 | `<id>.palette.json` | The colours the page was built from, for the person reviewing the template. |
 
 What the tool changes on the way:
 
 - **Colours** are written onto `--mk-bg --mk-surface --mk-text --mk-primary --mk-secondary --mk-accent --mk-on-primary`.
-  A neutral becomes a mix of `--mk-bg` and `--mk-text` at the same lightness step; a colour near the page's main brand
-  colour becomes `--mk-primary` (or a lighter or darker `oklch(from …)` of it); a colour that belongs to neither (status red,
-  a decorative hue) is kept. Light and dark projects therefore both work on one template.
-- **Text** becomes `{{sN}}` slots with a role: `brand title lede display heading para eyebrow cta nav footer wordmark text`.
-  The brand link is rewritten to the brand name; a logo wall becomes a row of wordmark slots.
+  A neutral becomes a mix of `--mk-bg` and `--mk-text` at the same lightness step; a strong mid-tone brand colour becomes
+  `--mk-primary`, a tint or a deep shade of it keeps its lightness and takes the project's hue
+  (`oklch(from var(--mk-primary) …)`); a colour that belongs to neither (status red, a decorative hue) is kept. Light and
+  dark projects therefore both work on one template.
+- **Text** becomes `{{sN}}` slots with a role: `brand title lede display heading para eyebrow cta nav footer wordmark value text`.
+  The brand link is rewritten to the brand name; a logo wall becomes a row of wordmark slots; figures are `value`.
 - **Images** become tiles in the project's colours (`.mk-ph`, `img[data-mk]`); big illustrations and videos become tiles;
   canvases are left empty; small icons stay.
-- **Dropped:** scripts, trackers, iframes, dev overlays, cookie banners, every `href` (they become `#`).
-- `--sections N` keeps the first N sections, the closing band and a short footer, because a page has far more text than a
-  project has to say. `--no-scripts` reads the server-rendered page for sites whose own scripts redirect or blank it.
+- **Dropped:** scripts, trackers, iframes, dev overlays, cookie banners, every `href` (they become `#`), inline opacity
+  that a scroll-reveal script left at 0.
+
+Options: `--sections N` keeps the first N sections, the closing band and a short footer; `--keep 0,3,-1` names the sections
+(`--list` prints them); `--no-scripts` reads the server-rendered page for sites whose own scripts redirect or blank it;
+`--drop "sel,sel"` removes elements; `--forbid "word,word"` refuses to write a page that still holds a word (use it for
+anything taken from a signed-in account); `--stay-bottom` stops the scroll pass at the bottom, for pages whose reveal
+resets when scrolled back.
+
+`scripts/site-snapshot/templates.json` lists every template (id, mirror folder, path, options); `node build.mjs [id…]` serves
+each mirror and rebuilds them. Add an entry there and nowhere else.
 
 ## How a spec uses one
 
-`siteTemplateFor` (in `internal/ui/mockui_site.go`) asks the family: `siteForLanding`, `siteForDashboard`, … one small file
-each. `siteDoc` fills the slots from the screen being shown (headline to the title, tagline to the lede, items to the
-headings and paragraphs, screen names to the navigation, the brand to the brand), puts the project's colours on the
-variables, and adds the comment layer. Every navigation link carries `data-screen`, so the viewer's screen switch works.
-A family with no template for a spec falls back to the drawn flavours, so the two can live side by side while templates
-are added.
+`siteTemplateFor(spec, screen)` (in `internal/ui/mockui_site.go`) asks the family: `siteForLanding`, `siteForDashboard`, …
+one small file each, and may choose a different template for each screen, by its layout. `siteDoc` fills the slots from the
+screen being shown, puts the project's colours on the variables, and adds the comment layer. Every navigation link carries
+`data-screen`, so the viewer's screen switch works. A screen a family has no template for is drawn by the drawn flavour
+(`renderDrawnMockUI`), so the two can live side by side while templates are added.
+
+**The words.** A page has far more text boxes than a screen has words. The screen's own words (headline, tagline, items,
+button) go to the boxes they belong to, in order. The Copywriter, a pass after the Designer
+(`internal/roles/context/copywriter.go`, `assets/prompts/copywriter.md`), writes six lists for each screen: `headings`,
+`lines`, `labels`, `actions`, `names`, `values`. Every other box takes the unused entry nearest its original in length
+(`internal/ui/mockui_site_copy.go`). The Context creator never sees the lists. When the pass fails the mock has none and a
+long page repeats the screen's words; nothing else breaks.
 
 ## Adding a template
 
-1. Mirror the site (`node src/cli.js capture <url>`), serve it (`node src/cli.js serve sites/<host> --port 4201`).
-2. `node scripts/site-snapshot/snapshot.mjs http://127.0.0.1:4201/<page> internal/ui/sitetemplates --name <id> --sections 3`
-   (`WMS_DIR` names the web-mirror-studio checkout; `npm install` once in `scripts/site-snapshot`).
-3. Look at it at 1280 and 390 wide, in the project's colours and in a dark one. Fix what the tool cannot: `--drop` takes
-   CSS selectors for things to remove.
-4. Name it in the family's `siteFor…` function, and add a sample spec to that family's test.
+1. Add an entry to `templates.json`; `npm install` once in `scripts/site-snapshot`; `node build.mjs <id>`.
+   (`WMS_DIR` names the web-mirror-studio checkout whose `sites/<host>` folders are the mirrors.)
+2. Look at it at 1280, 768 and 390 wide, in the project's colours, in a dark palette and with a grey primary. Fix what the
+   tool cannot with `--drop`, `--keep` and `--no-scripts`.
+3. Choose it in the family's `siteFor…` function and add a sample spec to that family's test.
 
-Limits, so nobody is surprised: a template's own scripts are gone, so menus do not open and sliders do not slide; fonts
-are embedded up to 250 KB a page, past that the fallback face draws; the words are the screen's, so a page with many
-sections repeats them (a model-written copy per slot is the next step, not done).
+## A page behind a sign-in
+
+The tool cannot sign in. Run its page function in a browser that is, then build offline:
+
+1. `node scripts/site-snapshot/snapshot.mjs --print-extract` prints the page function.
+2. In the signed-in tab, scroll through the page, then run that function with
+   `{ drop: "", sections: 0, keep: [], list: false }` and save what it returns as JSON.
+3. `node scripts/site-snapshot/snapshot.mjs --raw file.json - internal/ui/sitetemplates --name <id> --forbid "<names from the account>"`.
+
+The build refuses to write the page while an account name is on it, and the slot file keeps only lengths, so none of the
+page's words reach the repository.
+
+Limits: a template's own scripts are gone, so menus do not open and sliders do not slide; fonts are embedded up to 250 KB a
+page, past that the fallback face draws; charts drawn as big images become tiles.
