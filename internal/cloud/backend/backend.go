@@ -295,7 +295,7 @@ func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName
 		"environment": cmp.Or(strings.TrimSpace(b.Environment), "production"),
 	}
 	if who := person(home, actor, reqID); who != "" {
-		ref, gerr := connections.Open(home).Grant(who, reqID, GrantTTL)
+		ref, gerr := connections.Open(home).Grant(who, reqID, credentialGrantTTL)
 		if gerr != nil {
 			rec.Status, rec.Conclusion, rec.EndedAt, rec.Error = "completed", "failure", time.Now().Unix(), gerr.Error()
 			_ = cloudstate.Open(home).SaveJob(rec)

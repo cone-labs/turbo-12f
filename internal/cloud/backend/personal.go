@@ -13,7 +13,10 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
-const GrantTTL = 7 * time.Hour
+const (
+	workerRunLimit     = 360 * time.Minute
+	credentialGrantTTL = workerRunLimit + time.Hour
+)
 
 func person(home record.Home, actor, reqID string) string {
 	if strings.Contains(actor, "@") && !strings.Contains(actor, ":") {

@@ -4,4 +4,4 @@ try {
     document.documentElement.classList.remove("dark")
     document.querySelector('meta[name="color-scheme"]').content = "light"
   }
-} catch (e) {}
+} catch {}
