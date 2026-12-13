@@ -1,0 +1,266 @@
+// Command zz-an runs the factory's Analyzer, one lane at a time, on the plan P0 or P1 of a zz-ab outcome and records whether
+// it planned or escalated a question. No cage: the session has read, grep and glob only, so it never runs a command or
+// writes. Throwaway: kept as evidence only.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/huyle-gradion/turbo-12f/internal/roles/analyzer"
+	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
+	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
+	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+)
+
+type lane struct {
+	Request   string   `json:"request"`
+	Variant   string   `json:"variant"`
+	Lane      string   `json:"lane"`
+	Title     string   `json:"title"`
+	Criteria  int      `json:"criteria"`
+	Scenarios int      `json:"scenarios"`
+	Verdict   string   `json:"verdict"`
+	Question  string   `json:"question,omitempty"`
+	Category  string   `json:"category,omitempty"`
+	Options   []string `json:"options,omitempty"`
+	Finding   string   `json:"finding,omitempty"`
+	Files     int      `json:"files,omitempty"`
+	Split     int      `json:"split,omitempty"`
+	Lines     int      `json:"estimated_lines,omitempty"`
+	E2E       int      `json:"e2e,omitempty"`
+	Unit      int      `json:"unit,omitempty"`
+	Tests     int      `json:"test_changes,omitempty"`
+	Tokens    int      `json:"tokens"`
+	USD       float64  `json:"usd"`
+	Seconds   float64  `json:"seconds"`
+	Error     string   `json:"error,omitempty"`
+}
+
+func main() {
+	// args: outFile requestsOutDir types.json request variant [maxLanes]
+	req, variant := os.Args[2], os.Args[3]
+	projectType := os.Args[4]
+	maxLanes := 0
+	if len(os.Args) > 5 {
+		fmt.Sscan(os.Args[5], &maxLanes)
+	}
+	raw, err := os.ReadFile(filepath.Join(os.Args[6], req+".json"))
+	if err != nil {
+		panic(err)
+	}
+	var o struct {
+		P0 *struct{ Change spec.Change } `json:"p0"`
+		P1 *struct{ Change spec.Change } `json:"p1"`
+	}
+	if err := json.Unmarshal(raw, &o); err != nil {
+		panic(err)
+	}
+	p := o.P0
+	if variant == "p1" {
+		p = o.P1
+	}
+	change := p.Change
+
+	slug := fmt.Sprintf("an-%s-%s%s", req, variant, os.Getenv("TAG"))
+	os.RemoveAll("/tmp/" + slug)
+	init := exec.Command("/tmp/t12d/t12", "repo", "init", "--home", "/tmp/an-home", "--name", slug, "--type", projectType)
+	if out, err := init.CombinedOutput(); err != nil {
+		panic(string(out))
+	}
+	dir := "/tmp/" + slug
+	if _, err := spec.Write(dir, change); err != nil {
+		panic(err)
+	}
+	git := func(args ...string) string {
+		c := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=ab", "-c", "user.email=ab@localhost"}, args...)...)
+		b, err := c.CombinedOutput()
+		if err != nil {
+			panic(string(b))
+		}
+		return strings.TrimSpace(string(b))
+	}
+	git("checkout", "-q", "staging")
+	git("add", "-A")
+	git("commit", "-q", "-m", "spec: "+change.ID)
+	base := git("rev-parse", "HEAD")
+	prod, _, err := project.Load(dir)
+	if err != nil {
+		panic(err)
+	}
+
+	c, err := schema.Open(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	hdir, _ := os.MkdirTemp("", "t12-an-")
+	home, err := record.Open(c, hdir)
+	if err != nil {
+		panic(err)
+	}
+	reqID := fmt.Sprintf("r-%s-an-%s-%s", time.Now().UTC().Format("20060102-150405"), req, variant)
+	if len(reqID) > 60 {
+		reqID = reqID[:60]
+	}
+	if _, err := home.Create(reqID, map[string]any{"title": slug}); err != nil {
+		panic(err)
+	}
+
+	tasks, err := strategist.Tasks(change)
+	if err != nil {
+		panic(err)
+	}
+	if maxLanes > 0 && len(tasks) > maxLanes {
+		tasks = tasks[:maxLanes]
+	}
+	var mu sync.Mutex
+	var rows []lane
+	sem := make(chan struct{}, 6)
+	var wg sync.WaitGroup
+	reps := 1
+	fmt.Sscan(os.Getenv("REPS"), &reps)
+	type job struct {
+		i, rep int
+		t      strategist.Task
+	}
+	var jobs []job
+	for i, t := range tasks {
+		for r := 1; r <= reps; r++ {
+			jobs = append(jobs, job{i, r, t})
+		}
+	}
+	for _, j := range jobs {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(i, rep int, t strategist.Task) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			id := fmt.Sprintf("t%d-r%d", i+1, rep)
+			scope := taskChange(change, t)
+			crit := criteria(scope, t)
+			row := lane{Request: req, Variant: variant, Lane: id, Title: t.Title, Criteria: len(crit)}
+			for _, cr := range crit {
+				row.Scenarios += len(cr.Scenarios)
+			}
+			res, err := analyzer.Run(analyzer.Input{
+				Home: home, Request: reqID, Lane: id, Worktree: dir, BaseCommit: base,
+				Type: t.Type, Title: t.Title, Parent: t.Parent, Brief: spec.Brief(scope), Criteria: crit,
+				DiffCapLines: 800, TestGlobs: prod.Globs.Test, SourceGlobs: prod.Globs.Source, ProtectedPaths: engineer.DefaultProtectedPaths,
+				OmpProfile: omprpc.HostProfile(), Harness: "omp", Model: "claude-sonnet-5-5", Thinking: "medium",
+				Session: readOnlySession(dir, reqID, id),
+			})
+			if err != nil {
+				row.Error = err.Error()
+			}
+			row.Verdict, row.Question, row.Category, row.Options = string(res.Verdict), res.Question, res.QuestionCategory, res.QuestionOptions
+			for _, f := range res.Findings {
+				row.Finding = f.Message
+			}
+			if res.Plan != nil {
+				row.Files, row.Split, row.Lines, row.Tests = len(res.Plan.Files), len(res.Plan.Split), res.Plan.EstimatedLines, len(res.Plan.TestChanges)
+				for _, m := range res.Plan.Criteria {
+					if m.Tier == "e2e" {
+						row.E2E++
+					} else {
+						row.Unit++
+					}
+				}
+			}
+			row.Tokens, row.USD, row.Seconds = res.Cost.Tokens, res.Cost.USD, res.Cost.Seconds
+			mu.Lock()
+			rows = append(rows, row)
+			mu.Unlock()
+			fmt.Printf("%s %s %s: %s %s\n", req, variant, id, row.Verdict, strings.TrimSpace(row.Question))
+		}(j.i, j.rep, j.t)
+	}
+	wg.Wait()
+	os.MkdirAll(os.Args[7], 0o755)
+	b, _ := json.MarshalIndent(rows, "", "  ")
+	os.WriteFile(filepath.Join(os.Args[7], req+"-"+variant+".json"), b, 0o644)
+}
+
+func readOnlySession(dir, req, lane string) func(omprpc.Spec) omprpc.Outcome {
+	return func(spec omprpc.Spec) omprpc.Outcome {
+		scratch, _ := os.MkdirTemp("", "t12-an-scratch-")
+		defer os.RemoveAll(scratch)
+		policy, _ := json.Marshal(map[string]any{"confine": true, "writable": []string{}, "read_only": []string{"**"},
+			"allowed_tools": omprpc.ToolNames(analyzer.HostTools())})
+		policyPath := filepath.Join(scratch, "guard.json")
+		os.WriteFile(policyPath, policy, 0o600)
+		prep, err := workersession.Prepare(&spec, workersession.Config{
+			Role: analyzer.Role, Harness: "omp", Model: "claude-sonnet-5-5", Thinking: "medium", ScratchDir: scratch,
+			Tools: []string{"read", "grep", "glob"}, HostTools: analyzer.HostTools(),
+			Env: map[string]string{"T12_TASK_ID": req, "T12_ROLE": analyzer.Role, "T12_SESSION": analyzer.Role + "-" + lane,
+				"T12_WORKTREE": dir, "T12_GUARD_POLICY": policyPath, "T12_ROLE_KIND": "lane-analyzer"},
+			Environ: os.Environ(), OmpProfile: omprpc.HostProfile(), Timeout: spec.Timeout, RealHome: os.Getenv("HOME"),
+		})
+		if err != nil {
+			return omprpc.Outcome{Status: omprpc.StatusError, Detail: err.Error()}
+		}
+		defer prep.Finish()
+		return prep.Run(spec)
+	}
+}
+
+func taskChange(c spec.Change, t strategist.Task) spec.Change {
+	keep := map[string]bool{}
+	for _, id := range t.Criteria {
+		keep[id] = true
+	}
+	out := c
+	out.Capabilities = nil
+	for _, cp := range c.Capabilities {
+		var reqs []spec.Requirement
+		for _, r := range cp.Requirements {
+			var kept []spec.Scenario
+			for _, s := range r.Scenarios {
+				if keep[s.ID] {
+					kept = append(kept, s)
+				}
+			}
+			r.Scenarios = kept
+			if !keep[r.ID] && len(r.Scenarios) == 0 {
+				continue
+			}
+			reqs = append(reqs, r)
+		}
+		if len(reqs) > 0 {
+			cp.Requirements = reqs
+			out.Capabilities = append(out.Capabilities, cp)
+		}
+	}
+	return out
+}
+
+func criteria(scope spec.Change, t strategist.Task) []analyzer.Criterion {
+	owned := map[string]bool{}
+	for _, id := range t.Criteria {
+		owned[id] = true
+	}
+	var out []analyzer.Criterion
+	for _, l := range scope.Requirements() {
+		cr := analyzer.Criterion{Title: l.Requirement.Title}
+		if len(owned) == 0 || owned[l.Requirement.ID] {
+			cr.ID = l.Requirement.ID
+		}
+		for _, s := range l.Requirement.Scenarios {
+			cr.Scenarios = append(cr.Scenarios, analyzer.Scenario{ID: s.ID, Name: s.Name})
+		}
+		if cr.ID != "" || len(cr.Scenarios) > 0 {
+			out = append(out, cr)
+		}
+	}
+	return out
+}

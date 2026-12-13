@@ -128,11 +128,50 @@ The prefix is a new conversation per request, so P0 differs from round 1. Compar
 - **The absolute and pairwise audits disagree**, P1 has fewer guesses in 16 of 16 comparisons but not in the counts, so this
   audit cannot separate the arms at this noise.
 
+## Round 3: the Analyzer on both plans, counting escalations
+
+The Analyzer is the first builder in a lane. When the plan leaves a decision it cannot take, it calls `escalate` with a question
+instead of planning; that is the "builder had to guess or ask" event, and it is the cheapest one to measure.
+
+- **Run.** The factory's own `analyzer.Run` (`analyzer.go.txt`) on the round-2 P0 and P1 of every request. For each plan a
+  scratch project of the conversation's type (`t12 repo init`), the change committed to `staging`, one lane for each
+  capability (`strategist.Tasks`, the deterministic split), the Analyzer input built as `stepAnalyze` builds it, model
+  `claude-sonnet-5-5`, 3 runs of every lane. 276 lane runs, about $10 a pass.
+- **Variant.** No cage: the session has `read`, `grep` and `glob` only, so it cannot run a command or write. Production
+  gives it a cage with a shell. The lane split is the deterministic one, not the Strategist's, so lanes have no dependency order.
+- **Two passes.** Pass A recorded the verdict and the question. Pass B, a full rerun, also recorded the plan's estimated lines,
+  files, test changes and criteria by tier (`analyzer-pass-a.json`, `analyzer-pass-b.json`).
+
+**Escalations: no signal.** 1 escalation in 552 lane runs (pass A, one run: recipe-box P1, `add-recipe` asked how to handle
+sign-in not being built yet, which is lane ordering, not the spec). Pass B: none. Verdicts were `pass` on the other 551. P0 and P1
+both sit at the floor, so this measure cannot show a benefit from the review at this size of spec.
+
+**Planned build effort (pass B, mean over the 3 runs, per request):**
+
+| Request | Lanes | Estimated lines P0 to P1 | e2e criteria | Files | Analyzer cost |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| bakery-blog | 6 to 6 | 1238 to 1715 | 11 to 14 | 44 to 46 | $0.41 to $0.43 |
+| dog-walking | 4 to 4 | 653 to 717 | 7 to 6 | 24 to 22 | $0.28 to $0.27 |
+| flower-shop | 7 to 8 | 2035 to 2246 | 11 to 17 | 62 to 67 | $0.49 to $0.59 |
+| habit-tracker | 5 to 6 | 1040 to 1383 | 12 to 11 | 39 to 49 | $0.35 to $0.39 |
+| memory-game | 4 to 4 | 930 to 837 | 9 to 13 | 31 to 28 | $0.29 to $0.23 |
+| photo-portfolio | 7 to 7 | 1393 to 1633 | 16 to 19 | 57 to 59 | $0.46 to $0.46 |
+| recipe-box | 6 to 6 | 1350 to 1637 | 13 to 16 | 51 to 54 | $0.43 to $0.52 |
+| wedding-countdown | 6 to 6 | 1244 to 1515 | 4 to 9 | 36 to 35 | $0.42 to $0.44 |
+| **Mean** | | **1236 to 1460 (+18%)** | **10.5 to 13.1 (+25%)** | **43 to 45 (+5%)** | **+7%** |
+
+- Estimated lines rose in 7 of 8 requests and e2e criteria in 6 of 8. A sign test on 7 of 8 is p about 0.07. A lane's estimate
+  varies by about 13% between runs of the same lane. These are the Analyzer's estimates, not built code.
+- So the plan the person gets after acting on the review asks the builders for roughly a fifth more code and a quarter more
+  end-to-end tests, and in return no builder question disappeared, because none was being asked.
+
 ## What follows from it
 
 - `warn` stays the default: ignoring it costs about 6% of the Context conversation and changes nothing, and the gap lists are
   mostly concrete.
 - The round-2 prompt and the `singular` skip ship: they remove the inflation and the deciding at no extra cost. They do not
   prove a gain, so nothing here supports `block`.
-- To show a gain, the next measurement has to be downstream (builds), which this setup cannot afford; or a more reliable
-  plan-level measure than a blind LLM count (for example, builder escalations on a cheap Analyzer-only run).
+- Acting on the review has a measured cost (the extra Context turns and about +18% planned lines downstream) and no measured
+  benefit. The note under the plan invites "fix them"; that invitation is the part to reconsider.
+- A benefit would need a measure with room above the floor: specs larger and vaguer than these (the SproutDo spec), or real
+  builds with enough repeats to see a send-back change.
