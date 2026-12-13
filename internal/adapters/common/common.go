@@ -346,9 +346,7 @@ var (
 	backtickRunRe    = regexp.MustCompile("`+")
 )
 
-// BreakIssueRefs is text that can neither link nor close an issue: a WORD JOINER follows
-// each `#` before a digit and splits every closing keyword. Splitting the keyword covers
-// every reference form (`#N`, `GH-N`, an issue URL, `owner/repo#N`) at once.
+// BreakIssueRefs returns text that can neither link nor close an issue.
 func BreakIssueRefs(text string) string {
 	text = closingKeywordRe.ReplaceAllStringFunc(text, func(word string) string {
 		r := []rune(word)
@@ -423,9 +421,7 @@ func ParseRemote(remote string) (host, path string, ok bool) {
 	return strings.ToLower(host), path, true
 }
 
-// MissingBranchOutcome is the outcome of a 404 on the branch read. Forges answer 404 for
-// a project the token cannot see too, so the branch is only definitely missing once the
-// project itself reads back.
+// Forges answer 404 for a project the token cannot see too, so the branch is only missing once the project reads back.
 func MissingBranchOutcome(branch string, projectStatus int) (outcome, detail string) {
 	if projectStatus == 200 {
 		return "rejected", fmt.Sprintf("branch %s is not on the remote; push it first", PyRepr(branch))

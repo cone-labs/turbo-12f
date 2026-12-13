@@ -10,8 +10,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/db/pgwire"
 )
 
-// Type OIDs whose text Neon turns into a JSON value when Neon-Raw-Text-Output is off. Every other type, int8
-// included (it may not fit a JS number), stays a string.
+// Neon turns these types' text into a JSON value when Neon-Raw-Text-Output is off; every other type, int8 included, stays a string.
 const (
 	oidBool   = 16
 	oidInt2   = 21

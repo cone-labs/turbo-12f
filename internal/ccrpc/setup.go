@@ -104,8 +104,6 @@ func lookup(environ []string, name string) string {
 	return value
 }
 
-// Claude Code runs hooks in the session's cwd, the worktree the role writes to: bun starts in the hook's own
-// folder instead, with no .env, so a planted bunfig.toml preload or .env never runs before the guard.
 func writeHook(scratch string) (string, error) {
 	bun, err := exec.LookPath("bun")
 	if err != nil {
@@ -126,8 +124,7 @@ func writeHook(scratch string) (string, error) {
 	}
 	command := map[string]any{"type": "command", "command": "cd " + quote(filepath.Dir(hook)) + " && " + quote(bun) +
 		" --no-env-file ./guard-hook.ts || { echo 'guard hook failed' >&2; exit 2; }",
-		// Claude Code lets a call through when its hook times out: the hook ends a command approval
-		// (approvals.WaitTimeout) before this limit and refuses the command itself.
+		// Claude Code lets a call through when its hook times out, so the hook refuses before this limit.
 		"timeout": int(approvals.HookTimeout / time.Second)}
 	settings, err := store.Canonical(map[string]any{"hooks": map[string]any{
 		"PreToolUse": []any{map[string]any{"matcher": "*", "hooks": []any{command}}}}})

@@ -25,8 +25,6 @@ func observerPageOf(t *testing.T, f accountFixture, v viewer) observerView {
 	return page
 }
 
-// The Observer is one switch for the factory. Someone who can see nothing it watches must read it as off, with no
-// name behind it: showing "on, switched on by a stranger" next to "watching 0" was the bug.
 func TestTheObserverReadsAsOffToSomeoneWhoSeesNothingItWatches(t *testing.T) {
 	f := newAccountFixture(t)
 	f.addUser(t, "sam@example.com")

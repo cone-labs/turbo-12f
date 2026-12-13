@@ -315,7 +315,6 @@ func TestCageGitStatusWorksDespiteAUserExcludeFileTheCageMayNotRead(t *testing.T
 	if err := os.WriteFile(filepath.Join(userHome, ".config", "git", "ignore"), []byte("*.log\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// git also dies on a global config it may not read.
 	if err := os.WriteFile(filepath.Join(userHome, ".gitconfig"), []byte("[user]\n\tname = Ada\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

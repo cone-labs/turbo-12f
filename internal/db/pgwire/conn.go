@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// maxMessage bounds one backend message (Postgres itself caps a field at 1 GB).
+// Postgres itself caps a field at 1 GB.
 const maxMessage = 1 << 30
 
 type Config struct {
@@ -412,8 +412,7 @@ func parseDataRow(b []byte) ([]*string, error) {
 	return row, nil
 }
 
-// splitTag returns the command (first word) and row count of a CommandComplete tag. INSERT's tag is
-// "INSERT oid rows"; every other counted tag is "WORD rows"; DDL has no count.
+// CommandComplete tags: "INSERT oid rows", "WORD rows", or a bare word for DDL.
 func splitTag(tag string) (string, *int64) {
 	fields := strings.Fields(tag)
 	if len(fields) == 0 {

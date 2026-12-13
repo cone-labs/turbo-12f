@@ -33,14 +33,9 @@ type Observation struct {
 	ToolchainDirs []string `json:"toolchain_dirs,omitempty"`
 }
 
-// Sandbox says how a verification command is isolated. Adapter "" means
-// landlock where the kernel can, else none; Image is for docker. Worktree,
-// VerifyHome and TempDir (when not empty) are what the command may write.
-// GoCache is the project's shared Go build cache (sandbox.GoCache). When set it is writable too
-// and is the command's GOCACHE; when empty the command cannot see the shared cache at all (a
-// read-only Go cache does not work: Go opens its entries for writing to mark them used). The
-// caller sets it only for the core's untimed build step: anything that can write the cache can
-// plant what the next build reads.
+// Sandbox says how a verification command is isolated; Adapter "" means landlock where the kernel can, else none.
+// GoCache is writable and the command's GOCACHE; the caller sets it only for the core's untimed build step.
+// A read-only Go cache does not work: Go opens its entries for writing to mark them used.
 type Sandbox struct {
 	Worktree   string
 	VerifyHome string
@@ -122,8 +117,6 @@ func Run(spec Spec) (Observation, error) {
 	var container string
 	if sb := spec.Sandbox; sb != nil {
 		if sb.GoCache != "" {
-			// GOENV=off: the go env file (`go env -w`) lives in HOME, which the cage's earlier commands
-			// wrote, and could set GOFLAGS=-toolexec=... to run a worker's program with the shared cache.
 			env := map[string]string{"GOCACHE": sb.GoCache, "GOENV": "off"}
 			for k, v := range spec.Env {
 				if k != "GOCACHE" && k != "GOENV" {
@@ -188,9 +181,7 @@ func Run(spec Spec) (Observation, error) {
 		}
 	}
 	if obs.Sandbox == "docker" {
-		// spec.Env already went into the container's `-e` flags via ContainerEnv; overwriting the
-		// host `docker` client's HOME/XDG_CONFIG_HOME with verifyHome hides ~/.docker/contexts on
-		// macOS Docker Desktop / OrbStack / Colima.
+		// Overwriting the host `docker` client's HOME/XDG_CONFIG_HOME hides ~/.docker/contexts on macOS Docker Desktop / OrbStack / Colima.
 		cmd.Env = sandbox.DockerClientEnv(SanitizedEnv(nil))
 	} else {
 		cmd.Env = SanitizedEnv(spec.Env)

@@ -8,7 +8,6 @@ export function writeLastAgent(agent: LastAgent): void {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(agent))
   } catch {
-    // Private mode or a full store: the default stays the factory's.
   }
 }
 

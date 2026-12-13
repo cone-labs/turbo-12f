@@ -133,7 +133,6 @@ export function InteractiveQuestionCard({
   const lastFocus = useRef<EventTarget | null>(null)
   const pointerStep = useRef(false)
   const stepAnim = useRef<Animation | null>(null)
-  // The step body stays mounted so the reused textarea keeps focus. A pointer step slides in; a keyboard step is instant.
   useLayoutEffect(() => {
     const el = stepBody.current
     const from = shownStep.current

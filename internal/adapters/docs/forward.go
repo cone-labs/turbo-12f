@@ -43,9 +43,8 @@ type rpc struct {
 	}
 }
 
-// parse reads a message through exact-key maps: a struct decode matches keys case-insensitively, so
-// `{"method":"resources/read","METHOD":"ping"}` would pass the filter as ping while the upstream, which reads the
-// exact key, sees resources/read.
+// A struct decode matches keys case-insensitively, so `{"method":"resources/read","METHOD":"ping"}` would pass the
+// filter as ping while the upstream, which reads the exact key, sees resources/read.
 func parse(body []byte) (rpc, bool) {
 	var raw map[string]json.RawMessage
 	var m rpc

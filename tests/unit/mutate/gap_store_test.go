@@ -77,7 +77,7 @@ func TestMkdirPrivateTightensAnExistingDirectory(t *testing.T) {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(dir, 0o755); err != nil { // the umask may have narrowed it
+	if err := os.Chmod(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.MkdirPrivate(dir); err != nil {

@@ -8,11 +8,8 @@ import (
 )
 
 // The command line the real omp (18.12.6) parses, copied from its src/cli/flag-tables.ts
-// (STRING_SETTERS, OPTIONAL_FLAGS, VALUELESS_FLAGS) and the arms of parseArgs in src/cli/args.ts.
-// The real omp refuses any other flag with exit 2 before it does anything, so the fake does too:
-// a flag the factory passes that the installed omp has dropped fails a test here, not in a live
-// run. When omp changes its flags, update these lists from those two files;
-// tests/integration/omprpc checks the factory's argv against the installed `omp --help` as well.
+// (STRING_SETTERS, OPTIONAL_FLAGS, VALUELESS_FLAGS) and the arms of parseArgs in src/cli/args.ts;
+// the real omp exits 2 on any other flag.
 var (
 	stringFlags = []string{
 		"--cwd", "--config", "--add-dir", "--mode", "--fork", "--provider", "--model", "--smol", "--slow",

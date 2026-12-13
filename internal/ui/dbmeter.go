@@ -41,9 +41,6 @@ func (s *Server) stopDBMeter() {
 // metered logs an API request that read a lot from the database and, at most once a minute, saves the process's
 // transfer. A cloud function can be frozen between requests, so the minute loop alone would not run there: the request
 // that finds the minute over does the write, after its handler is done.
-//
-// The counts are the Client's, shared by every request and background loop of the process: a request that overlapped
-// another is logged as shared, its figure an upper bound.
 func (s *Server) metered(next http.Handler) http.Handler {
 	m := &s.dbm
 	if m.meter == nil {

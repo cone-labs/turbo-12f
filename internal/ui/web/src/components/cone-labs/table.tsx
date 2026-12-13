@@ -11,7 +11,6 @@ export type TableProps = React.ComponentProps<"table"> & {
 
 function Table({ className = "", containerLabel = undefined, ...props }: TableProps) {
 	return (
-		// Wide tables scroll sideways: the container takes focus so keyboards can scroll it, and fades its edges as the cue.
 		<div
 			data-slot="table-container"
 			role="region"

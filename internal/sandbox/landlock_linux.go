@@ -17,12 +17,10 @@ import (
 )
 
 const (
-	fsExecute   = landlockAccessFSExecute
-	fsWriteFile = landlockAccessFSWriteFile
-	fsReadFile  = landlockAccessFSReadFile
-	fsReadDir   = landlockAccessFSReadDir
-	// fsRW is every filesystem right up to ABI 5 (bits 0 to 15); HandledFSAccess masks it to what
-	// the running kernel knows.
+	fsExecute     = landlockAccessFSExecute
+	fsWriteFile   = landlockAccessFSWriteFile
+	fsReadFile    = landlockAccessFSReadFile
+	fsReadDir     = landlockAccessFSReadDir
 	fsRW          = 1<<16 - 1
 	fsIoctlDev    = 1 << 15                     // ioctl on device files; ABI >= 5
 	fsResolveUnix = landlockAccessFSResolveUnix // connect to a pathname unix socket; ABI >= 9
@@ -57,10 +55,7 @@ type Policy struct {
 	Network  bool     `json:"network,omitempty"`
 }
 
-// helperName is argv[0] of the process that applies a cage and then execs the
-// command. Go has no pre-exec hook, so the runner starts this binary under that
-// name; its init (below) restricts one locked thread and execs. The Landlock
-// domain and no_new_privs belong to that thread and carry over the exec.
+// helperName is argv[0] of the re-exec that applies the cage: Go has no pre-exec hook.
 const helperName = "t12-landlock-exec"
 
 func CagedArgv(p Policy, argv []string) ([]string, error) {
@@ -108,10 +103,7 @@ func runHelper() {
 	fail(syscall.Exec(path, argv, os.Environ()))
 }
 
-// limitProcesses sets RLIMIT_NPROC to the user's running tasks plus ProcessHeadroom, never above
-// the limit the process already has. The kernel counts that limit over every task of the real user
-// on the machine, not over the cage, so an absolute number would refuse each fork of a user whose
-// desktop alone runs more tasks than it, and would stop nothing for a user who runs none.
+// limitProcesses caps RLIMIT_NPROC at the user's running tasks plus ProcessHeadroom; the kernel counts every task of the real user, not just the cage.
 func limitProcesses() error {
 	tasks, err := userTasks()
 	if err != nil {
@@ -146,7 +138,7 @@ func userTasks() (int, error) {
 		owner, threads := "", 0
 		for line := range strings.Lines(string(status)) {
 			if v, ok := strings.CutPrefix(line, "Uid:"); ok {
-				owner, _, _ = strings.Cut(strings.TrimSpace(v), "\t") // the real uid comes first
+				owner, _, _ = strings.Cut(strings.TrimSpace(v), "\t")
 			} else if v, ok := strings.CutPrefix(line, "Threads:"); ok {
 				threads, _ = strconv.Atoi(strings.TrimSpace(v))
 			}
@@ -158,10 +150,7 @@ func userTasks() (int, error) {
 	return tasks, nil
 }
 
-// HandledFSAccess is the filesystem access the cage restricts under a given ABI: every right the
-// kernel knows. A ruleset naming a right the kernel does not know is refused with EINVAL, and
-// a verification cage runs from ABI 4 (TCP denial), so the ABI 5 ioctl right is left out there.
-// The cage loses nothing else: files stay confined, only ioctl on device nodes is not.
+// HandledFSAccess is the filesystem access the cage restricts under abi; the kernel refuses a ruleset naming an unknown right (EINVAL).
 func HandledFSAccess(abi int) uint64 {
 	access := uint64(fsRW)
 	if abi < 5 {

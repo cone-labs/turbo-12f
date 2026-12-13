@@ -350,8 +350,7 @@ func (s *Server) headers(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; frame-src 'self' https:; frame-ancestors 'none'; base-uri 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
-		// Sign-in links carry their token in the URL: it must not leak to another site. Not no-referrer: under it
-		// browsers send `Origin: null` on the app's own posts, which the same-origin check must refuse.
+		// Not no-referrer: under it browsers send `Origin: null` on the app's own posts, which the same-origin check refuses.
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
 		if isWriteMethod(r.Method) && !s.sameOrigin(r) {
@@ -915,8 +914,6 @@ func (s *Server) send(to, subject, body string) {
 	}
 }
 
-// The link page asks for a click before the link is used: mail scanners and link previews open links, and a link
-// works once. That click is this POST.
 func (s *Server) redeem(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
 	id, _, err := s.Access.Redeem(r.PostFormValue("t"), r.PostFormValue("email"), r.PostFormValue("password"))

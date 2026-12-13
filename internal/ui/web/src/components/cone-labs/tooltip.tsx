@@ -57,7 +57,6 @@ function Tooltip({ open: controlledOpen, onOpenChange, ...props }: TooltipProps)
 			eventDetails.reason === "trigger-press" ||
 			eventDetails.reason === "escape-key" ||
 			eventDetails.reason === "outside-press";
-		// Only a pointer still resting on the trigger or the tooltip holds it open; a focus-opened tooltip closes on blur.
 		if (!nextOpen && !dismissed) {
 			if (isPointerOverTriggerRef.current || isPointerOverContentRef.current) {
 				if (isControlled) {
@@ -271,7 +270,6 @@ function TooltipContent({
 					onPointerLeave={handlePointerLeave}
 					{...props}
 				>
-					{/* Scroll inside so the arrow, which sits outside the box, isn't clipped. */}
 					<div className="flex max-h-[min(24rem,calc(100dvh-2rem))] flex-col gap-2 overflow-y-auto overscroll-contain">
 						{children}
 					</div>

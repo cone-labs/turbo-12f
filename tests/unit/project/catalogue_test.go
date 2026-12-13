@@ -78,8 +78,7 @@ func TestEmbeddedCatalogueGivesAValidProjectAndTemplate(t *testing.T) {
 
 var fontName = regexp.MustCompile(`[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)*`)
 
-// Fonts with no fontsource package of their own. Their files come from the npm `geist` package, which has a Next.js peer
-// dependency the template must not install, so the template ships the woff2 itself under src/client/fonts.
+// The npm `geist` package has a Next.js peer dependency the template must not install, so the template ships the woff2.
 var geistPackageFonts = map[string]string{"geist-serif": "src/client/fonts/GeistSerifVF.woff2"}
 
 var fontsourceSlug = map[string]string{"geist-sans": "geist"}

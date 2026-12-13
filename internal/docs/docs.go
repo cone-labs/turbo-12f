@@ -72,8 +72,7 @@ func (s *Session) Finish() []string {
 	return Lines(calls)
 }
 
-// start runs the forwarder. The socket gets a short private directory: macOS caps a unix socket's path at 104
-// bytes, and state-home paths run longer.
+// start runs the forwarder; macOS caps a unix socket's path at 104 bytes, so the socket gets a short private directory.
 func start(log string) (*Session, error) {
 	adapter, err := adapterPath()
 	if err != nil {

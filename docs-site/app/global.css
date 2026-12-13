@@ -18,7 +18,6 @@
   inherits: false;
 }
 
-/* Nerd Font icons; only fetched when a private-use glyph appears. */
 @font-face {
   font-family: 'Symbols Nerd Font Mono';
   font-style: normal;

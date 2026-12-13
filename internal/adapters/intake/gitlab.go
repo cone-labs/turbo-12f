@@ -15,7 +15,7 @@ func listGitLab(env common.Env, _, project, label, token string) ([]issue, error
 		base = "https://gitlab.com"
 	}
 	base = strings.TrimRight(base, "/")
-	// Python's quote(project, safe=""): the project path is one segment, "/" included.
+	// GitLab takes the project path as one URL-encoded segment, "/" included.
 	encoded := strings.ReplaceAll(url.QueryEscape(project), "+", "%20")
 	items, err := getPages(env, func(page int) string {
 		return fmt.Sprintf("%s/api/v4/projects/%s/issues?%s", base, encoded, query(

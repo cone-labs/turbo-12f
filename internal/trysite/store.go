@@ -35,10 +35,8 @@ func (s Store) now() time.Time {
 const advisoryLock = 7412030
 
 type Refusal struct {
-	Reason  string
-	FreesAt time.Time
-	// Cooldown marks the once-per-interval limit of one project. It is not recorded as a refusal row: a row would
-	// replace the project's live site as its latest status.
+	Reason   string
+	FreesAt  time.Time
 	Cooldown bool
 }
 
@@ -72,7 +70,6 @@ func plural(n int, one, many string) string {
 
 func (s Store) nextStart(ctx context.Context, project string) (time.Time, error) {
 	now := s.now()
-	// A publish that failed or never finished does not count: only one that went live, or is still being built.
 	res, err := s.DB.Query(ctx, `SELECT max(created_at) FROM try_sites
 WHERE project = $1::text AND created_at > $2::timestamptz AND (state = 'live' OR (state = 'building' AND expires_at > $3::timestamptz))`,
 		project, now.Add(-ProjectInterval), now)
@@ -272,8 +269,7 @@ type Status struct {
 	Reason           string    `json:"reason,omitempty"`
 	Provider         string    `json:"provider,omitempty"`
 	At               time.Time `json:"at,omitzero"`
-	// AvailableAt is when the project may publish again; absent when it may now.
-	AvailableAt time.Time `json:"availableAt,omitzero"`
+	AvailableAt      time.Time `json:"availableAt,omitzero"`
 }
 
 func Slot(project string) string { return "try:" + project }

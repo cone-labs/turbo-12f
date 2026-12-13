@@ -292,9 +292,6 @@ func (s *Server) resolveStartRepoTarget(st access.State, v viewer, rawRepo, proj
 	}
 	canonicalSlug := cmp.Or(strings.TrimSpace(repoMeta.FullName), ref.Slug())
 	if !strings.EqualFold(canonicalSlug, ref.Slug()) {
-		// GitHub redirected the name to another repository (a rename or transfer). The person asked for the
-		// old name, so only a repository they may already start in is accepted under the new one; anything
-		// else must be asked for by its own name.
 		projectDir, err = checkRepoAccess(canonicalSlug)
 		if err != nil {
 			return startTarget{}, err

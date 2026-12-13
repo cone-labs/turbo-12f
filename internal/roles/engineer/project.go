@@ -133,7 +133,6 @@ func (p *project) checkout(commit, name string) (checkout, error) {
 	return checkout{dir: dir, remove: remove}, nil
 }
 
-// node_modules is a folder of links, one per package, so a tool that keeps its cache inside it (vite, vitest) would write into the shared install.
 func linkDep(resolved, target string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err

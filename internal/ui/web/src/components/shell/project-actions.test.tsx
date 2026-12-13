@@ -40,6 +40,5 @@ test("only the actions the person may take are offered", () => {
   const draftPerms = renderHook(() => useRowPerms({ ...draft, conv: { ...conv, canDelete: false } }, actions)).result.current
   expect(draftPerms).toEqual({ archive: true, remove: false })
   expect(renderHook(() => useRowPerms(draft)).result.current).toEqual({ archive: false, remove: false })
-  // Without a project role in the store, a project row offers neither action.
   expect(renderHook(() => useRowPerms(project, actions)).result.current).toEqual({ archive: false, remove: false })
 })

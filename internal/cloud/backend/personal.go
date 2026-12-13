@@ -13,7 +13,6 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
-// GrantTTL is how long a worker run's credential reference lives: a workflow run is at most six hours.
 const GrantTTL = 7 * time.Hour
 
 func person(home record.Home, actor, reqID string) string {

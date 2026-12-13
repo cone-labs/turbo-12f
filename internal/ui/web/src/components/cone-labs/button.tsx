@@ -37,7 +37,6 @@ const buttonVariants = cva(
 			size: {
 				default:
 					"min-h-8 gap-1.5 px-3 py-1 text-sm/relaxed has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5 [&_svg:not([class*='size-'])]:size-4",
-				// `before:` grows the 20px box to a 24px target without clashing with the link variant's `after:` underline.
 				xs: "relative min-h-5 gap-1 rounded-sm px-2 py-0.5 text-xs before:absolute before:-inset-y-0.5 before:inset-x-0 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 [&_svg:not([class*='size-'])]:size-2.5",
 				sm: "min-h-7 gap-1 px-2.5 py-1 text-xs/relaxed has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2 [&_svg:not([class*='size-'])]:size-3.5",
 				lg: "min-h-9 gap-2 px-4 py-1.5 text-sm/relaxed has-data-[icon=inline-end]:pe-3 has-data-[icon=inline-start]:ps-3 [&_svg:not([class*='size-'])]:size-4",
@@ -89,7 +88,6 @@ function Button({
 			className={cn(
 				buttonVariants({ variant, size, animation, className }),
 				variant === "decorations" && "relative rounded-none squircle-none overflow-visible",
-				// A pending button keeps full strength; the spinner and cursor carry the state.
 				loading && "aria-busy:aria-disabled:opacity-100",
 			)}
 			aria-busy={loading || undefined}

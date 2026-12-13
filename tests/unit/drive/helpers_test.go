@@ -86,8 +86,6 @@ type fakeTrees struct {
 	overlapped           atomic.Bool
 }
 
-// visit notes whether two worktree operations run at once: git races in one repository when
-// worktrees are added and pruned together, so the runner must serialise them.
 func (f *fakeTrees) visit() {
 	if f.active.Add(1) > 1 {
 		f.overlapped.Store(true)

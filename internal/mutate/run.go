@@ -333,9 +333,7 @@ func Run(ctx context.Context, cfg Config) error {
 		reach := Reaching(profiles, path.Join(modPath, m.File), m.Line, m.Col)
 		uncovered := len(reach) == 0
 		if uncovered {
-			// Coverage sees only this process. Code a test runs in a child (a
-			// re-executed helper, a spawned binary) looks unreached, so it is
-			// still tested, against every package.
+			// Coverage sees only this process: code a test runs in a child looks unreached.
 			reach = make([]int, len(testPaths))
 			for i := range reach {
 				reach[i] = i
@@ -472,8 +470,6 @@ func importPathOf(pkgs []goPackage, module, file string) string {
 
 var compileError = regexp.MustCompile(`\.go:\d+:\d+:`)
 
-// compileLine is a compiler diagnostic at the start of a line of `go test` output. A failing test's
-// own output is indented, so a position inside its message does not match.
 var compileLine = regexp.MustCompile(`(?m)^\S+\.go:\d+:\d+:`)
 
 func BuildFailedOutput(output string) bool {

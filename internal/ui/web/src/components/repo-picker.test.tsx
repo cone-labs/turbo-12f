@@ -139,7 +139,6 @@ test("a person without GitHub gets one calm line with the link, not an error wit
     </MemoryRouter>,
   )
   fireEvent.click(screen.getByRole("combobox", { name: "On" }))
-  // The search field's result-count live region is a status too; pick the connect line.
   const line = await waitFor(() => {
     const found = screen.getAllByRole("status").find((s) => s.textContent?.includes("GitHub is not connected"))
     expect(found).toBeTruthy()

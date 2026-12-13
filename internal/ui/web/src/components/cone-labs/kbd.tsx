@@ -6,9 +6,6 @@ import type { VariantProps } from "class-variance-authority";
 import { isValidElement } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
-// Vendored without upstream's `useHotkey`/`hotkey`/`onHotkeyPress`/`animate` props: they need
-// react-hotkeys-hook, which the factory does not ship. Shortcuts are bound by their owners instead.
-
 function extractTextFromChildren(children: unknown): string {
 	if (!children) {
 		return "";

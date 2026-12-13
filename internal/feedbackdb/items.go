@@ -265,8 +265,6 @@ func (s *Store) Picture(ctx context.Context, id int64, n int) (Picture, []byte, 
 	return p, data, nil
 }
 
-// storedPicture reads a picture kept in feedback_pictures. It comes back as base64 without line breaks: two thirds of
-// what bytea's hex would cost in transfer.
 func (s *Store) storedPicture(ctx context.Context, sha string) ([]byte, error) {
 	row, err := s.db.QueryRow(ctx, `SELECT replace(encode(data, 'base64'), E'\n', '') FROM feedback_pictures WHERE sha256 = $1::text`, sha)
 	if err != nil {

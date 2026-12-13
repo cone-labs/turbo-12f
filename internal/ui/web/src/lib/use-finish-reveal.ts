@@ -2,10 +2,6 @@ import { useEffect, useRef } from "react"
 
 import { springCss } from "@/lib/motion"
 
-/**
- * Reveals the chequered finish layer once, when `finished` turns true while the page is open. Only network (`fresh`)
- * data counts, and only for the conversation already on screen, so cached first renders and navigation never play it.
- */
 export function useFinishReveal<T extends HTMLElement>(conversationId: string, finished: boolean, fresh: boolean) {
   const ref = useRef<T>(null)
   const was = useRef<{ id: string; finished: boolean } | null>(null)

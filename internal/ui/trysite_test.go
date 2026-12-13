@@ -19,7 +19,6 @@ import (
 
 const tryReq = "r-20261202-100000-ab12"
 
-// tryFixture is a bound conversation whose one part is built: the state in which a test site may be published.
 func tryFixture(t *testing.T) (accountFixture, *capturingCloudBackend) {
 	t.Helper()
 	f, cloud := tryBase(t)

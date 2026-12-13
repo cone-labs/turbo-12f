@@ -293,8 +293,7 @@ func resolveRepo(g git, repo string) (git, error) {
 	if !g.isRepo() {
 		return g, errors.New("not a git repository: " + abs)
 	}
-	// ls-tree is relative to the folder git runs in, cat-file and update-index to the top of the checkout: run in
-	// the top, whichever folder of the checkout was given. A bare repo has no top.
+	// ls-tree paths are relative to the cwd, cat-file and update-index's to the checkout top: run at the top.
 	if top, err := g.out("rev-parse", "--show-toplevel"); err == nil && top != "" {
 		g.dir = top
 	}

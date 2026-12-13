@@ -373,8 +373,6 @@ func (s *Server) observerPage(w http.ResponseWriter, r *http.Request, v viewer) 
 			return ok
 		})
 	}
-	// One switch serves the whole factory, so a person sees it as on only when it watches something they can see,
-	// and never learns who else switched it on.
 	watching := len(activeProjects)+len(activeConversations) > 0
 	projectFilter := strings.TrimSpace(r.URL.Query().Get("project"))
 	profileReady := ready

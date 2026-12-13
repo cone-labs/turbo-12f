@@ -151,7 +151,6 @@ function SheetPopup({
 				<SheetPrimitive.Popup
 					className={cn(
 						popupStyles({ side, variant }),
-						// The close button sits over the header's top-end corner; keep the title out from under it.
 						showCloseButton && "**:data-[slot=sheet-header]:pe-10",
 						className,
 						reduceMotion && "transition-none!",

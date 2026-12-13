@@ -189,8 +189,7 @@ func (p *htmlParser) parseStartTag(i int) int {
 	return end
 }
 
-// lower is Python's str.lower() for a tag name; the one letter whose lowercase is two
-// characters is İ.
+// Python's str.lower(): İ lowercases to two characters.
 func lower(s string) string {
 	return strings.ToLower(strings.ReplaceAll(s, "İ", "i\u0307"))
 }
@@ -367,9 +366,7 @@ func (p *htmlParser) unclosed(i int) {
 	}
 }
 
-// unescape is Python's html.unescape. Named references go through Go's html package, which
-// has the same HTML5 table and the same longest-legacy-name rule; numeric references are
-// resolved here, because Python drops some code points and Go keeps them.
+// Python's html.unescape: numeric references drop some code points that Go's html package keeps.
 func unescape(s string) string {
 	if !strings.Contains(s, "&") {
 		return s

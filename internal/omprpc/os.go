@@ -24,8 +24,7 @@ type osProc struct {
 	stderr io.Reader
 }
 
-// Start runs argv with three os pipes. The driver reads them until the end, so they are plain
-// pipes (not StdoutPipe, which Wait would close under a reader that has not finished).
+// Start uses plain os pipes: Wait closes StdoutPipe under a reader that has not finished.
 func (OSStarter) Start(argv []string, dir string, env []string) (Proc, error) {
 	inR, inW, err := os.Pipe()
 	if err != nil {

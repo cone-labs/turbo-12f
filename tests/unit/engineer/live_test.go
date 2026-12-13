@@ -190,7 +190,6 @@ func TestARealAgySessionDeliversASlugifyFunctionWithTests(t *testing.T) {
 	}
 }
 
-// The default node:26-bookworm image needs a Linux-built T12_ENGINEER_DEPS under docker.
 func laneCage(t *testing.T, f *tsFixture) (string, string, *sandbox.Lane) {
 	t.Helper()
 	image := os.Getenv("T12_ENGINEER_IMAGE")

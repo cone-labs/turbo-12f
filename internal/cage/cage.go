@@ -260,9 +260,7 @@ func CheckPointer(worktree, gitDir string) error {
 	return nil
 }
 
-// NestedRepo is the first folder below the worktree root that holds a `.git`,
-// or "". Committed as a gitlink, it makes every later `git status` run git
-// inside it, under a config the builder wrote.
+// NestedRepo is the first folder below the worktree root that holds a `.git`, or "".
 func NestedRepo(worktree string) string {
 	found := ""
 	_ = filepath.WalkDir(worktree, func(path string, entry fs.DirEntry, err error) error {

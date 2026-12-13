@@ -40,12 +40,7 @@ func RunsProgramFlag(args []string) bool {
 	return false
 }
 
-// CompilesOnly says a command only compiles Go and runs none of the code it compiles: `go build`,
-// `go install`, `go vet`, `go list` and `go test -c`. `go test` otherwise, `go run` and the like
-// execute project code (a `go test -run '^$'` still runs TestMain and every init), and any other
-// command can do anything. A command with -toolexec, -vettool or -exec runs a program of the command
-// line while it builds, so it does not only compile. Only a command that compiles only may write the
-// shared build cache.
+// CompilesOnly reports whether argv only compiles Go and runs none of the code it compiles, so it may write the shared build cache.
 func CompilesOnly(argv []string) bool {
 	at, name, ok := goSubcommand(argv)
 	switch {
@@ -172,9 +167,7 @@ func (p goTestPlan) argv(sub ...string) []string {
 	return append(out, sub...)
 }
 
-// listArgv lists the packages of the tier with their directory, whether they have test files, and GOROOT.
-// It reads no version control: the cage's checkout cannot, and a main package would make `go list` try.
-// A -buildvcs the profile gives comes later and wins.
+// `go list` loads version control status for main packages, which the cage's checkout cannot give.
 func (p goTestPlan) listArgv() []string {
 	sub := append([]string{"list", "-buildvcs=false", "-f", `{{.ImportPath}}` + "\t" + `{{.Dir}}` + "\t" + `{{if or .TestGoFiles .XTestGoFiles}}test{{end}}` + "\t" + `{{context.GOROOT}}`}, p.build...)
 	return p.argv(append(sub, p.packages...)...)

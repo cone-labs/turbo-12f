@@ -41,8 +41,7 @@ func GitHubAppInstallURL(slug string, getenv func(string) string) string {
 
 func (a GitHubApp) Enabled() bool { return a.ClientID != "" && a.ClientSecret != "" }
 
-// GitHubToken is what GitHub's token endpoint returns for a user-to-server token. A token of an App without
-// expiring user tokens has no refresh token and no ExpiresIn.
+// GitHubToken is GitHub's user-to-server token response; an App without expiring user tokens gets no refresh token and no ExpiresIn.
 type GitHubToken struct {
 	AccessToken      string
 	RefreshToken     string
@@ -141,7 +140,6 @@ func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (st
 		t, err := app.refresh(ctx, c[FieldRefreshToken])
 		if err != nil {
 			if errors.Is(err, ErrReconnect) {
-				// Another caller may have refreshed first, which spent this refresh token.
 				if again, ok, rerr := s.read(email, GitHub); rerr == nil && ok && again.cipher != r.cipher {
 					continue
 				}

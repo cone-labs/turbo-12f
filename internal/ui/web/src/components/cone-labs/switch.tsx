@@ -17,7 +17,6 @@ function Switch({ className = "", size = "default", ...props }: SwitchProps) {
 		<SwitchPrimitive.Root
 			data-slot="switch"
 			data-size={size}
-			// A native <button> carries the id, so a sibling <Label htmlFor> names it the platform way.
 			nativeButton
 			render={<button type="button" />}
 			className={cn(
@@ -29,7 +28,6 @@ function Switch({ className = "", size = "default", ...props }: SwitchProps) {
 			<SwitchPrimitive.Thumb
 				data-slot="switch-thumb"
 				className={cn(
-					// Light unchecked: background on the --input track (3.51:1). The slide is movement, so it is motion-safe only.
 					"bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground rounded-full squircle-none group-data-[size=default]/switch:size-3.5 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] rtl:data-checked:-translate-x-[calc(100%-2px)] data-unchecked:translate-x-0 pointer-events-none block ring-0 motion-safe:transition-transform motion-safe:spring-spatial-fast",
 					"shadow-xs",
 				)}

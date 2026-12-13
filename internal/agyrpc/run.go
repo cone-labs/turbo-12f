@@ -530,8 +530,6 @@ func firstLine(text string) string {
 	return line
 }
 
-// refusalSummary folds a multi-line refusal onto one log line, so the list of problems a worker is asked to fix
-// shows in the run log and not only the sentence that introduces it.
 func refusalSummary(text string) string {
 	const most = 800
 	lines := strings.Split(strings.TrimSpace(text), "\n")

@@ -28,16 +28,11 @@ const EXIT_MS = springCss("spatial-fast").duration
 export type RailPanel = {
   id: RailId
   title: string
-  /** One short status word or count under the title on the dock button. */
   sub: string
   icon: Icon
-  /** What the sheet says to a screen reader about this panel. */
   description: string
-  /** Names the newest content worth announcing, or `null` when nothing is waiting. A new name opens the panel once. */
   fresh: string | null
-  /** `false` while the panel's data is still the saved copy from the last visit, so the update is not mistaken for something new. */
   ready?: boolean
-  /** `false` keeps the panel's content in the baseline without offering a button, e.g. while it has nothing to show. */
   show?: boolean
   children: ReactNode
 }
@@ -73,11 +68,6 @@ function Body({ title, children }: { title: string; children: ReactNode }) {
 const buttonClass =
   "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
 
-/**
- * The conversation's own side panels (Project, Mock UI, Plan, Decisions) in the dock beside the transcript, next to
- * Observer, Ask why and Choices. One drawer is open at a time. A panel opens by itself, once, when new content for it
- * arrives while the page is open and nothing else is in the way; otherwise its button carries a dot until it is opened.
- */
 export function ConversationRail({ conversation, live, panels: offered }: { conversation: string; live: boolean; panels: RailPanel[] }) {
   const panels = offered.filter((p) => p.show !== false)
   const dock = useObserverDock()
@@ -171,11 +161,9 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
     if (id === null || !beside) return
     if (observerOpen || explainOpen || choicesOpen || anyLeaving || leaving !== null) return
     if (open !== null && shownPanel?.fresh !== null) return
-    // Opening swaps the dock buttons out, so a person standing on one (or inside a panel) would lose their place.
     if (dock.drawer?.closest("aside")?.contains(document.activeElement)) return
     if (document.querySelector(OVERLAY)) return
     openPanel(id, true)
-    // Only a change in what the panels offer may open one; the other values are read as they stand now.
   }, [offered])
 
   useEffect(() => {

@@ -6,8 +6,6 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
-// A run is complete when it has parts, every part is ready to try on the test site (or already live) and the
-// factory is no longer building. Trying the build and signing it off make sense only then.
 func allPartsReady[T any](parts []T, state func(T) string) bool {
 	if len(parts) == 0 {
 		return false

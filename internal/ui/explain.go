@@ -611,8 +611,7 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 	return explainReply{Answer: answer, Harness: route.harness, Model: route.model, DurationMs: time.Since(started).Milliseconds()}, nil
 }
 
-// ExplainOnWorker answers one Ask why question inside a cloud worker, where the person's own agy or omp sign-in is
-// already prepared (environ, realHome): the same connector the factory's agents use.
+// ExplainOnWorker answers one Ask why question inside a cloud worker whose agy or omp sign-in is already prepared.
 func ExplainOnWorker(id, prompt string, images []imginput.Input, rm project.RoleModel, environ []string, realHome string) (string, error) {
 	rm = explainCheapModel(rm)
 	return runExplainSession(id, prompt, images, explainRoute{harness: rm.Harness, model: rm.Model, thinking: rm.Thinking,
@@ -647,8 +646,6 @@ func runExplainSession(id, prompt string, images []imginput.Input, route explain
 	return answer, nil
 }
 
-// explainOnWorker queues the question as a cloud worker run of the person's own agy or omp connection and waits
-// for its answer, which the worker leaves on the task row.
 func (s *Server) explainOnWorker(email, id, prompt string, images []imginput.Input, route explainRoute) (string, error) {
 	var salt [8]byte
 	_, _ = rand.Read(salt[:])
@@ -837,8 +834,6 @@ func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, expl
 		if !connected {
 			return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
 		}
-		// A sign-in (agy's Google account, omp's login) holds no API key the web server could call a model with: run
-		// the question on a cloud worker, as the factory's agents run.
 		if err := creds.NeedHarness(harness); err != nil {
 			return explainRoute{}, conflictErr(err)
 		}

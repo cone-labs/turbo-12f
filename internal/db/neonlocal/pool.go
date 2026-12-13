@@ -13,10 +13,6 @@ const (
 	idleTimeout = 60 * time.Second
 )
 
-// pool hands out upstream connections. At most max exist at once (Postgres refuses past max_connections, and a
-// test run fires hundreds of requests together), and finished ones are kept for reuse. Neon's HTTP API is
-// stateless, so a connection is reset with DISCARD ALL before it goes back: nothing a request SETs, locks or
-// prepares reaches the next one.
 type pool struct {
 	network, addr string
 	sem           chan struct{}

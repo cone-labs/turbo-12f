@@ -276,7 +276,6 @@
 .site-menu {
   position: fixed;
   inset: auto;
-  /* Browsers without anchor() keep these */
   top: 4.5rem;
   right: 1rem;
   top: anchor(--menu-button bottom);

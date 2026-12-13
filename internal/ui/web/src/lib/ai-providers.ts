@@ -2,12 +2,9 @@ import type { ConnectionKind, ConnectionView } from "@/api/types"
 
 export type AiProviderId = "gemini" | "claude" | "gpt"
 
-/** The sign-in route: a command that writes a file on the person's computer, and the file the factory takes. */
 export type AiSignIn = {
-  /** What to run in a terminal to sign in and leave the file behind. */
   command: string
   how: string
-  /** The connection part this file becomes. */
   part: "oauth_token" | "auth_json"
   file: {
     path: string
@@ -16,7 +13,6 @@ export type AiSignIn = {
     pasteField: "token" | "authJson"
     hint?: string
   }
-  /** Gemini only: the optional Google Cloud project licence and credential scope file. */
   cloudProject: boolean
 }
 

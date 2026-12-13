@@ -90,8 +90,7 @@ func (c *Client) CheckAuth(ctx context.Context) (ghrepo.AuthStatus, error) {
 	}, nil
 }
 
-// RepoTargets is where the token's person can put a new repository. A GitHub App user token acts only where the App is
-// installed, and a repository that does not exist yet is reachable only by an installation on all repositories.
+// RepoTargets is where the token's person can put a new repository; a GitHub App user token acts only where the App is installed.
 type RepoTargets struct {
 	Orgs     []string
 	OwnReady bool
@@ -223,8 +222,7 @@ func (c *Client) CreateRepo(ctx context.Context, owner, name string, private, au
 		return ghrepo.Repo{}, err
 	}
 	repo := toRepo(raw)
-	// GitHub can leave Actions off on a new repository, so the CI workflow DevOps pushes would never run. Turning it
-	// on needs the administration permission the create just used; a failure must not orphan the repository made.
+	// GitHub can leave Actions off on a new repository.
 	_ = c.EnableActions(ctx, repo.FullName)
 	return repo, nil
 }

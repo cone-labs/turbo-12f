@@ -296,7 +296,7 @@ func countSeverity(fs []record.Finding, severity string) int {
 	return n
 }
 
-// The stdout report is returned with the error: osv-scanner exits 1 when it finds advisories.
+// osv-scanner exits 1 when it finds advisories, so the stdout report is returned with the error.
 func docker(image, entrypoint string, mounts []string, env map[string]string, args ...string) (string, error) {
 	argv := []string{"run", "--rm", "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
 		"--user", sandbox.ContainerUser(), "--entrypoint", entrypoint}
@@ -318,8 +318,7 @@ func docker(image, entrypoint string, mounts []string, env map[string]string, ar
 	return stdout.String(), nil
 }
 
-// The source is a directory holding only a `.git` file that points at the lane's git dir, so gitleaks reads the history but none of the
-// lane's files: a lane `.gitleaks.toml` or `.gitleaksignore` (read from the source whatever --gitleaks-ignore-path says) cannot hide a secret.
+// gitleaks reads `.gitleaks.toml` and `.gitleaksignore` from the source whatever --gitleaks-ignore-path says, so the source holds only a `.git` file.
 func gitleaks(in Input, commit string) ([]record.Finding, string, error) {
 	common, err := gitio.Run(in.Worktree, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {

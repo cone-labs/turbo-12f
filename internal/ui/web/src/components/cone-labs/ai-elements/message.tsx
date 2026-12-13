@@ -328,15 +328,11 @@ function AIMessageBranchPage({ className = "", children, ...props }: AIMessageBr
 	);
 }
 
-// Same copy behaviour as TerminalCopyButton and StackTraceCopyButton: clipboard API, then
-// the execCommand fallback (insecure contexts), then a visible "Unable to copy" message.
 async function copyText(text: string): Promise<void> {
 	try {
 		await navigator.clipboard.writeText(text);
 		return;
-	} catch {
-		// Fall through to the legacy path.
-	}
+	} catch {}
 	const textarea = document.createElement("textarea");
 	textarea.value = text;
 	textarea.style.position = "fixed";
@@ -415,7 +411,6 @@ function AIMessageCopyButton({
 			>
 				{children ?? (copied ? <CheckIcon /> : <CopyIcon />)}
 			</AIMessageAction>
-			{/* Stays mounted so the failure is announced; visible only when copying failed. */}
 			<span role="status" className={copyFailed ? "text-xs text-muted-foreground" : "sr-only"}>
 				{copyFailed ? "Unable to copy. Select the text to copy it" : ""}
 			</span>

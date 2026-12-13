@@ -12,11 +12,10 @@ import (
 
 type trySiteView struct {
 	trysite.Status
-	Busy       bool `json:"busy"`
-	CanPublish bool `json:"canPublish"`
-	TTLMinutes int  `json:"ttlMinutes"`
-	// IntervalHours is how long a project waits between two test sites; Status.AvailableAt says when it ends.
-	IntervalHours int `json:"intervalHours"`
+	Busy          bool `json:"busy"`
+	CanPublish    bool `json:"canPublish"`
+	TTLMinutes    int  `json:"ttlMinutes"`
+	IntervalHours int  `json:"intervalHours"`
 }
 
 func (s *Server) trySiteOfProject(project string, canPublish bool) *trySiteView {

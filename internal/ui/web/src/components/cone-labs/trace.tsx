@@ -55,10 +55,9 @@ function TraceLine({
 	status?: TraceStatus;
 	/** Replaces the built-in status icon. Pass `null` when a child `TraceIcon` already shows the status. */
 	statusIcon?: React.ReactNode;
-	/** Replaces the screen-reader status label (defaults: "Pending", "In progress", "Completed", "Failed", "Skipped"). Pass `null` when visible text already states the status. */
+	/** Replaces the screen-reader status label. Pass `null` when visible text already states the status. */
 	statusLabel?: React.ReactNode;
 }) {
-	// Status must not rely on colour or shimmer alone: show an icon and announce a label.
 	const resolvedIcon = statusIcon === undefined && status ? traceStatusIcons[status] : statusIcon;
 	const resolvedLabel =
 		statusLabel === undefined && status ? traceStatusLabels[status] : statusLabel;

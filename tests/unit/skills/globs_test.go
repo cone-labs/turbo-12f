@@ -101,8 +101,6 @@ func TestTheMatcherUsesTheCompiledPatternOfEveryGlob(t *testing.T) {
 	}
 }
 
-// A `[` inside a character set is a plain character, as in Python's fnmatch reading; RE2
-// would read `[:alpha:]` as a POSIX class and match every letter.
 func TestABracketInsideASetIsAPlainCharacter(t *testing.T) {
 	t.Parallel()
 	if globs.Match("a", []string{"[[:alpha:]]"}) {

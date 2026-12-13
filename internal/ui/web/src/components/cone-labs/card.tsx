@@ -77,7 +77,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 
 export type CardTitleProps = useRender.ComponentProps<"h3">;
 
-// A heading so heading navigation finds it; pass `render={<h2 />}` to change the level.
+// Renders an h3; pass `render={<h2 />}` to change the level.
 function CardTitle({ className, render, ...props }: CardTitleProps) {
 	return useRender({
 		defaultTagName: "h3",

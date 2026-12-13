@@ -99,8 +99,7 @@ type Driver struct {
 	Stdout       io.Writer
 	Stderr       io.Writer
 
-	// worktrees serialises blind worktree creation and removal: concurrent `git worktree add`
-	// and `prune` in one repository race.
+	// Concurrent `git worktree add` and `prune` in one repository race.
 	worktrees sync.Mutex
 	runs      runsLogger
 }

@@ -93,11 +93,9 @@ const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
 				<div
 					ref={viewportRef}
 					data-slot="scroll-area-viewport"
-					// The focusable viewport is the named landmark when the consumer labels it.
 					role={ariaLabel || ariaLabelledby ? "region" : undefined}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
-					// The viewport fills an overflow-hidden root, so an outside ring would be clipped.
 					data-focus-inset
 					className={cn(
 						"size-full overflow-auto rounded-[inherit] scrollbar-thin scrollbar-track-transparent",
@@ -135,9 +133,7 @@ interface ScrollMaskProps extends React.ComponentProps<"div"> {
 	showMask: {
 		top: boolean;
 		bottom: boolean;
-		/** Inline start, despite the name. */
 		left: boolean;
-		/** Inline end, despite the name. */
 		right: boolean;
 		rtl: boolean;
 	};

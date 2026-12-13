@@ -11,8 +11,6 @@ type Patch = { file: RegExp; from: string; to: string }
 // runtime. These libraries create one anyway; the patches below move their CSS
 // into a stylesheet (sonner, vaul-base: imported from src/index.css) or into a
 // constructable stylesheet, which CSP does not restrict (number-flow).
-// Each patch throws when the library no longer matches, so an upgrade cannot
-// silently bring the blocked <style> back.
 const patches: Patch[] = [
   { file: /node_modules\/sonner\/dist\/index\.mjs$/, from: "function __insertCSS(code) {", to: "function __insertCSS(code) {\n  return\n" },
   { file: /node_modules\/vaul-base\/dist\/index\.mjs$/, from: "function __insertCSS(code) {", to: "function __insertCSS(code) {\n  return\n" },

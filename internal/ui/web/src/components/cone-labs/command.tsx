@@ -26,7 +26,6 @@ interface CommandContextValue {
 }
 
 const CommandContext = React.createContext<CommandContextValue | null>(null);
-// The dialog's title, so the palette's field is named after it; null outside a CommandDialog.
 const CommandDialogContext = React.createContext<string | null>(null);
 
 function useCommandContext(): CommandContextValue {
@@ -133,8 +132,6 @@ function Command({
 		setSearchState(value);
 	}, []);
 
-	// Items filter themselves out by returning null, so read what actually rendered after the query or the
-	// item list changes (items can arrive after the palette opens): keep a live item active and count results.
 	React.useEffect(() => {
 		const items = getEnabledItems();
 		const current = activeElementRef.current;
@@ -149,11 +146,10 @@ function Command({
 		if (event.defaultPrevented) {
 			return;
 		}
-		// Enter and arrows confirm or navigate an IME composition, not the list.
+		// Enter and arrows during an IME composition belong to the IME.
 		if (event.nativeEvent.isComposing) {
 			return;
 		}
-		// Keys on a button or link inside the palette (a refresh or retry control) belong to that control.
 		if (event.target instanceof Element && event.target.closest("button, a[href]")) {
 			return;
 		}
@@ -252,7 +248,6 @@ function CommandDialog({
 }: CommandDialogProps) {
 	return (
 		<Dialog {...props}>
-			{/* Opened from a shortcut: the palette appears at once, like the result of a keypress. */}
 			<DialogPopup
 				className={cn("overflow-hidden", className)}
 				showCloseButton={showCloseButton}
@@ -277,7 +272,6 @@ export type CommandInputProps = Omit<React.ComponentProps<"input">, "value" | "o
 	value?: string;
 	onValueChange?: (search: string) => void;
 	onChange?: React.ChangeEventHandler<HTMLInputElement>;
-	/** Controls shown after the field, inside its row (e.g. a refresh button). */
 	endAdornment?: React.ReactNode;
 };
 
@@ -308,8 +302,6 @@ function CommandInput({
 	};
 
 	return (
-		// The input fills the row and carries the inset focus outline, so the ring is a padded rounded field around the
-		// icon and text instead of a box taller than the row with the text against its edge.
 		<div
 			data-slot="command-input-wrapper"
 			className="relative flex items-center gap-1 border-b bg-background p-1.5"
@@ -345,8 +337,6 @@ function CommandList({ className = "", children, ...props }: CommandListProps) {
 	const { listId } = useCommandContext();
 
 	return (
-		// A column flex root lets the viewport shrink to the max height and scroll; a plain block root would
-		// let it grow to its content and clip it.
 		<ScrollArea
 			className={cn(
 				"flex max-h-[300px] flex-col [&:has([data-slot=command-item])_[data-slot=command-empty]]:hidden",
@@ -354,7 +344,6 @@ function CommandList({ className = "", children, ...props }: CommandListProps) {
 			)}
 			viewportClassName="min-h-0 scroll-py-1 overscroll-contain"
 		>
-			{/* The input's aria-controls points here, so the context id wins over a consumer id. */}
 			<div
 				data-slot="command-list"
 				role="listbox"

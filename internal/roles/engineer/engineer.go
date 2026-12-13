@@ -184,8 +184,7 @@ func (in *Input) normalize() error {
 	if in.ProtectedPaths == nil {
 		in.ProtectedPaths = DefaultProtectedPaths
 	}
-	// agy loads `.agents/` (hooks, MCP servers) and runs it on the host, so no lane may write it,
-	// whatever the project protects.
+	// agy loads `.agents/` (hooks, MCP servers) and runs it on the host.
 	if !slices.Contains(in.ProtectedPaths, agentsGlob) {
 		in.ProtectedPaths = append(slices.Clone(in.ProtectedPaths), agentsGlob)
 	}

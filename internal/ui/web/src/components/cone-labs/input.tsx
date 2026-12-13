@@ -4,12 +4,7 @@ import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-/**
- * Edge and fill for text fields (Input, Textarea, InputGroup). Fields take only these, never
- * `buttonVariants`, whose nowrap, select-none and medium weight break typing and wrapping.
- * The keys mirror `buttonVariants` so existing `variant` props keep type-checking; variants with
- * no field meaning (colour, selected, link) fall back to the default edge.
- */
+/** Edge and fill for text fields; variants with no field meaning fall back to the default edge. */
 const inputVariants = cva("", {
 	variants: {
 		variant: {

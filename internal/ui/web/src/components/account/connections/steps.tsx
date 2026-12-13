@@ -4,8 +4,7 @@ import { Label } from "@/components/cone-labs/label"
 import { CopyButton } from "@/components/ui-kit"
 import { cn } from "@/lib/utils"
 
-/** One step's heading. The number sits beside the text, outside its accessible name: the list already says the order.
- * With `htmlFor` the text is the label of that control. */
+/** One step's heading; with `htmlFor` the text is the label of that control. */
 export function StepTitle({ n, htmlFor, children }: { n: number; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="flex gap-1.5 text-sm font-medium">
@@ -30,7 +29,6 @@ export function CommandBox({ text, label }: { text: string; label: string }) {
   )
 }
 
-/** Two or more ways to connect, as one native radio group: arrow keys move and select, every segment is one size. */
 export function MethodSwitch<T extends string>({
   name,
   legend,

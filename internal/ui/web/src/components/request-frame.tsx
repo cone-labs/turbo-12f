@@ -34,7 +34,7 @@ export function RequestFrame({
   page: Page<RequestHead>
   tester?: boolean
   fill?: boolean
-  /** The conversation, its pending action and runner, when the tab already loads them; other tabs fetch their own. */
+  /** Set when the tab already loads these; other tabs fetch their own. */
   work?: { d: ConversationPage | null; pendingPath: string | null; run: RunAction }
   children: ReactNode
 }) {

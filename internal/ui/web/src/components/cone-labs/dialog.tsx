@@ -17,7 +17,6 @@ const cssAnimationPresets = {
 	],
 };
 
-// Panels enter on spring-spatial-default and exit on spring-spatial-fast (see DESIGN.md motion).
 const modalTransition = "spring-spatial-default data-ending-style:spring-spatial-fast";
 
 interface DialogContextValue {
@@ -99,7 +98,6 @@ function DialogPopup({
 
 	return (
 		<DialogPortal>
-			{/* `reduceMotion` covers the backdrop too: a palette opened from a shortcut appears in one frame. */}
 			{modal && <DialogBackdrop className={reduceMotion ? "transition-none" : ""} />}
 			<div className="fixed inset-0 z-50">
 				<div className="flex h-dvh flex-col items-center justify-center-safe overflow-hidden overscroll-contain sm:overflow-y-auto sm:p-4">
@@ -114,7 +112,6 @@ function DialogPopup({
 									"max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:border-none",
 									cssTransitionConfig,
 									cssAnimationConfig,
-									// Reduced motion keeps the fade and drops the movement.
 									"motion-reduce:[transition-property:opacity]",
 									className,
 								)}
@@ -122,7 +119,6 @@ function DialogPopup({
 								<div
 									className={cn(
 										"bg-background flex flex-col w-full gap-8 rounded-xl pt-6 px-6 pb-0 shadow-lg sm:max-w-lg overflow-hidden",
-										// The close button sits over the header's top-end corner; keep the title out from under it.
 										showCloseButton &&
 											"[&_[data-slot=dialog-header]]:px-6 sm:[&_[data-slot=dialog-header]]:ps-0",
 										containerClassName,

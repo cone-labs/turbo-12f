@@ -53,9 +53,7 @@ func filterPaths(paths []string, keep func(string) bool) []string {
 	return out
 }
 
-// reservedDir reports whether p lies in a top-level directory no worker may change: git's own, and
-// `.agents`, whose MCP servers, hooks and plugins agy loads and runs on the host when its next
-// session in the worktree starts, before the guard sees any tool call.
+// agy loads `.agents` (MCP servers, hooks, plugins) and runs it on the host when its next session starts.
 func reservedDir(p string) bool {
 	switch strings.SplitN(p, "/", 2)[0] {
 	case ".git", ".agents":

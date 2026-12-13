@@ -7,8 +7,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
-// minHash is the shortest abbreviated hash that is compared. Bitbucket reports 12
-// characters; anything shorter is too ambiguous, and the remote state is unknown.
+// Bitbucket reports 12-character abbreviated hashes.
 const minHash = 12
 
 func compareHead(actual any, candidate string) string {
@@ -29,8 +28,6 @@ func describeHead(actual any) string {
 	return common.Head12(actual)
 }
 
-// bitbucketTip compares the full hash the branch reports with the candidate: pull requests
-// report an abbreviated hash, so the full compare happens here.
 func bitbucketTip(branchBody any, branch, candidate string) (outcome, detail string) {
 	tip, ok := common.Dig(branchBody, "target", "hash").(string)
 	if !ok || len(tip) != len(candidate) {
