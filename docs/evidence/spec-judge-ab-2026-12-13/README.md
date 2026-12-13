@@ -165,13 +165,54 @@ both sit at the floor, so this measure cannot show a benefit from the review at 
 - So the plan the person gets after acting on the review asks the builders for roughly a fifth more code and a quarter more
   end-to-end tests, and in return no builder question disappeared, because none was being asked.
 
+## Round 4: the note asks for the person's own words, and the SproutDo spec
+
+The note under a flagged plan no longer says "fix them". It lists the gaps and says the person can answer any of them in their own
+words or confirm the plan as it is. The turn after it uses the person's words where they answer a finding, asks only when the
+person asks it to close the gaps, and otherwise leaves the finding alone (`review.go`, `reviewPrompt`).
+
+Then the same checks on the SproutDo specification (`sproutdo_product_specification_v2_1.md`, 13 KB, whole file as the first
+turn), the larger spec the earlier note asked for. Driver: `driver-sproutdo.go.txt`; outcomes and Analyzer rows: `sproutdo/`.
+
+- **Arms.** Two conversations, each to its first ready plan P0 (both were ready on the first turn, 0 open points), then:
+  `fix`: the person says "fix them" (the old path); `own`: a model of another vendor (`openai-codex/gpt-6-luna`) plays the client,
+  reads the specification and the gaps, and answers in its own words, or says "Confirm as it is". The two P0s are different
+  conversations, so compare each P0 to its own P1.
+- **Analyzer.** Same harness as round 3 (`analyzer.go.txt`), project type `web-app`, 3 runs of every lane, 60 lane runs, no cage.
+
+| | Gaps listed | Requirements | Scenarios | Lanes | Estimated lines | e2e criteria | Files | Escalations |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fix, P0 to P1 | 3 to 1 | 12 to 15 | 36 to 42 | 6 to 6 | 1656 to 2163 (+31%) | 10.0 to 11.3 | 29 to 46 | 0 of 18, 0 of 18 |
+| own words, P0 to P1 | 2 to 3 | 12 to 17 | 33 to 41 | 4 to 4 | 1440 to 1770 (+23%) | 8.0 to 11.3 | 41 to 46 | 0 of 12, 0 of 12 |
+
+- **Escalations: none again.** 0 in 60 runs. The builder's first session never asked, so this measure still cannot show a benefit.
+- **A real gap was found, in both conversations.** Both P0s were flagged "as a whole" because the look was in no requirement. Counting
+  18 concrete values from the spec (the five hex colours, the three fonts, 12 px, 16 px, 4.5:1, 375 px, `Menu`, "focus",
+  `Escape`, `00:00`, and the two not-found strings) in the requirements and scenarios: P0 had 8 and 11 of 18, P1 had 18 of 18
+  in both arms. The Look line in the plan summary named only "cream and green" and no hex value. So the plan after the review
+  gives a builder the values the plan before it left out.
+- **That is not a measured benefit.** The full spec text is also committed in the change folder (`proposal.md`, `srs.md`), which
+  an Analyzer can read, and none of them asked. The values were reachable without the review; it is a plan-completeness gain, not
+  a drop in questions.
+- **It still grows the plan.** +31% and +23% estimated lines, +3 and +5 requirements. In the `own` arm the client's one
+  paragraph answered the "look is not covered" gap, and the creator wrote the requirements from it. A single run per arm cannot
+  say how much of the growth is the values and how much is the creator adding.
+- **The judge is not stable.** The `own` arm went from 2 gaps to 3 after the answer, with different gaps each time (a "1 coin"
+  singular wording, a disabled-button check with no disabled button). One conversation per arm does not settle whether answering in
+  words lowers the count; the earlier rounds already showed the count is a noisy measure.
+- **Cost.** The second turn cost $0.30 and 85 s (`fix`), $0.68 and 188 s (`own`, which wrote more); the review sessions $0.10 each.
+  The Analyzer for a plan was $0.31 to $0.43.
+
+Limits: two conversations, one spec, one run each, a simulated client, and the Analyzer without its cage.
+
 ## What follows from it
 
 - `warn` stays the default: ignoring it costs about 6% of the Context conversation and changes nothing, and the gap lists are
   mostly concrete.
 - The round-2 prompt and the `singular` skip ship: they remove the inflation and the deciding at no extra cost. They do not
   prove a gain, so nothing here supports `block`.
-- Acting on the review has a measured cost (the extra Context turns and about +18% planned lines downstream) and no measured
-  benefit. The note under the plan invites "fix them"; that invitation is the part to reconsider.
-- A benefit would need a measure with room above the floor: specs larger and vaguer than these (the SproutDo spec), or real
-  builds with enough repeats to see a send-back change.
+- Acting on the review has a measured cost (the extra Context turns and 18% to 31% more planned lines downstream) and no measured
+  drop in builder questions. The note no longer invites "fix them": it asks for the person's own words, and the creator leaves
+  the gaps the person does not answer.
+- On a detailed spec the review found plan content the plan had dropped (the look's values), which the eight small requests could
+  not show. A drop in builder questions would still need real builds with enough repeats to see a send-back change.

@@ -53,10 +53,13 @@ func TestAFlaggedReadyPlanStaysConfirmableAndTheGapsGoToThePerson(t *testing.T) 
 	if !res.Ready {
 		t.Fatalf("a plan the judge flagged is held in the default mode: %+v", res)
 	}
-	for _, want := range []string{"The plan is ready.", "found gaps that whoever builds it would have to guess at:", "List posts: " + judgeFinding, "Or confirm the plan as it is."} {
+	for _, want := range []string{"The plan is ready.", "found gaps that whoever builds it would have to guess at:", "List posts: " + judgeFinding, "Answer any of these in your own words", "Or confirm the plan as it is."} {
 		if !strings.Contains(res.Message, want) {
 			t.Errorf("message lacks %q:\n%s", want, res.Message)
 		}
+	}
+	if strings.Contains(res.Message, "fix them") {
+		t.Errorf("the note still invites the person to say \"fix them\":\n%s", res.Message)
 	}
 	g, err := rolecontext.Gate(h, "r-1")
 	if err != nil || g.Open || len(g.Review) != 1 || !strings.Contains(g.Review[0], judgeFinding) {
@@ -97,16 +100,16 @@ func TestAFindingOnOneRequirementStatingTwoThingsIsNotRaised(t *testing.T) {
 	}
 }
 
-func TestTheFindingsTellTheCreatorToAskAndNotToDecide(t *testing.T) {
+func TestTheFindingsTellTheCreatorToUseTheAnswerAndOnlyAskWhenAsked(t *testing.T) {
 	h := newHome(t)
 	f := reviewHarness(t, 1)
 	f.judgeFails = 1
 	reviewTurns(t, h, f, "")
-	if _, err := rolecontext.Answer(h, "r-1", "fix them", reviewOpts(f, "")); err != nil {
+	if _, err := rolecontext.Answer(h, "r-1", "Posts are listed newest first, ten to a page.", reviewOpts(f, "")); err != nil {
 		t.Fatal(err)
 	}
 	p := f.specs[2].Prompt
-	for _, want := range []string{"an `open_point` question with a recommended answer", "Ask at most 5 this turn", "do not split a requirement", "Do not settle a finding yourself in `decided`"} {
+	for _, want := range []string{"The person has been shown them and may answer some in their own words", "put their words in the draft", "The person asks you to close the gaps", "an `open_point` question with a recommended answer", "Ask at most 5 this turn", "do not split a requirement", "do not ask about it and do not guess", "Do not settle a finding yourself in `decided`"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("the turn after the findings lacks %q:\n%s", want, p)
 		}
@@ -142,7 +145,7 @@ func TestBlockModeHoldsAFlaggedPlanAndHandsTheGapsToTheNextTurn(t *testing.T) {
 	if _, err := rolecontext.Confirm(h, "r-1", "Rosa", projectRepo(t, "staging")); err == nil || !strings.Contains(err.Error(), "a reviewer found gaps") {
 		t.Fatalf("confirm of a held plan: %v", err)
 	}
-	if _, err := rolecontext.Answer(h, "r-1", "fix them", reviewOpts(f, "block")); err != nil {
+	if _, err := rolecontext.Answer(h, "r-1", "Newest first.", reviewOpts(f, "block")); err != nil {
 		t.Fatal(err)
 	}
 	if p := f.specs[2].Prompt; !strings.Contains(p, "## A reviewer's findings on your last draft") || !strings.Contains(p, judgeFinding) {
@@ -157,11 +160,11 @@ func TestBlockModeNeverHoldsAPersonForMoreThanTwoFailingReviewsInARow(t *testing
 	if res := reviewTurns(t, h, f, "block"); res.Ready {
 		t.Fatalf("round 1 was not held: %+v", res)
 	}
-	res, err := rolecontext.Answer(h, "r-1", "fix them", reviewOpts(f, "block"))
+	res, err := rolecontext.Answer(h, "r-1", "Newest first.", reviewOpts(f, "block"))
 	if err != nil || res.Ready {
 		t.Fatalf("round 2 was not held: %+v, %v", res, err)
 	}
-	res, err = rolecontext.Answer(h, "r-1", "fix them", reviewOpts(f, "block"))
+	res, err = rolecontext.Answer(h, "r-1", "Newest first.", reviewOpts(f, "block"))
 	if err != nil || !res.Ready || !strings.Contains(res.Message, "confirm the plan as it is") {
 		t.Fatalf("round 3 still held the person: %+v, %v", res, err)
 	}

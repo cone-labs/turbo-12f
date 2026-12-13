@@ -1,0 +1,209 @@
+// Command zz-ab-sd drives one scripted Context conversation to its first ready plan with the review on, then plays the
+// person once, and writes both plans and what each turn cost. ARM=fix: the person says "fix them". ARM=own: a model plays the
+// client, reading the specification and the reviewer's gaps, and answers in its own words. Throwaway: kept as evidence only.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/huyle-gradion/turbo-12f/internal/record"
+	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+)
+
+type script struct{ ID, Turn1, Answer string }
+
+const ownWordsPrompt = `You are the client who wrote the product specification below. Your assistant turned it into a plan, and a reviewer
+who read only the plan listed gaps in it. Reply to your assistant in your own words, as one short message in plain prose.
+Answer only the gaps where your specification already says what you want, or where you have a clear wish that does not
+contradict it. Say nothing about a gap your specification does not answer. Do not invent numbers or wording. If none of the
+gaps needs an answer, reply exactly: Confirm as it is.
+
+<specification>
+%s
+</specification>
+
+<gaps_the_reviewer_listed>
+%s
+</gaps_the_reviewer_listed>`
+
+// ownWords is what the simulated client says: a model of another vendor than the one that wrote the plan.
+func ownWords(specText string, gaps []string) string {
+	prompt := fmt.Sprintf(ownWordsPrompt, specText, "- "+strings.Join(gaps, "\n- "))
+	out, err := exec.Command("omp", "-p", "--no-tools", "--no-session", "--model", "openai-codex/gpt-6-luna", prompt).Output()
+	if err != nil {
+		panic(err)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+type rep struct {
+	Step    string  `json:"step"`
+	Verdict string  `json:"verdict"`
+	Tokens  int     `json:"tokens"`
+	USD     float64 `json:"usd"`
+	Seconds float64 `json:"seconds"`
+	Model   string  `json:"model"`
+}
+
+type turn struct {
+	N       int      `json:"n"`
+	Said    string   `json:"said"`
+	Ready   bool     `json:"ready"`
+	Waiting string   `json:"waiting,omitempty"`
+	Message string   `json:"message"`
+	Review  []string `json:"review,omitempty"`
+	Missing []string `json:"missing,omitempty"`
+	OpenQs  int      `json:"open_questions"`
+	Error   string   `json:"error,omitempty"`
+	Reports []rep    `json:"reports,omitempty"`
+}
+
+type plan struct {
+	Turn   int      `json:"turn"`
+	Change any      `json:"change"`
+	Plain  string   `json:"plain"`
+	Review []string `json:"review,omitempty"`
+}
+
+type outcome struct {
+	ID    string `json:"id"`
+	Turns []turn `json:"turns"`
+	P0    *plan  `json:"p0,omitempty"`
+	P1    *plan  `json:"p1,omitempty"`
+	Note  string `json:"note,omitempty"`
+}
+
+func main() {
+	var scripts []script
+	raw, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	if err := json.Unmarshal(raw, &scripts); err != nil {
+		panic(err)
+	}
+	only := ""
+	if len(os.Args) > 3 {
+		only = os.Args[3]
+	}
+	c, err := schema.Open(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	for _, s := range scripts {
+		if only == "" || s.ID == only {
+			conversation(c, s, os.Args[2], os.Getenv("ARM"))
+		}
+	}
+}
+
+func conversation(c *db.Client, s script, outDir, arm string) {
+	dir, _ := os.MkdirTemp("", "t12-ab-"+s.ID+"-")
+	home, err := record.Open(c, dir)
+	if err != nil {
+		panic(err)
+	}
+	req := fmt.Sprintf("r-%s-sd-%s", time.Now().UTC().Format("20060102-150405"), arm)
+	if len(req) > 60 {
+		req = req[:60]
+	}
+	opts := rolecontext.Options{Harness: rolecontext.HarnessOmp, Person: "ab", Environ: append(os.Environ(), "T12_OMP_PROFILE=default", rolecontext.ReviewEnv+"=warn")}
+	out := outcome{ID: s.ID + "-" + arm}
+	seen := map[string]bool{}
+	step := func(n int, said string, first bool) (rolecontext.Result, bool) {
+		var res rolecontext.Result
+		var err error
+		if first {
+			res, err = rolecontext.Start(home, req, said, opts)
+		} else {
+			res, err = rolecontext.Answer(home, req, said, opts)
+		}
+		t := turn{N: n, Said: said}
+		if err != nil {
+			t.Error = err.Error()
+			out.Turns = append(out.Turns, t)
+			return res, false
+		}
+		view, _ := rolecontext.View(home, req)
+		t.Ready, t.Waiting, t.Message, t.Review, t.Missing = res.Ready, res.Waiting, res.Message, view.Gate.Review, res.Missing
+		for _, q := range res.Questions {
+			if q.MustHave == rolecontext.OpenPoint {
+				t.OpenQs++
+			}
+		}
+		reps, _ := home.Reports(req)
+		for _, r := range reps {
+			key := fmt.Sprintf("%s/%s/%s", r.Step, r.Started, r.Role)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			t.Reports = append(t.Reports, rep{r.Step, string(r.Verdict), r.Cost.Tokens, r.Cost.USD, r.Cost.Seconds, r.Cost.Model})
+		}
+		out.Turns = append(out.Turns, t)
+		return res, true
+	}
+	capture := func(n int) *plan {
+		view, err := rolecontext.View(home, req)
+		if err != nil {
+			return nil
+		}
+		return &plan{Turn: n, Change: view.Draft, Plain: view.Plain, Review: view.Gate.Review}
+	}
+	n := 1
+	res, ok := step(n, s.Turn1, true)
+	for ok && !res.Ready && n < 9 {
+		n++
+		res, ok = step(n, "You decide.", false)
+	}
+	if !ok || !res.Ready {
+		out.Note = "did not reach a ready plan"
+		write(outDir, out)
+		return
+	}
+	out.P0 = capture(n)
+	if len(out.P0.Review) > 0 {
+		n++
+		said := "fix them"
+		if arm == "own" {
+			said = ownWords(s.Turn1, out.P0.Review)
+			out.Note = "own words: " + said
+		}
+		if arm == "own" && strings.HasPrefix(said, "Confirm as it is") {
+			out.Note = "the client had nothing to answer: " + said
+			write(outDir, out)
+			return
+		}
+		res, ok = step(n, said, false)
+		for ok && !res.Ready && n < 10 {
+			n++
+			res, ok = step(n, "You decide.", false)
+		}
+		if ok && res.Ready {
+			out.P1 = capture(n)
+		} else if ok {
+			out.Note += " | the plan was not ready again after the client's answer"
+		} else {
+			out.Note = "the plan was not ready again after fix them"
+		}
+	} else {
+		out.Note = "the review found no gaps; the plans are the same"
+	}
+	write(outDir, out)
+}
+
+func write(dir string, o outcome) {
+	os.MkdirAll(dir, 0o755)
+	b, _ := json.MarshalIndent(o, "", "  ")
+	os.WriteFile(filepath.Join(dir, o.ID+".json"), b, 0o644)
+	fmt.Println("wrote", o.ID, len(o.Turns), "turns", o.Note)
+}

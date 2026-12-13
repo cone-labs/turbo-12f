@@ -21,7 +21,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - A copywriter writes the words a mock's pages are filled from, so a long page stops repeating a few phrases, and it
   drops lines that read as written by a model ("seamless", "not just X", made-up names and figures).
 - A reviewer reads each plan that is ready to confirm and lists the gaps a builder would guess at; it advises by
-  default. `T12_SPEC_JUDGE` sets it to `warn`, `block` or `off`.
+  default. `T12_SPEC_JUDGE` sets it to `warn`, `block` or `off`. You answer a gap in your own words, or confirm the plan
+  as it is; the factory puts what you say in the plan and does not ask about the gaps you leave.
 
 ### Changed
 

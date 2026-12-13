@@ -1,0 +1,1993 @@
+{
+  "id": "sproutdo-own",
+  "turns": [
+    {
+      "n": 1,
+      "said": "# Product Requirements \u0026 User Stories: SproutDo (v2.2)\n\n**Document Version:** 2.2 (v2.1 plus the points the second build had to guess; see the end)\n\n**Application:** SproutDo — Daily To-Do List \u0026 Virtual Tree Care Sanctuary\n\n**Language:** English\n\n**Client:** Tú Châu\n\n## Overview\n\nSproutDo combines daily habit tracking with a virtual tree-growing game. Users complete daily recurring tasks and custom one-off tasks to earn **10 coins per day**, which are spent on caring for a virtual tree. The tree thrives as long as it receives care at least once within every 15-day rolling window, evolving across **5 visual growth stages** up to **350 Care Points**, but dies if it goes 15 days without care.\n\n## Who uses it\n\n* One person at a time, in their own browser. There is no sign-in and no account.\n* All data (tasks, coins, Care Points, the tree, the last care date) is kept in that browser's local storage and survives closing and reopening the browser.\n* A \"day\" is a calendar day in the device's local time. It starts at 00:00.\n* If Today's Garden is open at 00:00, it switches to the new day by itself within 1 minute, with no reload: the list, the progress line and the `All done` badge reset as in US-1.1. The same happens when a page is opened, reloaded or brought back to the front after 00:00.\n* A first visit starts with 0 coins, a Stage 1 Seed planted today, and these 3 default tasks: `Drink water`, `Read 10 pages`, `Walk 15 minutes`.\n* If the app finds no tree saved (a browser that used SproutDo before the tree existed), it plants a Stage 1 Seed with 0 Care Points that day.\n\n## Pages\n\nThere are 3 pages. Every page shares the same frame.\n\n**Shared frame (every page)**\n\n* Header: the SproutDo logo (links to Today's Garden), then the links `Today's Garden` and `Settings`. The current page's link is highlighted.\n* On a phone (narrower than 640 px) the two links move into a menu opened by a button labelled `Menu`.\n* Footer: `© 2026 SproutDo` on the left, `Finish your daily tasks and grow a tree.` on the right.\n* Browser tab titles: `Today's Garden · SproutDo`, `Settings · SproutDo`, `Page not found · SproutDo`.\n\n**Today's Garden** (`/`), top to bottom:\n\n1. Heading `Today's Garden`.\n2. Tree card: the tree picture for its stage (a simple flat drawing, one per stage, and a bare tree when Dead; no photos), the stage name (`Stage 2 · Sprout`), a progress bar with `45 / 70 pts` (or `Max Stage`), and the health line (see US-2.3).\n3. Coin balance: `12 coins`, with a coin icon. Never a bare number.\n4. Daily progress: `3 of 5 tasks completed · 60%` and a progress bar. With no tasks: `No tasks for today yet`.\n5. Care Shop: heading `Care Shop`, three cards in a row (stacked on a phone). Each card shows the item name, its cost and its points (`10 coins · +10 pts`) and a button `Buy Water` / `Buy Fertilizer` / `Buy Sunshine`.\n6. Task list: each task has a checkbox, its text and a badge `Daily` or `Today`. A `Today` task also has a `Delete` button. Daily tasks come first, in their Settings order, then Today tasks in the order they were added.\n7. Add task: a text field with the placeholder `Add a task for today` and a button `Add task`.\n\n**Settings** (`/settings`), top to bottom:\n\n1. Heading `Settings`, then a link `Back to Today's Garden`.\n2. A text field with the placeholder `New default task` and a button `Add`.\n3. The list of default tasks. Each row shows the text and buttons `Edit` and `Delete`. While editing, the row shows a text field and buttons `Save` and `Cancel`.\n4. With no default tasks: `No default tasks yet. Add one above.`\n\n**Page not found** (any other address):\n\n* Heading `Page not found`, the text `Nothing grows at this address.` and a link `Back to Today's Garden`.\n\n## Look\n\n* Style: calm and garden-like, soft rounded corners of 12 px.\n* Light theme: background cream `#F7F5EC`, text deep green `#1F3A2B`, accent leaf green `#2F6B3A` (buttons, with white labels), coin yellow `#F2B632` for the coin icon only (never as a text color on cream).\n* Dark theme follows the device: background `#13201A`, text `#E8F0E9`, accent `#7FC68A` (buttons, with `#13201A` labels).\n* Fonts: Roboto for text, Instrument Serif for headings, Geist Mono for numbers. Base text size 16 px.\n* Every text, button label and link has a contrast of at least 4.5:1 with its background in both themes, including disabled buttons.\n* Every control shows a visible outline when it has keyboard focus.\n* Every page fits a 375 px wide phone with no sideways scrolling.\n\n## Not wanted\n\nSign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box.\n\n## Epic 1: Daily Task Management \u0026 Coin Rewards\n\n### US-1.1: View and Complete Daily Tasks\n\n* **User Story:** As a user, I want to see my daily default tasks alongside any custom tasks I add for today, so I can track everything I need to accomplish in a single day.\n\n* **Acceptance Criteria:**\n\n  * When a new calendar day begins, every default task appears in today's list, unchecked.\n  * Custom tasks from earlier days are not in today's list.\n  * The user can check and uncheck any task. A checked task's text is struck through. Unchecking a task of a complete list removes the `All done` badge; coins already earned today stay.\n  * The progress line updates at once: with 5 tasks and 3 checked it reads `3 of 5 tasks completed · 60%`. Percentages are rounded down to whole numbers.\n\n### US-1.2: Add Custom Daily Tasks\n\n* **User Story:** As a user, I want to create temporary tasks specific to today, so I can track one-off responsibilities without adding them to my permanent routine.\n\n* **Acceptance Criteria:**\n\n  * Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge. Default tasks show a `Daily` badge.\n  * Leading and trailing spaces are removed. An empty task is not added, and the field shows `Type a task first`.\n  * A task can be at most 80 characters. The field stops accepting text at 80 characters.\n  * Two tasks may have the same text.\n  * Any language and emoji are allowed (`Đọc sách 📚`), and an 80-character limit counts each emoji as one character.\n  * Pressing `Add task` twice quickly adds the task once.\n  * `Delete` removes a custom task from today's list. Default tasks cannot be deleted here, only in Settings.\n  * Adding a task after the list was complete removes the `All done` badge until every task is checked again. Coins already earned today stay.\n\n### US-1.3: Earn Coins Upon Completing All Tasks\n\n* **User Story:** As a user, I want to earn 10 coins when I finish every task on my daily list, so I am rewarded for completing my entire day's plan.\n\n* **Acceptance Criteria:**\n\n  * The list must hold at least 1 task to earn the reward. An empty list earns nothing.\n  * When the last unchecked task is checked, 10 coins are added and a message `+10 coins — all tasks done today!` appears for 4 seconds. The progress line shows an `All done` badge.\n  * Deleting the last unchecked task counts as completing the list: if at least 1 task is left and all are checked, the 10 coins are added (once per day).\n  * The reward is earned at most once per calendar day: unchecking and checking again, adding and deleting tasks, does not add more coins.\n\n## Epic 2: Virtual Tree Care, Growth \u0026 15-Day Survival\n\n### US-2.1: Feed the Tree Using Earned Coins\n\n* **User Story:** As a user, I want to spend my coins on Water, Fertilizer, and Sunshine to care for my tree, so I can keep it alive and earn Care Points toward its growth.\n\n* **Acceptance Criteria:**\n\n  * The Care Shop sells: **Water** 10 coins, +10 Care Points; **Fertilizer** 50 coins, +60 Care Points; **Sunshine** 50 coins, +60 Care Points.\n  * A buy button is disabled, with the text `Need 8 more coins` under it, when the balance is lower than the cost. All buy buttons are hidden when the tree is Dead.\n  * Buying deducts the coins and adds the points at once, plays a 1-second care animation on the tree, and counts as today's care (US-2.3).\n  * At Max Stage the tree keeps collecting points; the shop stays open.\n\n### US-2.2: Visual Tree Growth Stages \u0026 Point Thresholds\n\n* **User Story:** As a user, I want to see my tree evolve through 5 visual stages as I collect Care Points, so I feel a rewarding sense of progression from my daily habits.\n\n* **Acceptance Criteria:**\n\n  * A new tree is Stage 1 (Seed) with 0 Care Points.\n\n    | Stage | Name | From (total points) | Progress shows |\n    | ----- | ----- | ----- | ----- |\n    | 1 | Seed | 0 | `n / 20 pts` |\n    | 2 | Sprout | 20 | `n / 70 pts` |\n    | 3 | Sapling | 70 | `n / 170 pts` |\n    | 4 | Young Tree | 170 | `n / 350 pts` |\n    | 5 | Ancient Tree | 350 | `Max Stage` |\n\n  * `n` is the tree's total Care Points.\n  * Reaching a new stage changes the picture at once and shows `Your tree grew into a Sapling!` for 4 seconds. One purchase can skip a stage (Seed at 10 pts + Fertilizer = 70 pts = Sapling); the message names the stage reached.\n\n### US-2.3: 15-Day Neglect Timer \u0026 Survival Reset\n\n* **User Story:** As a user, I want my tree to survive as long as I care for it at least once every 15 days, so I have a fair, forgiving window to maintain my tree.\n\n* **Acceptance Criteria:**\n\n  * The app stores the date of the last care (any purchase), or the planting date for a new tree.\n  * Days without care = today's date minus that date, in whole calendar days.\n  * The health line reads: 0 days → `Cared for today — 15 days until wither`; 3 days → `3 days without care — 12 days left`; 14 days → `14 days without care — 1 day left`.\n  * At 15 or more days without care the tree is Dead: a bare-tree picture, the text `Your tree has withered`, and no buy buttons.\n  * A Dead tree cannot be revived by care.\n\n### US-2.4: Replant a New Seed After Tree Death\n\n* **User Story:** As a user, I want to buy a new seed for 50 coins if my tree dies, so I can start growing a new tree again.\n\n* **Acceptance Criteria:**\n\n  * When the tree is Dead, the Care Shop shows one button: `Plant New Seed (50 coins)`.\n  * With at least 50 coins, pressing it deducts 50 coins and plants a Stage 1 Seed with 0 Care Points, planted today (0 days without care).\n  * With fewer than 50 coins, the button is disabled and shows `Need 50 more coins` (the real shortfall).\n\n## Epic 3: Settings \u0026 Default Task Configuration\n\n### US-3.1: Manage Default Tasks in Settings\n\n* **User Story:** As a user, I want a Settings page to view, add, edit, and remove my default tasks, so I can customize my recurring daily routine over time.\n\n* **Acceptance Criteria:**\n\n  * The user can move between Today's Garden and Settings with the header links, the `Back to Today's Garden` link and the browser back button; nothing is lost.\n  * Settings lists all default tasks in the order they were added.\n  * `Add` adds a default task (same rules as US-1.2: trimmed, not empty, at most 80 characters). It also appears in today's list at once, unchecked. If today's list was complete, the `All done` badge goes until every task is checked again; coins already earned today stay.\n  * `Edit` turns the row into a text field holding the task's text, with `Save` and `Cancel`. One row is edited at a time: `Edit` on another row cancels the first.\n  * `Save` (or Enter) uses the rules of US-1.2: the text is trimmed, the field stops at 80 characters, and an empty text keeps the row in editing, shows `Type a task first` and keeps the old text. A saved text changes in Settings and in today's list, and the task keeps its checked state.\n  * `Cancel` (or Escape) keeps the old text.\n  * `Delete` removes a default task from Settings and from today's list. Coins already earned today stay. If at least 1 task is left and all are checked, the day's reward is earned as in US-1.3 (once per day).\n  * Every change is saved in the browser at once and is still there after a reload.\n\n## How to build it (send as 3 requests, one after another)\n\n1. **Request 1:** Who uses it, Pages, Look, Not wanted, Epic 1 and Epic 3 (tasks need default tasks). Today's Garden leaves out the tree card and the Care Shop (items 2 and 5): Request 2 adds them. Nothing is shown in their place.\n2. **Request 2:** Epic 2 (the tree card, the Care Shop, stages, neglect, replant).\n3. **Request 3:** anything the first two left out, if any.\n\n## What changed from 2.1\n\nThe second build (24 Nov) had to guess these, so they are now written down:\n\n* What Today's Garden shows of the tree and the Care Shop before Epic 2 is built: nothing (How to build it, Request 1).\n* A tree for a browser that used SproutDo before the tree existed (Who uses it).\n* What an open page does at midnight (Who uses it).\n* The order of the task list (Pages, Today's Garden, item 6), and what the tree pictures are (item 2).\n* Saving an edited default task: empty text, the 80-character limit, Enter and Escape, its checked state, one row at a time (US-3.1).\n* The `All done` badge and the reward when a task is unchecked, a default task is added, or a default task is deleted (US-1.1, US-3.1).\n* Two open tabs are not kept in step (Not wanted).\n",
+      "ready": true,
+      "message": "I read your written plan and took all six must-haves from it, so I have no questions. This first build covers Request 1: the shared frame, Today's Garden without the tree card and Care Shop, Settings, and the not-found page. Epic 2 (tree, Care Shop, growth, neglect, replant) comes in the next request. I also chose four small things: Delete acts at once with no \"Are you sure\" box, \"Type a task first\" clears when you type, Enter adds a default task in Settings, and one coin reads \"1 coin\". You can change any of them. Sensible technical defaults are pre-selected and can be changed in Preferences.\n\nThe plan is ready. Read it in plain words in the plain view. If it is right, confirm it and we start.\n\nA reviewer who read only the plan found gaps that whoever builds it would have to guess at:\n- Add and delete Today tasks: Add the decided behaviour that the 'Type a task first' note disappears as soon as the person starts typing, with a scenario that checks it.\n- As a whole: Several things the request and decisions fix are in no requirement or scenario: the fonts, 12 px rounded corners, 16 px base text, button accent colors, the dark theme following the device, WCAG 2.2 AA, the page's lang attribute, and the 'Type a task first' note going away when typing starts; add them so the finished app can be checked against them.\n\nAnswer any of these in your own words and I will put what you say in the plan. Or confirm the plan as it is.",
+      "review": [
+        "Add and delete Today tasks: Add the decided behaviour that the 'Type a task first' note disappears as soon as the person starts typing, with a scenario that checks it.",
+        "As a whole: Several things the request and decisions fix are in no requirement or scenario: the fonts, 12 px rounded corners, 16 px base text, button accent colors, the dark theme following the device, WCAG 2.2 AA, the page's lang attribute, and the 'Type a task first' note going away when typing starts; add them so the finished app can be checked against them."
+      ],
+      "open_questions": 0,
+      "reports": [
+        {
+          "step": "spec-gate-1",
+          "verdict": "pass",
+          "tokens": 20768,
+          "usd": 0.099672,
+          "seconds": 21.152637817,
+          "model": ""
+        },
+        {
+          "step": "turn-1",
+          "verdict": "pass",
+          "tokens": 163742,
+          "usd": 0.49866160000000004,
+          "seconds": 187.236781918,
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "said": "Keep the specified Roboto, Instrument Serif, and Geist Mono fonts, 12 px rounded corners, 16 px base text, theme-specific button colors, and device-following dark theme. Set the page language to English, and meet the specified 4.5:1 contrast and visible keyboard-focus outline requirements.",
+      "ready": true,
+      "message": "I added your look choices to the plan as checkable requirements: the three fonts, 12 px rounded corners, 16 px base text, the light and dark button colors, the dark theme following the device, English as the page language, 4.5:1 contrast and the keyboard outline. I also added the note rule I told you about earlier: \"Type a task first\" disappears as soon as someone starts typing. The accessibility level is a pre-selected default and can be changed in Preferences. The plan is ready to confirm.\n\nThe plan is ready. Read it in plain words in the plain view. If it is right, confirm it and we start.\n\nA reviewer who read only the plan found gaps that whoever builds it would have to guess at:\n- Today's Garden content: Add the decided rule that the balance reads \"1 coin\" for one and \"0 coins\" or \"12 coins\" otherwise, with a scenario showing a balance of exactly 1 coin.\n- Readable, focusable and phone-ready pages: No disabled button exists on any page in this change, so the \"disabled buttons reach 4.5:1\" check cannot be run; remove it until the Care Shop arrives or name a real disabled button.\n- As a whole: Decided answers are missing from the requirements: the \"1 coin\" singular wording, the \"Type a task first\" note going away on typing in Settings (only Today's Garden is covered), and that Delete removes at once with no confirmation; add them with scenarios.\n\nAnswer any of these in your own words and I will put what you say in the plan. Or confirm the plan as it is.",
+      "review": [
+        "Today's Garden content: Add the decided rule that the balance reads \"1 coin\" for one and \"0 coins\" or \"12 coins\" otherwise, with a scenario showing a balance of exactly 1 coin.",
+        "Readable, focusable and phone-ready pages: No disabled button exists on any page in this change, so the \"disabled buttons reach 4.5:1\" check cannot be run; remove it until the Care Shop arrives or name a real disabled button.",
+        "As a whole: Decided answers are missing from the requirements: the \"1 coin\" singular wording, the \"Type a task first\" note going away on typing in Settings (only Today's Garden is covered), and that Delete removes at once with no confirmation; add them with scenarios."
+      ],
+      "open_questions": 0,
+      "reports": [
+        {
+          "step": "spec-gate-2",
+          "verdict": "pass",
+          "tokens": 23085,
+          "usd": 0.1038706,
+          "seconds": 20.358332418,
+          "model": ""
+        },
+        {
+          "step": "turn-2",
+          "verdict": "pass",
+          "tokens": 207951,
+          "usd": 0.5742758,
+          "seconds": 167.913997365,
+          "model": "claude-sonnet-5-5"
+        }
+      ]
+    }
+  ],
+  "p0": {
+    "turn": 1,
+    "change": {
+      "id": "sproutdo-tasks",
+      "title": "SproutDo: daily tasks, default tasks and shared frame",
+      "request": "# Product Requirements \u0026 User Stories: SproutDo (v2.2)\n\n**Document Version:** 2.2 (v2.1 plus the points the second build had to guess; see the end)\n\n**Application:** SproutDo — Daily To-Do List \u0026 Virtual Tree Care Sanctuary\n\n**Language:** English\n\n**Client:** Tú Châu\n\n## Overview\n\nSproutDo combines daily habit tracking with a virtual tree-growing game. Users complete daily recurring tasks and custom one-off tasks to earn **10 coins per day**, which are spent on caring for a virtual tree. The tree thrives as long as it receives care at least once within every 15-day rolling window, evolving across **5 visual growth stages** up to **350 Care Points**, but dies if it goes 15 days without care.\n\n## Who uses it\n\n* One person at a time, in their own browser. There is no sign-in and no account.\n* All data (tasks, coins, Care Points, the tree, the last care date) is kept in that browser's local storage and survives closing and reopening the browser.\n* A \"day\" is a calendar day in the device's local time. It starts at 00:00.\n* If Today's Garden is open at 00:00, it switches to the new day by itself within 1 minute, with no reload: the list, the progress line and the `All done` badge reset as in US-1.1. The same happens when a page is opened, reloaded or brought back to the front after 00:00.\n* A first visit starts with 0 coins, a Stage 1 Seed planted today, and these 3 default tasks: `Drink water`, `Read 10 pages`, `Walk 15 minutes`.\n* If the app finds no tree saved (a browser that used SproutDo before the tree existed), it plants a Stage 1 Seed with 0 Care Points that day.\n\n## Pages\n\nThere are 3 pages. Every page shares the same frame.\n\n**Shared frame (every page)**\n\n* Header: the SproutDo logo (links to Today's Garden), then the links `Today's Garden` and `Settings`. The current page's link is highlighted.\n* On a phone (narrower than 640 px) the two links move into a menu opened by a button labelled `Menu`.\n* Footer: `© 2026 SproutDo` on the left, `Finish your daily tasks and grow a tree.` on the right.\n* Browser tab titles: `Today's Garden · SproutDo`, `Settings · SproutDo`, `Page not found · SproutDo`.\n\n**Today's Garden** (`/`), top to bottom:\n\n1. Heading `Today's Garden`.\n2. Tree card: the tree picture for its stage (a simple flat drawing, one per stage, and a bare tree when Dead; no photos), the stage name (`Stage 2 · Sprout`), a progress bar with `45 / 70 pts` (or `Max Stage`), and the health line (see US-2.3).\n3. Coin balance: `12 coins`, with a coin icon. Never a bare number.\n4. Daily progress: `3 of 5 tasks completed · 60%` and a progress bar. With no tasks: `No tasks for today yet`.\n5. Care Shop: heading `Care Shop`, three cards in a row (stacked on a phone). Each card shows the item name, its cost and its points (`10 coins · +10 pts`) and a button `Buy Water` / `Buy Fertilizer` / `Buy Sunshine`.\n6. Task list: each task has a checkbox, its text and a badge `Daily` or `Today`. A `Today` task also has a `Delete` button. Daily tasks come first, in their Settings order, then Today tasks in the order they were added.\n7. Add task: a text field with the placeholder `Add a task for today` and a button `Add task`.\n\n**Settings** (`/settings`), top to bottom:\n\n1. Heading `Settings`, then a link `Back to Today's Garden`.\n2. A text field with the placeholder `New default task` and a button `Add`.\n3. The list of default tasks. Each row shows the text and buttons `Edit` and `Delete`. While editing, the row shows a text field and buttons `Save` and `Cancel`.\n4. With no default tasks: `No default tasks yet. Add one above.`\n\n**Page not found** (any other address):\n\n* Heading `Page not found`, the text `Nothing grows at this address.` and a link `Back to Today's Garden`.\n\n## Look\n\n* Style: calm and garden-like, soft rounded corners of 12 px.\n* Light theme: background cream `#F7F5EC`, text deep green `#1F3A2B`, accent leaf green `#2F6B3A` (buttons, with white labels), coin yellow `#F2B632` for the coin icon only (never as a text color on cream).\n* Dark theme follows the device: background `#13201A`, text `#E8F0E9`, accent `#7FC68A` (buttons, with `#13201A` labels).\n* Fonts: Roboto for text, Instrument Serif for headings, Geist Mono for numbers. Base text size 16 px.\n* Every text, button label and link has a contrast of at least 4.5:1 with its background in both themes, including disabled buttons.\n* Every control shows a visible outline when it has keyboard focus.\n* Every page fits a 375 px wide phone with no sideways scrolling.\n\n## Not wanted\n\nSign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box.\n\n## Epic 1: Daily Task Management \u0026 Coin Rewards\n\n### US-1.1: View and Complete Daily Tasks\n\n* **User Story:** As a user, I want to see my daily default tasks alongside any custom tasks I add for today, so I can track everything I need to accomplish in a single day.\n\n* **Acceptance Criteria:**\n\n  * When a new calendar day begins, every default task appears in today's list, unchecked.\n  * Custom tasks from earlier days are not in today's list.\n  * The user can check and uncheck any task. A checked task's text is struck through. Unchecking a task of a complete list removes the `All done` badge; coins already earned today stay.\n  * The progress line updates at once: with 5 tasks and 3 checked it reads `3 of 5 tasks completed · 60%`. Percentages are rounded down to whole numbers.\n\n### US-1.2: Add Custom Daily Tasks\n\n* **User Story:** As a user, I want to create temporary tasks specific to today, so I can track one-off responsibilities without adding them to my permanent routine.\n\n* **Acceptance Criteria:**\n\n  * Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge. Default tasks show a `Daily` badge.\n  * Leading and trailing spaces are removed. An empty task is not added, and the field shows `Type a task first`.\n  * A task can be at most 80 characters. The field stops accepting text at 80 characters.\n  * Two tasks may have the same text.\n  * Any language and emoji are allowed (`Đọc sách 📚`), and an 80-character limit counts each emoji as one character.\n  * Pressing `Add task` twice quickly adds the task once.\n  * `Delete` removes a custom task from today's list. Default tasks cannot be deleted here, only in Settings.\n  * Adding a task after the list was complete removes the `All done` badge until every task is checked again. Coins already earned today stay.\n\n### US-1.3: Earn Coins Upon Completing All Tasks\n\n* **User Story:** As a user, I want to earn 10 coins when I finish every task on my daily list, so I am rewarded for completing my entire day's plan.\n\n* **Acceptance Criteria:**\n\n  * The list must hold at least 1 task to earn the reward. An empty list earns nothing.\n  * When the last unchecked task is checked, 10 coins are added and a message `+10 coins — all tasks done today!` appears for 4 seconds. The progress line shows an `All done` badge.\n  * Deleting the last unchecked task counts as completing the list: if at least 1 task is left and all are checked, the 10 coins are added (once per day).\n  * The reward is earned at most once per calendar day: unchecking and checking again, adding and deleting tasks, does not add more coins.\n\n## Epic 2: Virtual Tree Care, Growth \u0026 15-Day Survival\n\n### US-2.1: Feed the Tree Using Earned Coins\n\n* **User Story:** As a user, I want to spend my coins on Water, Fertilizer, and Sunshine to care for my tree, so I can keep it alive and earn Care Points toward its growth.\n\n* **Acceptance Criteria:**\n\n  * The Care Shop sells: **Water** 10 coins, +10 Care Points; **Fertilizer** 50 coins, +60 Care Points; **Sunshine** 50 coins, +60 Care Points.\n  * A buy button is disabled, with the text `Need 8 more coins` under it, when the balance is lower than the cost. All buy buttons are hidden when the tree is Dead.\n  * Buying deducts the coins and adds the points at once, plays a 1-second care animation on the tree, and counts as today's care (US-2.3).\n  * At Max Stage the tree keeps collecting points; the shop stays open.\n\n### US-2.2: Visual Tree Growth Stages \u0026 Point Thresholds\n\n* **User Story:** As a user, I want to see my tree evolve through 5 visual stages as I collect Care Points, so I feel a rewarding sense of progression from my daily habits.\n\n* **Acceptance Criteria:**\n\n  * A new tree is Stage 1 (Seed) with 0 Care Points.\n\n    | Stage | Name | From (total points) | Progress shows |\n    | ----- | ----- | ----- | ----- |\n    | 1 | Seed | 0 | `n / 20 pts` |\n    | 2 | Sprout | 20 | `n / 70 pts` |\n    | 3 | Sapling | 70 | `n / 170 pts` |\n    | 4 | Young Tree | 170 | `n / 350 pts` |\n    | 5 | Ancient Tree | 350 | `Max Stage` |\n\n  * `n` is the tree's total Care Points.\n  * Reaching a new stage changes the picture at once and shows `Your tree grew into a Sapling!` for 4 seconds. One purchase can skip a stage (Seed at 10 pts + Fertilizer = 70 pts = Sapling); the message names the stage reached.\n\n### US-2.3: 15-Day Neglect Timer \u0026 Survival Reset\n\n* **User Story:** As a user, I want my tree to survive as long as I care for it at least once every 15 days, so I have a fair, forgiving window to maintain my tree.\n\n* **Acceptance Criteria:**\n\n  * The app stores the date of the last care (any purchase), or the planting date for a new tree.\n  * Days without care = today's date minus that date, in whole calendar days.\n  * The health line reads: 0 days → `Cared for today — 15 days until wither`; 3 days → `3 days without care — 12 days left`; 14 days → `14 days without care — 1 day left`.\n  * At 15 or more days without care the tree is Dead: a bare-tree picture, the text `Your tree has withered`, and no buy buttons.\n  * A Dead tree cannot be revived by care.\n\n### US-2.4: Replant a New Seed After Tree Death\n\n* **User Story:** As a user, I want to buy a new seed for 50 coins if my tree dies, so I can start growing a new tree again.\n\n* **Acceptance Criteria:**\n\n  * When the tree is Dead, the Care Shop shows one button: `Plant New Seed (50 coins)`.\n  * With at least 50 coins, pressing it deducts 50 coins and plants a Stage 1 Seed with 0 Care Points, planted today (0 days without care).\n  * With fewer than 50 coins, the button is disabled and shows `Need 50 more coins` (the real shortfall).\n\n## Epic 3: Settings \u0026 Default Task Configuration\n\n### US-3.1: Manage Default Tasks in Settings\n\n* **User Story:** As a user, I want a Settings page to view, add, edit, and remove my default tasks, so I can customize my recurring daily routine over time.\n\n* **Acceptance Criteria:**\n\n  * The user can move between Today's Garden and Settings with the header links, the `Back to Today's Garden` link and the browser back button; nothing is lost.\n  * Settings lists all default tasks in the order they were added.\n  * `Add` adds a default task (same rules as US-1.2: trimmed, not empty, at most 80 characters). It also appears in today's list at once, unchecked. If today's list was complete, the `All done` badge goes until every task is checked again; coins already earned today stay.\n  * `Edit` turns the row into a text field holding the task's text, with `Save` and `Cancel`. One row is edited at a time: `Edit` on another row cancels the first.\n  * `Save` (or Enter) uses the rules of US-1.2: the text is trimmed, the field stops at 80 characters, and an empty text keeps the row in editing, shows `Type a task first` and keeps the old text. A saved text changes in Settings and in today's list, and the task keeps its checked state.\n  * `Cancel` (or Escape) keeps the old text.\n  * `Delete` removes a default task from Settings and from today's list. Coins already earned today stay. If at least 1 task is left and all are checked, the day's reward is earned as in US-1.3 (once per day).\n  * Every change is saved in the browser at once and is still there after a reload.\n\n## How to build it (send as 3 requests, one after another)\n\n1. **Request 1:** Who uses it, Pages, Look, Not wanted, Epic 1 and Epic 3 (tasks need default tasks). Today's Garden leaves out the tree card and the Care Shop (items 2 and 5): Request 2 adds them. Nothing is shown in their place.\n2. **Request 2:** Epic 2 (the tree card, the Care Shop, stages, neglect, replant).\n3. **Request 3:** anything the first two left out, if any.\n\n## What changed from 2.1\n\nThe second build (24 Nov) had to guess these, so they are now written down:\n\n* What Today's Garden shows of the tree and the Care Shop before Epic 2 is built: nothing (How to build it, Request 1).\n* A tree for a browser that used SproutDo before the tree existed (Who uses it).\n* What an open page does at midnight (Who uses it).\n* The order of the task list (Pages, Today's Garden, item 6), and what the tree pictures are (item 2).\n* Saving an edited default task: empty text, the 80-character limit, Enter and Escape, its checked state, one row at a time (US-3.1).\n* The `All done` badge and the reward when a task is unchecked, a default task is added, or a default task is deleted (US-1.1, US-3.1).\n* Two open tabs are not kept in step (Not wanted).",
+      "why": "The person gets a calm daily to-do list with default and one-day tasks, a coin reward for finishing the day and a Settings page for default tasks. The tree card and Care Shop follow in the next request.",
+      "must_haves": {
+        "goal": {
+          "text": "SproutDo is a daily to-do list that rewards finished days with coins for caring for a virtual tree.",
+          "quote": "SproutDo combines daily habit tracking with a virtual tree-growing game."
+        },
+        "users": {
+          "text": "One person at a time, in their own browser; no sign-in, no account; all data kept in that browser's local storage.",
+          "quote": "One person at a time, in their own browser. There is no sign-in and no account."
+        },
+        "pages": {
+          "text": "Three pages sharing one frame (header with logo, Today's Garden and Settings links, Menu button under 640 px, footer, tab titles): Today's Garden (heading, coin balance, daily progress, task list, add-task field; tree card and Care Shop come in Request 2), Settings (default task add field, list with Edit/Delete, empty message), and Page not found.",
+          "quote": "There are 3 pages. Every page shares the same frame."
+        },
+        "core_journey": {
+          "text": "Type a task and add it to today's list, check tasks off, and earn 10 coins when every task is done.",
+          "quote": "Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge."
+        },
+        "look": {
+          "text": "Calm, garden-like, 12 px rounded corners; light cream/deep green/leaf green theme with a dark theme that follows the device; Roboto, Instrument Serif headings, Geist Mono numbers; 16 px base text; 4.5:1 contrast; visible keyboard focus; fits 375 px.",
+          "quote": "Style: calm and garden-like, soft rounded corners of 12 px."
+        },
+        "out_of_scope": {
+          "text": "No sign-in or accounts, device sync, two-tab syncing, more than one tree, sharing or leaderboards, reminders or notifications, real-money coins, recurring custom tasks, or search.",
+          "quote": "Sign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box."
+        }
+      },
+      "capabilities": [
+        {
+          "name": "layout",
+          "story": "As a person using SproutDo, I want the same header, footer and page titles on every page, so that I always know where I am and can move around.",
+          "type": "feature",
+          "requirements": [
+            {
+              "id": "LAY-REQ-001",
+              "title": "Header and navigation",
+              "text": "The header of every page SHALL show the SproutDo logo linking to Today's Garden, then the links \"Today's Garden\" and \"Settings\" with the current page's link highlighted, and below 640 px width SHALL move both links into a menu opened by a button labelled \"Menu\".",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-001",
+                  "name": "Header on a wide screen",
+                  "given": [
+                    "the screen is 1280 px wide"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the header shows the logo and the links \"Today's Garden\" and \"Settings\"",
+                    "the link \"Settings\" is highlighted"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "LAY-SC-002",
+                  "name": "Menu on a phone",
+                  "given": [
+                    "the screen is 375 px wide"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden",
+                    "the person presses the button \"Menu\""
+                  ],
+                  "then": [
+                    "the links \"Today's Garden\" and \"Settings\" are not in the header before the press",
+                    "the links \"Today's Garden\" and \"Settings\" show after the press"
+                  ],
+                  "readonly": true
+                }
+              ]
+            },
+            {
+              "id": "LAY-REQ-002",
+              "title": "Footer and tab titles",
+              "text": "Every page SHALL show a footer with \"© 2026 SproutDo\" on the left and \"Finish your daily tasks and grow a tree.\" on the right, and SHALL set the browser tab title to \"Today's Garden · SproutDo\", \"Settings · SproutDo\" or \"Page not found · SproutDo\" for its page.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-003",
+                  "name": "Footer and title on Settings",
+                  "given": [
+                    "the person is on any page"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the footer shows \"© 2026 SproutDo\" and \"Finish your daily tasks and grow a tree.\"",
+                    "the tab title is \"Settings · SproutDo\""
+                  ],
+                  "readonly": true
+                }
+              ]
+            },
+            {
+              "id": "LAY-REQ-003",
+              "title": "Page not found",
+              "text": "Any address other than / and /settings SHALL show the heading \"Page not found\", the text \"Nothing grows at this address.\" and a link \"Back to Today's Garden\" that opens Today's Garden.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-004",
+                  "name": "Unknown address",
+                  "given": [
+                    "no page exists at /pond"
+                  ],
+                  "when": [
+                    "the person opens /pond to see Page not found"
+                  ],
+                  "then": [
+                    "the heading \"Page not found\" and the text \"Nothing grows at this address.\" show",
+                    "the tab title is \"Page not found · SproutDo\"",
+                    "the link \"Back to Today's Garden\" opens Today's Garden"
+                  ],
+                  "readonly": true,
+                  "error": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "daily-tasks",
+          "story": "As a person with daily habits, I want to see, tick off and add today's tasks and earn coins for finishing them, so that I can track my day and feel rewarded.",
+          "type": "feature",
+          "depends_on": [
+            "layout"
+          ],
+          "requirements": [
+            {
+              "id": "TASK-REQ-001",
+              "title": "Today's Garden content",
+              "text": "Today's Garden SHALL show, top to bottom, the heading \"Today's Garden\", the coin balance with a coin icon (\"12 coins\"), the daily progress line, the task list and an add-task field, with no tree card and no Care Shop; a first visit SHALL start with 0 coins and the 3 default tasks \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" each unchecked with a badge \"Daily\".",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-001",
+                  "name": "First visit",
+                  "given": [
+                    "the browser has no saved SproutDo data"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the balance reads \"0 coins\" with a coin icon",
+                    "the progress line reads \"0 of 3 tasks completed · 0%\"",
+                    "the list shows \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" unchecked, each with the badge \"Daily\"",
+                    "no tree card and no Care Shop show"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-002",
+                  "name": "Task order",
+                  "given": [
+                    "default tasks \"A\" then \"B\" in Settings",
+                    "Today tasks \"X\" then \"Y\" added in that order"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the list order is A, B, X, Y"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-003",
+                  "name": "Empty list",
+                  "given": [
+                    "every default task is deleted and no Today task exists"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the progress line reads \"No tasks for today yet\"",
+                    "no coins are added"
+                  ],
+                  "error": true
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-002",
+              "title": "Check and uncheck tasks",
+              "text": "The person SHALL be able to check and uncheck any task, a checked task's text SHALL be struck through, and the progress line SHALL update at once to \"N of M tasks completed · P%\" with P rounded down to a whole number and a progress bar; unchecking a task of a complete list SHALL remove the \"All done\" badge and keep coins already earned.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-004",
+                  "name": "Progress rounds down",
+                  "given": [
+                    "Today's Garden lists 5 tasks, 2 checked"
+                  ],
+                  "when": [
+                    "the person checks one more task"
+                  ],
+                  "then": [
+                    "the progress line reads \"3 of 5 tasks completed · 60%\"",
+                    "the checked task's text is struck through"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-005",
+                  "name": "Round down on 3 tasks",
+                  "given": [
+                    "Today's Garden lists 3 tasks, none checked"
+                  ],
+                  "when": [
+                    "the person checks 1 task"
+                  ],
+                  "then": [
+                    "the progress line reads \"1 of 3 tasks completed · 33%\""
+                  ]
+                },
+                {
+                  "id": "TASK-SC-006",
+                  "name": "Uncheck after all done",
+                  "given": [
+                    "all 3 tasks are checked, the badge \"All done\" shows, the balance is 10 coins"
+                  ],
+                  "when": [
+                    "the person unchecks 1 task"
+                  ],
+                  "then": [
+                    "the badge \"All done\" is gone",
+                    "the balance still reads \"10 coins\""
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-003",
+              "title": "New day",
+              "text": "A calendar day in the device's local time SHALL start at 00:00; when a new day begins, every default task SHALL appear unchecked, Today tasks of earlier days SHALL be gone and the progress line and \"All done\" badge SHALL reset with coins kept, and an open Today's Garden SHALL switch to the new day within 1 minute of 00:00 without a reload, as SHALL a page opened, reloaded or brought back to the front after 00:00.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-007",
+                  "name": "Open page at midnight",
+                  "given": [
+                    "Today's Garden is open at 23:59 with 3 default tasks checked, 1 Today task, a balance of 10 coins and the badge \"All done\""
+                  ],
+                  "when": [
+                    "the clock passes 00:00",
+                    "1 minute goes by without reload"
+                  ],
+                  "then": [
+                    "the 3 default tasks show unchecked",
+                    "the Today task is gone",
+                    "the progress line reads \"0 of 3 tasks completed · 0%\"",
+                    "the badge \"All done\" is gone",
+                    "the balance still reads \"10 coins\""
+                  ]
+                },
+                {
+                  "id": "TASK-SC-008",
+                  "name": "Reload on a later day",
+                  "given": [
+                    "the last visit was yesterday with a Today task checked"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden today"
+                  ],
+                  "then": [
+                    "the yesterday's Today task is not in the list",
+                    "the default tasks show unchecked"
+                  ],
+                  "error": true
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-004",
+              "title": "Add and delete Today tasks",
+              "text": "Typing in the field with the placeholder \"Add a task for today\" and pressing the button \"Add task\" or Enter SHALL add the trimmed task unchecked with a \"Today\" badge, stopping the field at 80 characters (each emoji counting as 1), allowing duplicates and any language, adding once on a quick double press, showing \"Type a task first\" for an empty task, and a \"Delete\" button on each Today task SHALL remove it, with no Delete button on default tasks; adding to a complete list SHALL remove the \"All done\" badge and keep earned coins.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-009",
+                  "name": "Add a task",
+                  "given": [
+                    "Today's Garden lists 3 default tasks"
+                  ],
+                  "when": [
+                    "the person types \"  Đọc sách 📚  \" in the field with the placeholder \"Add a task for today\"",
+                    "the person presses \"Add task\""
+                  ],
+                  "then": [
+                    "the list ends with \"Đọc sách 📚\" unchecked with the badge \"Today\" and a button \"Delete\"",
+                    "the progress line reads \"0 of 4 tasks completed · 0%\""
+                  ]
+                },
+                {
+                  "id": "TASK-SC-010",
+                  "name": "Empty task",
+                  "given": [
+                    "Today's Garden is open"
+                  ],
+                  "when": [
+                    "the person presses \"Add task\" with the field empty or with 3 spaces"
+                  ],
+                  "then": [
+                    "no task is added",
+                    "the field shows \"Type a task first\""
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-011",
+                  "name": "Limit of 80 characters",
+                  "given": [
+                    "Today's Garden is open"
+                  ],
+                  "when": [
+                    "the person types 90 characters"
+                  ],
+                  "then": [
+                    "the field holds 80 characters"
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-012",
+                  "name": "Double press",
+                  "given": [
+                    "the person typed \"Water plants\""
+                  ],
+                  "when": [
+                    "the person presses \"Add task\" twice within 1 second"
+                  ],
+                  "then": [
+                    "\"Water plants\" appears once"
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-013",
+                  "name": "Delete a Today task",
+                  "given": [
+                    "the list has 3 default tasks and the Today task \"Call mum\""
+                  ],
+                  "when": [
+                    "the person presses \"Delete\" on \"Call mum\""
+                  ],
+                  "then": [
+                    "\"Call mum\" is gone",
+                    "the 3 default tasks have no \"Delete\" button"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-014",
+                  "name": "Add after all done",
+                  "given": [
+                    "all tasks are checked, the badge \"All done\" shows, the balance is 10 coins"
+                  ],
+                  "when": [
+                    "the person adds the task \"Stretch\""
+                  ],
+                  "then": [
+                    "the badge \"All done\" is gone",
+                    "the balance reads \"10 coins\""
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-005",
+              "title": "Coin reward for a finished day",
+              "text": "When the last unchecked task of a list of at least 1 task is checked, or deleted leaving at least 1 task all checked, the app SHALL add 10 coins, show the message \"+10 coins — all tasks done today!\" for 4 seconds and show an \"All done\" badge on the progress line, at most once per calendar day and never for an empty list.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-015",
+                  "name": "Finish the day",
+                  "given": [
+                    "3 tasks, 2 checked, balance 0 coins"
+                  ],
+                  "when": [
+                    "the person checks the last task"
+                  ],
+                  "then": [
+                    "the balance reads \"10 coins\"",
+                    "the message \"+10 coins — all tasks done today!\" shows for 4 seconds",
+                    "the badge \"All done\" shows"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-016",
+                  "name": "No second reward",
+                  "given": [
+                    "the reward was earned today, balance 10 coins"
+                  ],
+                  "when": [
+                    "the person unchecks a task and checks it again",
+                    "the person adds a task and deletes it"
+                  ],
+                  "then": [
+                    "the balance still reads \"10 coins\""
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-017",
+                  "name": "Delete the last unchecked task",
+                  "given": [
+                    "a Today task is unchecked, the other 2 tasks are checked, balance 0 coins"
+                  ],
+                  "when": [
+                    "the person presses \"Delete\" on the unchecked Today task"
+                  ],
+                  "then": [
+                    "the balance reads \"10 coins\"",
+                    "the badge \"All done\" shows"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "default-tasks-settings",
+          "story": "As a person with a daily routine, I want a Settings page to add, edit and remove my default tasks, so that my routine fits me over time.",
+          "type": "feature",
+          "depends_on": [
+            "layout"
+          ],
+          "requirements": [
+            {
+              "id": "SET-REQ-001",
+              "title": "Settings page and adding default tasks",
+              "text": "Settings SHALL show the heading \"Settings\", a link \"Back to Today's Garden\", a field with the placeholder \"New default task\" and a button \"Add\", the default tasks in the order added each with buttons \"Edit\" and \"Delete\", and \"No default tasks yet. Add one above.\" when there are none; \"Add\" or Enter SHALL follow the rules of Today tasks (trimmed, not empty, at most 80 characters) and the new task SHALL appear at once in today's list unchecked, removing the \"All done\" badge on a complete list and keeping earned coins.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "SET-SC-001",
+                  "name": "Add a default task",
+                  "given": [
+                    "Settings lists 3 default tasks, today's list is complete with the badge \"All done\" and 10 coins"
+                  ],
+                  "when": [
+                    "the person types \"Stretch\" in the field with the placeholder \"New default task\"",
+                    "the person presses \"Add\"",
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "Settings lists \"Stretch\" last",
+                    "today's list shows \"Stretch\" unchecked with the badge \"Daily\"",
+                    "the badge \"All done\" is gone",
+                    "the balance reads \"10 coins\""
+                  ]
+                },
+                {
+                  "id": "SET-SC-002",
+                  "name": "Empty default task",
+                  "given": [
+                    "Settings is open"
+                  ],
+                  "when": [
+                    "the person presses \"Add\" with the field empty"
+                  ],
+                  "then": [
+                    "nothing is added",
+                    "the field shows \"Type a task first\""
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "SET-SC-003",
+                  "name": "No default tasks",
+                  "given": [
+                    "no default task exists"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the text \"No default tasks yet. Add one above.\" shows"
+                  ]
+                },
+                {
+                  "id": "SET-SC-004",
+                  "name": "Move between pages",
+                  "given": [
+                    "the person changed a default task in Settings"
+                  ],
+                  "when": [
+                    "the person presses \"Back to Today's Garden\"",
+                    "the person presses the browser back button"
+                  ],
+                  "then": [
+                    "Today's Garden shows the change",
+                    "Settings still lists the change"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "SET-REQ-002",
+              "title": "Edit a default task",
+              "text": "\"Edit\" SHALL turn the row into a text field holding the task's text with buttons \"Save\" and \"Cancel\", one row being edited at a time (\"Edit\" on another row cancels the first); \"Save\" or Enter SHALL trim the text, stop the field at 80 characters, and for an empty text stay in editing, show \"Type a task first\" and keep the old text; a saved text SHALL change in Settings and today's list with the task's checked state kept; \"Cancel\" or Escape SHALL keep the old text.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "SET-SC-005",
+                  "name": "Save an edit",
+                  "given": [
+                    "\"Drink water\" is checked today"
+                  ],
+                  "when": [
+                    "the person presses \"Edit\" on \"Drink water\"",
+                    "the person changes the text to \"Drink 2 litres\"",
+                    "the person presses \"Save\""
+                  ],
+                  "then": [
+                    "Settings shows \"Drink 2 litres\"",
+                    "today's list shows \"Drink 2 litres\" still checked"
+                  ]
+                },
+                {
+                  "id": "SET-SC-006",
+                  "name": "Save empty text",
+                  "given": [
+                    "the row \"Read 10 pages\" is being edited"
+                  ],
+                  "when": [
+                    "the person clears the text",
+                    "the person presses \"Save\""
+                  ],
+                  "then": [
+                    "the row stays in editing",
+                    "\"Type a task first\" shows",
+                    "the old text \"Read 10 pages\" is kept"
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "SET-SC-007",
+                  "name": "Cancel and one row at a time",
+                  "given": [
+                    "the row \"Drink water\" is being edited with the text changed"
+                  ],
+                  "when": [
+                    "the person presses Escape",
+                    "the person presses \"Edit\" on \"Read 10 pages\"",
+                    "the person presses \"Edit\" on \"Walk 15 minutes\""
+                  ],
+                  "then": [
+                    "\"Drink water\" keeps its old text",
+                    "only the row \"Walk 15 minutes\" is in editing"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "SET-REQ-003",
+              "title": "Delete a default task and keep changes",
+              "text": "\"Delete\" on a default task SHALL remove it from Settings and today's list keeping coins already earned, SHALL earn the day's 10 coins once when at least 1 task is left and all are checked, and every change SHALL be saved in the browser at once and still be there after a reload.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "SET-SC-008",
+                  "name": "Delete the last unchecked default task",
+                  "given": [
+                    "2 default tasks are checked, \"Walk 15 minutes\" is unchecked, no reward earned today"
+                  ],
+                  "when": [
+                    "the person presses \"Delete\" on \"Walk 15 minutes\" in Settings"
+                  ],
+                  "then": [
+                    "the balance reads \"10 coins\"",
+                    "today's list has 2 checked tasks and the badge \"All done\""
+                  ]
+                },
+                {
+                  "id": "SET-SC-009",
+                  "name": "Reload keeps changes",
+                  "given": [
+                    "the person added \"Stretch\" and deleted \"Drink water\" in Settings"
+                  ],
+                  "when": [
+                    "the person reloads the page and opens Today's Garden"
+                  ],
+                  "then": [
+                    "\"Stretch\" is in the list",
+                    "\"Drink water\" is not in the list"
+                  ],
+                  "error": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "quality",
+          "story": "As a person on any device, I want every page readable, usable by keyboard and fitting my screen, so that nothing blocks me.",
+          "type": "feature",
+          "requirements": [
+            {
+              "id": "QUAL-REQ-001",
+              "title": "Readable, focusable and phone-ready pages",
+              "text": "Every page SHALL give each text, button label and link, disabled buttons included, a contrast of at least 4.5:1 with its background in the light theme (background #F7F5EC, text #1F3A2B) and the dark theme (background #13201A, text #E8F0E9), SHALL show a visible outline on a control with keyboard focus, and SHALL fit a 375 px wide phone with no sideways scrolling.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "QUAL-SC-001",
+                  "name": "Phone width",
+                  "given": [
+                    "the screen is 375 px wide"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden",
+                    "the person opens Settings",
+                    "the person opens Page not found"
+                  ],
+                  "then": [
+                    "no page scrolls sideways",
+                    "each page's width is at most 375 px"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "QUAL-SC-002",
+                  "name": "Contrast in both themes",
+                  "given": [
+                    "the device uses the light theme, then the dark theme"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "every text, button label and link has a contrast of at least 4.5:1 with its background in both themes",
+                    "the disabled buttons also reach 4.5:1"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "QUAL-SC-003",
+                  "name": "Keyboard focus",
+                  "given": [
+                    "the person opens Settings"
+                  ],
+                  "when": [
+                    "the person presses Tab 5 times"
+                  ],
+                  "then": [
+                    "each control that gets focus shows a visible outline"
+                  ],
+                  "readonly": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "glossary": [
+        {
+          "term": "Today's Garden",
+          "meaning": "The home page at / with the coin balance, daily progress, today's task list and the add-task field.",
+          "screen": "todays-garden"
+        },
+        {
+          "term": "Settings",
+          "meaning": "The page at /settings where default tasks are added, edited and deleted.",
+          "screen": "settings"
+        },
+        {
+          "term": "Page not found",
+          "meaning": "The page shown for any other address, with a link back to Today's Garden.",
+          "screen": "page-not-found"
+        },
+        {
+          "term": "Default task",
+          "meaning": "A task that appears unchecked in every day's list with the badge \"Daily\" until it is deleted in Settings."
+        },
+        {
+          "term": "Today task",
+          "meaning": "A one-day task added on Today's Garden with the badge \"Today\"; it is gone from the list the next day."
+        },
+        {
+          "term": "Coins",
+          "meaning": "The reward currency: 10 coins once per calendar day when every task is checked; shown with a coin icon."
+        },
+        {
+          "term": "All done",
+          "meaning": "A badge on the daily progress line shown while the list has at least 1 task and all are checked."
+        }
+      ],
+      "decisions": [
+        {
+          "id": "dy-stack",
+          "question": "Which technology is the app built on?",
+          "options": [
+            "A React app built from Optics components and Tailwind CSS, with a Hono API on Cloudflare Workers and data in D1",
+            "Hono with server-rendered JSX on Cloudflare Workers, data in D1",
+            "Astro 7 on Cloudflare Workers"
+          ],
+          "choice": "A React app built from Optics components and Tailwind CSS, with a Hono API on Cloudflare Workers and data in D1",
+          "reason": "Optics gives crafted, accessible screens and controls from the first day, and the app still runs on one Worker.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-hosting",
+          "question": "Where does the app run?",
+          "options": [
+            "Cloudflare Workers Free with static assets and D1, one Worker and one database per environment",
+            "Vercel Hobby plus Neon",
+            "Fly.io"
+          ],
+          "choice": "Cloudflare Workers Free with static assets and D1, one Worker and one database per environment",
+          "reason": "It costs nothing to start and needs no server to look after. The factory never upgrades a plan on its own.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-toolchain",
+          "question": "Which language and test tools does the app use?",
+          "options": [
+            "TypeScript 6.0 strict on Node 26, Vitest 4.1, Stryker 10.1, Playwright 1.65 with playwright-bdd 9.2",
+            "JavaScript without types",
+            "TypeScript 7 with Jest"
+          ],
+          "choice": "TypeScript 6.0 strict on Node 26, Vitest 4.1, Stryker 10.1, Playwright 1.65 with playwright-bdd 9.2",
+          "reason": "Strict types catch mistakes before a user does, and TypeScript 7 is avoided because it breaks the mutation test tool.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-visual-baseline",
+          "question": "What does every screen get, whatever its look?",
+          "options": [
+            "Every screen uses one shared set of colors, fonts and spacing; fits a 375 px wide phone with no sideways scrolling; and shows a visible outline on the control that has keyboard focus",
+            "Desktop-only layout",
+            "No shared styles; each screen styled on its own"
+          ],
+          "choice": "Every screen uses one shared set of colors, fonts and spacing; fits a 375 px wide phone with no sideways scrolling; and shows a visible outline on the control that has keyboard focus",
+          "reason": "One shared style keeps every screen consistent as the app grows, and many users arrive on a phone.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-accessibility",
+          "question": "How accessible is the app?",
+          "options": [
+            "WCAG 2.2 level AA on every screen",
+            "WCAG 2.2 level A",
+            "WCAG 2.2 level AAA"
+          ],
+          "choice": "WCAG 2.2 level AA on every screen",
+          "reason": "Level AA is the standard most laws and clients ask for.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-browsers",
+          "question": "Which browsers and screen sizes are checked?",
+          "options": [
+            "The last 2 versions of Chrome, Firefox, Safari and Edge, at 375x812, 768x1024 and 1280x800",
+            "Chrome only",
+            "Desktop size 1280x800 only"
+          ],
+          "choice": "The last 2 versions of Chrome, Firefox, Safari and Edge, at 375x812, 768x1024 and 1280x800",
+          "reason": "These browsers cover nearly all users, and the three sizes are a phone, a tablet and a computer.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-language",
+          "question": "Which language is the app in?",
+          "options": [
+            "One language, yours, set in the page's lang attribute",
+            "English and one more language"
+          ],
+          "choice": "One language, yours, set in the page's lang attribute",
+          "reason": "One language keeps the app simple, and setting it lets screen readers pronounce it correctly.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-edge-cases",
+          "question": "Which unusual situations does each journey handle?",
+          "options": [
+            "Empty input, input that is too long, unicode text, a double submit, not being logged in and the back button; plus a session that expires mid-form, and 2 people editing the same thing, where the last save wins and a notice is shown",
+            "Only the happy path"
+          ],
+          "choice": "Empty input, input that is too long, unicode text, a double submit, not being logged in and the back button; plus a session that expires mid-form, and 2 people editing the same thing, where the last save wins and a notice is shown",
+          "reason": "These are the situations where small apps most often break, and each becomes a checked scenario.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-does-delete-ask-for-confirmation-5b3f07",
+          "question": "Does Delete ask for confirmation?",
+          "options": [
+            "No: Delete removes the task at once, on Today's Garden and in Settings.",
+            "Ask 'Are you sure?' before deleting"
+          ],
+          "choice": "No: Delete removes the task at once, on Today's Garden and in Settings.",
+          "reason": "The tasks are short and easy to type again, and you did not ask for a confirmation box.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-when-does-the-type-a-task-first-bfdfa7",
+          "question": "When does the 'Type a task first' note go away?",
+          "options": [
+            "It shows under the field and disappears as soon as the person starts typing.",
+            "It stays until the next press of Add"
+          ],
+          "choice": "It shows under the field and disappears as soon as the person starts typing.",
+          "reason": "A note that stays after the problem is fixed would confuse people.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-does-enter-add-a-default-task-in-ca5c13",
+          "question": "Does Enter add a default task in Settings?",
+          "options": [
+            "Yes: Enter in the 'New default task' field works like pressing Add.",
+            "Only the Add button adds it"
+          ],
+          "choice": "Yes: Enter in the 'New default task' field works like pressing Add.",
+          "reason": "Today's Garden already works with Enter, so Settings behaves the same way.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-how-is-a-single-coin-written-61b824",
+          "question": "How is a single coin written?",
+          "options": [
+            "'1 coin' for one and '0 coins', '12 coins' otherwise, always with the coin icon.",
+            "Always 'coins'"
+          ],
+          "choice": "'1 coin' for one and '0 coins', '12 coins' otherwise, always with the coin icon.",
+          "reason": "You asked for 'Never a bare number', and the singular reads correctly.",
+          "source": "decided for you",
+          "changeable": true
+        }
+      ]
+    },
+    "plain": "# What we will build: SproutDo: daily tasks, default tasks and shared frame\n\n## What you asked for\n\n\u003e # Product Requirements \u0026 User Stories: SproutDo (v2.2)\n\u003e\n\u003e **Document Version:** 2.2 (v2.1 plus the points the second build had to guess; see the end)\n\u003e\n\u003e **Application:** SproutDo — Daily To-Do List \u0026 Virtual Tree Care Sanctuary\n\u003e\n\u003e **Language:** English\n\u003e\n\u003e **Client:** Tú Châu\n\u003e\n\u003e ## Overview\n\u003e\n\u003e SproutDo combines daily habit tracking with a virtual tree-growing game. Users complete daily recurring tasks and custom one-off tasks to earn **10 coins per day**, which are spent on caring for a virtual tree. The tree thrives as long as it receives care at least once within every 15-day rolling window, evolving across **5 visual growth stages** up to **350 Care Points**, but dies if it goes 15 days without care.\n\u003e\n\u003e ## Who uses it\n\u003e\n\u003e * One person at a time, in their own browser. There is no sign-in and no account.\n\u003e * All data (tasks, coins, Care Points, the tree, the last care date) is kept in that browser's local storage and survives closing and reopening the browser.\n\u003e * A \"day\" is a calendar day in the device's local time. It starts at 00:00.\n\u003e * If Today's Garden is open at 00:00, it switches to the new day by itself within 1 minute, with no reload: the list, the progress line and the `All done` badge reset as in US-1.1. The same happens when a page is opened, reloaded or brought back to the front after 00:00.\n\u003e * A first visit starts with 0 coins, a Stage 1 Seed planted today, and these 3 default tasks: `Drink water`, `Read 10 pages`, `Walk 15 minutes`.\n\u003e * If the app finds no tree saved (a browser that used SproutDo before the tree existed), it plants a Stage 1 Seed with 0 Care Points that day.\n\u003e\n\u003e ## Pages\n\u003e\n\u003e There are 3 pages. Every page shares the same frame.\n\u003e\n\u003e **Shared frame (every page)**\n\u003e\n\u003e * Header: the SproutDo logo (links to Today's Garden), then the links `Today's Garden` and `Settings`. The current page's link is highlighted.\n\u003e * On a phone (narrower than 640 px) the two links move into a menu opened by a button labelled `Menu`.\n\u003e * Footer: `© 2026 SproutDo` on the left, `Finish your daily tasks and grow a tree.` on the right.\n\u003e * Browser tab titles: `Today's Garden · SproutDo`, `Settings · SproutDo`, `Page not found · SproutDo`.\n\u003e\n\u003e **Today's Garden** (`/`), top to bottom:\n\u003e\n\u003e 1. Heading `Today's Garden`.\n\u003e 2. Tree card: the tree picture for its stage (a simple flat drawing, one per stage, and a bare tree when Dead; no photos), the stage name (`Stage 2 · Sprout`), a progress bar with `45 / 70 pts` (or `Max Stage`), and the health line (see US-2.3).\n\u003e 3. Coin balance: `12 coins`, with a coin icon. Never a bare number.\n\u003e 4. Daily progress: `3 of 5 tasks completed · 60%` and a progress bar. With no tasks: `No tasks for today yet`.\n\u003e 5. Care Shop: heading `Care Shop`, three cards in a row (stacked on a phone). Each card shows the item name, its cost and its points (`10 coins · +10 pts`) and a button `Buy Water` / `Buy Fertilizer` / `Buy Sunshine`.\n\u003e 6. Task list: each task has a checkbox, its text and a badge `Daily` or `Today`. A `Today` task also has a `Delete` button. Daily tasks come first, in their Settings order, then Today tasks in the order they were added.\n\u003e 7. Add task: a text field with the placeholder `Add a task for today` and a button `Add task`.\n\u003e\n\u003e **Settings** (`/settings`), top to bottom:\n\u003e\n\u003e 1. Heading `Settings`, then a link `Back to Today's Garden`.\n\u003e 2. A text field with the placeholder `New default task` and a button `Add`.\n\u003e 3. The list of default tasks. Each row shows the text and buttons `Edit` and `Delete`. While editing, the row shows a text field and buttons `Save` and `Cancel`.\n\u003e 4. With no default tasks: `No default tasks yet. Add one above.`\n\u003e\n\u003e **Page not found** (any other address):\n\u003e\n\u003e * Heading `Page not found`, the text `Nothing grows at this address.` and a link `Back to Today's Garden`.\n\u003e\n\u003e ## Look\n\u003e\n\u003e * Style: calm and garden-like, soft rounded corners of 12 px.\n\u003e * Light theme: background cream `#F7F5EC`, text deep green `#1F3A2B`, accent leaf green `#2F6B3A` (buttons, with white labels), coin yellow `#F2B632` for the coin icon only (never as a text color on cream).\n\u003e * Dark theme follows the device: background `#13201A`, text `#E8F0E9`, accent `#7FC68A` (buttons, with `#13201A` labels).\n\u003e * Fonts: Roboto for text, Instrument Serif for headings, Geist Mono for numbers. Base text size 16 px.\n\u003e * Every text, button label and link has a contrast of at least 4.5:1 with its background in both themes, including disabled buttons.\n\u003e * Every control shows a visible outline when it has keyboard focus.\n\u003e * Every page fits a 375 px wide phone with no sideways scrolling.\n\u003e\n\u003e ## Not wanted\n\u003e\n\u003e Sign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box.\n\u003e\n\u003e ## Epic 1: Daily Task Management \u0026 Coin Rewards\n\u003e\n\u003e ### US-1.1: View and Complete Daily Tasks\n\u003e\n\u003e * **User Story:** As a user, I want to see my daily default tasks alongside any custom tasks I add for today, so I can track everything I need to accomplish in a single day.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * When a new calendar day begins, every default task appears in today's list, unchecked.\n\u003e   * Custom tasks from earlier days are not in today's list.\n\u003e   * The user can check and uncheck any task. A checked task's text is struck through. Unchecking a task of a complete list removes the `All done` badge; coins already earned today stay.\n\u003e   * The progress line updates at once: with 5 tasks and 3 checked it reads `3 of 5 tasks completed · 60%`. Percentages are rounded down to whole numbers.\n\u003e\n\u003e ### US-1.2: Add Custom Daily Tasks\n\u003e\n\u003e * **User Story:** As a user, I want to create temporary tasks specific to today, so I can track one-off responsibilities without adding them to my permanent routine.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge. Default tasks show a `Daily` badge.\n\u003e   * Leading and trailing spaces are removed. An empty task is not added, and the field shows `Type a task first`.\n\u003e   * A task can be at most 80 characters. The field stops accepting text at 80 characters.\n\u003e   * Two tasks may have the same text.\n\u003e   * Any language and emoji are allowed (`Đọc sách 📚`), and an 80-character limit counts each emoji as one character.\n\u003e   * Pressing `Add task` twice quickly adds the task once.\n\u003e   * `Delete` removes a custom task from today's list. Default tasks cannot be deleted here, only in Settings.\n\u003e   * Adding a task after the list was complete removes the `All done` badge until every task is checked again. Coins already earned today stay.\n\u003e\n\u003e ### US-1.3: Earn Coins Upon Completing All Tasks\n\u003e\n\u003e * **User Story:** As a user, I want to earn 10 coins when I finish every task on my daily list, so I am rewarded for completing my entire day's plan.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The list must hold at least 1 task to earn the reward. An empty list earns nothing.\n\u003e   * When the last unchecked task is checked, 10 coins are added and a message `+10 coins — all tasks done today!` appears for 4 seconds. The progress line shows an `All done` badge.\n\u003e   * Deleting the last unchecked task counts as completing the list: if at least 1 task is left and all are checked, the 10 coins are added (once per day).\n\u003e   * The reward is earned at most once per calendar day: unchecking and checking again, adding and deleting tasks, does not add more coins.\n\u003e\n\u003e ## Epic 2: Virtual Tree Care, Growth \u0026 15-Day Survival\n\u003e\n\u003e ### US-2.1: Feed the Tree Using Earned Coins\n\u003e\n\u003e * **User Story:** As a user, I want to spend my coins on Water, Fertilizer, and Sunshine to care for my tree, so I can keep it alive and earn Care Points toward its growth.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The Care Shop sells: **Water** 10 coins, +10 Care Points; **Fertilizer** 50 coins, +60 Care Points; **Sunshine** 50 coins, +60 Care Points.\n\u003e   * A buy button is disabled, with the text `Need 8 more coins` under it, when the balance is lower than the cost. All buy buttons are hidden when the tree is Dead.\n\u003e   * Buying deducts the coins and adds the points at once, plays a 1-second care animation on the tree, and counts as today's care (US-2.3).\n\u003e   * At Max Stage the tree keeps collecting points; the shop stays open.\n\u003e\n\u003e ### US-2.2: Visual Tree Growth Stages \u0026 Point Thresholds\n\u003e\n\u003e * **User Story:** As a user, I want to see my tree evolve through 5 visual stages as I collect Care Points, so I feel a rewarding sense of progression from my daily habits.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * A new tree is Stage 1 (Seed) with 0 Care Points.\n\u003e\n\u003e     | Stage | Name | From (total points) | Progress shows |\n\u003e     | ----- | ----- | ----- | ----- |\n\u003e     | 1 | Seed | 0 | `n / 20 pts` |\n\u003e     | 2 | Sprout | 20 | `n / 70 pts` |\n\u003e     | 3 | Sapling | 70 | `n / 170 pts` |\n\u003e     | 4 | Young Tree | 170 | `n / 350 pts` |\n\u003e     | 5 | Ancient Tree | 350 | `Max Stage` |\n\u003e\n\u003e   * `n` is the tree's total Care Points.\n\u003e   * Reaching a new stage changes the picture at once and shows `Your tree grew into a Sapling!` for 4 seconds. One purchase can skip a stage (Seed at 10 pts + Fertilizer = 70 pts = Sapling); the message names the stage reached.\n\u003e\n\u003e ### US-2.3: 15-Day Neglect Timer \u0026 Survival Reset\n\u003e\n\u003e * **User Story:** As a user, I want my tree to survive as long as I care for it at least once every 15 days, so I have a fair, forgiving window to maintain my tree.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The app stores the date of the last care (any purchase), or the planting date for a new tree.\n\u003e   * Days without care = today's date minus that date, in whole calendar days.\n\u003e   * The health line reads: 0 days → `Cared for today — 15 days until wither`; 3 days → `3 days without care — 12 days left`; 14 days → `14 days without care — 1 day left`.\n\u003e   * At 15 or more days without care the tree is Dead: a bare-tree picture, the text `Your tree has withered`, and no buy buttons.\n\u003e   * A Dead tree cannot be revived by care.\n\u003e\n\u003e ### US-2.4: Replant a New Seed After Tree Death\n\u003e\n\u003e * **User Story:** As a user, I want to buy a new seed for 50 coins if my tree dies, so I can start growing a new tree again.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * When the tree is Dead, the Care Shop shows one button: `Plant New Seed (50 coins)`.\n\u003e   * With at least 50 coins, pressing it deducts 50 coins and plants a Stage 1 Seed with 0 Care Points, planted today (0 days without care).\n\u003e   * With fewer than 50 coins, the button is disabled and shows `Need 50 more coins` (the real shortfall).\n\u003e\n\u003e ## Epic 3: Settings \u0026 Default Task Configuration\n\u003e\n\u003e ### US-3.1: Manage Default Tasks in Settings\n\u003e\n\u003e * **User Story:** As a user, I want a Settings page to view, add, edit, and remove my default tasks, so I can customize my recurring daily routine over time.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The user can move between Today's Garden and Settings with the header links, the `Back to Today's Garden` link and the browser back button; nothing is lost.\n\u003e   * Settings lists all default tasks in the order they were added.\n\u003e   * `Add` adds a default task (same rules as US-1.2: trimmed, not empty, at most 80 characters). It also appears in today's list at once, unchecked. If today's list was complete, the `All done` badge goes until every task is checked again; coins already earned today stay.\n\u003e   * `Edit` turns the row into a text field holding the task's text, with `Save` and `Cancel`. One row is edited at a time: `Edit` on another row cancels the first.\n\u003e   * `Save` (or Enter) uses the rules of US-1.2: the text is trimmed, the field stops at 80 characters, and an empty text keeps the row in editing, shows `Type a task first` and keeps the old text. A saved text changes in Settings and in today's list, and the task keeps its checked state.\n\u003e   * `Cancel` (or Escape) keeps the old text.\n\u003e   * `Delete` removes a default task from Settings and from today's list. Coins already earned today stay. If at least 1 task is left and all are checked, the day's reward is earned as in US-1.3 (once per day).\n\u003e   * Every change is saved in the browser at once and is still there after a reload.\n\u003e\n\u003e ## How to build it (send as 3 requests, one after another)\n\u003e\n\u003e 1. **Request 1:** Who uses it, Pages, Look, Not wanted, Epic 1 and Epic 3 (tasks need default tasks). Today's Garden leaves out the tree card and the Care Shop (items 2 and 5): Request 2 adds them. Nothing is shown in their place.\n\u003e 2. **Request 2:** Epic 2 (the tree card, the Care Shop, stages, neglect, replant).\n\u003e 3. **Request 3:** anything the first two left out, if any.\n\u003e\n\u003e ## What changed from 2.1\n\u003e\n\u003e The second build (24 Nov) had to guess these, so they are now written down:\n\u003e\n\u003e * What Today's Garden shows of the tree and the Care Shop before Epic 2 is built: nothing (How to build it, Request 1).\n\u003e * A tree for a browser that used SproutDo before the tree existed (Who uses it).\n\u003e * What an open page does at midnight (Who uses it).\n\u003e * The order of the task list (Pages, Today's Garden, item 6), and what the tree pictures are (item 2).\n\u003e * Saving an edited default task: empty text, the 80-character limit, Enter and Escape, its checked state, one row at a time (US-3.1).\n\u003e * The `All done` badge and the reward when a task is unchecked, a default task is added, or a default task is deleted (US-1.1, US-3.1).\n\u003e * Two open tabs are not kept in step (Not wanted).\n\n## Pages\n\nThree pages sharing one frame (header with logo, Today's Garden and Settings links, Menu button under 640 px, footer, tab titles): Today's Garden (heading, coin balance, daily progress, task list, add-task field; tree card and Care Shop come in Request 2), Settings (default task add field, list with Edit/Delete, empty message), and Page not found.\n\n## How it looks\n\nCalm, garden-like, 12 px rounded corners; light cream/deep green/leaf green theme with a dark theme that follows the device; Roboto, Instrument Serif headings, Geist Mono numbers; 16 px base text; 4.5:1 contrast; visible keyboard focus; fits 375 px.\n\n## What you get\n\n### Layout\n\nAs a person using SproutDo, I want the same header, footer and page titles on every page, so that I always know where I am and can move around.\n\n- The header of every page will show the SproutDo logo linking to Today's Garden, then the links \"Today's Garden\" and \"Settings\" with the current page's link highlighted, and below 640 px width will move both links into a menu opened by a button labelled \"Menu\". (Must have)\n  - Example: when the person opens Settings, then the header shows the logo and the links \"Today's Garden\" and \"Settings\" and the link \"Settings\" is highlighted.\n- Every page will show a footer with \"© 2026 SproutDo\" on the left and \"Finish your daily tasks and grow a tree.\" on the right, and will set the browser tab title to \"Today's Garden · SproutDo\", \"Settings · SproutDo\" or \"Page not found · SproutDo\" for its page. (Must have)\n  - Example: when the person opens Settings, then the footer shows \"© 2026 SproutDo\" and \"Finish your daily tasks and grow a tree.\" and the tab title is \"Settings · SproutDo\".\n- Any address other than / and /settings will show the heading \"Page not found\", the text \"Nothing grows at this address.\" and a link \"Back to Today's Garden\" that opens Today's Garden. (Must have)\n  - Example: when the person opens /pond to see Page not found, then the heading \"Page not found\" and the text \"Nothing grows at this address.\" show and the tab title is \"Page not found · SproutDo\" and the link \"Back to Today's Garden\" opens Today's Garden.\n\n### Daily tasks\n\nAs a person with daily habits, I want to see, tick off and add today's tasks and earn coins for finishing them, so that I can track my day and feel rewarded.\n\n- Today's Garden will show, top to bottom, the heading \"Today's Garden\", the coin balance with a coin icon (\"12 coins\"), the daily progress line, the task list and an add-task field, with no tree card and no Care Shop; a first visit will start with 0 coins and the 3 default tasks \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" each unchecked with a badge \"Daily\". (Must have)\n  - Example: when the person opens Today's Garden, then the balance reads \"0 coins\" with a coin icon and the progress line reads \"0 of 3 tasks completed · 0%\" and the list shows \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" unchecked, each with the badge \"Daily\" and no tree card and no Care Shop show.\n- The person will be able to check and uncheck any task, a checked task's text will be struck through, and the progress line will update at once to \"N of M tasks completed · P%\" with P rounded down to a whole number and a progress bar; unchecking a task of a complete list will remove the \"All done\" badge and keep coins already earned. (Must have)\n  - Example: when the person checks one more task, then the progress line reads \"3 of 5 tasks completed · 60%\" and the checked task's text is struck through.\n- A calendar day in the device's local time will start at 00:00; when a new day begins, every default task will appear unchecked, Today tasks of earlier days will be gone and the progress line and \"All done\" badge will reset with coins kept, and an open Today's Garden will switch to the new day within 1 minute of 00:00 without a reload, as will a page opened, reloaded or brought back to the front after 00:00. (Must have)\n  - Example: when the clock passes 00:00 and 1 minute goes by without reload, then the 3 default tasks show unchecked and the Today task is gone and the progress line reads \"0 of 3 tasks completed · 0%\" and the badge \"All done\" is gone and the balance still reads \"10 coins\".\n- Typing in the field with the placeholder \"Add a task for today\" and pressing the button \"Add task\" or Enter will add the trimmed task unchecked with a \"Today\" badge, stopping the field at 80 characters (each emoji counting as 1), allowing duplicates and any language, adding once on a quick double press, showing \"Type a task first\" for an empty task, and a \"Delete\" button on each Today task will remove it, with no Delete button on default tasks; adding to a complete list will remove the \"All done\" badge and keep earned coins. (Must have)\n  - Example: when the person types \" Đọc sách 📚 \" in the field with the placeholder \"Add a task for today\" and the person presses \"Add task\", then the list ends with \"Đọc sách 📚\" unchecked with the badge \"Today\" and a button \"Delete\" and the progress line reads \"0 of 4 tasks completed · 0%\".\n- When the last unchecked task of a list of at least 1 task is checked, or deleted leaving at least 1 task all checked, the app will add 10 coins, show the message \"+10 coins — all tasks done today!\" for 4 seconds and show an \"All done\" badge on the progress line, at most once per calendar day and never for an empty list. (Must have)\n  - Example: when the person checks the last task, then the balance reads \"10 coins\" and the message \"+10 coins — all tasks done today!\" shows for 4 seconds and the badge \"All done\" shows.\n\n### Default tasks settings\n\nAs a person with a daily routine, I want a Settings page to add, edit and remove my default tasks, so that my routine fits me over time.\n\n- Settings will show the heading \"Settings\", a link \"Back to Today's Garden\", a field with the placeholder \"New default task\" and a button \"Add\", the default tasks in the order added each with buttons \"Edit\" and \"Delete\", and \"No default tasks yet. Add one above.\" when there are none; \"Add\" or Enter will follow the rules of Today tasks (trimmed, not empty, at most 80 characters) and the new task will appear at once in today's list unchecked, removing the \"All done\" badge on a complete list and keeping earned coins. (Must have)\n  - Example: when the person types \"Stretch\" in the field with the placeholder \"New default task\" and the person presses \"Add\" and the person opens Today's Garden, then settings lists \"Stretch\" last and today's list shows \"Stretch\" unchecked with the badge \"Daily\" and the badge \"All done\" is gone and the balance reads \"10 coins\".\n- \"Edit\" will turn the row into a text field holding the task's text with buttons \"Save\" and \"Cancel\", one row being edited at a time (\"Edit\" on another row cancels the first); \"Save\" or Enter will trim the text, stop the field at 80 characters, and for an empty text stay in editing, show \"Type a task first\" and keep the old text; a saved text will change in Settings and today's list with the task's checked state kept; \"Cancel\" or Escape will keep the old text. (Must have)\n  - Example: when the person presses \"Edit\" on \"Drink water\" and the person changes the text to \"Drink 2 litres\" and the person presses \"Save\", then settings shows \"Drink 2 litres\" and today's list shows \"Drink 2 litres\" still checked.\n- \"Delete\" on a default task will remove it from Settings and today's list keeping coins already earned, will earn the day's 10 coins once when at least 1 task is left and all are checked, and every change will be saved in the browser at once and still be there after a reload. (Must have)\n  - Example: when the person presses \"Delete\" on \"Walk 15 minutes\" in Settings, then the balance reads \"10 coins\" and today's list has 2 checked tasks and the badge \"All done\".\n\n### How well it works\n\nAs a person on any device, I want every page readable, usable by keyboard and fitting my screen, so that nothing blocks me.\n\n- Every page will give each text, button label and link, disabled buttons included, a contrast of at least 4.5:1 with its background in the light theme (background #F7F5EC, text #1F3A2B) and the dark theme (background #13201A, text #E8F0E9), will show a visible outline on a control with keyboard focus, and will fit a 375 px wide phone with no sideways scrolling. (Must have)\n\n## Chosen for you\n\nYou did not say these, so we picked them. Tell us if you want any changed.\n\n- Which technology is the app built on? We chose: A React app built from Optics components and Tailwind CSS, with a Hono API on Cloudflare Workers and data in D1. Optics gives crafted, accessible screens and controls from the first day, and the app still runs on one Worker. [change this]\n- Where does the app run? We chose: Cloudflare Workers Free with static assets and D1, one Worker and one database per environment. It costs nothing to start and needs no server to look after. The factory never upgrades a plan on its own. [change this]\n- Which language and test tools does the app use? We chose: TypeScript 6.0 strict on Node 26, Vitest 4.1, Stryker 10.1, Playwright 1.65 with playwright-bdd 9.2. Strict types catch mistakes before a user does, and TypeScript 7 is avoided because it breaks the mutation test tool. [change this]\n- What does every screen get, whatever its look? We chose: Every screen uses one shared set of colors, fonts and spacing; fits a 375 px wide phone with no sideways scrolling; and shows a visible outline on the control that has keyboard focus. One shared style keeps every screen consistent as the app grows, and many users arrive on a phone. [change this]\n- How accessible is the app? We chose: WCAG 2.2 level AA on every screen. Level AA is the standard most laws and clients ask for. [change this]\n- Which browsers and screen sizes are checked? We chose: The last 2 versions of Chrome, Firefox, Safari and Edge, at 375x812, 768x1024 and 1280x800. These browsers cover nearly all users, and the three sizes are a phone, a tablet and a computer. [change this]\n- Which language is the app in? We chose: One language, yours, set in the page's lang attribute. One language keeps the app simple, and setting it lets screen readers pronounce it correctly. [change this]\n- Which unusual situations does each journey handle? We chose: Empty input, input that is too long, unicode text, a double submit, not being logged in and the back button; plus a session that expires mid-form, and 2 people editing the same thing, where the last save wins and a notice is shown. These are the situations where small apps most often break, and each becomes a checked scenario. [change this]\n- Does Delete ask for confirmation? We chose: No: Delete removes the task at once, on Today's Garden and in Settings.. The tasks are short and easy to type again, and you did not ask for a confirmation box. [change this]\n- When does the 'Type a task first' note go away? We chose: It shows under the field and disappears as soon as the person starts typing.. A note that stays after the problem is fixed would confuse people. [change this]\n- Does Enter add a default task in Settings? We chose: Yes: Enter in the 'New default task' field works like pressing Add.. Today's Garden already works with Enter, so Settings behaves the same way. [change this]\n- How is a single coin written? We chose: '1 coin' for one and '0 coins', '12 coins' otherwise, always with the coin icon.. You asked for 'Never a bare number', and the singular reads correctly. [change this]\n\n## Left out for now\n\nNo sign-in or accounts, device sync, two-tab syncing, more than one tree, sharing or leaderboards, reminders or notifications, real-money coins, recurring custom tasks, or search.\n\n\n## Words we use\n\n- Today's Garden: The home page at / with the coin balance, daily progress, today's task list and the add-task field.\n- Settings: The page at /settings where default tasks are added, edited and deleted.\n- Page not found: The page shown for any other address, with a link back to Today's Garden.\n- Default task: A task that appears unchecked in every day's list with the badge \"Daily\" until it is deleted in Settings.\n- Today task: A one-day task added on Today's Garden with the badge \"Today\"; it is gone from the list the next day.\n- Coins: The reward currency: 10 coins once per calendar day when every task is checked; shown with a coin icon.\n- All done: A badge on the daily progress line shown while the list has at least 1 task and all are checked.\n",
+    "review": [
+      "Add and delete Today tasks: Add the decided behaviour that the 'Type a task first' note disappears as soon as the person starts typing, with a scenario that checks it.",
+      "As a whole: Several things the request and decisions fix are in no requirement or scenario: the fonts, 12 px rounded corners, 16 px base text, button accent colors, the dark theme following the device, WCAG 2.2 AA, the page's lang attribute, and the 'Type a task first' note going away when typing starts; add them so the finished app can be checked against them."
+    ]
+  },
+  "p1": {
+    "turn": 2,
+    "change": {
+      "id": "sproutdo-tasks",
+      "title": "SproutDo: daily tasks, default tasks and shared frame",
+      "request": "# Product Requirements \u0026 User Stories: SproutDo (v2.2)\n\n**Document Version:** 2.2 (v2.1 plus the points the second build had to guess; see the end)\n\n**Application:** SproutDo — Daily To-Do List \u0026 Virtual Tree Care Sanctuary\n\n**Language:** English\n\n**Client:** Tú Châu\n\n## Overview\n\nSproutDo combines daily habit tracking with a virtual tree-growing game. Users complete daily recurring tasks and custom one-off tasks to earn **10 coins per day**, which are spent on caring for a virtual tree. The tree thrives as long as it receives care at least once within every 15-day rolling window, evolving across **5 visual growth stages** up to **350 Care Points**, but dies if it goes 15 days without care.\n\n## Who uses it\n\n* One person at a time, in their own browser. There is no sign-in and no account.\n* All data (tasks, coins, Care Points, the tree, the last care date) is kept in that browser's local storage and survives closing and reopening the browser.\n* A \"day\" is a calendar day in the device's local time. It starts at 00:00.\n* If Today's Garden is open at 00:00, it switches to the new day by itself within 1 minute, with no reload: the list, the progress line and the `All done` badge reset as in US-1.1. The same happens when a page is opened, reloaded or brought back to the front after 00:00.\n* A first visit starts with 0 coins, a Stage 1 Seed planted today, and these 3 default tasks: `Drink water`, `Read 10 pages`, `Walk 15 minutes`.\n* If the app finds no tree saved (a browser that used SproutDo before the tree existed), it plants a Stage 1 Seed with 0 Care Points that day.\n\n## Pages\n\nThere are 3 pages. Every page shares the same frame.\n\n**Shared frame (every page)**\n\n* Header: the SproutDo logo (links to Today's Garden), then the links `Today's Garden` and `Settings`. The current page's link is highlighted.\n* On a phone (narrower than 640 px) the two links move into a menu opened by a button labelled `Menu`.\n* Footer: `© 2026 SproutDo` on the left, `Finish your daily tasks and grow a tree.` on the right.\n* Browser tab titles: `Today's Garden · SproutDo`, `Settings · SproutDo`, `Page not found · SproutDo`.\n\n**Today's Garden** (`/`), top to bottom:\n\n1. Heading `Today's Garden`.\n2. Tree card: the tree picture for its stage (a simple flat drawing, one per stage, and a bare tree when Dead; no photos), the stage name (`Stage 2 · Sprout`), a progress bar with `45 / 70 pts` (or `Max Stage`), and the health line (see US-2.3).\n3. Coin balance: `12 coins`, with a coin icon. Never a bare number.\n4. Daily progress: `3 of 5 tasks completed · 60%` and a progress bar. With no tasks: `No tasks for today yet`.\n5. Care Shop: heading `Care Shop`, three cards in a row (stacked on a phone). Each card shows the item name, its cost and its points (`10 coins · +10 pts`) and a button `Buy Water` / `Buy Fertilizer` / `Buy Sunshine`.\n6. Task list: each task has a checkbox, its text and a badge `Daily` or `Today`. A `Today` task also has a `Delete` button. Daily tasks come first, in their Settings order, then Today tasks in the order they were added.\n7. Add task: a text field with the placeholder `Add a task for today` and a button `Add task`.\n\n**Settings** (`/settings`), top to bottom:\n\n1. Heading `Settings`, then a link `Back to Today's Garden`.\n2. A text field with the placeholder `New default task` and a button `Add`.\n3. The list of default tasks. Each row shows the text and buttons `Edit` and `Delete`. While editing, the row shows a text field and buttons `Save` and `Cancel`.\n4. With no default tasks: `No default tasks yet. Add one above.`\n\n**Page not found** (any other address):\n\n* Heading `Page not found`, the text `Nothing grows at this address.` and a link `Back to Today's Garden`.\n\n## Look\n\n* Style: calm and garden-like, soft rounded corners of 12 px.\n* Light theme: background cream `#F7F5EC`, text deep green `#1F3A2B`, accent leaf green `#2F6B3A` (buttons, with white labels), coin yellow `#F2B632` for the coin icon only (never as a text color on cream).\n* Dark theme follows the device: background `#13201A`, text `#E8F0E9`, accent `#7FC68A` (buttons, with `#13201A` labels).\n* Fonts: Roboto for text, Instrument Serif for headings, Geist Mono for numbers. Base text size 16 px.\n* Every text, button label and link has a contrast of at least 4.5:1 with its background in both themes, including disabled buttons.\n* Every control shows a visible outline when it has keyboard focus.\n* Every page fits a 375 px wide phone with no sideways scrolling.\n\n## Not wanted\n\nSign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box.\n\n## Epic 1: Daily Task Management \u0026 Coin Rewards\n\n### US-1.1: View and Complete Daily Tasks\n\n* **User Story:** As a user, I want to see my daily default tasks alongside any custom tasks I add for today, so I can track everything I need to accomplish in a single day.\n\n* **Acceptance Criteria:**\n\n  * When a new calendar day begins, every default task appears in today's list, unchecked.\n  * Custom tasks from earlier days are not in today's list.\n  * The user can check and uncheck any task. A checked task's text is struck through. Unchecking a task of a complete list removes the `All done` badge; coins already earned today stay.\n  * The progress line updates at once: with 5 tasks and 3 checked it reads `3 of 5 tasks completed · 60%`. Percentages are rounded down to whole numbers.\n\n### US-1.2: Add Custom Daily Tasks\n\n* **User Story:** As a user, I want to create temporary tasks specific to today, so I can track one-off responsibilities without adding them to my permanent routine.\n\n* **Acceptance Criteria:**\n\n  * Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge. Default tasks show a `Daily` badge.\n  * Leading and trailing spaces are removed. An empty task is not added, and the field shows `Type a task first`.\n  * A task can be at most 80 characters. The field stops accepting text at 80 characters.\n  * Two tasks may have the same text.\n  * Any language and emoji are allowed (`Đọc sách 📚`), and an 80-character limit counts each emoji as one character.\n  * Pressing `Add task` twice quickly adds the task once.\n  * `Delete` removes a custom task from today's list. Default tasks cannot be deleted here, only in Settings.\n  * Adding a task after the list was complete removes the `All done` badge until every task is checked again. Coins already earned today stay.\n\n### US-1.3: Earn Coins Upon Completing All Tasks\n\n* **User Story:** As a user, I want to earn 10 coins when I finish every task on my daily list, so I am rewarded for completing my entire day's plan.\n\n* **Acceptance Criteria:**\n\n  * The list must hold at least 1 task to earn the reward. An empty list earns nothing.\n  * When the last unchecked task is checked, 10 coins are added and a message `+10 coins — all tasks done today!` appears for 4 seconds. The progress line shows an `All done` badge.\n  * Deleting the last unchecked task counts as completing the list: if at least 1 task is left and all are checked, the 10 coins are added (once per day).\n  * The reward is earned at most once per calendar day: unchecking and checking again, adding and deleting tasks, does not add more coins.\n\n## Epic 2: Virtual Tree Care, Growth \u0026 15-Day Survival\n\n### US-2.1: Feed the Tree Using Earned Coins\n\n* **User Story:** As a user, I want to spend my coins on Water, Fertilizer, and Sunshine to care for my tree, so I can keep it alive and earn Care Points toward its growth.\n\n* **Acceptance Criteria:**\n\n  * The Care Shop sells: **Water** 10 coins, +10 Care Points; **Fertilizer** 50 coins, +60 Care Points; **Sunshine** 50 coins, +60 Care Points.\n  * A buy button is disabled, with the text `Need 8 more coins` under it, when the balance is lower than the cost. All buy buttons are hidden when the tree is Dead.\n  * Buying deducts the coins and adds the points at once, plays a 1-second care animation on the tree, and counts as today's care (US-2.3).\n  * At Max Stage the tree keeps collecting points; the shop stays open.\n\n### US-2.2: Visual Tree Growth Stages \u0026 Point Thresholds\n\n* **User Story:** As a user, I want to see my tree evolve through 5 visual stages as I collect Care Points, so I feel a rewarding sense of progression from my daily habits.\n\n* **Acceptance Criteria:**\n\n  * A new tree is Stage 1 (Seed) with 0 Care Points.\n\n    | Stage | Name | From (total points) | Progress shows |\n    | ----- | ----- | ----- | ----- |\n    | 1 | Seed | 0 | `n / 20 pts` |\n    | 2 | Sprout | 20 | `n / 70 pts` |\n    | 3 | Sapling | 70 | `n / 170 pts` |\n    | 4 | Young Tree | 170 | `n / 350 pts` |\n    | 5 | Ancient Tree | 350 | `Max Stage` |\n\n  * `n` is the tree's total Care Points.\n  * Reaching a new stage changes the picture at once and shows `Your tree grew into a Sapling!` for 4 seconds. One purchase can skip a stage (Seed at 10 pts + Fertilizer = 70 pts = Sapling); the message names the stage reached.\n\n### US-2.3: 15-Day Neglect Timer \u0026 Survival Reset\n\n* **User Story:** As a user, I want my tree to survive as long as I care for it at least once every 15 days, so I have a fair, forgiving window to maintain my tree.\n\n* **Acceptance Criteria:**\n\n  * The app stores the date of the last care (any purchase), or the planting date for a new tree.\n  * Days without care = today's date minus that date, in whole calendar days.\n  * The health line reads: 0 days → `Cared for today — 15 days until wither`; 3 days → `3 days without care — 12 days left`; 14 days → `14 days without care — 1 day left`.\n  * At 15 or more days without care the tree is Dead: a bare-tree picture, the text `Your tree has withered`, and no buy buttons.\n  * A Dead tree cannot be revived by care.\n\n### US-2.4: Replant a New Seed After Tree Death\n\n* **User Story:** As a user, I want to buy a new seed for 50 coins if my tree dies, so I can start growing a new tree again.\n\n* **Acceptance Criteria:**\n\n  * When the tree is Dead, the Care Shop shows one button: `Plant New Seed (50 coins)`.\n  * With at least 50 coins, pressing it deducts 50 coins and plants a Stage 1 Seed with 0 Care Points, planted today (0 days without care).\n  * With fewer than 50 coins, the button is disabled and shows `Need 50 more coins` (the real shortfall).\n\n## Epic 3: Settings \u0026 Default Task Configuration\n\n### US-3.1: Manage Default Tasks in Settings\n\n* **User Story:** As a user, I want a Settings page to view, add, edit, and remove my default tasks, so I can customize my recurring daily routine over time.\n\n* **Acceptance Criteria:**\n\n  * The user can move between Today's Garden and Settings with the header links, the `Back to Today's Garden` link and the browser back button; nothing is lost.\n  * Settings lists all default tasks in the order they were added.\n  * `Add` adds a default task (same rules as US-1.2: trimmed, not empty, at most 80 characters). It also appears in today's list at once, unchecked. If today's list was complete, the `All done` badge goes until every task is checked again; coins already earned today stay.\n  * `Edit` turns the row into a text field holding the task's text, with `Save` and `Cancel`. One row is edited at a time: `Edit` on another row cancels the first.\n  * `Save` (or Enter) uses the rules of US-1.2: the text is trimmed, the field stops at 80 characters, and an empty text keeps the row in editing, shows `Type a task first` and keeps the old text. A saved text changes in Settings and in today's list, and the task keeps its checked state.\n  * `Cancel` (or Escape) keeps the old text.\n  * `Delete` removes a default task from Settings and from today's list. Coins already earned today stay. If at least 1 task is left and all are checked, the day's reward is earned as in US-1.3 (once per day).\n  * Every change is saved in the browser at once and is still there after a reload.\n\n## How to build it (send as 3 requests, one after another)\n\n1. **Request 1:** Who uses it, Pages, Look, Not wanted, Epic 1 and Epic 3 (tasks need default tasks). Today's Garden leaves out the tree card and the Care Shop (items 2 and 5): Request 2 adds them. Nothing is shown in their place.\n2. **Request 2:** Epic 2 (the tree card, the Care Shop, stages, neglect, replant).\n3. **Request 3:** anything the first two left out, if any.\n\n## What changed from 2.1\n\nThe second build (24 Nov) had to guess these, so they are now written down:\n\n* What Today's Garden shows of the tree and the Care Shop before Epic 2 is built: nothing (How to build it, Request 1).\n* A tree for a browser that used SproutDo before the tree existed (Who uses it).\n* What an open page does at midnight (Who uses it).\n* The order of the task list (Pages, Today's Garden, item 6), and what the tree pictures are (item 2).\n* Saving an edited default task: empty text, the 80-character limit, Enter and Escape, its checked state, one row at a time (US-3.1).\n* The `All done` badge and the reward when a task is unchecked, a default task is added, or a default task is deleted (US-1.1, US-3.1).\n* Two open tabs are not kept in step (Not wanted).",
+      "why": "The person gets a calm daily to-do list with default and one-day tasks, a coin reward for finishing the day and a Settings page for default tasks. The tree card and Care Shop follow in the next request.",
+      "must_haves": {
+        "goal": {
+          "text": "SproutDo is a daily to-do list that rewards finished days with coins for caring for a virtual tree.",
+          "quote": "SproutDo combines daily habit tracking with a virtual tree-growing game."
+        },
+        "users": {
+          "text": "One person at a time, in their own browser; no sign-in, no account; all data kept in that browser's local storage.",
+          "quote": "One person at a time, in their own browser. There is no sign-in and no account."
+        },
+        "pages": {
+          "text": "Three pages sharing one frame (header with logo, Today's Garden and Settings links, Menu button under 640 px, footer, tab titles): Today's Garden (heading, coin balance, daily progress, task list, add-task field; tree card and Care Shop come in Request 2), Settings (default task add field, list with Edit/Delete, empty message), and Page not found.",
+          "quote": "There are 3 pages. Every page shares the same frame."
+        },
+        "core_journey": {
+          "text": "Type a task and add it to today's list, check tasks off, and earn 10 coins when every task is done.",
+          "quote": "Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge."
+        },
+        "look": {
+          "text": "Calm, garden-like, 12 px rounded corners; light cream/deep green/leaf green theme with white button labels and a dark theme that follows the device with #7FC68A buttons and #13201A labels; Roboto text, Instrument Serif headings, Geist Mono numbers; 16 px base text; page language English; 4.5:1 contrast; visible keyboard focus outline; fits 375 px.",
+          "quote": "Keep the specified Roboto, Instrument Serif, and Geist Mono fonts, 12 px rounded corners, 16 px base text, theme-specific button colors, and device-following dark theme."
+        },
+        "out_of_scope": {
+          "text": "No sign-in or accounts, device sync, two-tab syncing, more than one tree, sharing or leaderboards, reminders or notifications, real-money coins, recurring custom tasks, or search.",
+          "quote": "Sign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box."
+        }
+      },
+      "capabilities": [
+        {
+          "name": "layout",
+          "story": "As a person using SproutDo, I want the same header, footer and page titles on every page, so that I always know where I am and can move around.",
+          "type": "feature",
+          "requirements": [
+            {
+              "id": "LAY-REQ-001",
+              "title": "Header and navigation",
+              "text": "The header of every page SHALL show the SproutDo logo linking to Today's Garden, then the links \"Today's Garden\" and \"Settings\" with the current page's link highlighted, and below 640 px width SHALL move both links into a menu opened by a button labelled \"Menu\".",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-001",
+                  "name": "Header on a wide screen",
+                  "given": [
+                    "the screen is 1280 px wide"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the header shows the logo and the links \"Today's Garden\" and \"Settings\"",
+                    "the link \"Settings\" is highlighted"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "LAY-SC-002",
+                  "name": "Menu on a phone",
+                  "given": [
+                    "the screen is 375 px wide"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden",
+                    "the person presses the button \"Menu\""
+                  ],
+                  "then": [
+                    "the links \"Today's Garden\" and \"Settings\" are not in the header before the press",
+                    "the links \"Today's Garden\" and \"Settings\" show after the press"
+                  ],
+                  "readonly": true
+                }
+              ]
+            },
+            {
+              "id": "LAY-REQ-002",
+              "title": "Footer and tab titles",
+              "text": "Every page SHALL show a footer with \"© 2026 SproutDo\" on the left and \"Finish your daily tasks and grow a tree.\" on the right, and SHALL set the browser tab title to \"Today's Garden · SproutDo\", \"Settings · SproutDo\" or \"Page not found · SproutDo\" for its page.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-003",
+                  "name": "Footer and title on Settings",
+                  "given": [
+                    "the person is on any page"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the footer shows \"© 2026 SproutDo\" and \"Finish your daily tasks and grow a tree.\"",
+                    "the tab title is \"Settings · SproutDo\""
+                  ],
+                  "readonly": true
+                }
+              ]
+            },
+            {
+              "id": "LAY-REQ-003",
+              "title": "Page not found",
+              "text": "Any address other than / and /settings SHALL show the heading \"Page not found\", the text \"Nothing grows at this address.\" and a link \"Back to Today's Garden\" that opens Today's Garden.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-004",
+                  "name": "Unknown address",
+                  "given": [
+                    "no page exists at /pond"
+                  ],
+                  "when": [
+                    "the person opens /pond to see Page not found"
+                  ],
+                  "then": [
+                    "the heading \"Page not found\" and the text \"Nothing grows at this address.\" show",
+                    "the tab title is \"Page not found · SproutDo\"",
+                    "the link \"Back to Today's Garden\" opens Today's Garden"
+                  ],
+                  "readonly": true,
+                  "error": true
+                }
+              ]
+            },
+            {
+              "id": "LAY-REQ-004",
+              "title": "Fonts, corners and themes",
+              "text": "Every page SHALL set text in Roboto, headings in Instrument Serif and numbers in Geist Mono, SHALL round cards, fields and buttons with 12 px corners, SHALL use in the light theme the background #F7F5EC, text #1F3A2B and buttons #2F6B3A with white labels, and SHALL follow the device's setting to use in the dark theme the background #13201A, text #E8F0E9 and buttons #7FC68A with #13201A labels, with the coin yellow #F2B632 used for the coin icon only.",
+              "priority": "must",
+              "source": "said",
+              "turn": 2,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-005",
+                  "name": "Fonts and corners",
+                  "given": [
+                    "the device uses the light theme"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the heading \"Today's Garden\" is set in Instrument Serif",
+                    "the text of the task list is set in Roboto",
+                    "the coin balance number is set in Geist Mono",
+                    "the button \"Add task\" has 12 px corners, the background #2F6B3A and a white label"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "LAY-SC-006",
+                  "name": "Dark theme follows the device",
+                  "given": [
+                    "the device is set to the dark theme"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the page background is #13201A and the text is #E8F0E9",
+                    "the button \"Add task\" has the background #7FC68A and the label color #13201A"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "LAY-SC-007",
+                  "name": "Device switches theme while open",
+                  "given": [
+                    "Today's Garden is open with the device on the light theme"
+                  ],
+                  "when": [
+                    "the device changes to the dark theme"
+                  ],
+                  "then": [
+                    "the page background becomes #13201A without a reload"
+                  ],
+                  "readonly": true,
+                  "error": true
+                }
+              ]
+            },
+            {
+              "id": "LAY-REQ-005",
+              "title": "Page language",
+              "text": "Every page SHALL set its lang attribute to \"en\".",
+              "priority": "must",
+              "source": "said",
+              "turn": 2,
+              "scenarios": [
+                {
+                  "id": "LAY-SC-008",
+                  "name": "Language on Settings",
+                  "given": [
+                    "the app is running"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the page has the lang attribute \"en\""
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "LAY-SC-009",
+                  "name": "Language on Page not found",
+                  "given": [
+                    "no page exists at /pond"
+                  ],
+                  "when": [
+                    "the person opens /pond to see Page not found"
+                  ],
+                  "then": [
+                    "the page has the lang attribute \"en\""
+                  ],
+                  "readonly": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "daily-tasks",
+          "story": "As a person with daily habits, I want to see, tick off and add today's tasks and earn coins for finishing them, so that I can track my day and feel rewarded.",
+          "type": "feature",
+          "depends_on": [
+            "layout"
+          ],
+          "requirements": [
+            {
+              "id": "TASK-REQ-001",
+              "title": "Today's Garden content",
+              "text": "Today's Garden SHALL show, top to bottom, the heading \"Today's Garden\", the coin balance with a coin icon (\"12 coins\"), the daily progress line, the task list and an add-task field, with no tree card and no Care Shop; a first visit SHALL start with 0 coins and the 3 default tasks \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" each unchecked with a badge \"Daily\".",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-001",
+                  "name": "First visit",
+                  "given": [
+                    "the browser has no saved SproutDo data"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the balance reads \"0 coins\" with a coin icon",
+                    "the progress line reads \"0 of 3 tasks completed · 0%\"",
+                    "the list shows \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" unchecked, each with the badge \"Daily\"",
+                    "no tree card and no Care Shop show"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-002",
+                  "name": "Task order",
+                  "given": [
+                    "default tasks \"A\" then \"B\" in Settings",
+                    "Today tasks \"X\" then \"Y\" added in that order"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the list order is A, B, X, Y"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-003",
+                  "name": "Empty list",
+                  "given": [
+                    "every default task is deleted and no Today task exists"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the progress line reads \"No tasks for today yet\"",
+                    "no coins are added"
+                  ],
+                  "error": true
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-002",
+              "title": "Check and uncheck tasks",
+              "text": "The person SHALL be able to check and uncheck any task, a checked task's text SHALL be struck through, and the progress line SHALL update at once to \"N of M tasks completed · P%\" with P rounded down to a whole number and a progress bar; unchecking a task of a complete list SHALL remove the \"All done\" badge and keep coins already earned.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-004",
+                  "name": "Progress rounds down",
+                  "given": [
+                    "Today's Garden lists 5 tasks, 2 checked"
+                  ],
+                  "when": [
+                    "the person checks one more task"
+                  ],
+                  "then": [
+                    "the progress line reads \"3 of 5 tasks completed · 60%\"",
+                    "the checked task's text is struck through"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-005",
+                  "name": "Round down on 3 tasks",
+                  "given": [
+                    "Today's Garden lists 3 tasks, none checked"
+                  ],
+                  "when": [
+                    "the person checks 1 task"
+                  ],
+                  "then": [
+                    "the progress line reads \"1 of 3 tasks completed · 33%\""
+                  ]
+                },
+                {
+                  "id": "TASK-SC-006",
+                  "name": "Uncheck after all done",
+                  "given": [
+                    "all 3 tasks are checked, the badge \"All done\" shows, the balance is 10 coins"
+                  ],
+                  "when": [
+                    "the person unchecks 1 task"
+                  ],
+                  "then": [
+                    "the badge \"All done\" is gone",
+                    "the balance still reads \"10 coins\""
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-003",
+              "title": "New day",
+              "text": "A calendar day in the device's local time SHALL start at 00:00; when a new day begins, every default task SHALL appear unchecked, Today tasks of earlier days SHALL be gone and the progress line and \"All done\" badge SHALL reset with coins kept, and an open Today's Garden SHALL switch to the new day within 1 minute of 00:00 without a reload, as SHALL a page opened, reloaded or brought back to the front after 00:00.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-007",
+                  "name": "Open page at midnight",
+                  "given": [
+                    "Today's Garden is open at 23:59 with 3 default tasks checked, 1 Today task, a balance of 10 coins and the badge \"All done\""
+                  ],
+                  "when": [
+                    "the clock passes 00:00",
+                    "1 minute goes by without reload"
+                  ],
+                  "then": [
+                    "the 3 default tasks show unchecked",
+                    "the Today task is gone",
+                    "the progress line reads \"0 of 3 tasks completed · 0%\"",
+                    "the badge \"All done\" is gone",
+                    "the balance still reads \"10 coins\""
+                  ]
+                },
+                {
+                  "id": "TASK-SC-008",
+                  "name": "Reload on a later day",
+                  "given": [
+                    "the last visit was yesterday with a Today task checked"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden today"
+                  ],
+                  "then": [
+                    "the yesterday's Today task is not in the list",
+                    "the default tasks show unchecked"
+                  ],
+                  "error": true
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-004",
+              "title": "Add and delete Today tasks",
+              "text": "Typing in the field with the placeholder \"Add a task for today\" and pressing the button \"Add task\" or Enter SHALL add the trimmed task unchecked with a \"Today\" badge, stopping the field at 80 characters (each emoji counting as 1), allowing duplicates and any language, adding once on a quick double press, showing \"Type a task first\" for an empty task, and a \"Delete\" button on each Today task SHALL remove it, with no Delete button on default tasks; adding to a complete list SHALL remove the \"All done\" badge and keep earned coins.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-009",
+                  "name": "Add a task",
+                  "given": [
+                    "Today's Garden lists 3 default tasks"
+                  ],
+                  "when": [
+                    "the person types \"  Đọc sách 📚  \" in the field with the placeholder \"Add a task for today\"",
+                    "the person presses \"Add task\""
+                  ],
+                  "then": [
+                    "the list ends with \"Đọc sách 📚\" unchecked with the badge \"Today\" and a button \"Delete\"",
+                    "the progress line reads \"0 of 4 tasks completed · 0%\""
+                  ]
+                },
+                {
+                  "id": "TASK-SC-010",
+                  "name": "Empty task",
+                  "given": [
+                    "Today's Garden is open"
+                  ],
+                  "when": [
+                    "the person presses \"Add task\" with the field empty or with 3 spaces"
+                  ],
+                  "then": [
+                    "no task is added",
+                    "the field shows \"Type a task first\""
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-011",
+                  "name": "Limit of 80 characters",
+                  "given": [
+                    "Today's Garden is open"
+                  ],
+                  "when": [
+                    "the person types 90 characters"
+                  ],
+                  "then": [
+                    "the field holds 80 characters"
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-012",
+                  "name": "Double press",
+                  "given": [
+                    "the person typed \"Water plants\""
+                  ],
+                  "when": [
+                    "the person presses \"Add task\" twice within 1 second"
+                  ],
+                  "then": [
+                    "\"Water plants\" appears once"
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-013",
+                  "name": "Delete a Today task",
+                  "given": [
+                    "the list has 3 default tasks and the Today task \"Call mum\""
+                  ],
+                  "when": [
+                    "the person presses \"Delete\" on \"Call mum\""
+                  ],
+                  "then": [
+                    "\"Call mum\" is gone",
+                    "the 3 default tasks have no \"Delete\" button"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-014",
+                  "name": "Add after all done",
+                  "given": [
+                    "all tasks are checked, the badge \"All done\" shows, the balance is 10 coins"
+                  ],
+                  "when": [
+                    "the person adds the task \"Stretch\""
+                  ],
+                  "then": [
+                    "the badge \"All done\" is gone",
+                    "the balance reads \"10 coins\""
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-005",
+              "title": "Coin reward for a finished day",
+              "text": "When the last unchecked task of a list of at least 1 task is checked, or deleted leaving at least 1 task all checked, the app SHALL add 10 coins, show the message \"+10 coins — all tasks done today!\" for 4 seconds and show an \"All done\" badge on the progress line, at most once per calendar day and never for an empty list.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "TASK-SC-015",
+                  "name": "Finish the day",
+                  "given": [
+                    "3 tasks, 2 checked, balance 0 coins"
+                  ],
+                  "when": [
+                    "the person checks the last task"
+                  ],
+                  "then": [
+                    "the balance reads \"10 coins\"",
+                    "the message \"+10 coins — all tasks done today!\" shows for 4 seconds",
+                    "the badge \"All done\" shows"
+                  ]
+                },
+                {
+                  "id": "TASK-SC-016",
+                  "name": "No second reward",
+                  "given": [
+                    "the reward was earned today, balance 10 coins"
+                  ],
+                  "when": [
+                    "the person unchecks a task and checks it again",
+                    "the person adds a task and deletes it"
+                  ],
+                  "then": [
+                    "the balance still reads \"10 coins\""
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "TASK-SC-017",
+                  "name": "Delete the last unchecked task",
+                  "given": [
+                    "a Today task is unchecked, the other 2 tasks are checked, balance 0 coins"
+                  ],
+                  "when": [
+                    "the person presses \"Delete\" on the unchecked Today task"
+                  ],
+                  "then": [
+                    "the balance reads \"10 coins\"",
+                    "the badge \"All done\" shows"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "TASK-REQ-006",
+              "title": "Note goes away when typing starts",
+              "text": "The note \"Type a task first\" SHALL show under the field with the placeholder \"Add a task for today\" after an empty task is refused and SHALL disappear as soon as the person types a character in that field.",
+              "priority": "must",
+              "source": "decided for you",
+              "decision": "cd-when-does-the-type-a-task-first-bfdfa7",
+              "scenarios": [
+                {
+                  "id": "TASK-SC-018",
+                  "name": "Note clears on typing",
+                  "given": [
+                    "Today's Garden is open",
+                    "the person pressed \"Add task\" with the field empty and the note \"Type a task first\" shows"
+                  ],
+                  "when": [
+                    "the person types \"W\" in the field with the placeholder \"Add a task for today\""
+                  ],
+                  "then": [
+                    "the note \"Type a task first\" is gone",
+                    "no task was added by typing"
+                  ],
+                  "error": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "default-tasks-settings",
+          "story": "As a person with a daily routine, I want a Settings page to add, edit and remove my default tasks, so that my routine fits me over time.",
+          "type": "feature",
+          "depends_on": [
+            "layout"
+          ],
+          "requirements": [
+            {
+              "id": "SET-REQ-001",
+              "title": "Settings page and adding default tasks",
+              "text": "Settings SHALL show the heading \"Settings\", a link \"Back to Today's Garden\", a field with the placeholder \"New default task\" and a button \"Add\", the default tasks in the order added each with buttons \"Edit\" and \"Delete\", and \"No default tasks yet. Add one above.\" when there are none; \"Add\" or Enter SHALL follow the rules of Today tasks (trimmed, not empty, at most 80 characters) and the new task SHALL appear at once in today's list unchecked, removing the \"All done\" badge on a complete list and keeping earned coins.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "SET-SC-001",
+                  "name": "Add a default task",
+                  "given": [
+                    "Settings lists 3 default tasks, today's list is complete with the badge \"All done\" and 10 coins"
+                  ],
+                  "when": [
+                    "the person types \"Stretch\" in the field with the placeholder \"New default task\"",
+                    "the person presses \"Add\"",
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "Settings lists \"Stretch\" last",
+                    "today's list shows \"Stretch\" unchecked with the badge \"Daily\"",
+                    "the badge \"All done\" is gone",
+                    "the balance reads \"10 coins\""
+                  ]
+                },
+                {
+                  "id": "SET-SC-002",
+                  "name": "Empty default task",
+                  "given": [
+                    "Settings is open"
+                  ],
+                  "when": [
+                    "the person presses \"Add\" with the field empty"
+                  ],
+                  "then": [
+                    "nothing is added",
+                    "the field shows \"Type a task first\""
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "SET-SC-003",
+                  "name": "No default tasks",
+                  "given": [
+                    "no default task exists"
+                  ],
+                  "when": [
+                    "the person opens Settings"
+                  ],
+                  "then": [
+                    "the text \"No default tasks yet. Add one above.\" shows"
+                  ]
+                },
+                {
+                  "id": "SET-SC-004",
+                  "name": "Move between pages",
+                  "given": [
+                    "the person changed a default task in Settings"
+                  ],
+                  "when": [
+                    "the person presses \"Back to Today's Garden\"",
+                    "the person presses the browser back button"
+                  ],
+                  "then": [
+                    "Today's Garden shows the change",
+                    "Settings still lists the change"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "SET-REQ-002",
+              "title": "Edit a default task",
+              "text": "\"Edit\" SHALL turn the row into a text field holding the task's text with buttons \"Save\" and \"Cancel\", one row being edited at a time (\"Edit\" on another row cancels the first); \"Save\" or Enter SHALL trim the text, stop the field at 80 characters, and for an empty text stay in editing, show \"Type a task first\" and keep the old text; a saved text SHALL change in Settings and today's list with the task's checked state kept; \"Cancel\" or Escape SHALL keep the old text.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "SET-SC-005",
+                  "name": "Save an edit",
+                  "given": [
+                    "\"Drink water\" is checked today"
+                  ],
+                  "when": [
+                    "the person presses \"Edit\" on \"Drink water\"",
+                    "the person changes the text to \"Drink 2 litres\"",
+                    "the person presses \"Save\""
+                  ],
+                  "then": [
+                    "Settings shows \"Drink 2 litres\"",
+                    "today's list shows \"Drink 2 litres\" still checked"
+                  ]
+                },
+                {
+                  "id": "SET-SC-006",
+                  "name": "Save empty text",
+                  "given": [
+                    "the row \"Read 10 pages\" is being edited"
+                  ],
+                  "when": [
+                    "the person clears the text",
+                    "the person presses \"Save\""
+                  ],
+                  "then": [
+                    "the row stays in editing",
+                    "\"Type a task first\" shows",
+                    "the old text \"Read 10 pages\" is kept"
+                  ],
+                  "error": true
+                },
+                {
+                  "id": "SET-SC-007",
+                  "name": "Cancel and one row at a time",
+                  "given": [
+                    "the row \"Drink water\" is being edited with the text changed"
+                  ],
+                  "when": [
+                    "the person presses Escape",
+                    "the person presses \"Edit\" on \"Read 10 pages\"",
+                    "the person presses \"Edit\" on \"Walk 15 minutes\""
+                  ],
+                  "then": [
+                    "\"Drink water\" keeps its old text",
+                    "only the row \"Walk 15 minutes\" is in editing"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "SET-REQ-003",
+              "title": "Delete a default task and keep changes",
+              "text": "\"Delete\" on a default task SHALL remove it from Settings and today's list keeping coins already earned, SHALL earn the day's 10 coins once when at least 1 task is left and all are checked, and every change SHALL be saved in the browser at once and still be there after a reload.",
+              "priority": "must",
+              "source": "said",
+              "turn": 1,
+              "scenarios": [
+                {
+                  "id": "SET-SC-008",
+                  "name": "Delete the last unchecked default task",
+                  "given": [
+                    "2 default tasks are checked, \"Walk 15 minutes\" is unchecked, no reward earned today"
+                  ],
+                  "when": [
+                    "the person presses \"Delete\" on \"Walk 15 minutes\" in Settings"
+                  ],
+                  "then": [
+                    "the balance reads \"10 coins\"",
+                    "today's list has 2 checked tasks and the badge \"All done\""
+                  ]
+                },
+                {
+                  "id": "SET-SC-009",
+                  "name": "Reload keeps changes",
+                  "given": [
+                    "the person added \"Stretch\" and deleted \"Drink water\" in Settings"
+                  ],
+                  "when": [
+                    "the person reloads the page and opens Today's Garden"
+                  ],
+                  "then": [
+                    "\"Stretch\" is in the list",
+                    "\"Drink water\" is not in the list"
+                  ],
+                  "error": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "quality",
+          "story": "As a person on any device, I want every page readable, usable by keyboard and fitting my screen, so that nothing blocks me.",
+          "type": "feature",
+          "requirements": [
+            {
+              "id": "QUAL-REQ-001",
+              "title": "Readable, focusable and phone-ready pages",
+              "text": "Every page SHALL give each text, button label and link, disabled buttons included, a contrast of at least 4.5:1 with its background in the light theme (background #F7F5EC, text #1F3A2B) and the dark theme (background #13201A, text #E8F0E9), SHALL show a visible outline on a control with keyboard focus, and SHALL fit a 375 px wide phone with no sideways scrolling.",
+              "priority": "must",
+              "source": "said",
+              "turn": 2,
+              "scenarios": [
+                {
+                  "id": "QUAL-SC-001",
+                  "name": "Phone width",
+                  "given": [
+                    "the screen is 375 px wide"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden",
+                    "the person opens Settings",
+                    "the person opens Page not found"
+                  ],
+                  "then": [
+                    "no page scrolls sideways",
+                    "each page's width is at most 375 px"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "QUAL-SC-002",
+                  "name": "Contrast in both themes",
+                  "given": [
+                    "the device uses the light theme, then the dark theme"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "every text, button label and link has a contrast of at least 4.5:1 with its background in both themes",
+                    "the disabled buttons also reach 4.5:1"
+                  ],
+                  "readonly": true
+                },
+                {
+                  "id": "QUAL-SC-003",
+                  "name": "Keyboard focus",
+                  "given": [
+                    "the person opens Settings"
+                  ],
+                  "when": [
+                    "the person presses Tab 5 times"
+                  ],
+                  "then": [
+                    "each control that gets focus shows a visible outline"
+                  ],
+                  "readonly": true
+                }
+              ]
+            },
+            {
+              "id": "QUAL-REQ-002",
+              "title": "Base text size",
+              "text": "Every page SHALL set its base text size to 16 px.",
+              "priority": "must",
+              "source": "said",
+              "turn": 2,
+              "scenarios": [
+                {
+                  "id": "QUAL-SC-004",
+                  "name": "Base text size",
+                  "given": [
+                    "the app is running"
+                  ],
+                  "when": [
+                    "the person opens Today's Garden"
+                  ],
+                  "then": [
+                    "the task text has a size of 16 px"
+                  ],
+                  "readonly": true
+                }
+              ]
+            },
+            {
+              "id": "QUAL-REQ-003",
+              "title": "Accessibility level",
+              "text": "Every page SHALL meet WCAG 2.2 level AA.",
+              "priority": "must",
+              "source": "decided for you",
+              "decision": "dy-accessibility",
+              "scenarios": [
+                {
+                  "id": "QUAL-SC-005",
+                  "name": "Accessibility check",
+                  "given": [
+                    "the app is running"
+                  ],
+                  "when": [
+                    "the person opens Settings",
+                    "an automated WCAG 2.2 AA check runs on the page"
+                  ],
+                  "then": [
+                    "the check reports 0 violations"
+                  ],
+                  "readonly": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "glossary": [
+        {
+          "term": "Today's Garden",
+          "meaning": "The home page at / with the coin balance, daily progress, today's task list and the add-task field.",
+          "screen": "todays-garden"
+        },
+        {
+          "term": "Settings",
+          "meaning": "The page at /settings where default tasks are added, edited and deleted.",
+          "screen": "settings"
+        },
+        {
+          "term": "Page not found",
+          "meaning": "The page shown for any other address, with a link back to Today's Garden.",
+          "screen": "page-not-found"
+        },
+        {
+          "term": "Default task",
+          "meaning": "A task that appears unchecked in every day's list with the badge \"Daily\" until it is deleted in Settings."
+        },
+        {
+          "term": "Today task",
+          "meaning": "A one-day task added on Today's Garden with the badge \"Today\"; it is gone from the list the next day."
+        },
+        {
+          "term": "Coins",
+          "meaning": "The reward currency: 10 coins once per calendar day when every task is checked; shown with a coin icon."
+        },
+        {
+          "term": "All done",
+          "meaning": "A badge on the daily progress line shown while the list has at least 1 task and all are checked."
+        }
+      ],
+      "decisions": [
+        {
+          "id": "dy-stack",
+          "question": "Which technology is the app built on?",
+          "options": [
+            "A React app built from Optics components and Tailwind CSS, with a Hono API on Cloudflare Workers and data in D1",
+            "Hono with server-rendered JSX on Cloudflare Workers, data in D1",
+            "Astro 7 on Cloudflare Workers"
+          ],
+          "choice": "A React app built from Optics components and Tailwind CSS, with a Hono API on Cloudflare Workers and data in D1",
+          "reason": "Optics gives crafted, accessible screens and controls from the first day, and the app still runs on one Worker.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-hosting",
+          "question": "Where does the app run?",
+          "options": [
+            "Cloudflare Workers Free with static assets and D1, one Worker and one database per environment",
+            "Vercel Hobby plus Neon",
+            "Fly.io"
+          ],
+          "choice": "Cloudflare Workers Free with static assets and D1, one Worker and one database per environment",
+          "reason": "It costs nothing to start and needs no server to look after. The factory never upgrades a plan on its own.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-toolchain",
+          "question": "Which language and test tools does the app use?",
+          "options": [
+            "TypeScript 6.0 strict on Node 26, Vitest 4.1, Stryker 10.1, Playwright 1.65 with playwright-bdd 9.2",
+            "JavaScript without types",
+            "TypeScript 7 with Jest"
+          ],
+          "choice": "TypeScript 6.0 strict on Node 26, Vitest 4.1, Stryker 10.1, Playwright 1.65 with playwright-bdd 9.2",
+          "reason": "Strict types catch mistakes before a user does, and TypeScript 7 is avoided because it breaks the mutation test tool.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-visual-baseline",
+          "question": "What does every screen get, whatever its look?",
+          "options": [
+            "Every screen uses one shared set of colors, fonts and spacing; fits a 375 px wide phone with no sideways scrolling; and shows a visible outline on the control that has keyboard focus",
+            "Desktop-only layout",
+            "No shared styles; each screen styled on its own"
+          ],
+          "choice": "Every screen uses one shared set of colors, fonts and spacing; fits a 375 px wide phone with no sideways scrolling; and shows a visible outline on the control that has keyboard focus",
+          "reason": "One shared style keeps every screen consistent as the app grows, and many users arrive on a phone.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-accessibility",
+          "question": "How accessible is the app?",
+          "options": [
+            "WCAG 2.2 level AA on every screen",
+            "WCAG 2.2 level A",
+            "WCAG 2.2 level AAA"
+          ],
+          "choice": "WCAG 2.2 level AA on every screen",
+          "reason": "Level AA is the standard most laws and clients ask for.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-browsers",
+          "question": "Which browsers and screen sizes are checked?",
+          "options": [
+            "The last 2 versions of Chrome, Firefox, Safari and Edge, at 375x812, 768x1024 and 1280x800",
+            "Chrome only",
+            "Desktop size 1280x800 only"
+          ],
+          "choice": "The last 2 versions of Chrome, Firefox, Safari and Edge, at 375x812, 768x1024 and 1280x800",
+          "reason": "These browsers cover nearly all users, and the three sizes are a phone, a tablet and a computer.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-language",
+          "question": "Which language is the app in?",
+          "options": [
+            "One language, yours, set in the page's lang attribute",
+            "English and one more language"
+          ],
+          "choice": "One language, yours, set in the page's lang attribute",
+          "reason": "One language keeps the app simple, and setting it lets screen readers pronounce it correctly.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "dy-edge-cases",
+          "question": "Which unusual situations does each journey handle?",
+          "options": [
+            "Empty input, input that is too long, unicode text, a double submit, not being logged in and the back button; plus a session that expires mid-form, and 2 people editing the same thing, where the last save wins and a notice is shown",
+            "Only the happy path"
+          ],
+          "choice": "Empty input, input that is too long, unicode text, a double submit, not being logged in and the back button; plus a session that expires mid-form, and 2 people editing the same thing, where the last save wins and a notice is shown",
+          "reason": "These are the situations where small apps most often break, and each becomes a checked scenario.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-does-delete-ask-for-confirmation-5b3f07",
+          "question": "Does Delete ask for confirmation?",
+          "options": [
+            "No: Delete removes the task at once, on Today's Garden and in Settings.",
+            "Ask 'Are you sure?' before deleting"
+          ],
+          "choice": "No: Delete removes the task at once, on Today's Garden and in Settings.",
+          "reason": "The tasks are short and easy to type again, and you did not ask for a confirmation box.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-when-does-the-type-a-task-first-bfdfa7",
+          "question": "When does the 'Type a task first' note go away?",
+          "options": [
+            "It shows under the field and disappears as soon as the person starts typing.",
+            "It stays until the next press of Add"
+          ],
+          "choice": "It shows under the field and disappears as soon as the person starts typing.",
+          "reason": "A note that stays after the problem is fixed would confuse people.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-does-enter-add-a-default-task-in-ca5c13",
+          "question": "Does Enter add a default task in Settings?",
+          "options": [
+            "Yes: Enter in the 'New default task' field works like pressing Add.",
+            "Only the Add button adds it"
+          ],
+          "choice": "Yes: Enter in the 'New default task' field works like pressing Add.",
+          "reason": "Today's Garden already works with Enter, so Settings behaves the same way.",
+          "source": "decided for you",
+          "changeable": true
+        },
+        {
+          "id": "cd-how-is-a-single-coin-written-61b824",
+          "question": "How is a single coin written?",
+          "options": [
+            "'1 coin' for one and '0 coins', '12 coins' otherwise, always with the coin icon.",
+            "Always 'coins'"
+          ],
+          "choice": "'1 coin' for one and '0 coins', '12 coins' otherwise, always with the coin icon.",
+          "reason": "You asked for 'Never a bare number', and the singular reads correctly.",
+          "source": "decided for you",
+          "changeable": true
+        }
+      ],
+      "design": "Style: calm and garden-like, soft rounded corners of 12 px on cards, fields and buttons. Light theme: background cream #F7F5EC, text deep green #1F3A2B (contrast about 10:1 on the background), buttons leaf green #2F6B3A with white labels (about 6:1), coin yellow #F2B632 for the coin icon only. Dark theme follows the device: background #13201A, text #E8F0E9, buttons #7FC68A with #13201A labels. Fonts: Roboto for text, Instrument Serif for headings, Geist Mono for numbers. Base text size 16 px. Page language English (lang=\"en\"). Every control shows a visible outline on keyboard focus; disabled buttons also keep 4.5:1 contrast. WCAG 2.2 AA. Shared frame: header with the SproutDo logo, links Today's Garden and Settings (current one highlighted; below 640 px a button Menu opens them); footer with © 2026 SproutDo on the left and Finish your daily tasks and grow a tree. on the right. todays-garden: single column; heading, coin balance with coin icon, progress line with bar and All done badge, task list (checkbox, text, badge Daily or Today, Delete on Today tasks), then the field Add a task for today with the button Add task. settings: heading, link Back to Today's Garden, field New default task with button Add, rows with Edit and Delete (Save and Cancel while editing), empty text No default tasks yet. Add one above. page-not-found: heading Page not found, text Nothing grows at this address., link Back to Today's Garden."
+    },
+    "plain": "# What we will build: SproutDo: daily tasks, default tasks and shared frame\n\n## What you asked for\n\n\u003e # Product Requirements \u0026 User Stories: SproutDo (v2.2)\n\u003e\n\u003e **Document Version:** 2.2 (v2.1 plus the points the second build had to guess; see the end)\n\u003e\n\u003e **Application:** SproutDo — Daily To-Do List \u0026 Virtual Tree Care Sanctuary\n\u003e\n\u003e **Language:** English\n\u003e\n\u003e **Client:** Tú Châu\n\u003e\n\u003e ## Overview\n\u003e\n\u003e SproutDo combines daily habit tracking with a virtual tree-growing game. Users complete daily recurring tasks and custom one-off tasks to earn **10 coins per day**, which are spent on caring for a virtual tree. The tree thrives as long as it receives care at least once within every 15-day rolling window, evolving across **5 visual growth stages** up to **350 Care Points**, but dies if it goes 15 days without care.\n\u003e\n\u003e ## Who uses it\n\u003e\n\u003e * One person at a time, in their own browser. There is no sign-in and no account.\n\u003e * All data (tasks, coins, Care Points, the tree, the last care date) is kept in that browser's local storage and survives closing and reopening the browser.\n\u003e * A \"day\" is a calendar day in the device's local time. It starts at 00:00.\n\u003e * If Today's Garden is open at 00:00, it switches to the new day by itself within 1 minute, with no reload: the list, the progress line and the `All done` badge reset as in US-1.1. The same happens when a page is opened, reloaded or brought back to the front after 00:00.\n\u003e * A first visit starts with 0 coins, a Stage 1 Seed planted today, and these 3 default tasks: `Drink water`, `Read 10 pages`, `Walk 15 minutes`.\n\u003e * If the app finds no tree saved (a browser that used SproutDo before the tree existed), it plants a Stage 1 Seed with 0 Care Points that day.\n\u003e\n\u003e ## Pages\n\u003e\n\u003e There are 3 pages. Every page shares the same frame.\n\u003e\n\u003e **Shared frame (every page)**\n\u003e\n\u003e * Header: the SproutDo logo (links to Today's Garden), then the links `Today's Garden` and `Settings`. The current page's link is highlighted.\n\u003e * On a phone (narrower than 640 px) the two links move into a menu opened by a button labelled `Menu`.\n\u003e * Footer: `© 2026 SproutDo` on the left, `Finish your daily tasks and grow a tree.` on the right.\n\u003e * Browser tab titles: `Today's Garden · SproutDo`, `Settings · SproutDo`, `Page not found · SproutDo`.\n\u003e\n\u003e **Today's Garden** (`/`), top to bottom:\n\u003e\n\u003e 1. Heading `Today's Garden`.\n\u003e 2. Tree card: the tree picture for its stage (a simple flat drawing, one per stage, and a bare tree when Dead; no photos), the stage name (`Stage 2 · Sprout`), a progress bar with `45 / 70 pts` (or `Max Stage`), and the health line (see US-2.3).\n\u003e 3. Coin balance: `12 coins`, with a coin icon. Never a bare number.\n\u003e 4. Daily progress: `3 of 5 tasks completed · 60%` and a progress bar. With no tasks: `No tasks for today yet`.\n\u003e 5. Care Shop: heading `Care Shop`, three cards in a row (stacked on a phone). Each card shows the item name, its cost and its points (`10 coins · +10 pts`) and a button `Buy Water` / `Buy Fertilizer` / `Buy Sunshine`.\n\u003e 6. Task list: each task has a checkbox, its text and a badge `Daily` or `Today`. A `Today` task also has a `Delete` button. Daily tasks come first, in their Settings order, then Today tasks in the order they were added.\n\u003e 7. Add task: a text field with the placeholder `Add a task for today` and a button `Add task`.\n\u003e\n\u003e **Settings** (`/settings`), top to bottom:\n\u003e\n\u003e 1. Heading `Settings`, then a link `Back to Today's Garden`.\n\u003e 2. A text field with the placeholder `New default task` and a button `Add`.\n\u003e 3. The list of default tasks. Each row shows the text and buttons `Edit` and `Delete`. While editing, the row shows a text field and buttons `Save` and `Cancel`.\n\u003e 4. With no default tasks: `No default tasks yet. Add one above.`\n\u003e\n\u003e **Page not found** (any other address):\n\u003e\n\u003e * Heading `Page not found`, the text `Nothing grows at this address.` and a link `Back to Today's Garden`.\n\u003e\n\u003e ## Look\n\u003e\n\u003e * Style: calm and garden-like, soft rounded corners of 12 px.\n\u003e * Light theme: background cream `#F7F5EC`, text deep green `#1F3A2B`, accent leaf green `#2F6B3A` (buttons, with white labels), coin yellow `#F2B632` for the coin icon only (never as a text color on cream).\n\u003e * Dark theme follows the device: background `#13201A`, text `#E8F0E9`, accent `#7FC68A` (buttons, with `#13201A` labels).\n\u003e * Fonts: Roboto for text, Instrument Serif for headings, Geist Mono for numbers. Base text size 16 px.\n\u003e * Every text, button label and link has a contrast of at least 4.5:1 with its background in both themes, including disabled buttons.\n\u003e * Every control shows a visible outline when it has keyboard focus.\n\u003e * Every page fits a 375 px wide phone with no sideways scrolling.\n\u003e\n\u003e ## Not wanted\n\u003e\n\u003e Sign-in or accounts, syncing between devices, keeping two open tabs in step (the last change saved wins; the other tab shows it after a reload), more than one tree, sharing or leaderboards, reminders or notifications, buying coins with real money, recurring custom tasks, and a search box.\n\u003e\n\u003e ## Epic 1: Daily Task Management \u0026 Coin Rewards\n\u003e\n\u003e ### US-1.1: View and Complete Daily Tasks\n\u003e\n\u003e * **User Story:** As a user, I want to see my daily default tasks alongside any custom tasks I add for today, so I can track everything I need to accomplish in a single day.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * When a new calendar day begins, every default task appears in today's list, unchecked.\n\u003e   * Custom tasks from earlier days are not in today's list.\n\u003e   * The user can check and uncheck any task. A checked task's text is struck through. Unchecking a task of a complete list removes the `All done` badge; coins already earned today stay.\n\u003e   * The progress line updates at once: with 5 tasks and 3 checked it reads `3 of 5 tasks completed · 60%`. Percentages are rounded down to whole numbers.\n\u003e\n\u003e ### US-1.2: Add Custom Daily Tasks\n\u003e\n\u003e * **User Story:** As a user, I want to create temporary tasks specific to today, so I can track one-off responsibilities without adding them to my permanent routine.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * Typing a task and pressing `Add task` or Enter adds it to today's list, unchecked, with a `Today` badge. Default tasks show a `Daily` badge.\n\u003e   * Leading and trailing spaces are removed. An empty task is not added, and the field shows `Type a task first`.\n\u003e   * A task can be at most 80 characters. The field stops accepting text at 80 characters.\n\u003e   * Two tasks may have the same text.\n\u003e   * Any language and emoji are allowed (`Đọc sách 📚`), and an 80-character limit counts each emoji as one character.\n\u003e   * Pressing `Add task` twice quickly adds the task once.\n\u003e   * `Delete` removes a custom task from today's list. Default tasks cannot be deleted here, only in Settings.\n\u003e   * Adding a task after the list was complete removes the `All done` badge until every task is checked again. Coins already earned today stay.\n\u003e\n\u003e ### US-1.3: Earn Coins Upon Completing All Tasks\n\u003e\n\u003e * **User Story:** As a user, I want to earn 10 coins when I finish every task on my daily list, so I am rewarded for completing my entire day's plan.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The list must hold at least 1 task to earn the reward. An empty list earns nothing.\n\u003e   * When the last unchecked task is checked, 10 coins are added and a message `+10 coins — all tasks done today!` appears for 4 seconds. The progress line shows an `All done` badge.\n\u003e   * Deleting the last unchecked task counts as completing the list: if at least 1 task is left and all are checked, the 10 coins are added (once per day).\n\u003e   * The reward is earned at most once per calendar day: unchecking and checking again, adding and deleting tasks, does not add more coins.\n\u003e\n\u003e ## Epic 2: Virtual Tree Care, Growth \u0026 15-Day Survival\n\u003e\n\u003e ### US-2.1: Feed the Tree Using Earned Coins\n\u003e\n\u003e * **User Story:** As a user, I want to spend my coins on Water, Fertilizer, and Sunshine to care for my tree, so I can keep it alive and earn Care Points toward its growth.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The Care Shop sells: **Water** 10 coins, +10 Care Points; **Fertilizer** 50 coins, +60 Care Points; **Sunshine** 50 coins, +60 Care Points.\n\u003e   * A buy button is disabled, with the text `Need 8 more coins` under it, when the balance is lower than the cost. All buy buttons are hidden when the tree is Dead.\n\u003e   * Buying deducts the coins and adds the points at once, plays a 1-second care animation on the tree, and counts as today's care (US-2.3).\n\u003e   * At Max Stage the tree keeps collecting points; the shop stays open.\n\u003e\n\u003e ### US-2.2: Visual Tree Growth Stages \u0026 Point Thresholds\n\u003e\n\u003e * **User Story:** As a user, I want to see my tree evolve through 5 visual stages as I collect Care Points, so I feel a rewarding sense of progression from my daily habits.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * A new tree is Stage 1 (Seed) with 0 Care Points.\n\u003e\n\u003e     | Stage | Name | From (total points) | Progress shows |\n\u003e     | ----- | ----- | ----- | ----- |\n\u003e     | 1 | Seed | 0 | `n / 20 pts` |\n\u003e     | 2 | Sprout | 20 | `n / 70 pts` |\n\u003e     | 3 | Sapling | 70 | `n / 170 pts` |\n\u003e     | 4 | Young Tree | 170 | `n / 350 pts` |\n\u003e     | 5 | Ancient Tree | 350 | `Max Stage` |\n\u003e\n\u003e   * `n` is the tree's total Care Points.\n\u003e   * Reaching a new stage changes the picture at once and shows `Your tree grew into a Sapling!` for 4 seconds. One purchase can skip a stage (Seed at 10 pts + Fertilizer = 70 pts = Sapling); the message names the stage reached.\n\u003e\n\u003e ### US-2.3: 15-Day Neglect Timer \u0026 Survival Reset\n\u003e\n\u003e * **User Story:** As a user, I want my tree to survive as long as I care for it at least once every 15 days, so I have a fair, forgiving window to maintain my tree.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The app stores the date of the last care (any purchase), or the planting date for a new tree.\n\u003e   * Days without care = today's date minus that date, in whole calendar days.\n\u003e   * The health line reads: 0 days → `Cared for today — 15 days until wither`; 3 days → `3 days without care — 12 days left`; 14 days → `14 days without care — 1 day left`.\n\u003e   * At 15 or more days without care the tree is Dead: a bare-tree picture, the text `Your tree has withered`, and no buy buttons.\n\u003e   * A Dead tree cannot be revived by care.\n\u003e\n\u003e ### US-2.4: Replant a New Seed After Tree Death\n\u003e\n\u003e * **User Story:** As a user, I want to buy a new seed for 50 coins if my tree dies, so I can start growing a new tree again.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * When the tree is Dead, the Care Shop shows one button: `Plant New Seed (50 coins)`.\n\u003e   * With at least 50 coins, pressing it deducts 50 coins and plants a Stage 1 Seed with 0 Care Points, planted today (0 days without care).\n\u003e   * With fewer than 50 coins, the button is disabled and shows `Need 50 more coins` (the real shortfall).\n\u003e\n\u003e ## Epic 3: Settings \u0026 Default Task Configuration\n\u003e\n\u003e ### US-3.1: Manage Default Tasks in Settings\n\u003e\n\u003e * **User Story:** As a user, I want a Settings page to view, add, edit, and remove my default tasks, so I can customize my recurring daily routine over time.\n\u003e\n\u003e * **Acceptance Criteria:**\n\u003e\n\u003e   * The user can move between Today's Garden and Settings with the header links, the `Back to Today's Garden` link and the browser back button; nothing is lost.\n\u003e   * Settings lists all default tasks in the order they were added.\n\u003e   * `Add` adds a default task (same rules as US-1.2: trimmed, not empty, at most 80 characters). It also appears in today's list at once, unchecked. If today's list was complete, the `All done` badge goes until every task is checked again; coins already earned today stay.\n\u003e   * `Edit` turns the row into a text field holding the task's text, with `Save` and `Cancel`. One row is edited at a time: `Edit` on another row cancels the first.\n\u003e   * `Save` (or Enter) uses the rules of US-1.2: the text is trimmed, the field stops at 80 characters, and an empty text keeps the row in editing, shows `Type a task first` and keeps the old text. A saved text changes in Settings and in today's list, and the task keeps its checked state.\n\u003e   * `Cancel` (or Escape) keeps the old text.\n\u003e   * `Delete` removes a default task from Settings and from today's list. Coins already earned today stay. If at least 1 task is left and all are checked, the day's reward is earned as in US-1.3 (once per day).\n\u003e   * Every change is saved in the browser at once and is still there after a reload.\n\u003e\n\u003e ## How to build it (send as 3 requests, one after another)\n\u003e\n\u003e 1. **Request 1:** Who uses it, Pages, Look, Not wanted, Epic 1 and Epic 3 (tasks need default tasks). Today's Garden leaves out the tree card and the Care Shop (items 2 and 5): Request 2 adds them. Nothing is shown in their place.\n\u003e 2. **Request 2:** Epic 2 (the tree card, the Care Shop, stages, neglect, replant).\n\u003e 3. **Request 3:** anything the first two left out, if any.\n\u003e\n\u003e ## What changed from 2.1\n\u003e\n\u003e The second build (24 Nov) had to guess these, so they are now written down:\n\u003e\n\u003e * What Today's Garden shows of the tree and the Care Shop before Epic 2 is built: nothing (How to build it, Request 1).\n\u003e * A tree for a browser that used SproutDo before the tree existed (Who uses it).\n\u003e * What an open page does at midnight (Who uses it).\n\u003e * The order of the task list (Pages, Today's Garden, item 6), and what the tree pictures are (item 2).\n\u003e * Saving an edited default task: empty text, the 80-character limit, Enter and Escape, its checked state, one row at a time (US-3.1).\n\u003e * The `All done` badge and the reward when a task is unchecked, a default task is added, or a default task is deleted (US-1.1, US-3.1).\n\u003e * Two open tabs are not kept in step (Not wanted).\n\n## Pages\n\nThree pages sharing one frame (header with logo, Today's Garden and Settings links, Menu button under 640 px, footer, tab titles): Today's Garden (heading, coin balance, daily progress, task list, add-task field; tree card and Care Shop come in Request 2), Settings (default task add field, list with Edit/Delete, empty message), and Page not found.\n\n## How it looks\n\nCalm, garden-like, 12 px rounded corners; light cream/deep green/leaf green theme with white button labels and a dark theme that follows the device with #7FC68A buttons and #13201A labels; Roboto text, Instrument Serif headings, Geist Mono numbers; 16 px base text; page language English; 4.5:1 contrast; visible keyboard focus outline; fits 375 px.\n\n## What you get\n\n### Layout\n\nAs a person using SproutDo, I want the same header, footer and page titles on every page, so that I always know where I am and can move around.\n\n- The header of every page will show the SproutDo logo linking to Today's Garden, then the links \"Today's Garden\" and \"Settings\" with the current page's link highlighted, and below 640 px width will move both links into a menu opened by a button labelled \"Menu\". (Must have)\n  - Example: when the person opens Settings, then the header shows the logo and the links \"Today's Garden\" and \"Settings\" and the link \"Settings\" is highlighted.\n- Every page will show a footer with \"© 2026 SproutDo\" on the left and \"Finish your daily tasks and grow a tree.\" on the right, and will set the browser tab title to \"Today's Garden · SproutDo\", \"Settings · SproutDo\" or \"Page not found · SproutDo\" for its page. (Must have)\n  - Example: when the person opens Settings, then the footer shows \"© 2026 SproutDo\" and \"Finish your daily tasks and grow a tree.\" and the tab title is \"Settings · SproutDo\".\n- Any address other than / and /settings will show the heading \"Page not found\", the text \"Nothing grows at this address.\" and a link \"Back to Today's Garden\" that opens Today's Garden. (Must have)\n  - Example: when the person opens /pond to see Page not found, then the heading \"Page not found\" and the text \"Nothing grows at this address.\" show and the tab title is \"Page not found · SproutDo\" and the link \"Back to Today's Garden\" opens Today's Garden.\n- Every page will set text in Roboto, headings in Instrument Serif and numbers in Geist Mono, will round cards, fields and buttons with 12 px corners, will use in the light theme the background #F7F5EC, text #1F3A2B and buttons #2F6B3A with white labels, and will follow the device's setting to use in the dark theme the background #13201A, text #E8F0E9 and buttons #7FC68A with #13201A labels, with the coin yellow #F2B632 used for the coin icon only. (Must have)\n  - Example: when the person opens Today's Garden, then the heading \"Today's Garden\" is set in Instrument Serif and the text of the task list is set in Roboto and the coin balance number is set in Geist Mono and the button \"Add task\" has 12 px corners, the background #2F6B3A and a white label.\n- Every page will set its lang attribute to \"en\". (Must have)\n  - Example: when the person opens Settings, then the page has the lang attribute \"en\".\n\n### Daily tasks\n\nAs a person with daily habits, I want to see, tick off and add today's tasks and earn coins for finishing them, so that I can track my day and feel rewarded.\n\n- Today's Garden will show, top to bottom, the heading \"Today's Garden\", the coin balance with a coin icon (\"12 coins\"), the daily progress line, the task list and an add-task field, with no tree card and no Care Shop; a first visit will start with 0 coins and the 3 default tasks \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" each unchecked with a badge \"Daily\". (Must have)\n  - Example: when the person opens Today's Garden, then the balance reads \"0 coins\" with a coin icon and the progress line reads \"0 of 3 tasks completed · 0%\" and the list shows \"Drink water\", \"Read 10 pages\", \"Walk 15 minutes\" unchecked, each with the badge \"Daily\" and no tree card and no Care Shop show.\n- The person will be able to check and uncheck any task, a checked task's text will be struck through, and the progress line will update at once to \"N of M tasks completed · P%\" with P rounded down to a whole number and a progress bar; unchecking a task of a complete list will remove the \"All done\" badge and keep coins already earned. (Must have)\n  - Example: when the person checks one more task, then the progress line reads \"3 of 5 tasks completed · 60%\" and the checked task's text is struck through.\n- A calendar day in the device's local time will start at 00:00; when a new day begins, every default task will appear unchecked, Today tasks of earlier days will be gone and the progress line and \"All done\" badge will reset with coins kept, and an open Today's Garden will switch to the new day within 1 minute of 00:00 without a reload, as will a page opened, reloaded or brought back to the front after 00:00. (Must have)\n  - Example: when the clock passes 00:00 and 1 minute goes by without reload, then the 3 default tasks show unchecked and the Today task is gone and the progress line reads \"0 of 3 tasks completed · 0%\" and the badge \"All done\" is gone and the balance still reads \"10 coins\".\n- Typing in the field with the placeholder \"Add a task for today\" and pressing the button \"Add task\" or Enter will add the trimmed task unchecked with a \"Today\" badge, stopping the field at 80 characters (each emoji counting as 1), allowing duplicates and any language, adding once on a quick double press, showing \"Type a task first\" for an empty task, and a \"Delete\" button on each Today task will remove it, with no Delete button on default tasks; adding to a complete list will remove the \"All done\" badge and keep earned coins. (Must have)\n  - Example: when the person types \" Đọc sách 📚 \" in the field with the placeholder \"Add a task for today\" and the person presses \"Add task\", then the list ends with \"Đọc sách 📚\" unchecked with the badge \"Today\" and a button \"Delete\" and the progress line reads \"0 of 4 tasks completed · 0%\".\n- When the last unchecked task of a list of at least 1 task is checked, or deleted leaving at least 1 task all checked, the app will add 10 coins, show the message \"+10 coins — all tasks done today!\" for 4 seconds and show an \"All done\" badge on the progress line, at most once per calendar day and never for an empty list. (Must have)\n  - Example: when the person checks the last task, then the balance reads \"10 coins\" and the message \"+10 coins — all tasks done today!\" shows for 4 seconds and the badge \"All done\" shows.\n- The note \"Type a task first\" will show under the field with the placeholder \"Add a task for today\" after an empty task is refused and will disappear as soon as the person types a character in that field. (Must have)\n  - Example: when the person types \"W\" in the field with the placeholder \"Add a task for today\", then the note \"Type a task first\" is gone and no task was added by typing.\n\n### Default tasks settings\n\nAs a person with a daily routine, I want a Settings page to add, edit and remove my default tasks, so that my routine fits me over time.\n\n- Settings will show the heading \"Settings\", a link \"Back to Today's Garden\", a field with the placeholder \"New default task\" and a button \"Add\", the default tasks in the order added each with buttons \"Edit\" and \"Delete\", and \"No default tasks yet. Add one above.\" when there are none; \"Add\" or Enter will follow the rules of Today tasks (trimmed, not empty, at most 80 characters) and the new task will appear at once in today's list unchecked, removing the \"All done\" badge on a complete list and keeping earned coins. (Must have)\n  - Example: when the person types \"Stretch\" in the field with the placeholder \"New default task\" and the person presses \"Add\" and the person opens Today's Garden, then settings lists \"Stretch\" last and today's list shows \"Stretch\" unchecked with the badge \"Daily\" and the badge \"All done\" is gone and the balance reads \"10 coins\".\n- \"Edit\" will turn the row into a text field holding the task's text with buttons \"Save\" and \"Cancel\", one row being edited at a time (\"Edit\" on another row cancels the first); \"Save\" or Enter will trim the text, stop the field at 80 characters, and for an empty text stay in editing, show \"Type a task first\" and keep the old text; a saved text will change in Settings and today's list with the task's checked state kept; \"Cancel\" or Escape will keep the old text. (Must have)\n  - Example: when the person presses \"Edit\" on \"Drink water\" and the person changes the text to \"Drink 2 litres\" and the person presses \"Save\", then settings shows \"Drink 2 litres\" and today's list shows \"Drink 2 litres\" still checked.\n- \"Delete\" on a default task will remove it from Settings and today's list keeping coins already earned, will earn the day's 10 coins once when at least 1 task is left and all are checked, and every change will be saved in the browser at once and still be there after a reload. (Must have)\n  - Example: when the person presses \"Delete\" on \"Walk 15 minutes\" in Settings, then the balance reads \"10 coins\" and today's list has 2 checked tasks and the badge \"All done\".\n\n### How well it works\n\nAs a person on any device, I want every page readable, usable by keyboard and fitting my screen, so that nothing blocks me.\n\n- Every page will give each text, button label and link, disabled buttons included, a contrast of at least 4.5:1 with its background in the light theme (background #F7F5EC, text #1F3A2B) and the dark theme (background #13201A, text #E8F0E9), will show a visible outline on a control with keyboard focus, and will fit a 375 px wide phone with no sideways scrolling. (Must have)\n- Every page will set its base text size to 16 px. (Must have)\n- Every page will meet WCAG 2.2 level AA. (Must have)\n\n## Chosen for you\n\nYou did not say these, so we picked them. Tell us if you want any changed.\n\n- Which technology is the app built on? We chose: A React app built from Optics components and Tailwind CSS, with a Hono API on Cloudflare Workers and data in D1. Optics gives crafted, accessible screens and controls from the first day, and the app still runs on one Worker. [change this]\n- Where does the app run? We chose: Cloudflare Workers Free with static assets and D1, one Worker and one database per environment. It costs nothing to start and needs no server to look after. The factory never upgrades a plan on its own. [change this]\n- Which language and test tools does the app use? We chose: TypeScript 6.0 strict on Node 26, Vitest 4.1, Stryker 10.1, Playwright 1.65 with playwright-bdd 9.2. Strict types catch mistakes before a user does, and TypeScript 7 is avoided because it breaks the mutation test tool. [change this]\n- What does every screen get, whatever its look? We chose: Every screen uses one shared set of colors, fonts and spacing; fits a 375 px wide phone with no sideways scrolling; and shows a visible outline on the control that has keyboard focus. One shared style keeps every screen consistent as the app grows, and many users arrive on a phone. [change this]\n- How accessible is the app? We chose: WCAG 2.2 level AA on every screen. Level AA is the standard most laws and clients ask for. [change this]\n- Which browsers and screen sizes are checked? We chose: The last 2 versions of Chrome, Firefox, Safari and Edge, at 375x812, 768x1024 and 1280x800. These browsers cover nearly all users, and the three sizes are a phone, a tablet and a computer. [change this]\n- Which language is the app in? We chose: One language, yours, set in the page's lang attribute. One language keeps the app simple, and setting it lets screen readers pronounce it correctly. [change this]\n- Which unusual situations does each journey handle? We chose: Empty input, input that is too long, unicode text, a double submit, not being logged in and the back button; plus a session that expires mid-form, and 2 people editing the same thing, where the last save wins and a notice is shown. These are the situations where small apps most often break, and each becomes a checked scenario. [change this]\n- Does Delete ask for confirmation? We chose: No: Delete removes the task at once, on Today's Garden and in Settings.. The tasks are short and easy to type again, and you did not ask for a confirmation box. [change this]\n- When does the 'Type a task first' note go away? We chose: It shows under the field and disappears as soon as the person starts typing.. A note that stays after the problem is fixed would confuse people. [change this]\n- Does Enter add a default task in Settings? We chose: Yes: Enter in the 'New default task' field works like pressing Add.. Today's Garden already works with Enter, so Settings behaves the same way. [change this]\n- How is a single coin written? We chose: '1 coin' for one and '0 coins', '12 coins' otherwise, always with the coin icon.. You asked for 'Never a bare number', and the singular reads correctly. [change this]\n\n## Left out for now\n\nNo sign-in or accounts, device sync, two-tab syncing, more than one tree, sharing or leaderboards, reminders or notifications, real-money coins, recurring custom tasks, or search.\n\n\n## Words we use\n\n- Today's Garden: The home page at / with the coin balance, daily progress, today's task list and the add-task field.\n- Settings: The page at /settings where default tasks are added, edited and deleted.\n- Page not found: The page shown for any other address, with a link back to Today's Garden.\n- Default task: A task that appears unchecked in every day's list with the badge \"Daily\" until it is deleted in Settings.\n- Today task: A one-day task added on Today's Garden with the badge \"Today\"; it is gone from the list the next day.\n- Coins: The reward currency: 10 coins once per calendar day when every task is checked; shown with a coin icon.\n- All done: A badge on the daily progress line shown while the list has at least 1 task and all are checked.\n",
+    "review": [
+      "Today's Garden content: Add the decided rule that the balance reads \"1 coin\" for one and \"0 coins\" or \"12 coins\" otherwise, with a scenario showing a balance of exactly 1 coin.",
+      "Readable, focusable and phone-ready pages: No disabled button exists on any page in this change, so the \"disabled buttons reach 4.5:1\" check cannot be run; remove it until the Care Shop arrives or name a real disabled button.",
+      "As a whole: Decided answers are missing from the requirements: the \"1 coin\" singular wording, the \"Type a task first\" note going away on typing in Settings (only Today's Garden is covered), and that Delete removes at once with no confirmation; add them with scenarios."
+    ]
+  },
+  "note": "own words: Keep the specified Roboto, Instrument Serif, and Geist Mono fonts, 12 px rounded corners, 16 px base text, theme-specific button colors, and device-following dark theme. Set the page language to English, and meet the specified 4.5:1 contrast and visible keyboard-focus outline requirements."
+}
