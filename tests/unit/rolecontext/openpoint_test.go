@@ -59,8 +59,8 @@ func TestADetailLeftOpenAfterTheMustHavesIsAskedAndHoldsThePlanUntilAnswered(t *
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Ready || len(f.gate) != 0 {
-		t.Fatalf("the answered plan is not ready or ran unexpected gate sessions: %+v, gate sessions %v", res, f.gate)
+	if !res.Ready || len(f.gate) != 1 || f.gate[0] != rolecontext.JudgeToolName {
+		t.Fatalf("the answered plan is not ready or the judge did not read it once: %+v, gate sessions %v", res, f.gate)
 	}
 	if !strings.Contains(f.specs[2].Prompt, "open_point: "+openPointText) {
 		t.Fatalf("the next turn does not show the open point it answers:\n%s", f.specs[2].Prompt)

@@ -64,6 +64,7 @@ type state struct {
 	DesignFor        string            `json:"design_for,omitempty"`
 	DesignBlock      string            `json:"design_block,omitempty"`
 	DesignLocks      designLocks       `json:"design_locks,omitzero"`
+	Review           *review           `json:"review,omitempty"`
 	Confirmed        *confirmation     `json:"confirmed,omitempty"`
 	Project          *projectContext   `json:"project,omitempty"`
 	Issues           []AttachedIssue   `json:"issues,omitempty"`
@@ -194,6 +195,10 @@ func gateOf(st *state) GateStatus {
 		g.Open, g.Reason = true, "there is no draft yet"
 		return g
 	}
+	reviewed := st.Review != nil && st.Review.Draft == draftHash(*st.Draft)
+	if reviewed {
+		g.Review = st.Review.lines()
+	}
 	for _, p := range spec.Lint(*st.Draft) {
 		g.Problems = append(g.Problems, p.String())
 	}
@@ -208,6 +213,8 @@ func gateOf(st *state) GateStatus {
 		g.Open, g.Reason = true, "still open with the person: "+openPoints(st.Questions)[0].Text
 	case len(g.Problems) > 0:
 		g.Open, g.Reason = true, "the draft breaks the spec contract: "+g.Problems[0]
+	case reviewed && st.Review.Blocking:
+		g.Open, g.Reason = true, "a reviewer found gaps in the plan: "+g.Review[0]
 	}
 	return g
 }

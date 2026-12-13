@@ -28,6 +28,8 @@ type SpecJudgeResult struct {
 	Draft    string
 	Passed   bool
 	Findings []string
+	Items    []judgedReq
+	Whole    string
 	Report   record.Ref
 	Cost     record.Cost
 	Outcome  omprpc.Outcome
@@ -216,6 +218,19 @@ func gateCost(o Options, started, ended time.Time, outcomes ...omprpc.Outcome) r
 }
 
 func JudgeChange(home record.Home, req string, c spec.Change, living string, o Options) (SpecJudgeResult, error) {
+	return judgeChange(home, req, c, living, o, judgeRun{step: "spec-judge", blocking: true, failClosed: true})
+}
+
+// judgeRun says how one judge run is recorded. A blocking run files its findings as blocking and fails the report; a
+// fail-closed run files a judge that could not finish as a blocked report. The live review is neither fail-closed nor,
+// past its round cap, blocking.
+type judgeRun struct {
+	step                 string
+	blocking, failClosed bool
+}
+
+func judgeChange(home record.Home, req string, c spec.Change, living string, o Options, run judgeRun) (SpecJudgeResult, error) {
+	step, blocking := run.step, run.blocking
 	if home.DB == nil || req == "" {
 		return SpecJudgeResult{}, errors.New("rolecontext: state home and request id are required")
 	}
@@ -223,11 +238,11 @@ func JudgeChange(home record.Home, req string, c spec.Change, living string, o O
 		return SpecJudgeResult{}, err
 	}
 	ids, text, requirements := changeJudgeInputs(c)
-	id, err := nextSessionID(home, req, "spec-judge")
+	id, err := nextSessionID(home, req, step)
 	if err != nil {
 		return SpecJudgeResult{}, err
 	}
-	at := logAt{home, req, "spec-judge"}
+	at := logAt{home, req, step}
 	started := o.now()
 	judged, outcome, err := runChecked(o, at, judgeSession(), id+"/judge", judgePrompt(text, requirements, living),
 		func(j judgement) error { return checkJudgement(j, ids) })
@@ -238,14 +253,17 @@ func JudgeChange(home record.Home, req string, c spec.Change, living string, o O
 		Outcome: outcome,
 	}
 	report := record.RoleReport{
-		Role: Role, Request: req, Step: "spec-judge", Verdict: record.Pass,
+		Role: Role, Request: req, Step: step, Verdict: record.Pass,
 		Did:     []string{fmt.Sprintf("Ran the rubric judge on change %s", c.ID)},
 		Done:    []string{"The change passes the rubric judge"},
 		Next:    "The Context creator proceeds with the change",
 		Started: started, Ended: ended, Cost: res.Cost,
 	}
 	if err != nil {
-		report.Verdict, report.Done, report.Next = record.Blocked, nil, "Run the spec judge again"
+		report.Done, report.Next = nil, "Run the spec judge again"
+		if run.failClosed {
+			report.Verdict = record.Blocked
+		}
 		report.NotDone = []string{"The spec judge could not finish: " + err.Error()}
 		ref, werr := home.WriteReport(report)
 		res.Report = ref
@@ -253,11 +271,25 @@ func JudgeChange(home record.Home, req string, c spec.Change, living string, o O
 	}
 	res.Findings = judgeFindings(judged)
 	res.Passed = len(res.Findings) == 0
+	for _, r := range judged.Requirements {
+		if r.Verdict == verdictFail {
+			res.Items = append(res.Items, r)
+		}
+	}
+	if judged.Set.Verdict == verdictFail {
+		res.Whole = oneLineText(judged.Set.Reason)
+	}
 	if !res.Passed {
-		report.Verdict, report.Done, report.Next = record.Fail, nil, "Fix the open rubric findings in the change"
+		severity := record.Note
+		if blocking {
+			severity = record.Blocking
+			report.Verdict, report.Done, report.Next = record.Fail, nil, "Fix the open rubric findings in the change"
+		} else {
+			report.Done, report.Next = []string{"The rubric judge found gaps; the person was told and may confirm anyway"}, "The person reads the gaps and answers or confirms"
+		}
 		for i, f := range res.Findings {
 			report.Findings = append(report.Findings, record.Finding{
-				ID: fmt.Sprintf("spec-judge-%d", i+1), Severity: record.Blocking, Rule: "spec-gate", Message: f,
+				ID: fmt.Sprintf("spec-judge-%d", i+1), Severity: severity, Rule: "spec-gate", Message: f,
 			})
 		}
 	}

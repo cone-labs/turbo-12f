@@ -56,7 +56,9 @@ func TestStartImageOnlyAnswerConfirmAndPreservedRefs(t *testing.T) {
 		BunBin:   "bun",
 		RealHome: t.TempDir(),
 		Session: func(s omprpc.Spec) omprpc.Outcome {
-			seenImages = append(seenImages, slices.Clone(s.Images))
+			if !strings.HasPrefix(s.Prompt, "<change>") {
+				seenImages = append(seenImages, slices.Clone(s.Images))
+			}
 			return f.session(s)
 		},
 	}

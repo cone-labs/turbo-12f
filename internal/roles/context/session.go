@@ -78,6 +78,9 @@ func (o Options) resolvedRole() project.RoleModel {
 }
 
 func (o Options) validate() error {
+	if err := o.validateReview(); err != nil {
+		return err
+	}
 	switch o.Mode {
 	case "", ModeDaily, ModeTechnical, ModeBusiness:
 	default:

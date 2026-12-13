@@ -201,6 +201,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `T12_THINKING` | `"medium"` | `internal/project`, `t12-ui` | Default reasoning effort (`agy`: `low..xhigh`, `claude`: `low..max`, `omp`: `off..max`). |
 | `T12_AUTONOMY` | Empty | `t12 run`, `t12-ui` | Runtime mode (`review`, `default`, `auto`, `turbo`) injected from the `approval-mode` document. |
 | `T12_OMP_PROFILE` | `"t12-worker"` | `internal/omprpc` | Overrides `omp` profile (`"default"` omits `--profile`). |
+| `T12_SPEC_JUDGE` | `"warn"` | `internal/roles/context` | What the rubric review does to a ready plan it flags: `warn` lists the gaps and stays confirmable, `block` holds it for at most two reviews, `off` never runs the judge. |
 | `T12_CLAUDE_AUTH` | Empty | `internal/ccrpc` | `api_key` runs the `claude` harness on `ANTHROPIC_API_KEY` instead of a logged-in `CLAUDE_CONFIG_DIR`. |
 | `T12_CREDENTIALS_HOME` | Unset | `internal/connections` | Per-run home the harnesses read sign-in files from; set by the factory for a person's run. |
 | `T12_SANDBOX_ADAPTER` | `"auto"` | `internal/sandbox` | Forces `auto`, `landlock`, or `docker` when unset on project/task. |

@@ -150,8 +150,14 @@ type GateStatus struct {
 	Open        bool
 	Missing     []string
 	Problems    []string
+	Review      []string
 	Reason      string
 	ProjectType string
+}
+
+func (o Options) validateReview() error {
+	_, err := reviewModeOf(o)
+	return err
 }
 
 func (o Options) person() string {

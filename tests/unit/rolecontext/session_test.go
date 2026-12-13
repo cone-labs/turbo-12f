@@ -35,12 +35,15 @@ func TestEveryContextSessionLogsASessionEvent(t *testing.T) {
 		}
 	}
 	want := map[string]string{"context-creator-001-turn": "turn-1", "context-creator-002-turn": "turn-2"}
+	if _, ok := got["context-creator-spec-gate-2-judge"]; !ok {
+		t.Errorf("the judge session of the ready plan is not logged (all: %v)", slices.Sorted(maps.Keys(got)))
+	}
 	for id, step := range want {
 		if got[id] != step {
 			t.Errorf("session %s: step %q, want %q (all: %v)", id, got[id], step, slices.Sorted(maps.Keys(got)))
 		}
 	}
-	if len(got) != len(want) || turn.Usage[0].Input != 100 || turn.Usage[0].CostUSD == nil || *turn.Usage[0].CostUSD != 0.01 || turn.Tools != nil {
+	if len(got) != len(want)+1 || turn.Usage[0].Input != 100 || turn.Usage[0].CostUSD == nil || *turn.Usage[0].CostUSD != 0.01 || turn.Tools != nil {
 		t.Errorf("%d sessions, first turn %+v", len(got), turn)
 	}
 }

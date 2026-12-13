@@ -183,6 +183,7 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 		}
 	}
 	b.WriteString(rulesBriefText)
+	b.WriteString(reviewPrompt(st.Review))
 	if len(st.Issues) > 0 {
 		b.WriteString(issuesPromptSection(st))
 	}

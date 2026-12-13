@@ -444,11 +444,17 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 
 	missing := m.MustHaves.Missing()
 	ready := len(missing) == 0 && len(openPoints(m.Questions)) == 0
+	var rev *review
+	if ready {
+		rev = reviewDraft(home, req, st, m.Change, opts)
+	}
+	ready = ready && (rev == nil || !rev.Blocking)
 	text := composeMessage(cat, m.Message, m.Refused, m.Questions)
 	if ready {
 		uiProgress("context: plan is ready to confirm")
 		text += "\n\nThe plan is ready. Read it in plain words in the plain view. If it is right, confirm it and we start."
 	}
+	text += reviewNote(rev)
 
 	st.Pending = false
 	st.ChangeID = m.Change.ID
@@ -462,6 +468,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	}
 	st.Questions = m.Questions
 	st.Draft = &m.Change
+	st.Review = rev
 	if m.MockUI != nil {
 		st.MockUI = m.MockUI
 		st.MockRev++
@@ -510,7 +517,8 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	}
 	if _, err := home.Append(req, record.Event{Role: Role, Type: record.EvSpecWritten, Detail: map[string]any{
 		"turn": st.Turns, "change": m.Change.ID, "draft": true, "requirements": requirements, "scenarios": scenarios,
-		"missing": missing, "gate_open": !ready, "decided_for_you": newDecisions, "ref": map[string]any{
+		"missing": missing, "gate_open": !ready, "reviewed": rev != nil, "review_gaps": len(rev.lines()),
+		"decided_for_you": newDecisions, "ref": map[string]any{
 			"path": plainRef.Path, "sha256": plainRef.SHA256, "bytes": plainRef.Bytes,
 		},
 	}}); err != nil {
