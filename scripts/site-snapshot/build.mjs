@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Rebuilds site templates from templates.json: for each entry, serve its Web Mirror Studio mirror, snapshot the page.
+// Rebuilds site templates from templates/*.json (one file per family, so families do not edit the same file): for each entry,
+// serve its Web Mirror Studio mirror and snapshot the page. A file is an array of entries or { presets, templates }.
 //
 //   node build.mjs            every template
 //   node build.mjs cloudflare vercel   only these ids
 //
 // WMS_DIR names the web-mirror-studio checkout (default ~/Projects/web-mirror-studio); its sites/<host> folders are the mirrors.
 import { spawn, spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,18 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const wms = process.env.WMS_DIR ?? path.join(process.env.HOME, "Projects/web-mirror-studio");
 const out = path.join(here, "../../internal/ui/sitetemplates");
-const entries = JSON.parse(readFileSync(path.join(here, "templates.json"), "utf8"));
+const entries = [];
+// a flag written "@name" stands for the flags of presets[name] in any manifest file: pages of one site share their rules
+const presets = {};
+for (const file of readdirSync(path.join(here, "templates")).filter((f) => f.endsWith(".json")).sort()) {
+  const doc = JSON.parse(readFileSync(path.join(here, "templates", file), "utf8"));
+  if (Array.isArray(doc)) entries.push(...doc);
+  else {
+    Object.assign(presets, doc.presets ?? {});
+    entries.push(...(doc.templates ?? []));
+  }
+}
+const expand = (flags) => flags.flatMap((f) => (typeof f === "string" && f.startsWith("@") ? expand(presets[f.slice(1)] ?? []) : [f]));
 const only = process.argv.slice(2);
 
 const freePort = () =>
@@ -43,7 +55,7 @@ for (const e of entries) {
   const server = spawn("node", ["src/cli.js", "serve", path.join(wms, "sites", e.site), "--port", String(port)], { cwd: wms, stdio: "ignore" });
   try {
     if (!(await up(port))) throw new Error(`the mirror of ${e.site} did not start`);
-    const run = spawnSync("node", [path.join(here, "snapshot.mjs"), `http://127.0.0.1:${port}${e.path ?? "/"}`, out, "--name", e.id, "--source", `${e.site}${e.path ?? "/"}`, ...(e.flags ?? [])], { stdio: "inherit" });
+    const run = spawnSync("node", [path.join(here, "snapshot.mjs"), `http://127.0.0.1:${port}${e.path ?? "/"}`, out, "--name", e.id, "--source", `${e.site}${e.path ?? "/"}`, ...expand(e.flags ?? [])], { stdio: "inherit" });
     if (run.status !== 0) throw new Error(`snapshot of ${e.id} exited ${run.status}`);
   } catch (err) {
     failed++;
