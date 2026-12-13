@@ -3,7 +3,7 @@
     "id": "cloudflare",
     "site": "www.cloudflare.com",
     "path": "/",
-    "flags": ["--sections", "3", "--scrub", "--strip-attrs", "props,component-url,renderer-url,before-hydration-url,opts", "--rename", "cloudflare=>house", "--forbid", "cloudflare"]
+    "flags": ["--sections", "3", "--scrub", "--strip-attrs", "props,component-url,renderer-url,before-hydration-url,opts,api-url", "--rename", "cloudflare=>house", "--forbid", "cloudflare"]
   },
   {
     "id": "vercel",

@@ -15,26 +15,14 @@ func (c *mockCtx) composeScreen() string {
 	s := c.scr
 	layout := layoutOf(s)
 	verb, what, quickAdd := creates(s.Cta)
-	fab := quickAdd && c.fab()
-	composer := quickAdd && layout == layoutList && !fab || layout == layoutDetail && quickAdd && commentThread(s) || quickAdd && layout == layoutBoard && c.plannerShell() && !fab
+	composer := quickAdd && layout == layoutList || layout == layoutDetail && quickAdd && commentThread(s)
 	cls := "page ap"
 	if layout == layoutForm || layout == layoutSettings {
 		cls += " narrow"
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, `<div class="%s" data-layout="%s">`, cls, layout)
-	playToday := layout == layoutList && c.playful() && taskLike(s) && len(s.Items) >= 3
-	switch {
-	case playToday && c.phone():
-		b.WriteString(c.playHeader())
-	case c.playful() && c.phone() && (layout == layoutChart || layout == layoutList) && len(s.Items) > 0:
-		b.WriteString(c.playTop())
-	default:
-		if playToday {
-			b.WriteString(c.scene())
-		}
-		b.WriteString(c.pageHeader(layout, !composer && !fab && layout != layoutCart))
-	}
+	b.WriteString(c.pageHeader(layout, !composer && layout != layoutCart))
 	switch layout {
 	case layoutForm:
 		b.WriteString(c.formBody())
@@ -43,9 +31,6 @@ func (c *mockCtx) composeScreen() string {
 	case layoutCalendar:
 		b.WriteString(c.calendarBody())
 	case layoutBoard:
-		if composer {
-			b.WriteString(c.composeBar(verb, what))
-		}
 		b.WriteString(c.boardBody())
 	case layoutSettings:
 		b.WriteString(c.settingsBody())
@@ -66,8 +51,8 @@ func (c *mockCtx) composeScreen() string {
 
 // composeBar is the quick-add bar above a list or a board: a plus, what it adds, and the screen's one primary button.
 func (c *mockCtx) composeBar(verb, what string) string {
-	return fmt.Sprintf(`<div class="compose" data-k="compose">%s<span class="in">%s</span>%s<button type="button" class="btn">%s</button></div>`,
-		iconPlus, esc(c.composerPlaceholder(verb, what)), c.composerTools(), esc(c.scr.Cta))
+	return fmt.Sprintf(`<div class="compose" data-k="compose">%s<span class="in">%s</span><button type="button" class="btn">%s</button></div>`,
+		iconPlus, esc(composerHint(verb, what)), esc(c.scr.Cta))
 }
 
 func taskLike(s rolecontext.MockScreen) bool {
@@ -86,23 +71,7 @@ func (c *mockCtx) doneSummary() string {
 	if !taskLike(c.scr) || len(items) < 3 || len(items) > 14 || done == 0 {
 		return ""
 	}
-	if g := c.glance(); g != "" {
-		return g
-	}
-	if c.playful() && c.phone() {
-		return ""
-	}
-	if c.phone() && !c.playful() {
-		return fmt.Sprintf(`<div class="prog ring" data-k="progress">%s<div><p><b class="num">%d</b><span class="of">/%d</span></p><small>Done</small></div></div>`, ringSVG(done, len(items)), done, len(items))
-	}
 	return fmt.Sprintf(`<div class="prog" data-k="progress"><p><b class="num">%d of %d</b> done</p>%s</div>`, done, len(items), tally(quantity{Value: float64(done), Max: float64(len(items)), Ratio: true}, "Done"))
-}
-
-// ringSVG is the phone's progress: a ring that fills as the day is done, with the count beside it.
-func ringSVG(done, total int) string {
-	const circ = 2 * math.Pi * 18
-	return fmt.Sprintf(`<svg class="rg" viewBox="0 0 44 44" role="img" aria-label="Done: %d of %d"><circle class="tr" cx="22" cy="22" r="18"/><circle class="vl" cx="22" cy="22" r="18" stroke-dasharray="%.1f %.1f" transform="rotate(-90 22 22)"/></svg>`,
-		done, total, circ*float64(done)/float64(total), circ)
 }
 
 const (
@@ -125,9 +94,6 @@ func composerHint(verb, what string) string {
 }
 
 func (c *mockCtx) pageHeader(layout string, withCta bool) string {
-	if c.plannerShell() && c.device != "mobile" && (layout == layoutCalendar || layout == layoutBoard) {
-		return c.compactHeader(layout, withCta)
-	}
 	s := c.scr
 	var b strings.Builder
 	b.WriteString(`<header class="ph" data-k="header"><div>`)
@@ -135,20 +101,11 @@ func (c *mockCtx) pageHeader(layout string, withCta bool) string {
 	if s.Eyebrow != "" {
 		eyebrow = fmt.Sprintf(`<p class="eyb">%s</p>`, esc(s.Eyebrow))
 	}
-	if c.appShell() {
-		fmt.Fprintf(&b, `<div class="tt"><h1>%s</h1>%s</div>`, esc(s.Headline), eyebrow)
-	} else {
-		fmt.Fprintf(&b, `%s<h1>%s</h1>`, eyebrow, esc(s.Headline))
-	}
+	fmt.Fprintf(&b, `%s<h1>%s</h1>`, eyebrow, esc(s.Headline))
 	if s.Tagline != "" && layout != layoutDetail {
-		if c.plannerShell() && layout == layoutList {
-			fmt.Fprintf(&b, `<p class="sub lede">%s</p>`, lede(s.Tagline))
-		} else {
-			fmt.Fprintf(&b, `<p class="sub">%s</p>`, ink(s.Tagline))
-		}
+		fmt.Fprintf(&b, `<p class="sub">%s</p>`, ink(s.Tagline))
 	}
 	b.WriteString(`</div>`)
-	b.WriteString(c.headerTools(layout))
 	if withCta && s.Cta != "" && layout != layoutForm {
 		fmt.Fprintf(&b, `<div class="ph-a"><button type="button" class="btn">%s</button></div>`, esc(s.Cta))
 	}
@@ -235,18 +192,6 @@ func band(label string, n int) string {
 	return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span></h2>`, iconChev, esc(label), n)
 }
 
-// bandFor is a task list's band: the label and its count, and for what is late a ghost action to move it, as OpenTodo does.
-func (c *mockCtx) bandFor(label string, n int) string {
-	if c.plannerShell() && hasAny(words(label), "earlier", "overdue", "late", "missed") {
-		more := ""
-		if hasAny(words(c.scr.ID+" "+c.scr.Name), "today") {
-			more = `<span class="ba" aria-hidden="true">Move all to today</span>`
-		}
-		return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span>%s<span class="ba bg" aria-hidden="true">Reschedule…</span></h2>`, iconChev, esc(label), n, more)
-	}
-	return band(label, n)
-}
-
 // listBody draws a list as bands of rows: by the group each row names in its detail, or, for a to-do list with some of it
 // done, what is open and what is done. A plain list stays one run of rows.
 func (c *mockCtx) listBody() string {
@@ -265,7 +210,7 @@ func (c *mockCtx) listBody() string {
 		for g, h := range heads {
 			gs = append(gs, group{label: h, rest: true, idx: members[g]})
 		}
-	} else if taskLike(c.scr) && !c.playful() {
+	} else if taskLike(c.scr) {
 		var open, done []int
 		for i, it := range items {
 			if statusOf(it) == statusDone {
@@ -279,20 +224,6 @@ func (c *mockCtx) listBody() string {
 		}
 	}
 	var b strings.Builder
-	if c.playful() && c.plannerList() && gs == nil {
-		idx := make([]int, len(items))
-		for i := range idx {
-			idx[i] = i
-		}
-		return c.habitList(items, idx, nil)
-	}
-	if gs == nil && c.plannerList() {
-		idx := make([]int, len(items))
-		for i := range idx {
-			idx[i] = i
-		}
-		return c.taskList(items, idx, nil, screenCols(items, nil))
-	}
 	if gs == nil {
 		b.WriteString(`<ul class="rows" data-k="list">`)
 		for _, it := range items {
@@ -301,24 +232,8 @@ func (c *mockCtx) listBody() string {
 		b.WriteString(`</ul>`)
 		return b.String()
 	}
-	if c.phone() && c.plannerList() && len(gs) >= 2 {
-		labels := make([]string, len(gs))
-		counts := make([]int, len(gs))
-		for i, g := range gs {
-			labels[i], counts[i] = g.label, len(g.idx)
-		}
-		b.WriteString(c.weekStrip(labels, counts))
-	}
 	b.WriteString(`<div class="bands" data-k="bands">`)
 	for _, g := range gs {
-		if c.plannerList() {
-			text := func(i int) string { return items[i].Meta }
-			if g.rest {
-				text = func(i int) string { _, r := groupOf(items[i]); return r }
-			}
-			fmt.Fprintf(&b, `<section class="grp">%s%s</section>`, c.bandFor(g.label, len(g.idx)), c.taskList(items, g.idx, text, screenCols(items, text)))
-			continue
-		}
 		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="list">`, band(g.label, len(g.idx)))
 		for _, i := range g.idx {
 			text := items[i].Meta
@@ -335,9 +250,6 @@ func (c *mockCtx) listBody() string {
 
 // card is one box on the board: a ring when the board is of tasks, then its title, its second line and its detail.
 func (c *mockCtx) card(it rolecontext.MockItem, st, metaText string) string {
-	if c.plannerShell() && taskLike(c.scr) {
-		return c.taskCard(it, st, metaText)
-	}
 	ring := ""
 	if taskLike(c.scr) {
 		ring = `<span class="mk" aria-hidden="true">` + markFor(st) + `</span>`
@@ -363,15 +275,12 @@ func (c *mockCtx) boardBody() string {
 	var b strings.Builder
 	b.WriteString(`<div class="cols" data-k="board">`)
 	for g, head := range heads {
-		fmt.Fprintf(&b, `<section class="col"><h3><span>%s</span><span class="n">%d</span>%s</h3><ul>`, esc(head), len(members[g]), c.colTools())
+		fmt.Fprintf(&b, `<section class="col"><h3><span>%s</span><span class="n">%d</span></h3><ul>`, esc(head), len(members[g]))
 		for _, i := range members[g] {
 			_, rest := groupOf(items[i])
 			b.WriteString(c.card(items[i], statusOf(items[i]), rest))
 		}
 		b.WriteString(`</ul></section>`)
-	}
-	if c.plannerShell() {
-		b.WriteString(`<section class="col add" aria-hidden="true">` + icon("plus") + `<span>Add a section</span></section>`)
 	}
 	b.WriteString(`</div>`)
 	return b.String()
@@ -464,9 +373,6 @@ func (c *mockCtx) calendarBody() string {
 	first, last = min(first, dayStart), max(last, dayEnd)
 	assignLanes(timed)
 	var b strings.Builder
-	if c.plannerShell() && c.device == "mobile" {
-		b.WriteString(`<div class="cbar" aria-hidden="true">` + c.calendarBar() + `</div>`)
-	}
 	fmt.Fprintf(&b, `<div class="cal" data-k="calendar" style="--hh:%dpx"><div class="hrs" style="height:%dpx" aria-hidden="true">`, hourPx, (last-first)*hourPx)
 	for h := first; h <= last; h++ {
 		fmt.Fprintf(&b, `<span style="top:%dpx">%02d:00</span>`, (h-first)*hourPx, h%24)
@@ -481,13 +387,6 @@ func (c *mockCtx) calendarBody() string {
 		if h < roomPx {
 			short = " short"
 		}
-		if c.plannerShell() {
-			t := parseTask(it)
-			fmt.Fprintf(&b, `<li class="slot pl h%d%s row-toggle s-%s" style="top:%.1fpx;height:%.1fpx;left:calc(100%% * %d / %d);width:calc(100%% / %d - %dpx)">%s<b>%s</b><small>%s</small></li>`,
-				hueOf(cmpStr(t.project, it.Title)), short, orNone(st), top, h, p.lane, p.lanes, p.lanes, laneGap(p.lanes), srStatus(st), esc(it.Title),
-				esc(clock(p.sl.start)+"–"+clock(p.sl.end)+" "+spanText(p.sl.end-p.sl.start)))
-			continue
-		}
 		fmt.Fprintf(&b, `<li class="slot%s row-toggle s-%s" style="top:%.1fpx;height:%.1fpx;left:calc(100%% * %d / %d);width:calc(100%% / %d - %dpx)">%s<div class="sh"><b>%s</b><span class="meta num">%s</span></div>%s</li>`,
 			short, orNone(st), top, h, p.lane, p.lanes, p.lanes, laneGap(p.lanes), srStatus(st), esc(it.Title), esc(clock(p.sl.start)+"–"+clock(p.sl.end)), smallIf(h >= roomPx, it.Text))
 	}
@@ -495,9 +394,6 @@ func (c *mockCtx) calendarBody() string {
 		fmt.Fprintf(&b, `<li class="now" style="top:%.1fpx" aria-hidden="true"></li>`, float64(now-first*60)/60*hourPx)
 	}
 	b.WriteString(`</ol></div>`)
-	if len(loose) > 0 && c.plannerShell() {
-		return c.allDay(items, loose) + b.String()
-	}
 	if len(loose) > 0 {
 		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="unscheduled">`, band("Unscheduled", len(loose)))
 		for _, i := range loose {
@@ -621,9 +517,6 @@ func tally(q quantity, label string) string {
 
 func (c *mockCtx) chartBody() string {
 	items := c.scr.Items
-	if c.playful() && habitAreas(items) {
-		return c.areasBody()
-	}
 	t, qs, ok := sumOf(items)
 	var b strings.Builder
 	b.WriteString(`<div class="fin">`)
@@ -816,33 +709,4 @@ var numericRe = regexp.MustCompile(`^[\s$€£¥\d.,:/–\-%+]+$`)
 
 func numeric(m string) bool {
 	return numericRe.MatchString(m) && strings.ContainsAny(m, "0123456789")
-}
-
-// composerPlaceholder is what the quick-add bar says: in a planner it names the thing and for which day, as OpenTodo's
-// "Add a task for today..." does. The action's own words stay on its button, so the screen says them once.
-func (c *mockCtx) composerPlaceholder(verb, what string) string {
-	if !c.plannerShell() {
-		return composerHint(verb, what)
-	}
-	w := words(c.scr.ID + " " + c.scr.Name + " " + c.scr.Headline)
-	suffix := ""
-	switch {
-	case hasAny(w, "today"):
-		suffix = " for today"
-	case hasAny(w, "upcoming", "tomorrow"):
-		suffix = " for tomorrow"
-	case layoutOf(c.scr) == layoutBoard && c.scr.Headline != "" && len([]rune(c.scr.Headline)) <= 16:
-		suffix = " in " + c.scr.Headline
-	}
-	what = strings.TrimSpace(what)
-	for _, article := range []string{"a ", "an ", "the "} {
-		if strings.HasPrefix(strings.ToLower(what), article) {
-			what = what[len(article):]
-			break
-		}
-	}
-	if what == "" {
-		what = strings.ToLower(verb)
-	}
-	return capFirst(what) + suffix + "…"
 }

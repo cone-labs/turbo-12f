@@ -30,22 +30,45 @@ What the tool changes on the way:
 - **Dropped:** scripts, trackers, iframes, dev overlays, cookie banners, every `href` (they become `#`), inline opacity
   that a scroll-reveal script left at 0.
 
-Options: `--sections N` keeps the first N sections, the closing band and a short footer; `--keep 0,3,-1` names the sections
-(`--list` prints them); `--no-scripts` reads the server-rendered page for sites whose own scripts redirect or blank it;
-`--drop "sel,sel"` removes elements; `--forbid "word,word"` refuses to write a page that still holds a word (use it for
-anything taken from a signed-in account); `--stay-bottom` stops the scroll pass at the bottom, for pages whose reveal
-resets when scrolled back.
+Common options: `--sections N` keeps the first N sections, the closing band and a short footer; `--keep 0,3,-1` names the
+sections (`--list` prints them); `--no-scripts` reads the server-rendered page for sites whose own scripts redirect or blank it;
+`--drop "sel,sel"` removes elements; `--forbid "word,word"` refuses to write a page that still holds a word (use it for the
+site's own name and for anything taken from a signed-in account); `--rename "regex=>word"` renames the site's name inside class
+names and variables; `--scrub` removes every word that is not a slot (hidden text, svg titles, aria-labels, logo sprites);
+`--stay-bottom` stops the scroll pass at the bottom, for pages whose reveal resets when scrolled back. The page's own CSS
+animations play (the tool pauses them only while it measures; `--pause` keeps that rule in the output).
 
-`scripts/site-snapshot/templates.json` lists every template (id, mirror folder, path, options); `node build.mjs [id…]` serves
-each mirror and rebuilds them. Add an entry there and nowhere else.
+Each family needed more options (app shells, rows of data, a live clock, grids a script laid out, hydrated shops). They are
+listed with the pages that use them in the family notes, and every one is off unless a manifest entry names it:
+
+| Family | Note | Templates |
+| :--- | :--- | :--- |
+| Landing | this note | `cloudflare`, `vercel`, `tines` |
+| Dashboard | `site-templates-dashboard.md` | `dash-*` (OpenTodo, FlyBudget, the factory's own UI, Vercel and Neon dashboards) |
+| Phone app | `site-templates-mobile.md` | `app-*` (OpenTodo, desktop and 390 px) |
+| Shop | `site-templates-shop.md` | `shop-volare-*`, `shop-horizon-*` |
+| Countdown | `site-templates-countdown.md` | `countdown-aisle-*`, `countdown-config-*` |
+| Blog | `site-templates-blog.md` | `blog-paper-*`, `blog-dark-*`, `blog-card-*` |
+| Portfolio | `site-templates-portfolio.md` | `portfolio-studio-*`, `portfolio-calm-*`, `portfolio-web-*` |
+
+Some flag names exist several times for reasons of history: `--scrub` (words outside slots), `--scrub-attrs` (shop: attributes that
+hold an original text, and a build that fails when one is left) and `--scrub-account` (dashboard: ids and data attributes of a
+signed-in account); `--role`, `--role-as`, `--roles` and `--app-roles` each force the role of the text inside a selector, with
+different separators (mobile, shop, portfolio, dashboard). Merge them the next time one of them is touched.
+
+`scripts/site-snapshot/templates/*.json` lists every template, one file per family (an array of entries, or
+`{ presets, templates }`: id, mirror folder, path, options; a `@name` option expands a preset). `node build.mjs [id…]` serves
+each mirror and rebuilds them. Add an entry to the family's file and nowhere else. An entry with `url` takes a running app
+instead of a mirror (the factory's own UI).
 
 ## How a spec uses one
 
 `siteTemplateFor(spec, screen)` (in `internal/ui/mockui_site.go`) asks the family: `siteForLanding`, `siteForDashboard`, …
 one small file each, and may choose a different template for each screen, by its layout. `siteDoc` fills the slots from the
 screen being shown, puts the project's colours on the variables, and adds the comment layer. Every navigation link carries
-`data-screen`, so the viewer's screen switch works. A screen a family has no template for is drawn by the drawn flavour
-(`renderDrawnMockUI`), so the two can live side by side while templates are added.
+`data-screen`, so the viewer's screen switch works. Two things are still drawn by Go code, because no website page exists for
+them: the `game` template, and the calm (smooth) landing, whose reference page is empty without its scroll scripts
+(`TestOnlyTheCalmLandingIsDrawnAndEveryOtherFlavourIsAWebsitePage` keeps that list honest).
 
 **The words.** A page has far more text boxes than a screen has words. The screen's own words (headline, tagline, items,
 button) go to the boxes they belong to, in order. The Copywriter, a pass after the Designer
@@ -56,7 +79,7 @@ long page repeats the screen's words; nothing else breaks.
 
 ## Adding a template
 
-1. Add an entry to `templates.json`; `npm install` once in `scripts/site-snapshot`; `node build.mjs <id>`.
+1. Add an entry to the family's file in `templates/`; `npm install` once in `scripts/site-snapshot`; `node build.mjs <id>`.
    (`WMS_DIR` names the web-mirror-studio checkout whose `sites/<host>` folders are the mirrors.)
 2. Look at it at 1280, 768 and 390 wide, in the project's colours, in a dark palette and with a grey primary. Fix what the
    tool cannot with `--drop`, `--keep` and `--no-scripts`.

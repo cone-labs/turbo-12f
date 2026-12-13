@@ -1,10 +1,7 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
-	"testing"
 
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
@@ -84,40 +81,6 @@ func openTodoSpec() rolecontext.MockUISpec {
 // quillPhoneSpec is the same app on a phone: four tabs and the round add button.
 func quillPhoneSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{Template: rolecontext.TemplateMobileApp, Mood: "calm", Font: "sans", Brand: "Quill Tasks", Theme: plannerTheme, Screens: plannerScreens()}
-}
-
-func plannerSamples() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{"quill-desk": openTodoSpec(), "quill-phone": quillPhoneSpec(), "sprout-phone": sproutPhoneSpec(), "stress-desk": stressSpec(rolecontext.TemplateDashboard), "stress-phone": stressSpec(rolecontext.TemplateMobileApp)}
-}
-
-// TestWritePlannerSamples writes every screen of the planner samples in every design and device.
-func TestWritePlannerSamples(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_HTML_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_HTML_DIR names the folder the sample pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	only := os.Getenv("T12_MOCK_ONLY")
-	for name, spec := range plannerSamples() {
-		if only != "" && !strings.Contains(name, only) {
-			continue
-		}
-		for _, s := range spec.Screens {
-			for _, design := range allDesigns {
-				if d := os.Getenv("T12_MOCK_DESIGN"); d != "" && d != design {
-					continue
-				}
-				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
-					if err := os.WriteFile(filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
-	}
 }
 
 // sproutPhoneSpec is a habit app in Finch's mood: the same habits as rewards, a scene above them and a tree that grows.

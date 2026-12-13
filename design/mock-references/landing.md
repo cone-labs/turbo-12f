@@ -1,5 +1,9 @@
 # Landing: real references and what the mock takes from them
 
+Status: only the smooth flavour (easehealth) is still drawn (`internal/ui/mockui_landing.go`). Neon, minimal and cute are pages of
+cloudflare.com, vercel.com and tines.com now (`siteForLanding`, `site-templates.md`); the sections on them below are the measurements
+of the drawn pages they replaced. `landingFlavourOf` still picks the flavour from the mood.
+
 Study only. Nothing here is copied: no text, logo, photo or illustration; only structure, scale, rhythm and colour roles. The four sites were picked by the owner and mirrored with Web Mirror Studio (`/home/thearesia/Projects/web-mirror-studio/sites/<host>/`); no new capture, no candidate hunt (rejected candidates: none, the set is the owner's).
 
 Measured in headless Chromium from `getComputedStyle`, home page only, at viewport 1280 and 390. Hex values are sRGB (Tines uses display-p3; converted through a canvas). Screenshots are in `/tmp/refs/landing/` at device scale 1.25 (a 1280 page is 1600px wide): `<site>-1280.png`, `<site>-390.png` (full page, `fullPage:true`), `<site>-hero-1280.png`, `<site>-hero-390.png`, and `<site>-y-<section>.png` (viewport shots at scroll positions). Reading the full-page images of ease, cloudflare and tines: they blank out where sections are pinned or revealed on scroll, so use the `-y-` shots for those bands.

@@ -1,20 +1,11 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
-	"strings"
-	"testing"
-
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
 func dashItem(title, text, meta string) rolecontext.MockItem {
 	return rolecontext.MockItem{Title: title, Text: text, Meta: meta}
-}
-
-func dashDone(title, text, meta string) rolecontext.MockItem {
-	return rolecontext.MockItem{Title: title, Text: text, Meta: meta, Emoji: "✅"}
 }
 
 // householdSpec is a family budget with a few things around it: the shape the budget reference (FlyBudget) is for.
@@ -181,47 +172,6 @@ func quillSpec() rolecontext.MockUISpec {
 	}
 }
 
-func dashboardSamples() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{
-		"dash-household": householdSpec(), "dash-studio": studioSpec(), "dash-bakery": bakerySpec(), "dash-planner": plannerMock(), "dash-two": twoScreens(householdSpec()), "dash-festive": festive(householdSpec()),
-		"phone-sprout": sproutPlaySpec(), "phone-quill": quillSpec(),
-	}
-}
-
-// TestWriteDashboardSamples writes every screen of the dashboard and phone-app samples in every design and device.
-func TestWriteDashboardSamples(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_HTML_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_HTML_DIR names the folder the sample pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, spec := range dashboardSamples() {
-		for _, s := range spec.Screens {
-			for _, design := range allDesigns {
-				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
-					if err := os.WriteFile(filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
-	}
-}
-
-func TestEveryDashboardSampleIsAWholePage(t *testing.T) {
-	for name, spec := range dashboardSamples() {
-		for _, s := range spec.Screens {
-			doc := renderDrawnMockUI(spec, s.ID, "desktop", designBrand, "n", mockNow)
-			if !strings.Contains(doc, "<h1>") || strings.Contains(doc, "%!") {
-				t.Errorf("%s/%s is not a whole page", name, s.ID)
-			}
-		}
-	}
-}
-
 func twoScreens(s rolecontext.MockUISpec) rolecontext.MockUISpec {
 	s.Screens = s.Screens[:2]
 	return s
@@ -230,4 +180,8 @@ func twoScreens(s rolecontext.MockUISpec) rolecontext.MockUISpec {
 func festive(s rolecontext.MockUISpec) rolecontext.MockUISpec {
 	s.Mood = "festive"
 	return s
+}
+
+func dashDone(title, text, meta string) rolecontext.MockItem {
+	return rolecontext.MockItem{Title: title, Text: text, Meta: meta, Emoji: "✅"}
 }

@@ -94,7 +94,7 @@ func (c *mockCtx) siteWords() *siteWords {
 			p[role] = nil
 		}
 	}
-	fallback := nonEmpty([]string{s.Headline, spec.Brand, s.Name})
+	fallback := nonEmpty([]string{s.Headline, spec.Brand, s.Name, s.ID})
 	for role, pool := range p {
 		if pool == nil {
 			p[role] = &sitePool{own: fallback, used: map[string]bool{}}
@@ -123,6 +123,9 @@ func (w *siteWords) pick(role string, want int) string {
 	}
 	if role == "nav" || role == "wordmark" || role == "brand" {
 		all := append(append([]string{}, pool.own...), pool.more...)
+		if len(all) == 0 {
+			return ""
+		}
 		s := all[pool.next%len(all)]
 		pool.next++
 		return s

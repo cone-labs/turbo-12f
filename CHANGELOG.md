@@ -29,7 +29,7 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
   launch countdown, a blog and a portfolio, each picked by the project's mood and colours.
 - A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
 - Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
-- Loud, dark and playful landing mocks are real website pages in your colours and words, not drawn copies.
+- Mocks are real website pages in your colours and words, not drawn copies; only the calm landing and games are drawn.
 
 ### Fixed
 

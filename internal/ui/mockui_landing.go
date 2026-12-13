@@ -144,50 +144,31 @@ func rampTint(hue, bg string, step, satCap float64) string {
 	return hexOfHSL(h, min(s, satCap), min(max(l, 0), 1))
 }
 
-func (c *mockCtx) landingVars(fl landingFlavour) string {
+// landingVars are the calm landing's own tokens: contrast-safe text colours, a ramp of tints of the primary and a plate colour.
+func (c *mockCtx) landingVars() string {
 	th := c.th
 	v := fmt.Sprintf(`--lm:%s;--lp:%s;--lg:%s`,
 		fitOn(th.Muted, th.Background, th.Text, 4.5), fitOn(th.Primary, th.Background, th.Text, 4.5), fitOn(th.Primary, th.Background, th.Text, 3))
-	switch fl {
-	case flavourSmooth:
-		v += fmt.Sprintf(`;--t1:%s;--t2:%s;--t3:%s;--plate:%s`,
-			tintFor(rampTint(th.Primary, th.Background, .06, .5), th.Text, th.Background),
-			tintFor(rampTint(th.Primary, th.Background, .12, .45), th.Text, th.Background),
-			tintFor(rampTint(th.Primary, th.Background, .21, .4), th.Text, th.Background),
-			tintFor(rampTint(th.Secondary, th.Background, .22, .3), th.Text, th.Background))
-		if c.design.Brand && c.spec.Font == "serif" {
-			v += `;--fb:` + fontStacks["sans"]
-		} else {
-			v += `;--fb:var(--font)`
-		}
-	case flavourNeon:
-		v += c.neonVars()
-	case flavourMinimal:
-		v += c.minimalVars()
-	case flavourCute:
-		for i, h := range []string{th.Primary, th.Secondary, th.Accent, th.Secondary, th.Accent, th.Primary} {
-			v += fmt.Sprintf(`;--h%d:%s`, i, fitOn(h, th.Background, th.Text, 4.5))
-		}
-		v += fmt.Sprintf(`;--lt:%s`, fitOn(mix(th.Background, th.Primary, .5), th.Background, th.Text, 3))
-		v += c.cuteVars()
+	v += fmt.Sprintf(`;--t1:%s;--t2:%s;--t3:%s;--plate:%s`,
+		tintFor(rampTint(th.Primary, th.Background, .06, .5), th.Text, th.Background),
+		tintFor(rampTint(th.Primary, th.Background, .12, .45), th.Text, th.Background),
+		tintFor(rampTint(th.Primary, th.Background, .21, .4), th.Text, th.Background),
+		tintFor(rampTint(th.Secondary, th.Background, .22, .3), th.Text, th.Background))
+	if c.design.Brand && c.spec.Font == "serif" {
+		v += `;--fb:` + fontStacks["sans"]
+	} else {
+		v += `;--fb:var(--font)`
 	}
 	return v
 }
 
-// windowCSSFor: only the flavours that draw product windows carry their stylesheet.
-func windowCSSFor(fl landingFlavour) string {
-	if fl == flavourMinimal || fl == flavourCute {
-		return landingWindowCSS
-	}
-	return ""
-}
-
+// landingPage draws the calm landing: the one landing flavour that no website template stands in for.
 func (c *mockCtx) landingPage() (css, body string) {
-	fl := landingFlavourOf(c.spec)
-	css = plateCSS + landingBaseCSS + windowCSSFor(fl) + strings.ReplaceAll(landingFlavourCSS[fl], "@fl", `.app[data-fl="`+string(fl)+`"]`) +
-		`.app[data-fl="` + string(fl) + `"]{` + c.landingVars(fl) + `}`
+	fl := flavourSmooth
+	css = plateCSS + landingBaseCSS + strings.ReplaceAll(landingSmoothCSS, "@fl", `.app[data-fl="`+string(fl)+`"]`) +
+		`.app[data-fl="` + string(fl) + `"]{` + c.landingVars() + `}`
 	body = fmt.Sprintf(`<div class="app" data-fl="%s"><header class="tb lp-tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn lp-mn">%s</main><footer class="mn lp-fw" data-k="footer"><div class="page lp-foot">%s</div></footer></div>`,
-		fl, c.brandMark(), c.nav(""), c.landingNext(), c.landingMain(fl), c.landingFoot(fl))
+		fl, c.brandMark(), c.nav(""), c.landingNext(), c.landingMain(), c.landingFoot())
 	return css, body
 }
 
@@ -211,42 +192,34 @@ func (c *mockCtx) nextTo(class string, arrow bool) string {
 	return fmt.Sprintf(`<a class="%s" href="%s" data-screen="%s">%s%s</a>`, class, esc(c.screenURL(n.ID)), esc(n.ID), esc(n.Name), icon)
 }
 
-// closingBand reports whether the page ends in the headline and action again: only on the first
-// screen and only when there are at least three things to have scrolled past.
 func (c *mockCtx) hasNext() bool { return c.idx+1 < len(c.spec.Screens) }
 
+// closingBand reports whether the page ends in the headline and action again: only on the first
+// screen and only when there are at least three things to have scrolled past.
 func (c *mockCtx) closingBand() bool { return c.idx == 0 && len(c.scr.Items) >= 3 }
 
-func (c *mockCtx) landingMain(fl landingFlavour) string {
+func (c *mockCtx) landingMain() string {
 	s := c.scr
 	plans := pricedCount(s.Items) >= 2
 	var b strings.Builder
-	fmt.Fprintf(&b, `<div class="page lp" data-layout="landing" data-flavour="%s">`, fl)
+	fmt.Fprintf(&b, `<div class="page lp" data-layout="landing" data-flavour="%s">`, flavourSmooth)
 	if c.idx == 0 {
-		b.WriteString(c.landingHero(fl))
-		if strip := c.landingStrip(fl); strip != "" {
-			b.WriteString(strip)
-		}
-		if fl == flavourNeon {
-			b.WriteString(c.neonMap())
+		b.WriteString(c.smoothHero())
+		if len(s.Items) > 0 {
+			b.WriteString(lpStrip(s.Items))
 		}
 	} else {
 		b.WriteString(c.landingHead(!plans))
 	}
 	switch {
 	case plans:
-		var grid strings.Builder
-		fmt.Fprintf(&grid, `<div class="plans" data-k="plans" style="%s">`, gridStyle(len(s.Items), 1))
+		fmt.Fprintf(&b, `<div class="plans" data-k="plans" style="%s">`, gridStyle(len(s.Items), 1))
 		for _, it := range s.Items {
-			fmt.Fprintf(&grid, `<article class="plan row-toggle"><h3>%s</h3>%s%s%s</article>`, esc(it.Title), priceTag(it, ""), pText(it.Text, ""), ghostIf(s.Cta))
+			fmt.Fprintf(&b, `<article class="plan row-toggle"><h3>%s</h3>%s%s%s</article>`, esc(it.Title), priceTag(it, ""), pText(it.Text, ""), ghostIf(s.Cta))
 		}
-		grid.WriteString(`</div>`)
-		b.WriteString(cells(fl, grid.String()))
+		b.WriteString(`</div>`)
 	case len(s.Items) > 0:
-		b.WriteString(c.landingPoints(fl))
-	}
-	if c.closingBand() {
-		b.WriteString(c.landingClosing(fl))
+		b.WriteString(c.landingPoints())
 	}
 	b.WriteString(`</div>`)
 	return b.String()
@@ -274,25 +247,6 @@ func (c *mockCtx) landingHead(withCta bool) string {
 	return b.String()
 }
 
-func (c *mockCtx) landingHero(fl landingFlavour) string {
-	switch fl {
-	case flavourNeon:
-		return c.neonHero()
-	case flavourMinimal:
-		return c.minimalHero()
-	case flavourCute:
-		return c.cuteHero()
-	}
-	return c.smoothHero()
-}
-
-func (c *mockCtx) landingStrip(fl landingFlavour) string {
-	if fl != flavourSmooth || len(c.scr.Items) == 0 {
-		return ""
-	}
-	return lpStrip(c.scr.Items)
-}
-
 func lpStrip(items []rolecontext.MockItem) string {
 	var b strings.Builder
 	b.WriteString(`<ul class="lp-strip" data-k="strip">`)
@@ -303,54 +257,27 @@ func lpStrip(items []rolecontext.MockItem) string {
 	return b.String()
 }
 
-func (c *mockCtx) landingPoints(fl landingFlavour) string {
+func (c *mockCtx) landingPoints() string {
 	s := c.scr
-	n := len(s.Items)
-	if fl == flavourMinimal && n <= 3 {
-		return c.minimalStories()
-	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<div class="points" data-k="points" style="%s">`, gridStyle(n, 1))
+	fmt.Fprintf(&b, `<div class="points" data-k="points" style="%s">`, gridStyle(len(s.Items), 1))
 	for i, it := range s.Items {
-		lead := fmt.Sprintf(`<span class="idx num">%02d</span>`, i+1)
-		meta := ""
-		switch fl {
-		case flavourNeon:
-			lead = `<span class="lpm" aria-hidden="true">` + lpMark(i) + `</span>`
-		case flavourMinimal:
-			lead = `<div class="lp-pic lp-win" aria-hidden="true">` + c.lpWindow(i) + `</div>`
-		case flavourCute:
-			lead = `<span class="lpm" aria-hidden="true">` + cuteArt(i) + `</span>`
-			if it.Meta != "" {
-				meta = `<p class="lp-meta">` + esc(it.Meta) + `</p>`
-			}
-		}
-		fmt.Fprintf(&b, `<article class="pt row-toggle">%s<h3>%s</h3>%s%s</article>`, lead, esc(it.Title), meta, pText(it.Text, ""))
+		fmt.Fprintf(&b, `<article class="pt row-toggle"><span class="idx num">%02d</span><h3>%s</h3>%s</article>`, i+1, esc(it.Title), pText(it.Text, ""))
 	}
 	b.WriteString(`</div>`)
-	return cells(fl, b.String())
+	return b.String()
 }
 
-// cells frames neon's hairline grid with the four corner handles of the reference.
-func cells(fl landingFlavour, grid string) string {
-	if fl != flavourNeon {
-		return grid
+func (c *mockCtx) landingFoot() string {
+	nav := `<nav aria-label="All screens">` + c.nav("") + `</nav>`
+	fine := ""
+	if c.spec.Brand != "" {
+		fine = `<p class="lp-fine">© ` + esc(c.spec.Brand) + `</p>`
 	}
-	return `<div class="lp-cells">` + lpHandles + grid + `</div>`
-}
-
-const lpHandles = `<i class="lp-hd a"></i><i class="lp-hd b"></i><i class="lp-hd c"></i><i class="lp-hd d"></i>`
-
-func (c *mockCtx) landingClosing(fl landingFlavour) string {
-	switch fl {
-	case flavourNeon:
-		return c.neonClosing()
-	case flavourMinimal:
-		return c.minimalClosing()
-	case flavourCute:
-		return c.cuteClosing()
+	if c.closingBand() {
+		return c.smoothEnd(nav, fine)
 	}
-	return ""
+	return `<div class="lp-links">` + c.brandMark() + nav + `</div>` + fine
 }
 
 // closingCta is the first screen's action said again at the foot of the page. It is not a .btn:
@@ -360,16 +287,4 @@ func (c *mockCtx) closingCta() string {
 		return ""
 	}
 	return fmt.Sprintf(`<button type="button" class="lpb">%s</button>`, esc(c.scr.Cta))
-}
-
-func (c *mockCtx) landingFoot(fl landingFlavour) string {
-	nav := `<nav aria-label="All screens">` + c.nav("") + `</nav>`
-	fine := ""
-	if c.spec.Brand != "" {
-		fine = `<p class="lp-fine">© ` + esc(c.spec.Brand) + `</p>`
-	}
-	if fl == flavourSmooth && c.closingBand() {
-		return c.smoothEnd(nav, fine)
-	}
-	return `<div class="lp-links">` + c.brandMark() + nav + `</div>` + fine
 }

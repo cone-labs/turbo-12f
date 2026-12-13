@@ -2,9 +2,6 @@ package ui
 
 import (
 	"maps"
-	"os"
-	"path/filepath"
-	"testing"
 
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
@@ -48,28 +45,6 @@ func landingSpec() rolecontext.MockUISpec {
 					{Title: "Plus", Text: "Sync on five devices and attachments", Meta: "$6 per month"},
 					{Title: "Team", Text: "Shared notebooks with roles", Meta: "$12 per month"},
 				}},
-		},
-	}
-}
-
-func portfolioSpec() rolecontext.MockUISpec {
-	return rolecontext.MockUISpec{
-		Template: rolecontext.TemplatePortfolio, Mood: "elegant", Font: "serif", Brand: "Mara Lindqvist",
-		Theme: sampleTheme("#faf7f2", "#ffffff", "#1c1917", "#57534e", "#9a3412", "#78350f", "#b45309"),
-		Screens: []rolecontext.MockScreen{
-			{ID: "work", Name: "Work", Eyebrow: "Product designer", Headline: "Interfaces for things people use every day", Tagline: "Six years of calm, legible software for health, travel and small business.", Cta: "Get in touch",
-				Items: []rolecontext.MockItem{
-					{Title: "Clinic booking", Text: "A booking flow that cut phone calls by half", Meta: "2025"},
-					{Title: "Rail companion", Text: "Journey planning for a regional railway", Meta: "2024"},
-					{Title: "Shopkeeper", Text: "Inventory for independent bakeries", Meta: "2024"},
-					{Title: "Field notes", Text: "A reading app for naturalists", Meta: "2022"},
-				}},
-			{ID: "case-study", Name: "Clinic booking", Eyebrow: "Case study · 2025", Headline: "Clinic booking", Tagline: "Patients booked by phone, and the front desk spent most of the day on it. We rebuilt the flow around the three questions people actually ask.", Cta: "Next project",
-				Items: []rolecontext.MockItem{
-					{Title: "Role", Text: "Lead designer"}, {Title: "Team", Text: "Two designers, three engineers"}, {Title: "Timeline", Text: "Four months"}, {Title: "Result", Text: "Phone bookings down 52%"},
-				}},
-			{ID: "contact", Name: "Contact", Headline: "Say hello", Cta: "Send message",
-				Items: []rolecontext.MockItem{{Title: "Name", Meta: "Your name"}, {Title: "Email", Meta: "you@example.com"}, {Title: "Message", Text: "What would you like to make?"}}},
 		},
 	}
 }
@@ -193,36 +168,9 @@ func sproutSpec() rolecontext.MockUISpec {
 	}
 }
 
-func familySpecs() map[string]rolecontext.MockUISpec {
-	specs := map[string]rolecontext.MockUISpec{
-		"countdown": countdownSpec(), "landing": landingSpec(), "portfolio": portfolioSpec(), "shop": shopSpec(), "game": gameSpec(), "action-game": actionGameSpec(),
-		"wedding": weddingSpec(), "sprout": sproutSpec(),
-	}
-	maps.Copy(specs, contentSpecs())
+// drawnSpecs are the specs that no website template answers for: the game family and the calm landing.
+func drawnSpecs() map[string]rolecontext.MockUISpec {
+	specs := map[string]rolecontext.MockUISpec{"game": gameSpec(), "action-game": actionGameSpec()}
+	maps.Copy(specs, smoothLandings())
 	return specs
-}
-
-func TestWriteMockSamples(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_HTML_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_HTML_DIR names the folder the sample pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	specs := familySpecs()
-	specs["app-planner"], specs["app-bakery"], specs["app-phone"] = plannerMock(), bakeryMock(), func() rolecontext.MockUISpec { s := todoMock(); s.Template = rolecontext.TemplateMobileApp; return s }()
-	for name, spec := range specs {
-		for _, s := range spec.Screens {
-			for _, design := range []string{designCircuit, designPaddock, designBrand} {
-				for _, device := range []string{"desktop", "mobile"} {
-					doc := renderDrawnMockUI(spec, s.ID, device, design, "n", mockNow)
-					f := filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html")
-					if err := os.WriteFile(f, []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
-	}
 }

@@ -18,7 +18,7 @@ import (
 // the cards and a card that has none takes a name from the Copywriter's lists.
 func siteForShop(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, _ string) string {
 	look := "horizon"
-	if shopFlavourOf(spec) == flavourWarm {
+	if shopWarm(spec) {
 		look = "volare"
 	}
 	page := "info"
