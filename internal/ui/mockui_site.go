@@ -146,6 +146,7 @@ func (c *mockCtx) siteDoc(id, nonce string) (string, bool) {
 		}
 		return `data-screen="` + esc(sc.ID) + `"` + cur
 	})
+	page = c.cdSiteTokens(page)
 	page = strings.Replace(page, "{{title}}", esc(c.spec.Brand+" · "+c.scr.Name), 1)
 	page = strings.Replace(page, "{{theme}}", siteThemeCSS(c.th), 1)
 	page = strings.Replace(page, "<html ", `<html data-device="`+c.device+`" `, 1)

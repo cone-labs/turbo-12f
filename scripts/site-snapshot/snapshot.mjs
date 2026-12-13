@@ -98,6 +98,27 @@ const pageOpts = {
 const minLen = Object.fromEntries(flagAll("--min-len", ";").split(";").filter(Boolean).map((r) => [r.split(":")[0], Number(r.split(":")[1])]));
 // --css and --fix both add rules after the page's own; a preset's rules and the page's own are joined
 const fixCss = [flagAll("--css", "\n"), flagAll("--fix", "\n")].filter(Boolean).join("\n");
+// --clock "<selector>" turns the element's figures into a live countdown (days, hours, minutes, seconds): see extractPage
+const clock = flag("--clock", "");
+// --dedupe-copies makes a text that a page draws twice (the second copy of a rolling hover label) one slot
+const dedupe = args.includes("--dedupe-copies");
+// --set "selector => text | selector => text": text the template always shows (or a {{token}} the renderer fills), not a slot
+const set = flag("--set", "").split("|").map((p) => p.split("=>").map((s) => s.trim())).filter((p) => p.length === 2 && p[0]);
+// --rows "selector" --row-fields "title=sel;meta=sel;text=sel": the rows the selector matches become one row that the renderer
+// repeats for every item of the screen, its fields filled as {{r.title}} {{r.meta}} {{r.text}}; sel is relative to the row
+const rows = flag("--rows", "");
+const rowFields = flag("--row-fields", "").split(";").map((p) => [p.slice(0, p.indexOf("=")).trim(), p.slice(p.indexOf("=") + 1).trim()]).filter((p) => p[0] && p[1]);
+// --enable "selector": switches a disabled control on (a form that waits for input looks dead in a mock)
+const enable = flag("--enable", "");
+// --nav-row "selector": the first element it matches becomes the link to one screen, which the renderer repeats for every screen
+// ({{n.id}} {{n.name}} {{n.cur}}); the others are removed. For pages whose own menu is a button or has too few links.
+const navRow = flag("--nav-row", "");
+// --inline-colours: see below, where the body is written
+// --css "rules": a few rules added to the page, for what the page's own scripts did at a width (a menu it hid on a phone)
+// --replace "selector => html | selector => html": puts this markup (a {{token}} in it is filled by the renderer) in the elements
+const replace = flag("--replace", "").split("|").map((p) => p.split("=>").map((s) => s.trim())).filter((p) => p.length === 2 && p[0]);
+// --scrub-labels: removes aria-label and title attributes, which carry the original site's words outside the slots
+const scrubLabels = args.includes("--scrub-labels");
 
 // Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
 const scrollThrough = async (stay) => {
@@ -112,7 +133,7 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, nav, navExtra = [], roles = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false }) => {
+const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, nav, navExtra = [], roles = [], brand: brandSel = "", brandAdd = "", brandBar = "", blank = "", merge = "", literal = "", stripAttrs = [], solo = "", placeholders = false, clock = "", dedupe = false, set = [], rows = "", rowFields = [], enable = "", navRow = "", scrubLabels = false, replace = [] }) => {
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
   // ---- 0. app pages: screen switches, brand, text to clear or join (see the flags above) ----
@@ -228,6 +249,108 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     for (const el of [...body.querySelectorAll(unwrap)].reverse()) el.replaceWith(...el.childNodes);
     body.normalize();
   }
+  // A countdown clock: the figures inside `clock` get data-u="d|h|m|s" and the box data-target="{{target}}", which the mock
+  // viewer fills with the screen's target date and ticks; the labels and figures are fixed text, not slots. A clock that shows
+  // fewer than four units gets the missing ones as copies of its last pair (or line).
+  const box = clock ? body.querySelector(clock) : null;
+  if (box) {
+    const U = [["d", "Days"], ["h", "Hours"], ["m", "Minutes"], ["s", "Seconds"]];
+    const leaf = (e) => e && !e.children.length && e.textContent.trim();
+    const nums = [...box.querySelectorAll("*")].filter((e) => leaf(e) && /^\d+$/.test(e.textContent.trim()));
+    if (nums.length) {
+      // a label sits before or after its figure; copies go after the last pair
+      const before = leaf(nums[0].previousElementSibling) && !/\d/.test(nums[0].previousElementSibling.textContent);
+      const labelOf = (n) => (before ? n.previousElementSibling : n.nextElementSibling);
+      let last = nums[Math.min(nums.length, 4) - 1];
+      for (let i = 0; i < 4; i++) {
+        let n = nums[i];
+        if (!n) {
+          const l = labelOf(last);
+          const nl = l?.cloneNode(true);
+          const nn = last.cloneNode(true);
+          const tail = before ? last : l ?? last;
+          if (before) {
+            if (nl) tail.after(nl);
+            (nl ?? tail).after(nn);
+          } else {
+            tail.after(nn);
+            if (nl) nn.after(nl);
+          }
+          n = nn;
+          last = nn;
+        }
+        n.setAttribute("data-u", U[i][0]);
+        n.textContent = "00";
+        const l = labelOf(n);
+        if (l && leaf(l)) l.textContent = U[i][1];
+      }
+      for (const n of nums.slice(4)) n.remove();
+    } else {
+      const lines = [...box.querySelectorAll("*")].filter((e) => leaf(e) && /^\d[\d.,]*[+kKmM%]*\s+\S/.test(e.textContent.trim()));
+      // a line in a list item is copied with its item
+      const wrap = (e) => (e.parentElement !== box && e.parentElement.children.length === 1 ? e.parentElement : e);
+      const src = lines[lines.length - 1];
+      for (let i = lines.length; i < 4 && src; i++) {
+        const c = wrap(src).cloneNode(true);
+        wrap(lines[i - 1]).after(c);
+        lines.push(wrap(src) === src ? c : c.querySelector("*:not(:has(*))") ?? c);
+      }
+      lines.slice(0, 4).forEach((l, i) => (l.innerHTML = `<span data-u="${U[i][0]}">00</span> <span>${U[i][1]}</span>`));
+      for (const l of lines.slice(4)) wrap(l).remove();
+    }
+    box.setAttribute("data-target", "{{target}}");
+    box.setAttribute("role", "timer");
+  }
+  // Text that is not a slot: what --set and --rows write. Its nodes are skipped when slots are read.
+  const fixedNodes = new Set();
+  const setText = (el, text) => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const own = [];
+    while (w.nextNode()) if (w.currentNode.data.trim()) own.push(w.currentNode);
+    if (!own.length) {
+      el.textContent = text;
+      own.push(el.firstChild);
+    }
+    own[0].data = text;
+    own.slice(1).forEach((n) => (n.data = ""));
+    fixedNodes.add(own[0]);
+  };
+  for (const [sel, text] of set) for (const el of body.querySelectorAll(sel)) setText(el, text);
+  for (const [sel, html] of replace) {
+    for (const el of body.querySelectorAll(sel)) {
+      el.innerHTML = html;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) fixedNodes.add(w.currentNode);
+    }
+  }
+  if (rows) {
+    const els = [...body.querySelectorAll(rows)];
+    if (els.length) {
+      const proto = els[0];
+      for (const [name, sel] of rowFields) {
+        const f = proto.querySelector(sel);
+        if (f) setText(f, `{{r.${name}}}`);
+      }
+      els.slice(1).forEach((e) => e.remove());
+      proto.before(document.createComment("mk-row"));
+      proto.after(document.createComment("/mk-row"));
+    }
+  }
+  if (navRow) {
+    const els = [...body.querySelectorAll(navRow)];
+    if (els.length) {
+      const proto = els[0];
+      setText(proto, "{{n.name}}");
+      proto.setAttribute("data-screen", "{{n.id}}");
+      proto.setAttribute("aria-current", "{{n.cur}}");
+      for (const a of ["aria-label", "aria-expanded"]) proto.removeAttribute(a);
+      els.slice(1).forEach((e) => e.remove());
+      proto.before(document.createComment("mk-nav"));
+      proto.after(document.createComment("/mk-nav"));
+    }
+  }
+  if (enable) for (const el of body.querySelectorAll(enable)) el.removeAttribute("disabled");
+  if (scrubLabels) for (const el of body.querySelectorAll("[aria-label],[title]")) for (const a of ["aria-label", "title"]) el.removeAttribute(a);
   const slots = [];
   let titleTop = null;
   let navCount = 0;
@@ -279,6 +402,7 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   for (const n of textNodes) {
     const el = n.parentElement;
     if (!el || el.closest("script,style,noscript,svg,textarea,select,option,template,head")) continue;
+    if ((box && box.contains(el)) || fixedNodes.has(n)) continue;
     const text = n.data.trim();
     if (!text) continue;
     if (literal && el.closest(literal)) continue;
@@ -446,6 +570,18 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
   }
 
   // ---- 4. strip the page down and mark the slots ----
+  // a rolling hover label is drawn twice in a link; the copy shows what its first draws: one slot, two places
+  const dupOf = new Map();
+  if (dedupe) {
+    const seen = new Map();
+    for (const s of slots) {
+      const key = `${s.g}|${s.text}`;
+      if (seen.has(key)) dupOf.set(s, seen.get(key));
+      else seen.set(key, s);
+    }
+  }
+  const kept = slots.filter((s) => !dupOf.has(s));
+  kept.forEach((s, i) => (s.n = i));
   for (const s of slots) {
     if (s.attr) {
       s.attr[0].setAttribute(s.attr[1], `{{s${s.i}}}`);
@@ -454,9 +590,10 @@ const extractPage = async ({ drop, sections, keep, list, unwrap, navText, animat
     }
     const lead = s.node.data.match(/^\s*/)[0];
     const trail = s.node.data.match(/\s*$/)[0];
-    s.node.data = `${lead}{{s${s.i}}}${trail}`;
+    s.node.data = `${lead}{{s${(dupOf.get(s) ?? s).n}}}${trail}`;
     delete s.node;
   }
+  slots.splice(0, slots.length, ...kept.map((s) => ((s.i = s.n), delete s.n, s)));
   for (const el of body.querySelectorAll("script,noscript,iframe,object,embed,audio,template,link,meta,style,source,track,dialog:not([open])")) el.remove();
   if (scrub) {
     for (const el of body.querySelectorAll("svg title,svg desc")) el.remove();
@@ -554,7 +691,7 @@ if (rawFile) {
   const pause = await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => null);
   await pause?.evaluate((e) => e.setAttribute("data-mk-pause", ""));
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, ...pageOpts });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navText, animate, groupSel, paraSel, scrub, ...pageOpts, clock, dedupe, set, rows, rowFields, enable, navRow, scrubLabels, replace });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -633,8 +770,26 @@ const root = postcss.parse(raw.css.join("\n"));
 // fonts: keep only faces the page draws, as data URIs, within a budget
 let fontBytes = 0;
 const fontCss = [];
-const wanted = new Set(raw.families.filter(([, n]) => n > 0).map(([f]) => f));
-for (const f of raw.fonts) {
+// --fonts "A,B" embeds exactly these families, in this order (a page that names a font it never draws can spend the budget on it),
+// and a file that serves several weights once, as one face over the range of weights
+const onlyFonts = flag("--fonts", "").split(",").filter(Boolean);
+const wanted = onlyFonts.length ? new Set(onlyFonts) : new Set(raw.families.filter(([, n]) => n > 0).map(([f]) => f));
+let fontFaces = raw.fonts;
+if (onlyFonts.length) {
+  const byFile = new Map();
+  for (const f of raw.fonts) {
+    if (!wanted.has(f.family)) continue;
+    const key = `${f.family}|${f.style}|${f.src}|${f.range}`;
+    const w = String(f.weight).split(/\s+/).map(Number).filter((n) => n > 0);
+    const at = byFile.get(key);
+    if (at) at.ws.push(...w);
+    else byFile.set(key, { ...f, ws: [...w] });
+  }
+  fontFaces = [...byFile.values()]
+    .map((f) => ({ ...f, weight: Math.min(...f.ws) === Math.max(...f.ws) ? String(f.ws[0]) : `${Math.min(...f.ws)} ${Math.max(...f.ws)}` }))
+    .sort((a, b) => onlyFonts.indexOf(a.family) - onlyFonts.indexOf(b.family));
+}
+for (const f of fontFaces) {
   if (!wanted.has(f.family)) continue;
   if (FONT_SKIP && new RegExp(FONT_SKIP, "i").test(`${f.family} ${f.weight} ${f.style}`)) continue;
   if (f.range && !/U\+0(000|020)?-?/i.test(f.range) && !/U\+0000-00FF/i.test(f.range)) continue;
@@ -713,6 +868,15 @@ css = css.replace(/@keyframes\s+([\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, (a
 
 // ---------------------------------------------------------------- output
 let bodyHtml = raw.body.replace(/__PH_(\d+)_(\d+)__/g, (_, w, h) => PLACEHOLDER_SVG(Number(w), Number(h)));
+// --inline-colours: a page that sets its colour variables in a style attribute (a theme written by script) gets them mapped too
+if (args.includes("--inline-colours")) {
+  const inline = (v) =>
+    v.replace(colourRe, (tok) => {
+      if (/var\(|from\s/.test(tok)) return tok;
+      return mapColour(tok)?.expr ?? tok;
+    });
+  bodyHtml = bodyHtml.replace(/ style="([^"]*)"/g, (_, v) => ` style="${inline(v)}"`);
+}
 let doc = `<!doctype html>
 <html ${raw.htmlAttrs}>
 <head>
