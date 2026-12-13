@@ -32,7 +32,8 @@ const width = Number(flag("--width", 1280));
 const name = flag("--name", url && url !== "-" ? new URL(url).hostname.replace(/^www\./, "").replace(/\W+/g, "-") : "page");
 
 const okl = converter("oklch");
-const FONT_BUDGET = 260_000;
+const FONT_BUDGET = Number(flag("--font-budget", 260_000)); // bytes of font a page may embed
+const FONT_SKIP = flag("--font-skip", ""); // a regex tested against "family weight style": faces it matches are not embedded (italics a page does not need)
 const PLACEHOLDER_SVG = (w, h) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><rect width='100%' height='100%' fill='%23808080' fill-opacity='.16'/></svg>`.replace(/%23/g, "#"),
@@ -44,6 +45,26 @@ const sections = Number(flag("--sections", 0));
 // --keep 0,2,-1 keeps those sections (negative counts from the end); --list prints the sections so you can choose
 const keep = flag("--keep", "").split(",").filter(Boolean).map(Number);
 const list = args.includes("--list");
+// --unwrap "sel" replaces every matching element by its content, so a paragraph with links and bold words is one text and not
+// a dozen fragments that would be filled with unrelated words (use it on the prose of an article)
+const unwrap = flag("--unwrap", "");
+// --nav "sel" makes the text of matching elements navigation links (role nav, data-nav) even when they are buttons or drawn as
+// pills; the viewer's screen switch then works on them
+const navSel = flag("--nav", "");
+// the snapshot pauses the page's animations while it measures, and that rule would stay in the template: an entrance that starts at
+// opacity 0 never leaves it. --animate leaves the rule out of the output so the page's own CSS animations play (they are short)
+const animate = args.includes("--animate");
+// a text broken over several boxes is one group, and a link that holds a title, a description and a date would be one group
+// too. --group "sel" names the elements that hold one text each (a card's description, its byline), so each is filled alone
+const groupSel = flag("--group", "");
+// a short paragraph (under 70 characters) is read as a label; --para "sel" says the text inside matching elements is body text
+// whatever its length, so it takes the Copywriter's lines and not its labels
+const paraSel = flag("--para", "");
+// --scrub removes every word of the page that is not a slot: text in hidden boxes, svg titles, aria-label/title/placeholder
+// attributes and logo sprites nothing draws, so no title, name or account of the website stays in the template
+const scrub = args.includes("--scrub");
+// --css "rules" adds rules to the template for what only the page's scripts did (a masonry grid cut into columns at the width
+// of the snapshot, a row that scrolls); they are the only CSS the template has that the website did not write
 
 // Scrolls once through the page so lazy and scroll-triggered content is in the DOM, then comes back. Runs in the page.
 const scrollThrough = async (stay) => {
@@ -58,7 +79,7 @@ const scrollThrough = async (stay) => {
 
 // Reads the page: its text slots, palette samples, pruned CSS and cleaned markup. Runs in the page, so it uses nothing outside
 // itself; `--print-extract` prints it so a signed-in browser can run it (see design/mock-references/site-templates.md).
-const extractPage = async ({ drop, sections, keep, list }) => {
+const extractPage = async ({ drop, sections, keep, list, unwrap, navSel, animate, groupSel, paraSel, scrub }) => {
   const body = document.body;
   for (const el of body.querySelectorAll(drop)) el.remove();
   const docH = document.documentElement.scrollHeight;
@@ -113,6 +134,10 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     }
     for (const ul of body.querySelectorAll("footer ul, footer ol")) [...ul.children].slice(6).forEach((li) => li.remove());
   }
+  if (unwrap) {
+    for (const el of [...body.querySelectorAll(unwrap)].reverse()) el.replaceWith(...el.childNodes);
+    body.normalize();
+  }
   const slots = [];
   let titleTop = null;
   let navCount = 0;
@@ -157,7 +182,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
   while (walker.nextNode()) textNodes.push(walker.currentNode);
   const groups = new Map();
   const groupOf = (el) => {
-    const g = el.closest("h1,h2,h3,h4,h5,h6,p,blockquote,figcaption") ?? el.closest("a,button") ?? el;
+    const g = (groupSel ? el.closest(groupSel) : null) ?? el.closest("h1,h2,h3,h4,h5,h6,p,blockquote,figcaption") ?? el.closest("a,button") ?? el;
     if (!groups.has(g)) groups.set(g, groups.size);
     return groups.get(g);
   };
@@ -175,6 +200,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     let role;
     if (brand && brand.contains(el)) role = "brand";
     else if (el.closest(".mk-wm")) role = "wordmark";
+    else if (navSel && el.closest(navSel)) role = "nav";
     else if (el.closest("footer")) role = "footer";
     else {
       const btn = el.closest("a,button");
@@ -188,6 +214,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
       else if (inHead && fs <= 22) role = "nav";
       else if (el.closest("h1")) role = "title";
       else if (el.closest("h2,h3,h4,h5,h6")) role = "heading";
+      else if (paraSel && el.closest(paraSel)) role = "para";
       else if (fs >= 30) role = "display";
       else if (/\d/.test(text) && text.length <= 24 && (text.match(/\d/g) ?? []).length >= text.replace(/[\d\W_]/g, "").length * 0.5) role = "value";
       else if ((cs.textTransform === "uppercase" || parseFloat(cs.letterSpacing) > 0.8) && text.length < 40) role = "eyebrow";
@@ -197,7 +224,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     if (role === "title" && titleTop === null) titleTop = top;
     let nav;
     if (role === "nav") {
-      const a = el.closest("a");
+      const a = (navSel && el.closest(navSel)) || el.closest("a");
       if (a) {
         if (!a.hasAttribute("data-nav")) a.setAttribute("data-nav", String(navCount++));
         nav = Number(a.getAttribute("data-nav"));
@@ -288,6 +315,7 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     }
   };
   for (const sheet of document.styleSheets) {
+    if (animate && sheet.ownerNode?.hasAttribute?.("data-mk-pause")) continue;
     try {
       walk(sheet.cssRules, out);
     } catch {
@@ -311,6 +339,18 @@ const extractPage = async ({ drop, sections, keep, list }) => {
     delete s.node;
   }
   for (const el of body.querySelectorAll("script,noscript,iframe,object,embed,audio,template,link,meta,style,source,track,dialog:not([open])")) el.remove();
+  if (scrub) {
+    for (const el of body.querySelectorAll("svg title,svg desc")) el.remove();
+    const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const rest = [];
+    while (walk.nextNode()) rest.push(walk.currentNode);
+    for (const n of rest) if (n.data.trim() && !/^\s*\{\{s\d+\}\}\s*$/.test(n.data)) n.data = "";
+    for (const el of body.querySelectorAll("[aria-label],[aria-description],[aria-roledescription],[title],[placeholder],[alt]")) {
+      for (const a of ["aria-label", "aria-description", "aria-roledescription", "title", "placeholder", "alt"]) el.removeAttribute(a);
+    }
+    const used = new Set([...body.querySelectorAll("use")].map((u) => (u.getAttribute("href") ?? u.getAttribute("xlink:href") ?? "").replace(/^#/, "")));
+    for (const sym of body.querySelectorAll("symbol")) if (!used.has(sym.id)) sym.remove();
+  }
   for (const el of [...body.querySelectorAll("video,canvas")]) {
     const r = el.getBoundingClientRect();
     const d = document.createElement("div");
@@ -392,9 +432,10 @@ if (rawFile) {
   const page = await ctx.newPage();
   if (list) page.on("console", (m) => console.log(m.text()));
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 }).catch(() => {});
-  await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => {});
+  const pause = await page.addStyleTag({ content: "*,*::before,*::after{animation-play-state:paused!important}" }).catch(() => null);
+  await pause?.evaluate((e) => e.setAttribute("data-mk-pause", ""));
   await page.evaluate(scrollThrough, args.includes("--stay-bottom"));
-  raw = await page.evaluate(extractPage, { drop, sections, keep, list });
+  raw = await page.evaluate(extractPage, { drop, sections, keep, list, unwrap, navSel, animate, groupSel, paraSel, scrub });
   await browser.close();
   // --dump-raw file keeps what the page gave, so the build step can be run again without the browser
   if (flag("--dump-raw", "")) writeFileSync(flag("--dump-raw", ""), JSON.stringify(raw));
@@ -476,6 +517,7 @@ const fontCss = [];
 const wanted = new Set(raw.families.filter(([, n]) => n > 0).map(([f]) => f));
 for (const f of raw.fonts) {
   if (!wanted.has(f.family)) continue;
+  if (FONT_SKIP && new RegExp(FONT_SKIP, "i").test(`${f.family} ${f.weight} ${f.style}`)) continue;
   if (f.range && !/U\+0(000|020)?-?/i.test(f.range) && !/U\+0000-00FF/i.test(f.range)) continue;
   const m = f.src.match(/url\(["']?([^"')]+\.woff2)[^)]*\)/i) ?? f.src.match(/url\(["']?([^"')]+\.(?:woff|ttf|otf))[^)]*\)/i);
   if (!m) continue;
@@ -552,7 +594,7 @@ css = css.replace(/@keyframes\s+([\w-]+)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, (a
 
 // ---------------------------------------------------------------- output
 let bodyHtml = raw.body.replace(/__PH_(\d+)_(\d+)__/g, (_, w, h) => PLACEHOLDER_SVG(Number(w), Number(h)));
-const doc = `<!doctype html>
+let doc = `<!doctype html>
 <html ${raw.htmlAttrs}>
 <head>
 <meta charset="utf-8">
@@ -565,13 +607,19 @@ const doc = `<!doctype html>
 .mk-ph,img[data-mk]{background:radial-gradient(120% 90% at 18% 8%,color-mix(in oklab,var(--mk-primary) 34%,var(--mk-surface)),transparent 62%),radial-gradient(90% 90% at 92% 94%,color-mix(in oklab,var(--mk-secondary) 26%,var(--mk-surface)),transparent 58%),color-mix(in oklab,var(--mk-primary) 7%,var(--mk-surface))}
 .mk-ph{border-radius:inherit;box-sizing:border-box;border:1px solid color-mix(in oklab,var(--mk-text) 10%,transparent)}
 img[data-mk]{object-fit:cover}
-.mk-wm{color:var(--mk-text)}</style>
+.mk-wm{color:var(--mk-text)}${flag("--css", "")}</style>
 </head>
 <body ${raw.bodyAttrs}${raw.bodyStyle ? ` style="${raw.bodyStyle.replace(/"/g, "&quot;")}"` : ""}>
 ${bodyHtml}
 </body>
 </html>
 `;
+// --rename "regex=>word||regex=>word": the website's own name in class names, font families and variables (anthropicSans,
+// --color-<site>-plan) becomes another word everywhere at once, keeping the capital of each match, so the names stay consistent
+for (const pair of flag("--rename", "").split("||").filter(Boolean)) {
+  const [from, to] = pair.split("=>");
+  doc = doc.replace(new RegExp(from, "gi"), (m) => (m[0] !== m[0].toLowerCase() ? to[0].toUpperCase() + to.slice(1) : to));
+}
 // --forbid a,b: words that must not be in the page (a signed-in account's names); nothing is written when one is
 for (const w of flag("--forbid", "").split(",").filter(Boolean)) {
   if (doc.toLowerCase().includes(w.toLowerCase())) {
