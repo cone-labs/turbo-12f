@@ -98,7 +98,7 @@ func cmdPreview(e env, set *flag.FlagSet, args []string) error {
 	if err := projectenv.Open(h).InjectWithKeys(vars, p.Name, projectenv.Preview); err != nil {
 		return err
 	}
-	envFlags, previewEnv := previewEnvArgs(vars)
+	envFlags, previewEnv := previewEnvByName(vars)
 	dockerArgs := []string{"run", "--rm", "--name", name, "-p", fmt.Sprintf("127.0.0.1:%d:%d", *port, inner),
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", strconv.Itoa(sandbox.ProcessHeadroom),
 		"-v", wt + ":" + wt, "-w", wt, "--user", sandbox.ContainerUser(), "-e", "HOME=/tmp", "-e", "XDG_CONFIG_HOME=/tmp/.config"}
@@ -125,7 +125,7 @@ func cmdPreview(e env, set *flag.FlagSet, args []string) error {
 	return err
 }
 
-func previewEnvArgs(vars map[string]string) (flags, environ []string) {
+func previewEnvByName(vars map[string]string) (flags, environ []string) {
 	for _, k := range slices.Sorted(maps.Keys(vars)) {
 		flags = append(flags, "-e", k)
 		environ = append(environ, k+"="+vars[k])

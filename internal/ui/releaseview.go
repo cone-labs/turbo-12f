@@ -292,7 +292,7 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	seen := map[string]bool{}
 	for _, in := range items {
 		if in.isDelivered || !canAcceptConversation(st, v.User, in.row.Project, in.opener) ||
-			!allPartsReady(in.tasks, taskState) {
+			!runComplete(in.tasks, taskState) {
 			continue
 		}
 		key := cmp.Or(in.boundRepo, "req:"+in.row.ID)
@@ -419,7 +419,7 @@ func (s *Server) inboxFor(st access.State, v viewer, row requestRow, opener stri
 	if !delivered && row.Project != "" && st.CapsIn(v.User, row.Project).Run {
 		out = append(out, s.keyNeeds(row)...)
 	}
-	if delivered || !allPartsReady(tasks, taskState) || s.buildBusy(row.ID) {
+	if delivered || !runComplete(tasks, taskState) || s.buildBusy(row.ID) {
 		return out, nil
 	}
 	key := cmp.Or(boundRepo, "req:"+row.ID)

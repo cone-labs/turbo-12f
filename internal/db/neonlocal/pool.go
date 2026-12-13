@@ -88,6 +88,10 @@ func (p *pool) pop(key string) *pgwire.Conn {
 	return nil
 }
 
+func resetSession(ctx context.Context, c *pgwire.Conn) error {
+	return c.Simple(ctx, "DISCARD ALL")
+}
+
 func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 	defer func() { <-p.sem }()
 	if c.Broken() || c.InTx() {
@@ -96,7 +100,7 @@ func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := c.Simple(ctx, "DISCARD ALL"); err != nil {
+	if err := resetSession(ctx, c); err != nil {
 		_ = c.Close()
 		return
 	}

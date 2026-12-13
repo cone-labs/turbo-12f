@@ -188,7 +188,7 @@ func (s *Server) overviewPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		Authorship:   brief.Authorship,
 		Warnings:     brief.Warnings,
 		AdvisorySlop: brief.Slop,
-		RunComplete:  !building && allPartsReady(prog.Lanes, laneState)}
+		RunComplete:  !building && runComplete(prog.Lanes, laneState)}
 	if q.CatchRate >= 0 {
 		rate := q.CatchRate
 		page.Quality.CatchRate = &rate
@@ -300,7 +300,7 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, v viewer) 
 	}
 	page.CanBuild, page.CanDelete, page.CanPreview, page.CanInviteTesters = a.Caps.Run && page.Bound, a.Caps.Run && !page.Delivered, page.Bound, a.Caps.Answer
 	if tasks, err := rollup.Tasks(s.Home, a.ID); err == nil {
-		page.RunComplete = !building && allPartsReady(tasks, taskState)
+		page.RunComplete = !building && runComplete(tasks, taskState)
 	}
 	writeJSON(w, http.StatusOK, page)
 }

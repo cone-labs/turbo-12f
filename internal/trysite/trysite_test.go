@@ -193,15 +193,15 @@ func TestABuildInFlightUsesTheAllowanceAndAnAbandonedOneDoesNot(t *testing.T) {
 	if id, err := s.reserve(ctx, attempt{project: "x", provider: "cloudflare", resource: "try-x"}, l); err != nil || id == 0 {
 		t.Fatalf("reserve = %d, %v", id, err)
 	}
-	if r, err := s.Check(ctx, "x", l); err != nil || r == nil || !r.Cooldown {
-		t.Fatalf("a publish in flight must block a second one: %+v, %v", r, err)
+	if c, _, err := s.Check(ctx, "x", l); err != nil || c == nil {
+		t.Fatalf("a publish in flight must block a second one: %+v, %v", c, err)
 	}
 	if id, err := s.reserve(ctx, attempt{project: "x", provider: "cloudflare", resource: "try-x"}, l); err != nil || id != 0 {
 		t.Fatalf("two clicks at once must not both reserve: %d, %v", id, err)
 	}
 	clk.add(l.TTL + BuildGrace + time.Minute)
-	if r, err := s.Check(ctx, "x", l); err != nil || r != nil {
-		t.Fatalf("a build that never finished frees the project: %+v, %v", r, err)
+	if c, r, err := s.Check(ctx, "x", l); err != nil || c != nil || r != nil {
+		t.Fatalf("a build that never finished frees the project: %+v, %+v, %v", c, r, err)
 	}
 }
 
@@ -339,8 +339,8 @@ func TestCheckIsWhatTheServerAsksBeforeSpendingAWorkerRun(t *testing.T) {
 	s, _ := setup(t)
 	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	l := Limits{TTL: time.Hour, MaxLive: 2}
-	if r, err := s.Check(context.Background(), "x", l); err != nil || r != nil {
-		t.Fatalf("empty factory: %v %v", r, err)
+	if c, r, err := s.Check(context.Background(), "x", l); err != nil || c != nil || r != nil {
+		t.Fatalf("empty factory: %v %v %v", c, r, err)
 	}
 	cfg := Config{Limits: l}
 	for _, name := range []string{"a", "b"} {
@@ -348,12 +348,12 @@ func TestCheckIsWhatTheServerAsksBeforeSpendingAWorkerRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	r, err := s.Check(context.Background(), "x", l)
-	if err != nil || r == nil || r.FreesAt.IsZero() || r.Cooldown {
-		t.Fatalf("refusal = %+v, %v", r, err)
+	c, r, err := s.Check(context.Background(), "x", l)
+	if err != nil || c != nil || r == nil || r.FreesAt.IsZero() {
+		t.Fatalf("refusal = %+v, %+v, %v", c, r, err)
 	}
-	if r, _ := s.Check(context.Background(), "a", l); r == nil || !r.Cooldown {
-		t.Fatalf("a project that is live waits for its own interval, not for a free slot: %+v", r)
+	if c, _, _ := s.Check(context.Background(), "a", l); c == nil {
+		t.Fatalf("a project that is live waits for its own interval, not for a free slot: %+v", c)
 	}
 }
 

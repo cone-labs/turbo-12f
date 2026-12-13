@@ -42,6 +42,17 @@ type goPackage struct {
 	TestGoFiles, XTestGoFiles []string
 }
 
+func reachOrAll(reach []int, testCount int) (reached []int, uncovered bool) {
+	if len(reach) > 0 {
+		return reach, false
+	}
+	all := make([]int, testCount)
+	for i := range all {
+		all[i] = i
+	}
+	return all, true
+}
+
 func listPackages(ctx context.Context, module string, patterns ...string) ([]goPackage, error) {
 	out, err := goOutput(ctx, module, append([]string{"list", "-json"}, patterns...)...)
 	if err != nil {
@@ -330,15 +341,7 @@ func Run(ctx context.Context, cfg Config) error {
 		if e := report.Entries[m.Fingerprint()]; cfg.Retest && e != nil && e.Status == StatusKilled {
 			continue
 		}
-		reach := Reaching(profiles, path.Join(modPath, m.File), m.Line, m.Col)
-		uncovered := len(reach) == 0
-		if uncovered {
-			// Coverage sees only this process: code a test runs in a child looks unreached.
-			reach = make([]int, len(testPaths))
-			for i := range reach {
-				reach[i] = i
-			}
-		}
+		reach, uncovered := reachOrAll(Reaching(profiles, path.Join(modPath, m.File), m.Line, m.Col), len(testPaths))
 		j := job{m: m, isUncovered: uncovered, tiers: make([][]string, len(cfg.Tests))}
 		for _, i := range reach {
 			j.tiers[tierOf[i]] = append(j.tiers[tierOf[i]], testPaths[i])

@@ -9,6 +9,8 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
+const cloudSSEReconnectDelay = time.Hour
+
 type flowGraphPage struct {
 	ID       string `json:"id"`
 	Title    string `json:"title"`
@@ -125,7 +127,7 @@ func (s *Server) graphStream(w http.ResponseWriter, r *http.Request, v viewer) {
 	first := "event: graph\ndata: " + string(data) + "\n\n"
 	if s.Cloud != nil {
 		// The cloud answers one graph and closes; `retry` sets how long EventSource waits before reconnecting.
-		first = "retry: 3600000\n" + first
+		first = fmt.Sprintf("retry: %d\n", cloudSSEReconnectDelay.Milliseconds()) + first
 	}
 	if err := writeSSE(w, rc, first); err != nil {
 		return

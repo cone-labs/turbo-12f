@@ -6,7 +6,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
-func allPartsReady[T any](parts []T, state func(T) string) bool {
+func runComplete[T any](parts []T, state func(T) string) bool {
 	if len(parts) == 0 {
 		return false
 	}
@@ -23,11 +23,11 @@ func taskState(t rollup.Task) string { return t.State }
 func laneState(l rollup.Lane) string { return l.State }
 
 func (s *Server) lanesComplete(id string, lanes []rollup.Lane) bool {
-	return allPartsReady(lanes, laneState) && !s.buildBusy(id)
+	return runComplete(lanes, laneState) && !s.buildBusy(id)
 }
 
 func (s *Server) tasksComplete(id string, tasks []rollup.Task) bool {
-	return allPartsReady(tasks, taskState) && !s.buildBusy(id)
+	return runComplete(tasks, taskState) && !s.buildBusy(id)
 }
 
 func (s *Server) requireRunComplete(id string) error {
@@ -38,7 +38,7 @@ func (s *Server) requireRunComplete(id string) error {
 	switch {
 	case s.buildBusy(id):
 		return conflictErr(errors.New("the factory is still building this conversation; this opens when every part is built"))
-	case !allPartsReady(tasks, taskState):
+	case !runComplete(tasks, taskState):
 		return conflictErr(errors.New("not every part is built yet; this opens when the factory has built them all"))
 	}
 	return nil

@@ -35,9 +35,13 @@ func (s Store) now() time.Time {
 const advisoryLock = 7412030
 
 type RefusalError struct {
-	Reason   string
-	FreesAt  time.Time
-	Cooldown bool
+	Reason  string
+	FreesAt time.Time
+}
+
+type Cooldown struct {
+	Reason  string
+	FreesAt time.Time
 }
 
 func (r *RefusalError) Error() string { return r.Reason }
@@ -86,28 +90,28 @@ WHERE project = $1::text AND created_at > $2::timestamptz AND (state = 'live' OR
 	return last.Add(ProjectInterval), nil
 }
 
-func (s Store) Check(ctx context.Context, project string, l Limits) (*RefusalError, error) {
+func (s Store) Check(ctx context.Context, project string, l Limits) (*Cooldown, *RefusalError, error) {
 	now := s.now()
 	if frees, err := s.nextStart(ctx, project); err != nil {
-		return nil, err
+		return nil, nil, err
 	} else if !frees.IsZero() {
-		return &RefusalError{FreesAt: frees, Cooldown: true, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
-			int(ProjectInterval.Hours()), clock(frees), until(now, frees))}, nil
+		return &Cooldown{FreesAt: frees, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
+			int(ProjectInterval.Hours()), clock(frees), until(now, frees))}, nil, nil
 	}
 	res, err := s.DB.Query(ctx, `SELECT project, max(expires_at) FROM try_sites
 WHERE state IN ('building', 'live') AND expires_at > $1::timestamptz AND project <> $2::text GROUP BY project ORDER BY 2`, now, project)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if res.Len() >= l.MaxLive {
 		var first *time.Time
 		if err := res.Row(res.Len()-l.MaxLive).Scan(new(string), &first); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return &RefusalError{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
+		return nil, &RefusalError{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
 			plural(l.MaxLive, "site", "sites"), clock(*first), until(now, *first))}, nil
 	}
-	return nil, nil
+	return nil, nil, nil
 }
 
 func (s Store) reserve(ctx context.Context, a attempt, l Limits) (int64, error) {

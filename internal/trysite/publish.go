@@ -103,12 +103,9 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 		out.State, out.Reason = Refused, reason
 		return out, s.recordRefusal(ctx, req.Project, provider, req.RequestID, req.By, reason)
 	}
-	declined := func(provider string, r *RefusalError) (Outcome, error) {
-		if r.Cooldown {
-			out.State, out.Reason = Refused, r.Reason
-			return out, nil
-		}
-		return refuse(provider, r.Reason)
+	coolingDown := func(c *Cooldown) (Outcome, error) {
+		out.State, out.Reason = Refused, c.Reason
+		return out, nil
 	}
 	if req.Needs != "" {
 		return refuse("", req.Needs)
@@ -133,10 +130,12 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 	name := SiteName(req.Project)
 	dbs := databasesOf(name, req.Info)
 	dbNames := slices.Sorted(maps.Values(dbs))
-	if refusal, err := s.Check(ctx, req.Project, cfg.Limits); err != nil {
+	if cooldown, refusal, err := s.Check(ctx, req.Project, cfg.Limits); err != nil {
 		return out, err
+	} else if cooldown != nil {
+		return coolingDown(cooldown)
 	} else if refusal != nil {
-		return declined(prov.Name(), refusal)
+		return refuse(prov.Name(), refusal.Reason)
 	}
 	id, err := s.reserve(ctx, attempt{project: req.Project, provider: prov.Name(), tree: req.Tree, resource: name,
 		requestID: req.RequestID, by: req.By, databases: dbNames}, cfg.Limits)
@@ -144,14 +143,17 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 		return out, err
 	}
 	if id == 0 {
-		refusal, err := s.Check(ctx, req.Project, cfg.Limits)
+		cooldown, refusal, err := s.Check(ctx, req.Project, cfg.Limits)
 		if err != nil {
 			return out, err
+		}
+		if cooldown != nil {
+			return coolingDown(cooldown)
 		}
 		if refusal == nil {
 			refusal = &RefusalError{Reason: "The factory's free test sites are all in use; try again in a few minutes."}
 		}
-		return declined(prov.Name(), refusal)
+		return refuse(prov.Name(), refusal.Reason)
 	}
 
 	dist, err := build(ctx)

@@ -13,6 +13,8 @@ import (
 
 const heavyRequestBytes = 256 << 10
 
+const overlappedRequestNote = " (shared with other requests: figure is an upper bound)"
+
 type dbMetering struct {
 	meter    *db.Meter
 	stop     context.CancelFunc
@@ -57,15 +59,16 @@ func (s *Server) metered(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 		m.inflight.Add(-1)
 		if read := c.Bytes() - bytes0; read > heavyRequestBytes && s.Log != nil {
-			shared := ""
-			if running > 1 || m.started.Load() != seq {
-				shared = " (shared with other requests)"
+			overlapped := running > 1 || m.started.Load() != seq
+			note := ""
+			if overlapped {
+				note = overlappedRequestNote
 			}
 			route := r.Pattern
 			if route == "" {
 				route = r.Method + " " + r.URL.Path
 			}
-			fmt.Fprintf(s.Log, "t12 ui: db heavy request %s: %d calls, %d KB%s\n", route, c.Calls()-calls0, read>>10, shared)
+			fmt.Fprintf(s.Log, "t12 ui: db heavy request %s: %d calls, %d KB%s\n", route, c.Calls()-calls0, read>>10, note)
 		}
 		m.meter.FlushDue(context.WithoutCancel(r.Context()))
 	})

@@ -79,17 +79,17 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	store := trysite.Open(s.Home.DB)
-	refusal, err := store.Check(context.Background(), a.Project, limits)
+	cooldown, refusal, err := store.Check(context.Background(), a.Project, limits)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
+	if cooldown != nil {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(time.Until(cooldown.FreesAt).Seconds()))))
+		deny(w, http.StatusTooManyRequests, cooldown.Reason)
+		return
+	}
 	if refusal != nil {
-		if refusal.Cooldown {
-			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(time.Until(refusal.FreesAt).Seconds()))))
-			deny(w, http.StatusTooManyRequests, refusal.Reason)
-			return
-		}
 		if err := store.RecordRefusal(context.Background(), a.Project, a.ID, v.User.Email, refusal.Reason); err != nil {
 			s.fail(w, err)
 			return

@@ -104,6 +104,34 @@ func TestSecurityHeadersAndHowTheAppIsServed(t *testing.T) {
 	}
 }
 
+func TestOpeningASignInLinkDoesNotUseItUpAndOnlyTheClickSignsIn(t *testing.T) {
+	a := newApp(t)
+	a.operator()
+	token, ok, err := a.acc.SignInLink("lan@example.com")
+	if err != nil || !ok {
+		t.Fatalf("link: %v %v", ok, err)
+	}
+	for _, opened := range []string{"/link?t=" + token, "/api/link?t=" + token} {
+		rec := a.get(opened, "")
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == ui.CookieName && c.Value != "" {
+				t.Fatalf("GET %s signed someone in", opened)
+			}
+		}
+	}
+	click := a.post("/api/link", url.Values{"t": {token}}, "")
+	signedIn := false
+	for _, c := range click.Result().Cookies() {
+		signedIn = signedIn || c.Name == ui.CookieName && c.Value != ""
+	}
+	if click.Code != http.StatusOK || !signedIn {
+		t.Fatalf("the click after the link was opened: %d %s", click.Code, click.Body.String())
+	}
+	if again := a.post("/api/link", url.Values{"t": {token}}, ""); again.Code != http.StatusBadRequest {
+		t.Fatalf("the link worked a second time: %d", again.Code)
+	}
+}
+
 func TestSignInLinksExpireAndTheAnswerDoesNotTellWhoHasAnAccount(t *testing.T) {
 	a := newApp(t)
 	srv := &ui.Server{Home: a.home, Access: a.acc, BaseURL: base, Log: a.log}

@@ -110,6 +110,11 @@ func (a GitHubApp) refresh(ctx context.Context, refreshToken string) (GitHubToke
 	return GitHubToken{AccessToken: out.AccessToken, RefreshToken: out.RefreshToken, ExpiresIn: out.ExpiresIn, RefreshExpiresIn: out.RefreshExpiresIn}, nil
 }
 
+func (s Store) readIfRefreshedByPeer(email string, stale row) bool {
+	again, ok, err := s.read(email, GitHub)
+	return err == nil && ok && again.cipher != stale.cipher
+}
+
 func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (string, error) {
 	email = normalize(email)
 	for range 3 {
@@ -139,10 +144,8 @@ func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (st
 		}
 		t, err := app.refresh(ctx, c[FieldRefreshToken])
 		if err != nil {
-			if errors.Is(err, ErrReconnect) {
-				if again, ok, rerr := s.read(email, GitHub); rerr == nil && ok && again.cipher != r.cipher {
-					continue
-				}
+			if errors.Is(err, ErrReconnect) && s.readIfRefreshedByPeer(email, r) {
+				continue
 			}
 			return "", err
 		}

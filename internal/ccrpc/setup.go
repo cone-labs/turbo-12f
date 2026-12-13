@@ -122,8 +122,7 @@ func writeHook(scratch string) (string, error) {
 			return "", err
 		}
 	}
-	command := map[string]any{"type": "command", "command": "cd " + quote(filepath.Dir(hook)) + " && " + quote(bun) +
-		" --no-env-file ./guard-hook.ts || { echo 'guard hook failed' >&2; exit 2; }",
+	command := map[string]any{"type": "command", "command": guardHookCommand(bun, hook),
 		// Claude Code lets a call through when its hook times out, so the hook refuses before this limit.
 		"timeout": int(approvals.HookTimeout / time.Second)}
 	settings, err := store.Canonical(map[string]any{"hooks": map[string]any{
@@ -133,6 +132,11 @@ func writeHook(scratch string) (string, error) {
 	}
 	path := filepath.Join(scratch, "claude", "settings.json")
 	return path, os.WriteFile(path, settings, 0o600)
+}
+
+func guardHookCommand(bun, hook string) string {
+	return "cd " + quote(filepath.Dir(hook)) + " && " + quote(bun) +
+		" --no-env-file ./" + filepath.Base(hook) + " || { echo 'guard hook failed' >&2; exit 2; }"
 }
 
 func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
