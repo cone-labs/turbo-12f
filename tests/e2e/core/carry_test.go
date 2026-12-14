@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 var roles = []string{"analyzer", "red", "green", "refactor", "reviewer-bugs", "reviewer-quality"}

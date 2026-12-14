@@ -10,11 +10,11 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/probe"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/probe"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 const canary = "canary-secret-value"
@@ -159,7 +159,7 @@ func TestRealDockerEndToEnd(t *testing.T) {
 		t.Skipf("needs a Docker daemon and the %s image", image)
 	}
 	static := filepath.Join(t.TempDir(), "t12")
-	build := exec.Command("go", "build", "-o", static, "github.com/huyle-gradion/turbo-12f/cmd/t12")
+	build := exec.Command("go", "build", "-o", static, "github.com/cone-labs/turbo-12f/cmd/t12")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("building a static t12: %v\n%s", err, out)

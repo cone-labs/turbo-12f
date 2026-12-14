@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 func newHome(t *testing.T) (record.Home, string) {

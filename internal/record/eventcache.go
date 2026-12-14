@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 var EventCacheTTL = time.Second
@@ -25,13 +25,13 @@ type eventEntry struct {
 	events  []Event
 	checked time.Time
 
-	snapTried  bool
-	seeded     bool
-	noSnap     bool
-	snapSeq    int
-	snapVerSeq int
-	snapVerAt  int64
-	snapVer    snapshotVerified
+	hasTriedSnap bool
+	isSeeded     bool
+	hasNoSnap    bool
+	snapSeq      int
+	snapVerSeq   int
+	snapVerAt    int64
+	snapVer      snapshotVerified
 }
 
 func (h Home) eventCache() *eventCache {
@@ -71,7 +71,7 @@ func (e *eventEntry) fresh(ttl time.Duration) bool {
 }
 
 func (e *eventEntry) extend(req string, rows []db.EventRow) (bool, error) {
-	if e.seeded {
+	if e.isSeeded {
 		if len(rows) == 0 || rows[0].Seq != int64(len(e.events)) {
 			return false, nil
 		}
@@ -80,7 +80,7 @@ func (e *eventEntry) extend(req string, rows []db.EventRow) (bool, error) {
 			return false, nil
 		}
 		rows = rows[1:]
-		e.seeded = false
+		e.isSeeded = false
 	}
 	if len(rows) == 0 {
 		return true, nil
@@ -94,7 +94,7 @@ func (e *eventEntry) extend(req string, rows []db.EventRow) (bool, error) {
 	for _, r := range rows {
 		var ev Event
 		if err := json.Unmarshal(r.Line, &ev); err != nil {
-			return false, fmt.Errorf("request %s event %d: %v", req, r.Seq, err)
+			return false, fmt.Errorf("request %s event %d: %w", req, r.Seq, err)
 		}
 		if ev.Seq != next || ev.Prev != prev {
 			return false, nil
@@ -114,7 +114,7 @@ func (h Home) cachedEvents(req string) ([]Event, error) {
 		h.seedOne(req, e)
 		for restarted := false; ; restarted = true {
 			after := int64(len(e.events))
-			if e.seeded {
+			if e.isSeeded {
 				after--
 			}
 			rows, err := h.DB.EventLines(h.ctx(), RequestStream(req), after, 0)
@@ -149,7 +149,7 @@ func (h Home) uncachedEvents(req string) ([]Event, []db.EventRow, error) {
 	for _, r := range rows {
 		var ev Event
 		if err := json.Unmarshal(r.Line, &ev); err != nil {
-			return nil, nil, fmt.Errorf("request %s event %d: %v", req, r.Seq, err)
+			return nil, nil, fmt.Errorf("request %s event %d: %w", req, r.Seq, err)
 		}
 		events = append(events, ev)
 	}
@@ -169,7 +169,7 @@ func (h Home) PrimeEvents(reqs []string, atLeast map[string]int64) error {
 	for _, req := range reqs {
 		e := c.entry(req)
 		e.mu.Lock()
-		if len(e.events) == 0 && !e.snapTried {
+		if len(e.events) == 0 && !e.hasTriedSnap {
 			cold = append(cold, req)
 		}
 		e.mu.Unlock()
@@ -181,8 +181,8 @@ func (h Home) PrimeEvents(reqs []string, atLeast map[string]int64) error {
 	for _, req := range reqs {
 		e := c.entry(req)
 		e.mu.Lock()
-		if len(e.events) == 0 && !e.snapTried {
-			e.snapTried = true
+		if len(e.events) == 0 && !e.hasTriedSnap {
+			e.hasTriedSnap = true
 			if d, ok := snaps[req]; ok {
 				e.seed(req, d)
 			}
@@ -193,7 +193,7 @@ func (h Home) PrimeEvents(reqs []string, atLeast map[string]int64) error {
 			index[RequestStream(req)] = w
 			streams = append(streams, RequestStream(req))
 			after := len(e.events)
-			if e.seeded {
+			if e.isSeeded {
 				after--
 			}
 			afters = append(afters, strconv.Itoa(after))
@@ -211,10 +211,10 @@ func (h Home) PrimeEvents(reqs []string, atLeast map[string]int64) error {
 	for stream, w := range index {
 		w.e.mu.Lock()
 		rows := got[stream]
-		for !w.e.seeded && len(rows) > 0 && rows[0].Seq <= int64(len(w.e.events)) {
+		for !w.e.isSeeded && len(rows) > 0 && rows[0].Seq <= int64(len(w.e.events)) {
 			rows = rows[1:]
 		}
-		if w.e.seeded && (len(rows) == 0 || rows[0].Seq != int64(len(w.e.events))) {
+		if w.e.isSeeded && (len(rows) == 0 || rows[0].Seq != int64(len(w.e.events))) {
 			w.e.mu.Unlock()
 			continue
 		}

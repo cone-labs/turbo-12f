@@ -26,7 +26,6 @@ function landingTarget(current: HTMLElement | null | undefined, direction: Slide
   return returnTarget ?? current.querySelector<HTMLElement>(FOCUSABLE)
 }
 
-// tw-animate's animate-in/animate-out take their easing and duration from the spring utility.
 const motion = "spring-spatial-default [animation-fill-mode:both] motion-reduce:animate-none"
 
 export function PanelStage({ group, id, depth, children }: { group: string; id: string; depth: number; children: ReactNode }) {

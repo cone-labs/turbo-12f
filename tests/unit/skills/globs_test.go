@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/workspace"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/workspace"
 )
 
 func TestTheDocumentedGlobRules(t *testing.T) {
@@ -92,8 +92,8 @@ func TestTheMatcherUsesTheCompiledPatternOfEveryGlob(t *testing.T) {
 			t.Errorf("%q vs %q: the matcher says %v, the compiled pattern %q says the opposite", row.glob, row.path, got, re)
 		}
 	}
-	any := workspace.Matcher([]string{"tests/**", "[z-a]", "spec/**"})
-	if !any("spec/a.rb") || !any("tests/a.rb") || any("lib/a.rb") {
+	anything := workspace.Matcher([]string{"tests/**", "[z-a]", "spec/**"})
+	if !anything("spec/a.rb") || !anything("tests/a.rb") || anything("lib/a.rb") {
 		t.Error("a glob that does not compile must match nothing and leave the others working")
 	}
 	if workspace.Matcher(nil)("tests/a.py") {
@@ -101,8 +101,6 @@ func TestTheMatcherUsesTheCompiledPatternOfEveryGlob(t *testing.T) {
 	}
 }
 
-// A `[` inside a character set is a plain character, as in Python's fnmatch reading; RE2
-// would read `[:alpha:]` as a POSIX class and match every letter.
 func TestABracketInsideASetIsAPlainCharacter(t *testing.T) {
 	t.Parallel()
 	if globs.Match("a", []string{"[[:alpha:]]"}) {

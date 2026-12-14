@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	core "github.com/huyle-gradion/turbo-12f/internal/roles/sre"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	core "github.com/cone-labs/turbo-12f/internal/roles/sre"
 )
 
 const Timeout = 10 * time.Second

@@ -10,19 +10,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/queue"
-	"github.com/huyle-gradion/turbo-12f/tests/support/jobfix"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/queue"
+	"github.com/cone-labs/turbo-12f/tests/support/jobfix"
 )
 
-func runQueue(f *jobfix.Fix, queueDir string, max string) (code int, stdout, stderr string) {
+func runQueue(f *jobfix.Fix, queueDir string, limit string) (code int, stdout, stderr string) {
 	var out, errb bytes.Buffer
 	env := common.OSEnv()
 	env.Stdout, env.Stderr = &out, &errb
 	env.Open = f.Open
-	code = queue.Main([]string{"--home", f.Home, "--queue", queueDir, "--max", max}, env)
+	code = queue.Main([]string{"--home", f.Home, "--queue", queueDir, "--max", limit}, env)
 	return code, out.String(), errb.String()
 }
 

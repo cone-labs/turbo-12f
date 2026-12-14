@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 type countingGit struct {

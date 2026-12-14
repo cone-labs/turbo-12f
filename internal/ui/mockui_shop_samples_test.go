@@ -1,10 +1,9 @@
 package ui
 
 import (
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
-// shopSamples are four real-world shops, one per flavour and a plant shop that has a badge word and a long title.
 func shopSamples() map[string]rolecontext.MockUISpec {
 	return map[string]rolecontext.MockUISpec{
 		"bakery": {
@@ -125,7 +124,6 @@ func shopSamples() map[string]rolecontext.MockUISpec {
 	}
 }
 
-// shopWorstCase is the page a real catalogue produces: unbreakable names, a missing price, seven items, a very long brand.
 func shopWorstCase() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateEcommerce, Mood: "playful", Font: "display", Brand: "The Extraordinarily Long-Named Pottery and Preserves Company of Wellington",

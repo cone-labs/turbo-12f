@@ -2,6 +2,7 @@ package rolecontext
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -9,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func Open(home record.Home, req, text string, opts Options) error {
@@ -35,7 +36,7 @@ func Open(home record.Home, req, text string, opts Options) error {
 	}
 	openedTitle, turnText := resolveStartTextAndTitle(clean, opts, startIssues)
 	if turnText == "" && len(imgs) == 0 {
-		return fmt.Errorf("the request is empty: say what you want built or attach an image")
+		return errors.New("the request is empty: say what you want built or attach an image")
 	}
 	stamp := opts.now().UTC().Format(time.RFC3339)
 	_, err = locked(home, req, func() (Result, error) {
@@ -91,7 +92,7 @@ func openRequest(home record.Home, req, openedTitle string, imgs []imginput.Inpu
 func Start(home record.Home, req, text string, opts Options) (Result, error) {
 	clean := strings.TrimSpace(text)
 	if clean == "" && opts.Issue == nil && len(opts.Issues) == 0 && len(opts.Images) == 0 {
-		return Result{}, fmt.Errorf("the request is empty: say what you want built or attach an image")
+		return Result{}, errors.New("the request is empty: say what you want built or attach an image")
 	}
 	return locked(home, req, func() (Result, error) { return runTurn(home, req, clean, opts, true) })
 }
@@ -110,7 +111,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 		return Result{}, err
 	}
 	if first && clean == "" && opts.Issue == nil && len(opts.Issues) == 0 && len(imgs) == 0 {
-		return Result{}, fmt.Errorf("the request is empty: say what you want built or attach an image")
+		return Result{}, errors.New("the request is empty: say what you want built or attach an image")
 	}
 	started := opts.now()
 
@@ -139,7 +140,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 		var openedTitle string
 		openedTitle, turnText = resolveStartTextAndTitle(turnText, opts, startIssues)
 		if turnText == "" && len(imgs) == 0 {
-			return Result{}, fmt.Errorf("the request is empty: say what you want built or attach an image")
+			return Result{}, errors.New("the request is empty: say what you want built or attach an image")
 		}
 
 		stamp := started.UTC().Format(time.RFC3339)
@@ -259,7 +260,7 @@ func runTurn(home record.Home, req, text string, opts Options, first bool) (Resu
 			return Result{}, err
 		}
 	} else if !st.Pending {
-		return Result{}, fmt.Errorf("nothing to answer: say something, attach an image, or confirm")
+		return Result{}, errors.New("nothing to answer: say something, attach an image, or confirm")
 	}
 
 	return executeTurn(home, req, st, cat, opts, started)
@@ -444,11 +445,17 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 
 	missing := m.MustHaves.Missing()
 	ready := len(missing) == 0 && len(openPoints(m.Questions)) == 0
+	var rev *review
+	if ready {
+		rev = reviewDraft(home, req, st, m.Change, opts)
+	}
+	ready = ready && (rev == nil || !rev.Blocking)
 	text := composeMessage(cat, m.Message, m.Refused, m.Questions)
 	if ready {
 		uiProgress("context: plan is ready to confirm")
 		text += "\n\nThe plan is ready. Read it in plain words in the plain view. If it is right, confirm it and we start."
 	}
+	text += reviewNote(rev)
 
 	st.Pending = false
 	st.ChangeID = m.Change.ID
@@ -462,6 +469,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	}
 	st.Questions = m.Questions
 	st.Draft = &m.Change
+	st.Review = rev
 	if m.MockUI != nil {
 		st.MockUI = m.MockUI
 		st.MockRev++
@@ -510,7 +518,8 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 	}
 	if _, err := home.Append(req, record.Event{Role: Role, Type: record.EvSpecWritten, Detail: map[string]any{
 		"turn": st.Turns, "change": m.Change.ID, "draft": true, "requirements": requirements, "scenarios": scenarios,
-		"missing": missing, "gate_open": !ready, "decided_for_you": newDecisions, "ref": map[string]any{
+		"missing": missing, "gate_open": !ready, "reviewed": rev != nil, "review_gaps": len(rev.lines()),
+		"decided_for_you": newDecisions, "ref": map[string]any{
 			"path": plainRef.Path, "sha256": plainRef.SHA256, "bytes": plainRef.Bytes,
 		},
 	}}); err != nil {
@@ -570,7 +579,7 @@ func failTurn(home record.Home, req string, st *state, opts Options, outcome omp
 		Started: started, Ended: ended, Cost: costOf(opts, outcome, started, ended),
 	})
 	if werr != nil {
-		return fmt.Errorf("%v (the role report failed too: %v)", cause, werr)
+		return fmt.Errorf("%w (the role report failed too: %w)", cause, werr)
 	}
 	return cause
 }

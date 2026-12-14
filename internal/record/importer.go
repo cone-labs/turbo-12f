@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
 )
 
 func init() {
@@ -52,36 +52,37 @@ func importProjects(ctx context.Context, e *importer.Env) error {
 
 func importConversations(ctx context.Context, e *importer.Env) error {
 	byDir := map[string]string{}
-	if res, err := e.DB.Query(ctx, `SELECT repo_dir, name FROM projects WHERE repo_dir <> ''`); err == nil {
-		_ = res.Each(func(r db.Row) error {
-			var dir, name string
-			if err := r.Scan(&dir, &name); err != nil {
-				return err
-			}
-			byDir[filepath.Clean(dir)] = name
-			return nil
-		})
+	res, err := e.DB.Query(ctx, `SELECT repo_dir, name FROM projects WHERE repo_dir <> ''`)
+	if err != nil {
+		return fmt.Errorf("reading the imported projects: %w", err)
+	}
+	if err := res.Each(func(r db.Row) error {
+		var dir, name string
+		if err := r.Scan(&dir, &name); err != nil {
+			return err
+		}
+		byDir[filepath.Clean(dir)] = name
+		return nil
+	}); err != nil {
+		return fmt.Errorf("reading the imported projects: %w", err)
 	}
 	dirs, err := e.ReadDir("requests")
 	if err != nil {
 		return err
 	}
-	var errs []string
+	var errs []error
 	for _, d := range dirs {
 		if !d.IsDir() || !idPattern.MatchString(d.Name()) {
 			continue
 		}
 		if err := importConversation(ctx, e, d.Name(), byDir); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
 	if err := importHomeDecisions(ctx, e); err != nil {
-		errs = append(errs, err.Error())
+		errs = append(errs, err)
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%d request folders were not imported:\n  %s", len(errs), strings.Join(errs, "\n  "))
-	}
-	return nil
+	return importer.NotImported("request folders", errs)
 }
 
 func importConversation(ctx context.Context, e *importer.Env, req string, byDir map[string]string) error {

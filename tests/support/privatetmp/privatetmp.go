@@ -13,13 +13,13 @@ func Run(m *testing.M) int {
 	return m.Run()
 }
 
-// A unix socket path is limited to 107 bytes, and a hard link does not cross file systems.
+// Unix socket paths are limited to 107 bytes, and hard links do not cross file systems.
 func Setup() (cleanup func()) {
 	for _, parent := range parents() {
 		if dir, err := os.MkdirTemp(parent, "t12-"); err == nil {
-			// A real path: tests compare it with what a tool prints, and macOS's /var/folders is a link to /private/var.
-			if real, err := filepath.EvalSymlinks(dir); err == nil {
-				dir = real
+			// macOS's /var/folders is a link to /private/var.
+			if actual, err := filepath.EvalSymlinks(dir); err == nil {
+				dir = actual
 			}
 			os.Setenv("TMPDIR", dir)
 			Parent = parent

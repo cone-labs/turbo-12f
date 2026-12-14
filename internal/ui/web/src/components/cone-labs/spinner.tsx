@@ -9,7 +9,6 @@ export function Spinner({ size = "size-6", className, ...props }: SpinnerProps) 
 	const bars = Array<number>(12).fill(0);
 
 	return (
-		// Announces by default; pass aria-hidden when the loading state is named elsewhere.
 		<div role="status" aria-label="Loading" className={cn(size, className)} {...props}>
 			<div className={cn("relative top-1/2 left-1/2 h-[inherit] w-[inherit]")}>
 				{bars.map((_, i) => (

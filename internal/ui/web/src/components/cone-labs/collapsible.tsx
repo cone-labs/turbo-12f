@@ -5,7 +5,6 @@ import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible"
 import { cn } from "@/lib/utils";
 
 function Collapsible(props: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
-	// Pass `open` through untouched: a default would make the root controlled and it would never open.
 	return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />;
 }
 
@@ -45,7 +44,6 @@ function CollapsibleContent({
 			)}
 			{...props}
 		>
-			{/* Negative margin widens the clip box so focus outlines are not cut off. */}
 			<div className={cn("-mx-1 min-h-0 overflow-hidden px-1", className)}>{children}</div>
 		</CollapsiblePrimitive.Panel>
 	);

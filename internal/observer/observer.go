@@ -13,10 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 const Every = 10 * time.Second
@@ -180,12 +181,11 @@ type Choice struct {
 }
 
 func Check(it Item, c Choice) string {
-	spec, known := kinds[it.Kind]
-	if !known {
+	if _, known := kinds[it.Kind]; !known {
 		return fmt.Sprintf("%q is not an item kind", it.Kind)
 	}
-	if !slices.Contains(spec.actions, c.Action) {
-		return fmt.Sprintf("action %q is not one of %s for a %s item", c.Action, joinActions(spec.actions), it.Kind)
+	if allowed := it.Actions(); !slices.Contains(allowed, c.Action) {
+		return fmt.Sprintf("action %q is not one of %s for a %s item", c.Action, joinActions(allowed), it.Kind)
 	}
 	text := strings.TrimSpace(c.Text)
 	switch rule := actions[c.Action].text; {
@@ -274,10 +274,10 @@ type Loop struct {
 	Stop   <-chan struct{}
 	OnTick func()
 
-	mu       sync.Mutex
-	current  *Current
-	ticking  bool
-	draining bool
+	mu         sync.Mutex
+	current    *Current
+	isTicking  bool
+	isDraining bool
 }
 
 func (l *Loop) Status() (State, *Current) {
@@ -297,7 +297,7 @@ func (l *Loop) Status() (State, *Current) {
 
 func (l *Loop) Active() bool {
 	l.mu.Lock()
-	active := l.ticking || l.current != nil
+	active := l.isTicking || l.current != nil
 	l.mu.Unlock()
 	return active
 }
@@ -305,16 +305,16 @@ func (l *Loop) Active() bool {
 func (l *Loop) TryDrain() bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.ticking || l.current != nil {
+	if l.isTicking || l.current != nil {
 		return false
 	}
-	l.draining = true
+	l.isDraining = true
 	return true
 }
 
 func (l *Loop) CancelDrain() {
 	l.mu.Lock()
-	l.draining = false
+	l.isDraining = false
 	l.mu.Unlock()
 }
 
@@ -322,12 +322,14 @@ func (l *Loop) Run(every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
-		if err := l.Tick(); err != nil {
-			fmt.Fprintf(l.logOut(), "t12 ui: observer: %v\n", err)
-		}
-		if l.OnTick != nil {
-			l.OnTick()
-		}
+		safego.Run(l.logOut(), "t12 ui: observer tick", func() {
+			if err := l.Tick(); err != nil {
+				fmt.Fprintf(l.logOut(), "t12 ui: observer: %v\n", err)
+			}
+			if l.OnTick != nil {
+				l.OnTick()
+			}
+		})
 		select {
 		case <-l.Stop:
 			return
@@ -338,7 +340,7 @@ func (l *Loop) Run(every time.Duration) {
 
 func (l *Loop) Tick() error {
 	l.mu.Lock()
-	draining := l.draining
+	draining := l.isDraining
 	l.mu.Unlock()
 	if draining {
 		return nil
@@ -348,15 +350,15 @@ func (l *Loop) Tick() error {
 		return err
 	}
 	l.mu.Lock()
-	if l.draining {
+	if l.isDraining {
 		l.mu.Unlock()
 		return nil
 	}
-	l.ticking = true
+	l.isTicking = true
 	l.mu.Unlock()
 	defer func() {
 		l.mu.Lock()
-		l.ticking = false
+		l.isTicking = false
 		l.mu.Unlock()
 	}()
 	if err := l.recover(); err != nil {

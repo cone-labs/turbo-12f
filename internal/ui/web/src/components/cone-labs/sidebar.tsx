@@ -85,7 +85,6 @@ function SidebarProvider({
 
 	React.useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
-			// Cmd/Ctrl+B means bold inside text fields and rich-text editors.
 			const target = event.target;
 			if (
 				target instanceof HTMLElement &&
@@ -199,9 +198,6 @@ function Sidebar({
 			data-side={side}
 			data-slot="sidebar"
 		>
-			{/* The gap reserves the sidebar's space in the page flow. It snaps to the new width so #main (and every
-			    @container/main query) re-lays out once per toggle; only the fixed container below animates. Its sidebar
-			    background fills the strip the container is still growing into. */}
 			<div
 				data-slot="sidebar-gap"
 				className={cn(
@@ -306,7 +302,6 @@ function SidebarInset({ className = "", ...props }: React.ComponentProps<"main">
 		<main
 			data-slot="sidebar-inset"
 			className={cn(
-				// The inset gap faces the sidebar, which `side` places physically.
 				"bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[side=left]:peer-data-[variant=inset]:ml-0 md:peer-data-[side=right]:peer-data-[variant=inset]:mr-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[side=left]:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 md:peer-data-[side=right]:peer-data-[variant=inset]:peer-data-[state=collapsed]:mr-2 relative flex w-full flex-1 flex-col",
 				className,
 			)}
@@ -500,7 +495,6 @@ function SidebarMenuButton({
 	tooltip?: string | React.ComponentProps<typeof TooltipContent>;
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
 	const { isMobile, state } = useSidebar();
-	// Labels truncate to one line, so the tooltip also surfaces the full label whenever it is cut off.
 	const [truncatedLabel, setTruncatedLabel] = React.useState<string | null>(null);
 	const measureLabel = (event: React.SyntheticEvent<HTMLElement>) => {
 		const label = event.currentTarget.querySelector(":scope > span:last-child");

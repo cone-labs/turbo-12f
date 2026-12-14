@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/credhome"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/skills"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/credhome"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/skills"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type Pin struct {
@@ -172,7 +172,11 @@ func (d *Driver) workerStep(row Row, role string) StepResult {
 	if err != nil {
 		return failed("%s step failed: approvals: %v", role, err)
 	}
-	defer approvals.EndSession(d.Home, ask)
+	defer func() {
+		if err := approvals.EndSession(d.Home, ask); err != nil {
+			fmt.Fprintf(d.Stderr, "warning: ending the approval session of %s: %v\n", name, err)
+		}
+	}()
 	guardJSON, err := policy.GuardJSON(context, mounts, ask, omprpc.ToolNames(hostTools)...)
 	if err == nil {
 		err = os.WriteFile(guardPath, guardJSON, 0o600)

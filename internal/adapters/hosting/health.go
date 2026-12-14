@@ -15,8 +15,7 @@ type Health struct {
 	Sleep func(time.Duration)
 }
 
-// Check asks for the site's front page until it answers with a success or a redirect. A Vercel site that asks
-// visitors to sign in (401 or 403 from Vercel itself) is up: that is its owner's choice, not an outage.
+// Check polls the front page until it answers with a success or a redirect; a Vercel sign-in wall (401 or 403 from Vercel) counts as up.
 func (h Health) Check(ctx context.Context, siteURL string) error {
 	tries, every, sleep := h.Tries, h.Every, h.Sleep
 	if tries <= 0 {

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func (e Engine) runTier(l lane, commit, tier string, argv []string, label string) (Outcome, error) {
@@ -107,9 +107,9 @@ func failureMessage(f *failure, label, what string) string {
 }
 
 type applied struct {
-	commit  string
-	refs    checkRefs
-	changed bool
+	commit     string
+	refs       checkRefs
+	hasChanged bool
 }
 
 func (e Engine) applyStep(l lane, step, patch string) (res applied, msg string, err error) {
@@ -151,7 +151,7 @@ func (e Engine) applyStep(l lane, step, patch string) (res applied, msg string, 
 	}); len(protected) > 0 {
 		return reject("protected", fmt.Sprintf("%s must not touch protected paths: %s", step, strings.Join(protected, ", ")), refusal{})
 	}
-	if l.scoped {
+	if l.isScoped {
 		if stray := filterPaths(dirty, func(p string) bool { return !model.Under(p, l.owns) }); len(stray) > 0 {
 			where := "the integration green"
 			if l.unit != "" {
@@ -255,7 +255,7 @@ func (e Engine) Green(patch string) (string, error) {
 	if err != nil || msg != "" {
 		return msg, err
 	}
-	if !res.changed {
+	if !res.hasChanged {
 		return refuseEmpty("the patch changes nothing")
 	}
 	entry := openEntry(tdd)
@@ -371,7 +371,7 @@ func (e Engine) Refactor(args map[string]any, patch string) (string, error) {
 	entry := openEntry(tdd)
 	entry["refactor_tests"], entry["refactor_lint"], entry["open"] = nilRef(res.refs.tests), nilRef(res.refs.lint), false
 	var commit any
-	if res.changed {
+	if res.hasChanged {
 		commit = res.commit
 		model.Obj(entry["commits"])["refactor"] = res.commit
 		tdd["last_good_commit"] = res.commit
@@ -379,14 +379,14 @@ func (e Engine) Refactor(args map[string]any, patch string) (string, error) {
 	tdd["directives"] = []any{}
 	tdd["lines_since_refactor"] = 0
 	closeCycle(tdd)
-	if err := e.Host.Save("tdd-refactor", map[string]any{"commit": commit, "changed": res.changed, "cycle": tdd["cycle"]}); err != nil {
+	if err := e.Host.Save("tdd-refactor", map[string]any{"commit": commit, "changed": res.hasChanged, "cycle": tdd["cycle"]}); err != nil {
 		return "", err
 	}
 	if paused, err := e.cycleLimitPause(l); err != nil || paused != "" {
 		return paused, err
 	}
 	what := "no changes"
-	if res.changed {
+	if res.hasChanged {
 		what = fmt.Sprintf("commit %.12s", res.commit)
 	}
 	return fmt.Sprintf("refactor accepted (%s); next %s", what, model.Str(tdd["step"])), nil

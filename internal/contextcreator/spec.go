@@ -2,13 +2,14 @@ package contextcreator
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 type ChangeReply struct {
@@ -76,7 +77,7 @@ type specInput struct {
 	Errors      string
 }
 
-func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionFail, error) {
+func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionError, error) {
 	fr, _, err := e.frameOf(st)
 	if err != nil {
 		return nil, nil, err
@@ -119,8 +120,8 @@ func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionFail, error) {
 		}
 		reply, err := CheckChange(args, st.FirstRun, mapMD)
 		if err != nil {
-			ce, _ := err.(*CallError)
-			if ce == nil {
+			var ce *CallError
+			if !errors.As(err, &ce) {
 				ce = callError("call", "", "%v", err)
 			}
 			last = ce
@@ -136,10 +137,10 @@ func (e *Engine) runSpec(st *State) (*ChangeReply, *sessionFail, error) {
 	}
 	st.addUsage(usageOf(KindSpec, st.Config.promptOf(SpecSystemFile), st.Turns, outcome, began))
 	if outcome.Status != omprpc.StatusAccepted || accepted == nil {
-		fail := &sessionFail{status: outcome.Status, detail: outcome.Detail, what: "the spec writer's session"}
+		fail := &sessionError{status: outcome.Status, detail: outcome.Detail, what: "the spec writer's session"}
 		if last != nil {
 			fail.errs = last.Errors
-			fail.gateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused
+			fail.isGateRefused = outcome.Status == omprpc.StatusRejected && last.GateRefused
 		}
 		return nil, fail, nil
 	}

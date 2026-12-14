@@ -1,10 +1,6 @@
-# Deploys the docs and the marketing site to Vercel production only when a push to main changes them.
-#
 # Vercel's free plan allows 100 deployments a day per team, and a git deployment that its ignoreCommand cancels still
 # counts: on 1 Dec 2026, 15 of the 100 were docs and site builds cancelled because the push did not touch them. So the
 # two projects take no git deployments of main (their vercel.json) and this workflow, filtered by path, deploys them.
-#
-# Needs the repository secret VERCEL_TOKEN (a Vercel token with access to the cone-labs team).
 name: Deploy docs and site
 
 on:
@@ -39,8 +35,6 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "docs=true" >> "$GITHUB_OUTPUT"; echo "site=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          # A push can carry several commits: diff against where main was before it, fetching only that commit.
-          # If it can't be fetched (first push, force push), deploy both rather than guess from one commit.
           if git fetch --quiet --depth=1 origin "$BEFORE" && changed=$(git diff --name-only "$BEFORE" HEAD); then
             if echo "$changed" | grep -qE '^(docs-site/|AGENTS\.md$|README\.md$|llms\.txt$|\.github/workflows/deploy-sites\.yml$)'; then docs=true; else docs=false; fi
             if echo "$changed" | grep -qE '^(site/|design/tokens/|\.github/workflows/deploy-sites\.yml$)'; then site=true; else site=false; fi

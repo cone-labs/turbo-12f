@@ -1,4 +1,4 @@
-import { STEPS, type PipState } from "../lib/factory-script"
+import { STEPS, type PipState } from "@/lib/factory-script"
 
 const stateWord: Record<PipState, string> = { idle: "waiting", run: "running", pass: "passed", fail: "failed" }
 

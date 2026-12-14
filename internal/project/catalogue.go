@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/catalogue"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/catalogue"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var MustHaveIDs = []string{"goal", "users", "pages", "core-journey", "look", "out-of-scope"}
@@ -62,11 +62,11 @@ func LoadCatalogue(fsys fs.FS, projectType string) (Catalogue, error) {
 	}
 	data, err := fs.ReadFile(fsys, projectType+".json")
 	if err != nil {
-		return Catalogue{}, fmt.Errorf("no catalogue for project type %q: %v", projectType, err)
+		return Catalogue{}, fmt.Errorf("no catalogue for project type %q: %w", projectType, err)
 	}
 	var c Catalogue
 	if err := store.Decode(data, &c); err != nil {
-		return Catalogue{}, fmt.Errorf("catalogue %s: %v", projectType, err)
+		return Catalogue{}, fmt.Errorf("catalogue %s: %w", projectType, err)
 	}
 	c.fsys = fsys
 	if problems := c.problems(projectType); len(problems) > 0 {

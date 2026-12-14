@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 func TestPasswordSignInChangeAndOperatorReset(t *testing.T) {

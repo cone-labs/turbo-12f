@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 var Floors = map[string]int{"time_limit_s": 600, "op_limit": 20, "repair_cap": 2, "cycle_limit": 5, "attempt_limit": 2}

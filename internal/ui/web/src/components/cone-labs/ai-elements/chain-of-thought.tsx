@@ -187,7 +187,6 @@ function ChainOfThoughtStep({
 	const line = (
 		<TraceLine
 			status={mapTraceStatus(status)}
-			// The default leading icon already shows the status; a custom icon gets trace's status icon.
 			statusIcon={icon === undefined || status === "complete" ? null : undefined}
 			className={cn(className)}
 			{...props}

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func TestTheActivityOfARunningAskCarriesTheStepsItHasTakenSoFar(t *testing.T) {
@@ -18,7 +18,7 @@ func TestTheActivityOfARunningAskCarriesTheStepsItHasTakenSoFar(t *testing.T) {
 	if _, err := srv.Home.DB.PutDoc(context.Background(), rolecontext.LiveTraceKind, id, steps, db.Any); err != nil {
 		t.Fatal(err)
 	}
-	srv.jobs.byID = map[string]*job{id: {running: true, kind: "ask", startedAt: time.Now().Unix(), live: newLiveBuffer(80)}}
+	srv.jobs.byID = map[string]*job{id: {isRunning: true, kind: "ask", startedAt: time.Now().Unix(), live: newLiveBuffer(80)}}
 
 	act := srv.liveActivityOf(id)
 	if act == nil || act.Action != "ask" || len(act.Steps) != 2 || !act.Steps[1].Running || act.Steps[1].Command != "rg cake" {

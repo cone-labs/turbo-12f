@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func ctx(t *testing.T) context.Context {
@@ -377,5 +377,18 @@ func TestOnlyOneImportAtATime(t *testing.T) {
 	defer hold.Release(ctx(t))
 	if _, err := importer.Run(ctx(t), c, home, importer.Options{}); err == nil || !strings.Contains(err.Error(), "another import") {
 		t.Fatalf("concurrent import = %v", err)
+	}
+}
+
+func TestNotImportedKeepsEveryCauseMatchableUnderTheSameMessage(t *testing.T) {
+	if err := importer.NotImported("folders", nil); err != nil {
+		t.Fatalf("nothing failed, got %v", err)
+	}
+	err := importer.NotImported("event logs", []error{errors.New("a: broken"), db.ErrTransient})
+	if want := "2 event logs were not imported:\n  a: broken\n  " + db.ErrTransient.Error(); err.Error() != want {
+		t.Fatalf("message %q, want %q", err, want)
+	}
+	if !errors.Is(err, db.ErrTransient) {
+		t.Fatalf("%v does not match db.ErrTransient", err)
 	}
 }

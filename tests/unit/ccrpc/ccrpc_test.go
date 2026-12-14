@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/ccrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/tests/support/fakeomp"
+	"github.com/cone-labs/turbo-12f/internal/ccrpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/tests/support/fakeomp"
 )
 
 type obj = map[string]any

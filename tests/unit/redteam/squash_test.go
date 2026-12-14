@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergequeue"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/redteam"
+	"github.com/cone-labs/turbo-12f/internal/mergequeue"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/redteam"
 )
 
 const fakeGitleaksEnv = "T12_TEST_FAKE_GITLEAKS"
@@ -177,5 +177,19 @@ func TestASecretStillInTheCandidateTreeIsAFindingAndNothingIsSquashed(t *testing
 	}
 	if n := git(t, repo, "rev-list", "--count", base+"..refs/heads/lane"); n != "2" {
 		t.Errorf("the lane has %s commits after base; want its two commits kept", n)
+	}
+}
+
+func TestAPackageLockThatCannotBeReadBlocksInsteadOfReportingAScan(t *testing.T) {
+	_, wt, base, home := laneRepo(t)
+	commitFiles(t, wt, map[string]string{"package-lock.json/nested.json": "{}\n"})
+
+	res, err := redteam.Run(redteam.Input{Home: home, Request: req, Lane: "t1", Worktree: wt, Base: base, OSVCache: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Verdict != record.Blocked || len(res.Findings) == 0 || res.Findings[len(res.Findings)-1].Rule != "red-team-scanner" ||
+		!strings.Contains(res.Findings[len(res.Findings)-1].Message, "reading package-lock.json") {
+		t.Fatalf("an unreadable package-lock.json must block, not pass as a scan: %s %+v", res.Verdict, res.Findings)
 	}
 }

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 func prepGet(v any, keys ...string) any {
@@ -24,7 +24,7 @@ func TestPrepareRefusesABaseUnrelatedToTheTrunk(t *testing.T) {
 	t.Parallel()
 	e := newPrep(t)
 	e.git.addRepo(e.repo, "main", "stray")
-	e.git.noHistory = true
+	e.git.hasNoHistory = true
 	e.setTask(map[string]any{"base": "stray"})
 	e.refuses(`base "stray" shares no history with trunk "main"`)
 	e.untouched("demo-1")
@@ -294,7 +294,7 @@ func TestPrepareRefusesAProfileAndTaskWithoutTiers(t *testing.T) {
 func TestPrepareRefusesARepoWithUncommittedChanges(t *testing.T) {
 	t.Parallel()
 	e := newPrep(t)
-	e.git.dirty = true
+	e.git.isDirty = true
 	e.refuses("project repo has uncommitted changes: " + e.repo)
 	e.untouched("demo-1")
 }
@@ -329,8 +329,8 @@ func TestPrepareRefusesTheDockerSandboxWhenItCannotRun(t *testing.T) {
 		image any
 		want  string
 	}{
-		{"daemon down", fakeHost{landlock: true}, nil, "Docker is unavailable"},
-		{"image missing", fakeHost{landlock: true, docker: true, images: map[string]bool{}}, "missing:latest", "not present locally"},
+		{"daemon down", fakeHost{hasLandlock: true}, nil, "Docker is unavailable"},
+		{"image missing", fakeHost{hasLandlock: true, usesDocker: true, images: map[string]bool{}}, "missing:latest", "not present locally"},
 	}
 	for _, c := range cases {
 		e := newPrep(t)

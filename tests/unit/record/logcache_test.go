@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func workerHome(t *testing.T, h record.Home) record.Home {

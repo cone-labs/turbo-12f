@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/ccstate"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
-	"github.com/huyle-gradion/turbo-12f/tests/support/verifyskill"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/ccstate"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/tests/support/verifyskill"
 )
 
 var bins struct{ cc, t12, fakeomp, delegate string }
@@ -27,8 +27,8 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	build := exec.Command("go", "build", "-buildvcs=false", "-o", dir,
-		"github.com/huyle-gradion/turbo-12f/cmd/t12", "github.com/huyle-gradion/turbo-12f/cmd/t12-cc",
-		"github.com/huyle-gradion/turbo-12f/tests/support/bin/fakeomp", "github.com/huyle-gradion/turbo-12f/tests/support/bin/ccdelegate")
+		"github.com/cone-labs/turbo-12f/cmd/t12", "github.com/cone-labs/turbo-12f/cmd/t12-cc",
+		"github.com/cone-labs/turbo-12f/tests/support/bin/fakeomp", "github.com/cone-labs/turbo-12f/tests/support/bin/ccdelegate")
 	if out, err := build.CombinedOutput(); err != nil {
 		panic(fmt.Sprintf("go build: %v\n%s", err, out))
 	}

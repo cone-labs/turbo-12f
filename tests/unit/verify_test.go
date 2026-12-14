@@ -5,12 +5,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 const verifyAllPass = "PASS event-chain\nPASS evidence-refs\nPASS exit-codes\nPASS worktree\nPASS manifest (not issued yet)\n"

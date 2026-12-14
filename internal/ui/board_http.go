@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/board"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
 )
 
 type boardAutomationView struct {
@@ -437,7 +437,7 @@ func (s *Server) boardCreate(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	form, files, cleanup, err := parseRequestForm(w, r, "could not read the ticket")
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return
 	}
 	if cleanup != nil {

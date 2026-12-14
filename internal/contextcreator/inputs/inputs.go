@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -43,7 +44,7 @@ func (o Options) run(name string, args ...string) ([]byte, error) {
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("%v: %s", err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
 	}
 	return out, nil
 }
@@ -52,14 +53,14 @@ func (o Options) Convert(p string) (string, error) {
 	name := filepath.Base(p)
 	p, err := filepath.Abs(p)
 	if err != nil {
-		return "", fmt.Errorf("input %s: %v", name, err)
+		return "", fmt.Errorf("input %s: %w", name, err)
 	}
 	ext := strings.ToLower(filepath.Ext(name))
 	switch {
 	case contains(textTypes, ext):
 		data, err := os.ReadFile(p)
 		if err != nil {
-			return "", fmt.Errorf("input %s: %v", name, err)
+			return "", fmt.Errorf("input %s: %w", name, err)
 		}
 		if !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
 			return "", fmt.Errorf("input %s: not valid UTF-8 text", name)
@@ -72,11 +73,11 @@ func (o Options) Convert(p string) (string, error) {
 	case ext == ".xlsx":
 		data, err := os.ReadFile(p)
 		if err != nil {
-			return "", fmt.Errorf("input %s: %v", name, err)
+			return "", fmt.Errorf("input %s: %w", name, err)
 		}
 		text, err := XLSX(data)
 		if err != nil {
-			return "", fmt.Errorf("input %s: %v", name, err)
+			return "", fmt.Errorf("input %s: %w", name, err)
 		}
 		return text, nil
 	}
@@ -93,11 +94,11 @@ func (o Options) external(p, program, pkg string, args ...string) (string, error
 		return "", fmt.Errorf("input %s: converting %s needs %s (package %s), which is not on PATH; install it or convert the file to text", name, strings.ToLower(filepath.Ext(name)), program, pkg)
 	}
 	if _, err := os.Stat(p); err != nil {
-		return "", fmt.Errorf("input %s: %v", name, err)
+		return "", fmt.Errorf("input %s: %w", name, err)
 	}
 	out, err := o.run(program, args...)
 	if err != nil {
-		return "", fmt.Errorf("input %s: %s failed: %v", name, program, err)
+		return "", fmt.Errorf("input %s: %s failed: %w", name, program, err)
 	}
 	return string(out), nil
 }
@@ -109,7 +110,7 @@ func contains(list []string, s string) bool {
 func XLSX(data []byte) (string, error) {
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return "", fmt.Errorf("not a valid xlsx workbook: %v", err)
+		return "", fmt.Errorf("not a valid xlsx workbook: %w", err)
 	}
 	files := map[string]*zip.File{}
 	for _, f := range zr.File {
@@ -130,7 +131,7 @@ func XLSX(data []byte) (string, error) {
 	var shared []string
 	if raw, err := read("xl/sharedStrings.xml"); err == nil {
 		if shared, err = sharedStrings(raw); err != nil {
-			return "", fmt.Errorf("xl/sharedStrings.xml: %v", err)
+			return "", fmt.Errorf("xl/sharedStrings.xml: %w", err)
 		}
 	}
 	sheets, err := sheetList(read)
@@ -145,7 +146,7 @@ func XLSX(data []byte) (string, error) {
 		}
 		rows, err := sheetRows(raw, shared)
 		if err != nil {
-			return "", fmt.Errorf("%s: %v", sh.path, err)
+			return "", fmt.Errorf("%s: %w", sh.path, err)
 		}
 		fmt.Fprintf(&b, "## Sheet: %s\n", sh.name)
 		for _, row := range rows {
@@ -161,7 +162,7 @@ type sheetRef struct{ name, path string }
 func sheetList(read func(string) ([]byte, error)) ([]sheetRef, error) {
 	wb, err := read("xl/workbook.xml")
 	if err != nil {
-		return nil, fmt.Errorf("not a valid xlsx workbook: %v", err)
+		return nil, fmt.Errorf("not a valid xlsx workbook: %w", err)
 	}
 	var book struct {
 		Sheets []struct {
@@ -170,7 +171,7 @@ func sheetList(read func(string) ([]byte, error)) ([]sheetRef, error) {
 		} `xml:"sheets>sheet"`
 	}
 	if err := xml.Unmarshal(wb, &book); err != nil {
-		return nil, fmt.Errorf("xl/workbook.xml: %v", err)
+		return nil, fmt.Errorf("xl/workbook.xml: %w", err)
 	}
 	targets := map[string]string{}
 	if rels, err := read("xl/_rels/workbook.xml.rels"); err == nil {
@@ -181,7 +182,7 @@ func sheetList(read func(string) ([]byte, error)) ([]sheetRef, error) {
 			} `xml:"Relationship"`
 		}
 		if err := xml.Unmarshal(rels, &doc); err != nil {
-			return nil, fmt.Errorf("xl/_rels/workbook.xml.rels: %v", err)
+			return nil, fmt.Errorf("xl/_rels/workbook.xml.rels: %w", err)
 		}
 		for _, r := range doc.Rels {
 			targets[r.ID] = r.Target
@@ -200,7 +201,7 @@ func sheetList(read func(string) ([]byte, error)) ([]sheetRef, error) {
 		out = append(out, sheetRef{name: s.Name, path: p})
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("the workbook has no sheet")
+		return nil, errors.New("the workbook has no sheet")
 	}
 	return out, nil
 }

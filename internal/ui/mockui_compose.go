@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func (c *mockCtx) composeScreen() string {
@@ -49,7 +49,6 @@ func (c *mockCtx) composeScreen() string {
 	return b.String()
 }
 
-// composeBar is the quick-add bar above a list or a board: a plus, what it adds, and the screen's one primary button.
 func (c *mockCtx) composeBar(verb, what string) string {
 	return fmt.Sprintf(`<div class="compose" data-k="compose">%s<span class="in">%s</span><button type="button" class="btn">%s</button></div>`,
 		iconPlus, esc(composerHint(verb, what)), esc(c.scr.Cta))
@@ -170,8 +169,6 @@ func srStatus(st string) string {
 	return ""
 }
 
-// markFor is what a ring holds: a tick when it is done, a cross when it failed, and nothing while it is open, so state is
-// never colour alone.
 func markFor(st string) string {
 	switch st {
 	case statusDone:
@@ -192,23 +189,21 @@ func band(label string, n int) string {
 	return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span></h2>`, iconChev, esc(label), n)
 }
 
-// listBody draws a list as bands of rows: by the group each row names in its detail, or, for a to-do list with some of it
-// done, what is open and what is done. A plain list stays one run of rows.
 func (c *mockCtx) listBody() string {
 	items := c.scr.Items
 	if len(items) == 0 {
 		return ""
 	}
 	type group struct {
-		label string
-		rest  bool
-		idx   []int
+		label  string
+		isRest bool
+		idx    []int
 	}
 	var gs []group
 	if boardShaped(items) {
 		heads, members := groups(items)
 		for g, h := range heads {
-			gs = append(gs, group{label: h, rest: true, idx: members[g]})
+			gs = append(gs, group{label: h, isRest: true, idx: members[g]})
 		}
 	} else if taskLike(c.scr) {
 		var open, done []int
@@ -237,7 +232,7 @@ func (c *mockCtx) listBody() string {
 		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="list">`, band(g.label, len(g.idx)))
 		for _, i := range g.idx {
 			text := items[i].Meta
-			if g.rest {
+			if g.isRest {
 				_, text = groupOf(items[i])
 			}
 			b.WriteString(listRow(items[i], text))
@@ -248,7 +243,6 @@ func (c *mockCtx) listBody() string {
 	return b.String()
 }
 
-// card is one box on the board: a ring when the board is of tasks, then its title, its second line and its detail.
 func (c *mockCtx) card(it rolecontext.MockItem, st, metaText string) string {
 	ring := ""
 	if taskLike(c.scr) {
@@ -482,8 +476,6 @@ func money(v float64, unit string) string {
 	return unit + s
 }
 
-// bar is a gauge whose fill says where it stands: the project's colour while there is room, a warning from four fifths, settled
-// at exactly all of it, and over when it is past.
 func bar(pct float64, over bool, label string) string {
 	cls := ""
 	switch {
@@ -515,29 +507,33 @@ func tally(q quantity, label string) string {
 	return b.String()
 }
 
+func writeTotal(b *strings.Builder, t totals) {
+	pct := 0.0
+	if t.limit > 0 {
+		pct = t.used / t.limit * 100
+	}
+	b.WriteString(`<div class="sum" data-k="total">`)
+	if isMoney(t.unit) {
+		word, tone := "left", ""
+		if t.used > t.limit {
+			word, tone = "over", " bad"
+		}
+		fmt.Fprintf(b, `<p class="lf%s"><strong class="num">%s</strong><span>%s</span></p>`, tone, esc(money(math.Abs(t.limit-t.used), t.unit)), word)
+	}
+	whole := money(t.limit, t.unit)
+	if !isMoney(t.unit) && t.word != "" {
+		whole += " " + t.word
+	}
+	fmt.Fprintf(b, `<b>%s</b><span>of %s in total</span>%s</div>`, esc(money(t.used, t.unit)), esc(whole), bar(pct, t.used > t.limit, "Total"))
+}
+
 func (c *mockCtx) chartBody() string {
 	items := c.scr.Items
 	t, qs, ok := sumOf(items)
 	var b strings.Builder
 	b.WriteString(`<div class="fin">`)
-	if t.same && t.n >= 2 {
-		pct := 0.0
-		if t.limit > 0 {
-			pct = t.used / t.limit * 100
-		}
-		b.WriteString(`<div class="sum" data-k="total">`)
-		if isMoney(t.unit) {
-			word, tone := "left", ""
-			if t.used > t.limit {
-				word, tone = "over", " bad"
-			}
-			fmt.Fprintf(&b, `<p class="lf%s"><strong class="num">%s</strong><span>%s</span></p>`, tone, esc(money(math.Abs(t.limit-t.used), t.unit)), word)
-		}
-		whole := money(t.limit, t.unit)
-		if !isMoney(t.unit) && t.word != "" {
-			whole += " " + t.word
-		}
-		fmt.Fprintf(&b, `<b>%s</b><span>of %s in total</span>%s</div>`, esc(money(t.used, t.unit)), esc(whole), bar(pct, t.used > t.limit, "Total"))
+	if t.isSame && t.n >= 2 {
+		writeTotal(&b, t)
 	}
 	peak := 0.0
 	for i, q := range qs {

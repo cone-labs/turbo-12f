@@ -42,6 +42,17 @@ type goPackage struct {
 	TestGoFiles, XTestGoFiles []string
 }
 
+func reachOrAll(reach []int, testCount int) (reached []int, uncovered bool) {
+	if len(reach) > 0 {
+		return reach, false
+	}
+	all := make([]int, testCount)
+	for i := range all {
+		all[i] = i
+	}
+	return all, true
+}
+
 func listPackages(ctx context.Context, module string, patterns ...string) ([]goPackage, error) {
 	out, err := goOutput(ctx, module, append([]string{"list", "-json"}, patterns...)...)
 	if err != nil {
@@ -321,27 +332,17 @@ func Run(ctx context.Context, cfg Config) error {
 		return err
 	}
 	type job struct {
-		m         Mutant
-		uncovered bool
-		tiers     [][]string
+		m           Mutant
+		isUncovered bool
+		tiers       [][]string
 	}
 	var queue []job
 	for _, m := range mutants {
 		if e := report.Entries[m.Fingerprint()]; cfg.Retest && e != nil && e.Status == StatusKilled {
 			continue
 		}
-		reach := Reaching(profiles, path.Join(modPath, m.File), m.Line, m.Col)
-		uncovered := len(reach) == 0
-		if uncovered {
-			// Coverage sees only this process. Code a test runs in a child (a
-			// re-executed helper, a spawned binary) looks unreached, so it is
-			// still tested, against every package.
-			reach = make([]int, len(testPaths))
-			for i := range reach {
-				reach[i] = i
-			}
-		}
-		j := job{m: m, uncovered: uncovered, tiers: make([][]string, len(cfg.Tests))}
+		reach, uncovered := reachOrAll(Reaching(profiles, path.Join(modPath, m.File), m.Line, m.Col), len(testPaths))
+		j := job{m: m, isUncovered: uncovered, tiers: make([][]string, len(cfg.Tests))}
 		for _, i := range reach {
 			j.tiers[tierOf[i]] = append(j.tiers[tierOf[i]], testPaths[i])
 		}
@@ -350,7 +351,7 @@ func Run(ctx context.Context, cfg Config) error {
 	}
 	uncoveredCount := 0
 	for _, j := range queue {
-		if j.uncovered {
+		if j.isUncovered {
 			uncoveredCount++
 		}
 	}
@@ -379,7 +380,7 @@ func Run(ctx context.Context, cfg Config) error {
 			for j := range work {
 				began := time.Now()
 				res, err := testMutant(ctx, ws, modPath, j.m, srcs[j.m.File], j.tiers, importPathOf(pkgs, cfg.Module, j.m.File), timeout)
-				res.Uncovered = j.uncovered
+				res.Uncovered = j.isUncovered
 				select {
 				case done <- outcome{res, err, time.Since(began)}:
 				case <-ctx.Done():
@@ -472,8 +473,6 @@ func importPathOf(pkgs []goPackage, module, file string) string {
 
 var compileError = regexp.MustCompile(`\.go:\d+:\d+:`)
 
-// compileLine is a compiler diagnostic at the start of a line of `go test` output. A failing test's
-// own output is indented, so a position inside its message does not match.
 var compileLine = regexp.MustCompile(`(?m)^\S+\.go:\d+:\d+:`)
 
 func BuildFailedOutput(output string) bool {

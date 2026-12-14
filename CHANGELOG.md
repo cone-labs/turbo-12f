@@ -1,6 +1,6 @@
 # Changelog
 
-Releases of [huyle-gradion/turbo-12f](https://github.com/huyle-gradion/turbo-12f).
+Releases of [cone-labs/turbo-12f](https://github.com/cone-labs/turbo-12f).
 Versions follow [Semantic Versioning](https://semver.org/); before 1.0 a
 breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
@@ -20,6 +20,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
   light and dark at 375, 768 and 1280 px.
 - A copywriter writes the words a mock's pages are filled from, so a long page stops repeating a few phrases, and it
   drops lines that read as written by a model ("seamless", "not just X", made-up names and figures).
+- A reviewer lists the gaps a builder would guess at in each plan ready to confirm; answer them or confirm as it is.
+  `T12_SPEC_JUDGE` sets it to `warn` (default), `block` or `off`.
 
 ### Changed
 
@@ -31,10 +33,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
 - Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
 - Mocks are real website pages in your colours and words, not drawn copies; only the calm landing and games are drawn.
+- A conversation's header shows its project above the title, then the id, repository and issues, with Pause and Stop
+  beside the title.
 
 ### Fixed
 
 - "Work on this issue" no longer scrolls smoothly when reduced motion is on.
+- A part stopped by a crash offers only Send back, not Approve, and the Observer and `t12 approve` agree.
 
 ### Fixed
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/workspace"
+	"github.com/cone-labs/turbo-12f/internal/workspace"
 )
 
 var hidden = []string{"tests/**", "**/*.test.ts", "eslint.config.*"}
@@ -381,8 +381,8 @@ func TestRemoveLeavesNoWorktreeRegistered(t *testing.T) {
 	t.Parallel()
 	r := newRepo(t)
 	r.blind()
-	real, _ := filepath.EvalSymlinks(r.dest)
-	if !strings.Contains(r.registered(), real) {
+	actual, _ := filepath.EvalSymlinks(r.dest)
+	if !strings.Contains(r.registered(), actual) {
 		t.Fatalf("the worktree is not registered:\n%s", r.registered())
 	}
 	if err := workspace.Remove(r.dest); err != nil {

@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
+	"github.com/cone-labs/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/tests/support/runnerfix"
 )
 
 func retries(calls []runnerfix.Call) []bool {

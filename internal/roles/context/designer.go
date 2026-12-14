@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 const (
-	DesignerPromptFile     = "prompts/designer.md"
+	designerPromptFile     = "prompts/designer.md"
 	DesignerToolName       = "design_pass"
 	DesignerSkillRole      = "designer"
 	DesignerOffEnv         = "T12_DESIGNER"
@@ -30,7 +30,7 @@ const (
 	designHeading      = "## Design direction"
 )
 
-var DesignSystems = []string{"turbo-12f", "client-brand", "geist", "optics", "shadcn-base-ui"}
+var designSystems = []string{"turbo-12f", "client-brand", "geist", "optics", "shadcn-base-ui"}
 
 var designSystemNames = map[string]string{
 	"turbo-12f":      "the turbo-12f design system",
@@ -134,11 +134,11 @@ func designerSession() sessionKind {
 		"layout":  schema.Described(schema.Enum(MockLayouts...), "dashboard and mobile-app templates only"),
 		"eyebrow": schema.Described(schema.String(), "only an empty string, which removes decorative words above the headline; never new words"),
 	}, "id")
-	return sessionKind{prompt: DesignerPromptFile, skills: DesignerSkillRole, tool: DesignerToolName,
+	return sessionKind{prompt: designerPromptFile, skills: DesignerSkillRole, tool: DesignerToolName,
 		description: "Hand back the design pass: the design system chosen, a design brief for the builders and, only where the mock needs it, a new mood, font, theme or per-screen layout, or an eyebrow removed. Call it exactly once.",
 		args: schema.Object(map[string]any{
-			"system":  schema.Described(schema.Enum(DesignSystems...), "the design system the look is taken from"),
-			"second":  schema.Described(schema.Enum(DesignSystems...), "a second source, only when it fixes one clear gap"),
+			"system":  schema.Described(schema.Enum(designSystems...), "the design system the look is taken from"),
+			"second":  schema.Described(schema.Enum(designSystems...), "a second source, only when it fixes one clear gap"),
 			"brief":   schema.Described(schema.Text(), fmt.Sprintf("the design direction for the builders, at most %d characters", maxDesignBrief)),
 			"mood":    schema.Described(schema.Enum(MockMoods...), "only when the Context creator's mood does not fit"),
 			"font":    schema.Described(schema.Enum(MockFonts...), "only when the Context creator's font does not fit"),
@@ -375,11 +375,13 @@ func applyDesigner(home record.Home, req string, st *state, o Options, m *merged
 	res, err := runDesigner(home, req, st, o, m.Change, m.MustHaves, *m.MockUI, dt, locks)
 	if err != nil {
 		slog.Warn("context: the designer pass failed; keeping the Context creator's mock", "request", req, "error", err)
+		addCopy(home, req, st, o, m, dt.Spent)
 		return
 	}
 	m.MockUI = &res.Mock
 	m.Change.Design = withDesignBlock(m.Change.Design, res.Block)
-	st.DesignFor, st.DesignBlock = mockHash(&res.Mock), res.Block
+	addCopy(home, req, st, o, m, dt.Spent)
+	st.DesignFor, st.DesignBlock = mockHash(m.MockUI), res.Block
 }
 
 func earlierMockComments(events []record.Event) []MockComment {

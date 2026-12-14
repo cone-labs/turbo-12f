@@ -29,7 +29,7 @@ func SetPreference(projectJSON, prefsJSON []byte, key, value string) ([]byte, bo
 	ovGroup, ovField, isOverride := overrideRoleKey(key)
 	if key == "roles.default.thinking" || isOverride {
 		if trimmed := strings.TrimSpace(value); trimmed == "" || trimmed == "default" {
-			return updatePreferences(projectJSON, prefsJSON, s.safety, func(raw map[string]any) {
+			return updatePreferences(projectJSON, prefsJSON, s.isSafety, func(raw map[string]any) {
 				parts := strings.Split(key, ".")
 				rolesObj, ok := raw["roles"].(map[string]any)
 				if !ok {
@@ -80,7 +80,7 @@ func SetPreference(projectJSON, prefsJSON []byte, key, value string) ([]byte, bo
 		var list []any
 		if strings.HasPrefix(strings.TrimSpace(value), "[") {
 			if err := json.Unmarshal([]byte(value), &list); err != nil {
-				return nil, false, fmt.Errorf("%s: %v", key, err)
+				return nil, false, fmt.Errorf("%s: %w", key, err)
 			}
 		} else {
 			for item := range strings.SplitSeq(value, ",") {
@@ -99,7 +99,7 @@ func SetPreference(projectJSON, prefsJSON []byte, key, value string) ([]byte, bo
 	if problems := check(*s, v); len(problems) > 0 {
 		return nil, false, fmt.Errorf("%s", strings.Join(problems, "; "))
 	}
-	return updatePreferences(projectJSON, prefsJSON, s.safety, func(raw map[string]any) {
+	return updatePreferences(projectJSON, prefsJSON, s.isSafety, func(raw map[string]any) {
 		obj := raw
 		parts := strings.Split(key, ".")
 		for _, part := range parts[:len(parts)-1] {

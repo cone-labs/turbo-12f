@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/engineer"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func passingE2E(w *world) func(runner.Spec) (runner.Observation, error) {
@@ -63,8 +63,8 @@ func TestATaskOfGuardsMayAddUnitTestsThatPassOnBase(t *testing.T) {
 	quality := spec.Capability{Name: spec.QualityCapability, Requirements: []spec.Requirement{{ID: "QUAL-REQ-001", Scenarios: []spec.Scenario{{ID: "QUAL-SC-001"}}}}}
 	added := spec.Capability{Name: "tasks", Requirements: []spec.Requirement{{ID: "CB-REQ-006", Scenarios: []spec.Scenario{{ID: "CB-SC-006"}}}}}
 	for name, c := range map[string]struct {
-		caps    []spec.Capability
-		refused bool
+		caps      []spec.Capability
+		isRefused bool
 	}{
 		"only kept":                  {[]spec.Capability{kept}, false},
 		"only quality thresholds":    {[]spec.Capability{quality}, false},
@@ -81,7 +81,7 @@ func TestATaskOfGuardsMayAddUnitTestsThatPassOnBase(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if refused := res.Verdict != record.Pass; refused != c.refused {
+			if refused := res.Verdict != record.Pass; refused != c.isRefused {
 				t.Fatalf("verdict %s, findings %+v: a test that passes on base is refused only when the task adds behavior", res.Verdict, res.Findings)
 			}
 		})

@@ -2,6 +2,7 @@ package trysite
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"regexp"
@@ -9,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/hosting"
+	"github.com/cone-labs/turbo-12f/internal/hosting"
 )
 
 type Request struct {
@@ -103,12 +104,9 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 		out.State, out.Reason = Refused, reason
 		return out, s.recordRefusal(ctx, req.Project, provider, req.RequestID, req.By, reason)
 	}
-	declined := func(provider string, r *Refusal) (Outcome, error) {
-		if r.Cooldown {
-			out.State, out.Reason = Refused, r.Reason
-			return out, nil
-		}
-		return refuse(provider, r.Reason)
+	coolingDown := func(c *Cooldown) (Outcome, error) {
+		out.State, out.Reason = Refused, c.Reason
+		return out, nil
 	}
 	if req.Needs != "" {
 		return refuse("", req.Needs)
@@ -133,10 +131,12 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 	name := SiteName(req.Project)
 	dbs := databasesOf(name, req.Info)
 	dbNames := slices.Sorted(maps.Values(dbs))
-	if refusal, err := s.Check(ctx, req.Project, cfg.Limits); err != nil {
+	if cooldown, refusal, err := s.Check(ctx, req.Project, cfg.Limits); err != nil {
 		return out, err
+	} else if cooldown != nil {
+		return coolingDown(cooldown)
 	} else if refusal != nil {
-		return declined(prov.Name(), refusal)
+		return refuse(prov.Name(), refusal.Reason)
 	}
 	id, err := s.reserve(ctx, attempt{project: req.Project, provider: prov.Name(), tree: req.Tree, resource: name,
 		requestID: req.RequestID, by: req.By, databases: dbNames}, cfg.Limits)
@@ -144,25 +144,28 @@ func (s Store) Publish(ctx context.Context, cfg Config, providers []Provider, re
 		return out, err
 	}
 	if id == 0 {
-		refusal, err := s.Check(ctx, req.Project, cfg.Limits)
+		cooldown, refusal, err := s.Check(ctx, req.Project, cfg.Limits)
 		if err != nil {
 			return out, err
 		}
-		if refusal == nil {
-			refusal = &Refusal{Reason: "The factory's free test sites are all in use; try again in a few minutes."}
+		if cooldown != nil {
+			return coolingDown(cooldown)
 		}
-		return declined(prov.Name(), refusal)
+		if refusal == nil {
+			refusal = &RefusalError{Reason: "The factory's free test sites are all in use; try again in a few minutes."}
+		}
+		return refuse(prov.Name(), refusal.Reason)
 	}
 
 	dist, err := build(ctx)
 	if err != nil {
-		_ = s.markFailed(ctx, id, "The build failed: "+err.Error(), false)
-		return out, fmt.Errorf("building the test site: %w", err)
+		markErr := s.markFailed(context.WithoutCancel(ctx), id, "The build failed: "+err.Error(), false)
+		return out, errors.Join(fmt.Errorf("building the test site: %w", err), markErr)
 	}
 	pub, err := prov.Publish(ctx, Site{Name: name, Dist: dist, Project: req.Info, Domain: cfg.Host(req.Project), Databases: dbs, Secrets: req.Secrets})
 	if err != nil {
-		_ = s.markFailed(ctx, id, "The upload to "+prov.Name()+" failed: "+err.Error(), true)
-		return out, fmt.Errorf("publishing the test site on %s: %w", prov.Name(), err)
+		markErr := s.markFailed(context.WithoutCancel(ctx), id, "The upload to "+prov.Name()+" failed: "+err.Error(), true)
+		return out, errors.Join(fmt.Errorf("publishing the test site on %s: %w", prov.Name(), err), markErr)
 	}
 	expires, err := s.markLive(ctx, id, pub.URL, cfg.TTL)
 	if err != nil {

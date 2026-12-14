@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func (b *Backend) refreshJobRun(ctx context.Context, home record.Home, rec *cloudstate.JobRecord) {

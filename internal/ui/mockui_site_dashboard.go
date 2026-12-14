@@ -1,18 +1,7 @@
 package ui
 
-import rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+import rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 
-// The dashboard family is drawn from real app shells, in five looks, as the drawn flavours distinguished them:
-//
-//	planner  OpenTodo (a task app: today, upcoming, a week, a board, views); a phone gets OpenTodo's own phone pages
-//	neon     Neon's console (techy mood): a global top bar, a project rail, a content panel with an info rail
-//	vercel   Vercel's dashboard (dark and bold moods): a team switcher over an icon nav, bordered cards
-//	factory  this factory's own UI (the other pro apps: a budget, a back office): a rail, dashed rules, cards
-//	app      FlyBudget (every other app: a bakery's orders, a studio's hours): a dark rail beside light tables
-//
-// Which look an app has is decided once for the whole app, the same way the drawn flavours decide (plannerShell, proApp), so the
-// shell does not change under the reader as they move between screens. A layout the look has no page for borrows the nearest
-// page of another look (a board, a calendar).
 const (
 	dashPlannerToday    = "dash-ot-today"
 	dashPlannerUpcoming = "dash-ot-upcoming"
@@ -60,7 +49,6 @@ const (
 	dashAppAdd          = "dash-fb-add"
 )
 
-// siteForDashboard names the site template a dashboard screen is drawn from on a device.
 func siteForDashboard(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, device string) string {
 	layout := layoutOf(scr)
 	if (&mockCtx{spec: spec}).plannerShell() {
@@ -78,7 +66,6 @@ func siteForDashboard(spec rolecontext.MockUISpec, scr rolecontext.MockScreen, d
 	return dashApp(scr, layout)
 }
 
-// dashPlanner is OpenTodo: a list is the page it is named after (upcoming, inbox, anytime) and today otherwise.
 func dashPlanner(scr rolecontext.MockScreen, layout string, phone bool) string {
 	pick := func(desktop, mobile string) string {
 		if phone {
@@ -117,8 +104,6 @@ func dashPlanner(scr rolecontext.MockScreen, layout string, phone bool) string {
 	return pick(dashPlannerToday, dashPhoneToday)
 }
 
-// dashNeon is Neon's console: a strip of usage figures over a table of projects, a table of branches, one project with its
-// info rail and a settings form.
 func dashNeon(scr rolecontext.MockScreen, layout string) string {
 	switch layout {
 	case layoutChart:
@@ -138,8 +123,6 @@ func dashNeon(scr rolecontext.MockScreen, layout string) string {
 	return dashNeonBranches
 }
 
-// dashVercel is Vercel's dashboard: project cards with a usage panel, a table of deployments, one deployment in full and a
-// settings page of cards.
 func dashVercel(scr rolecontext.MockScreen, layout string) string {
 	switch layout {
 	case layoutChart:
@@ -159,7 +142,6 @@ func dashVercel(scr rolecontext.MockScreen, layout string) string {
 	return dashVercelDeployments
 }
 
-// dashFactory is this factory's own UI: usage graphs, a board, a log, an account form, a settings list and one run in full.
 func dashFactory(scr rolecontext.MockScreen, layout string) string {
 	switch layout {
 	case layoutChart:
@@ -181,7 +163,6 @@ func dashFactory(scr rolecontext.MockScreen, layout string) string {
 	return dashFactoryLogs
 }
 
-// dashApp is FlyBudget: a budget of used and limit rows, a table of what happened, a dashboard of charts, a settings page.
 func dashApp(scr rolecontext.MockScreen, layout string) string {
 	switch layout {
 	case layoutChart:

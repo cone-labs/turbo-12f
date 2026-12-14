@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/docs"
 )
 
 type Options struct {
@@ -17,13 +17,8 @@ type Options struct {
 	LogFile    string
 }
 
-// Settings is a session's `--settings` JSON. agy runs a shell command only when the guard hook
-// rewrote it into the lane cage: the one allow rule is `command` for the cage's program (exec[0],
-// absolute), so a raw command is refused headless. agy never matches an `unsandboxed` rule, so the
-// hook's BypassSandbox rewrite rests on that `command` rule. toolPermission is set because the
-// operator's own settings.json may say `always-proceed`, which loosens agy's sandbox. denyWrite are
-// paths agy's file tools must not write (agy honours them for its in-process tools). `--settings`
-// replaces only the lists it names, so all three are set. With no exec the session runs no command.
+// Settings is a session's `--settings` JSON. agy runs a shell command only through an allow rule `command` for the
+// cage's program, and `--settings` replaces only the lists it names, so allow, denyWrite and toolPermission are all set.
 func Settings(exec []string, denyWrite []string) string {
 	allow := []string{}
 	if len(exec) > 0 {
@@ -77,9 +72,7 @@ func Effort(thinking string) string {
 	}
 }
 
-// Argv builds the agy command line for a headless stream-json worker session.
 // `-p=` is passed with explicit `=` so Go's flag parser does not consume a following `--flag`.
-// `--mode accept-edits` lets agy's file tools edit the workspace headless; commands follow opts.Settings.
 func Argv(cmd []string, opts Options) []string {
 	settings := opts.Settings
 	if settings == "" {

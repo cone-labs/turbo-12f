@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 type git struct {
@@ -163,7 +163,7 @@ func (g git) commit(base string, edit tree, message string) (string, error) {
 	}
 	commit, err := g.command(nil, nil, "commit-tree", strings.TrimSpace(string(treeID)), "-p", base, "-m", message)
 	if err != nil {
-		return "", fmt.Errorf("%v (set user.name and user.email in the repo to make the commit)", err)
+		return "", fmt.Errorf("%w (set user.name and user.email in the repo to make the commit)", err)
 	}
 	return strings.TrimSpace(string(commit)), nil
 }
@@ -219,7 +219,7 @@ func projectOf(g git, trunkCommit, name string) (project, error) {
 	}
 	prof, err := profile.Parse([]byte(text))
 	if err != nil {
-		return project{}, fmt.Errorf("%s on the trunk: %v", profile.Path, err)
+		return project{}, fmt.Errorf("%s on the trunk: %w", profile.Path, err)
 	}
 	names := prof.ProjectNames()
 	if len(names) == 0 {
@@ -293,8 +293,7 @@ func resolveRepo(g git, repo string) (git, error) {
 	if !g.isRepo() {
 		return g, errors.New("not a git repository: " + abs)
 	}
-	// ls-tree is relative to the folder git runs in, cat-file and update-index to the top of the checkout: run in
-	// the top, whichever folder of the checkout was given. A bare repo has no top.
+	// ls-tree paths are relative to the cwd, cat-file and update-index's to the checkout top: run at the top.
 	if top, err := g.out("rev-parse", "--show-toplevel"); err == nil && top != "" {
 		g.dir = top
 	}

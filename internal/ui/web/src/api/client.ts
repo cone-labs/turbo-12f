@@ -48,8 +48,7 @@ function field(payload: unknown, key: string): string | undefined {
 
 const fallback = "Something went wrong. Try again."
 
-/** Pages the factory versions (ETag) answer 304 while nothing changed. A browser turns that into the cached 200 by
- * itself; if one reaches us anyway, the last body of the same path stands for it. */
+/** A browser turns an ETag 304 into the cached 200 itself; if one reaches us anyway, the last body of the same path stands for it. */
 const remembered = new Map<string, unknown>()
 const REMEMBERED_MAX = 64
 

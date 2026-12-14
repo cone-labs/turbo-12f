@@ -1,6 +1,7 @@
 package change
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -90,7 +91,7 @@ func (f *Folder) Render() string {
 
 func SafePath(p string) error {
 	if p == "" {
-		return fmt.Errorf("empty path")
+		return errors.New("empty path")
 	}
 	if strings.HasPrefix(p, "/") || strings.Contains(p, "\\") {
 		return fmt.Errorf("path %q must be relative with forward slashes", p)
@@ -105,7 +106,7 @@ func ValidateFiles(files []File) error {
 	seen := map[string]bool{}
 	for _, f := range files {
 		if err := SafePath(f.Path); err != nil {
-			return fmt.Errorf("change.files: %v", err)
+			return fmt.Errorf("change.files: %w", err)
 		}
 		if seen[f.Path] {
 			return fmt.Errorf("change.files: %q appears twice", f.Path)

@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
-	"github.com/huyle-gradion/turbo-12f/tests/support/httpfake"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
+	"github.com/cone-labs/turbo-12f/tests/support/httpfake"
 )
 
 type fakeSonar struct {
@@ -148,8 +148,8 @@ func TestMoreIssuesThanTenPagesHoldFailsTheRunInsteadOfAPartialList(t *testing.T
 		return 200, sonarPage(5000, sonarIssue("AX"+strconv.Itoa(page)))
 	}}
 	res := runSonar(t, f, sonarJob(sonarConfig), withSonarToken)
-	if len(pages) != 10 || pages[9] != 10 || res.code != 1 || res.wrote || !strings.Contains(res.stderr, "more than 1000 issues") {
-		t.Fatalf("pages %v, code %d, wrote %v, stderr %q", pages, res.code, res.wrote, res.stderr)
+	if len(pages) != 10 || pages[9] != 10 || res.code != 1 || res.hasWritten || !strings.Contains(res.stderr, "more than 1000 issues") {
+		t.Fatalf("pages %v, code %d, wrote %v, stderr %q", pages, res.code, res.hasWritten, res.stderr)
 	}
 }
 
@@ -192,7 +192,7 @@ func TestForbiddenStatusExitsOneAndNamesTheStatusOnStderr(t *testing.T) {
 func TestForbiddenStatusWritesNoOutFile(t *testing.T) {
 	t.Parallel()
 	res := runSonar(t, forbidden(), sonarJob(sonarConfig), withSonarToken)
-	if res.wrote {
+	if res.hasWritten {
 		t.Fatal("a findings file was written after a 403")
 	}
 }
@@ -228,8 +228,8 @@ func TestOKBodyWithoutAnIssuesListExitsOneInsteadOfRaising(t *testing.T) {
 		return 200, map[string]any{"paging": map[string]any{"pageIndex": 1, "pageSize": 100, "total": 0}}
 	}}
 	res := runSonar(t, f, sonarJob(sonarConfig), withSonarToken)
-	if res.code != 1 || res.wrote {
-		t.Fatalf("code %d, wrote %v", res.code, res.wrote)
+	if res.code != 1 || res.hasWritten {
+		t.Fatalf("code %d, wrote %v", res.code, res.hasWritten)
 	}
 }
 
@@ -256,8 +256,8 @@ func TestRequestIsABearerGetToTheSearchURLThroughTheEnvClient(t *testing.T) {
 	f := &fakeSonar{answer: func(int) (int, any) { return 200, sonarPage(1, sonarIssue("AX1")) }}
 	res := runSonar(t, f, sonarJob(sonarConfig), withSonarToken)
 	first := "https://sq.example/api/issues/search?componentKeys=web&issueStatuses=OPEN,CONFIRMED&impactSeverities=HIGH,BLOCKER&ps=100&p=1"
-	if !reflect.DeepEqual(f.seen, []seen{{"GET", first, "Bearer tok"}}) || !res.wrote {
-		t.Fatalf("requests %v, wrote %v", f.seen, res.wrote)
+	if !reflect.DeepEqual(f.seen, []seen{{"GET", first, "Bearer tok"}}) || !res.hasWritten {
+		t.Fatalf("requests %v, wrote %v", f.seen, res.hasWritten)
 	}
 }
 
@@ -265,8 +265,8 @@ func TestIssueWithoutAKeyFailsTheRunWithoutFindings(t *testing.T) {
 	t.Parallel()
 	f := &fakeSonar{answer: func(int) (int, any) { return 200, sonarPage(1, map[string]any{"message": "no key"}) }}
 	res := runSonar(t, f, sonarJob(sonarConfig), withSonarToken)
-	if res.code != 1 || res.wrote {
-		t.Fatalf("code %d, wrote %v", res.code, res.wrote)
+	if res.code != 1 || res.hasWritten {
+		t.Fatalf("code %d, wrote %v", res.code, res.hasWritten)
 	}
 }
 

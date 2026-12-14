@@ -3,13 +3,13 @@ package cli
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func TestConfirmingASpecWithIntegrationsDeclaresTheirKeysAsRequiredForTheProject(t *testing.T) {

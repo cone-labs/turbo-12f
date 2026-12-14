@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type startTarget struct {
@@ -27,7 +27,7 @@ type startTarget struct {
 func (s *Server) startRequest(w http.ResponseWriter, r *http.Request, v viewer) {
 	sub, err := parseTurnSubmission(w, r)
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return
 	}
 	id, err := s.startConversation(r.Context(), v, sub)
@@ -288,13 +288,10 @@ func (s *Server) resolveStartRepoTarget(st access.State, v viewer, rawRepo, proj
 	}
 	repoMeta, gerr := calls.repo(ref.Slug())
 	if gerr != nil {
-		return startTarget{}, &actionError{status: githubErrorStatus(gerr), err: gerr}
+		return startTarget{}, githubCallError(gerr)
 	}
 	canonicalSlug := cmp.Or(strings.TrimSpace(repoMeta.FullName), ref.Slug())
 	if !strings.EqualFold(canonicalSlug, ref.Slug()) {
-		// GitHub redirected the name to another repository (a rename or transfer). The person asked for the
-		// old name, so only a repository they may already start in is accepted under the new one; anything
-		// else must be asked for by its own name.
 		projectDir, err = checkRepoAccess(canonicalSlug)
 		if err != nil {
 			return startTarget{}, err
@@ -347,7 +344,7 @@ func (s *Server) fetchStartIssues(rawIssues []string, target startTarget) ([]ghi
 	for _, ref := range refs {
 		iss, ferr := s.readIssue(ref.String())
 		if ferr != nil {
-			return nil, nil, nil, &actionError{status: githubErrorStatus(ferr), err: ferr}
+			return nil, nil, nil, githubCallError(ferr)
 		}
 		fetched = append(fetched, iss)
 	}
@@ -425,7 +422,7 @@ func (s *Server) waitForRequestStart(ctx context.Context, id string) error {
 		if _, _, ok := s.Home.EventsStat(id); ok {
 			return nil
 		}
-		if jb := s.jobs.get(id); !jb.running {
+		if jb := s.jobs.get(id); !jb.isRunning {
 			if s.Home.RequestExists(id) {
 				return nil
 			}

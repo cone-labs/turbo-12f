@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
 )
 
 func pin(name, roles, when string) string {

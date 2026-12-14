@@ -3,7 +3,7 @@ package qc_test
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
 )
 
 func TestCacheKeyIsTheTreeTheStepAndTheCommand(t *testing.T) {

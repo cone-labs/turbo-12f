@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 type projectPromotion struct {

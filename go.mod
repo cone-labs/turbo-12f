@@ -1,4 +1,4 @@
-module github.com/huyle-gradion/turbo-12f
+module github.com/cone-labs/turbo-12f
 
 go 1.27
 

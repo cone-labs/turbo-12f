@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/tests/support/forgefake"
 )
 
 var asanaForge = Forge{
@@ -253,7 +253,7 @@ var asanaCases = []Case{
 	{Name: "usage_errors_exit_2", Program: true, Run: func(c *Ctx) {
 		home := c.Home(nil)
 		c.start(forgefake.Asana(forgefake.AsanaScenario{}))
-		c.started = false
+		c.hasStarted = false
 		env := map[string]string{"ASANA_TOKEN": "fake-token"}
 		base := []string{"complete", "--home", home.Dir, "--task-id", "demo-1"}
 		for name, args := range map[string][]string{

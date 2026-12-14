@@ -8,16 +8,15 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func TestNoNonLegacyPackageImportsContextCreator(t *testing.T) {
 	t.Parallel()
-	const modulePrefix = "github.com/huyle-gradion/turbo-12f/"
+	const modulePrefix = "github.com/cone-labs/turbo-12f/"
 	const legacyPrefix = modulePrefix + "internal/contextcreator"
-	moduleRoot, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
+	moduleRoot := repo.Root()
 	skipDirs := map[string]bool{
 		filepath.Join(moduleRoot, "internal", "contextcreator"):      true,
 		filepath.Join(moduleRoot, "cmd", "t12-cc"):                   true,
@@ -29,7 +28,7 @@ func TestNoNonLegacyPackageImportsContextCreator(t *testing.T) {
 	}
 	schemaDir := filepath.Join(moduleRoot, "internal", "schema")
 	fset := token.NewFileSet()
-	err = filepath.WalkDir(moduleRoot, func(path string, d fs.DirEntry, walkErr error) error {
+	err := filepath.WalkDir(moduleRoot, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}

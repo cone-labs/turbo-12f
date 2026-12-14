@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 type landingFlavour string
@@ -30,8 +30,6 @@ func hslSaturation(hex string) float64 {
 	return (hi - lo) / (hi + lo)
 }
 
-// landingFlavourOf picks which real site the page borrows from: the mood decides, the page's own
-// brightness and the primary's saturation break the ties. Only spec fields are read.
 func landingFlavourOf(spec rolecontext.MockUISpec) landingFlavour {
 	th := safeTheme(spec.Theme)
 	dark := readableOn(th.Background) == "#ffffff"
@@ -62,7 +60,6 @@ func landingFlavourOf(spec rolecontext.MockUISpec) landingFlavour {
 	return flavourSmooth
 }
 
-// fitOn moves fg toward `toward` until it reads at `ratio`:1 on ground.
 func fitOn(fg, ground, toward string, ratio float64) string {
 	for i := 0; i <= 20; i++ {
 		if c := mix(fg, toward, float64(i)/20); rolecontext.Contrast(c, ground) >= ratio {
@@ -72,7 +69,6 @@ func fitOn(fg, ground, toward string, ratio float64) string {
 	return toward
 }
 
-// tintFor returns a flat tint that still carries text at 4.5:1.
 func tintFor(tint, text, bg string) string {
 	for i := 0; i <= 20; i++ {
 		if c := mix(tint, bg, float64(i)/20); rolecontext.Contrast(text, c) >= 4.5 {
@@ -117,7 +113,7 @@ func hexOfHSL(h, s, l float64) string {
 	}
 	p := 2*l - q
 	channel := func(t float64) int {
-		t = t - math.Floor(t)
+		t -= math.Floor(t)
 		v := p
 		switch {
 		case t < 1.0/6:
@@ -132,8 +128,6 @@ func hexOfHSL(h, s, l float64) string {
 	return fmt.Sprintf("#%02x%02x%02x", channel(h+1.0/3), channel(h), channel(h-1.0/3))
 }
 
-// rampTint is the flat tile colour of a hue: its own hue at a capped saturation, `step` of lightness away from the page,
-// which is how the reference's three mint tiles step (92, 86 and 77% lightness on a 99% page).
 func rampTint(hue, bg string, step, satCap float64) string {
 	h, s, _ := hslOf(hue)
 	_, _, lb := hslOf(bg)
@@ -144,7 +138,6 @@ func rampTint(hue, bg string, step, satCap float64) string {
 	return hexOfHSL(h, min(s, satCap), min(max(l, 0), 1))
 }
 
-// landingVars are the calm landing's own tokens: contrast-safe text colours, a ramp of tints of the primary and a plate colour.
 func (c *mockCtx) landingVars() string {
 	th := c.th
 	v := fmt.Sprintf(`--lm:%s;--lp:%s;--lg:%s`,
@@ -162,7 +155,6 @@ func (c *mockCtx) landingVars() string {
 	return v
 }
 
-// landingPage draws the calm landing: the one landing flavour that no website template stands in for.
 func (c *mockCtx) landingPage() (css, body string) {
 	fl := flavourSmooth
 	css = plateCSS + landingBaseCSS + strings.ReplaceAll(landingSmoothCSS, "@fl", `.app[data-fl="`+string(fl)+`"]`) +
@@ -172,7 +164,6 @@ func (c *mockCtx) landingPage() (css, body string) {
 	return css, body
 }
 
-// landingNext is the nav's action: a quiet link to the next screen, never the screen's primary action.
 func (c *mockCtx) landingNext() string {
 	if !c.hasNext() {
 		return ""
@@ -194,8 +185,6 @@ func (c *mockCtx) nextTo(class string, arrow bool) string {
 
 func (c *mockCtx) hasNext() bool { return c.idx+1 < len(c.spec.Screens) }
 
-// closingBand reports whether the page ends in the headline and action again: only on the first
-// screen and only when there are at least three things to have scrolled past.
 func (c *mockCtx) closingBand() bool { return c.idx == 0 && len(c.scr.Items) >= 3 }
 
 func (c *mockCtx) landingMain() string {
@@ -232,8 +221,6 @@ func (c *mockCtx) eyebrowTag() string {
 	return `<span class="lp-tag">` + esc(c.scr.Eyebrow) + `</span>`
 }
 
-// landingHead opens every screen after the first: a heading, its line and, when it is not a
-// price list, the one action.
 func (c *mockCtx) landingHead(withCta bool) string {
 	s := c.scr
 	var b strings.Builder
@@ -280,8 +267,6 @@ func (c *mockCtx) landingFoot() string {
 	return `<div class="lp-links">` + c.brandMark() + nav + `</div>` + fine
 }
 
-// closingCta is the first screen's action said again at the foot of the page. It is not a .btn:
-// the screen still has exactly one primary button, the one in the hero.
 func (c *mockCtx) closingCta() string {
 	if c.scr.Cta == "" {
 		return ""

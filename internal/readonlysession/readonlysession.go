@@ -10,16 +10,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 const (
@@ -120,7 +120,7 @@ func createTranscriptFile(dir, id string) (string, error) {
 	}
 }
 
-func Run(s Spec, o Options) (omprpc.Outcome, bool, Info, error) {
+func Run(s Spec, o Options) (_ omprpc.Outcome, _ bool, _ Info, err error) {
 	o = o.WithDefaults()
 	var skillItems []record.ContextItem
 	if s.Skills != "" {
@@ -157,11 +157,11 @@ func Run(s Spec, o Options) (omprpc.Outcome, bool, Info, error) {
 	if o.NoCommands {
 		policy["bash"] = "deny"
 	} else {
-		ask, err := approvals.GuardFor(s.Home, s.Request, s.Lane, s.Role, time.Now().Add(o.Timeout))
-		if err != nil {
-			return omprpc.Outcome{}, false, Info{}, err
+		ask, gerr := approvals.GuardFor(s.Home, s.Request, s.Lane, s.Role, time.Now().Add(o.Timeout))
+		if gerr != nil {
+			return omprpc.Outcome{}, false, Info{}, gerr
 		}
-		defer approvals.EndSession(s.Home, ask)
+		defer approvals.EndSessionInto(s.Home, ask, &err)
 		policy["approvals"] = ask
 	}
 	guard, err := json.Marshal(policy)

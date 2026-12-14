@@ -41,8 +41,7 @@ func GitHubAppInstallURL(slug string, getenv func(string) string) string {
 
 func (a GitHubApp) Enabled() bool { return a.ClientID != "" && a.ClientSecret != "" }
 
-// GitHubToken is what GitHub's token endpoint returns for a user-to-server token. A token of an App without
-// expiring user tokens has no refresh token and no ExpiresIn.
+// GitHubToken is GitHub's user-to-server token response; an App without expiring user tokens gets no refresh token and no ExpiresIn.
 type GitHubToken struct {
 	AccessToken      string
 	RefreshToken     string
@@ -111,6 +110,11 @@ func (a GitHubApp) refresh(ctx context.Context, refreshToken string) (GitHubToke
 	return GitHubToken{AccessToken: out.AccessToken, RefreshToken: out.RefreshToken, ExpiresIn: out.ExpiresIn, RefreshExpiresIn: out.RefreshExpiresIn}, nil
 }
 
+func (s Store) readIfRefreshedByPeer(email string, stale row) bool {
+	again, ok, err := s.read(email, GitHub)
+	return err == nil && ok && again.cipher != stale.cipher
+}
+
 func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (string, error) {
 	email = normalize(email)
 	for range 3 {
@@ -140,11 +144,8 @@ func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (st
 		}
 		t, err := app.refresh(ctx, c[FieldRefreshToken])
 		if err != nil {
-			if errors.Is(err, ErrReconnect) {
-				// Another caller may have refreshed first, which spent this refresh token.
-				if again, ok, rerr := s.read(email, GitHub); rerr == nil && ok && again.cipher != r.cipher {
-					continue
-				}
+			if errors.Is(err, ErrReconnect) && s.readIfRefreshedByPeer(email, r) {
+				continue
 			}
 			return "", err
 		}

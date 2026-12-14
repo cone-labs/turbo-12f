@@ -33,8 +33,8 @@ type askedQuestion struct {
 }
 
 type option struct {
-	label, value string
-	recommended  bool
+	label, value  string
+	isRecommended bool
 }
 
 func questionOf(e Event) askedQuestion {
@@ -44,7 +44,7 @@ func questionOf(e Event) askedQuestion {
 		for _, item := range list {
 			m, _ := item.(map[string]any)
 			o := option{label: str(m["label"]), value: str(m["value"])}
-			o.recommended, _ = m["recommended"].(bool)
+			o.isRecommended, _ = m["recommended"].(bool)
 			if o.label != "" || o.value != "" {
 				q.options = append(q.options, o)
 			}
@@ -71,7 +71,7 @@ func (q askedQuestion) suggested(answer string) bool {
 	if q.recommended != "" && a == norm(q.recommended) {
 		return true
 	}
-	if o, ok := q.optionNamed(answer); ok && (o.recommended || (q.recommended != "" && (norm(o.label) == norm(q.recommended) || norm(o.value) == norm(q.recommended)))) {
+	if o, ok := q.optionNamed(answer); ok && (o.isRecommended || (q.recommended != "" && (norm(o.label) == norm(q.recommended) || norm(o.value) == norm(q.recommended)))) {
 		return true
 	}
 	return false

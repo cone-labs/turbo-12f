@@ -6,10 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
-// sampleCopy is what the Copywriter writes for a screen: lists for the boxes a page has beyond the screen's own words.
 func sampleCopy() *rolecontext.MockCopy {
 	return &rolecontext.MockCopy{
 		Headings: []string{"This week at a glance", "Upcoming", "Needs attention", "Recent activity", "Quick actions", "Shared with you", "Planned and spent", "What changed", "Notes", "Reminders"},
@@ -26,7 +25,6 @@ func sampleCopy() *rolecontext.MockCopy {
 	}
 }
 
-// withCopy gives every screen of a spec the Copywriter's lists, as a real mock has them.
 func withCopy(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	spec.Screens = append([]rolecontext.MockScreen(nil), spec.Screens...)
 	for i := range spec.Screens {
@@ -35,7 +33,6 @@ func withCopy(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	return spec
 }
 
-// clinicSpec is a calm back office that is neither a task app nor a screen of numbers: it is drawn as FlyBudget.
 func clinicSpec() rolecontext.MockUISpec {
 	return withCopy(rolecontext.MockUISpec{
 		Template: rolecontext.TemplateDashboard, Mood: "calm", Font: "sans", Brand: "Linden Clinic",
@@ -57,8 +54,6 @@ func clinicSpec() rolecontext.MockUISpec {
 	})
 }
 
-// dashboardSiteSamples are the dashboard specs the drawn flavours were built and rated on: a household budget, a studio's back
-// office, a bakery, two planners, a hosting console and a dark money app, and a calm clinic. A spec has at most six screens.
 func dashboardSiteSamples() map[string]rolecontext.MockUISpec {
 	out := map[string]rolecontext.MockUISpec{
 		"household": withCopy(householdSpec()), "studio": withCopy(studioSpec()), "bakery": withCopy(bakerySpec()), "planner": withCopy(plannerMock()), "opentodo": withCopy(openTodoSpec()),
@@ -94,8 +89,6 @@ func dashLookOf(id string) string {
 	return ""
 }
 
-// Every screen of every dashboard sample is drawn from a site template on every device, with the project's words and colours,
-// a link to every screen and the comment layer.
 func TestEveryDashboardScreenIsASitePage(t *testing.T) {
 	for name, spec := range dashboardSiteSamples() {
 		for _, sc := range spec.Screens {
@@ -111,7 +104,6 @@ func TestEveryDashboardScreenIsASitePage(t *testing.T) {
 					t.Errorf("%s (%s): a slot or placeholder is left on the page", tag, id)
 				}
 				text := pageText(doc)
-				// a short title box clips a long headline at a word, so its first two words must be there
 				if !strings.Contains(text, spec.Brand) || !strings.Contains(text, strings.Join(strings.Fields(sc.Headline)[:min(2, len(strings.Fields(sc.Headline)))], " ")) {
 					t.Errorf("%s (%s): the brand or the headline is missing from the page", tag, id)
 				}
@@ -134,9 +126,6 @@ func TestEveryDashboardScreenIsASitePage(t *testing.T) {
 	}
 }
 
-// An app has one look for all its screens: the shell must not change as the reader moves between them. Which look is the same
-// choice the drawn flavours make: a task app is OpenTodo, a techy one Neon, a dark or bold one Vercel, a calm one of numbers
-// this factory's own UI, and any other back office FlyBudget.
 func TestADashboardKeepsOneLookAcrossItsScreens(t *testing.T) {
 	for name, spec := range dashboardSiteSamples() {
 		want := dashLooks[name]
@@ -147,7 +136,6 @@ func TestADashboardKeepsOneLookAcrossItsScreens(t *testing.T) {
 				if got == want {
 					continue
 				}
-				// a layout the look has no page for (a board, a calendar, a chart for a planner) borrows another look's page
 				if borrowed := map[string]bool{"dash-fx-board": true, "dash-ot-week": true, "dash-fb-reports": true}[id]; !borrowed {
 					t.Errorf("%s/%s/%s: %s is a %s page in a %s app", name, sc.ID, device, id, got, want)
 				}
@@ -156,11 +144,10 @@ func TestADashboardKeepsOneLookAcrossItsScreens(t *testing.T) {
 	}
 }
 
-// Each layout of a look is its own page, and a phone gets OpenTodo's phone pages.
 func TestDashboardLayoutsChooseTheirPage(t *testing.T) {
 	scr := func(layout, name string) rolecontext.MockScreen {
 		items := []rolecontext.MockItem{dashItem("A", "", "09:00 – 10:00"), dashItem("B", "", "10:00 – 11:00"), dashItem("C", "", "Doing · x"), dashItem("D", "", "Done · y")}
-		if layout == "chart" { // a chart needs figures of used and limit
+		if layout == "chart" {
 			items = []rolecontext.MockItem{dashItem("A", "", "$10 / $20 limit"), dashItem("B", "", "$5 / $20 limit"), dashItem("C", "", "$15 / $20 limit")}
 		}
 		return rolecontext.MockScreen{ID: strings.ToLower(name), Name: name, Headline: name, Layout: layout, Items: items}
@@ -208,8 +195,6 @@ func TestDashboardLayoutsChooseTheirPage(t *testing.T) {
 	}
 }
 
-// Whatever the look, layout, name and device, the template chosen exists and can carry a project's words: it has a brand, a title
-// and a navigation link for every screen a mock can have.
 func TestEveryDashboardTemplateCanBeChosenAndFilled(t *testing.T) {
 	moods := []string{"calm", "techy", "dark", "bold", "warm"}
 	names := []string{"Today", "Upcoming", "Inbox", "Anytime", "Month", "Work", "Goals", "Feedback", "Projects", "Pipeline", "Plain"}
@@ -253,7 +238,6 @@ func TestEveryDashboardTemplateCanBeChosenAndFilled(t *testing.T) {
 	}
 }
 
-// A template built from an account (Vercel, Neon) keeps no name from it: no project, domain, e-mail or person.
 func TestAccountTemplatesKeepNoNameFromTheAccount(t *testing.T) {
 	for _, id := range siteTemplateIDs(t) {
 		if !strings.HasPrefix(id, "dash-vc-") && !strings.HasPrefix(id, "dash-nn-") {
@@ -272,7 +256,6 @@ func TestAccountTemplatesKeepNoNameFromTheAccount(t *testing.T) {
 	}
 }
 
-// renderSiteAs draws a screen as the website template id, whatever siteForDashboard would choose.
 func renderSiteAs(t *testing.T, spec rolecontext.MockUISpec, screenID, device, id string) string {
 	t.Helper()
 	idx := 0
@@ -290,8 +273,6 @@ func renderSiteAs(t *testing.T, spec rolecontext.MockUISpec, screenID, device, i
 	return doc
 }
 
-// TestWriteDashboardSiteSamples writes the dashboard samples as site templates for looking at in a browser: every screen of
-// every sample on every device as siteForDashboard chooses, or all as the template named by T12_DASH_TPL.
 func TestWriteDashboardSiteSamples(t *testing.T) {
 	dir := os.Getenv("T12_MOCK_HTML_DIR")
 	if dir == "" {
@@ -300,10 +281,10 @@ func TestWriteDashboardSiteSamples(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	only := strings.Split(os.Getenv("T12_DASH_TPL"), ",") // template ids; empty: as siteForDashboard chooses
-	sample := os.Getenv("T12_DASH_ONLY")                  // sample/screen, as household/budget; empty: all
+	only := strings.Split(os.Getenv("T12_DASH_TPL"), ",")
+	sample := os.Getenv("T12_DASH_ONLY")
 	for name, spec := range dashboardSiteSamples() {
-		switch os.Getenv("T12_DASH_THEME") { // look at the pages in a dark palette, or with a grey primary
+		switch os.Getenv("T12_DASH_THEME") {
 		case "dark":
 			spec.Theme = sampleTheme("#0b0f14", "#141a22", "#e6edf3", "#8b98a5", "#34d399", "#60a5fa", "#fbbf24")
 		case "grey":

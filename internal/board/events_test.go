@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/board"
 )
 
 func payload(t *testing.T, v map[string]any) []byte {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 // Landlock refuses a denied TCP connect with EACCES.

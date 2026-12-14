@@ -12,12 +12,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -172,10 +172,8 @@ func Run(h record.Home, run model.Run, adapter, image, exe string, exec Exec) ([
 			sockets = append(sockets, path)
 		}
 	}
-	// The state home's path can be past the 108-byte socket limit, so the
-	// pathname socket lives in a fresh temp dir; an abstract one has no file
-	// for a path rule to cover. Abstract sockets are Linux only: elsewhere an
-	// "@" address is a file in the working directory that Close never removes.
+	// sun_path holds 108 bytes, so the pathname socket lives in a fresh temp dir. Abstract sockets are Linux only:
+	// elsewhere an "@" address is a file in the working directory.
 	listenDir, err := os.MkdirTemp("", "t12-probe-")
 	if err != nil {
 		return nil, err
@@ -186,7 +184,7 @@ func Run(h record.Home, run model.Run, adapter, image, exe string, exec Exec) ([
 		addresses = append(addresses, "@"+filepath.Base(listenDir))
 	}
 	for _, address := range addresses {
-		l, err := net.Listen("unix", address) // nothing accepts; a connect still succeeds
+		l, err := net.Listen("unix", address)
 		if err != nil {
 			return nil, err
 		}

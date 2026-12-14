@@ -9,14 +9,14 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	_ "github.com/huyle-gradion/turbo-12f/internal/contextcreator/ccstate"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	_ "github.com/huyle-gradion/turbo-12f/internal/observer"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	_ "github.com/huyle-gradion/turbo-12f/internal/uistate"
+	_ "github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	_ "github.com/cone-labs/turbo-12f/internal/contextcreator/ccstate"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	_ "github.com/cone-labs/turbo-12f/internal/observer"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	_ "github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 func init() {

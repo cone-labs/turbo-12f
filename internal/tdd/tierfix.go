@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func tierFixProblem(tdd map[string]any, items []map[string]any, units int) *unitProblem {

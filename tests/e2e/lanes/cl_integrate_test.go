@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 func clTwoUnits() []any { return []any{clUnit("U1", "a"), clUnit("U2", "b")} }
@@ -67,8 +67,8 @@ func TestACleanMergeRecordsTheLaneOnTheIntegrationBranch(t *testing.T) {
 	if model.Int(model.Obj(run["budgets"])["ops_used"]) < model.Int(lane["ops_used"]) {
 		t.Errorf("the run's ops %v do not include the lane's %v", model.Obj(run["budgets"])["ops_used"], lane["ops_used"])
 	}
-	if got := model.LaneOpsUsed(f.H, f.ID); got != 0 {
-		t.Errorf("the lanes still count %d operations after the merge", got)
+	if got, err := model.LaneOpsUsed(f.H, f.ID); err != nil || got != 0 {
+		t.Errorf("the lanes still count %d operations after the merge (%v)", got, err)
 	}
 	detail := f.clDetails("tdd-integrated")[0]
 	if detail["unit"] != "U1" || detail["via"] != "merge" || !slices.Equal(model.StringList(detail["order"]), []string{"U1"}) {

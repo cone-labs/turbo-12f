@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func TestRepoInitCLICreatesRepoAndDuplicateFails(t *testing.T) {

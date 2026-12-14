@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
 )
 
 type stubRunner struct {
@@ -460,5 +460,33 @@ func TestHandlerAuthorizeBlocksUnauthenticatedRequests(t *testing.T) {
 	h.ServeHTTP(authPostRec, authPostReq)
 	if authPostRec.Code != http.StatusOK || runs != 1 {
 		t.Fatalf("authenticated POST = %d runs=%d, want 200 and 1 run", authPostRec.Code, runs)
+	}
+}
+
+func TestHandlerAnswersBadGatewayWhenTheRunnerPanics(t *testing.T) {
+	t.Parallel()
+	h := docschat.NewHandler(docschat.Config{
+		Corpus: sampleCorpus(t),
+		Runner: &stubRunner{fn: func(context.Context, string, string, string) (string, error) {
+			var parsed map[string]string
+			return parsed["answer"][:1], nil
+		}},
+	})
+	for _, accept := range []string{"", "text/event-stream"} {
+		req := httptest.NewRequest(http.MethodPost, "/api/docs-chat", strings.NewReader(`{"question":"fail"}`))
+		if accept != "" {
+			req.Header.Set("Accept", accept)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if accept == "" && rec.Code != http.StatusBadGateway {
+			t.Fatalf("a panicking runner answered %d, want 502: %s", rec.Code, rec.Body.String())
+		}
+		if !strings.Contains(rec.Body.String(), "documentation assistant failed to answer") {
+			t.Fatalf("accept %q: body = %s, want the generic runner failure", accept, rec.Body.String())
+		}
+		if strings.Contains(rec.Body.String(), "panic") || strings.Contains(rec.Body.String(), "slice bounds") {
+			t.Fatalf("accept %q: leaked the panic: %s", accept, rec.Body.String())
+		}
 	}
 }

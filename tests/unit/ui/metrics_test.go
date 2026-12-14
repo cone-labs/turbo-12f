@@ -3,15 +3,15 @@ package ui_test
 import (
 	"context"
 	"encoding/json"
-	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
+	"github.com/cone-labs/turbo-12f/tests/support/serial"
 	"net/http"
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func decodeJSON[T any](t *testing.T, body []byte) T {

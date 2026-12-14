@@ -228,7 +228,14 @@ func (in *Inflight) start(steps Stepper, row Row) {
 	f := &flight{row: row, done: make(chan struct{})}
 	in.flights[f] = true
 	go func() {
-		f.result = steps.Step(row)
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					f.result = StepResult{Line: fmt.Sprintf("step panic: %v", r)}
+				}
+			}()
+			f.result = steps.Step(row)
+		}()
 		close(f.done)
 		in.finished <- f
 	}()

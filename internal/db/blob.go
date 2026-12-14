@@ -12,13 +12,8 @@ import (
 	"io"
 )
 
-// Neon's HTTPS SQL endpoint accepts a request body and returns a response of up to 64 MB each (Neon serverless
-// driver docs, "Use the driver over HTTP"). Blobs are content-addressed by sha256 and stored as bytea chunks of
-// BlobChunkSize. A bytea parameter travels as hex inside JSON, so a written chunk costs twice its size on the wire: a
-// 1 MiB chunk is a 2 MiB string, and a request carries up to blobBatchBytes of raw chunk data (4 MiB, 8 MiB on the
-// wire). Reads, which are what Neon's transfer allowance counts, come back as base64 instead (4/3 of the size), a
-// response up to blobReadBytes (16 MiB raw, under 22 MiB on the wire): both stay well under the limit even with JSON
-// overhead, and a blob of any size is moved in as many requests as it needs.
+// Neon's HTTPS SQL endpoint takes and returns up to 64 MB per request (serverless driver docs, "Use the driver over HTTP").
+// A bytea parameter travels as hex in JSON (2x), reads come back as base64 (4/3x); both batch sizes stay well under that.
 const (
 	BlobChunkSize  = 1 << 20
 	blobBatchBytes = 4 << 20
@@ -187,7 +182,7 @@ func (c *Client) chunkBlob(ctx context.Context, sha string, size int64, chunks i
 	data := make([]byte, 0, size)
 	per := max(1, blobReadBytes/BlobChunkSize)
 	for from := 0; from < chunks; from += per {
-		// base64 without the line breaks encode() puts in every 76 characters: two thirds of what bytea's hex would cost.
+		// encode() wraps base64 every 76 characters; replace() strips the newlines.
 		res, err := c.Query(ctx, `SELECT replace(encode(data, 'base64'), E'\n', ''), encoding FROM blob_chunks WHERE sha256 = $1 AND idx >= $2 AND idx < $3 ORDER BY idx`, sha, from, from+per)
 		if err != nil {
 			return nil, err

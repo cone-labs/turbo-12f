@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 type guardCase struct {
 	name, policy, tool string
 	input              obj
-	blocked            bool
+	isBlocked          bool
 }
 
 func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *testing.T) {
@@ -85,62 +85,62 @@ func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *tes
 	}
 	withAllowed := policyFile("green", nil, "green_ready", "escalate")
 	cases = append(cases,
-		guardCase{name: "green allowed host tool", policy: withAllowed, tool: "green_ready", input: obj{}, blocked: false},
-		guardCase{name: "green unlisted unknown tool", policy: withAllowed, tool: "todo", input: obj{}, blocked: true},
+		guardCase{name: "green allowed host tool", policy: withAllowed, tool: "green_ready", input: obj{}, isBlocked: false},
+		guardCase{name: "green unlisted unknown tool", policy: withAllowed, tool: "todo", input: obj{}, isBlocked: true},
 	)
 	add("red", nil, "",
-		guardCase{name: "write .t12/x.json", tool: "write", input: write(".t12/x.json"), blocked: true},
-		guardCase{name: "write .t12/deep/x.json", tool: "write", input: write(".t12/deep/x.json"), blocked: true},
-		guardCase{name: "write ci.yml/x", tool: "write", input: write("ci.yml/x"), blocked: true},
-		guardCase{name: "write ci.yml", tool: "write", input: write("ci.yml"), blocked: true},
-		guardCase{name: "edit .t12/x", tool: "edit", input: obj{"input": "[.t12/x#1A2B]\nPUT 1.=1:\n+x"}, blocked: true},
-		guardCase{name: "read .t12/x", tool: "read", input: read(".t12/x"), blocked: false},
-		guardCase{name: "write tests/x_test.go", tool: "write", input: write("tests/x_test.go"), blocked: false},
-		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), blocked: false},
-		guardCase{name: "bash", tool: "bash", input: bash, blocked: false},
-		guardCase{name: "bash go build", tool: "bash", input: obj{"command": "go -C factory build ./..."}, blocked: false},
-		guardCase{name: "bash go test", tool: "bash", input: obj{"command": "go -C factory test ./tests/unit/..."}, blocked: true},
-		guardCase{name: "bash time vitest", tool: "bash", input: obj{"command": "cd web && time vitest run"}, blocked: true},
+		guardCase{name: "write .t12/x.json", tool: "write", input: write(".t12/x.json"), isBlocked: true},
+		guardCase{name: "write .t12/deep/x.json", tool: "write", input: write(".t12/deep/x.json"), isBlocked: true},
+		guardCase{name: "write ci.yml/x", tool: "write", input: write("ci.yml/x"), isBlocked: true},
+		guardCase{name: "write ci.yml", tool: "write", input: write("ci.yml"), isBlocked: true},
+		guardCase{name: "edit .t12/x", tool: "edit", input: obj{"input": "[.t12/x#1A2B]\nPUT 1.=1:\n+x"}, isBlocked: true},
+		guardCase{name: "read .t12/x", tool: "read", input: read(".t12/x"), isBlocked: false},
+		guardCase{name: "write tests/x_test.go", tool: "write", input: write("tests/x_test.go"), isBlocked: false},
+		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), isBlocked: false},
+		guardCase{name: "bash", tool: "bash", input: bash, isBlocked: false},
+		guardCase{name: "bash go build", tool: "bash", input: obj{"command": "go -C factory build ./..."}, isBlocked: false},
+		guardCase{name: "bash go test", tool: "bash", input: obj{"command": "go -C factory test ./tests/unit/..."}, isBlocked: true},
+		guardCase{name: "bash time vitest", tool: "bash", input: obj{"command": "cd web && time vitest run"}, isBlocked: true},
 		guardCase{name: "write xd://bash go test", tool: "write",
-			input: obj{"path": "xd://bash", "content": `{"command":"npm test"}`}, blocked: true})
+			input: obj{"path": "xd://bash", "content": `{"command":"npm test"}`}, isBlocked: true})
 	for _, kind := range []string{"green", "refactor"} {
 		add(kind, nil, "",
-			guardCase{name: "write tests/x.go", tool: "write", input: write("tests/x.go"), blocked: true},
-			guardCase{name: "write src/a_test.go", tool: "write", input: write("src/a_test.go"), blocked: true},
-			guardCase{name: "edit tests/a.go", tool: "edit", input: obj{"input": "[tests/a.go#1A2B]\nPUT 1.=1:\n+x"}, blocked: true},
-			guardCase{name: "write .t12/x", tool: "write", input: write(".t12/x"), blocked: true},
-			guardCase{name: "write .t12/deep/x", tool: "write", input: write(".t12/deep/x"), blocked: true},
-			guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), blocked: false},
-			guardCase{name: "read src/a.go", tool: "read", input: read("src/a.go"), blocked: false},
-			guardCase{name: "bash", tool: "bash", input: bash, blocked: true},
-			guardCase{name: "read /etc/hosts", tool: "read", input: read("/etc/hosts"), blocked: true},
-			guardCase{name: "read ../outside", tool: "read", input: read("../outside"), blocked: true},
-			guardCase{name: "write ../outside", tool: "write", input: write("../outside"), blocked: true},
-			guardCase{name: "write /tmp/outside", tool: "write", input: write("/tmp/outside"), blocked: true},
-			guardCase{name: "read the skill without a mount", tool: "read", input: read(mounted), blocked: true})
+			guardCase{name: "write tests/x.go", tool: "write", input: write("tests/x.go"), isBlocked: true},
+			guardCase{name: "write src/a_test.go", tool: "write", input: write("src/a_test.go"), isBlocked: true},
+			guardCase{name: "edit tests/a.go", tool: "edit", input: obj{"input": "[tests/a.go#1A2B]\nPUT 1.=1:\n+x"}, isBlocked: true},
+			guardCase{name: "write .t12/x", tool: "write", input: write(".t12/x"), isBlocked: true},
+			guardCase{name: "write .t12/deep/x", tool: "write", input: write(".t12/deep/x"), isBlocked: true},
+			guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), isBlocked: false},
+			guardCase{name: "read src/a.go", tool: "read", input: read("src/a.go"), isBlocked: false},
+			guardCase{name: "bash", tool: "bash", input: bash, isBlocked: true},
+			guardCase{name: "read /etc/hosts", tool: "read", input: read("/etc/hosts"), isBlocked: true},
+			guardCase{name: "read ../outside", tool: "read", input: read("../outside"), isBlocked: true},
+			guardCase{name: "write ../outside", tool: "write", input: write("../outside"), isBlocked: true},
+			guardCase{name: "write /tmp/outside", tool: "write", input: write("/tmp/outside"), isBlocked: true},
+			guardCase{name: "read the skill without a mount", tool: "read", input: read(mounted), isBlocked: true})
 		add(kind, []string{mount}, " with a skill",
-			guardCase{name: "read the mounted skill", tool: "read", input: read(mounted), blocked: false},
-			guardCase{name: "write into the mount", tool: "write", input: write(mounted), blocked: true},
-			guardCase{name: "read /etc/hosts", tool: "read", input: read("/etc/hosts"), blocked: true},
-			guardCase{name: "bash", tool: "bash", input: bash, blocked: true})
+			guardCase{name: "read the mounted skill", tool: "read", input: read(mounted), isBlocked: false},
+			guardCase{name: "write into the mount", tool: "write", input: write(mounted), isBlocked: true},
+			guardCase{name: "read /etc/hosts", tool: "read", input: read("/etc/hosts"), isBlocked: true},
+			guardCase{name: "bash", tool: "bash", input: bash, isBlocked: true})
 	}
 	add("analyzer", nil, "",
-		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), blocked: true},
-		guardCase{name: "write docs/x.md", tool: "write", input: write("docs/x.md"), blocked: true},
-		guardCase{name: "bash", tool: "bash", input: bash, blocked: true},
-		guardCase{name: "read src/a.go", tool: "read", input: read("src/a.go"), blocked: false})
+		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), isBlocked: true},
+		guardCase{name: "write docs/x.md", tool: "write", input: write("docs/x.md"), isBlocked: true},
+		guardCase{name: "bash", tool: "bash", input: bash, isBlocked: true},
+		guardCase{name: "read src/a.go", tool: "read", input: read("src/a.go"), isBlocked: false})
 	add("review", nil, "",
-		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), blocked: true},
-		guardCase{name: "edit src/a.go", tool: "edit", input: obj{"input": "[src/a.go#1A2B]\nPUT 1.=1:\n+x"}, blocked: true},
-		guardCase{name: "bash", tool: "bash", input: bash, blocked: false},
-		guardCase{name: "bash go build", tool: "bash", input: obj{"command": "go -C factory build ./..."}, blocked: false},
-		guardCase{name: "bash go vet", tool: "bash", input: obj{"command": "go -C factory vet ./..."}, blocked: false},
-		guardCase{name: "bash go test", tool: "bash", input: obj{"command": "go -C factory test ./tests/unit/..."}, blocked: true},
-		guardCase{name: "bash time vitest", tool: "bash", input: obj{"command": "cd web && time vitest run"}, blocked: true},
-		guardCase{name: "bash tier command", tool: "bash", input: obj{"command": "make check -j4"}, blocked: true},
+		guardCase{name: "write src/a.go", tool: "write", input: write("src/a.go"), isBlocked: true},
+		guardCase{name: "edit src/a.go", tool: "edit", input: obj{"input": "[src/a.go#1A2B]\nPUT 1.=1:\n+x"}, isBlocked: true},
+		guardCase{name: "bash", tool: "bash", input: bash, isBlocked: false},
+		guardCase{name: "bash go build", tool: "bash", input: obj{"command": "go -C factory build ./..."}, isBlocked: false},
+		guardCase{name: "bash go vet", tool: "bash", input: obj{"command": "go -C factory vet ./..."}, isBlocked: false},
+		guardCase{name: "bash go test", tool: "bash", input: obj{"command": "go -C factory test ./tests/unit/..."}, isBlocked: true},
+		guardCase{name: "bash time vitest", tool: "bash", input: obj{"command": "cd web && time vitest run"}, isBlocked: true},
+		guardCase{name: "bash tier command", tool: "bash", input: obj{"command": "make check -j4"}, isBlocked: true},
 		guardCase{name: "write xd://bash go test", tool: "write",
-			input: obj{"path": "xd://bash", "content": `{"command":"npm test"}`}, blocked: true},
-		guardCase{name: "read src/a.go", tool: "read", input: read("src/a.go"), blocked: false})
+			input: obj{"path": "xd://bash", "content": `{"command":"npm test"}`}, isBlocked: true},
+		guardCase{name: "read src/a.go", tool: "read", input: read("src/a.go"), isBlocked: false})
 
 	type wire struct {
 		Name   string `json:"name"`
@@ -183,8 +183,8 @@ func TestTheGuardPolicyTheRunnerWritesHasItsEffectInTheRealGuardExtension(t *tes
 		if d.Name != cases[i].name {
 			t.Fatalf("decision %d is for %q, want %q", i, d.Name, cases[i].name)
 		}
-		if d.Block != cases[i].blocked {
-			t.Errorf("%s: blocked = %v (%s), want %v", d.Name, d.Block, d.Reason, cases[i].blocked)
+		if d.Block != cases[i].isBlocked {
+			t.Errorf("%s: blocked = %v (%s), want %v", d.Name, d.Block, d.Reason, cases[i].isBlocked)
 		}
 	}
 }

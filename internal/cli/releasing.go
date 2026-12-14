@@ -10,19 +10,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
 )
 
 func init() {
 	commands["release"] = command{"signoff|hold|gate|merge [--home DIR] --conversation ID [--by NAME] [--why TEXT]", cmdRelease}
 }
 
-func cmdRelease(e env, set *flag.FlagSet, args []string) error {
+func cmdRelease(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -39,7 +39,7 @@ func cmdRelease(e env, set *flag.FlagSet, args []string) error {
 	case "signoff", "gate", "merge":
 	case "hold":
 		if *why == "" {
-			return fmt.Errorf("--why is required: the release body says why a request waits")
+			return errors.New("--why is required: the release body says why a request waits")
 		}
 	default:
 		set.Usage()
@@ -49,7 +49,7 @@ func cmdRelease(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if *by == "" {
 		if u, err := user.Current(); err == nil {
 			*by = u.Username
@@ -124,7 +124,7 @@ func releaseMerge(e env, h record.Home, g release.GateResult, cs []release.Carri
 	p := b.Project
 	if !g.Green {
 		fmt.Fprint(e.stdout, release.GateText(g, nil))
-		return fmt.Errorf("the release gate is red; nothing is merged")
+		return errors.New("the release gate is red; nothing is merged")
 	}
 	staging, err := gitio.Exec.RevParse(b.Repo, p.Branches.Staging)
 	if err != nil {
@@ -157,7 +157,7 @@ func releaseMerge(e env, h record.Home, g release.GateResult, cs []release.Carri
 	}
 	if b.GitHub != "" {
 		if out, errOut, err := ghrepo.OSGitRun(context.Background(), b.Repo, "push", "origin", "--", "refs/heads/"+p.Branches.Main+":refs/heads/"+p.Branches.Main); err != nil {
-			return fmt.Errorf("push %s: %v %s", p.Branches.Main, err, strings.TrimSpace(out+"\n"+errOut))
+			return fmt.Errorf("push %s: %w %s", p.Branches.Main, err, strings.TrimSpace(out+"\n"+errOut))
 		}
 	}
 	deployer := devops.DeployerFor(h, p.Name, b.Repo)

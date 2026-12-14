@@ -3,8 +3,8 @@ package project_test
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestIsNoopCommandClassifiesDirectAndWrappedNoops(t *testing.T) {
@@ -45,7 +45,7 @@ func TestIsNoopCommandClassifiesDirectAndWrappedNoops(t *testing.T) {
 
 func TestIsNoopCommandRejectsRealWorkAndUnsupportedSyntax(t *testing.T) {
 	t.Parallel()
-	real := [][]string{
+	actual := [][]string{
 		nil,
 		{},
 		{"go", "test", "./..."},
@@ -76,7 +76,7 @@ func TestIsNoopCommandRejectsRealWorkAndUnsupportedSyntax(t *testing.T) {
 		{"sh", "-c", `"\:"`},
 		{"sh", "-c", `"exit" "\0"`},
 	}
-	for _, argv := range real {
+	for _, argv := range actual {
 		if project.IsNoopCommand(argv) {
 			t.Errorf("IsNoopCommand(%q) = true, want false", argv)
 		}

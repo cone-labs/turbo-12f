@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/dag"
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
-	"github.com/huyle-gradion/turbo-12f/internal/manifesto"
+	"github.com/cone-labs/turbo-12f/internal/dag"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/manifesto"
 )
 
 const (

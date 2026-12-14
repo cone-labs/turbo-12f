@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 var colorRe = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
@@ -150,8 +150,6 @@ func mockNote(msg string) string {
 		`}p{max-width:28rem;padding:2rem;text-align:center;line-height:1.5}</style></head><body><p>` + esc(msg) + `</p></body></html>`
 }
 
-// renderMockUI draws a screen as a website template when the screen has one. The game family and the calm landing flavour have
-// none and stay drawn.
 func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce string, now time.Time) string {
 	if len(spec.Screens) == 0 {
 		return mockNote("This mock has no screens to show yet.")
@@ -181,7 +179,7 @@ func renderMockUI(spec rolecontext.MockUISpec, screenID, device, design, nonce s
 	line := rgba(th.Text, .16)
 	if !d.Brand {
 		line = d.pal.BorderHex
-		if d.dark {
+		if d.isDark {
 			line = rgba(d.pal.BorderHex, .7)
 		}
 	}

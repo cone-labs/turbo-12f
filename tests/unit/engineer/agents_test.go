@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/engineer"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func realSessionInput(t *testing.T, w *world, probe string) engineer.Input {

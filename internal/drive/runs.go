@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 var unsafeLaneChars = regexp.MustCompile(`[^\w-]`)

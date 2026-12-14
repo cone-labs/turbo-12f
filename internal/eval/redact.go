@@ -4,10 +4,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/analyzer"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/codereview"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/analyzer"
+	"github.com/cone-labs/turbo-12f/internal/roles/codereview"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 var (

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/huyle-gradion/turbo-12f/internal/cage"
+	_ "github.com/cone-labs/turbo-12f/internal/cage"
 )
 
 func TestAHelperStartedWithTheWrongArgumentsExitsInsteadOfRunningTheTests(t *testing.T) {

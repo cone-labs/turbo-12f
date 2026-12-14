@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/engineer"
 )
 
 func ruleOf(r engineer.Result) []string {
@@ -260,7 +260,6 @@ func TestABrokenBuildAndAChangedProtectedPathAreFindings(t *testing.T) {
 	}
 }
 
-// `.agents/` is protected even when the project's list omits it: agy runs it on the host.
 func TestAChangeUnderAgentsAndAnOutwardSymlinkAreProtectedPathFindings(t *testing.T) {
 	t.Parallel()
 	files := map[string]string{"src/slug.ts": "export const s = 1;\n", "src/slug.test.ts": slugTestNoComment}

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/delivery"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/delivery"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func (a *actEnv) pdReportWith(fields map[string]any) string {
@@ -265,11 +265,11 @@ func TestPdDeliveryAllowedRules(t *testing.T) {
 	uncertain := map[string]any{"adapter": "github", "outcome": "uncertain", "detail": "5xx"}
 	confirmed := map[string]any{"adapter": "github", "outcome": "confirmed"}
 	for _, tc := range []struct {
-		name     string
-		run      model.Run
-		adapter  string
-		resolves bool
-		want     string
+		name       string
+		run        model.Run
+		adapter    string
+		isResolved bool
+		want       string
 	}{
 		{"passed QC", run("local-verified", passed), "github", false, ""},
 		{"wrong phase", run("qc", passed), "github", false, "requires phase 'local-verified', run is 'qc'"},
@@ -281,7 +281,7 @@ func TestPdDeliveryAllowedRules(t *testing.T) {
 		{"uncertain of another adapter", run("local-verified", passed, uncertain), "gitlab", false, ""},
 		{"confirmed after uncertain", run("local-verified", passed, uncertain, confirmed), "github", false, ""},
 	} {
-		err := delivery.CheckAllowed(tc.run, tc.adapter, tc.resolves)
+		err := delivery.CheckAllowed(tc.run, tc.adapter, tc.isResolved)
 		switch {
 		case tc.want == "" && err != nil:
 			t.Errorf("%s: %v", tc.name, err)

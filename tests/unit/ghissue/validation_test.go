@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghcli"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
 )
 
 func TestParseRefRejectsLeadingHyphenOwnerAndRepo(t *testing.T) {

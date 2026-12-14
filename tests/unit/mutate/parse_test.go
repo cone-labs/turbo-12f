@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mutate"
+	"github.com/cone-labs/turbo-12f/internal/mutate"
 )
 
 const mod = "example.com/m"

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/instructions"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/instructions"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 func TestTheEmbeddedFactoryFilesCarryEveryPromptAndSkill(t *testing.T) {

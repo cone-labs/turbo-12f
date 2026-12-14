@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/design/tokens"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/design/tokens"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 var rootVar = regexp.MustCompile(`--([a-z-]+):(#[0-9a-f]{6})[;}]`)
@@ -21,7 +21,7 @@ func rootColours(doc string) map[string]string {
 }
 
 func TestEveryDesignKeepsItsTextReadable(t *testing.T) {
-	everyScreen(t, func(t *testing.T, name string, spec rolecontext.MockUISpec, screen, design, device, doc string) {
+	everyScreen(t, func(t *testing.T, name string, _ rolecontext.MockUISpec, screen, design, device, doc string) {
 		if device != "desktop" {
 			return
 		}

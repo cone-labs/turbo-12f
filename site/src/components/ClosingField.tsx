@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { MARK_PATH, MARK_VIEWBOX } from "../lib/mark"
+import { MARK_PATH, MARK_VIEWBOX } from "@/lib/mark"
 
 type Particle = { tx: number; ty: number; x: number; y: number; a: number; w: number; h: number; phase: number; speed: number; order: number; alpha: number }
 

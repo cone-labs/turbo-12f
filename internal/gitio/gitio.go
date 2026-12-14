@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 const timeout = 60 * time.Second
@@ -37,11 +37,7 @@ func git(dir string, args ...string) (runner.Observation, error) {
 }
 
 // Hardened are the config overrides every git here runs under, as `git` arguments; HardenedEnv is the
-// same as environment for a git whose argv a caller cannot change. A worktree is worker-written: a hooks
-// path set in the shared config but resolved inside it (Husky's .husky/_) would run a worker's hook on
-// the host at merge, checkout or push, and a nested repo the worker committed as a gitlink would run its
-// own core.fsmonitor on the next status. Command-level config outranks every config file, reaches the
-// git children spawned for nested repos, and a worker cannot write the config it overrides.
+// same as environment for a git whose argv a caller cannot change.
 var (
 	Hardened    = []string{"-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"}
 	HardenedEnv = map[string]string{

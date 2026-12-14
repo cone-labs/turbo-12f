@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 const (
@@ -38,8 +38,8 @@ func exactWords(s string) map[string]bool {
 	return out
 }
 
-func hasAny(w map[string]bool, any ...string) bool {
-	for _, a := range any {
+func hasAny(w map[string]bool, anything ...string) bool {
+	for _, a := range anything {
 		if w[a] {
 			return true
 		}

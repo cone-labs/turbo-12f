@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 type pgFixture struct {
@@ -41,7 +43,7 @@ func (f pgFixture) database(sql string) string {
 
 func cutover(t *testing.T, env map[string]string, args ...string) (string, int) {
 	t.Helper()
-	cmd := exec.Command("bash", append([]string{filepath.Join("..", "..", "scripts", "db-cutover.sh")}, args...)...)
+	cmd := exec.Command("bash", append([]string{repo.Path("scripts", "db-cutover.sh")}, args...)...)
 	cmd.Env = os.Environ()
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)

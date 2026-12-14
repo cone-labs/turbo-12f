@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/intakefake"
+	"github.com/cone-labs/turbo-12f/tests/support/intakefake"
 )
 
 func TestAnIssueBecomesATaskOverARealSocket(t *testing.T) {

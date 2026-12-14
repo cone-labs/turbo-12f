@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/dag"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/dag"
+	"github.com/cone-labs/turbo-12f/internal/globs"
 )
 
 var RiskTags = []string{"ui", "auth", "input", "data", "deploy"}

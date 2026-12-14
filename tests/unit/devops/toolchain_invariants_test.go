@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func TestAHostWithoutLandlockGetsNoToolchainDirsForItsCage(t *testing.T) {

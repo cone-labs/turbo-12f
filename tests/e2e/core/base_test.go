@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 const appV2 = "greet() { echo v2; }\n"

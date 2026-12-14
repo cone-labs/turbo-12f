@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/neonlocal"
+	"github.com/cone-labs/turbo-12f/internal/db/neonlocal"
 )
 
 func main() {

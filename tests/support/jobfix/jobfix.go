@@ -6,14 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 func SkipWithoutSandbox(t testing.TB) {
@@ -147,15 +147,10 @@ func (f *Fix) Fingerprints(name string, n int) []string {
 	return out
 }
 
-func ModuleRoot() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "..")
-}
-
 func Build(dir, name, pkg string) (string, error) {
 	bin := filepath.Join(dir, name)
 	cmd := exec.Command("go", "build", "-buildvcs=false", "-o", bin, pkg)
-	cmd.Dir = ModuleRoot()
+	cmd.Dir = repo.Root()
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", &buildError{name, string(out)}
 	}

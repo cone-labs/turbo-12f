@@ -5,17 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
-// DisabledProviders are the omp discovery providers a worker session switches off: every one that
-// reads instructions (AGENTS.md, CLAUDE.md, GEMINI.md, copilot-instructions.md, SYSTEM.md), rules,
-// MCP servers, plugins, hooks, tools or commands from the project repo or from the user's own
-// files. omp's ids are the ones in its context-files doc; `ssh-json` (ssh hosts, no tool of a
-// worker reads them) and `builtin-defaults` (omp's own rules, neither the repo's nor the user's)
-// stay. The setting is a whole-provider switch: what a provider contributes besides context files
-// goes with it.
+// DisabledProviders are the omp discovery providers a worker session switches off: every one that reads
+// instructions, rules, MCP servers, plugins, hooks, tools or commands from the repo or the user's files.
 var DisabledProviders = []string{
 	"native", "omp-plugins", "claude", "agent-plugins", "codex", "agents", "claude-plugins", "gemini",
 	"opencode", "cursor", "windsurf", "cline", "github", "vscode", "agents-md", "claude-md",
@@ -29,11 +24,7 @@ type Skills struct {
 	Dirs, Names []string
 }
 
-// Overlay is the one omp `--config` overlay of a session. It always turns the providers of
-// DisabledProviders off and lets the guard's tool_call handler wait for a command approval.
-// With skills it also loads exactly those and turns every skill source off; without, the
-// session passes --no-skills. omp replaces an array a higher layer sets, so a second overlay
-// would drop one of the two lists: there is one file. JSON strings and lists are valid YAML.
+// Overlay is the one omp `--config` overlay of a session: omp replaces an array a higher layer sets, so there is exactly one file.
 func Overlay(skills *Skills) ([]byte, error) {
 	providers, err := store.Canonical(DisabledProviders)
 	if err != nil {

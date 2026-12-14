@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func after(argv []string, flag string) string {

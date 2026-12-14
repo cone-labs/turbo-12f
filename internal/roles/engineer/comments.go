@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
 )
 
 type Lang int
@@ -56,14 +56,14 @@ func Comments(lang Lang, src string) []Comment {
 }
 
 type lexer struct {
-	lang     Lang
-	src      string
-	pos      int
-	line     int
-	codeSeen bool
-	out      []Comment
-	last     byte
-	lastWord string
+	lang        Lang
+	src         string
+	pos         int
+	line        int
+	hasSeenCode bool
+	out         []Comment
+	last        byte
+	lastWord    string
 }
 
 func (l *lexer) eof() bool { return l.pos >= len(l.src) }
@@ -126,13 +126,13 @@ func (l *lexer) blockComment() {
 	if !l.eof() {
 		l.pos += 2
 	}
-	l.out = append(l.out, Comment{Line: start, EndLine: l.line, Text: text, Block: true, Leading: !l.codeSeen})
+	l.out = append(l.out, Comment{Line: start, EndLine: l.line, Text: text, Block: true, Leading: !l.hasSeenCode})
 }
 
 func (l *lexer) comment(markerLen int) {
 	start, from := l.line, l.pos+markerLen
 	l.skipLine()
-	l.out = append(l.out, Comment{Line: start, EndLine: start, Text: l.src[from:l.pos], Leading: !l.codeSeen})
+	l.out = append(l.out, Comment{Line: start, EndLine: start, Text: l.src[from:l.pos], Leading: !l.hasSeenCode})
 }
 
 func (l *lexer) quoted(q byte) {
@@ -471,7 +471,7 @@ func (l *lexer) code(inTemplate bool) {
 		case c == '}':
 			if inTemplate && depth == 0 {
 				l.pos++
-				l.codeSeen = true
+				l.hasSeenCode = true
 				return
 			}
 			depth--
@@ -481,14 +481,14 @@ func (l *lexer) code(inTemplate bool) {
 			for !l.eof() && isWordByte(l.src[l.pos]) {
 				l.pos++
 			}
-			l.codeSeen = true
+			l.hasSeenCode = true
 			l.lastWord = l.src[from:l.pos]
 			l.last = 'a'
 			continue
 		default:
 			l.pos++
 		}
-		l.codeSeen = true
+		l.hasSeenCode = true
 		l.last, l.lastWord = c, ""
 	}
 }

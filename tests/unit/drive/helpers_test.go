@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 const bin = "/install/bin"
@@ -86,8 +86,6 @@ type fakeTrees struct {
 	overlapped           atomic.Bool
 }
 
-// visit notes whether two worktree operations run at once: git races in one repository when
-// worktrees are added and pruned together, so the runner must serialise them.
 func (f *fakeTrees) visit() {
 	if f.active.Add(1) > 1 {
 		f.overlapped.Store(true)

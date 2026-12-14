@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/intakefake"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/tests/support/intakefake"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
 )
 
 var adapterBin string
@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	adapterBin = filepath.Join(dir, "t12-adapter")
-	build := exec.Command("go", "build", "-o", adapterBin, "github.com/huyle-gradion/turbo-12f/cmd/t12-adapter")
+	build := exec.Command("go", "build", "-o", adapterBin, "github.com/cone-labs/turbo-12f/cmd/t12-adapter")
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "cannot build cmd/t12-adapter: %v\n%s", err, out)
 		os.RemoveAll(dir)

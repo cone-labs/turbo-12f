@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cage"
+	"github.com/cone-labs/turbo-12f/internal/cage"
 )
 
 func (w *cageWorld) register() string {
@@ -112,11 +112,11 @@ func TestCageCheckPointerRefusesEveryWayThePointerCanDiffer(t *testing.T) {
 		}
 	}
 	_ = os.Remove(pointer)
-	real := filepath.Join(dir, "real")
-	if err := os.WriteFile(real, []byte("gitdir: "+gitDir+"\n"), 0o644); err != nil {
+	actual := filepath.Join(dir, "real")
+	if err := os.WriteFile(actual, []byte("gitdir: "+gitDir+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(real, pointer); err != nil {
+	if err := os.Symlink(actual, pointer); err != nil {
 		t.Fatal(err)
 	}
 	if err := cage.CheckPointer(filepath.Dir(pointer), gitDir); err == nil || !strings.Contains(err.Error(), "cannot read the worktree's .git pointer") {

@@ -9,10 +9,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 const (
@@ -115,7 +115,7 @@ func Build(t *testing.T, pkg string) (bin, dir string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(dir, filepath.Base(pkg)), "github.com/huyle-gradion/turbo-12f/"+pkg)
+		cmd := exec.Command("go", "build", "-buildvcs=false", "-o", filepath.Join(dir, filepath.Base(pkg)), "github.com/cone-labs/turbo-12f/"+pkg)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			os.RemoveAll(dir)
 			t.Fatalf("cannot build %s: %v\n%s", pkg, err, out)

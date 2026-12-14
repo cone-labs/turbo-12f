@@ -3,7 +3,7 @@ package ui
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func TestPlanViewSplitsTheDraftIntoScopeTimelineRisksAndChecks(t *testing.T) {

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 const defaultCommandTimeout = 10 * time.Minute
@@ -31,20 +31,20 @@ var toolEnv = map[string]string{
 }
 
 type session struct {
-	home         record.Home
-	request      string
-	lane         string
-	taskID       string
-	env          map[string]string
-	adapter      string
-	image        string
-	timeout      time.Duration
-	started      time.Time
-	evidence     []record.Ref
-	stamp        string
-	step         string
-	sandboxReady bool
-	stepStarted  bool
+	home           record.Home
+	request        string
+	lane           string
+	taskID         string
+	env            map[string]string
+	adapter        string
+	image          string
+	timeout        time.Duration
+	started        time.Time
+	evidence       []record.Ref
+	stamp          string
+	step           string
+	isSandboxReady bool
+	hasStepStarted bool
 }
 
 func newHostSession(home record.Home, request, lane, step string, timeout time.Duration) *session {
@@ -61,13 +61,13 @@ func newHostSession(home record.Home, request, lane, step string, timeout time.D
 }
 
 func (s *session) startStep() error {
-	if s.stepStarted {
+	if s.hasStepStarted {
 		return nil
 	}
 	if err := s.home.StepStarted(s.request, s.lane, s.step); err != nil {
 		return err
 	}
-	s.stepStarted = true
+	s.hasStepStarted = true
 	return nil
 }
 
@@ -78,7 +78,7 @@ func progress(format string, args ...any) {
 }
 
 func (s *session) initSandbox(adapter, image string) error {
-	if s.sandboxReady {
+	if s.isSandboxReady {
 		return nil
 	}
 	resolved, resolvedImage, err := sandbox.ResolveAdapter(sandbox.OSHost, adapter, image)
@@ -106,7 +106,7 @@ func (s *session) initSandbox(adapter, image string) error {
 	s.env = env
 	s.adapter = resolved
 	s.image = resolvedImage
-	s.sandboxReady = true
+	s.isSandboxReady = true
 	return nil
 }
 
@@ -123,7 +123,7 @@ func newSession(home record.Home, request, lane, step, adapter, image string, ti
 }
 
 func (s *session) close() {
-	if s.sandboxReady {
+	if s.isSandboxReady {
 		_ = sandbox.RemoveTempDir(s.home.Dir, s.taskID)
 	}
 }
@@ -147,7 +147,7 @@ func (s *session) checkout(repoDir, step, commit string) (string, func(), error)
 	dir := s.checkoutDir(step)
 	remove, err := gitio.Exec.DetachedCheckout(repoDir, dir, commit)
 	if err != nil {
-		return "", nil, fmt.Errorf("cannot check out %s: %v", commit, err)
+		return "", nil, fmt.Errorf("cannot check out %s: %w", commit, err)
 	}
 	return dir, remove, nil
 }

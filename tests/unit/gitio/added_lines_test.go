@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
 )
 
 func writeTreeFile(t *testing.T, dir, rel, body string) {

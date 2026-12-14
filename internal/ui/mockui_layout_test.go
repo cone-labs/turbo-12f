@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 var mockNow = time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
@@ -160,7 +160,6 @@ func TestTheScheduleSitsOnItsTimes(t *testing.T) {
 			t.Errorf("the schedule lacks %q", want)
 		}
 	}
-	// a block is a title and its span: in a task app a span with how long it lasts under the title, elsewhere a time at its right
 	slot := regexp.MustCompile(`<li class="slot[^"]*" style="top:([\d.]+)px;height:([\d.]+)px;left:calc\(100% \* (\d+) / (\d+)\);width:calc\(100% / (\d+) - (\d+)px\)">.*?<b>([^<]+)</b>(?:<span class="meta num">|<small>)([^<]+)<`)
 	got := slot.FindAllStringSubmatch(doc, -1)
 	want := []struct{ top, height, title, time string }{
@@ -365,17 +364,16 @@ func TestAnUnknownLayoutOrDesignNeverBreaksAPage(t *testing.T) {
 
 func TestABarSaysWhereItStandsByItsFill(t *testing.T) {
 	for _, c := range []struct {
-		pct  float64
-		over bool
-		want string
+		pct    float64
+		isOver bool
+		want   string
 	}{{26, false, `<i style=`}, {79.9, false, `<i style=`}, {82, false, `<i class="warn"`}, {99.5, false, `<i class="warn"`}, {100, false, `<i class="full"`}, {104, true, `<i class="over"`}} {
-		if got := bar(c.pct, c.over, "x"); !strings.Contains(got, c.want) {
+		if got := bar(c.pct, c.isOver, "x"); !strings.Contains(got, c.want) {
 			t.Errorf("%.1f%% is drawn %s, want %s", c.pct, got, c.want)
 		}
 	}
 }
 
-// A quantity read "25 kg" as 25 thousand, so a pantry of flour drew bars that were empty.
 func TestAUnitThatStartsWithKIsNotAThousand(t *testing.T) {
 	q, ok := quantityOf("18 / 25 kg")
 	if !ok || q.Value != 18 || q.Max != 25 {
@@ -386,14 +384,11 @@ func TestAUnitThatStartsWithKIsNotAThousand(t *testing.T) {
 	}
 }
 
-// calmed is a spec drawn by the page composer: the game family and the calm landing are what no website template answers for, and
-// the screens of a calm landing that are not a list or a chart (a calendar, a board, a form, a settings page) are composed.
 func calmed(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	spec.Template, spec.Mood = rolecontext.TemplateLanding, "calm"
 	return spec
 }
 
-// composed is a spec whose screens are all drawn by the page composer: the game family does it for every screen after the first.
 func composed(spec rolecontext.MockUISpec) rolecontext.MockUISpec {
 	spec.Template = rolecontext.TemplateGame
 	spec.Screens = append([]rolecontext.MockScreen{{ID: "title-screen", Name: "Title", Headline: "Title"}}, spec.Screens...)
@@ -437,10 +432,10 @@ func TestAListSaysHowManyAreDoneAndAFailedRowHasItsOwnShape(t *testing.T) {
 	if strings.Index(doc, `class="prog"`) > strings.Index(doc, `class="compose"`) {
 		t.Error("the progress sits above the quick add, not between it and the rows")
 	}
-	bad := doc[strings.Index(doc, `row row-toggle s-bad`):]
-	bad = bad[:strings.Index(bad, `</li>`)]
-	done := doc[strings.Index(doc, `row row-toggle s-done`):]
-	done = done[:strings.Index(done, `</li>`)]
+	_, bad, _ := strings.Cut(doc, `row row-toggle s-bad`)
+	bad, _, _ = strings.Cut(bad, `</li>`)
+	_, done, _ := strings.Cut(doc, `row row-toggle s-done`)
+	done, _, _ = strings.Cut(done, `</li>`)
 	if !strings.Contains(bad, `M3.5 3.5l5 5`) || strings.Contains(bad, `M2.5 6.5l2.5 2.5`) || !strings.Contains(done, `M2.5 6.5l2.5 2.5`) {
 		t.Error("a failed row is marked with a cross and a done row with a tick, so state is not colour alone")
 	}

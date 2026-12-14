@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type NodeStatus string
@@ -525,7 +525,7 @@ func (d data) flowLanes(detailed bool) []FlowLane {
 	byID := make(map[string]*laneState, len(lr.order))
 	for i, id := range lr.order {
 		rl := lr.byID[id]
-		if rl.superseded {
+		if rl.isSuperseded {
 			continue
 		}
 		title := rl.title
@@ -560,7 +560,7 @@ func (d data) flowLanes(detailed bool) []FlowLane {
 				Type:      rl.kind,
 				State:     rl.state,
 				Reason:    rl.reason,
-				Merged:    rl.merged,
+				Merged:    rl.isMerged,
 				DependsOn: rl.dependsOn,
 				Parent:    rl.parent,
 				SplitInto: rl.splitInto,

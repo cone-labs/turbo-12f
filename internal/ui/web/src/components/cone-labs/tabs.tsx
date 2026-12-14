@@ -5,11 +5,6 @@ import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 
 import { cn } from "@/lib/utils";
 
-// Vendored from v0.2.0, where the tab highlight moves instantly (`duration: 0`) and panels switch
-// without a cross-fade. An indicator that never animates is the selected tab's own fill, so the
-// factory styles the active tab (Base UI sets `data-active`) instead of shipping upstream's
-// motion-driven Highlight helper. Panels render as plain Base UI panels for the same reason.
-
 type TabsListVariant = "default" | "outline" | "underline";
 
 const TabsVariantContext = React.createContext<TabsListVariant>("default");
@@ -87,7 +82,6 @@ function TabsTab({ className = "", value = "", ...props }: TabsTabProps) {
 
 export type TabsPanelsProps = React.ComponentProps<"div">;
 
-// The container takes each panel's height at once instead of animating to it.
 function TabsPanels({ className = "", ...props }: TabsPanelsProps) {
 	return <div data-slot="tabs-panels" className={className} {...props} />;
 }
@@ -100,7 +94,6 @@ export type TabsPanelProps = Omit<
 	value?: string;
 };
 
-// Panels switch at once: tabs are used too often for a cross-fade to read as anything but delay.
 function TabsPanel({ className = "", value = "", keepMounted = false, ...props }: TabsPanelProps) {
 	return (
 		<BaseTabs.Panel

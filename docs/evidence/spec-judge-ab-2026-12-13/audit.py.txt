@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Blind audit of the two plans of each A/B conversation by a model of another vendor than the one that wrote them.
+
+For every request with both plans: two guess-count audits of each plan (alone, unlabelled) and two pairwise comparisons with
+the order swapped. The prompts do not mention the review, the judge, or which plan came first."""
+import json, os, re, subprocess, sys, random
+from concurrent.futures import ThreadPoolExecutor
+
+OUT = os.environ.get('OUT', '/tmp/ab/out')
+AUD = os.environ.get('AUD', '/tmp/ab/audit')
+MODEL = os.environ.get('AUDITOR', 'openai-codex/gpt-6-luna')
+os.makedirs(AUD, exist_ok=True)
+
+GUESS = """You are the engineer who will build the project below. You get the words the person used and the plan (the change files).
+You cannot ask the person anything.
+
+1. List every decision you would have to make yourself because neither the person's words nor the plan settle it, where a
+   different choice would change what a user sees or does, or what a test would check. Count one decision once. Leave out what
+   the plan already settles and pure implementation detail (framework, file layout, names). Mark each `high` when the project
+   would be wrong or untestable without it, otherwise `low`.
+2. List every behaviour, page, field or number in the plan that goes beyond the person's words (including defaults the plan
+   chose for them).
+
+Answer with one JSON object and nothing else:
+{{"guesses":[{{"what":"...","weight":"high|low"}}],"additions":[{{"what":"..."}}]}}
+
+<person_words>
+{words}
+</person_words>
+
+<plan>
+{plan}
+</plan>
+"""
+
+PAIR = """You are the engineer who will build one of the two plans below for the same person. You get the words the person used and the
+two plans (the change files). You cannot ask the person anything.
+
+Compare them and answer with one JSON object and nothing else:
+{{"fewer_guesses":"X|Y|tie","more_beyond_the_words":"X|Y|tie","would_rather_build":"X|Y|tie","why":"two sentences"}}
+- fewer_guesses: which plan leaves you fewer decisions to make yourself that change what a user sees or what a test would check.
+- more_beyond_the_words: which plan adds more behaviour, pages, fields or numbers the person's words did not ask for.
+- would_rather_build: which plan you would rather be handed.
+
+<person_words>
+{words}
+</person_words>
+
+<plan_X>
+{x}
+</plan_X>
+
+<plan_Y>
+{y}
+</plan_Y>
+"""
+
+
+def render(path, which):
+    return subprocess.run(['/tmp/t12d/zz-render', path, which], capture_output=True, text=True).stdout
+
+
+def words(o):
+    return '\n'.join(f"Person: {t['said']}" for t in o['turns'] if t['said'] != 'fix them')
+
+
+def ask(prompt):
+    for _ in range(3):
+        r = subprocess.run(['omp', '-p', '--no-tools', '--no-session', '--model', MODEL, prompt], capture_output=True, text=True, timeout=900)
+        m = re.search(r'\{.*\}', r.stdout, re.S)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except Exception:
+                pass
+    return None
+
+
+def job(args):
+    rid, kind, i = args
+    path = f'{OUT}/{rid}.json'
+    o = json.load(open(path))
+    w = words(o)
+    p0, p1 = render(path, 'p0'), render(path, 'p1')
+    if kind in ('g0', 'g1'):
+        return args, ask(GUESS.format(words=w, plan=p0 if kind == 'g0' else p1))
+    swap = (i % 2 == 1)  # sample 0: X=P0, Y=P1; sample 1: swapped
+    x, y = (p1, p0) if swap else (p0, p1)
+    res = ask(PAIR.format(words=w, x=x, y=y))
+    if res is not None:
+        res['_swap'] = swap
+    return args, res
+
+
+def main():
+    jobs = []
+    for f in sorted(os.listdir(OUT)):
+        o = json.load(open(f'{OUT}/{f}'))
+        if not o.get('p1'):
+            continue
+        rid = o['id']
+        for i in range(2):
+            jobs += [(rid, 'g0', i), (rid, 'g1', i), (rid, 'pair', i)]
+    random.shuffle(jobs)
+    results = {}
+    with ThreadPoolExecutor(6) as ex:
+        for args, res in ex.map(job, jobs):
+            results['|'.join(map(str, args))] = res
+    json.dump(results, open(f'{AUD}/results.json', 'w'), indent=1)
+    print(len(results), 'audits;', sum(1 for v in results.values() if v is None), 'unparsed')
+
+
+if __name__ == '__main__':
+    main()

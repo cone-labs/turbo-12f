@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 func Tamper(t testing.TB, c *db.Client, stmts ...db.Stmt) {

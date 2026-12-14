@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func traced(t *testing.T, mode string, env map[string]string) omprpc.Outcome {

@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/probe"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/probe"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 var _ tdd.Repo = gitio.Tree{}
@@ -85,7 +85,7 @@ func linkDeps(run model.Run, worktree, checkout string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var real []string
+	var actual []string
 	for _, dep := range model.StringList(run["verify_deps"]) {
 		source, target := filepath.Join(worktree, dep), filepath.Join(checkout, dep)
 		if _, err := os.Stat(source); err != nil {
@@ -115,9 +115,9 @@ func linkDeps(run model.Run, worktree, checkout string) ([]string, error) {
 		if err := os.Symlink(resolved, target); err != nil {
 			return nil, err
 		}
-		real = append(real, resolved)
+		actual = append(actual, resolved)
 	}
-	return real, nil
+	return actual, nil
 }
 
 func evidenceBase(name string) string { return strings.TrimSuffix(name, ".txt") }
@@ -228,10 +228,10 @@ func (h stepHost) RunTier(commit, tier string, argv []string, name string) (tdd.
 }
 
 type commandRun struct {
-	stdin    string
-	program  bool
-	env      map[string]string
-	readOnly []string
+	stdin              string
+	shouldMountProgram bool
+	env                map[string]string
+	readOnly           []string
 }
 
 func (h stepHost) observeCommand(commit string, argv []string, with commandRun) (runner.Observation, []string, error) {
@@ -242,7 +242,7 @@ func (h stepHost) observeCommand(commit string, argv []string, with commandRun) 
 	defer c.remove()
 	sb := *c.sandbox
 	sb.ReadOnly = append(append([]string{}, sb.ReadOnly...), with.readOnly...)
-	if with.program {
+	if with.shouldMountProgram {
 		if path, err := exec.LookPath(argv[0]); err == nil {
 			sb.ReadOnly = append(sb.ReadOnly, filepath.Dir(path))
 		}

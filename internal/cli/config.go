@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -13,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func init() {
@@ -23,7 +24,7 @@ func init() {
 		"list|approve|reject [--home DIR] [--proposal NAME --by NAME --why TEXT]", cmdConfig}
 }
 
-func cmdConfig(e env, set *flag.FlagSet, args []string) error {
+func cmdConfig(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -82,7 +83,7 @@ func cmdConfig(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if verb == "list" {
 		changes, err := project.ConfigChanges(h)
 		if err != nil {
@@ -197,7 +198,7 @@ func applyPreference(h record.Home, repo, key, value, by, why, approval string) 
 			return err
 		}
 		prefsJSON, err := os.ReadFile(filepath.Join(dir, project.PreferencesPath))
-		if err != nil && !os.IsNotExist(err) {
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 		out, _, err := project.SetPreference(projectJSON, prefsJSON, key, value)

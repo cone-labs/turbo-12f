@@ -48,17 +48,21 @@ func DefaultLock() TimedLock {
 	return TimedLock{"/tmp/t12-timed-run.lock"}
 }
 
+func openOrCreate(path string) (*os.File, error) {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if errors.Is(err, fs.ErrNotExist) {
+		if f, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o666); err == nil {
+			_ = f.Chmod(0o666)
+		}
+	}
+	return f, err
+}
+
 func (l TimedLock) Hold(fn func() error) error {
 	if err := os.MkdirAll(filepath.Dir(l.Path), 0o755); err != nil {
 		return err
 	}
-	// Open an existing file without O_CREAT first: a shared sticky /tmp refuses O_CREAT on a file another user made.
-	f, err := os.OpenFile(l.Path, os.O_RDWR, 0)
-	if errors.Is(err, fs.ErrNotExist) {
-		if f, err = os.OpenFile(l.Path, os.O_RDWR|os.O_CREATE, 0o666); err == nil {
-			_ = f.Chmod(0o666)
-		}
-	}
+	f, err := openOrCreate(l.Path)
 	if err != nil {
 		return fmt.Errorf("timed-run lock %s: %w", l.Path, err)
 	}

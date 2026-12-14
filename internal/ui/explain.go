@@ -20,18 +20,18 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/llm"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/cloud/llm"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 const (
@@ -413,7 +413,7 @@ func (s *Server) failedJobsFor(a reqAccess) []explainJobFailure {
 	})
 	var out []explainJobFailure
 	for _, c := range candidates {
-		if c.jb.running || c.jb.failed == "" {
+		if c.jb.isRunning || c.jb.failed == "" {
 			continue
 		}
 		lines, _ := c.jb.live.snapshot()
@@ -585,7 +585,7 @@ func explainCheapModel(rm project.RoleModel) project.RoleModel {
 
 type explainRoute struct {
 	harness, model, thinking string
-	worker                   bool
+	isWorker                 bool
 	run                      func(omprpc.Spec) omprpc.Outcome
 	cleanup                  func()
 	environ                  []string
@@ -600,7 +600,7 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 	}
 	defer route.cleanup()
 	var answer string
-	if route.worker {
+	if route.isWorker {
 		answer, err = s.explainOnWorker(email, id, prompt, images, route)
 	} else {
 		answer, err = runExplainSession(id, prompt, images, route)
@@ -611,8 +611,7 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 	return explainReply{Answer: answer, Harness: route.harness, Model: route.model, DurationMs: time.Since(started).Milliseconds()}, nil
 }
 
-// ExplainOnWorker answers one Ask why question inside a cloud worker, where the person's own agy or omp sign-in is
-// already prepared (environ, realHome): the same connector the factory's agents use.
+// ExplainOnWorker answers one Ask why question inside a cloud worker whose agy or omp sign-in is already prepared.
 func ExplainOnWorker(id, prompt string, images []imginput.Input, rm project.RoleModel, environ []string, realHome string) (string, error) {
 	rm = explainCheapModel(rm)
 	return runExplainSession(id, prompt, images, explainRoute{harness: rm.Harness, model: rm.Model, thinking: rm.Thinking,
@@ -647,8 +646,6 @@ func runExplainSession(id, prompt string, images []imginput.Input, route explain
 	return answer, nil
 }
 
-// explainOnWorker queues the question as a cloud worker run of the person's own agy or omp connection and waits
-// for its answer, which the worker leaves on the task row.
 func (s *Server) explainOnWorker(email, id, prompt string, images []imginput.Input, route explainRoute) (string, error) {
 	var salt [8]byte
 	_, _ = rand.Read(salt[:])
@@ -837,13 +834,11 @@ func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, expl
 		if !connected {
 			return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
 		}
-		// A sign-in (agy's Google account, omp's login) holds no API key the web server could call a model with: run
-		// the question on a cloud worker, as the factory's agents run.
 		if err := creds.NeedHarness(harness); err != nil {
 			return explainRoute{}, conflictErr(err)
 		}
 		cheap := explainCheapModel(rm)
-		return explainRoute{harness: cheap.Harness, model: cheap.Model, thinking: cheap.Thinking, worker: true, cleanup: func() {}}, nil
+		return explainRoute{harness: cheap.Harness, model: cheap.Model, thinking: cheap.Thinking, isWorker: true, cleanup: func() {}}, nil
 	}
 	return explainRoute{harness: harness, model: cfg.Model, thinking: explainCheapModel(project.RoleModel{Harness: harness, Model: cfg.Model}).Thinking, run: llm.NewSession(cfg), cleanup: func() {}}, nil
 }

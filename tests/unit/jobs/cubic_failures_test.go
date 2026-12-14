@@ -11,8 +11,8 @@ func failedRun(t *testing.T, handle func(call) (int, string, string)) {
 	home := t.TempDir()
 	record(t, home, "abc")
 	res := runCubic(t, &fakeRunner{handle: handle}, noSinceJob(), "def", home)
-	if res.code != 1 || res.wrote || recorded(t, home) != "abc" {
-		t.Fatalf("code %d, wrote findings %v, record %q", res.code, res.wrote, recorded(t, home))
+	if res.code != 1 || res.hasWritten || recorded(t, home) != "abc" {
+		t.Fatalf("code %d, wrote findings %v, record %q", res.code, res.hasWritten, recorded(t, home))
 	}
 }
 
@@ -20,8 +20,8 @@ func TestNoRecordedCommitAndNoSinceExits1WithoutCallingRun(t *testing.T) {
 	t.Parallel()
 	f := &fakeRunner{}
 	res := runCubic(t, f, noSinceJob(), "def", "")
-	if res.code != 1 || len(f.calls) != 0 || res.wrote || exists(lastRecord(res.home)) {
-		t.Fatalf("code %d, calls %v, wrote %v", res.code, f.calls, res.wrote)
+	if res.code != 1 || len(f.calls) != 0 || res.hasWritten || exists(lastRecord(res.home)) {
+		t.Fatalf("code %d, calls %v, wrote %v", res.code, f.calls, res.hasWritten)
 	}
 }
 

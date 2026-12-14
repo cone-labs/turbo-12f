@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/decisions"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/issuelink"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/kanban"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/cloud/decisions"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/cloud/issuelink"
+	"github.com/cone-labs/turbo-12f/internal/cloud/kanban"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func (b *fakeBoard) seed(number int, title, body string, labels ...string) {

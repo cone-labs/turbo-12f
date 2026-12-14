@@ -13,18 +13,18 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/observer"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/rules"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/observer"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/rules"
 )
 
 type projectCreatedView struct {
@@ -211,7 +211,7 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request, v viewer)
 		}
 		meta, gerr := calls.repo(ref.Slug())
 		if gerr != nil {
-			deny(w, githubErrorStatus(gerr), gerr.Error())
+			s.denyGitHubCall(w, gerr)
 			return
 		}
 		if cp, known, _ := s.Home.FindProjectByRepo(meta.FullName); known {
@@ -369,7 +369,7 @@ func (s *Server) primaryStagedRequest(ids []string, entries map[string]*homeReqE
 		var delivered bool
 		if e := entries[id]; e != nil {
 			tasks = e.tasks
-			delivered = e.delivered
+			delivered = e.isDelivered
 		} else {
 			var err error
 			if tasks, err = rollup.Tasks(s.Home, id); err != nil {
@@ -404,7 +404,7 @@ func (s *Server) projectReleaseState(v viewer, ids []string, entries map[string]
 		var reqDelivered bool
 		if e := entries[id]; e != nil {
 			tasks = e.tasks
-			reqDelivered = e.delivered
+			reqDelivered = e.isDelivered
 		} else {
 			var err error
 			if tasks, err = rollup.Tasks(s.Home, id); err != nil {
@@ -539,7 +539,7 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 		var tasks []rollup.Task
 		title := s.title(row.ID, row.Title)
 		if e != nil {
-			opener, boundRepo, delivered, tasks = e.opener, e.boundRepo, e.delivered, e.tasks
+			opener, boundRepo, delivered, tasks = e.opener, e.boundRepo, e.isDelivered, e.tasks
 		} else {
 			opener, _ = access.Opener(s.Home, row.ID)
 			tasks, _ = rollup.Tasks(s.Home, row.ID)
@@ -547,12 +547,12 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 		openersByID[row.ID] = rollup.NormalizeActor(opener)
 		halted := func() bool { return s.controlOf(row.ID).halted() }
 		inboxInputs = append(inboxInputs, inboxInput{
-			row:       requestRow{ID: row.ID, Title: title, Project: name, Updated: row.Updated},
-			opener:    opener,
-			tasks:     tasks,
-			boundRepo: boundRepo,
-			delivered: delivered,
-			active:    halted,
+			row:         requestRow{ID: row.ID, Title: title, Project: name, Updated: row.Updated},
+			opener:      opener,
+			tasks:       tasks,
+			boundRepo:   boundRepo,
+			isDelivered: delivered,
+			active:      halted,
 		})
 		if line := s.staleLine(name, row.Updated); line != "" && rollup.WaitsOnPerson(row.State, tasks, false) && !halted() {
 			asleep[row.ID] = line
@@ -962,31 +962,37 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request, v viewer)
 		return
 	}
 
-	if set, oerr := observer.ReadSetting(s.Home); oerr == nil {
-		changed := false
-		if slices.Contains(set.Projects, name) {
-			set.Projects = slices.DeleteFunc(set.Projects, func(p string) bool { return p == name })
+	set, err := observer.ReadSetting(s.Home)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	changed := false
+	if slices.Contains(set.Projects, name) {
+		set.Projects = slices.DeleteFunc(set.Projects, func(p string) bool { return p == name })
+		changed = true
+	}
+	if deleteConvs && len(matchingIDs) > 0 {
+		convSet := make(map[string]struct{}, len(matchingIDs))
+		for _, id := range matchingIDs {
+			convSet[id] = struct{}{}
+		}
+		before := len(set.Conversations)
+		set.Conversations = slices.DeleteFunc(set.Conversations, func(id string) bool {
+			_, drop := convSet[id]
+			return drop
+		})
+		if len(set.Conversations) != before {
 			changed = true
 		}
-		if deleteConvs && len(matchingIDs) > 0 {
-			convSet := make(map[string]struct{}, len(matchingIDs))
-			for _, id := range matchingIDs {
-				convSet[id] = struct{}{}
-			}
-			before := len(set.Conversations)
-			set.Conversations = slices.DeleteFunc(set.Conversations, func(id string) bool {
-				_, drop := convSet[id]
-				return drop
-			})
-			if len(set.Conversations) != before {
-				changed = true
-			}
+	}
+	if changed {
+		if !set.HasTargets() {
+			set.On = false
 		}
-		if changed {
-			if !set.HasTargets() {
-				set.On = false
-			}
-			_ = observer.WriteSetting(s.Home, set)
+		if err := observer.WriteSetting(s.Home, set); err != nil {
+			s.fail(w, err)
+			return
 		}
 	}
 

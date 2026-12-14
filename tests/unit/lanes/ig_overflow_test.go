@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/tests/support/lanesim"
 )
 
 func igOverflowSim(t *testing.T, sw *igSwitch, mutate ...func(*lanesim.Options)) *lanesim.Sim {
@@ -21,8 +21,8 @@ func igOverflowSim(t *testing.T, sw *igSwitch, mutate ...func(*lanesim.Options))
 }
 
 func igSlowMerge(sim *lanesim.Sim, sw *igSwitch, unit string) (string, error) {
-	msg, err := igMerge(sim, unit, func() { sw.on = true })
-	sw.on = false
+	msg, err := igMerge(sim, unit, func() { sw.isOn = true })
+	sw.isOn = false
 	return msg, err
 }
 
@@ -111,7 +111,7 @@ func TestAMergeThatLeavesTheUnitTierSlowIsRecordedAndSentToTierFix(t *testing.T)
 
 func TestAKilledUnitRunIsAnOverflowAndItsTestsAreNotRecorded(t *testing.T) {
 	t.Parallel()
-	sw := &igSwitch{killed: true, output: "--- PASS: TestSlowA (7.80s)\n"}
+	sw := &igSwitch{isKilled: true, output: "--- PASS: TestSlowA (7.80s)\n"}
 	sim := igOverflowSim(t, sw)
 	igIntegrate(t, sim, "U1")
 	msg, err := igSlowMerge(sim, sw, "U2")

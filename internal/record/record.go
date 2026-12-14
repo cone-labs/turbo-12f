@@ -17,33 +17,33 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type Home struct {
-	DB          *db.Client
-	Dir         string
-	Preferences string
-	cacheEvents bool
-	logCache    bool
-	snapEvery   int
+	DB                *db.Client
+	Dir               string
+	Preferences       string
+	shouldCacheEvents bool
+	shouldCacheLogs   bool
+	snapEvery         int
 }
 
 func (h Home) WithEventCache() Home {
-	h.cacheEvents = true
+	h.shouldCacheEvents = true
 	return h
 }
 
 func (h Home) WithLogCache() Home {
-	h.logCache = true
+	h.shouldCacheLogs = true
 	return h
 }
 
-func (h Home) cachesLogs() bool { return h.cacheEvents || h.logCache }
+func (h Home) cachesLogs() bool { return h.shouldCacheEvents || h.shouldCacheLogs }
 
 func (h Home) eventTTL() time.Duration {
-	if h.cacheEvents {
+	if h.shouldCacheEvents {
 		return EventCacheTTL
 	}
 	return 0
@@ -367,7 +367,7 @@ func (h Home) readEvents(req string) ([]Event, []db.EventRow, error) {
 }
 
 func (h Home) Verify(req string) []string {
-	if h.cacheEvents {
+	if h.shouldCacheEvents {
 		return h.verifyIncremental(req)
 	}
 	stamp, err := h.fileStamp(req)

@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -670,8 +670,10 @@ func readForCheck(repoDir string) (Config, []string, error) {
 	return Config{}, []string{ConfigPath + ": missing; run the DevOps bootstrap"}, nil
 }
 
+var ErrConfigCheck = errors.New("config check failed")
+
 func configCheckError(problems []string) error {
-	return fmt.Errorf("config check failed:\n  %s", strings.Join(problems, "\n  "))
+	return fmt.Errorf("%w:\n  %s", ErrConfigCheck, strings.Join(problems, "\n  "))
 }
 
 func StagingConfig(repoDir string) (Config, error) {

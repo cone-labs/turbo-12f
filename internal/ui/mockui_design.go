@@ -3,8 +3,8 @@ package ui
 import (
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/design/tokens"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/design/tokens"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 const (
@@ -14,15 +14,15 @@ const (
 )
 
 type mockDesign struct {
-	ID    string
-	Label string
-	Brand bool
-	pal   tokens.Palette
-	dark  bool
+	ID     string
+	Label  string
+	Brand  bool
+	pal    tokens.Palette
+	isDark bool
 }
 
 var mockDesigns = []mockDesign{
-	{ID: designCircuit, Label: "Dark", pal: tokens.Dark, dark: true},
+	{ID: designCircuit, Label: "Dark", pal: tokens.Dark, isDark: true},
 	{ID: designPaddock, Label: "Light", pal: tokens.Light},
 	{ID: designBrand, Label: "Project colours", Brand: true, pal: tokens.Light},
 }
@@ -48,7 +48,7 @@ func (d mockDesign) theme(factory rolecontext.MockTheme) rolecontext.MockTheme {
 		return safeTheme(factory)
 	}
 	secondary := "#a78bfa"
-	if !d.dark {
+	if !d.isDark {
 		secondary = "#6d28d9"
 	}
 	p := d.pal

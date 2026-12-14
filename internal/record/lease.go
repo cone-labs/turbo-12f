@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 const (
@@ -46,7 +46,7 @@ func (h Home) WithLease(name string, ttl, wait time.Duration, fn func(ctx contex
 const leaseViewTTL = 3 * time.Second
 
 func (h Home) LeaseHeld(name string) bool {
-	if h.cacheEvents {
+	if h.shouldCacheEvents {
 		names, err := h.DB.LiveLeaseNames(h.ctx(), leaseViewTTL)
 		_, held := names[name]
 		return err == nil && held
@@ -118,7 +118,7 @@ func (h Home) RequestLockedAny(kinds []RequestLock, req string) bool {
 	if h.DB == nil || len(kinds) == 0 || checkID("request", req) != nil {
 		return false
 	}
-	if h.cacheEvents {
+	if h.shouldCacheEvents {
 		for _, k := range kinds {
 			if h.LeaseHeld(k.lease(req)) {
 				return true
@@ -136,7 +136,7 @@ func (h Home) RequestLockedAny(kinds []RequestLock, req string) bool {
 
 func (h Home) RequestLockProbe() func(kind RequestLock, req string) bool {
 	live := map[string]bool{}
-	if h.DB != nil && h.cacheEvents {
+	if h.DB != nil && h.shouldCacheEvents {
 		if names, err := h.DB.LiveLeaseNames(h.ctx(), leaseViewTTL); err == nil {
 			return func(kind RequestLock, req string) bool { _, ok := names[kind.lease(req)]; return ok }
 		}
@@ -150,8 +150,9 @@ func (h Home) RequestLockProbe() func(kind RequestLock, req string) bool {
 	return func(kind RequestLock, req string) bool { return live[kind.lease(req)] }
 }
 
-func (h Home) hold(l *db.Lease) func() {
+func (h Home) hold(l *db.Lease) func() error {
 	stop, done := make(chan struct{}), make(chan struct{})
+	var lost error
 	go func() {
 		defer close(done)
 		tick := time.NewTicker(l.TTL / 3)
@@ -161,20 +162,24 @@ func (h Home) hold(l *db.Lease) func() {
 			case <-stop:
 				return
 			case <-tick.C:
-				_ = l.Renew(h.ctx())
+				if err := l.Renew(h.ctx()); errors.Is(err, db.ErrLeaseLost) {
+					lost = err
+					return
+				}
 			}
 		}
 	}()
-	return sync.OnceFunc(func() {
+	return sync.OnceValue(func() error {
 		close(stop)
 		<-done
 		rel, cancel := context.WithTimeout(h.ctx(), 10*time.Second)
 		defer cancel()
 		_ = l.Release(rel)
+		return lost
 	})
 }
 
-func (h Home) AcquireActivity() (func(), error) {
+func (h Home) acquireActivity() (func() error, error) {
 	owner := db.NewOwner("activity")
 	for {
 		l, err := h.DB.AcquireLease(h.ctx(), activityNames+owner, owner, activityTTL)
@@ -192,16 +197,20 @@ func (h Home) AcquireActivity() (func(), error) {
 	}
 }
 
-func (h Home) WithActivity(fn func() error) error {
-	release, err := h.AcquireActivity()
+func (h Home) AcquireActivity() (func() error, error) {
+	return h.acquireActivity()
+}
+
+func (h Home) WithActivity(fn func() error) (err error) {
+	release, err := h.acquireActivity()
 	if err != nil {
 		return err
 	}
-	defer release()
+	defer func() { err = errors.Join(err, release()) }()
 	return fn()
 }
 
-func (h Home) TryExclusiveActivity() (release func(), busy bool, err error) {
+func (h Home) TryExclusiveActivity() (release func() error, busy bool, err error) {
 	owner := db.NewOwner("drain")
 	l, err := h.DB.AcquireLease(h.ctx(), drainLease, owner, leaseTTL)
 	if errors.Is(err, db.ErrLeaseHeld) {
@@ -218,7 +227,7 @@ func (h Home) TryExclusiveActivity() (release func(), busy bool, err error) {
 	return h.hold(l), false, nil
 }
 
-func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func(), err error) {
+func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func() error, err error) {
 	owner := db.NewOwner("hold")
 	var deadline time.Time
 	if wait > 0 {
@@ -233,5 +242,11 @@ func (h Home) HoldLease(name string, ttl, wait time.Duration) (release func(), e
 			return nil, err
 		}
 		time.Sleep(activityPoll/2 + time.Duration(rand.Int64N(int64(activityPoll))))
+	}
+}
+
+func ReleaseInto(errp *error, release func() error) {
+	if rerr := release(); rerr != nil {
+		*errp = errors.Join(*errp, rerr)
 	}
 }

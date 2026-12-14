@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/tests/support/fakeomp"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/tests/support/fakeomp"
 )
 
 type fakeProc struct {
@@ -30,7 +30,7 @@ type fakeProc struct {
 	stderrW *io.PipeWriter
 
 	mu       sync.Mutex
-	killed   bool
+	isKilled bool
 	killedCh chan struct{}
 	received []map[string]any
 	done     chan int
@@ -42,8 +42,8 @@ func (p *fakeProc) Stderr() io.Reader     { return p.stderrR }
 func (p *fakeProc) Wait() int             { return <-p.done }
 func (p *fakeProc) Kill() {
 	p.mu.Lock()
-	already := p.killed
-	p.killed = true
+	already := p.isKilled
+	p.isKilled = true
 	p.mu.Unlock()
 	if !already {
 		close(p.killedCh)

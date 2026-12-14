@@ -35,7 +35,6 @@ export function RepoNameCard({
   onValueChange: (next: string) => void
   disabled: boolean
   saving: boolean
-  /** `false` drops the card chrome and stacks the controls, for the side panel that already frames it. */
   framed?: boolean
   run: (path: string, form?: Form, notice?: string) => Promise<boolean>
 }) {

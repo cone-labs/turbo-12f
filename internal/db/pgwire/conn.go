@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// maxMessage bounds one backend message (Postgres itself caps a field at 1 GB).
+// Postgres itself caps a field at 1 GB.
 const maxMessage = 1 << 30
 
 type Config struct {
@@ -44,14 +44,14 @@ type Result struct {
 }
 
 type Conn struct {
-	cfg    Config
-	nc     net.Conn
-	r      *bufio.Reader
-	out    []byte
-	pid    uint32
-	secret uint32
-	tx     byte
-	broken bool
+	cfg      Config
+	nc       net.Conn
+	r        *bufio.Reader
+	out      []byte
+	pid      uint32
+	secret   uint32
+	tx       byte
+	isBroken bool
 }
 
 func Dial(ctx context.Context, cfg Config) (*Conn, error) {
@@ -154,7 +154,7 @@ func (c *Conn) watch(ctx context.Context) (stop func()) {
 
 func (c *Conn) send(p []byte) error {
 	if _, err := c.nc.Write(p); err != nil {
-		c.broken = true
+		c.isBroken = true
 		return err
 	}
 	return nil
@@ -164,17 +164,17 @@ func (c *Conn) readMsg() (byte, []byte, error) {
 	for {
 		var hdr [5]byte
 		if _, err := io.ReadFull(c.r, hdr[:]); err != nil {
-			c.broken = true
+			c.isBroken = true
 			return 0, nil, err
 		}
 		n := binary.BigEndian.Uint32(hdr[1:])
 		if n < 4 || n-4 > maxMessage {
-			c.broken = true
+			c.isBroken = true
 			return 0, nil, fmt.Errorf("pgwire: bad message length %d", n)
 		}
 		body := make([]byte, n-4)
 		if _, err := io.ReadFull(c.r, body); err != nil {
-			c.broken = true
+			c.isBroken = true
 			return 0, nil, err
 		}
 		switch hdr[0] {
@@ -193,21 +193,21 @@ func (c *Conn) setTx(body []byte) {
 
 func (c *Conn) InTx() bool { return c.tx != 'I' }
 
-func (c *Conn) Broken() bool { return c.broken }
+func (c *Conn) Broken() bool { return c.isBroken }
 
 func (c *Conn) Close() error {
-	if !c.broken {
+	if !c.isBroken {
 		var m msgBuf
 		m.start('X')
 		_ = c.nc.SetWriteDeadline(time.Now().Add(time.Second))
 		_ = c.send(m.finish())
 	}
-	c.broken = true
+	c.isBroken = true
 	return c.nc.Close()
 }
 
 func (c *Conn) Alive() bool {
-	if c.broken || c.r.Buffered() > 0 {
+	if c.isBroken || c.r.Buffered() > 0 {
 		return false
 	}
 	_ = c.nc.SetReadDeadline(time.Now().Add(100 * time.Microsecond))
@@ -297,13 +297,13 @@ func (c *Conn) Query(ctx context.Context, sql string, params []*string) (*Result
 		case 'T':
 			res.Fields, err = parseRowDescription(body)
 			if err != nil {
-				c.broken = true
+				c.isBroken = true
 				return nil, err
 			}
 		case 'D':
 			row, err := parseDataRow(body)
 			if err != nil {
-				c.broken = true
+				c.isBroken = true
 				return nil, err
 			}
 			res.Rows = append(res.Rows, row)
@@ -320,14 +320,14 @@ func (c *Conn) Query(ctx context.Context, sql string, params []*string) (*Result
 			return res, nil
 		case '1', '2', 'n', 't', 'I', 's':
 		default:
-			c.broken = true
+			c.isBroken = true
 			return nil, fmt.Errorf("pgwire: unexpected %q message", typ)
 		}
 	}
 }
 
 func (c *Conn) ioErr(ctx context.Context, err error) error {
-	c.broken = true
+	c.isBroken = true
 	ce := ctx.Err()
 	if ce == nil {
 		var ne net.Error
@@ -412,8 +412,7 @@ func parseDataRow(b []byte) ([]*string, error) {
 	return row, nil
 }
 
-// splitTag returns the command (first word) and row count of a CommandComplete tag. INSERT's tag is
-// "INSERT oid rows"; every other counted tag is "WORD rows"; DDL has no count.
+// CommandComplete tags: "INSERT oid rows", "WORD rows", or a bare word for DDL.
 func splitTag(tag string) (string, *int64) {
 	fields := strings.Fields(tag)
 	if len(fields) == 0 {

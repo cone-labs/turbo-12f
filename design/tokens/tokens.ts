@@ -56,8 +56,7 @@ export const turboTokens = {
     superellipseExponent: 1.333,
     radiusBaseRem: 0.625,
   },
-  /** The design system's six Material 3 Expressive springs (tokens.json surface.factoryWeb.motion): the linear()
-   *  easing and settle time of each, the literal values behind --motion-* in tokens.css, for WAAPI. */
+  /** The literal values behind --motion-* in tokens.css, for WAAPI. */
   motion: {
     'spatial-fast': { dampingRatio: 0.6, stiffness: 800, durationMs: 360, easing: 'linear(0, 0.005 1%, 0.011 1.5%, 0.029 2.5%, 0.07 4%, 0.124 5.5%, 0.187 7%, 0.257 8.5%, 0.533 14%, 0.651 16.5%, 0.758 19%, 0.85 21.5%, 0.926 24%, 0.986 26.5%, 1.031 29%, 1.063 31.5%, 1.079 33.5%, 1.09 35.5%, 1.094 37.5%, 1.094 39.5%, 1.081 44.5%, 1.02 58.5%, 1.007 62.5%, 0.998 67%, 0.993 72%, 0.991 78%, 1)' },
     'spatial-default': { dampingRatio: 0.8, stiffness: 380, durationMs: 435, easing: 'linear(0, 0.008 1.5%, 0.028 3%, 0.059 4.5%, 0.098 6%, 0.143 7.5%, 0.193 9%, 0.441 16%, 0.541 19%, 0.632 22%, 0.712 25%, 0.781 28%, 0.846 31.5%, 0.891 34.5%, 0.932 38%, 0.962 41.5%, 0.986 45.5%, 1.003 50%, 1.012 55%, 1.015 64.5%, 1)' },

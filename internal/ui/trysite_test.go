@@ -11,15 +11,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const tryReq = "r-20261202-100000-ab12"
 
-// tryFixture is a bound conversation whose one part is built: the state in which a test site may be published.
 func tryFixture(t *testing.T) (accountFixture, *capturingCloudBackend) {
 	t.Helper()
 	f, cloud := tryBase(t)

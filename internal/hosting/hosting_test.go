@@ -41,11 +41,11 @@ func (f fakeReader) Files(_, prefix string) ([]string, error) {
 
 func TestInspectTellsWhetherAProjectNeedsItsServer(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		files   fakeReader
-		server  bool
-		whyHas  string
-		migrate int
+		name        string
+		files       fakeReader
+		needsServer bool
+		whyHas      string
+		migrate     int
 	}{
 		{"no configuration is a static site", fakeReader{"index.html": "x"}, false, "", 0},
 		{"assets only", fakeReader{"wrangler.jsonc": `{"name":"a","assets":{"directory":"./dist"}}`}, false, "", 0},
@@ -70,7 +70,7 @@ func TestInspectTellsWhetherAProjectNeedsItsServer(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if p.NeedsServer != tc.server || !strings.Contains(p.Why, tc.whyHas) || len(p.Migrations) != tc.migrate {
+			if p.NeedsServer != tc.needsServer || !strings.Contains(p.Why, tc.whyHas) || len(p.Migrations) != tc.migrate {
 				t.Fatalf("project = needs %v (%s), %d migrations", p.NeedsServer, p.Why, len(p.Migrations))
 			}
 		})

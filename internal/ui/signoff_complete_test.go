@@ -8,20 +8,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
 type buildingCloud struct {
 	*capturingCloudBackend
-	building bool
+	isBuilding bool
 }
 
 func (b *buildingCloud) JobStatus(_ record.Home, key string) (CloudJobStatus, bool) {
-	if b.building && key == runJob(tryReq) {
+	if b.isBuilding && key == runJob(tryReq) {
 		return CloudJobStatus{Running: true}, true
 	}
 	return CloudJobStatus{}, false
@@ -117,7 +117,6 @@ func TestSignOffIsOfferedOnlyOnceEveryPartIsBuiltAndTheFactoryIsDone(t *testing.
 		return rec.Code, errorOf(t, rec)
 	}
 
-	// Part 1 is on the test site, part 2 is not built: nothing to sign off yet.
 	if signOffNotified(t, f, op) {
 		t.Fatal("the sign-off notification was sent while part 2 was still unbuilt")
 	}
@@ -135,9 +134,8 @@ func TestSignOffIsOfferedOnlyOnceEveryPartIsBuiltAndTheFactoryIsDone(t *testing.
 		t.Fatalf("hold with an unbuilt part = %d %s", hold.Code, hold.Body.String())
 	}
 
-	// Every part is built, but the factory still runs: still not time.
 	mergeLane(t, f, "t2")
-	cloud.building = true
+	cloud.isBuilding = true
 	if signOffNotified(t, f, op) {
 		t.Fatal("notified while the factory is building")
 	}
@@ -145,8 +143,7 @@ func TestSignOffIsOfferedOnlyOnceEveryPartIsBuiltAndTheFactoryIsDone(t *testing.
 		t.Fatalf("sign-off while building = %d %q", code, msg)
 	}
 
-	// Done: the notification arrives and the action is open.
-	cloud.building = false
+	cloud.isBuilding = false
 	if !signOffNotified(t, f, op) {
 		t.Fatal("no sign-off notification once the run is complete")
 	}
@@ -154,7 +151,6 @@ func TestSignOffIsOfferedOnlyOnceEveryPartIsBuiltAndTheFactoryIsDone(t *testing.
 		t.Fatalf("release page after completion: %+v", rp)
 	}
 
-	// Signing off clears it.
 	if code, msg := sign(); code != http.StatusOK {
 		t.Fatalf("sign-off = %d %q", code, msg)
 	}

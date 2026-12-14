@@ -5,12 +5,11 @@ import (
 	"regexp"
 	"strings"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 var inkRe = regexp.MustCompile(`[$€£¥]?\d[\d,.:]*\d%?|[$€£¥]?\d%?`)
 
-// ink escapes a sentence and sets the numbers in it in ink: the figure that matters reads first.
 func ink(s string) string {
 	var b strings.Builder
 	last := 0
@@ -23,29 +22,26 @@ func ink(s string) string {
 	return b.String()
 }
 
-// totals sums the ratio rows of a screen: what is used, what is allowed, how many rows, whether they share a unit and the
-// word they all end on ("hours").
 type totals struct {
 	used, limit float64
 	unit, word  string
 	n           int
-	same        bool
+	isSame      bool
 }
 
-// ratioTail is what a ratio says after its numbers: "limit" in "$1,120 / $1,500 limit".
 func ratioTail(meta string) string {
 	return strings.TrimSpace(strings.TrimPrefix(meta, ratioRe.FindString(meta)))
 }
 
 func sumOf(items []rolecontext.MockItem) (t totals, qs []quantity, ok []bool) {
 	qs, ok = quantities(items)
-	t.same = true
+	t.isSame = true
 	for i, q := range qs {
 		if !ok[i] || !q.Ratio || q.Unit == "%" {
 			continue
 		}
 		if t.n > 0 && (q.Unit != t.unit || ratioTail(items[i].Meta) != t.word) {
-			t.same = t.same && q.Unit == t.unit
+			t.isSame = t.isSame && q.Unit == t.unit
 			t.word = ""
 		} else if t.n == 0 {
 			t.word = ratioTail(items[i].Meta)
@@ -57,7 +53,6 @@ func sumOf(items []rolecontext.MockItem) (t totals, qs []quantity, ok []bool) {
 
 func isMoney(unit string) bool { return strings.ContainsAny(unit, "$€£¥") && unit != "" }
 
-// left says how much of the whole is still there, or how far over it is, in the words a budget uses.
 func left(remaining float64, unit string) (text, tone string) {
 	switch {
 	case remaining < 0:

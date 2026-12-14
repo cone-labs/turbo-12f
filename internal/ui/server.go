@@ -19,19 +19,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/board"
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/setup"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/safego"
+	"github.com/cone-labs/turbo-12f/internal/setup"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 //go:embed all:web/dist
@@ -350,8 +351,7 @@ func (s *Server) headers(next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; form-action 'self'; frame-src 'self' https:; frame-ancestors 'none'; base-uri 'none'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
-		// Sign-in links carry their token in the URL: it must not leak to another site. Not no-referrer: under it
-		// browsers send `Origin: null` on the app's own posts, which the same-origin check must refuse.
+		// Not no-referrer: under it browsers send `Origin: null` on the app's own posts, which the same-origin check refuses.
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
 		if isWriteMethod(r.Method) && !s.sameOrigin(r) {
@@ -652,12 +652,19 @@ func okJSON(w http.ResponseWriter, extra ...fields) {
 	writeJSON(w, http.StatusOK, body)
 }
 
-func done(w http.ResponseWriter, err error) {
-	if err != nil {
+func infrastructureFailure(err error) bool {
+	return errors.Is(err, db.ErrQuota) || errors.Is(err, db.ErrTransient) || errors.Is(err, context.DeadlineExceeded)
+}
+
+func (s *Server) reply(w http.ResponseWriter, err error) {
+	switch {
+	case err == nil:
+		okJSON(w)
+	case infrastructureFailure(err):
+		s.fail(w, err)
+	default:
 		deny(w, http.StatusConflict, err.Error())
-		return
 	}
-	okJSON(w)
 }
 
 func (s *Server) fail(w http.ResponseWriter, err error) {
@@ -678,6 +685,9 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, db.ErrTransient):
 		status = http.StatusServiceUnavailable
 		body["detail"] = "The database is temporarily unavailable."
+	case errors.As(err, new(*upstreamError)):
+		status = http.StatusBadGateway
+		body["detail"] = "GitHub could not finish the request."
 	}
 	writeJSON(w, status, body)
 }
@@ -824,10 +834,12 @@ func (s *Server) signUp(w http.ResponseWriter, r *http.Request) {
 		return
 	case res.Link != "":
 		s.signIns.Go(func() {
-			s.send(email, "Confirm your email", "Open this link within 15 minutes to confirm your email and finish creating your account:\n\n"+s.linkURL(res.Link)+"\n")
+			safego.Run(s.Log, "t12 ui: confirmation mail", func() {
+				s.send(email, "Confirm your email", "Open this link within 15 minutes to confirm your email and finish creating your account:\n\n"+s.linkURL(res.Link)+"\n")
+			})
 		})
 	case res.Existing:
-		s.signIns.Go(func() { s.mailSignInLink(email) })
+		s.signIns.Go(func() { safego.Run(s.Log, "t12 ui: sign-in mail", func() { s.mailSignInLink(email) }) })
 	}
 	okJSON(w, fields{"signedIn": false, "verify": true})
 }
@@ -836,7 +848,7 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
 	email := access.Normalize(r.PostFormValue("email"))
 	s.signIns.Go(func() {
-		s.mailSignInLink(email)
+		safego.Run(s.Log, "t12 ui: sign-in mail", func() { s.mailSignInLink(email) })
 	})
 	writeJSON(w, http.StatusOK, fields{"sent": true})
 }
@@ -904,10 +916,15 @@ func (s *Server) linkURL(t string) string {
 
 func (s *Server) send(to, subject, body string) {
 	if s.Mail == nil {
-		if s.Log != nil {
-			fmt.Fprintf(s.Log, "t12 ui: no SMTP set up; give %s this link: %s", to, strings.TrimSpace(body[strings.LastIndex(body, "\n\n")+2:]))
-			fmt.Fprintln(s.Log)
+		if s.Log == nil {
+			return
 		}
+		if s.Cloud != nil {
+			fmt.Fprintf(s.Log, "t12 ui: no mail is set up; nothing was sent to %s\n", to)
+			return
+		}
+		fmt.Fprintf(s.Log, "t12 ui: no SMTP set up; give %s this link: %s", to, strings.TrimSpace(body[strings.LastIndex(body, "\n\n")+2:]))
+		fmt.Fprintln(s.Log)
 		return
 	}
 	if err := s.Mail(to, subject, body); err != nil && s.Log != nil {
@@ -915,8 +932,6 @@ func (s *Server) send(to, subject, body string) {
 	}
 }
 
-// The link page asks for a click before the link is used: mail scanners and link previews open links, and a link
-// works once. That click is this POST.
 func (s *Server) redeem(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxAuthBodyBytes)
 	id, _, err := s.Access.Redeem(r.PostFormValue("t"), r.PostFormValue("email"), r.PostFormValue("password"))
@@ -1076,20 +1091,20 @@ type homeInputs struct {
 
 func (s *Server) readHomeInputs(email string) (homeInputs, error) {
 	var in homeInputs
-	var errs [3]error
+	var errs [7]error
 	var wg sync.WaitGroup
-	wg.Go(func() { in.st, errs[0] = s.Access.Read() })
-	wg.Go(func() { in.convs, errs[1] = s.state().Conversations(s.ctx()) })
-	wg.Go(func() { in.connected, errs[2] = s.Home.ConnectedProjects() })
-	wg.Go(func() { in.locked = s.Home.RequestLockProbe() })
-	wg.Go(func() {
+	safego.GoErr(&wg, &errs[0], "access state", func() { in.st, errs[0] = s.Access.Read() })
+	safego.GoErr(&wg, &errs[1], "conversations", func() { in.convs, errs[1] = s.state().Conversations(s.ctx()) })
+	safego.GoErr(&wg, &errs[2], "connected projects", func() { in.connected, errs[2] = s.Home.ConnectedProjects() })
+	safego.GoErr(&wg, &errs[3], "request lock probe", func() { in.locked = s.Home.RequestLockProbe() })
+	safego.GoErr(&wg, &errs[4], "notifications", func() {
 		var err error
 		if in.notes, err = s.Access.ReadNotifications(email); err != nil {
 			in.notes = access.NotificationState{}
 		}
 	})
-	wg.Go(func() { in.gates.ledger = s.ledgerStamp() })
-	wg.Go(func() { in.saved = s.savedSummaries() })
+	safego.GoErr(&wg, &errs[5], "ledger stamp", func() { in.gates.ledger = s.ledgerStamp() })
+	safego.GoErr(&wg, &errs[6], "saved summaries", func() { in.saved = s.savedSummaries() })
 	wg.Wait()
 	in.gates.convs, in.gates.saved, in.gates.list = convsStamp(in.convs), in.saved, in.convs
 	return in, errors.Join(errs[:]...)
@@ -1141,7 +1156,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 		if repoView == nil && project != "" && projectRepos[project] != "" {
 			repoView = repositoryFromSlug(projectRepos[project], "")
 		}
-		canDelete := !e.delivered && ((project != "" && st.CapsIn(v.User, project).Run) ||
+		canDelete := !e.isDelivered && ((project != "" && st.CapsIn(v.User, project).Run) ||
 			(project == "" && (access.IsAcceptor(v.User, e.opener) || (e.meta.Team != "" && access.CapsOf(st.TeamRole(v.User, e.meta.Team)).Run))))
 		row := requestRow{
 			ID:         e.id,
@@ -1179,12 +1194,12 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 		}
 		page.Requests = append(page.Requests, row)
 		inboxInputs = append(inboxInputs, inboxInput{
-			row:       row,
-			opener:    e.opener,
-			tasks:     e.tasks,
-			boundRepo: e.boundRepo,
-			delivered: e.delivered,
-			active:    active,
+			row:         row,
+			opener:      e.opener,
+			tasks:       e.tasks,
+			boundRepo:   e.boundRepo,
+			isDelivered: e.isDelivered,
+			active:      active,
 		})
 	}
 	byNewest := func(a, b requestRow) int { return strings.Compare(b.ID, a.ID) }
@@ -1207,18 +1222,18 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 		if repoSlug != "" {
 			visibleRepos[name] = repoSlug
 		}
-		if cap := s.maxIssues(projects[name]); cap > 0 && cap != page.MaxIssues {
-			visibleCaps[name] = cap
+		if capacity := s.maxIssues(projects[name]); capacity > 0 && capacity != page.MaxIssues {
+			visibleCaps[name] = capacity
 		}
-		healthy, diagnostic := projectFSHealth(projects[name])
+		capacity, diagnostic := projectFSHealth(projects[name])
 		if s.Cloud != nil {
 			var cpPtr *record.ConnectedProject
 			if cp, ok := inv.connectedByName[name]; ok {
 				cpPtr = &cp
 			}
-			healthy, diagnostic = s.cloudRequestHealth(cpPtr)
+			capacity, diagnostic = s.cloudRequestHealth(cpPtr)
 		}
-		stat := projectStat{Name: name, Repository: repoSlug, Role: st.RoleIn(v.User, name), Healthy: healthy, Diagnostic: diagnostic}
+		stat := projectStat{Name: name, Repository: repoSlug, Role: st.RoleIn(v.User, name), Healthy: capacity, Diagnostic: diagnostic}
 		for _, row := range page.Requests {
 			if row.Project == name {
 				stat.Requests++
@@ -1280,7 +1295,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	for _, id := range st.TesterOf(v.User) {
 		if e, ok := byID[id]; ok {
-			if !e.delivered {
+			if !e.isDelivered {
 				page.Testing = append(page.Testing, id)
 			}
 			continue

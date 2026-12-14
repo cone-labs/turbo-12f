@@ -19,7 +19,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var forbiddenBypassFlags = []string{"--dangerously-skip-permissions", "--no-sandbox", "--bypass-sandbox"}
@@ -399,13 +399,7 @@ func GoCache(home, project string) (string, error) {
 	return dir, nil
 }
 
-// VerificationEnv is an empty home for verification commands: no credential
-// stores, no global git config. The XDG directories move with HOME: a host
-// XDG_CONFIG_HOME would point git at the operator's real config, which the cage
-// then denies, and git treats an unreadable config as fatal. Tools that keep a
-// cache (go build) keep it here, so a task's lanes share one build cache.
-// TMPDIR is the task's TempDir, outside the home: temp files are cheap to lose
-// and slow on a disk.
+// VerificationEnv is an empty home for verification commands; the XDG directories move with it because git treats an unreadable config as fatal.
 func VerificationEnv(home, taskID string) (map[string]string, error) {
 	verifyHome := VerifyHome(home, taskID)
 	if err := store.MkdirPrivate(verifyHome); err != nil {
@@ -439,17 +433,17 @@ func ToolchainDirs(getenv func(string) string, userHome string) ([]string, error
 		if !filepath.IsAbs(entry) {
 			return nil, fmt.Errorf("T12_TOOLCHAIN_DIRS entry %q is not an absolute path", entry)
 		}
-		real, err := filepath.EvalSymlinks(entry)
+		resolved, err := filepath.EvalSymlinks(entry)
 		if err != nil {
-			real = filepath.Clean(entry)
+			resolved = filepath.Clean(entry)
 		}
-		if info, err := os.Stat(real); err != nil || !info.IsDir() {
+		if info, err := os.Stat(resolved); err != nil || !info.IsDir() {
 			return nil, fmt.Errorf("T12_TOOLCHAIN_DIRS entry %q is not a directory", entry)
 		}
-		if real == realHome || real == "/" || strings.HasPrefix(realHome+"/", real+"/") {
+		if resolved == realHome || resolved == "/" || strings.HasPrefix(realHome+"/", resolved+"/") {
 			return nil, fmt.Errorf("T12_TOOLCHAIN_DIRS entry %q would expose the home directory or more; name the toolchain's own install dir", entry)
 		}
-		dirs = append(dirs, real)
+		dirs = append(dirs, resolved)
 	}
 	return dirs, nil
 }
@@ -467,9 +461,7 @@ func DockerRunArgv(name, image, worktree, verifyHome, tempDir, goCache string, e
 	return DockerRunArgvIn(name, image, worktree, worktree, verifyHome, tempDir, goCache, false, env, argv, readOnly)
 }
 
-// ContainerUser is the --user a container runs as so it reads and writes the host user's bind mounts as its
-// own: T12_CONTAINER_USER overrides it when set to a numeric uid or uid:gid (for example "0:0" inside a Linux
-// container running on macOS Colima), otherwise 0:0 on macOS (virtiofs) and uid:gid on Linux.
+// ContainerUser is the --user a container runs as; T12_CONTAINER_USER overrides it with a numeric uid or uid:gid.
 func ContainerUser() string {
 	if u := strings.TrimSpace(os.Getenv("T12_CONTAINER_USER")); u != "" {
 		if validContainerUser(u) {
@@ -538,14 +530,11 @@ func DockerRunArgvIn(name, image, worktree, workdir, verifyHome, tempDir, goCach
 	return append(append(out, image), argv...)
 }
 
-// bind is a `-v` spec that mounts path at its own path in the container. The source is path with its
-// symlinks resolved: a VM that shares only real host directories (Colima shares /private/var/folders,
-// not the /var/folders link) would otherwise create an empty directory for it, silently. The target
-// keeps path, so the command finds what it was given (TMPDIR under /var/folders).
+// bind resolves symlinks in the source: Colima shares /private/var/folders, not the /var/folders link, and would mount an empty directory.
 func bind(path, mode string) string {
 	src := path
-	if real, err := filepath.EvalSymlinks(path); err == nil {
-		src = real
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		src = resolved
 	}
 	return src + ":" + path + ":" + mode
 }

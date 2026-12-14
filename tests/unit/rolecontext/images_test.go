@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func writeTestPNG(t *testing.T, dir, name string) string {
@@ -56,7 +56,9 @@ func TestStartImageOnlyAnswerConfirmAndPreservedRefs(t *testing.T) {
 		BunBin:   "bun",
 		RealHome: t.TempDir(),
 		Session: func(s omprpc.Spec) omprpc.Outcome {
-			seenImages = append(seenImages, slices.Clone(s.Images))
+			if !strings.HasPrefix(s.Prompt, "<change>") {
+				seenImages = append(seenImages, slices.Clone(s.Images))
+			}
 			return f.session(s)
 		},
 	}

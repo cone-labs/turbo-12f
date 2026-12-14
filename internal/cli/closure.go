@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/huyle-gradion/turbo-12f/internal/closure"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/closure"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func init() {
 	commands["closure"] = command{"[--home DIR] --request ID", cmdClosure}
 }
 
-func cmdClosure(e env, set *flag.FlagSet, args []string) error {
+func cmdClosure(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	if err := parse(set, args, "conversation"); err != nil {
@@ -24,7 +24,7 @@ func cmdClosure(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	if !h.RequestExists(*req) {
 		return fmt.Errorf("no request %s", *req)
 	}

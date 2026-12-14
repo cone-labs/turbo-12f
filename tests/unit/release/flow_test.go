@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
 )
 
 func git(t *testing.T, dir string, args ...string) string {
@@ -198,15 +198,15 @@ func TestTheReleaseCarriesOnlyTheMergedLanesCriteria(t *testing.T) {
 
 type movingStaging struct {
 	gitio.Git
-	t     *testing.T
-	repo  string
-	armed bool
+	t       *testing.T
+	repo    string
+	isArmed bool
 }
 
 func (m *movingStaging) RevParse(dir, ref string) (string, error) {
 	out, err := m.Git.RevParse(dir, ref)
-	if m.armed && ref == "staging^{tree}" {
-		m.armed = false
+	if m.isArmed && ref == "staging^{tree}" {
+		m.isArmed = false
 		git(m.t, m.repo, "checkout", "-q", "staging")
 		if err := os.WriteFile(filepath.Join(m.repo, "late.ts"), []byte("export const late = 1\n"), 0o644); err != nil {
 			m.t.Fatal(err)
@@ -224,7 +224,7 @@ func TestTheReleaseRefusesToMergeAStagingThatMovedAfterTheGate(t *testing.T) {
 		t.Fatalf("signoff: %d\n%s", code, out)
 	}
 	before := git(t, repo, "rev-parse", "main")
-	moving := &movingStaging{Git: gitio.Exec, t: t, repo: repo, armed: true}
+	moving := &movingStaging{Git: gitio.Exec, t: t, repo: repo, isArmed: true}
 	gitio.Exec = moving
 	t.Cleanup(func() { gitio.Exec = moving.Git })
 	code, out := t12(t, h, "release", "merge", "--home", h.Dir, "--request", req, "--by", "lan")
@@ -261,15 +261,15 @@ func retitle(t *testing.T, h record.Home, req string) {
 
 type lateTampering struct {
 	gitio.Git
-	t     *testing.T
-	h     record.Home
-	armed bool
+	t       *testing.T
+	h       record.Home
+	isArmed bool
 }
 
 func (m *lateTampering) RevParse(dir, ref string) (string, error) {
 	out, err := m.Git.RevParse(dir, ref)
-	if m.armed && strings.HasSuffix(ref, "^{tree}") {
-		m.armed = false
+	if m.isArmed && strings.HasSuffix(ref, "^{tree}") {
+		m.isArmed = false
 		retitle(m.t, m.h, req)
 	}
 	return out, err
@@ -295,7 +295,7 @@ func TestReleaseGateAndMergeFailClosedOnTamperedRecord(t *testing.T) {
 
 	dbtest.RewriteEvents(t, h.DB, record.RequestStream(req), orig)
 	before := git(t, repo, "rev-parse", "main")
-	hook := &lateTampering{Git: gitio.Exec, t: t, h: h, armed: true}
+	hook := &lateTampering{Git: gitio.Exec, t: t, h: h, isArmed: true}
 	gitio.Exec = hook
 	t.Cleanup(func() { gitio.Exec = hook.Git })
 	if code, out := t12(t, h, "release", "merge", "--home", h.Dir, "--request", req, "--by", "lan"); code == 0 || !strings.Contains(out, "integrity") {

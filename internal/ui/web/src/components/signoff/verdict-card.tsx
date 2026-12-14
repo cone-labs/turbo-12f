@@ -69,7 +69,7 @@ export function VerdictCard({ verdict, d, id, fresh, pending, run, children }: {
   const Glyph = icons[verdict.kind]
   const tone = toneClasses[verdict.tone]
   const edge = verdict.failedCheck && verdict.needsYou ? "kerb-danger" : verdict.needsYou ? "kerb" : ""
-  const flag = useFinishReveal<HTMLSpanElement>(id, verdict.finished, fresh)
+  const flag = useFinishReveal<HTMLSpanElement>(id, verdict.finished, { isFresh: fresh })
   return (
     <section
       aria-labelledby="verdict-title"

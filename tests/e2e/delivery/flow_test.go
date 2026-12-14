@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgecontract"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/tests/support/forgecontract"
+	"github.com/cone-labs/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 const (

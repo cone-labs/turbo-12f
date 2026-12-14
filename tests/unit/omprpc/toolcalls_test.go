@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func toolCalls(t *testing.T, mode, tools string) omprpc.Outcome {
@@ -21,7 +21,7 @@ func toolCalls(t *testing.T, mode, tools string) omprpc.Outcome {
 
 type call struct {
 	name     string
-	failed   bool
+	isFailed bool
 	at, secs int64
 }
 

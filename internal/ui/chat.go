@@ -11,11 +11,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 const (
@@ -106,7 +107,7 @@ func (s *Server) chatAfterPage(v viewer, a reqAccess, msgs []rolecontext.Message
 	}
 	appendQueued(page, unplaced, v.User.Email)
 	if queued {
-		go s.drainChat(context.WithoutCancel(ctx))
+		safego.Go(s.Log, "t12 ui: chat drain", func() { s.drainChat(context.WithoutCancel(ctx)) })
 	}
 }
 
@@ -163,7 +164,7 @@ func (s *Server) submitChatAnswer(a reqAccess, v viewer, sub turnSubmission) err
 		return s.deliverAnswer(a, v, sub, false)
 	}
 	recordQueued := func() {
-		if sub.redrawMock {
+		if sub.shouldRedrawMock {
 			if rerr := rolecontext.RequestMockRedraw(s.Home, a.ID, email); rerr != nil {
 				fmt.Fprintf(s.Log, "t12 ui: record mock redraw for %s: %v\n", a.ID, rerr)
 			}
@@ -266,7 +267,7 @@ func (s *Server) startChatDrain() {
 		tick := time.NewTicker(chatDrainEvery)
 		defer tick.Stop()
 		for {
-			s.drainChat(ctx)
+			safego.Run(s.Log, "t12 ui: chat drain", func() { s.drainChat(ctx) })
 			select {
 			case <-ctx.Done():
 				return

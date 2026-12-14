@@ -14,20 +14,20 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/backend"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/llm"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/cloud/backend"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/cloud/llm"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 type cloudRuntime struct {
@@ -40,8 +40,8 @@ type cloudRuntime struct {
 	baseURL       string
 	webhookSecret string
 
-	bootMu   sync.Mutex
-	bootDone bool
+	bootMu     sync.Mutex
+	isBootDone bool
 }
 
 var (
@@ -278,7 +278,7 @@ func restoreRewritePath(r *http.Request) {
 func (c *cloudRuntime) ensureOperatorBootstrap() error {
 	c.bootMu.Lock()
 	defer c.bootMu.Unlock()
-	if c.bootDone {
+	if c.isBootDone {
 		return nil
 	}
 	st, err := c.server.Access.Read()
@@ -286,7 +286,7 @@ func (c *cloudRuntime) ensureOperatorBootstrap() error {
 		return err
 	}
 	if st.HasOperator() {
-		c.bootDone = true
+		c.isBootDone = true
 		return nil
 	}
 	email := strings.TrimSpace(os.Getenv("T12_OPERATOR_EMAIL"))
@@ -296,12 +296,12 @@ func (c *cloudRuntime) ensureOperatorBootstrap() error {
 	}
 	if err := c.server.Access.SetPasswordFromShell(email, pw, true); err != nil {
 		if again, rerr := c.server.Access.Read(); rerr == nil && again.HasOperator() {
-			c.bootDone = true
+			c.isBootDone = true
 			return nil
 		}
 		return err
 	}
-	c.bootDone = true
+	c.isBootDone = true
 	return nil
 }
 

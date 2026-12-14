@@ -5,8 +5,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
 )
 
 var lockedPrompts = map[string]struct {

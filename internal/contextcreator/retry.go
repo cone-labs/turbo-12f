@@ -1,11 +1,12 @@
 package contextcreator
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 const DefaultRetryTokens = 3
@@ -19,7 +20,7 @@ func (e *Engine) retryTokens() int {
 	return DefaultRetryTokens
 }
 
-func (e *Engine) sessionFailed(st *State, res *Result, f *sessionFail, paused string) (stop bool, err error) {
+func (e *Engine) sessionFailed(st *State, res *Result, f *sessionError, paused string) (stop bool, err error) {
 	if len(f.errs) > 0 {
 		st.Errors = f.errs[:min(len(f.errs), maxStoredErrors)]
 	}
@@ -29,7 +30,7 @@ func (e *Engine) sessionFailed(st *State, res *Result, f *sessionFail, paused st
 		st.PausedFor = PausedRateLimit
 		_ = e.logEvent(st, LogEvent{Type: LogRateLimit, Detail: f.detail}, now)
 		return true, e.failed(st, f)
-	case f.gateRefused:
+	case f.isGateRefused:
 		_ = e.logEvent(st, LogEvent{Type: LogGateResult, Gate: "1-3", Passed: new(false), Detail: firstErrors(st.Errors, 3)}, now)
 		if e.spendToken(st, res, "1-3", gatesProblem(st)) {
 			return true, e.store.Save(st, now)
@@ -89,7 +90,8 @@ func sentBackProblem(st *State) string {
 }
 
 func (e *Engine) gateFailed(st *State, err error) error {
-	if g, ok := err.(*gate4Error); ok && g.rateLimited {
+	var g *gate4Error
+	if errors.As(err, &g) && g.isRateLimited {
 		st.PausedFor = PausedRateLimit
 		_ = e.logEvent(st, LogEvent{Type: LogRateLimit, Detail: g.msg}, e.Now())
 	} else {

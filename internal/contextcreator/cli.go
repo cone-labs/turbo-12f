@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/drive"
 )
 
 const usage = `usage: t12-cc COMMAND --home DIR [flags]
@@ -89,6 +89,9 @@ func (f flags) options() (Options, error) {
 func parse(set *flag.FlagSet, args []string, required ...string) error {
 	set.SetOutput(io.Discard)
 	if err := set.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return err
+		}
 		return &usageError{err.Error()}
 	}
 	if set.NArg() > 0 {
@@ -354,7 +357,7 @@ func readAnswer(in io.Reader) (string, error) {
 }
 
 func (e *Engine) Chat(id string, a StartArgs) error {
-	e.hints = false
+	e.shouldShowHints = false
 	if err := e.checkOptions(); err != nil {
 		return err
 	}
@@ -461,7 +464,7 @@ func (e *Engine) printResult(res *Result) {
 
 func (e *Engine) sayContact(c *Contact, id string, maxTurns int, cost float64) {
 	e.printf("\n%s\n\n[turn %d of %d, %s; %s so far]\n", ContactText(*c, true), c.Turn, maxTurns, c.Move, dollars(cost))
-	if e.hints {
+	if e.shouldShowHints {
 		e.printf("answer with: t12-cc reply --home %s --id %s --text \"...\"\n", e.Home, id)
 	}
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { HttpError, requestJson } from "../../src/worker/integrations/http"
+import { HttpError, requestJson } from "@/worker/integrations/http"
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers })

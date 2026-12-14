@@ -45,9 +45,9 @@ func TestBytesAreTheBodiesTheServerSent(t *testing.T) {
 }
 
 type usageFake struct {
-	mu   sync.Mutex
-	fail bool
-	adds []usageAdd
+	mu         sync.Mutex
+	shouldFail bool
+	adds       []usageAdd
 }
 
 type usageAdd struct {
@@ -66,7 +66,7 @@ func (u *usageFake) handler(_ int, body []byte, w http.ResponseWriter) {
 		io.WriteString(w, okOne)
 		return
 	}
-	if u.fail {
+	if u.shouldFail {
 		w.WriteHeader(http.StatusBadGateway)
 		io.WriteString(w, "bad gateway")
 		return
@@ -83,7 +83,7 @@ func (u *usageFake) added() []usageAdd {
 
 func (u *usageFake) failing(v bool) {
 	u.mu.Lock()
-	u.fail = v
+	u.shouldFail = v
 	u.mu.Unlock()
 }
 

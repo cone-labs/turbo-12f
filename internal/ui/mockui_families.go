@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func (c *mockCtx) frame(main, familyCSS string) (css, body string) {

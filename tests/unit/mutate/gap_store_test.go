@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func TestCanonicalDoesNotEscapeHTML(t *testing.T) {
@@ -77,7 +77,7 @@ func TestMkdirPrivateTightensAnExistingDirectory(t *testing.T) {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(dir, 0o755); err != nil { // the umask may have narrowed it
+	if err := os.Chmod(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := store.MkdirPrivate(dir); err != nil {

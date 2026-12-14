@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 const convTitleRunes = 120
@@ -86,7 +86,7 @@ func (s *Server) deleteRequest(w http.ResponseWriter, r *http.Request, v viewer)
 		deny(w, http.StatusConflict, "the factory is working on this conversation; stop it before deleting")
 		return
 	}
-	if entry, found := s.loadHomeReq(a.ID); found && entry.delivered {
+	if entry, found := s.loadHomeReq(a.ID); found && entry.isDelivered {
 		deny(w, http.StatusConflict, "a released conversation is part of the project's history; archive it instead")
 		return
 	}

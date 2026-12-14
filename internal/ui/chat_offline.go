@@ -12,10 +12,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
 var offlineRoute = regexp.MustCompile(`^/api/[cr]/([A-Za-z0-9][A-Za-z0-9_-]*)/(conversation|answer)$`)
@@ -140,7 +140,7 @@ func (o *offlineChat) answer(w http.ResponseWriter, r *http.Request, id string) 
 	}
 	sub, err := parseTurnSubmission(w, r)
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return true
 	}
 	if len(sub.images) > 0 {
@@ -148,7 +148,7 @@ func (o *offlineChat) answer(w http.ResponseWriter, r *http.Request, id string) 
 		return true
 	}
 	text := strings.TrimSpace(sub.text)
-	if sub.decide {
+	if sub.shouldDecide {
 		text = "Decide for me."
 	}
 	if text == "" {

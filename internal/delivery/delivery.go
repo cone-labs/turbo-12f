@@ -1,11 +1,12 @@
 package delivery
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 var (
@@ -32,7 +33,7 @@ func CheckAllowed(run model.Run, adapter string, resolves bool) error {
 	}
 	if last := Last(run, adapter); last != nil && last["outcome"] == "uncertain" && !resolves {
 		return fmt.Errorf("delivery via %s is blocked: the last outcome was uncertain (%v). Re-run the adapter as a read-back and "+
-			"record it with --resolves; never retry the action blind.", adapter, last["detail"])
+			"record it with --resolves; never retry the action blind", adapter, last["detail"])
 	}
 	return nil
 }
@@ -40,7 +41,7 @@ func CheckAllowed(run model.Run, adapter string, resolves bool) error {
 func CheckHead(run model.Run, head any) error {
 	candidate := model.Str(model.Obj(run["candidate"])["commit"])
 	if candidate == "" {
-		return fmt.Errorf("deliver requires a pinned candidate")
+		return errors.New("deliver requires a pinned candidate")
 	}
 	if head != candidate {
 		claim := "None"

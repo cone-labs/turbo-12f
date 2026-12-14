@@ -8,10 +8,10 @@ import (
 	"slices"
 	"strings"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/manifesto"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/manifesto"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type Rule struct {

@@ -31,8 +31,8 @@ const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
 		const [showMask, setShowMask] = React.useState({
 			top: false,
 			bottom: false,
-			left: false,
-			right: false,
+			start: false,
+			end: false,
 			rtl: false,
 		});
 		const viewportRef = React.useRef<HTMLDivElement>(null);
@@ -50,8 +50,8 @@ const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
 				top: scrollTop > 0,
 				bottom: scrollTop + clientHeight < scrollHeight - 1,
 				// RTL scrollLeft runs from 0 down to negative, so measure from the inline start.
-				left: Math.abs(scrollLeft) > 0,
-				right: Math.abs(scrollLeft) + clientWidth < scrollWidth - 1,
+				start: Math.abs(scrollLeft) > 0,
+				end: Math.abs(scrollLeft) + clientWidth < scrollWidth - 1,
 				rtl: getComputedStyle(element).direction === "rtl",
 			}));
 		}, []);
@@ -93,11 +93,9 @@ const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
 				<div
 					ref={viewportRef}
 					data-slot="scroll-area-viewport"
-					// The focusable viewport is the named landmark when the consumer labels it.
 					role={ariaLabel || ariaLabelledby ? "region" : undefined}
 					aria-label={ariaLabel}
 					aria-labelledby={ariaLabelledby}
-					// The viewport fills an overflow-hidden root, so an outside ring would be clipped.
 					data-focus-inset
 					className={cn(
 						"size-full overflow-auto rounded-[inherit] scrollbar-thin scrollbar-track-transparent",
@@ -135,10 +133,8 @@ interface ScrollMaskProps extends React.ComponentProps<"div"> {
 	showMask: {
 		top: boolean;
 		bottom: boolean;
-		/** Inline start, despite the name. */
-		left: boolean;
-		/** Inline end, despite the name. */
-		right: boolean;
+		start: boolean;
+		end: boolean;
 		rtl: boolean;
 	};
 	maskHeight: number;
@@ -224,16 +220,16 @@ const ScrollMask = ({
 						<div
 							className="absolute inset-y-0 inset-s-0 transition-[width,opacity] spring-effects-default"
 							style={{
-								width: showMask.left ? `${maskHeight}px` : "0px",
-								opacity: showMask.left ? 1 : 0,
+								width: showMask.start ? `${maskHeight}px` : "0px",
+								opacity: showMask.start ? 1 : 0,
 								backgroundImage: `linear-gradient(to ${showMask.rtl ? "left" : "right"}, ${colorVar}, transparent)`,
 							}}
 						/>
 						<div
 							className="absolute inset-y-0 inset-e-0 transition-[width,opacity] spring-effects-default"
 							style={{
-								width: showMask.right ? `${maskHeight}px` : "0px",
-								opacity: showMask.right ? 1 : 0,
+								width: showMask.end ? `${maskHeight}px` : "0px",
+								opacity: showMask.end ? 1 : 0,
 								backgroundImage: `linear-gradient(to ${showMask.rtl ? "right" : "left"}, ${colorVar}, transparent)`,
 							}}
 						/>
@@ -244,20 +240,20 @@ const ScrollMask = ({
 							className={cn(
 								"absolute inset-y-0 inset-s-0 transition-[width,opacity] spring-effects-default before:from-background before:bg-gradient-to-r rtl:before:bg-gradient-to-l before:to-transparent",
 								"before:absolute before:inset-y-0 before:inset-s-0 before:w-full before:content-['']",
-								showMask.left ? "before:opacity-100" : "before:opacity-0",
+								showMask.start ? "before:opacity-100" : "before:opacity-0",
 							)}
 							style={{
-								width: showMask.left ? `${maskHeight}px` : "0px",
+								width: showMask.start ? `${maskHeight}px` : "0px",
 							}}
 						/>
 						<div
 							className={cn(
 								"absolute inset-y-0 inset-e-0 transition-[width,opacity] spring-effects-default after:from-background after:bg-gradient-to-l rtl:after:bg-gradient-to-r after:to-transparent",
 								"after:absolute after:inset-y-0 after:inset-e-0 after:w-full after:content-['']",
-								showMask.right ? "after:opacity-100" : "after:opacity-0",
+								showMask.end ? "after:opacity-100" : "after:opacity-0",
 							)}
 							style={{
-								width: showMask.right ? `${maskHeight}px` : "0px",
+								width: showMask.end ? `${maskHeight}px` : "0px",
 							}}
 						/>
 					</>

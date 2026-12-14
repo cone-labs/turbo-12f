@@ -5,13 +5,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
 )
 
 func syncWorktreeIfPending(cfg Config, id string, state *lane, ctx *Ctx) error {
-	required := state.syncStaging
+	required := state.shouldSyncStaging
 	if cfg.Staging == "" || (!required && ctx.Resume == "") {
 		return nil
 	}
@@ -35,7 +35,7 @@ func syncWorktreeIfPending(cfg Config, id string, state *lane, ctx *Ctx) error {
 			ctx.Base = newBase
 		}
 	}
-	state.syncStaging = false
+	state.shouldSyncStaging = false
 	return nil
 }
 
@@ -120,8 +120,8 @@ func (r *run) handleSendBack(ctx *Ctx, state *lane, step string, out Outcome, qu
 	if _, err := cfg.Home.Append(cfg.Request, record.Event{Lane: id, Step: to, Type: EvSendBack, Detail: detail}); err != nil {
 		return 0, err
 	}
-	state.syncStaging = needSync
-	state.sizeCap = sizeCap
+	state.shouldSyncStaging = needSync
+	state.hasSizeCap = sizeCap
 	if kind == "fix-attempt" {
 		state.fixes++
 	}

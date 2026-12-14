@@ -91,7 +91,7 @@ function Marker({ mood, paused }: { mood: Mood; paused: boolean }) {
 
 export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, actions, status }: { id: string; fresh: boolean; reading: Reading; lanes: Lane[]; detailed: boolean; title: string; actions?: ReactNode; status?: ReactNode }) {
   const { sectors, here, position, finished, mood } = reading
-  const flag = useFinishReveal<HTMLSpanElement>(id, finished, fresh)
+  const flag = useFinishReveal<HTMLSpanElement>(id, finished, { isFresh: fresh })
   return (
     <section aria-labelledby="track-title" className="bg-card relative overflow-hidden rounded-xl border p-4 shadow-xs md:p-5">
       {finished && <span ref={flag} aria-hidden className="chequered pointer-events-none absolute inset-y-0 end-0 w-40 [mask-image:linear-gradient(to_left,black,transparent)] rtl:[mask-image:linear-gradient(to_right,black,transparent)]" />}
@@ -103,8 +103,6 @@ export function PipelineTrack({ id, fresh, reading, lanes, detailed, title, acti
       </div>
 
       <div className="relative mt-5">
-        {/* The line and the marker travel with `scale` and `translate` (compositor only) when a step finishes. Keyed by
-            conversation, so opening another one starts at its own position instead of sliding there. */}
         <div key={id} className="relative me-7 h-6">
           <span aria-hidden className="track-dots absolute inset-x-0 top-1/2 h-1 -translate-y-1/2" />
           <span

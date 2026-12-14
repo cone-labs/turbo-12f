@@ -1,14 +1,15 @@
 package ui
 
 import (
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"slices"
+
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func mkItem(title, text, meta string) rolecontext.MockItem {
 	return rolecontext.MockItem{Title: title, Text: text, Meta: meta}
 }
 
-// A warm bakery journal: eight notes, so the featured row, a four-column grid and the footer all show.
 func journalSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateBlog, Mood: "warm", Font: "serif", Brand: "Flour & Finch",
@@ -50,7 +51,6 @@ func journalSpec() rolecontext.MockUISpec {
 	}
 }
 
-// A dark engineering blog: eight posts, six cards and two archive rows.
 func engineeringSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateBlog, Mood: "techy", Font: "sans", Brand: "Lantern Engineering",
@@ -77,7 +77,6 @@ func engineeringSpec() rolecontext.MockUISpec {
 	}
 }
 
-// An elegant essay journal: five essays in bordered cards.
 func essaysSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateBlog, Mood: "elegant", Font: "serif", Brand: "Slow Garden",
@@ -100,7 +99,6 @@ func essaysSpec() rolecontext.MockUISpec {
 	}
 }
 
-// A calm personal portfolio: five pieces stacked in one column.
 func calmPortfolioSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplatePortfolio, Mood: "calm", Font: "sans", Brand: "Noor Halvorsen",
@@ -120,7 +118,6 @@ func calmPortfolioSpec() rolecontext.MockUISpec {
 	}
 }
 
-// An architecture studio: eight projects, so the grid opens on a wide tile.
 func studioPortfolioSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplatePortfolio, Mood: "bold", Font: "display", Brand: "Atelier Brandt",
@@ -143,7 +140,6 @@ func studioPortfolioSpec() rolecontext.MockUISpec {
 	}
 }
 
-// A dev-tools consultancy: seven projects (a wide tile twice) and a case study with six facts.
 func techPortfolioSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplatePortfolio, Mood: "techy", Font: "mono", Brand: "Kestrel Labs",
@@ -165,7 +161,6 @@ func techPortfolioSpec() rolecontext.MockUISpec {
 	}
 }
 
-// A festive florist: six pieces of work in the project's colours.
 func floristPortfolioSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplatePortfolio, Mood: "festive", Font: "rounded", Brand: "Loom & Lantern",
@@ -186,7 +181,6 @@ func floristPortfolioSpec() rolecontext.MockUISpec {
 	}
 }
 
-// The worst case: unbreakable words, very long titles and one-word pieces, in every flavour.
 func worstCase(template, mood string) rolecontext.MockUISpec {
 	long := "Internationalisation-considerations-for-multicurrency-reconciliation-pipelines-at-scale"
 	items := []rolecontext.MockItem{
@@ -202,10 +196,7 @@ func worstCase(template, mood string) rolecontext.MockUISpec {
 	}
 	if template == rolecontext.TemplatePortfolio {
 		screens[1].ID = "case-study"
-		screens[1].Items = append(items, mkItem("Sixth", "Value", ""))
+		screens[1].Items = append(slices.Clone(items), mkItem("Sixth", "Value", ""))
 	}
 	return rolecontext.MockUISpec{Template: template, Mood: mood, Font: "serif", Brand: "A Brand With An Impossibly Long Name Indeed", Theme: sampleTheme("#faf6f0", "#ffffff", "#1f1a17", "#6b5e55", "#9a3412", "#5b6b3d", "#d97706"), Screens: screens}
 }
-
-// stripContentFlavourCSS drops the content flavours' own stylesheets from a page's CSS: they are measured from their
-// sites, so the shared scale test does not hold them to it (TestContentFlavourCSSStaysSafe does hold them to the rest).

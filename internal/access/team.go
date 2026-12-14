@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type InviteOptions struct {
@@ -475,7 +475,7 @@ func VisibleAmong(h record.Home, ids []string, st State, u User) (map[string]str
 	_ = h.PrimeEvents(ids, nil)
 	type verdict struct {
 		project string
-		see     bool
+		canSee  bool
 		warn    error
 	}
 	verdicts := make([]verdict, len(ids))
@@ -487,15 +487,15 @@ func VisibleAmong(h record.Home, ids []string, st State, u User) (map[string]str
 			defer func() { <-sem }()
 			events, err := h.Events(id)
 			if err != nil {
-				verdicts[i] = verdict{see: u.Operator, warn: fmt.Errorf("request %s: %w", id, err)}
+				verdicts[i] = verdict{canSee: u.Operator, warn: fmt.Errorf("request %s: %w", id, err)}
 				return
 			}
 			p, err := projectFromEvents(h, id, events)
 			if err != nil && !errors.Is(err, os.ErrNotExist) {
-				verdicts[i] = verdict{see: u.Operator, warn: err}
+				verdicts[i] = verdict{canSee: u.Operator, warn: err}
 				return
 			}
-			verdicts[i] = verdict{project: p, see: st.CanSee(u, p, openerFromEvents(events))}
+			verdicts[i] = verdict{project: p, canSee: st.CanSee(u, p, openerFromEvents(events))}
 		})
 	}
 	wg.Wait()
@@ -504,10 +504,10 @@ func VisibleAmong(h record.Home, ids []string, st State, u User) (map[string]str
 	for i, id := range ids {
 		if v := verdicts[i]; v.warn != nil {
 			warnings = append(warnings, v.warn)
-			if v.see {
+			if v.canSee {
 				out[id] = ""
 			}
-		} else if v.see {
+		} else if v.canSee {
 			out[id] = v.project
 		}
 	}

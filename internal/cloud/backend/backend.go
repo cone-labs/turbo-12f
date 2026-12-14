@@ -10,21 +10,21 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/llm"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/setup"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/cloud/llm"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/setup"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 type Backend struct {
@@ -295,11 +295,10 @@ func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName
 		"environment": cmp.Or(strings.TrimSpace(b.Environment), "production"),
 	}
 	if who := person(home, actor, reqID); who != "" {
-		ref, gerr := connections.Open(home).Grant(who, reqID, GrantTTL)
+		ref, gerr := connections.Open(home).Grant(who, reqID, credentialGrantTTL)
 		if gerr != nil {
 			rec.Status, rec.Conclusion, rec.EndedAt, rec.Error = "completed", "failure", time.Now().Unix(), gerr.Error()
-			_ = cloudstate.Open(home).SaveJob(rec)
-			return gerr
+			return errors.Join(gerr, cloudstate.Open(home).SaveJob(rec))
 		}
 		inputs["credentials"] = ref
 	}
@@ -310,8 +309,7 @@ func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName
 		rec.Conclusion = "failure"
 		rec.EndedAt = time.Now().Unix()
 		rec.Error = err.Error()
-		_ = cloudstate.Open(home).SaveJob(rec)
-		return err
+		return errors.Join(err, cloudstate.Open(home).SaveJob(rec))
 	}
 	return nil
 }
@@ -488,10 +486,12 @@ func (b *Backend) ConnectProject(home record.Home, meta ghrepo.Repo, slug, proje
 		return devops.ConnectResult{}, err
 	}
 	if !adopted {
-		_ = b.Dispatch(home, "p:"+slug, "", "connect", slug, repoSlug, actor, map[string]string{
+		if err := b.Dispatch(home, "p:"+slug, "", "connect", slug, repoSlug, actor, map[string]string{
 			"project_type":   pType,
 			"default_branch": defaultBranch,
-		})
+		}); err != nil {
+			return devops.ConnectResult{}, fmt.Errorf("dispatching the connect worker for %s: %w", slug, err)
+		}
 	}
 	return devops.ConnectResult{
 		Slug:          slug,

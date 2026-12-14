@@ -43,7 +43,6 @@ const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listb
 
 type PanelProps = Omit<ComponentProps<typeof ObserverPanel>, "heading" | "headerActions" | "onNavigate">
 
-// Timers wait out the drawer's CSS springs: spatial-default in, spatial-fast out.
 const ENTER_MS = springCss("spatial-default").duration
 const EXIT_MS = springCss("spatial-fast").duration
 

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
 )
 
 func TestTheEnvFileFillsUnsetKeysAndRefusesAReadableFile(t *testing.T) {

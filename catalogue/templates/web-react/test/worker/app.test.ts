@@ -2,7 +2,7 @@ import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { describe, expect, it, vi } from "vitest"
 
-import app, { handleError } from "../../src/worker/index"
+import app, { handleError } from "@/worker/index"
 
 function fakeDb(): D1Database {
   return {

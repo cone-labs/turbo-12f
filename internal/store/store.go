@@ -117,12 +117,12 @@ func EnsureInside(path, home string) (string, error) {
 	} else if err != nil {
 		return "", err
 	}
-	real := filepath.Join(realDir, base)
-	rel, err := filepath.Rel(realHome, real)
+	actual := filepath.Join(realDir, base)
+	rel, err := filepath.Rel(realHome, actual)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", fmt.Errorf("path escapes the state home: %s", path)
 	}
-	return real, nil
+	return actual, nil
 }
 
 func ReadJSONLines(path string) ([]map[string]any, error) {

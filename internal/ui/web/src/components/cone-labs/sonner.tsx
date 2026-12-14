@@ -65,8 +65,6 @@ const TOAST_TYPES: Record<ToastType, ToastTypeConfig> = {
   },
 };
 
-// Custom toasts render unstyled, so sonner's toaster width is only the cap the toast sizes within;
-// it matches the widest toast (sm:max-w-md) so nothing overflows the viewport edge.
 const toasterStyle: React.CSSProperties & Record<`--${string}`, string | number | undefined> = {
   "--normal-bg": "var(--popover)",
   "--normal-text": "var(--popover-foreground)",
@@ -168,7 +166,6 @@ function trackToast(id: string, sonnerId: string | number) {
   });
 }
 
-// A toast is forgotten when it actually leaves the screen, so a repeat bounces only a toast that is still visible.
 function forgetToast(id: string) {
   toastInstances.delete(id);
   promiseStates.delete(id);
@@ -190,8 +187,6 @@ function showToast<TData = unknown>(toastConfig: ToastOptions<TData> = {}): stri
   } = toastConfig;
 
   const id = toastId || `${type}-${Date.now()}-${Math.random()}`;
-  // Errors and toasts with an action stay until the person dismisses them; a timer would take them away
-  // before keyboard and screen-reader users reach them.
   const persistent = type === "error" || button !== undefined;
   const lifecycle = { onDismiss: () => forgetToast(id), onAutoClose: () => forgetToast(id) };
 
@@ -216,7 +211,6 @@ function showToast<TData = unknown>(toastConfig: ToastOptions<TData> = {}): stri
                 detail: { toastId: id, state: "success", result: data },
               }),
             );
-            // The toast stays open while loading; a plain success then closes on the usual timer.
             if (!button) {
               setTimeout(() => sonnerToast.dismiss(promiseToastId), duration);
             }
@@ -272,7 +266,6 @@ function showToast<TData = unknown>(toastConfig: ToastOptions<TData> = {}): stri
   return regularToastId;
 }
 
-// Factory shorthand: the same message and description share one toast id, so a repeated call bounces the visible toast.
 function shorthand(type: "success" | "error" | "info", title: string, description?: string) {
   return showToast({ type, title, description, toastId: `${type}:${title}:${description ?? ""}` });
 }
@@ -292,7 +285,6 @@ interface PromiseToastProps {
   button?: ToastButton;
 }
 
-/** Pulses the toast when the same toast is requested again; a repeat restarts from the current scale. */
 function useToastBounce(toastId: string | undefined) {
   const ref = React.useRef<HTMLDivElement>(null);
 
@@ -316,7 +308,6 @@ function useToastBounce(toastId: string | undefined) {
         return;
       }
       const from = getComputedStyle(element).transform;
-      // Swell on the effects spring, settle back on the spatial spring, which overshoots slightly.
       const swell = springCss("effects-fast");
       const settle = springCss("spatial-fast");
       animation?.cancel();
@@ -344,10 +335,8 @@ function useToastBounce(toastId: string | undefined) {
   return ref;
 }
 
-/** Promise toast component that handles promise state */
 function PromiseToast(props: PromiseToastProps) {
   const { id, toastId, loading, success, error, button } = props;
-  // Start from the state the promise has already reached, if any; later changes arrive as events below.
   const [initial] = React.useState(() => promiseStates.get(toastId));
   const [state, setState] = React.useState<PromiseStatus>(initial?.state ?? "loading");
   const [result, setResult] = React.useState<unknown>(initial?.result ?? null);
@@ -416,7 +405,6 @@ interface ToastProps {
   type?: ToastType;
 }
 
-/** A fully custom toast that still maintains the animations and interactions. */
 function Toast(props: ToastProps) {
   const { title, description, button, id, toastId, type = "info" } = props;
   const toastType = TOAST_TYPES[type] || TOAST_TYPES.info;

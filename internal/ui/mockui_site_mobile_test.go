@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func mobileSamples() map[string]rolecontext.MockUISpec {
@@ -25,7 +25,6 @@ func mobileSamples() map[string]rolecontext.MockUISpec {
 
 var mobileDevices = []string{"desktop", "tablet", "mobile"}
 
-// quillMoreSpec has the screens the other samples lack: a month, a list of projects and a detail page.
 func quillMoreSpec() rolecontext.MockUISpec {
 	spec := quillPhoneSpec()
 	by := map[string]rolecontext.MockScreen{}
@@ -42,7 +41,6 @@ func quillMoreSpec() rolecontext.MockUISpec {
 	return spec
 }
 
-// TestWriteMobileSiteSamples writes every screen of the phone-app samples as the site-first renderer draws it.
 func TestWriteMobileSiteSamples(t *testing.T) {
 	dir := os.Getenv("T12_MOCK_HTML_DIR")
 	if dir == "" {
@@ -65,8 +63,6 @@ func TestWriteMobileSiteSamples(t *testing.T) {
 
 var mobileCurrentRe = regexp.MustCompile(`data-screen="([^"]+)" aria-current="page"`)
 
-// Every screen of every phone-app sample is a page of the demo app on every device, with the project's brand and words in it,
-// a link to every screen of the spec, and the shown screen (and only it) marked as the current one.
 func TestMobileAppEveryScreenIsASiteTemplate(t *testing.T) {
 	for name, spec := range mobileSamples() {
 		for i, sc := range spec.Screens {
@@ -112,8 +108,6 @@ func TestMobileAppEveryScreenIsASiteTemplate(t *testing.T) {
 	}
 }
 
-// The words of a screen reach the rows of the app: its list items are the tasks on the page, in the tab bar the screens' own
-// names are the labels, and the page is not the demo's own data.
 func TestMobileAppShowsTheScreensOwnWords(t *testing.T) {
 	spec := quillPhoneSpec()
 	var today rolecontext.MockScreen
@@ -158,50 +152,45 @@ func TestMobileAppPicksThePageByLayoutAndDevice(t *testing.T) {
 		}
 		return rolecontext.MockScreen{ID: id, Layout: layout, Name: name, Items: items}
 	}
-	calm := rolecontext.MockUISpec{Template: rolecontext.TemplateMobileApp, Mood: "calm"}
-	playful := rolecontext.MockUISpec{Template: rolecontext.TemplateMobileApp, Mood: "playful"}
 	for _, c := range []struct {
 		name   string
-		spec   rolecontext.MockUISpec
 		scr    rolecontext.MockScreen
 		device string
 		want   string
 	}{
-		{"today on a desktop", calm, screen("today", "list", "Today"), "desktop", "app-today"},
-		{"today on a tablet", calm, screen("today", "list", "Today"), "tablet", "app-today"},
-		{"today on a phone has the cards", calm, screen("today", "list", "Today"), "mobile", "app-today-m"},
-		{"an unnamed list is Today", calm, screen("goals", "list", "Goals"), "desktop", "app-today"},
-		{"inbox", calm, screen("inbox", "list", "Inbox"), "desktop", "app-inbox"},
-		{"inbox on a phone", calm, screen("inbox", "list", "Inbox"), "mobile", "app-inbox-m"},
-		{"messages are an inbox", calm, screen("chat", "list", "Messages"), "mobile", "app-inbox-m"},
-		{"upcoming", calm, screen("upcoming", "list", "Upcoming"), "desktop", "app-upcoming"},
-		{"a week plan is upcoming", calm, screen("plan", "list", "This week"), "mobile", "app-upcoming-m"},
-		{"projects", calm, screen("projects", "list", "Projects"), "desktop", "app-anytime"},
-		{"friends on a phone", calm, screen("friends", "list", "Friends"), "mobile", "app-anytime-m"},
-		{"a short list of friends is the short page", calm, rolecontext.MockScreen{ID: "friends", Layout: "list", Name: "Friends", Items: items[:2]}, "mobile", "app-inbox-m"},
-		{"a short upcoming list is Today", calm, rolecontext.MockScreen{ID: "upcoming", Layout: "list", Name: "Upcoming", Items: items[:3]}, "desktop", "app-today"},
-		{"a day calendar on a phone", calm, screen("calendar", "calendar", "Calendar"), "mobile", "app-calendar-m"},
-		{"a week calendar on a desktop", calm, screen("calendar", "calendar", "Calendar"), "desktop", "app-week"},
-		{"a month calendar on a desktop", calm, screen("month", "calendar", "Month"), "desktop", "app-month"},
-		{"a month calendar on a tablet is the week", calm, screen("month", "calendar", "Month"), "tablet", "app-week"},
-		{"a month calendar on a phone is the day", calm, screen("month", "calendar", "Month"), "mobile", "app-calendar-m"},
-		{"a board on a phone", calm, screen("work", "board", "Work"), "mobile", "app-board"},
-		{"a board on a tablet", calm, screen("work", "board", "Work"), "tablet", "app-board"},
-		{"settings on a desktop", calm, screen("settings", "settings", "Settings"), "desktop", "app-views"},
-		{"settings on a phone", calm, screen("settings", "settings", "Settings"), "mobile", "app-views-m"},
-		{"a form is rows of settings", calm, screen("new", "form", "New habit"), "mobile", "app-views-m"},
-		{"a detail is a project page", calm, screen("thread", "detail", "Thread"), "desktop", "app-project"},
-		{"a chart on a phone is the card page", calm, screen("progress", "chart", "Progress"), "mobile", "app-today-m"},
-		{"a playful app uses the same pages", playful, screen("today", "list", "Today"), "mobile", "app-today-m"},
+		{"today on a desktop", screen("today", "list", "Today"), "desktop", "app-today"},
+		{"today on a tablet", screen("today", "list", "Today"), "tablet", "app-today"},
+		{"today on a phone has the cards", screen("today", "list", "Today"), "mobile", "app-today-m"},
+		{"an unnamed list is Today", screen("goals", "list", "Goals"), "desktop", "app-today"},
+		{"inbox", screen("inbox", "list", "Inbox"), "desktop", "app-inbox"},
+		{"inbox on a phone", screen("inbox", "list", "Inbox"), "mobile", "app-inbox-m"},
+		{"messages are an inbox", screen("chat", "list", "Messages"), "mobile", "app-inbox-m"},
+		{"upcoming", screen("upcoming", "list", "Upcoming"), "desktop", "app-upcoming"},
+		{"a week plan is upcoming", screen("plan", "list", "This week"), "mobile", "app-upcoming-m"},
+		{"projects", screen("projects", "list", "Projects"), "desktop", "app-anytime"},
+		{"friends on a phone", screen("friends", "list", "Friends"), "mobile", "app-anytime-m"},
+		{"a short list of friends is the short page", rolecontext.MockScreen{ID: "friends", Layout: "list", Name: "Friends", Items: items[:2]}, "mobile", "app-inbox-m"},
+		{"a short upcoming list is Today", rolecontext.MockScreen{ID: "upcoming", Layout: "list", Name: "Upcoming", Items: items[:3]}, "desktop", "app-today"},
+		{"a day calendar on a phone", screen("calendar", "calendar", "Calendar"), "mobile", "app-calendar-m"},
+		{"a week calendar on a desktop", screen("calendar", "calendar", "Calendar"), "desktop", "app-week"},
+		{"a month calendar on a desktop", screen("month", "calendar", "Month"), "desktop", "app-month"},
+		{"a month calendar on a tablet is the week", screen("month", "calendar", "Month"), "tablet", "app-week"},
+		{"a month calendar on a phone is the day", screen("month", "calendar", "Month"), "mobile", "app-calendar-m"},
+		{"a board on a phone", screen("work", "board", "Work"), "mobile", "app-board"},
+		{"a board on a tablet", screen("work", "board", "Work"), "tablet", "app-board"},
+		{"settings on a desktop", screen("settings", "settings", "Settings"), "desktop", "app-views"},
+		{"settings on a phone", screen("settings", "settings", "Settings"), "mobile", "app-views-m"},
+		{"a form is rows of settings", screen("new", "form", "New habit"), "mobile", "app-views-m"},
+		{"a detail is a project page", screen("thread", "detail", "Thread"), "desktop", "app-project"},
+		{"a chart on a phone is the card page", screen("progress", "chart", "Progress"), "mobile", "app-today-m"},
+		{"a playful app uses the same pages", screen("today", "list", "Today"), "mobile", "app-today-m"},
 	} {
-		if got := siteForMobileApp(c.spec, c.scr, c.device); got != c.want {
+		if got := siteForMobileApp(c.scr, c.device); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
 	}
 }
 
-// What a template keeps of the demo it was cut from is generic chrome: numbers, times, weekdays and the app's section names.
-// Any other word is a word of the demo's data (a task, a person, a project) that the cut should have made a slot.
 var mobileChromeRe = regexp.MustCompile(`^((Mon|Tue|Wed|Thu|Fri|Sat|Sun|Today|Tomorrow|Dec)\b ?)*[\d:–/ hm.%+?]*$`)
 
 var mobileChromeWords = map[string]bool{

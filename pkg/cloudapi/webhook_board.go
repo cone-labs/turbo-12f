@@ -5,13 +5,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/board"
+	"github.com/cone-labs/turbo-12f/internal/board"
 )
 
-// The GitHub App (or the repository webhook) must subscribe to these events for the project board to follow GitHub
-// while nobody has the page open: issues, issue_comment, pull_request, pull_request_review,
-// pull_request_review_comment, check_suite and check_run (board.WebhookEvents). Repository permissions: Issues,
-// Pull requests and Checks read, so the board can read pull requests and their status checks.
+// The GitHub App (or the repository webhook) must subscribe to board.WebhookEvents and hold Issues, Pull requests and Checks read.
 
 func (c *cloudRuntime) boardWebhook(ctx context.Context, w http.ResponseWriter, event string, body []byte) bool {
 	if !board.HandlesEvent(event) {

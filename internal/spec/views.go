@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/manifesto"
+	"github.com/cone-labs/turbo-12f/internal/manifesto"
 )
 
 func humanize(name string) string {

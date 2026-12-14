@@ -1,13 +1,13 @@
 package fakeclaude
 
 import (
-	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
+	"github.com/cone-labs/turbo-12f/tests/support/serial"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/ccrpc"
+	"github.com/cone-labs/turbo-12f/internal/ccrpc"
 )
 
 func Install(t *testing.T) func() (argv []string, env map[string]string) {

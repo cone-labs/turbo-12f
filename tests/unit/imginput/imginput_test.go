@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
 )
 
 func encodePNG(t *testing.T, w, h int) []byte {

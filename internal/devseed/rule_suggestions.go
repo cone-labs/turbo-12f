@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
+	"github.com/cone-labs/turbo-12f/internal/roles/deslop"
 )
 
 func seedRuleSuggestions(cfg Config) (int, error) {

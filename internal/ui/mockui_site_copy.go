@@ -5,14 +5,9 @@ import (
 	"strings"
 )
 
-// The words of a page. A website template has far more text boxes than a screen has words, so a screen's own words
-// (headline, tagline, items, button) go to the boxes they belong to, in order, and the Copywriter's lists
-// (rolecontext.MockCopy) fill the rest, each box taking the unused entry nearest its original in length. A mock without
-// lists repeats the screen's words instead.
-
 type sitePool struct {
-	own  []string // the screen's own words, taken in order
-	more []string // the Copywriter's lists, taken by length
+	own  []string
+	more []string
 	used map[string]bool
 	next int
 }
@@ -25,7 +20,8 @@ var siteFigure = regexp.MustCompile(`\d`)
 
 func (c *mockCtx) siteWords() *siteWords {
 	s, spec := c.scr, c.spec
-	var titles, texts, metas, figures []string
+	titles := make([]string, 0, len(s.Items))
+	var texts, metas, figures []string
 	for _, it := range s.Items {
 		titles = append(titles, it.Title)
 		if it.Text != "" {
@@ -39,7 +35,7 @@ func (c *mockCtx) siteWords() *siteWords {
 			}
 		}
 	}
-	var names []string
+	names := make([]string, 0, len(spec.Screens))
 	for _, sc := range spec.Screens {
 		names = append(names, sc.Name)
 	}
@@ -59,7 +55,6 @@ func (c *mockCtx) siteWords() *siteWords {
 			lede = lede[:1]
 		}
 	}
-	// a row of partner names, when the Copywriter wrote none: the first words of the items
 	marks := cp.names
 	if len(marks) == 0 {
 		seen := map[string]bool{}
@@ -90,7 +85,6 @@ func (c *mockCtx) siteWords() *siteWords {
 		pool.more = nonEmpty(pool.more)
 		pool.used = map[string]bool{}
 		if len(pool.own)+len(pool.more) == 0 {
-			// nothing written for this role: borrow from the closest one, then from the screen itself
 			p[role] = nil
 		}
 	}
@@ -113,9 +107,6 @@ func nonEmpty(in []string) []string {
 	return out
 }
 
-// pick takes words for a box that held want characters. Navigation and logo names are taken in order, because a menu of
-// short words has no length to match; everything else takes the next of the screen's own words when they fit the box, and
-// otherwise the unused list entry nearest in length.
 func (w *siteWords) pick(role string, want int) string {
 	pool := w.pools[role]
 	if pool == nil {
@@ -146,7 +137,6 @@ func (w *siteWords) pick(role string, want int) string {
 		}
 	}
 	if bestAt < 0 {
-		// every entry has been used: start the lists again rather than leave a box empty
 		pool.used = map[string]bool{}
 		all := append(append([]string{}, pool.own...), pool.more...)
 		for _, s := range all {
@@ -159,7 +149,6 @@ func (w *siteWords) pick(role string, want int) string {
 	return clipWords(best, max(want*2+12, 24))
 }
 
-// fits reports whether words of this length suit a box that held want characters.
 func fits(s string, want int) bool {
 	return len(s) <= want*3+16 && len(s)*3+16 >= want
 }
@@ -171,7 +160,6 @@ func absInt(n int) int {
 	return n
 }
 
-// clipWords cuts at a word boundary under limit characters; short text is returned whole.
 func clipWords(s string, limit int) string {
 	if len(s) <= limit {
 		return s
@@ -183,8 +171,6 @@ func clipWords(s string, limit int) string {
 	return strings.TrimRight(s[:cut], " ,;:-")
 }
 
-// fill returns the words of every slot. One text over several boxes (a title broken over lines) is cut at word
-// boundaries in the proportions of the original.
 func (t *siteTemplate) fill(c *mockCtx) []string {
 	k := c.siteWords()
 	out := make([]string, len(t.slots))

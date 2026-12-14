@@ -6,18 +6,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 func TestEngineGitARefusedGreenRollsTheWorktreeBackToTheRedCommit(t *testing.T) {
 	t.Parallel()
 	type refusal struct {
-		over   map[string]any
-		lint   bool
-		change func(c *engCase)
-		check  string
-		names  []string
+		over          map[string]any
+		isLintFailing bool
+		change        func(c *engCase)
+		check         string
+		names         []string
 	}
 	for name, r := range map[string]refusal{
 		"a test edited": {check: "tests-touched", names: []string{engNewPath},
@@ -46,14 +46,14 @@ func TestEngineGitARefusedGreenRollsTheWorktreeBackToTheRedCommit(t *testing.T) 
 			change: func(c *engCase) { c.write("other/deep/new.txt", "x\n"); c.write("app.txt", engGreen) }},
 		"a failing test": {check: "tests",
 			change: func(c *engCase) { c.write("app.txt", "value=2\n"); c.write("lib/new/file.txt", "x\n") }},
-		"a failing lint": {check: "lint", lint: true,
+		"a failing lint": {check: "lint", isLintFailing: true,
 			change: func(c *engCase) { c.write("app.txt", engGreen+"# lint-bad\n"); c.write("lib/new/file.txt", "x\n") }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			repo, tree := newEngRepo(t)
 			task := map[string]any{}
-			if r.lint {
+			if r.isLintFailing {
 				task["lint_command"] = []any{"fake", "lint"}
 			}
 			c := newEngCase(t, repo, tree, r.over, task)

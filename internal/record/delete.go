@@ -1,6 +1,6 @@
 package record
 
-import "github.com/huyle-gradion/turbo-12f/internal/db"
+import "github.com/cone-labs/turbo-12f/internal/db"
 
 func (h Home) DeleteRequest(req string) error {
 	if err := checkID("request", req); err != nil {

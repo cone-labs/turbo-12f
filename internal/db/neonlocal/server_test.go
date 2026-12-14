@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 const connURL = "postgres://t12:pw@127.0.0.1:54328/t12_test"

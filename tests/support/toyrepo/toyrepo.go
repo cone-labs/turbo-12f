@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/tests/support/gocacheseed"
-	"github.com/huyle-gradion/turbo-12f/tests/support/verifyskill"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/tests/support/gocacheseed"
+	"github.com/cone-labs/turbo-12f/tests/support/verifyskill"
 )
 
 const TaskID = "toy-1"
@@ -43,17 +43,17 @@ type Options struct {
 }
 
 type Repo struct {
-	T        *testing.T
-	Root     string
-	Dir      string
-	Home     string
-	H        record.Home
-	TaskFile string
-	Worktree string
-	ID       string
-	task     map[string]any
-	run      Runner
-	goModule bool
+	T           *testing.T
+	Root        string
+	Dir         string
+	Home        string
+	H           record.Home
+	TaskFile    string
+	Worktree    string
+	ID          string
+	task        map[string]any
+	run         Runner
+	hasGoModule bool
 }
 
 var GoFiles = map[string]string{
@@ -163,16 +163,16 @@ func New(t *testing.T, run Runner, o Options) *Repo {
 	if res := r.T12("init", "--repo", r.Dir, "--home", r.Home); res.Code != 0 {
 		t.Fatalf("init exited %d: %s", res.Code, res.Out())
 	}
-	_, r.goModule = files["go.mod"]
+	_, r.hasGoModule = files["go.mod"]
 	if _, extra := o.Extra["go.mod"]; extra {
-		r.goModule = true
+		r.hasGoModule = true
 	}
 	r.seedCache()
 	return r
 }
 
 func (r *Repo) seedCache() {
-	if r.goModule {
+	if r.hasGoModule {
 		gocacheseed.Seed(r.T, r.Home, r.ID)
 	}
 }

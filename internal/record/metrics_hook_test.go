@@ -3,7 +3,7 @@ package record
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
 )
 
 func TestMetricsEventNamesAreRecordsEventNames(t *testing.T) {

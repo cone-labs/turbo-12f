@@ -16,11 +16,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 var pairRe = regexp.MustCompile(`before (evidence/[A-Za-z0-9._-]+\.(?:png|webp|jpe?g)), after (evidence/[A-Za-z0-9._-]+\.(?:png|webp|jpe?g))`)
@@ -229,7 +230,7 @@ func (s *Server) evidence(w http.ResponseWriter, r *http.Request, v viewer) {
 	scope, file := record.RequestScope(a.ID), "evidence/"+name
 	sum, err := s.Home.FileSum(scope, file)
 	if err != nil {
-		notFound(w)
+		s.notFoundOrFail(w, err)
 		return
 	}
 	etag := `"` + sum + `"`
@@ -242,7 +243,7 @@ func (s *Server) evidence(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	data, err := s.Home.ReadFile(scope, file)
 	if err != nil {
-		notFound(w)
+		s.notFoundOrFail(w, err)
 		return
 	}
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -272,12 +273,12 @@ type gateEntry struct {
 }
 
 type inboxInput struct {
-	row       requestRow
-	opener    string
-	tasks     []rollup.Task
-	boundRepo string
-	delivered bool
-	active    func() bool
+	row         requestRow
+	opener      string
+	tasks       []rollup.Task
+	boundRepo   string
+	isDelivered bool
+	active      func() bool
 }
 
 type gateInputs struct {
@@ -291,8 +292,8 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	var jobs []job
 	seen := map[string]bool{}
 	for _, in := range items {
-		if in.delivered || !canAcceptConversation(st, v.User, in.row.Project, in.opener) ||
-			!allPartsReady(in.tasks, taskState) {
+		if in.isDelivered || !canAcceptConversation(st, v.User, in.row.Project, in.opener) ||
+			!runComplete(in.tasks, taskState) {
 			continue
 		}
 		key := cmp.Or(in.boundRepo, "req:"+in.row.ID)
@@ -324,7 +325,7 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	results := make([]gateEntry, len(jobs))
 	var wg sync.WaitGroup
 	for i, j := range jobs {
-		wg.Go(func() {
+		safego.GoErr(&wg, &results[i].err, "release gate of "+j.req, func() {
 			g, carried, _, err := s.releaseGateFor(context.Background(), j.req)
 			results[i] = gateEntry{gate: g, carried: carried, err: err}
 		})
@@ -349,7 +350,7 @@ func (s *Server) inboxSplit(st access.State, v viewer, items []inboxInput, gi ga
 	s.prefillGates(st, v, items, gates, gi)
 	paused = map[string]bool{}
 	for _, in := range items {
-		more, err := s.inboxFor(st, v, in.row, in.opener, in.tasks, in.boundRepo, in.delivered, gates)
+		more, err := s.inboxFor(st, v, in.row, in.opener, in.tasks, in.boundRepo, in.isDelivered, gates)
 		if err != nil {
 			fmt.Fprintf(s.Log, "t12 ui: inbox of %s, request %s: %v\n", v.User.Email, in.row.ID, err)
 			continue
@@ -419,7 +420,7 @@ func (s *Server) inboxFor(st access.State, v viewer, row requestRow, opener stri
 	if !delivered && row.Project != "" && st.CapsIn(v.User, row.Project).Run {
 		out = append(out, s.keyNeeds(row)...)
 	}
-	if delivered || !allPartsReady(tasks, taskState) || s.buildBusy(row.ID) {
+	if delivered || !runComplete(tasks, taskState) || s.buildBusy(row.ID) {
 		return out, nil
 	}
 	key := cmp.Or(boundRepo, "req:"+row.ID)

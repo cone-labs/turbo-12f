@@ -393,7 +393,7 @@ export type EventRow = {
   prev?: string
 }
 export type InboxItem = { request: string; title: string; what: string; kind: "part" | "signoff" | "key"; lane: string; vars?: string[]; link?: string }
-export type Task = { lane: string; title: string; state: string; reason: string; resumable: boolean }
+export type Task = { lane: string; title: string; state: string; reason: string; resumable: boolean; crashed?: boolean }
 export type CellRun = { attempts: number; sentBack?: number; sentBackBy?: string[] }
 export type Lane = Task & { cells: StepCell[]; runs?: CellRun[] }
 export type StepSummary = {

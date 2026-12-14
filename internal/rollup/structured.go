@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type StepCell string
@@ -187,7 +187,7 @@ func (d data) laneSpend(rs []record.RoleReport, lane string) Spend {
 }
 
 func (d data) estimatedSpend(rs []record.RoleReport, lane string) float64 {
-	if d.priced {
+	if d.isPriced {
 		return 0
 	}
 	total, _, anySession := d.sessionEstimatedUSD(lane)
@@ -358,7 +358,7 @@ func (d data) sessionIntervals() []interval {
 }
 
 func (d data) sessionCost(s session) float64 {
-	if d.priced {
+	if d.isPriced {
 		return s.CostUSD
 	}
 	return s.reportedUSD

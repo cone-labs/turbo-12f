@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/probe"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/probe"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 const (
@@ -370,7 +370,7 @@ func newProbeFixture(t *testing.T, extra map[string]any) *probeFixture {
 		t.Fatal(err)
 	}
 	f := &probeFixture{h: h, home: home, git: git, exec: &probeExec{answer: probeDenied}}
-	f.deps = cli.Deps{DB: h.DB, Git: git, Host: fakeHost{landlock: true}, Run: f.exec.Run,
+	f.deps = cli.Deps{DB: h.DB, Git: git, Host: fakeHost{hasLandlock: true}, Run: f.exec.Run,
 		Trees: func(string) tdd.Repo { return newBaseWorld(nil) }}
 	return f
 }

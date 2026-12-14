@@ -16,8 +16,8 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
 )
 
 type T interface {
@@ -64,14 +64,14 @@ var builds = [][]string{
 var (
 	once    sync.Once
 	cache   string
-	cacheOK error
+	errSeed error
 )
 
 func Seed(t T, home, taskID string) {
 	t.Helper()
-	once.Do(func() { cache, cacheOK = build() })
-	if cacheOK != nil {
-		t.Fatalf("gocacheseed: %v", cacheOK)
+	once.Do(func() { cache, errSeed = build() })
+	if errSeed != nil {
+		t.Fatalf("gocacheseed: %v", errSeed)
 	}
 	dst := filepath.Join(sandbox.VerifyHome(home, taskID), ".cache", "go-build")
 	if err := link(cache, dst); err != nil {

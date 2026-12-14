@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -11,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const StagingBranch = project.DefaultStagingBranch
@@ -33,7 +34,7 @@ func Confirm(home record.Home, req, acceptor, repoDir string) (ConfirmResult, er
 func confirm(home record.Home, req, acceptor, repoDir string) (ConfirmResult, error) {
 	acceptor = strings.TrimSpace(acceptor)
 	if acceptor == "" {
-		return ConfirmResult{}, fmt.Errorf("confirm needs the name of the person who confirms")
+		return ConfirmResult{}, errors.New("confirm needs the name of the person who confirms")
 	}
 	st, err := loadState(home, req)
 	if err != nil {
@@ -46,7 +47,7 @@ func confirm(home record.Home, req, acceptor, repoDir string) (ConfirmResult, er
 		return ConfirmResult{Request: req, ChangeID: c.ChangeID, Commit: c.Commit, Decision: c.Decision, CatalogueVersion: c.CatalogueVersion, Already: true}, nil
 	}
 	if st.Pending {
-		return ConfirmResult{}, fmt.Errorf("the last answer has not been worked into the draft yet; run the turn again first")
+		return ConfirmResult{}, errors.New("the last answer has not been worked into the draft yet; run the turn again first")
 	}
 	if g := gateOf(st); g.Open {
 		return ConfirmResult{}, fmt.Errorf("cannot confirm request %s: %s", req, g.Reason)
@@ -69,7 +70,7 @@ func confirm(home record.Home, req, acceptor, repoDir string) (ConfirmResult, er
 			return ConfirmResult{}, err
 		}
 		if err := reusedID(pc, change); err != nil {
-			return ConfirmResult{}, fmt.Errorf("cannot confirm request %s: %v. Answer again so the plan gets new ids", req, err)
+			return ConfirmResult{}, fmt.Errorf("cannot confirm request %s: %w. Answer again so the plan gets new ids", req, err)
 		}
 	}
 
@@ -99,7 +100,7 @@ func confirm(home record.Home, req, acceptor, repoDir string) (ConfirmResult, er
 	written, commit, err := commitSpec(repoDir, staging, change, fmt.Sprintf("spec(%s): %s", req, oneLineText(change.Title)),
 		fmt.Sprintf("Change: %s\nConfirmed by: %s\nCatalogue: %s version %d, sha256 %s\nSpec hash: %s", change.ID, acceptor, st.ProjectType, st.CatalogueVersion, st.CatalogueSHA256, specHash))
 	if err != nil {
-		return ConfirmResult{}, fmt.Errorf("the spec files were not committed: %v", err)
+		return ConfirmResult{}, fmt.Errorf("the spec files were not committed: %w", err)
 	}
 
 	specDetail := map[string]any{
@@ -216,7 +217,7 @@ func commitIn(repoDir, tree, staging string, change spec.Change, message string,
 	commit := strings.TrimSpace(head)
 	if moveBranch {
 		if _, err := gitio.Run(repoDir, "update-ref", "refs/heads/"+staging, commit, old); err != nil {
-			return nil, "", fmt.Errorf("staging moved while the spec was being committed: %v", err)
+			return nil, "", fmt.Errorf("staging moved while the spec was being committed: %w", err)
 		}
 	}
 	return written, commit, nil

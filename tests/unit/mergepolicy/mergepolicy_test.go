@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
 )
 
 func git(t *testing.T, dir string, args ...string) string {
@@ -129,6 +129,23 @@ func TestEveryPartWaitsForTheAcceptorWhenTheProjectReviewsEveryPart(t *testing.T
 		}
 		if len(ms) != 1 || ms[0].Rule != mergepolicy.Review || ms[0].Approver != mergepolicy.ByAcceptor {
 			t.Fatalf("a change under review matched %+v, want the review match for the acceptor", ms)
+		}
+	}
+}
+
+func TestAProjectFileThatCannotBeReadFailsTheRuleInsteadOfPassingIt(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		rule  string
+		files map[string]string
+	}{
+		"package.json is a directory":     {mergepolicy.Licence, map[string]string{"package.json/inner.json": "{}\n"}},
+		".t12/config.json is a directory": {mergepolicy.Delivery, map[string]string{".t12/config.json/inner.json": "{}\n"}},
+	} {
+		dir, b, commit := change(t, nil, c.files)
+		ms, err := mergepolicy.Evaluate(mergepolicy.Input{Worktree: dir, Base: b, Commit: commit, Rules: []string{c.rule}})
+		if err == nil || len(ms) != 0 {
+			t.Errorf("%s: Evaluate = %+v, %v; want an error", name, ms, err)
 		}
 	}
 }

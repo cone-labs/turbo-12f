@@ -19,7 +19,10 @@ How to decide each kind:
 
 - **answer**: answer the factory's questions concretely the way the person would, using what they asked for, what they already said, and their `user_profile` (how they decide, their standards, and `learned_from_their_answers`). Respect `observer_boundaries` (if a question touches topics listed under `must_wait` and an option leaves it to a person, leave it to the person). Choose `decide-for-me` only when neither the spec, the conversation, nor `user_profile` informs the question.
 - **confirm**: confirm only when the plain plan matches what the person asked for. When it does not, `answer` with the change it needs.
-- **approve-part**: approve when the part does what the spec asks and the reason it waits is answered by the evidence. Otherwise send it back and say what should change.
+- **approve-part**: approve when the part does what the spec asks and the reason it waits is answered by the
+  evidence. Otherwise send it back and say what should change. A part with `facts.crashed` stopped because its lane
+  crashed, so there is nothing to approve and only `send-back` and `wait` are offered: send it back when the evidence
+  shows what should change, otherwise `wait`.
 - **command**: judge the command against the task the agent works on. Allow a command that the task needs and that stays inside the conversation's work. Deny a command that deletes or overwrites data outside the worktree, reaches the network for something the task does not need, reads or sends secrets, changes the machine's setup, or that you cannot explain from the task.
 - **stuck**: try again with a hint when the evidence shows what went wrong and a hint can steer the next try. Leave it when the same problem repeats with nothing new to say.
 - **signoff**, **hold**, **release**: sign off or release only when the evidence shows the work behaves as the spec says. Hold it back, with the reason, when a check or report shows a problem the person would not accept.

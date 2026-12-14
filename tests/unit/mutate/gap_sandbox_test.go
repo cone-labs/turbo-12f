@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func TestVerificationEnvFailsWhenTheVerifyHomeCannotBeMade(t *testing.T) {
@@ -44,7 +44,7 @@ func TestToolchainDirsRefusesTheRealHomeWhenHomeIsReachedThroughASymlink(t *test
 	if err := os.Mkdir(realHome, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	// EvalSymlinks resolves the temp dir itself (/tmp may be a link), so ask it for the real path.
+	// /tmp may be a link.
 	resolved, err := filepath.EvalSymlinks(realHome)
 	if err != nil {
 		t.Fatal(err)

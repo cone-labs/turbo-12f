@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 const (
@@ -34,6 +34,7 @@ type Task struct {
 	State     string `json:"state"`
 	Reason    string `json:"reason"`
 	Resumable bool   `json:"resumable"`
+	Crashed   bool   `json:"crashed,omitempty"`
 }
 
 type session struct {
@@ -62,7 +63,7 @@ type data struct {
 	events    []record.Event
 	reports   []record.RoleReport
 	decisions []record.Decision
-	priced    bool
+	isPriced  bool
 	extra     []Unattached
 	sessions  []session
 }
@@ -83,7 +84,7 @@ func loadWith(h record.Home, req string, pr *Pricing) (data, error) {
 	if pr == nil {
 		pr = PricingOf(h, []string{req})
 	}
-	d.reports, d.extra, d.priced = pr.apply(req, d.reports)
+	d.reports, d.extra, d.isPriced = pr.apply(req, d.reports)
 	for _, e := range d.events {
 		if e.Type != record.EvSession {
 			continue

@@ -5,15 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/docs"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type SkillMount struct {
@@ -54,8 +55,8 @@ func samePath(a, b string) bool {
 		if abs, err := filepath.Abs(p); err == nil {
 			p = abs
 		}
-		if real, err := filepath.EvalSymlinks(p); err == nil {
-			return real
+		if actual, err := filepath.EvalSymlinks(p); err == nil {
+			return actual
 		}
 		return filepath.Clean(p)
 	}
@@ -64,10 +65,10 @@ func samePath(a, b string) bool {
 
 func PrepareSession(spec HomeSpec, environ []string, extra map[string]string) ([]string, error) {
 	if spec.ScratchHome == "" {
-		return nil, fmt.Errorf("scratch home is empty")
+		return nil, errors.New("scratch home is empty")
 	}
 	if spec.RealHome != "" && samePath(spec.ScratchHome, spec.RealHome) {
-		return nil, fmt.Errorf("scratch home must not match real home")
+		return nil, errors.New("scratch home must not match real home")
 	}
 	settingsPath, settingsBytes, settingsExists, err := readOperatorSettings(spec.RealHome)
 	if err != nil {
@@ -138,7 +139,7 @@ func buildHomeWithSettings(spec HomeSpec, settingsBytes []byte, settingsExists, 
 				dst := filepath.Join(spec.ScratchHome, rel)
 				if err := os.Symlink(src, dst); err == nil {
 					created = append(created, dst)
-				} else if !os.IsExist(err) {
+				} else if !errors.Is(err, fs.ErrExist) {
 					return err
 				}
 			}
@@ -265,12 +266,12 @@ func BuildDockerContext(ctxDir, realHome string) (string, error) {
 	if err := os.WriteFile(filepath.Join(ctxDir, "config.json"), cfg, 0o600); err != nil {
 		return "", err
 	}
-	if err := os.Symlink(contextsSrc, filepath.Join(ctxDir, "contexts")); err != nil && !os.IsExist(err) {
+	if err := os.Symlink(contextsSrc, filepath.Join(ctxDir, "contexts")); err != nil && !errors.Is(err, fs.ErrExist) {
 		return "", err
 	}
 	runSrc := filepath.Join(realHome, ".docker", "run")
 	if _, err := os.Lstat(runSrc); err == nil {
-		if err := os.Symlink(runSrc, filepath.Join(ctxDir, "run")); err != nil && !os.IsExist(err) {
+		if err := os.Symlink(runSrc, filepath.Join(ctxDir, "run")); err != nil && !errors.Is(err, fs.ErrExist) {
 			return "", err
 		}
 	}

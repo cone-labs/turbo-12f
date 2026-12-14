@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func TestGeminiSessionRejectThenAcceptAndImages(t *testing.T) {
@@ -84,5 +84,29 @@ func TestAnthropicSessionAcceptAndRateLimit(t *testing.T) {
 	limited := NewSession(Config{Provider: "anthropic", Model: "claude-sonnet-4-5", APIKey: "limit", BaseURL: srv.URL})(omprpc.Spec{Prompt: "hi"})
 	if limited.Status != omprpc.StatusRateLimited {
 		t.Fatalf("limited = %+v", limited)
+	}
+}
+
+func TestGeminiKeyTravelsInAHeaderNeverTheURL(t *testing.T) {
+	const key = "AIzaSECRETKEY"
+	var gotHeader, gotURL string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHeader, gotURL = r.Header.Get("x-goog-api-key"), r.URL.String()
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"role":"model","parts":[{"text":"hi"}]}}]}`))
+	}))
+	cfg := Config{Provider: "gemini", Model: "gemini-2.5-pro", APIKey: key, BaseURL: srv.URL}
+	NewSession(cfg)(omprpc.Spec{Prompt: "hi", MaxTurns: 1})
+	srv.Close()
+	if gotHeader != key {
+		t.Fatalf("x-goog-api-key = %q", gotHeader)
+	}
+	if strings.Contains(gotURL, key) || strings.Contains(gotURL, "key=") {
+		t.Fatalf("the key is in the URL: %s", gotURL)
+	}
+
+	cfg.BaseURL = srv.URL
+	out := NewSession(cfg)(omprpc.Spec{Prompt: "hi", MaxTurns: 1})
+	if out.Status != omprpc.StatusError || out.Detail == "" || strings.Contains(out.Detail, key) {
+		t.Fatalf("a failed round trip leaks the key: %+v", out)
 	}
 }

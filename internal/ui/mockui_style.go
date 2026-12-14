@@ -12,7 +12,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--primary);outline-of
 .row-toggle.on{outline:2px solid var(--primary);outline-offset:-2px}
 ` + pinCSS
 
-// pinCSS styles the comment mode every mock shares: the crosshair, the hover outline and the numbered pins.
 const pinCSS = `html.t12-cm,html.t12-cm *{cursor:crosshair!important}
 .t12-hl{outline:2px dashed #e11d48!important;outline-offset:2px;background-image:linear-gradient(rgba(225,29,72,.08),rgba(225,29,72,.08))}
 #t12-pins{position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000}

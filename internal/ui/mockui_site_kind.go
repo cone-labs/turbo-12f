@@ -6,13 +6,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
-// What kind of app a dashboard or phone app is decides which website its screens are drawn from (siteForDashboard,
-// siteForMobileApp): a planner is OpenTodo, a pro product is Neon's console or Vercel's dashboard, any other is a household app.
-
-// plannerShell is an app whose screens are mostly things to do: lists of tasks, a calendar of them, a board of them.
 func (c *mockCtx) plannerShell() bool {
 	if c.spec.Template != rolecontext.TemplateDashboard && c.spec.Template != rolecontext.TemplateMobileApp {
 		return false
@@ -33,9 +29,6 @@ func (c *mockCtx) plannerShell() bool {
 	return planner > other
 }
 
-// proApp says whether a dashboard is a pro product: the mood is techy, bold or dark, or the app is about numbers: its first
-// screen is a budget or a chart, or most of its screens are. The choice is per app, not per screen, so the shell does not change under
-// the reader as they move between screens. A planner with one budget screen among tasks and a day stays a planner.
 func proApp(spec rolecontext.MockUISpec) bool {
 	if spec.Template != rolecontext.TemplateDashboard || len(spec.Screens) == 0 {
 		return false
@@ -53,7 +46,6 @@ func proApp(spec rolecontext.MockUISpec) bool {
 	return dataScreen(spec.Screens[0]) || data*2 > len(spec.Screens)
 }
 
-// dataScreen is a screen of numbers: a chart, or a list whose rows are mostly amounts (used / limit, money or a percentage).
 func dataScreen(s rolecontext.MockScreen) bool {
 	switch layoutOf(s) {
 	case layoutChart:
@@ -71,8 +63,6 @@ func dataScreen(s rolecontext.MockScreen) bool {
 	return false
 }
 
-// The look of a blog is chosen from the mood: techy and dark moods are the dark pages, elegant the bordered cards, any other
-// the paper pages (siteForBlog).
 const (
 	flPaper  = "paper"
 	flLinear = "linear"
@@ -89,7 +79,6 @@ func blogFlavour(mood string) string {
 	return flPaper
 }
 
-// shopWarm says whether a shop is Volare's warm typewriter store; every other mood is Shopify Horizon.
 func shopWarm(spec rolecontext.MockUISpec) bool {
 	switch spec.Mood {
 	case "warm", "festive", "playful", "elegant":
@@ -98,9 +87,7 @@ func shopWarm(spec rolecontext.MockUISpec) bool {
 	return false
 }
 
-// cdLook is the look of a countdown: a bold one follows the Config page, any other the Aisle wedding sites. The mood and the font
-// choose: calm, warm and elegant moods and serif or rounded type are the wedding pages.
-type cdLook struct{ bold bool }
+type cdLook struct{ isBold bool }
 
 func (c *mockCtx) cdLook() cdLook {
 	mood, font := strings.ToLower(c.spec.Mood), c.spec.Font
@@ -108,12 +95,11 @@ func (c *mockCtx) cdLook() cdLook {
 	case "elegant", "warm", "calm":
 		return cdLook{}
 	case "bold", "techy", "playful":
-		return cdLook{bold: true}
+		return cdLook{isBold: true}
 	}
-	return cdLook{bold: font != "serif" && font != "rounded"}
+	return cdLook{isBold: font != "serif" && font != "rounded"}
 }
 
-// targetOf reads the time a countdown runs to; a date that cannot be read is the first of January of next year.
 func (c *mockCtx) targetOf(raw string) time.Time {
 	loc := c.now.Location()
 	for _, layout := range []string{"2006-01-02T15:04:05", "2006-01-02T15:04", "2006-01-02 15:04", "2006-01-02"} {
@@ -127,7 +113,6 @@ func (c *mockCtx) targetOf(raw string) time.Time {
 	return time.Date(c.now.Year()+1, time.January, 1, 0, 0, 0, 0, loc)
 }
 
-// place is the tagline when it reads as a place: one short line that is not a sentence.
 func place(tagline string) bool {
 	return tagline != "" && utf8.RuneCountInString(tagline) <= 48 && !strings.HasSuffix(strings.TrimSpace(tagline), ".")
 }

@@ -6,10 +6,10 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
-const GrantTTL = 6 * time.Hour
+const chatGrantTTL = 6 * time.Hour
 
 type Grant struct {
 	Email    string
@@ -33,7 +33,7 @@ ON CONFLICT (session_key, request_id) DO UPDATE SET email = EXCLUDED.email, oper
   verified_at = now(), expires_at = EXCLUDED.expires_at
 WHERE chat_grants.verified_at < now() - make_interval(secs => $7::int) OR chat_grants.email <> EXCLUDED.email
   OR chat_grants.operator <> EXCLUDED.operator OR chat_grants.can_answer <> EXCLUDED.can_answer`,
-			sessionKey, request, g.Email, g.Operator, g.Answer, int(GrantTTL/time.Second), int(refreshAfter/time.Second)),
+			sessionKey, request, g.Email, g.Operator, g.Answer, int(chatGrantTTL/time.Second), int(refreshAfter/time.Second)),
 		db.S(`DELETE FROM chat_grants WHERE expires_at < now() - interval '1 day'`))
 	return err
 }

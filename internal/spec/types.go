@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
 )
 
 type Priority string

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type seededUserSpec struct {
@@ -17,7 +17,7 @@ type seededUserSpec struct {
 	avatar      string
 	bio         string
 	pinned      []string
-	operator    bool
+	isOperator  bool
 }
 
 type seededTeamSpec struct {
@@ -36,7 +36,7 @@ var seededUsers = []seededUserSpec{
 		avatar:      "preset:orchid-kerb",
 		bio:         "Local factory operator testing UI, lanes, and release gates.",
 		pinned:      []string{ProjectBakery, ProjectBilling},
-		operator:    true,
+		isOperator:  true,
 	},
 	{
 		email:       MemberEmail,
@@ -86,7 +86,7 @@ func seedAccess(cfg Config, repos map[string]repoInfo) (map[string]access.User, 
 	for _, u := range seededUsers {
 		if _, err := acc.SignUp(u.email, access.SignUpOptions{
 			Password:      DevPassword,
-			FirstOperator: u.operator,
+			FirstOperator: u.isOperator,
 			Local:         true,
 		}); err != nil {
 			return nil, fmt.Errorf("devseed: signup %s: %w", u.email, err)

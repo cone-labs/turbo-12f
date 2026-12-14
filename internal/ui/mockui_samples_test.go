@@ -3,7 +3,7 @@ package ui
 import (
 	"maps"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func sampleTheme(bg, surface, text, muted, primary, secondary, accent string) rolecontext.MockTheme {
@@ -168,7 +168,6 @@ func sproutSpec() rolecontext.MockUISpec {
 	}
 }
 
-// drawnSpecs are the specs that no website template answers for: the game family and the calm landing.
 func drawnSpecs() map[string]rolecontext.MockUISpec {
 	specs := map[string]rolecontext.MockUISpec{"game": gameSpec(), "action-game": actionGameSpec()}
 	maps.Copy(specs, smoothLandings())

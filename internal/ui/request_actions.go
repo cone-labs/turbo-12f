@@ -18,15 +18,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
 type actionError struct {
@@ -58,6 +59,23 @@ func conflictErr(err error) error {
 	return &actionError{status: http.StatusConflict, err: err}
 }
 
+func (s *Server) notFoundOrFail(w http.ResponseWriter, err error) {
+	if errors.Is(err, record.ErrNoFile) || errors.Is(err, db.ErrNotFound) {
+		notFound(w)
+		return
+	}
+	s.fail(w, err)
+}
+
+func (s *Server) denyOrFail(w http.ResponseWriter, err error, status int) {
+	var dbErr *db.Error
+	if infrastructureFailure(err) || errors.As(err, &dbErr) {
+		s.fail(w, err)
+		return
+	}
+	deny(w, status, err.Error())
+}
+
 func (s *Server) writeActionResult(w http.ResponseWriter, err error) {
 	if err == nil {
 		okJSON(w)
@@ -69,7 +87,7 @@ func (s *Server) writeActionResult(w http.ResponseWriter, err error) {
 	}
 	var ae *actionError
 	if errors.As(err, &ae) {
-		if ae.status == 0 || ae.status == http.StatusInternalServerError {
+		if ae.status == 0 || ae.status == http.StatusInternalServerError || infrastructureFailure(ae.err) {
 			s.fail(w, ae.err)
 			return
 		}
@@ -87,12 +105,12 @@ func (s *Server) answerRequest(v viewer, id, text string, decide, isObserver boo
 	if msg := s.mayWrite(a); msg != "" {
 		return forbid(msg)
 	}
-	return s.submitAnswer(a, v, turnSubmission{text: text, decide: decide}, isObserver)
+	return s.submitAnswer(a, v, turnSubmission{text: text, shouldDecide: decide}, isObserver)
 }
 
 func (s *Server) submitAnswer(a reqAccess, v viewer, sub turnSubmission, isObserver bool) error {
 	sub.text = strings.TrimSpace(sub.text)
-	if sub.decide {
+	if sub.shouldDecide {
 		sub.text = "Decide for me."
 	}
 	if s.Chat != nil && !isObserver && sub.text != "" && len(sub.images) == 0 {
@@ -126,7 +144,7 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 			First:      false,
 			By:         by,
 			Images:     paths,
-			RedrawMock: sub.redrawMock,
+			RedrawMock: sub.shouldRedrawMock,
 			Mode:       sub.mode,
 		}))
 	}
@@ -134,7 +152,7 @@ func (s *Server) deliverAnswer(a reqAccess, v viewer, sub turnSubmission, isObse
 	if sub.text != "" {
 		args = append(args, "--answer", sub.text)
 	}
-	if sub.redrawMock {
+	if sub.shouldRedrawMock {
 		args = append(args, "--redraw-mock")
 	}
 	if sub.mode != "" {
@@ -161,7 +179,7 @@ func (s *Server) answer(w http.ResponseWriter, r *http.Request, v viewer) {
 	}
 	sub, err := parseTurnSubmission(w, r)
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return
 	}
 	s.writeActionResult(w, s.submitAnswer(a, v, sub, false))
@@ -775,11 +793,20 @@ func (s *Server) releaseRequest(v viewer, id, verb, why string) error {
 	return conflictErr(err)
 }
 
+func denyForm(w http.ResponseWriter, err error) {
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		deny(w, http.StatusRequestEntityTooLarge, "the message or images are too large")
+		return
+	}
+	deny(w, http.StatusBadRequest, err.Error())
+}
+
 func parseRequestForm(w http.ResponseWriter, r *http.Request, formErrPrefix string) (url.Values, []*multipart.FileHeader, func(), error) {
 	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
 		r.Body = http.MaxBytesReader(w, r.Body, maxMultipartBody)
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
-			return nil, nil, nil, fmt.Errorf("%s: %v", formErrPrefix, err)
+			return nil, nil, nil, fmt.Errorf("%s: %w", formErrPrefix, err)
 		}
 		if r.MultipartForm == nil {
 			return url.Values{}, nil, nil, nil
@@ -791,7 +818,7 @@ func parseRequestForm(w http.ResponseWriter, r *http.Request, formErrPrefix stri
 		return url.Values(r.MultipartForm.Value), files, cleanup, nil
 	}
 	if err := r.ParseForm(); err != nil {
-		return nil, nil, nil, fmt.Errorf("%s: %v", formErrPrefix, err)
+		return nil, nil, nil, fmt.Errorf("%s: %w", formErrPrefix, err)
 	}
 	return r.PostForm, nil, nil, nil
 }
@@ -851,7 +878,7 @@ func (s *Server) updateRequestIssues(w http.ResponseWriter, r *http.Request, v v
 	}
 	form, _, cleanupForm, err := parseRequestForm(w, r, "could not read issue update form")
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		denyForm(w, err)
 		return
 	}
 	if cleanupForm != nil {
@@ -885,14 +912,14 @@ func (s *Server) updateRequestIssues(w http.ResponseWriter, r *http.Request, v v
 		}
 		fetched, ferr := s.readIssue(ref.String())
 		if ferr != nil {
-			deny(w, githubErrorStatus(ferr), ferr.Error())
+			s.denyGitHubCall(w, ferr)
 			return
 		}
 		nextIssues = append(nextIssues, fetched)
 	}
 
 	if s.Cloud != nil {
-		done(w, s.Cloud.UpdateIssues(s.Home, a.ID, nextIssues, note, v.User.Email, c.Repository, maxN))
+		s.reply(w, s.Cloud.UpdateIssues(s.Home, a.ID, nextIssues, note, v.User.Email, c.Repository, maxN))
 		return
 	}
 	args := []string{"request", "issues", "--home", s.Home.Dir, "--request", a.ID, "--by", v.User.Email}
@@ -915,24 +942,24 @@ func (s *Server) updateRequestIssues(w http.ResponseWriter, r *http.Request, v v
 	if cmdErr != nil && cleanup != nil {
 		cleanup()
 	}
-	done(w, cmdErr)
+	s.reply(w, cmdErr)
 }
 
 const maxMultipartBody = int64(imginput.MaxPerTurn*imginput.MaxBytes) + (1 << 20)
 
 type turnSubmission struct {
-	text       string
-	issues     []string
-	project    string
-	team       string
-	repo       string
-	harness    string
-	model      string
-	thinking   string
-	decide     bool
-	redrawMock bool
-	mode       rolecontext.Mode
-	images     []imginput.Input
+	text             string
+	issues           []string
+	project          string
+	team             string
+	repo             string
+	harness          string
+	model            string
+	thinking         string
+	shouldDecide     bool
+	shouldRedrawMock bool
+	mode             rolecontext.Mode
+	images           []imginput.Input
 }
 
 func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission, error) {
@@ -952,8 +979,8 @@ func parseTurnSubmission(w http.ResponseWriter, r *http.Request) (turnSubmission
 	sub.harness = strings.TrimSpace(form.Get("harness"))
 	sub.model = strings.TrimSpace(form.Get("model"))
 	sub.thinking = strings.TrimSpace(form.Get("thinking"))
-	sub.decide = form.Get("decide") == "1"
-	sub.redrawMock = form.Get("redraw_mock") == "1"
+	sub.shouldDecide = form.Get("decide") == "1"
+	sub.shouldRedrawMock = form.Get("redraw_mock") == "1"
 	if raw := strings.TrimSpace(form.Get("mode")); raw != "" {
 		if sub.mode, err = rolecontext.ParseMode(raw); err != nil {
 			return sub, err

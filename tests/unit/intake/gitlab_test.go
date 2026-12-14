@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/intakefake"
+	"github.com/cone-labs/turbo-12f/tests/support/intakefake"
 )
 
 type gitlabCase struct {

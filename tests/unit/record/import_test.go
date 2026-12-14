@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func writeLegacy(t *testing.T, path, content string) {
@@ -147,5 +147,20 @@ func TestProjectStepResolvesABoundRepositoryThroughItsProjectConfig(t *testing.T
 	var got string
 	if err != nil || row.Scan(&got) != nil || got != "bakery-blog" {
 		t.Fatalf("project = %q (%v), want bakery-blog", got, err)
+	}
+}
+
+func TestImportOfConversationsFailsWhenTheImportedProjectsCannotBeRead(t *testing.T) {
+	c := dbtest.New(t)
+	home := filepath.Join(t.TempDir(), "home")
+	if err := os.MkdirAll(filepath.Join(home, "requests"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Exec(context.Background(), `ALTER TABLE projects RENAME TO projects_unreadable`); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := importer.Run(context.Background(), c, home, importer.Options{Only: []string{"conversations"}})
+	if err == nil && !rep.Failed() {
+		t.Fatalf("importing conversations without being able to read their projects succeeded: %+v", rep)
 	}
 }

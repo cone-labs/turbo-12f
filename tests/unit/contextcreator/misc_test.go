@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
-	"github.com/huyle-gradion/turbo-12f/tests/support/ccfake"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/tests/support/ccfake"
 )
 
 func folderOf(t *testing.T, files []any) *change.Folder {
@@ -358,6 +358,16 @@ func TestTheCommandLineRefusesWhatItCannotRun(t *testing.T) {
 	}
 	if code := c.run("", "help"); code != 0 || !strings.Contains(c.stdout.String(), "usage: t12-cc") {
 		t.Errorf("help: %d %q", code, c.stdout.String())
+	}
+}
+
+func TestAskingASubcommandForHelpPrintsTheUsageAndSucceeds(t *testing.T) {
+	g := newRig(t, rigOptions{})
+	c := &cli{t: t, g: g}
+	for _, args := range [][]string{{"start", "-h"}, {"status", "--help"}} {
+		if code := c.run("", args...); code != 0 || !strings.Contains(c.stdout.String(), "usage: t12-cc") || c.stderr.Len() != 0 {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", args, code, c.stdout.String(), c.stderr.String())
+		}
 	}
 }
 

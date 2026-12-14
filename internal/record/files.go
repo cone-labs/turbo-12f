@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 var ErrNoFile = errors.New("file not found")
@@ -26,7 +26,7 @@ WHERE files.sha256 <> EXCLUDED.sha256`, scope, path, sum, int64(len(data)))
 func (h Home) FileSum(scope, path string) (string, error) {
 	row, err := h.DB.QueryRow(h.ctx(), `SELECT sha256 FROM files WHERE scope = $1 AND path = $2`, scope, path)
 	if errors.Is(err, db.ErrNotFound) {
-		return "", ErrNoFile
+		return "", fmt.Errorf("%s %s: %w", scope, path, ErrNoFile)
 	}
 	if err != nil {
 		return "", err
@@ -42,7 +42,7 @@ func (h Home) ReadFile(scope, path string) ([]byte, error) {
 	}
 	data, ok := got[path]
 	if !ok {
-		return nil, ErrNoFile
+		return nil, fmt.Errorf("%s %s: %w", scope, path, ErrNoFile)
 	}
 	return data, nil
 }
@@ -64,7 +64,7 @@ WHERE f.scope = $1 AND f.path = ANY($2::text[]) ORDER BY f.path, c.idx`, scope, 
 		}
 		part, err := db.UnpackChunk(stored, enc)
 		if err != nil {
-			return errors.New("file " + p + " is damaged in the database: " + err.Error())
+			return fmt.Errorf("file %s is damaged in the database: %w", p, err)
 		}
 		out[p], sums[p] = append(out[p], part...), sum
 		return nil

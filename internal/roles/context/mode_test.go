@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 func TestParseMode(t *testing.T) {
@@ -145,7 +145,7 @@ func TestTechnicalAndBusinessFirstRoundsAskTheirTopicsAndDecide(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		mode     Mode
-		asked    bool
+		hasAsked bool
 		args     map[string]any
 		handBack string
 		want     string
@@ -159,13 +159,13 @@ func TestTechnicalAndBusinessFirstRoundsAskTheirTopicsAndDecide(t *testing.T) {
 		{name: "technical without a decision", mode: ModeTechnical, args: modeArgs(ModeTechnical, false, "architecture", "performance", "testing"), want: "product and business defaults"},
 		{name: "business without a decision", mode: ModeBusiness, args: modeArgs(ModeBusiness, false, "kpi", "risk", "rollout"), want: "the technical choices"},
 		{name: "a hand-back still needs a decision", mode: ModeBusiness, args: modeArgs(ModeBusiness, false), handBack: "you decide", want: "`decided`"},
-		{name: "later rounds are free", mode: ModeTechnical, asked: true, args: modeArgs(ModeTechnical, false)},
+		{name: "later rounds are free", mode: ModeTechnical, hasAsked: true, args: modeArgs(ModeTechnical, false)},
 		{name: "daily asks nothing extra", mode: ModeDaily, args: modeArgs(ModeDaily, false)},
 		{name: "ten questions fit in business", mode: ModeBusiness, args: modeArgs(ModeBusiness, true, "kpi", "stakeholders", "measurement", "risk", "process", "rollout", "compliance", "kpi", "risk", "process")},
 		{name: "nine questions do not fit in daily", mode: ModeDaily, args: modeArgs(ModeDaily, false, make([]string, 9)...), want: "more than the 8"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			st := &state{Mode: tc.mode, ModeAsked: tc.asked, Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "build a calm planner app"}}}
+			st := &state{Mode: tc.mode, ModeAsked: tc.hasAsked, Turns: 1, Messages: []message{{From: "person", Turn: 1, Text: "build a calm planner app"}}}
 			m, err := check(loadedCatalogue{}, turnCheckInput{State: st, Words: "build a calm planner app", Request: "planner", HandBack: tc.handBack}, tc.args)
 			if tc.want == "" {
 				if err != nil {

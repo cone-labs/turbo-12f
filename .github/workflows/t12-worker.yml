@@ -51,7 +51,6 @@ on:
 permissions:
   contents: write
   actions: write
-  # The web cage image is cached in this repository's GitHub Container Registry (see "Prepare lane cages").
   packages: write
 
 concurrency:
@@ -103,8 +102,6 @@ jobs:
         if: inputs.action != 'docs-chat'
         run: npm install -g @anthropic-ai/claude-code || true
 
-      # Runs use the starting person's own agy and omp sign-ins, which the worker resolves from the database; they are
-      # never shared. The factory's own agy sign-in is restored for the docs chat only, which has no person.
       - name: Restore the factory's agy OAuth credentials (docs chat only)
         if: inputs.action == 'docs-chat'
         env:
@@ -133,10 +130,6 @@ jobs:
             exit 1
           fi
 
-      # Build lanes run every command in a Docker cage, and the factory never pulls an image mid-run. The web cage
-      # (Playwright's Chromium on node) takes minutes to build, so it is cached in GHCR, tagged by its Dockerfile's
-      # hash: the first run after a Dockerfile change builds and pushes it, later runs pull it. bootstrap-cages.sh
-      # then pulls the pinned runtime and scanner images and downloads the red team's offline npm database.
       - name: Prepare lane cages
         if: inputs.action == 'run' || inputs.action == 'confirm' || inputs.action == 'release-merge' || inputs.action == 'try-publish'
         env:
@@ -166,9 +159,6 @@ jobs:
       - name: Run cloud worker
         if: inputs.action != 'docs-chat'
         env:
-          # The factory's GitHub token below reaches a run only with shared credentials on, and then only for an Operator
-          # with no GitHub connection of their own. agy and omp are always the starting person's own
-          # (T12_INPUT_CREDENTIALS names them, no secret): the worker drops every factory agent key.
           T12_SHARED_CREDENTIALS: ${{ vars.T12_SHARED_CREDENTIALS || '' }}
           GITHUB_TOKEN: ${{ vars.T12_SHARED_CREDENTIALS == '1' && (secrets.T12_GH_TOKEN || secrets.GITHUB_TOKEN) || '' }}
           T12_GITHUB_CLIENT_ID: ${{ secrets.T12_GITHUB_CLIENT_ID }}
@@ -177,8 +167,6 @@ jobs:
           DBUS_SESSION_BUS_ADDRESS: unix:path=/nonexistent
           T12_HOME: /tmp/t12-worker-home
           T12_ENV: ${{ inputs.environment || vars.T12_ENV || 'production' }}
-          # Neon Postgres is the only store: the worker reads the task the Vercel function queued and writes its
-          # results to the same database. Both secrets must exist on this repository (see docs/cloud-hosting.md).
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           T12_PROJECT_ENV_KEY: ${{ secrets.T12_PROJECT_ENV_KEY }}
           # Stored files (pictures, transcripts) go to the Cloudflare R2 bucket, which charges nothing for reads, instead
@@ -188,8 +176,6 @@ jobs:
           T12_R2_ACCESS_KEY_ID: ${{ secrets.T12_R2_ACCESS_KEY_ID }}
           T12_R2_SECRET_ACCESS_KEY: ${{ secrets.T12_R2_SECRET_ACCESS_KEY }}
           T12_OSV_CACHE: /tmp/t12-osv
-          # Verification runs in the project's Docker cage, as on macOS. Landlock (the Linux default) denies every
-          # TCP bind, so a web project's E2E server (wrangler dev on 127.0.0.1:8787) cannot start under it.
           T12_SANDBOX_ADAPTER: ${{ (inputs.action == 'run' || inputs.action == 'confirm' || inputs.action == 'release-merge' || inputs.action == 'try-publish') && 'docker' || '' }}
           T12_GITHUB_OWNER: ${{ vars.T12_GITHUB_OWNER || github.repository_owner }}
           T12_HARNESS: ${{ vars.T12_HARNESS || 'agy' }}
@@ -197,10 +183,7 @@ jobs:
           T12_THINKING: ${{ vars.T12_THINKING || 'medium' }}
           T12_UNIT_LIMIT_S: ${{ vars.T12_UNIT_LIMIT_S || '60' }}
           T12_DECISION_ASSIGNEES: ${{ vars.T12_DECISION_ASSIGNEES || '' }}
-          # Set the repository variable T12_DESIGNER to off, 0 or false to skip the designer pass after a new or changed mock UI.
           T12_DESIGNER: ${{ vars.T12_DESIGNER || '' }}
-          # The factory's own hosting account for free test sites reaches only the action that publishes one (and the
-          # sweep step below), never an action that starts an agent. Limits and the domain are plain repository variables.
           T12_TRY_VERCEL_TOKEN: ${{ inputs.action == 'try-publish' && secrets.T12_TRY_VERCEL_TOKEN || '' }}
           T12_TRY_VERCEL_TEAM: ${{ inputs.action == 'try-publish' && vars.T12_TRY_VERCEL_TEAM || '' }}
           T12_TRY_CLOUDFLARE_TOKEN: ${{ inputs.action == 'try-publish' && secrets.T12_TRY_CLOUDFLARE_TOKEN || '' }}
@@ -216,8 +199,6 @@ jobs:
           T12_INPUT_JOB_KEY: ${{ inputs.job_key }}
           T12_INPUT_CREDENTIALS: ${{ inputs.credentials }}
           T12_INPUT_ARGS_JSON: ${{ inputs.args_json }}
-          # Every process of the run appends one line per database response (bytes, command, statement; never a
-          # parameter) here; the step after the run sums it, so a run that spends Neon's transfer says on what.
           T12_DB_TRACE: ${{ runner.temp }}/db-trace.tsv
         # A run that ends blocked, or waiting for a person, is a factory outcome recorded on the conversation: the worker
         # exits 0 for it. A non-zero exit (and GitHub's "Run failed" e-mail to the person who dispatched the run) is only
@@ -240,9 +221,6 @@ jobs:
               | awk -F'\t' '{ gsub(/\|/, "\\|", $4); printf "| %d | %d | %s | `%s` |\n", $1 / 1000, $2, $3, $4 }'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The month's transfer against Neon's free allowance (5 GB per project): amber annotation from 60 %, red from 85 %.
-      # NEON_API_KEY (secret) and NEON_PROJECT_ID (variable) give Neon's own figure; without them the factory's own
-      # count from db_usage is shown.
       - name: Database transfer this month
         if: always() && inputs.action != 'docs-chat'
         continue-on-error: true
@@ -255,8 +233,6 @@ jobs:
           echo "$out"
           echo "$out" | grep -v '^::' >> "$GITHUB_STEP_SUMMARY"
 
-      # Expired test sites (internal/trysite) are deleted at the provider by the next publish and by this step of any
-      # job that runs anyway: one small database read when nothing expired, no job ever waits for an expiry.
       - name: Sweep expired test sites
         if: always() && inputs.action != 'docs-chat'
         continue-on-error: true

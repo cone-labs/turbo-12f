@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
-	"github.com/huyle-gradion/turbo-12f/tests/support/fakeomp"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/tests/support/fakeomp"
 )
 
 var helpFlag = regexp.MustCompile(`(?m)^\s+(?:(-\w), )?(--[\w-]+)(=<value>)?\s`)

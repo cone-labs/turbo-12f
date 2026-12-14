@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/tests/support/lanesim"
 )
 
 func igTierFixSim(t *testing.T, mutate ...func(*lanesim.Options)) (*lanesim.Sim, *igSwitch) {
@@ -235,7 +235,7 @@ func TestRedInTierFixRefusesAnEditThatIsNotAnEditOfCreatedTests(t *testing.T) {
 		{"an item that is not unchecked", "red-item", "is not an unchecked item (unchecked: ", func(s *lanesim.Sim, _ *igSwitch) { igSpeedUp(s) }, "U1-T1", nil},
 		{"a slow snapshot", "red-slow", "ran past its limit of 10s", func(s *lanesim.Sim, sw *igSwitch) {
 			igSpeedUp(s)
-			sw.on = true
+			sw.isOn = true
 		}, "", nil},
 		{"a failing snapshot", "tests", "tests failed on the snapshot", func(s *lanesim.Sim, _ *igSwitch) {
 			s.Main.Write("tests/test_b.py", moduleTest("b")+"# BROKEN\n")

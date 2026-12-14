@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func landingFlavourOfSample(t *testing.T, doc string) landingFlavour {
@@ -17,7 +17,6 @@ func landingFlavourOfSample(t *testing.T, doc string) landingFlavour {
 	return landingFlavour(m[1])
 }
 
-// smoothLandings are the landing samples whose mood and colours pick the calm flavour, the one landing page still drawn.
 func smoothLandings() map[string]rolecontext.MockUISpec {
 	out := map[string]rolecontext.MockUISpec{}
 	for name, spec := range landingSamples() {
@@ -65,7 +64,6 @@ func TestTheLandingFlavourFollowsMoodPageBrightnessAndPrimarySaturation(t *testi
 	}
 }
 
-// Only the calm landing is drawn here; every other flavour is a page of a real website.
 func TestOnlyTheCalmLandingIsDrawnAndEveryOtherFlavourIsAWebsitePage(t *testing.T) {
 	if len(smoothLandings()) == 0 {
 		t.Fatal("no landing sample takes the calm flavour")
@@ -111,10 +109,10 @@ func TestTheClosingBandIsOnlyOnTheFirstScreenWithThreeItemsAndTheActionStaysOneP
 			if primaryButtons(home) != 1 {
 				t.Errorf("%s/%s: %d primary buttons on the first screen, want the hero's one", name, design, primaryButtons(home))
 			}
-			if head := home[:strings.Index(home, "<main")]; strings.Contains(head, "<button") {
+			if head, _, _ := strings.Cut(home, "<main"); strings.Contains(head, "<button") {
 				t.Errorf("%s/%s: the nav carries a button: its slot is a link to the next screen", name, design)
 			}
-			if !strings.Contains(home[:strings.Index(home, "<main")], `class="tbr"><a class="link lp-next"`) {
+			if head, _, _ := strings.Cut(home, "<main"); !strings.Contains(head, `class="tbr"><a class="link lp-next"`) {
 				t.Errorf("%s/%s: the nav has no link to the next screen", name, design)
 			}
 			for _, s := range spec.Screens[1:] {
@@ -186,7 +184,7 @@ func TestTheCalmLandingKeepsItsTilesReadableInEveryPalette(t *testing.T) {
 				}
 				root := rootColours(doc)
 				id := tn + "/" + mood + "/" + design
-				check := func(what, fg, bg string, min float64) {
+				check := func(what, fg, bg string, floor float64) {
 					a, b := v[fg], v[bg]
 					if a == "" {
 						a = root[fg]
@@ -197,8 +195,8 @@ func TestTheCalmLandingKeepsItsTilesReadableInEveryPalette(t *testing.T) {
 					if a == "" || b == "" {
 						t.Fatalf("%s: no %s", id, what)
 					}
-					if got := rolecontext.Contrast(a, b); got < min {
-						t.Errorf("%s: %s is %.2f:1 (%s on %s), needs %.1f", id, what, got, a, b, min)
+					if got := rolecontext.Contrast(a, b); got < floor {
+						t.Errorf("%s: %s is %.2f:1 (%s on %s), needs %.1f", id, what, got, a, b, floor)
 					}
 				}
 				check("muted text", "lm", "bg", 4.5)

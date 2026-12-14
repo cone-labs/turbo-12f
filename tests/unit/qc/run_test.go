@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 const req = "r-test"
@@ -188,7 +188,7 @@ func TestANewTestFileThatReachesNoMutantIsShouldFixButOneThatReachesAndKillsNone
 	}
 	for _, c := range []struct {
 		name, coveredBy string
-		passes          bool
+		isPassing       bool
 	}{
 		{"reaches no mutant", `[]`, true},
 		{"reaches a mutant and kills none", `["2"]`, false},
@@ -211,8 +211,8 @@ func TestANewTestFileThatReachesNoMutantIsShouldFixButOneThatReachesAndKillsNone
 					markup = append(markup, f)
 				}
 			}
-			if len(markup) != 1 || res.Passed() != c.passes || (markup[0].Severity == record.Blocking) == c.passes {
-				t.Fatalf("passed %t (want %t), findings on the markup test %+v", res.Passed(), c.passes, markup)
+			if len(markup) != 1 || res.Passed() != c.isPassing || (markup[0].Severity == record.Blocking) == c.isPassing {
+				t.Fatalf("passed %t (want %t), findings on the markup test %+v", res.Passed(), c.isPassing, markup)
 			}
 		})
 	}

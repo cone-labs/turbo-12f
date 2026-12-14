@@ -42,7 +42,6 @@ function Line({ d, a, batch }: { d: Decision; a: Actions; batch: Batch }) {
   )
 }
 
-/** The decisions panel of the conversation: the same decisions, change flow and pending changes as Evidence, in short. */
 export function DecisionsPanel({ decisions, a, batch }: { decisions: Decision[]; a: Actions; batch: Batch }) {
   const short = decisionsForShortList(decisions).slice(0, SHOWN)
   return (

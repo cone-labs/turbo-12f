@@ -9,9 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgecontract"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/tests/support/forgecontract"
+	"github.com/cone-labs/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 var adapterBin, t12Bin string
@@ -23,7 +24,7 @@ func TestMain(m *testing.M) {
 	}
 	adapterBin = filepath.Join(dir, "t12-adapter")
 	t12Bin = filepath.Join(dir, "t12")
-	for bin, src := range map[string]string{adapterBin: "../../../cmd/t12-adapter", t12Bin: "../../../cmd/t12"} {
+	for bin, src := range map[string]string{adapterBin: repo.Path("cmd", "t12-adapter"), t12Bin: repo.Path("cmd", "t12")} {
 		if out, err := exec.Command("go", "build", "-o", bin, src).CombinedOutput(); err != nil {
 			panic(string(out))
 		}

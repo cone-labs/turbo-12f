@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 var agyHelpFlag = regexp.MustCompile(`(?m)^\s+(-[\w-]+|--[\w-]+)\b`)

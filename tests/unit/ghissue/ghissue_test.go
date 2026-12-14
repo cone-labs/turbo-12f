@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
 )
 
 func TestParseRefAcceptsIssuesAndRejectsPullRequestsAndMalformedInputs(t *testing.T) {

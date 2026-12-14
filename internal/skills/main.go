@@ -5,7 +5,7 @@ import (
 	"flag"
 	"io"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
 const URLVariable = "T12_SKILLS_URL"

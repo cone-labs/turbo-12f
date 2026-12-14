@@ -20,17 +20,18 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 var (
@@ -105,8 +106,8 @@ func runWithContext(baseCtx context.Context, args []string, stdout, stderr io.Wr
 	mode := modeServe
 	modes := 0
 	for _, entry := range []struct {
-		on bool
-		m  uiMode
+		isEnabled bool
+		m         uiMode
 	}{
 		{*serveDir != "", modeServeDir},
 		{*checkActivity, modeCheckActivity},
@@ -115,7 +116,7 @@ func runWithContext(baseCtx context.Context, args []string, stdout, stderr io.Wr
 		{*drainFlag, modeDrain},
 		{*shutdownFlag, modeShutdown},
 	} {
-		if entry.on {
+		if entry.isEnabled {
 			modes++
 			mode = entry.m
 		}
@@ -260,9 +261,11 @@ func runWithContext(baseCtx context.Context, args []string, stdout, stderr io.Wr
 			if ctx.Err() != nil {
 				return
 			}
-			if err := srv.MailInbox(); err != nil {
-				fmt.Fprintf(stderr, "t12 ui: inbox mail: %v\n", err)
-			}
+			safego.Run(stderr, "t12 ui: inbox mail", func() {
+				if err := srv.MailInbox(); err != nil {
+					fmt.Fprintf(stderr, "t12 ui: inbox mail: %v\n", err)
+				}
+			})
 			select {
 			case <-ctx.Done():
 				return
@@ -313,7 +316,11 @@ func isTailscaleURL(raw string) bool {
 func sweepStaleCheckouts(h record.Home, stderr io.Writer) {
 	rel, busy, err := h.TryExclusiveActivity()
 	if err == nil && !busy {
-		defer rel()
+		defer func() {
+			if rerr := rel(); rerr != nil {
+				fmt.Fprintf(stderr, "t12 ui: sweep checkouts: %v\n", rerr)
+			}
+		}()
 		if _, serr := sandbox.SweepIdleCheckouts(h.Dir); serr != nil {
 			fmt.Fprintf(stderr, "t12 ui: sweep checkouts: %v\n", serr)
 		}
@@ -439,7 +446,10 @@ func runCheckActivity(ctx context.Context, homeDir string, stderr io.Writer) int
 		return 3
 	}
 	if rel != nil {
-		rel()
+		if err := rel(); err != nil {
+			fmt.Fprintf(stderr, "t12 ui: %v\n", err)
+			return 1
+		}
 	}
 	return 0
 }

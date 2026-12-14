@@ -2,8 +2,10 @@ package cli
 
 import (
 	"cmp"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -14,23 +16,22 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/served"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/served"
 )
 
 func init() {
 	commands["preview"] = command{"[--home DIR] --conversation ID [--ref main] [--port 8800]", cmdPreview}
 }
 
-// The project's server listens on the container's localhost, which a published port cannot reach: a few lines of
-// Node, already in the image, forward from every address.
+// The project's server listens on the container's localhost, which a published port cannot reach.
 const previewForward = `node -e 'const n=require("net");n.createServer(c=>{const s=n.connect(%d,"127.0.0.1");` +
 	`s.on("error",()=>c.destroy());c.on("error",()=>s.destroy());c.pipe(s).pipe(c)}).listen(%d,"0.0.0.0")' &` + "\n"
 
@@ -67,7 +68,7 @@ func cmdPreview(e env, set *flag.FlagSet, args []string) error {
 	}
 	slot := fmt.Sprintf("preview-%s-%d", p.Name, *port)
 	wt := filepath.Join(h.Dir, "worktrees", slot)
-	if _, err := os.Stat(wt); os.IsNotExist(err) {
+	if _, err := os.Stat(wt); errors.Is(err, fs.ErrNotExist) {
 		if _, err := gitio.Run(b.Repo, "worktree", "add", "-q", "--detach", wt, commit); err != nil {
 			return err
 		}
@@ -99,7 +100,7 @@ func cmdPreview(e env, set *flag.FlagSet, args []string) error {
 	if err := projectenv.Open(h).InjectWithKeys(vars, p.Name, projectenv.Preview); err != nil {
 		return err
 	}
-	envFlags, previewEnv := previewEnvArgs(vars)
+	envFlags, previewEnv := previewEnvByName(vars)
 	dockerArgs := []string{"run", "--rm", "--name", name, "-p", fmt.Sprintf("127.0.0.1:%d:%d", *port, inner),
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", strconv.Itoa(sandbox.ProcessHeadroom),
 		"-v", wt + ":" + wt, "-w", wt, "--user", sandbox.ContainerUser(), "-e", "HOME=/tmp", "-e", "XDG_CONFIG_HOME=/tmp/.config"}
@@ -126,10 +127,7 @@ func cmdPreview(e env, set *flag.FlagSet, args []string) error {
 	return err
 }
 
-// previewEnvArgs hands the project's preview variables to `docker run` by name only (`-e NAME`)
-// and puts the values in the docker client's own environment, so no value is ever in an argument
-// list that `ps` or a log would show.
-func previewEnvArgs(vars map[string]string) (flags, environ []string) {
+func previewEnvByName(vars map[string]string) (flags, environ []string) {
 	for _, k := range slices.Sorted(maps.Keys(vars)) {
 		flags = append(flags, "-e", k)
 		environ = append(environ, k+"="+vars[k])

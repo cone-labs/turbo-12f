@@ -231,7 +231,7 @@ func (w *wizard) answer(ws Workspace, n int, given optString) error {
 	}
 	w.printf("%v", asked["question"])
 	answer := given.value
-	if !given.set {
+	if !given.isSet {
 		answer, _ = w.input("Your answer: ")
 	}
 	if answer == "" {
@@ -335,18 +335,33 @@ func (w *wizard) sync(ws Workspace) error {
 		if r, err = git(project, "checkout", Trunk); err != nil {
 			return err
 		}
-		if r.Code == 0 {
+		rebased := r.Code == 0
+		if rebased {
 			if r, err = git(project, "rebase", "main"); err != nil {
 				return err
 			}
 		}
 		if r.Code != 0 {
-			git(project, "rebase", "--abort")
-			git(project, "checkout", "main")
+			conflict := strings.TrimSpace(r.Out())
+			var left []string
+			for _, args := range [][]string{{"rebase", "--abort"}, {"checkout", "main"}} {
+				cleanup, err := git(project, args...)
+				switch {
+				case !rebased && args[0] == "rebase":
+				case err != nil:
+					left = append(left, fmt.Sprintf("`git %s` could not run: %v", strings.Join(args, " "), err))
+				case cleanup.Code != 0:
+					left = append(left, fmt.Sprintf("`git %s` failed: %s", strings.Join(args, " "), strings.TrimSpace(cleanup.Out())))
+				}
+			}
+			state := "The rebase was aborted and the project clone is on main."
+			if len(left) > 0 {
+				state = "The project clone may be left mid-rebase or off main: " + strings.Join(left, "; ") + "."
+			}
 			return fail("the project changed under the profile: rebasing %s onto main conflicted.\n%s\n"+
-				"The rebase was aborted and the project clone is on main. Resolve it by hand: in the project clone run "+
+				"%s Resolve it by hand: in the project clone run "+
 				"`git checkout %s`, `git rebase main`, fix the conflicts, then rerun `t12-wizard sync`.",
-				Trunk, strings.TrimSpace(r.Out()), Trunk)
+				Trunk, conflict, state, Trunk)
 		}
 	}
 	w.printf("synced")

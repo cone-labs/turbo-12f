@@ -106,3 +106,19 @@ func TestSyncStopsAtTheFirstPullThatFails(t *testing.T) {
 		t.Fatalf("a trunk checkout failure must abort and return to main without rebasing: code %d, calls %q", r.code, got)
 	}
 }
+
+func TestARebaseThatCannotBeAbortedDoesNotClaimItWas(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.workspace("local", nil)
+	w.env["FAKE_CONFLICT"] = "1"
+	w.env["FAKE_FAIL"] = "git rebase --abort"
+	r := w.wizard("sync")
+	if r.code != 1 {
+		t.Fatalf("code %d: %s", r.code, r.all())
+	}
+	if strings.Contains(r.errOut, "The rebase was aborted") ||
+		!strings.Contains(r.errOut, "may be left mid-rebase or off main: `git rebase --abort` failed: boom from git rebase --abort") {
+		t.Fatalf("the message must say the abort failed:\n%s", r.errOut)
+	}
+}

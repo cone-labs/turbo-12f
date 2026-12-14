@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/globs"
 )
 
 const (
@@ -134,7 +134,10 @@ func licence(in Input) (*Match, error) {
 	}
 	names := func(rev string) (map[string]bool, error) {
 		raw, err := gitio.Exec.FileAt(in.Worktree, rev, "package.json")
-		if err != nil || raw == nil {
+		if err != nil {
+			return nil, fmt.Errorf("reading package.json at %.12s: %w", rev, err)
+		}
+		if raw == nil {
 			return map[string]bool{}, nil
 		}
 		var pkg struct{ Dependencies, DevDependencies map[string]string }
@@ -193,7 +196,10 @@ func delivery(in Input) (*Match, error) {
 		if err == nil && raw == nil {
 			raw, err = gitio.Exec.FileAt(in.Worktree, rev, ".t12/product.json")
 		}
-		if err != nil || raw == nil {
+		if err != nil {
+			return nil, fmt.Errorf("reading the project config at %.12s: %w", rev, err)
+		}
+		if raw == nil {
 			return map[string]any{}, nil
 		}
 		var all map[string]any

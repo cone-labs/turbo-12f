@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/pgwire"
+	"github.com/cone-labs/turbo-12f/internal/db/pgwire"
 )
 
 const (
@@ -13,16 +13,12 @@ const (
 	idleTimeout = 60 * time.Second
 )
 
-// pool hands out upstream connections. At most max exist at once (Postgres refuses past max_connections, and a
-// test run fires hundreds of requests together), and finished ones are kept for reuse. Neon's HTTP API is
-// stateless, so a connection is reset with DISCARD ALL before it goes back: nothing a request SETs, locks or
-// prepares reaches the next one.
 type pool struct {
 	network, addr string
 	sem           chan struct{}
 	mu            sync.Mutex
 	idle          map[string][]idleConn
-	closed        bool
+	isClosed      bool
 }
 
 type idleConn struct {
@@ -30,8 +26,8 @@ type idleConn struct {
 	when time.Time
 }
 
-func newPool(network, addr string, max int) *pool {
-	return &pool{network: network, addr: addr, sem: make(chan struct{}, max), idle: map[string][]idleConn{}}
+func newPool(network, addr string, limit int) *pool {
+	return &pool{network: network, addr: addr, sem: make(chan struct{}, limit), idle: map[string][]idleConn{}}
 }
 
 func (p *pool) get(ctx context.Context, spec connSpec) (*pgwire.Conn, error) {
@@ -92,6 +88,10 @@ func (p *pool) pop(key string) *pgwire.Conn {
 	return nil
 }
 
+func resetSession(ctx context.Context, c *pgwire.Conn) error {
+	return c.Simple(ctx, "DISCARD ALL")
+}
+
 func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 	defer func() { <-p.sem }()
 	if c.Broken() || c.InTx() {
@@ -100,13 +100,13 @@ func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if err := c.Simple(ctx, "DISCARD ALL"); err != nil {
+	if err := resetSession(ctx, c); err != nil {
 		_ = c.Close()
 		return
 	}
 	key := spec.key()
 	p.mu.Lock()
-	if !p.closed && len(p.idle[key]) < idlePerKey {
+	if !p.isClosed && len(p.idle[key]) < idlePerKey {
 		p.idle[key] = append(p.idle[key], idleConn{c, time.Now()})
 		p.mu.Unlock()
 		return
@@ -117,7 +117,7 @@ func (p *pool) put(spec connSpec, c *pgwire.Conn) {
 
 func (p *pool) close() {
 	p.mu.Lock()
-	p.closed = true
+	p.isClosed = true
 	idle := p.idle
 	p.idle = map[string][]idleConn{}
 	p.mu.Unlock()

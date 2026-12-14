@@ -9,10 +9,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var (
@@ -412,7 +412,7 @@ func checkJob(job map[string]any) error {
 			return fmt.Errorf("%s: command must not be empty", where)
 		}
 		if err := sandbox.CheckCommand(argv); err != nil {
-			return fmt.Errorf("%s: %v", where, err)
+			return fmt.Errorf("%s: %w", where, err)
 		}
 		return fmt.Errorf("%s: command must be a list, not a string", where)
 	case []any:
@@ -430,7 +430,7 @@ func checkJob(job map[string]any) error {
 			return fmt.Errorf("%s: command items must not be empty", where)
 		}
 		if err := sandbox.CheckCommand(argv); err != nil {
-			return fmt.Errorf("%s: %v", where, err)
+			return fmt.Errorf("%s: %w", where, err)
 		}
 		return nil
 	}

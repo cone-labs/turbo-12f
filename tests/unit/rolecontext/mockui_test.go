@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func countdownMock(headline string, edits ...func(map[string]any)) map[string]any {

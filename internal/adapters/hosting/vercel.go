@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -13,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	core "github.com/huyle-gradion/turbo-12f/internal/hosting"
+	core "github.com/cone-labs/turbo-12f/internal/hosting"
 )
 
 const VercelBase = "https://api.vercel.com"
@@ -139,7 +140,7 @@ func (v Vercel) Deploy(ctx context.Context, d core.VercelDeploy) (core.VercelRes
 		if err == nil {
 			break
 		}
-		if !asAPIError(err, &ae) || ae.Code != "missing_files" || attempt >= 1 {
+		if !errors.As(err, &ae) || ae.Code != "missing_files" || attempt >= 1 {
 			return core.VercelResult{}, err
 		}
 		if err := v.upload(ctx, files, ae.Missing); err != nil {
@@ -206,14 +207,6 @@ func (v Vercel) upload(ctx context.Context, files []vercelFile, missing []string
 		}
 	}
 	return nil
-}
-
-func asAPIError(err error, target **core.APIError) bool {
-	ae, ok := err.(*core.APIError)
-	if ok {
-		*target = ae
-	}
-	return ok
 }
 
 func (v Vercel) waitReady(ctx context.Context, id string) ([]string, error) {

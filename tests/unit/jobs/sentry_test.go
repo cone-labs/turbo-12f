@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
-	"github.com/huyle-gradion/turbo-12f/tests/support/httpfake"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
+	"github.com/cone-labs/turbo-12f/tests/support/httpfake"
 )
 
 const sentryBase = "https://sentry.io/api/0/organizations/acme/issues/"
@@ -67,10 +67,10 @@ func sentryJob(config map[string]any) map[string]any {
 }
 
 type sentryResult struct {
-	code     int
-	stderr   string
-	findings []map[string]any
-	wrote    bool
+	code       int
+	stderr     string
+	findings   []map[string]any
+	hasWritten bool
 }
 
 func runSentry(t *testing.T, f *fakeSentry, job map[string]any, vars map[string]string) sentryResult {
@@ -134,8 +134,8 @@ func TestStatus401Exits1NamesStatusAndWritesNoOutFile(t *testing.T) {
 	t.Parallel()
 	f := &fakeSentry{answers: []sentryAnswer{{401, []any{}, ""}}}
 	res := runSentry(t, f, sentryJob(map[string]any{"org": "acme", "project_id": 42, "min_events": 3}), withToken)
-	if res.code != 1 || !strings.Contains(res.stderr, "401") || res.wrote {
-		t.Fatalf("code %d, stderr %q, wrote %v", res.code, res.stderr, res.wrote)
+	if res.code != 1 || !strings.Contains(res.stderr, "401") || res.hasWritten {
+		t.Fatalf("code %d, stderr %q, wrote %v", res.code, res.stderr, res.hasWritten)
 	}
 }
 
@@ -200,8 +200,8 @@ func TestHTTP401FromTheServerExits1NamesStatusAndWritesNoOutFile(t *testing.T) {
 	t.Parallel()
 	f := &fakeSentry{answers: []sentryAnswer{{401, map[string]any{"detail": "Invalid token"}, ""}}}
 	res := runSentry(t, f, sentryJob(map[string]any{"org": "acme", "project_id": 42, "min_events": 3}), withToken)
-	if res.code != 1 || !strings.Contains(res.stderr, "401") || res.wrote {
-		t.Fatalf("code %d, stderr %q, wrote %v", res.code, res.stderr, res.wrote)
+	if res.code != 1 || !strings.Contains(res.stderr, "401") || res.hasWritten {
+		t.Fatalf("code %d, stderr %q, wrote %v", res.code, res.stderr, res.hasWritten)
 	}
 }
 
@@ -231,8 +231,8 @@ func TestIssueMissingItsCountOrAMinEventsThresholdFailsTheRunWithoutFindings(t *
 	} {
 		f := &fakeSentry{answers: []sentryAnswer{{200, []any{c.issue}, ""}}}
 		res := runSentry(t, f, sentryJob(c.config), withToken)
-		if res.code != 1 || res.wrote {
-			t.Errorf("%s: code %d, wrote %v", name, res.code, res.wrote)
+		if res.code != 1 || res.hasWritten {
+			t.Errorf("%s: code %d, wrote %v", name, res.code, res.hasWritten)
 		}
 	}
 }
@@ -241,8 +241,8 @@ func TestResponseThatIsNotAListOfIssuesFailsTheRun(t *testing.T) {
 	t.Parallel()
 	f := &fakeSentry{answers: []sentryAnswer{{200, map[string]any{"detail": "surprise"}, ""}}}
 	res := runSentry(t, f, sentryJob(map[string]any{"org": "acme", "project_id": 42, "min_events": 3}), withToken)
-	if res.code != 1 || res.wrote {
-		t.Fatalf("code %d, wrote %v", res.code, res.wrote)
+	if res.code != 1 || res.hasWritten {
+		t.Fatalf("code %d, wrote %v", res.code, res.hasWritten)
 	}
 }
 
@@ -258,8 +258,8 @@ func TestNextLinkOnAnotherHostSchemeOrPortFailsTheRunAndIsNeverRequested(t *test
 		link := fmt.Sprintf(`<%s>; rel="next"; results="true"; cursor="0:100:0"`, next)
 		f := &fakeSentry{answers: []sentryAnswer{{200, []any{sentryIssue("101", "5")}, link}, {200, []any{}, ""}}}
 		res := runSentry(t, f, sentryJob(map[string]any{"org": "acme", "project_id": 42, "min_events": 3}), withToken)
-		if res.code != 1 || res.wrote || len(f.seen) != 1 || !strings.Contains(res.stderr, "first request") {
-			t.Errorf("next %q: code %d, wrote %v, requests %v, stderr %q", next, res.code, res.wrote, f.urls(), res.stderr)
+		if res.code != 1 || res.hasWritten || len(f.seen) != 1 || !strings.Contains(res.stderr, "first request") {
+			t.Errorf("next %q: code %d, wrote %v, requests %v, stderr %q", next, res.code, res.hasWritten, f.urls(), res.stderr)
 		}
 	}
 }

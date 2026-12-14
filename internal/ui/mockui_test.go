@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func sampleMock(template, mood string) rolecontext.MockUISpec {
@@ -41,7 +41,6 @@ func TestEveryTemplateRendersAColorfulSelfContainedPage(t *testing.T) {
 	now := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
 	urlRe := regexp.MustCompile(`(?i)url\(["']?(?:[^#d"']|d[^a])|@import|<link|<iframe|<form[^>]*\baction=["']?[^#"']`)
 	for _, tpl := range rolecontext.MockTemplates {
-		// the mood picks the look of a family: these four reach every look of every family
 		for _, mood := range []string{"calm", "festive", "techy", "elegant"} {
 			spec := sampleMock(tpl, mood)
 			for _, scr := range []string{"home", "rsvp"} {

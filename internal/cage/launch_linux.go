@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"syscall"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 const initName = "t12-cage-init"
@@ -43,11 +43,6 @@ func exitCode(ws syscall.WaitStatus) int {
 	return ws.ExitStatus()
 }
 
-// runInit is PID 1 of the namespace. It starts the command in a new session
-// (no controlling terminal to push input into), waits for it while reaping any
-// orphan that reparents to it, and exits with the command's code. When it
-// exits, the kernel kills everything left in the namespace. It dies with
-// t12-cage (PR_SET_PDEATHSIG was set by the parent's clone).
 func runInit(spec string) int {
 	var s initSpec
 	if err := json.Unmarshal([]byte(spec), &s); err != nil || len(s.Argv) == 0 {

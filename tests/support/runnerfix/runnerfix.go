@@ -13,12 +13,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/gocacheseed"
-	"github.com/huyle-gradion/turbo-12f/tests/support/verifyskill"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/gocacheseed"
+	"github.com/cone-labs/turbo-12f/tests/support/verifyskill"
 )
 
 var TimedLock string
@@ -34,7 +34,7 @@ var Programs = []string{
 func Build(dir string) error {
 	args := []string{"build", "-o", dir}
 	for _, p := range Programs {
-		args = append(args, "github.com/huyle-gradion/turbo-12f/"+p)
+		args = append(args, "github.com/cone-labs/turbo-12f/"+p)
 	}
 	if out, err := exec.Command("go", args...).CombinedOutput(); err != nil {
 		return fmt.Errorf("go build: %v\n%s", err, out)
@@ -451,7 +451,7 @@ func (f *Fixture) Sessions() []Session {
 	for _, line := range Lines(f.t, f.OmpLog) {
 		var rec struct {
 			Argv    []string       `json:"argv"`
-			Ts      float64        `json:"ts"`
+			TS      float64        `json:"ts"`
 			Pid     int            `json:"pid"`
 			Role    string         `json:"role"`
 			Session string         `json:"session"`
@@ -461,7 +461,7 @@ func (f *Fixture) Sessions() []Session {
 			f.t.Fatalf("omp log: %v", err)
 		}
 		if rec.Argv != nil {
-			sessions = append(sessions, Session{Argv: rec.Argv, Start: rec.Ts, Role: rec.Role, ID: rec.Session})
+			sessions = append(sessions, Session{Argv: rec.Argv, Start: rec.TS, Role: rec.Role, ID: rec.Session})
 			pids = append(pids, rec.Pid)
 			continue
 		}

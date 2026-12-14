@@ -13,10 +13,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 type jobs struct {
@@ -25,7 +26,7 @@ type jobs struct {
 }
 
 type job struct {
-	running   bool
+	isRunning bool
 	failed    string
 	note      string
 	kind      string
@@ -129,7 +130,7 @@ func tailLines(lines []string, limit int) []string {
 }
 
 func (j job) failureLines() []string {
-	if j.running || j.failed == "" || j.live == nil {
+	if j.isRunning || j.failed == "" || j.live == nil {
 		return nil
 	}
 	lines, _ := j.live.snapshot()
@@ -232,9 +233,9 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		logFile.Close()
 		return fmt.Errorf("cannot start t12: %w", err)
 	}
-	jb := &job{running: true, note: note, kind: args[0], pid: cmd.Process.Pid, startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
+	jb := &job{isRunning: true, note: note, kind: args[0], pid: cmd.Process.Pid, startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
 	s.jobs.byID[slot.key] = jb
-	go func() {
+	safego.Go(s.Log, "t12 ui: job "+args[0], func() {
 		if cleanup != nil {
 			defer cleanup()
 		}
@@ -242,21 +243,23 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		release()
 		succeeded := err == nil
 		logFile.Close()
-		s.jobs.mu.Lock()
-		jb.running = false
-		switch {
-		case succeeded:
-			jb.paused, jb.stopped = nil, nil
-		case jb.paused == nil && jb.stopped == nil:
-			lines, _ := live.snapshot()
-			jb.failed = jobFailureMessageWithLines(tail.String(), lines, err)
-		}
-		close(jb.ended)
-		s.jobs.mu.Unlock()
+		func() {
+			s.jobs.mu.Lock()
+			defer s.jobs.mu.Unlock()
+			jb.isRunning = false
+			switch {
+			case succeeded:
+				jb.paused, jb.stopped = nil, nil
+			case jb.paused == nil && jb.stopped == nil:
+				lines, _ := live.snapshot()
+				jb.failed = jobFailureMessageWithLines(tail.String(), lines, err)
+			}
+			close(jb.ended)
+		}()
 		if succeeded && onSuccess != nil {
 			onSuccess()
 		}
-	}()
+	})
 	return nil
 }
 
@@ -340,7 +343,7 @@ func (s *Server) slotBusyLocked(slot jobSlot) bool {
 	if slot.key == "" {
 		return false
 	}
-	if jb := s.jobs.byID[slot.key]; jb != nil && jb.running {
+	if jb := s.jobs.byID[slot.key]; jb != nil && jb.isRunning {
 		return true
 	}
 	return s.slotExternallyLocked(slot)
@@ -348,32 +351,32 @@ func (s *Server) slotBusyLocked(slot jobSlot) bool {
 
 func (s *Server) actionBusy(id string) bool {
 	if s.Cloud != nil {
-		return s.cloudJob(id).running
+		return s.cloudJob(id).isRunning
 	}
-	return s.jobs.get(id).running || s.slotExternallyLocked(actionSlot(id))
+	return s.jobs.get(id).isRunning || s.slotExternallyLocked(actionSlot(id))
 }
 
 func (s *Server) buildBusy(id string) bool {
 	if s.Cloud != nil {
-		return s.cloudJob(runJob(id)).running
+		return s.cloudJob(runJob(id)).isRunning
 	}
-	return s.jobs.get(runJob(id)).running || s.slotExternallyLocked(buildSlot(id))
+	return s.jobs.get(runJob(id)).isRunning || s.slotExternallyLocked(buildSlot(id))
 }
 
 func (s *Server) activeActionOf(id string) string {
 	if s.Cloud != nil {
-		if jb := s.cloudJob(id); jb.running && jb.kind != "" {
+		if jb := s.cloudJob(id); jb.isRunning && jb.kind != "" {
 			return jb.kind
 		}
-		if jb := s.cloudJob(runJob(id)); jb.running {
+		if jb := s.cloudJob(runJob(id)); jb.isRunning {
 			return "run"
 		}
 		return ""
 	}
-	if jb := s.jobs.get(id); jb.running && jb.kind != "" {
+	if jb := s.jobs.get(id); jb.isRunning && jb.kind != "" {
 		return jb.kind
 	}
-	if jb := s.jobs.get(runJob(id)); jb.running {
+	if jb := s.jobs.get(runJob(id)); jb.isRunning {
 		return "run"
 	}
 	switch {
@@ -425,15 +428,15 @@ func cleanProgressLine(line string) string {
 func (s *Server) liveActivityOf(id string) *liveActivity {
 	var jb job
 	if s.Cloud != nil {
-		if r := s.cloudJob(runJob(id)); r.running {
+		if r := s.cloudJob(runJob(id)); r.isRunning {
 			jb = r
-		} else if a := s.cloudJob(id); a.running {
+		} else if a := s.cloudJob(id); a.isRunning {
 			jb = a
 		}
 	} else {
-		if r := s.jobs.get(runJob(id)); r.running {
+		if r := s.jobs.get(runJob(id)); r.isRunning {
 			jb = r
-		} else if a := s.jobs.get(id); a.running {
+		} else if a := s.jobs.get(id); a.isRunning {
 			jb = a
 		}
 	}

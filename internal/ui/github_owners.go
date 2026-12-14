@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/connections"
 )
 
 type githubOwnersResponse struct {

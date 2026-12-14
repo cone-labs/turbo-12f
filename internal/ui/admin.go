@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -64,7 +64,7 @@ func (p serverPhase) String() string {
 type drainGate struct {
 	phase     serverPhase
 	gen       uint64
-	release   func()
+	release   func() error
 	stopTimer func() bool
 }
 
@@ -91,7 +91,7 @@ func (d *drainGate) armTimerLocked(afterFunc func(time.Duration, func()) func() 
 	}
 }
 
-func (d *drainGate) clearLocked(gen uint64) (func(), bool) {
+func (d *drainGate) clearLocked(gen uint64) (func() error, bool) {
 	if d.phase != phaseDraining || d.gen != gen {
 		return nil, false
 	}
@@ -102,7 +102,7 @@ func (d *drainGate) clearLocked(gen uint64) (func(), bool) {
 	return rel, true
 }
 
-func (d *drainGate) enterLocked(afterFunc func(time.Duration, func()) func() bool, release func(), hold time.Duration, cancelFn func(uint64)) bool {
+func (d *drainGate) enterLocked(afterFunc func(time.Duration, func()) func() bool, release func() error, hold time.Duration, cancelFn func(uint64)) bool {
 	d.release = release
 	return d.renewLocked(afterFunc, hold, cancelFn)
 }
@@ -127,7 +127,7 @@ func (d *drainGate) beginClosingLocked() bool {
 	return true
 }
 
-func (d *drainGate) closeLocked() func() {
+func (d *drainGate) closeLocked() func() error {
 	d.phase = phaseClosed
 	d.stopTimerLocked()
 	rel := d.release
@@ -177,7 +177,7 @@ func (s *Server) collectJobsLocked() ([]ActiveJob, bool) {
 	active := []ActiveJob{}
 	previewRunning := false
 	for id, jb := range s.jobs.byID {
-		if !jb.running {
+		if !jb.isRunning {
 			continue
 		}
 		if id == previewKey {
@@ -232,9 +232,20 @@ func (s *Server) probeExternalLocked(serving bool) (bool, error) {
 		return true, nil
 	}
 	if rel != nil {
-		rel()
+		if err := rel(); err != nil {
+			return false, err
+		}
 	}
 	return false, nil
+}
+
+func (s *Server) releaseDrain(release func() error) {
+	if release == nil {
+		return
+	}
+	if err := release(); err != nil && s.Log != nil {
+		fmt.Fprintf(s.Log, "t12 ui: drain lock lost before release: %v\n", err)
+	}
 }
 
 func (s *Server) AdminStatus(waitPreview bool) AdminStatus {
@@ -257,14 +268,14 @@ var (
 )
 
 type drainOutcome struct {
-	phase           serverPhase
-	active          []ActiveJob
-	previewRunning  bool
-	externalBusy    bool
-	drained         bool
-	triggerShutdown bool
-	obsRetry        bool
-	err             error
+	phase                 serverPhase
+	active                []ActiveJob
+	isPreviewRunning      bool
+	isExternalBusy        bool
+	isDrained             bool
+	shouldTriggerShutdown bool
+	shouldRetryObs        bool
+	err                   error
 }
 
 func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutcome {
@@ -272,7 +283,7 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 	defer s.jobs.mu.Unlock()
 	active, previewRunning := s.collectJobsLocked()
 	phase := s.drain.phase
-	out := drainOutcome{phase: phase, active: active, previewRunning: previewRunning}
+	out := drainOutcome{phase: phase, active: active, isPreviewRunning: previewRunning}
 	if phase == phaseClosing || phase == phaseClosed {
 		out.err = errServerClosing
 		return out
@@ -281,9 +292,9 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 		if waitPreview && previewRunning {
 			return out
 		}
-		out.triggerShutdown = s.drain.renewLocked(s.AfterFunc, hold, s.cancelDrain)
+		out.shouldTriggerShutdown = s.drain.renewLocked(s.AfterFunc, hold, s.cancelDrain)
 		out.phase = s.drain.phase
-		out.drained = true
+		out.isDrained = true
 		return out
 	}
 	if len(active) > 0 || (waitPreview && previewRunning) {
@@ -291,25 +302,25 @@ func (s *Server) tryDrainLocked(waitPreview bool, hold time.Duration) drainOutco
 	}
 	loop := s.observerLoop()
 	if loop != nil && !loop.TryDrain() {
-		out.obsRetry = true
+		out.shouldRetryObs = true
 		return out
 	}
-	var release func()
+	var release func() error
 	if s.Home.Dir != "" {
 		rel, busy, err := s.Home.TryExclusiveActivity()
 		if err != nil || busy {
 			if loop != nil {
 				loop.CancelDrain()
 			}
-			out.externalBusy = true
+			out.isExternalBusy = true
 			out.err = err
 			return out
 		}
 		release = rel
 	}
-	out.triggerShutdown = s.drain.enterLocked(s.AfterFunc, release, hold, s.cancelDrain)
+	out.shouldTriggerShutdown = s.drain.enterLocked(s.AfterFunc, release, hold, s.cancelDrain)
 	out.phase = s.drain.phase
-	out.drained = true
+	out.isDrained = true
 	return out
 }
 
@@ -322,10 +333,10 @@ func (s *Server) tryDrain(waitPreview bool, hold time.Duration) (AdminStatus, bo
 	}
 	res := s.tryDrainLocked(waitPreview, hold)
 	obsState, obsActive := s.observerInfo()
-	if res.obsRetry {
+	if res.shouldRetryObs {
 		obsActive = true
 	}
-	return s.buildStatus(res.phase, res.active, res.previewRunning, res.externalBusy, obsState, obsActive, waitPreview), res.drained, res.triggerShutdown, res.err
+	return s.buildStatus(res.phase, res.active, res.isPreviewRunning, res.isExternalBusy, obsState, obsActive, waitPreview), res.isDrained, res.shouldTriggerShutdown, res.err
 }
 
 func (s *Server) TryDrain(waitPreview bool, hold time.Duration) (AdminStatus, bool, error) {
@@ -346,9 +357,7 @@ func (s *Server) cancelDrain(gen uint64) {
 	if loop := s.observerLoop(); loop != nil {
 		loop.CancelDrain()
 	}
-	if release != nil {
-		release()
-	}
+	s.releaseDrain(release)
 }
 
 func (s *Server) beginShutdown() error {

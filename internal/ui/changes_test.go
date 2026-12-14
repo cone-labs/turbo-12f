@@ -9,18 +9,18 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type changeCloudBackend struct {
 	stubCloudBackend
-	busy  bool
-	calls [][]record.DecisionChange
+	isBusy bool
+	calls  [][]record.DecisionChange
 }
 
 func (c *changeCloudBackend) JobStatus(record.Home, string) (CloudJobStatus, bool) {
-	return CloudJobStatus{Running: c.busy}, c.busy
+	return CloudJobStatus{Running: c.isBusy}, c.isBusy
 }
 
 func (c *changeCloudBackend) RunChange(_ record.Home, _, _ string, changes []record.DecisionChange, newID string) (string, error) {
@@ -79,11 +79,11 @@ func TestChangesValidatesAndSendsOneBatch(t *testing.T) {
 		t.Fatalf("invalid batches reached the backend: %+v", cloud.calls)
 	}
 
-	cloud.busy = true
+	cloud.isBusy = true
 	if rec := post(`{"changes":[{"decision":"d-db","to":"PostgreSQL"}]}`); rec.Code != http.StatusConflict {
 		t.Fatalf("busy: status=%d body=%s, want 409", rec.Code, rec.Body.String())
 	}
-	cloud.busy = false
+	cloud.isBusy = false
 
 	rec := post(`{"changes":[{"decision":"d-db","to":"PostgreSQL"},{"decision":"d-theme","to":"Dark"}]}`)
 	if rec.Code != http.StatusOK {

@@ -6,15 +6,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/llm"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/cloud/llm"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
-// GrantTTL is how long a worker run's credential reference lives: a workflow run is at most six hours.
-const GrantTTL = 7 * time.Hour
+const (
+	workerRunLimit     = 360 * time.Minute
+	credentialGrantTTL = workerRunLimit + time.Hour
+)
 
 func person(home record.Home, actor, reqID string) string {
 	if strings.Contains(actor, "@") && !strings.Contains(actor, ":") {

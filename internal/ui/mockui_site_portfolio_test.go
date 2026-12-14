@@ -7,11 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
-// portfolioSamples are the four portfolio samples of the drawn renderer, each with the about and contact screens a
-// Designer may add to the work and the case study.
 func portfolioSamples() map[string]rolecontext.MockUISpec {
 	out := map[string]rolecontext.MockUISpec{}
 	for name, spec := range map[string]rolecontext.MockUISpec{"calm": calmPortfolioSpec(), "studio": studioPortfolioSpec(), "tech": techPortfolioSpec(), "florist": floristPortfolioSpec()} {
@@ -25,8 +23,6 @@ func portfolioSamples() map[string]rolecontext.MockUISpec {
 	return out
 }
 
-// portfolioVariants repaints a sample in a light palette, a dark one and one with a grey primary: the cases where a
-// recoloured template goes wrong first.
 func portfolioVariants(name string, spec rolecontext.MockUISpec) map[string]rolecontext.MockUISpec {
 	light, dark, grey := spec, spec, spec
 	light.Theme = sampleTheme("#fffaf3", "#ffffff", "#2a1710", "#6b4a3a", "#be123c", "#7c3aed", "#d97706")
@@ -59,7 +55,6 @@ func TestWriteSitePortfolioSamples(t *testing.T) {
 	}
 }
 
-// portfolioLookOfID is the look a template id names: portfolio-<look>-<page>.
 func portfolioLookOfID(id string) string {
 	parts := strings.Split(id, "-")
 	if len(parts) != 3 || parts[0] != "portfolio" {
@@ -68,9 +63,6 @@ func portfolioLookOfID(id string) string {
 	return parts[1]
 }
 
-// Every screen of every portfolio sample, in every palette, is drawn from a site template on all three devices: the
-// drawn flavour is never reached. The page carries the project's brand and the screen's headline as text, no slot is
-// left empty-handed, and the comment layer is on it.
 func TestPortfolioSamplesAreDrawnFromSiteTemplatesOnEveryDevice(t *testing.T) {
 	for name, spec := range portfolioSamples() {
 		for vname, v := range portfolioVariants(name, spec) {
@@ -101,8 +93,6 @@ func TestPortfolioSamplesAreDrawnFromSiteTemplatesOnEveryDevice(t *testing.T) {
 	}
 }
 
-// A navigation link is a link to a screen of the spec, and the page links as many different screens as the template has
-// links (the studio and the capitals page have a header and a footer menu, the quiet page a row of links under the bio).
 func TestPortfolioPagesLinkTheScreensOfTheSpec(t *testing.T) {
 	for name, spec := range portfolioSamples() {
 		for _, sc := range spec.Screens {
@@ -135,7 +125,6 @@ func TestPortfolioPagesLinkTheScreensOfTheSpec(t *testing.T) {
 	}
 }
 
-// The work screen shows the pieces of work the project listed, each with its own title, in the order it gave them.
 func TestPortfolioIndexShowsTheProjectsWork(t *testing.T) {
 	for name, spec := range portfolioSamples() {
 		work := spec.Screens[0]
@@ -155,7 +144,6 @@ func TestPortfolioIndexShowsTheProjectsWork(t *testing.T) {
 	}
 }
 
-// A case study shows one piece in full: its facts (client, role, result) are on the page, not only its title.
 func TestPortfolioCaseShowsTheFacts(t *testing.T) {
 	for name, spec := range portfolioSamples() {
 		for _, sc := range spec.Screens {
@@ -209,7 +197,6 @@ func TestPortfolioPageTypeFollowsTheScreen(t *testing.T) {
 		{rolecontext.MockScreen{ID: "contact", Name: "Contact"}, "about"},
 		{rolecontext.MockScreen{ID: "hire", Name: "Hire us", Layout: "form", Items: items}, "about"},
 		{rolecontext.MockScreen{ID: "writing", Name: "Writing", Items: items}, "about"},
-		// a layout a portfolio hardly has still shows the work, never the generic app page
 		{rolecontext.MockScreen{ID: "schedule", Name: "Schedule", Layout: "calendar", Items: items}, "index"},
 		{rolecontext.MockScreen{ID: "board", Name: "Board", Layout: "board", Items: items}, "index"},
 		{rolecontext.MockScreen{ID: "stats", Name: "Numbers", Layout: "chart", Items: items}, "index"},
@@ -225,7 +212,6 @@ func TestPortfolioPageTypeFollowsTheScreen(t *testing.T) {
 	}
 }
 
-// Every template the family can name exists, is cut from a page with a way out, and is not the old drawn flavour.
 func TestPortfolioTemplatesExist(t *testing.T) {
 	for _, look := range []string{portfolioStudio, portfolioCalm, portfolioWeb} {
 		for _, page := range []string{"index", "case", "about"} {
@@ -237,9 +223,6 @@ func TestPortfolioTemplatesExist(t *testing.T) {
 	}
 }
 
-// The worst case of the drawn pages (an unbreakable 87-letter word, one-word pieces, a brand twice as long as a line) is
-// still drawn from a template in each look: no slot is left, the long brand is on every page, and a case study keeps its
-// long headline (cut where the box ends, not dropped for the screen's name).
 func TestPortfolioWorstCaseIsStillDrawnFromTemplates(t *testing.T) {
 	for _, mood := range []string{"calm", "bold", "techy"} {
 		spec := worstCase(rolecontext.TemplatePortfolio, mood)
@@ -263,8 +246,6 @@ func TestPortfolioWorstCaseIsStillDrawnFromTemplates(t *testing.T) {
 
 var portfolioLabelAttrRe = regexp.MustCompile(`(?i)\b(aria-label|title|alt|placeholder|value|content)="[^"]*[a-z][^"]*"`)
 
-// A template keeps no word of the page it was cut from: every text of the page is a slot, and no label, title or alt
-// attribute carries a sentence. (The build step enforces it with --scrub; this holds the embedded files to it.)
 func TestPortfolioTemplatesKeepNoWordOfTheirSource(t *testing.T) {
 	slot := regexp.MustCompile(`\{\{[a-z0-9]+\}\}`)
 	letters := regexp.MustCompile(`\p{L}`)

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/ccrpc"
+	"github.com/cone-labs/turbo-12f/internal/ccrpc"
 )
 
 func TestTheArgvMapsTheRoleToolsAndDropsTheProviderPrefix(t *testing.T) {

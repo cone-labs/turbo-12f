@@ -31,7 +31,6 @@ export function MockUIStudio({
   repoSlug?: string
   canApprove: boolean
   earlyPreview?: boolean
-  /** `false` drops the card chrome and stacks the preview above the text, for the side panel that already frames it. */
   framed?: boolean
   disabled: boolean
   run: (path: string, form?: Form, notice?: string) => Promise<boolean>

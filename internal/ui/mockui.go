@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 type mockUICommentView = rolecontext.MockComment
@@ -146,7 +146,7 @@ func (s *Server) addMockUIComment(w http.ResponseWriter, r *http.Request, v view
 		Note: r.PostFormValue("note"), By: v.User.Email,
 	})
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		s.denyOrFail(w, err, http.StatusBadRequest)
 		return
 	}
 	okJSON(w, fields{"comment": saved})
@@ -158,7 +158,7 @@ func (s *Server) resolveMockUIComment(w http.ResponseWriter, r *http.Request, v 
 		return
 	}
 	if err := rolecontext.ResolveMockComment(s.Home, a.ID, r.PathValue("comment"), r.PostFormValue("resolved") != "0"); err != nil {
-		deny(w, http.StatusNotFound, err.Error())
+		s.denyOrFail(w, err, http.StatusNotFound)
 		return
 	}
 	okJSON(w)
@@ -170,7 +170,7 @@ func (s *Server) deleteMockUIComment(w http.ResponseWriter, r *http.Request, v v
 		return
 	}
 	if err := rolecontext.DeleteMockComment(s.Home, a.ID, r.PathValue("comment")); err != nil {
-		deny(w, http.StatusNotFound, err.Error())
+		s.denyOrFail(w, err, http.StatusNotFound)
 		return
 	}
 	okJSON(w)
@@ -183,7 +183,7 @@ func (s *Server) sendMockUIComments(w http.ResponseWriter, r *http.Request, v vi
 	}
 	sent, err := rolecontext.SubmitMockComments(s.Home, a.ID, v.User.Email)
 	if err != nil {
-		deny(w, http.StatusConflict, err.Error())
+		s.denyOrFail(w, err, http.StatusConflict)
 		return
 	}
 	text := mockCommentsMessage(len(sent))

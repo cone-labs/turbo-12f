@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/dbmigrate"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/dbmigrate"
 )
 
 const EnvURL = "T12_CHAT_DATABASE_URL"
@@ -22,8 +22,8 @@ var files embed.FS
 type Store struct {
 	db *db.Client
 
-	mu       sync.Mutex
-	migrated bool
+	mu         sync.Mutex
+	isMigrated bool
 }
 
 func New(c *db.Client) *Store { return &Store{db: c} }
@@ -53,13 +53,13 @@ func Down(err error) bool {
 func (s *Store) ready(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.migrated {
+	if s.isMigrated {
 		return nil
 	}
 	if _, err := s.Migrate(ctx); err != nil {
 		return err
 	}
-	s.migrated = true
+	s.isMigrated = true
 	return nil
 }
 

@@ -23,7 +23,7 @@ mode: explanation
 
 | Gate | When it runs | What it blocks |
 | --- | --- | --- |
-| **Spec gate** | Before you can confirm a request | Missing user quotes, unresolved open points, vague words, or OpenSpec lint failures |
+| **Spec gate** | Before you can confirm a request | Missing user quotes, unresolved open points, vague words, or OpenSpec lint failures. A rubric review of the ready plan advises, and holds it only with `T12_SPEC_JUDGE=block` |
 | **Project gate** | On `t12 confirm` | Missing `staging` or `main` branches, invalid settings, tampered skill bundles, or a base commit whose install, build, or tests are red |
 | **Release gate** | Before merging `staging` to `main` | Failing or missing staging checks, requests not signed off by the person who accepts them (or whose sign-off lapsed because a scenario fails or a later merge changed one of their screens), held requests, or open high-severity bug-bash bugs |
 

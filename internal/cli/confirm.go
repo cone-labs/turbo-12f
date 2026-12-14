@@ -1,18 +1,20 @@
 package cli
 
 import (
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func loadProjectOnStaging(repoDir string) (prod project.Project, stagingBranch string, ok bool) {
@@ -28,7 +30,7 @@ func isAdoptedExistingRepo(repoDir string, prod project.Project) bool {
 		return true
 	}
 	_, err := os.Stat(project.ConfigPathIn(repoDir))
-	return os.IsNotExist(err)
+	return errors.Is(err, fs.ErrNotExist)
 }
 
 func recordIntegrations(h record.Home, repo, projectName, req string, c rolecontext.ConfirmResult) error {
@@ -42,7 +44,7 @@ func recordIntegrations(h record.Home, repo, projectName, req string, c rolecont
 	return projectenv.Open(h).SetIntegrations(projectName, req, change.Integrations)
 }
 
-func cmdConfirm(e env, set *flag.FlagSet, args []string) error {
+func cmdConfirm(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	acceptor := set.String("acceptor", "", "the person who accepts the conversation")
@@ -56,7 +58,7 @@ func cmdConfirm(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	conv, convErr := rolecontext.View(h, *req)
 	projectName := *name
 	if projectName == "" && convErr == nil {

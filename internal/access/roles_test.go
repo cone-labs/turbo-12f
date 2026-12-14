@@ -27,8 +27,8 @@ func teamState() (State, map[string]User) {
 func TestTheRoleMatrixDecidesRunSignOffNotesAndManageInATeamsProject(t *testing.T) {
 	st, people := teamState()
 	for _, c := range []struct {
-		who                                 string
-		run, answer, notes, signOff, manage bool
+		who                                               string
+		canRun, canAnswer, canNote, canSignOff, canManage bool
 	}{
 		{TeamAdmin, true, true, true, true, true},
 		{TeamPM, false, true, true, true, false},
@@ -39,15 +39,15 @@ func TestTheRoleMatrixDecidesRunSignOffNotesAndManageInATeamsProject(t *testing.
 		{"stranger", false, false, false, false, false},
 	} {
 		got := st.CapsIn(people[c.who], "loaf")
-		want := Caps{Run: c.run, Answer: c.answer, Notes: c.notes, SignOff: c.signOff, Manage: c.manage}
+		want := Caps{Run: c.canRun, Answer: c.canAnswer, Notes: c.canNote, SignOff: c.canSignOff, Manage: c.canManage}
 		if got != want {
 			t.Errorf("%s in loaf: %+v, want %+v", c.who, got, want)
 		}
 		if team := st.TeamCaps(people[c.who], "studio"); team != want {
 			t.Errorf("%s in the team: %+v, want %+v", c.who, team, want)
 		}
-		if st.CanManageTeam(people[c.who], "studio") != c.manage || st.CanManageProject(people[c.who], "loaf") != c.manage {
-			t.Errorf("%s: manage = %v/%v, want %v", c.who, st.CanManageTeam(people[c.who], "studio"), st.CanManageProject(people[c.who], "loaf"), c.manage)
+		if st.CanManageTeam(people[c.who], "studio") != c.canManage || st.CanManageProject(people[c.who], "loaf") != c.canManage {
+			t.Errorf("%s: manage = %v/%v, want %v", c.who, st.CanManageTeam(people[c.who], "studio"), st.CanManageProject(people[c.who], "loaf"), c.canManage)
 		}
 	}
 }

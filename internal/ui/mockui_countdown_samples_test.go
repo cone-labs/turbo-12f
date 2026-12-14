@@ -1,10 +1,9 @@
 package ui
 
 import (
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
-// Wedding page: serif, elegant (the Aisle flavour), names as the hero, place in the tagline.
 func cdWeddingSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateCountdown, Mood: "elegant", Font: "serif", Brand: "Ines & Rafael",
@@ -27,7 +26,6 @@ func cdWeddingSpec() rolecontext.MockUISpec {
 	}
 }
 
-// Conference launch: sans, bold (the Config flavour), date, place and action in one strip.
 func cdLaunchSpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateCountdown, Mood: "bold", Font: "sans", Brand: "Harbour Day",
@@ -49,7 +47,6 @@ func cdLaunchSpec() rolecontext.MockUISpec {
 	}
 }
 
-// Birthday: festive and rounded, so the centred elegant page with a warm project palette.
 func cdBirthdaySpec() rolecontext.MockUISpec {
 	return rolecontext.MockUISpec{
 		Template: rolecontext.TemplateCountdown, Mood: "festive", Font: "rounded", Brand: "Leila turns 40",
@@ -68,7 +65,6 @@ func cdBirthdaySpec() rolecontext.MockUISpec {
 	}
 }
 
-// New Year: festive and display, so the bold page on the project's dark palette.
 func cdNewYearSpec() rolecontext.MockUISpec {
 	s := countdownSpec()
 	s.Screens[0].Eyebrow = "Midnight 2027, the harbour party"

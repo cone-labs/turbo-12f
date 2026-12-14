@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func rate(t *testing.T, srv *Server, v viewer, id string, form url.Values) *httptest.ResponseRecorder {
