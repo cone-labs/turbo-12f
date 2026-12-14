@@ -8,12 +8,26 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- The progress marker and its line glide to the new step when a part finishes.
+- Switching between Light and Dark fades the whole page at once instead of piece by piece.
+- Comment pins pop in where you click, and a "Needs you" item that appears while you are looking fades in.
+- Archived lists and "Technical details" open and close smoothly.
+
 ### Changed
 
+- Pulsing rings beside running work are gone, and so is the pulse of a dot beside its own word.
+- A running conversation in the sidebar says "Running" under its title.
+- Pause animations also stops the remaining pulses and the shimmer on a running line.
 - Mock previews are drawn after real sites: four landing styles, a budget and planner app, two shops, a wedding or
   launch countdown, a blog and a portfolio, each picked by the project's mood and colours.
 - A phone-app mock on Desktop shows the app at desktop width; only Mobile draws a phone with a floating tab bar.
 - Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
+
+### Fixed
+
+- "Work on this issue" no longer scrolls smoothly when reduced motion is on.
 
 ## 0.3.8 (2026-12-08)
 

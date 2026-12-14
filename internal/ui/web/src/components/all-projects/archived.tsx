@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import { api } from "@/api/client"
 import { Button } from "@/components/cone-labs/button"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/cone-labs/collapsible"
 import { toast } from "@/components/cone-labs/sonner"
 import { fetchHome } from "@/lib/home"
 import { refreshProjects } from "@/lib/projects"
@@ -31,21 +32,16 @@ export function ArchivedProjects() {
   }
 
   return (
-    <section aria-labelledby="all-projects-archived">
+    <Collapsible render={<section aria-labelledby="all-projects-archived" />} open={open} onOpenChange={setOpen}>
       <h2 id="all-projects-archived" className="text-base font-semibold">
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
-          className="-ms-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none"
-        >
+        <CollapsibleTrigger className="-ms-1 flex items-center gap-2 rounded-md px-1 py-0.5 outline-none">
           <Archive className="text-muted-foreground size-4" aria-hidden />
           Archived
           <span className="text-muted-foreground text-sm font-normal tabular-nums">{list.length}</span>
           <CaretRight className={cn("text-muted-foreground size-3.5 transition-transform spring-spatial-fast", open && "rotate-90")} aria-hidden />
-        </button>
+        </CollapsibleTrigger>
       </h2>
-      {open && (
+      <CollapsibleContent className="-my-1 py-1">
         <ul className="mt-1 divide-y">
           {list.map((p) => (
             <li key={p.name} className="flex items-center gap-3 py-2">
@@ -58,7 +54,7 @@ export function ArchivedProjects() {
             </li>
           ))}
         </ul>
-      )}
-    </section>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }

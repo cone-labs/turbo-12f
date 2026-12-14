@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { api } from "@/api/client"
 import { AppShell } from "@/components/app-shell"
 import { setDetailedPreference, useDetailed, useTopBarViewSwitch } from "@/components/view-switch"
-import type { Home, TeamRole } from "@/api/types"
+import type { Home, ObserverPage, TeamRole } from "@/api/types"
 import { useApp } from "@/lib/store"
 import { springCss } from "@/lib/motion"
 import { emptyHome, observerOff, operatorUser, setupShellTestEnv, teardownShellTestEnv, viewerUser, type SignedIn } from "@/lib/test-utils"
@@ -55,11 +55,13 @@ const richHome: Home = {
   archivedRequests: [{ ...row, id: "c-4", title: "Old banner", fullTitle: "Old banner", project: "shop", updated: 10 }],
 }
 
+let observerStub: ObserverPage = observerOff
+
 function stubApi(home: Home, seen: string[]) {
   vi.spyOn(api, "get").mockImplementation(async (path: string) => {
     if (path === "/api/home") return home as never
     if (path === "/api/projects") return { seen } as never
-    if (path === "/api/observer") return observerOff as never
+    if (path === "/api/observer") return observerStub as never
     if (path === "/api/mode") return { mode: "default", by: "", at: "", canChange: true, error: "", modes: [] } as never
     if (path === "/api/approvals") return { pending: [], recent: [] } as never
     if (path.startsWith("/api/github/repos")) return { authenticated: false, repos: [] } as never
@@ -128,7 +130,7 @@ test("team scope: a flat list of sections, a Team drill-in, Settings link, Find,
   const draft = within(nav).getByRole("link", { name: /bakery-orders/ })
   expect(draft.getAttribute("href")).toBe("/c/c-9")
   expect(within(draft).getByText("(draft)")).toBeTruthy()
-  expect(within(nav).queryByRole("link", { name: "Fix checkout tax" })).toBeNull()
+  expect(within(nav).queryByRole("link", { name: /^Fix checkout tax/ })).toBeNull()
   const hrefs = within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))
   expect(hrefs.indexOf("/c/c-9")).toBeLessThan(hrefs.indexOf("/p/bakery-blog"))
 })
@@ -365,15 +367,15 @@ test("inside a project the list is the project's sections; its conversations are
   }
   expect(within(nav).getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page")
   expect(within(nav).queryByRole("link", { name: "All projects" })).toBeNull()
-  expect(within(nav).queryByRole("link", { name: "Fix checkout tax" })).toBeNull()
+  expect(within(nav).queryByRole("link", { name: /^Fix checkout tax/ })).toBeNull()
   expect(within(nav).getByRole("link", { name: "New conversation" }).getAttribute("href")).toBe("/?project=shop")
 
   fireEvent.click(within(nav).getByRole("button", { name: "Conversations" }))
   const panel = within(nav).getByRole("group", { name: "Conversations" })
-  expect(within(panel).getByRole("link", { name: "Fix checkout tax" }).getAttribute("href")).toBe("/c/c-2/overview")
+  expect(within(panel).getByRole("link", { name: /^Fix checkout tax/ }).getAttribute("href")).toBe("/c/c-2/overview")
   expect(within(panel).queryByRole("link", { name: "Add sourdough menu" })).toBeNull()
   const labels = within(panel).getAllByRole("link").map((a) => a.textContent)
-  expect(labels.indexOf("Gift cards")).toBeLessThan(labels.indexOf("Fix checkout tax"))
+  expect(labels.findIndex((l) => l?.startsWith("Gift cards"))).toBeLessThan(labels.findIndex((l) => l?.startsWith("Fix checkout tax")))
   expect(within(nav).queryByRole("link", { name: "Board" })).toBeNull()
 
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
@@ -573,7 +575,7 @@ test("moving from the workspace to a project to a conversation swaps the panel i
   expect(await within(nav).findByRole("link", { name: "Deployment" })).toBeTruthy()
 
   fireEvent.click(within(nav).getByRole("button", { name: "Conversations" }))
-  fireEvent.click(within(nav).getByRole("link", { name: "Fix checkout tax" }))
+  fireEvent.click(within(nav).getByRole("link", { name: /^Fix checkout tax/ }))
   expect((await screen.findByTestId("conv-route")).textContent).toBe("c-2")
   expect(await within(nav).findByRole("link", { name: "Sign-off" })).toBeTruthy()
   expect(within(nav).getByRole("button", { name: "Back from Fix checkout tax" })).toBeTruthy()
@@ -585,7 +587,7 @@ test("a conversation opens on Overview once it is under way, on the Conversation
   const nav = mainNav(view.container)
   fireEvent.click(within(nav).getByRole("button", { name: /^Conversations/ }))
   const panel = within(nav).getByRole("group", { name: "Conversations" })
-  expect(within(panel).getByRole("link", { name: "Fix checkout tax" }).getAttribute("href")).toBe("/c/c-2/overview")
+  expect(within(panel).getByRole("link", { name: /^Fix checkout tax/ }).getAttribute("href")).toBe("/c/c-2/overview")
   expect(within(panel).getByRole("link", { name: /^Wishlist page/ }).getAttribute("href")).toBe("/c/c-5")
 })
 
@@ -598,7 +600,7 @@ for (const [stage, state, path] of [["under way", "building", "/c/c-2/overview"]
     fireEvent.click(within(nav).getByRole("button", { name: "Back from Fix checkout tax" }))
     fireEvent.click(within(nav).getByRole("button", { name: "Back from Conversations" }))
     fireEvent.click(within(nav).getByRole("button", { name: "Conversations" }))
-    fireEvent.click(within(nav).getByRole("link", { name: "Fix checkout tax" }))
+    fireEvent.click(within(nav).getByRole("link", { name: /^Fix checkout tax/ }))
 
     expect(within(nav).getByRole("group", { name: "Conversation" })).toBeTruthy()
     expect(within(nav).getByRole("link", { name: "Sign-off" }).getAttribute("href")).toBe("/c/c-2/signoff")
@@ -929,6 +931,28 @@ test("a paused conversation is not counted as waiting on you anywhere, and says 
   expect(within(drill).queryByText("waiting on you")).toBeNull()
   fireEvent.click(drill)
   expect(within(nav).getByRole("link", { name: /Add sourdough menu/ }).textContent).toContain("Paused")
+})
+
+test("a running conversation says Running beside its name, since the dot's colour is not the only cue", () => {
+  const view = mountShell("/p/shop", operatorUser, ["bakery-blog", "shop"], richHome)
+  const nav = mainNav(view.container)
+  fireEvent.click(within(nav).getByRole("button", { name: "Conversations" }))
+  const panel = within(nav).getByRole("group", { name: "Conversations" })
+
+  expect(within(panel).getByRole("link", { name: /Fix checkout tax/ }).textContent).toContain("Running")
+  expect(within(panel).getByRole("link", { name: /Gift cards/ }).textContent).not.toContain("Running")
+})
+
+test("the Observer row pulses its dot while it decides, with the classes that reduced motion and Pause switch off", async () => {
+  observerStub = { ...observerOff, on: true, status: "deciding" }
+  try {
+    const view = mountShell("/", operatorUser, ["bakery-blog", "shop"], richHome)
+    const link = within(mainNav(view.container)).getByRole("link", { name: "Observer" })
+    await waitFor(() => expect(link.querySelector("span[aria-hidden].rounded-full")?.className).toContain("animate-pulse"))
+    expect(link.querySelector("span[aria-hidden].rounded-full")?.className).toContain("motion-reduce:animate-none")
+  } finally {
+    observerStub = observerOff
+  }
 })
 
 test("top-bar Usage icon renders for everyone, loads lazily, and opens an in-page popover over the project page", async () => {

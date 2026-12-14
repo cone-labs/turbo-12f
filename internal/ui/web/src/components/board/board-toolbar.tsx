@@ -122,7 +122,7 @@ export function BoardToolbar({
       <SearchInput value={filters.query} onChange={(query) => onChange({ ...filters, query })} label="Search cards" placeholder="Search cards" className="w-full @2xl/main:w-64 [&_input]:min-h-8" />
       {live && (
         <span role="status" className="ms-auto">
-          <DotWord tone="info" pulse className="text-muted-foreground text-xs">
+          <DotWord tone="info" className="text-muted-foreground text-xs">
             Updating live
           </DotWord>
         </span>

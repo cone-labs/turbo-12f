@@ -175,7 +175,7 @@ function ProjectBody({ project, d, refetch }: { project: string; d: ProjectPage;
                 onWorkOnIssue={(iss) => {
                   setComposeIssues([{ ref: iss.ref, url: iss.url, title: iss.title, state: iss.state, author: iss.author }])
                   setComposeOpen(true)
-                  window.scrollTo({ top: 0, behavior: "smooth" })
+                  window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
                 }}
               />
             )}
