@@ -611,6 +611,40 @@ test("renders inline plan and posts autostart=1 when confirming and starting bui
   expect(postSpy).toHaveBeenCalledWith("/api/c/r1/confirm", { autostart: "1" })
 })
 
+test("says to approve the Mock UI first when the plan is ready but its panel is not open yet", async () => {
+  renderConversation({
+    ...conversation,
+    plain: "## Summary\n\nBuild the basket page.",
+    mockUI: {
+      title: "Basket",
+      summary: "A basket page",
+      projectType: "web-app",
+      template: "dashboard",
+      brand: "Basket",
+      rev: 1,
+      designed: true,
+      palette: ["#12062b", "#7c3aed", "#ec4899", "#fbbf24"],
+      screens: [{ id: "home", name: "Basket", description: "The basket" }],
+      comments: [],
+      pending: 0,
+      approved: false,
+    },
+    messages: [
+      {
+        from: "factory",
+        text: "Everything is clear.\n\nThe plan is ready. Read it in plain words in /tmp/home/plain.md. If it is right, confirm it and we start.",
+        turn: 1,
+        writer: "The factory",
+        ts: 0,
+      },
+    ],
+  })
+  await act(async () => {})
+
+  expect(screen.getByText(/Approve the Mock UI first/)).toBeTruthy()
+  expect(screen.queryByText(/Open Plan to read it/)).toBeNull()
+})
+
 test("renders confirmed workspace with inline build, preview, release controls, and collapsible plan", async () => {
   const postSpy = vi.spyOn(api, "post").mockResolvedValue({ ok: true } as never)
   renderConversation({

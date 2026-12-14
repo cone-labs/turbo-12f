@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.7"
+const CurrentVersion = "0.3.8"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,17 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.8",
+		Date:    "2026-12-08",
+		Title:   "Mock UI follows the device, and a finished conversation stays done",
+		Summary: "Fixes from running a spec on production: a phone-app mock draws a phone only on Mobile, a finished conversation no longer reads Building, and the plan note matches what you can open.",
+		Changes: []string{
+			"Drew the mock of a phone app at the width of Desktop and Tablet, and kept the phone and its tab bar for Mobile.",
+			"Kept a finished conversation done when publishing its test site, instead of showing Building.",
+			"Said to approve the Mock UI first when the plan is ready but its panel is not open yet, and pointed the approval notice at Plan.",
+		},
+	},
 	{
 		Version: "0.3.7",
 		Date:    "2026-12-08",
