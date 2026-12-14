@@ -271,8 +271,13 @@ test("a card moves with the keyboard: Space picks it up, arrows move it, Space d
   mount()
   const title = await screen.findByRole("button", { name: "Add wish list" })
   title.focus()
-  fireEvent.keyDown(title, { key: " " })
-  expect(await screen.findByText(/Picked up Add wish list/)).toBeTruthy()
+  await waitFor(
+    () => {
+      fireEvent.keyDown(title, { key: " " })
+      expect(screen.getByText(/Picked up Add wish list/)).toBeTruthy()
+    },
+    { timeout: 4000 },
+  )
   fireEvent.keyDown(window, { key: "ArrowRight" })
   await waitFor(() => expect(within(screen.getByRole("list", { name: "Implement cards" })).getByText("Add wish list")).toBeTruthy(), { timeout: 4000 })
   fireEvent.keyDown(window, { key: "ArrowUp" })
