@@ -36,6 +36,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 - "Work on this issue" no longer scrolls smoothly when reduced motion is on.
 
+### Fixed
+
+- "Work on this issue" no longer scrolls smoothly when reduced motion is on.
+
 ## 0.3.8 (2026-12-08)
 
 ### Fixed

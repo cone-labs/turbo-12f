@@ -17,8 +17,6 @@ type designerFake struct {
 	failAfter int
 	status    string
 	prompts   []string
-	copy      []map[string]any // answers to the copy pass; none means that pass fails
-	copyRuns  int
 	maxCosts  []*float64
 	messages  [][]string
 	mu        sync.Mutex
@@ -32,20 +30,6 @@ func (d *designerFake) opts() rolecontext.Options {
 }
 
 func (d *designerFake) session(spec omprpc.Spec) omprpc.Outcome {
-	if strings.Contains(spec.Prompt, "Call the `"+rolecontext.CopywriterToolName+"` tool once.") {
-		d.mu.Lock()
-		n := d.copyRuns
-		d.copyRuns++
-		d.mu.Unlock()
-		if n >= len(d.copy) {
-			return omprpc.Outcome{Status: omprpc.StatusError, Detail: "no copywriter in this test", Calls: []omprpc.Call{}}
-		}
-		ok, msg, _ := spec.OnCall(rolecontext.CopywriterToolName, d.copy[n])
-		if ok {
-			return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 1, Calls: []omprpc.Call{}, Usage: []omprpc.ModelUsage{{Model: "fake", Input: 40, Output: 20}}}
-		}
-		return omprpc.Outcome{Status: omprpc.StatusRejected, Detail: msg, Calls: []omprpc.Call{}}
-	}
 	if !strings.Contains(spec.Prompt, "Call the `"+rolecontext.DesignerToolName+"` tool once.") {
 		return d.f.session(spec)
 	}
@@ -130,63 +114,6 @@ func TestTheDesignerPassChangesOnlyDesignFieldsAndKeepsTheContextsWords(t *testi
 	}
 	if len(d.prompts) != 1 || !strings.Contains(d.prompts[0], `"headline":"Welcome 2027"`) || !strings.Contains(d.prompts[0], "<mock_ui>") {
 		t.Fatalf("the designer was not given the mock: %v", d.prompts)
-	}
-}
-
-func copyList(prefix string, n, words int) []any {
-	out := make([]any, n)
-	for i := range out {
-		out[i] = prefix + string(rune('A'+i)) + strings.Repeat(" word", words-1)
-	}
-	return out
-}
-
-func copyArgs(screen string) map[string]any {
-	return map[string]any{"screens": []any{map[string]any{
-		"screen": screen, "headings": copyList("Heading", 9, 3), "lines": copyList("Line", 9, 12), "labels": copyList("Label", 13, 2),
-		"actions": copyList("Act", 6, 2), "names": copyList("Name", 9, 1), "values": copyList("Val", 13, 1),
-	}}}
-}
-
-func TestTheCopywriterAddsListsToTheStoredMockAndTheCreatorNeverReadsThem(t *testing.T) {
-	h := newHome(t)
-	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
-	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs()}}, copy: []map[string]any{copyArgs("home")}}
-	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
-		t.Fatal(err)
-	}
-	c, err := rolecontext.View(h, "r-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := c.MockUI.Screens[0]
-	if s.Copy == nil || len(s.Copy.Headings) != 9 || len(s.Copy.Values) != 13 {
-		t.Fatalf("the stored mock lacks the copy lists: %+v", s.Copy)
-	}
-	if s.Headline != "Welcome 2027" || s.Tagline != "Count down with us to midnight." || len(s.Items) != 1 {
-		t.Fatalf("the copywriter touched the screen's own words: %+v", s)
-	}
-	if d.copyRuns != 1 {
-		t.Fatalf("the copy pass ran %d times in one turn", d.copyRuns)
-	}
-	if !strings.Contains(c.Draft.Design, "## Design direction") {
-		t.Fatalf("the design block was lost when copy was added:\n%s", c.Draft.Design)
-	}
-}
-
-func TestACopywriterThatFailsLeavesTheDesignedMockWithoutLists(t *testing.T) {
-	h := newHome(t)
-	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))}}}
-	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("mood", "elegant"))}}}
-	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
-		t.Fatal(err)
-	}
-	c, err := rolecontext.View(h, "r-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if c.MockUI == nil || c.MockUI.Mood != "elegant" || c.MockUI.Screens[0].Copy != nil {
-		t.Fatalf("a failed copy pass should keep the designed mock as it was: %+v", c.MockUI)
 	}
 }
 

@@ -375,13 +375,11 @@ func applyDesigner(home record.Home, req string, st *state, o Options, m *merged
 	res, err := runDesigner(home, req, st, o, m.Change, m.MustHaves, *m.MockUI, dt, locks)
 	if err != nil {
 		slog.Warn("context: the designer pass failed; keeping the Context creator's mock", "request", req, "error", err)
-		addCopy(home, req, st, o, m, dt.Spent)
 		return
 	}
 	m.MockUI = &res.Mock
 	m.Change.Design = withDesignBlock(m.Change.Design, res.Block)
-	addCopy(home, req, st, o, m, dt.Spent)
-	st.DesignFor, st.DesignBlock = mockHash(m.MockUI), res.Block
+	st.DesignFor, st.DesignBlock = mockHash(&res.Mock), res.Block
 }
 
 func earlierMockComments(events []record.Event) []MockComment {
