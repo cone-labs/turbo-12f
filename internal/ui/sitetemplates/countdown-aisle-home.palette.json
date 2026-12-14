@@ -1,0 +1,12 @@
+{
+ "source": "aisle.wedding/example-wedding/ingrid-and-matteo",
+ "bg": "oklch(0.993 0.002 80)",
+ "text": "oklch(0.22 0.02 50)",
+ "primary": null,
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 149,
+  "kept": 42
+ }
+}

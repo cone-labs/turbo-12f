@@ -1,8 +1,7 @@
 package ui
 
-// Every flavour is measured off one real site (design/mock-references/landing.md). Sizes that differ
-// between flavours are tokens (--t-h1, --t-h2, --t-card, --t-lede) so font-size always reads var(--t-*);
-// the flavour's radius is --r itself, set once on the page.
+// The calm landing is measured off one real site (design/mock-references/landing.md). Sizes are tokens (--t-h1, --t-h2,
+// --t-card, --t-lede) so font-size always reads var(--t-*); its radius is --r itself, set once on the page.
 const landingBaseCSS = `
 .lp{gap:0}
 .lp>*+*{margin-top:var(--sec)}
@@ -21,7 +20,7 @@ const landingBaseCSS = `
 .lp-tb .brand span{white-space:normal;line-height:1.15}
 .lp-tb .tbr{flex:0 0 auto;max-width:min(18rem,45%);margin-left:auto}
 .lp-next{display:inline-flex;align-items:center;justify-content:center;padding-block:var(--s2);text-align:center}
-.lp-hero .btn,.lp-head .btn,.lp-plate .btn,.lpb,.lp-ring{white-space:normal;text-align:center;padding-block:var(--s2)}
+.lp-hero .btn,.lp-head .btn,.lp-plate .btn,.lpb{white-space:normal;text-align:center;padding-block:var(--s2)}
 @media(max-width:40rem){.lp-tb nav{display:none}}
 .lp-tag{display:inline-block;font-size:var(--t-sm)}
 .lp-head{display:flex;flex-direction:column;align-items:flex-start;gap:var(--s4)}
@@ -29,7 +28,6 @@ const landingBaseCSS = `
 .lp-head .lede{max-width:var(--measure)}
 .lp-strip{list-style:none;display:flex;flex-wrap:wrap}
 .lpb{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:2.5rem;padding:var(--s2) var(--s4);border-radius:var(--r);background:var(--primary);color:var(--on-p);font-size:var(--t-md);font-weight:500}
-.lp-ring{display:inline-flex;align-items:center;justify-content:center;min-height:2.5rem;padding:var(--s2) var(--s4);border-radius:999px;box-shadow:inset 0 0 0 1px var(--lp);color:var(--lp);font-size:var(--t-md);font-weight:500}
 .lp-foot .lp-links{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s4) var(--s6)}
 .lp-foot nav{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
 .lp-foot nav a{color:var(--text);font-size:var(--t-md)}
@@ -44,17 +42,10 @@ const landingBaseCSS = `
 .plan h3,.plan p{max-width:none}
 .points,.plans{align-items:stretch}
 @container (max-width:40rem){.lp-head .btn{width:100%}}
-@media(forced-colors:active){.lp-next,.lp-ring,.lp-frame,.lp-pic,.pt,.plan,.plan .btn.ghost,.lp-tag,.lp-plate{border:1px solid CanvasText}}
+@media(forced-colors:active){.lp-next,.pt,.plan,.plan .btn.ghost,.lp-tag,.lp-plate{border:1px solid CanvasText}}
 .lp-tb a:focus-visible,.lp-mn a:focus-visible,.lp-mn button:focus-visible,.lp-fw a:focus-visible{outline-color:var(--lg)}
 .lp-plate a:focus-visible,.lp-plate button:focus-visible{outline-color:var(--on-p)}
 `
-
-var landingFlavourCSS = map[landingFlavour]string{
-	flavourSmooth:  landingSmoothCSS,
-	flavourNeon:    landingNeonCSS,
-	flavourMinimal: landingMinimalCSS,
-	flavourCute:    landingCuteCSS,
-}
 
 const landingSmoothCSS = `
 @fl{--r:.875rem;--r-sm:.5rem;--t-h1:clamp(2.2rem,1.2rem + 4vw,4.2rem);--t-h2:clamp(1.8rem,1rem + 3.4vw,3.5rem);--t-card:clamp(1.4rem,1.1rem + 1vw,1.75rem);--t-lede:1.1rem;--sec:clamp(4.5rem,9vw,6rem);--tp:clamp(1.75rem,4.4vw,3rem);--gp:clamp(1rem,2vw,1.5rem)}

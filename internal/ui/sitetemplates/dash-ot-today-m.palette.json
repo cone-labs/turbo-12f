@@ -1,0 +1,12 @@
+{
+ "source": "demo.open-todo.app/snapshots/otd-today-390.html",
+ "bg": "oklch(0.9542 0.0034 248)",
+ "text": "oklch(0.2126 0.0067 258)",
+ "primary": "oklch(0.5081 0.1049 166)",
+ "secondary": "oklch(0.5283 0.1796 27)",
+ "accent": "oklch(0.4921 0.1095 66)",
+ "colours": {
+  "mapped": 223,
+  "kept": 24
+ }
+}

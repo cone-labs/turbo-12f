@@ -1,10 +1,6 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
-	"testing"
-
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
@@ -66,48 +62,5 @@ func relaySpec() rolecontext.MockUISpec {
 func ledgerSpec() rolecontext.MockUISpec {
 	s := householdSpec()
 	s.Mood, s.Brand = "dark", "Fairhaven Household"
-	return s
-}
-
-func proSamples() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{
-		"pro-budget": householdSpec(), "pro-studio": studioSpec(), "pro-relay": relaySpec(), "pro-ledger": ledgerSpec(),
-	}
-}
-
-// TestWriteProSamples writes every screen of the pro samples in every design and device.
-func TestWriteProSamples(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_HTML_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_HTML_DIR names the folder the sample pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, spec := range proSamples() {
-		for _, s := range spec.Screens {
-			for _, design := range allDesigns {
-				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
-					if err := os.WriteFile(filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
-	}
-}
-
-// plannerView is an app as the planner flavour draws it: a calm mood and a first screen that is not a screen of numbers, so a test of the
-// planner's rail, rows and day grid does not land on the pro shell.
-func plannerView(s rolecontext.MockUISpec) rolecontext.MockUISpec {
-	s.Mood = "calm"
-	s.Screens = append([]rolecontext.MockScreen(nil), s.Screens...)
-	for range s.Screens {
-		if !proApp(s) {
-			break
-		}
-		s.Screens = append(s.Screens[1:len(s.Screens):len(s.Screens)], s.Screens[0])
-	}
 	return s
 }

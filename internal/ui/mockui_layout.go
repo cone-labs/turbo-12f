@@ -330,17 +330,6 @@ func layoutOf(s rolecontext.MockScreen) string {
 	return layoutList
 }
 
-func composedOutsideItsFamily(s rolecontext.MockScreen) bool {
-	if s.Layout != "" {
-		return true
-	}
-	switch layoutOf(s) {
-	case layoutDetail, layoutForm, layoutSettings:
-		return true
-	}
-	return false
-}
-
 func creates(cta string) (verb, what string, ok bool) {
 	v, rest, _ := strings.Cut(strings.TrimSpace(cta), " ")
 	switch strings.ToLower(v) {

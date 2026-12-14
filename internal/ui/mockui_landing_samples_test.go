@@ -1,10 +1,6 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
-	"testing"
-
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
@@ -159,28 +155,6 @@ func landingSamples() map[string]rolecontext.MockUISpec {
 	return map[string]rolecontext.MockUISpec{"physio": physioLanding(), "relay": relayLanding(), "quill": quillLanding(), "quill-light": quillLight(), "loaf": loafLanding(), "tangle": tangleLanding(), "vows": vowsLanding()}
 }
 
-func TestWriteLandingSamples(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_HTML_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_HTML_DIR names the folder the sample pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, spec := range landingSamples() {
-		for _, s := range spec.Screens {
-			for _, design := range []string{designCircuit, designPaddock, designBrand} {
-				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
-					if err := os.WriteFile(filepath.Join(dir, "landing-"+name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
-	}
-}
-
 // landingThemes are palettes a person might choose: pastel, dark, a yellow primary on white, greys, neon on black.
 func landingThemes() map[string]rolecontext.MockTheme {
 	return map[string]rolecontext.MockTheme{
@@ -196,85 +170,5 @@ func landingThemes() map[string]rolecontext.MockTheme {
 		"midnight": sampleTheme("#1a1033", "#25194a", "#f5f0ff", "#b9a8e6", "#a855f7", "#f472b6", "#facc15"),
 		"charcoal": sampleTheme("#262626", "#303030", "#fafafa", "#bdbdbd", "#ff6a3d", "#ffd166", "#06d6a0"),
 		"ice":      sampleTheme("#eef6fb", "#ffffff", "#0b2540", "#3b5a78", "#2563eb", "#0ea5e9", "#d97706"),
-	}
-}
-
-// landingStress draws the loaf page in many palettes and every mood, so a browser can check each flavour keeps its text readable.
-func TestWriteLandingStress(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_STRESS_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_STRESS_DIR names the folder the stress pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	themes := landingThemes()
-	for tn, th := range themes {
-		for _, mood := range rolecontext.MockMoods {
-			for _, n := range []int{3, 6} {
-				spec := loafLanding()
-				spec.Theme, spec.Mood = th, mood
-				spec.Screens[0].Items = spec.Screens[0].Items[:n]
-				for _, s := range spec.Screens {
-					for _, design := range []string{designCircuit, designBrand} {
-						for _, device := range []string{"desktop", "tablet", "mobile"} {
-							doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
-							name := tn + "-" + mood + "-" + string(rune('0'+n)) + "__" + s.ID + "__" + design + "__" + device + ".html"
-							if err := os.WriteFile(filepath.Join(dir, name), []byte(doc), 0o644); err != nil {
-								t.Fatal(err)
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
-// TestWriteLandingEdges draws the awkward shapes of a spec (long words, no items, many items, no tagline, no action) in every flavour.
-func TestWriteLandingEdges(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_EDGE_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_EDGE_DIR names the folder the edge pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	long := "Pneumonoultramicroscopicsilicovolcanoconiosis-appointments-and-more"
-	shapes := map[string]func(s *rolecontext.MockUISpec){
-		"long": func(s *rolecontext.MockUISpec) {
-			s.Brand = "Maple Street Physiotherapy and Wellbeing Co"
-			s.Screens[0].Headline = "Physiotherapy-without-the-waiting-" + long
-			s.Screens[0].Cta = "Book your very first assessment appointment with us today"
-			s.Screens[0].Eyebrow = "Physiotherapy in the heart of Leeds city centre since 1998"
-		},
-		"none": func(s *rolecontext.MockUISpec) { s.Screens[0].Items = nil; s.Screens[1].Items = nil },
-		"many": func(s *rolecontext.MockUISpec) {
-			s.Screens[0].Items = append(s.Screens[0].Items, s.Screens[0].Items...)
-			s.Screens[0].Items = append(s.Screens[0].Items, s.Screens[0].Items[:5]...)
-		},
-		"bare": func(s *rolecontext.MockUISpec) {
-			s.Screens[0].Tagline, s.Screens[0].Eyebrow, s.Screens[0].Cta = "", "", ""
-			s.Screens = s.Screens[:1]
-		},
-		"longnav": func(s *rolecontext.MockUISpec) {
-			s.Screens[1].Name = "Prices and packages for every course of treatment"
-			s.Screens[1].Headline = long
-		},
-	}
-	for sn, shape := range shapes {
-		for _, base := range []string{"physio", "relay", "quill-light", "loaf"} {
-			spec := landingSamples()[base]
-			spec.Screens = append([]rolecontext.MockScreen(nil), spec.Screens...)
-			shape(&spec)
-			for _, s := range spec.Screens {
-				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, designBrand, "n", mockNow)
-					if err := os.WriteFile(filepath.Join(dir, sn+"-"+base+"__"+s.ID+"__"+device+".html"), []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
 	}
 }

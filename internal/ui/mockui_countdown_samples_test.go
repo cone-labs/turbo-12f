@@ -1,10 +1,6 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
-	"testing"
-
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
@@ -83,27 +79,5 @@ func cdNewYearSpec() rolecontext.MockUISpec {
 func cdSamples() map[string]rolecontext.MockUISpec {
 	return map[string]rolecontext.MockUISpec{
 		"countdown-wedding": cdWeddingSpec(), "countdown-launch": cdLaunchSpec(), "countdown-birthday": cdBirthdaySpec(), "countdown-newyear": cdNewYearSpec(),
-	}
-}
-
-func TestWriteCountdownSamples(t *testing.T) {
-	dir := os.Getenv("T12_MOCK_HTML_DIR")
-	if dir == "" {
-		t.Skip("T12_MOCK_HTML_DIR names the folder the sample pages are written to")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for name, spec := range cdSamples() {
-		for _, s := range spec.Screens {
-			for _, design := range []string{designCircuit, designPaddock, designBrand} {
-				for _, device := range []string{"desktop", "tablet", "mobile"} {
-					doc := renderMockUI(spec, s.ID, device, design, "n", mockNow)
-					if err := os.WriteFile(filepath.Join(dir, name+"__"+s.ID+"__"+design+"__"+device+".html"), []byte(doc), 0o644); err != nil {
-						t.Fatal(err)
-					}
-				}
-			}
-		}
 	}
 }

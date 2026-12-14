@@ -8,53 +8,24 @@ import (
 	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
 )
 
-func (c *mockCtx) frame(right, main, familyCSS string) (css, body string) {
-	nav := c.nav("")
-	if c.appShell() {
-		nav = c.railNav()
-	}
-	return layoutsCSS + appCSS + familyCSS, fmt.Sprintf(`<div class="app"%s><header class="tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav>%s</header><main class="mn">%s</main></div>`,
-		c.shellAttrs(), c.brandMark(), nav, right, main)
+func (c *mockCtx) frame(main, familyCSS string) (css, body string) {
+	return layoutsCSS + appCSS + familyCSS, fmt.Sprintf(`<div class="app"><header class="tb" data-k="topbar">%s<nav aria-label="Screens">%s</nav></header><main class="mn">%s</main></div>`,
+		c.brandMark(), c.nav(""), main)
 }
 
 func (c *mockCtx) appPage() (css, body string) {
-	return c.frame("", c.composeScreen(), c.flavourCSS())
+	return c.frame(c.composeScreen(), "")
 }
 
 func (c *mockCtx) template() (css, body string) {
-	s, layout := c.scr, layoutOf(c.scr)
-	if c.pro() {
-		return c.proPage()
-	}
+	layout := layoutOf(c.scr)
 	switch c.spec.Template {
-	case rolecontext.TemplateMobileApp:
-		return c.mobileApp()
-	case rolecontext.TemplateCountdown:
-		if s.Target != "" || layout == layoutForm || layout == layoutList || layout == layoutCalendar {
-			return c.countdownPage()
-		}
 	case rolecontext.TemplateGame:
 		return c.gameTemplate(layout)
 	case rolecontext.TemplateLanding:
 		if layout == layoutList || layout == layoutChart {
 			return c.landingPage()
 		}
-	case rolecontext.TemplatePortfolio:
-		switch layout {
-		case layoutList:
-			return c.frame("", c.portfolioMain(), portfolioCSS)
-		case layoutDetail:
-			return c.frame("", c.caseMain(), portfolioCSS)
-		}
-	case rolecontext.TemplateBlog:
-		switch layout {
-		case layoutList:
-			return c.frame(c.topRight(), c.blogMain(), c.blogCSS())
-		case layoutDetail:
-			return c.frame(c.topRight(), c.articleMain(), c.blogCSS())
-		}
-	case rolecontext.TemplateEcommerce:
-		return c.shopTemplate(layout)
 	}
 	return c.appPage()
 }
@@ -66,11 +37,7 @@ func (c *mockCtx) brandMark() string {
 		initial = strings.ToUpper(string(r[:1]))
 	}
 	first := c.spec.Screens[0].ID
-	mark := fmt.Sprintf(`<a class="brand" href="%s" data-screen="%s"><i>%s</i><span>%s</span></a>`, esc(c.screenURL(first)), esc(first), esc(initial), esc(c.spec.Brand))
-	if c.plannerShell() && c.sideNav() && c.device != "mobile" {
-		return c.plannerHead(mark)
-	}
-	return mark
+	return fmt.Sprintf(`<a class="brand" href="%s" data-screen="%s"><i>%s</i><span>%s</span></a>`, esc(c.screenURL(first)), esc(first), esc(initial), esc(c.spec.Brand))
 }
 
 func cmpStr(a, fallback string) string {
@@ -78,31 +45,6 @@ func cmpStr(a, fallback string) string {
 		return a
 	}
 	return fallback
-}
-
-func (c *mockCtx) opening(actions, visual string) string {
-	s := c.scr
-	var b strings.Builder
-	if visual != "" {
-		b.WriteString(`<header class="hero split" data-k="hero"><div class="hcol">`)
-	} else {
-		b.WriteString(`<header class="hero" data-k="hero">`)
-	}
-	if s.Eyebrow != "" {
-		fmt.Fprintf(&b, `<p class="eyb">%s</p>`, esc(s.Eyebrow))
-	}
-	fmt.Fprintf(&b, `<h1 class="display">%s</h1>`, esc(s.Headline))
-	if s.Tagline != "" {
-		fmt.Fprintf(&b, `<p class="lede">%s</p>`, esc(s.Tagline))
-	}
-	if actions != "" {
-		fmt.Fprintf(&b, `<div class="acts-row">%s</div>`, actions)
-	}
-	if visual != "" {
-		b.WriteString(`</div>` + visual)
-	}
-	b.WriteString(`</header>`)
-	return b.String()
 }
 
 func (c *mockCtx) ctaButton(class string) string {
@@ -133,17 +75,6 @@ func plate(i int) string {
 		shapes = `<path d="M0 96 L70 24 L96 24 L26 96Z" style="fill:var(--primary);opacity:.8"/><path d="M52 120 L122 48 L148 48 L78 120Z" style="fill:var(--secondary);opacity:.8"/>`
 	}
 	return `<div class="plate"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` + shapes + `</svg></div>`
-}
-
-func windowPlate() string {
-	return `<div class="plate"><svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` +
-		`<rect x="12" y="12" width="136" height="96" rx="8" style="fill:var(--bg);stroke:var(--line)"/>` +
-		`<path d="M20 12h26v96H20a8 8 0 0 1-8-8V20a8 8 0 0 1 8-8z" style="fill:var(--field)"/>` +
-		`<rect x="20" y="26" width="18" height="4" rx="2" style="fill:var(--primary)"/><rect x="20" y="38" width="18" height="4" rx="2" style="fill:var(--text);opacity:.2"/><rect x="20" y="50" width="18" height="4" rx="2" style="fill:var(--text);opacity:.2"/>` +
-		`<circle cx="62" cy="30" r="4" style="fill:none;stroke:var(--muted)"/><rect x="72" y="27" width="60" height="6" rx="3" style="fill:var(--text);opacity:.16"/>` +
-		`<rect x="54" y="42" width="86" height="20" rx="5" style="fill:var(--primary);opacity:.14"/><circle cx="62" cy="52" r="4" style="fill:var(--primary)"/><rect x="72" y="49" width="44" height="6" rx="3" style="fill:var(--primary);opacity:.6"/>` +
-		`<circle cx="62" cy="74" r="4" style="fill:none;stroke:var(--muted)"/><rect x="72" y="71" width="52" height="6" rx="3" style="fill:var(--text);opacity:.16"/>` +
-		`<rect x="104" y="90" width="36" height="10" rx="5" style="fill:var(--primary)"/></svg></div>`
 }
 
 func gridCols(n int) (wide, mid int) {
@@ -218,9 +149,9 @@ func ghostIf(cta string) string {
 }
 
 const plateCSS = `
-.shelf,.points,.plans{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:var(--s6) var(--s5)}
-@container (max-width:60rem){.shelf,.points,.plans{grid-template-columns:repeat(var(--cm),minmax(0,1fr))}}
-@container (max-width:36rem){.shelf,.points,.plans{grid-template-columns:repeat(var(--cs),minmax(0,1fr));gap:var(--s5) var(--s3)}}
+.points,.plans{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:var(--s6) var(--s5)}
+@container (max-width:60rem){.points,.plans{grid-template-columns:repeat(var(--cm),minmax(0,1fr))}}
+@container (max-width:36rem){.points,.plans{grid-template-columns:repeat(var(--cs),minmax(0,1fr));gap:var(--s5) var(--s3)}}
 `
 
 const gameCSS = `
@@ -271,7 +202,7 @@ func gameFrame(main string) (css, body string) {
 func (c *mockCtx) gameTemplate(layout string) (string, string) {
 	if !isActionGame(c.spec) {
 		if c.idx == 0 && (layout == layoutList || layout == layoutChart || layout == layoutBoard) {
-			return c.frame("", c.gameMain(), gameCSS)
+			return c.frame(c.gameMain(), gameCSS)
 		}
 		return c.appPage()
 	}

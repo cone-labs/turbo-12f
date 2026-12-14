@@ -1,0 +1,12 @@
+{
+ "source": "t12 /c/r-20261201-090000-0003/overview",
+ "bg": "oklch(0.1543 0 0)",
+ "text": "oklch(1 0 0)",
+ "primary": "oklch(0.7576 0.159 56)",
+ "secondary": "oklch(0.8174 0.1795 327)",
+ "accent": "oklch(0.7845 0.1325 182)",
+ "colours": {
+  "mapped": 121,
+  "kept": 35
+ }
+}

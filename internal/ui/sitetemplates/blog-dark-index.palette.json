@@ -1,0 +1,12 @@
+{
+ "source": "linear.app/now",
+ "bg": "oklch(0.139 0.0029 246)",
+ "text": "oklch(0.9784 0.0011 197)",
+ "primary": "oklch(0.5674 0.1585 275)",
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 87,
+  "kept": 7
+ }
+}
