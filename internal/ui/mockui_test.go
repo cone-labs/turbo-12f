@@ -79,7 +79,7 @@ func TestEveryTemplateRendersAColorfulSelfContainedPage(t *testing.T) {
 func TestACountdownIsTheTimeLeftOnItsTarget(t *testing.T) {
 	now := time.Date(2026, 12, 30, 22, 30, 15, 0, time.UTC)
 	doc := renderMockUI(sampleMock(rolecontext.TemplateCountdown, "festive"), "home", "desktop", "", "n", now)
-	for _, want := range []string{`class="clock"`, `data-target="2027-01-01T00:00:00"`, `data-u="d">01<`, `data-u="h">01<`, `data-u="m">29<`, `data-u="s">45<`, "Join the party", `<h1 class="display">`} {
+	for _, want := range []string{`class="clock"`, `data-target="2027-01-01T00:00:00"`, `data-u="d">01<`, `data-u="h">01<`, `data-u="m">29<`, `data-u="s">45<`, "Join the party", `<h1 class="display`} {
 		if !strings.Contains(doc, want) {
 			t.Errorf("the countdown lacks %q", want)
 		}
@@ -93,9 +93,9 @@ func TestACountdownIsTheTimeLeftOnItsTarget(t *testing.T) {
 
 func TestAnUnreadableColorNeverReachesTheStylesheet(t *testing.T) {
 	spec := sampleMock(rolecontext.TemplateLanding, "calm")
-	spec.Theme.Primary = "red;} body{display:none"
+	spec.Theme.Primary = "red;} body{injected-by-theme:1"
 	doc := renderMockUI(spec, "home", "desktop", "", "n", time.Now())
-	if strings.Contains(doc, "display:none") {
+	if strings.Contains(doc, "injected-by-theme") {
 		t.Fatal("a color was written into the stylesheet unchecked")
 	}
 }

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"testing"
@@ -147,10 +148,58 @@ func actionGameSpec() rolecontext.MockUISpec {
 	}
 }
 
-func familySpecs() map[string]rolecontext.MockUISpec {
-	return map[string]rolecontext.MockUISpec{
-		"countdown": countdownSpec(), "landing": landingSpec(), "portfolio": portfolioSpec(), "shop": shopSpec(), "game": gameSpec(), "action-game": actionGameSpec(),
+func weddingSpec() rolecontext.MockUISpec {
+	return rolecontext.MockUISpec{
+		Template: rolecontext.TemplateCountdown, Mood: "elegant", Font: "serif", Brand: "Ana & Tomas",
+		Theme: sampleTheme("#fbf7f1", "#ffffff", "#2a2118", "#6b5d4d", "#7c3a2d", "#a8754f", "#b08d57"),
+		Screens: []rolecontext.MockScreen{
+			{ID: "home", Name: "Countdown", Eyebrow: "Saturday, 12 June 2027 · Lisbon", Headline: "We are getting married", Tagline: "Join us for the ceremony, dinner and dancing at Quinta do Vale.", Cta: "Send your RSVP", Target: "2027-06-12T16:00:00",
+				Items: []rolecontext.MockItem{
+					{Title: "Ceremony", Text: "In the garden, seats from 15:30", Meta: "16:00"},
+					{Title: "Drinks on the terrace", Text: "Music and canapés while we take photos", Meta: "17:00"},
+					{Title: "Dinner", Text: "Long tables under the pergola", Meta: "19:00"},
+					{Title: "First dance", Text: "Then the floor is yours", Meta: "21:30"},
+				}},
+			{ID: "rsvp", Name: "RSVP", Headline: "Will you join us?", Tagline: "Please reply by 1 May so we can plan the tables.", Cta: "Send reply",
+				Items: []rolecontext.MockItem{{Title: "Full name", Meta: "Your name"}, {Title: "Guests", Meta: "2"}, {Title: "Dietary needs", Text: "Anything the kitchen should know"}, {Title: "Message", Text: "A note for the couple"}}},
+			{ID: "travel", Name: "Travel", Headline: "Getting there", Tagline: "Lisbon airport is 25 minutes from the venue.",
+				Items: []rolecontext.MockItem{{Title: "Airport", Text: "Humberto Delgado, taxis wait outside arrivals", Meta: "25 min"}, {Title: "Hotel block", Text: "Quote Ana & Tomas at the Hotel Avenida", Meta: "€120 per night"}, {Title: "Shuttle", Text: "Leaves the hotel at 14:45 and returns at midnight", Meta: "Free"}}},
+		},
 	}
+}
+
+func sproutSpec() rolecontext.MockUISpec {
+	return rolecontext.MockUISpec{
+		Template: rolecontext.TemplateMobileApp, Mood: "calm", Font: "rounded", Brand: "SproutDo",
+		Theme: sampleTheme("#f6faf5", "#ffffff", "#14231a", "#4c6355", "#2f7d4f", "#1f5c3a", "#d97706"),
+		Screens: []rolecontext.MockScreen{
+			{ID: "today", Name: "Today", Eyebrow: "Tuesday 9 December", Headline: "Today", Tagline: "Three of five habits left.", Cta: "Add habit",
+				Items: []rolecontext.MockItem{
+					{Title: "Drink two litres of water", Text: "Morning glass counts", Meta: "Done"},
+					{Title: "Read ten pages", Text: "Before bed", Meta: "Evening"},
+					{Title: "Stretch for five minutes", Meta: "Overdue"},
+					{Title: "Water the basil", Text: "Window shelf", Meta: "Waiting for sunlight"},
+					{Title: "Walk after lunch", Meta: "This week"},
+				}},
+			{ID: "streaks", Name: "Streaks", Eyebrow: "Last 7 days", Headline: "Streaks", Tagline: "Days you kept each habit this week.",
+				Items: []rolecontext.MockItem{
+					{Title: "Water", Meta: "6 / 7 days"}, {Title: "Reading", Meta: "4 / 7 days"}, {Title: "Stretching", Meta: "2 / 7 days"}, {Title: "Walking", Meta: "7 / 7 days"},
+				}},
+			{ID: "new-habit", Name: "New habit", Headline: "New habit", Cta: "Save habit",
+				Items: []rolecontext.MockItem{{Title: "Name", Text: "What do you want to keep doing"}, {Title: "Repeat", Meta: "Every day"}, {Title: "Reminder", Meta: "08:00"}, {Title: "Notes"}}},
+			{ID: "settings", Name: "Settings", Headline: "Settings",
+				Items: []rolecontext.MockItem{{Title: "Daily reminder", Meta: "On"}, {Title: "Week starts on", Meta: "Monday"}, {Title: "Sound", Meta: "Off"}, {Title: "Export data", Text: "A CSV of every habit and day"}}},
+		},
+	}
+}
+
+func familySpecs() map[string]rolecontext.MockUISpec {
+	specs := map[string]rolecontext.MockUISpec{
+		"countdown": countdownSpec(), "landing": landingSpec(), "portfolio": portfolioSpec(), "shop": shopSpec(), "game": gameSpec(), "action-game": actionGameSpec(),
+		"wedding": weddingSpec(), "sprout": sproutSpec(),
+	}
+	maps.Copy(specs, contentSpecs())
+	return specs
 }
 
 func TestWriteMockSamples(t *testing.T) {
