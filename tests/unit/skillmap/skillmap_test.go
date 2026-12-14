@@ -16,7 +16,7 @@ func TestTheFactorysSkillMapIsReady(t *testing.T) {
 	if problems := m.Check(); len(problems) != 0 {
 		t.Fatalf("the project gate would refuse the factory's own skills: %v", problems)
 	}
-	for _, role := range []string{"context-creator", "analyzer", "engineer", "code-review", "red-team", "deslop"} {
+	for _, role := range []string{"context-creator", "analyzer", "designer", "engineer", "code-review", "red-team", "deslop"} {
 		text, items, err := skillmap.For(role)
 		if err != nil || len(items) != len(m.Roles[role]) || len(items) == 0 {
 			t.Fatalf("%s: %v %+v", role, err, items)
@@ -49,15 +49,15 @@ func TestTheReadinessCheckNamesAChangedPinAndAMissingSkill(t *testing.T) {
 
 func TestForContextFiltersConditionalSkillsAndPreservesFor(t *testing.T) {
 	allText, allItems, err := skillmap.For("engineer")
-	if err != nil || len(allItems) != 5 || !strings.Contains(allText, "### Skill: frontend-design") || !strings.Contains(allText, "### Skill: pick-ui-library") || !strings.Contains(allText, "### Skill: integrations") {
-		t.Fatalf("For(engineer) = %v, %d items, want all 5 including the UI and integrations skills", err, len(allItems))
+	if err != nil || len(allItems) != 6 || !strings.Contains(allText, "### Skill: frontend-design") || !strings.Contains(allText, "### Skill: pick-ui-library") || !strings.Contains(allText, "### Skill: design-taste") || !strings.Contains(allText, "### Skill: integrations") {
+		t.Fatalf("For(engineer) = %v, %d items, want all 6 including the UI and integrations skills", err, len(allItems))
 	}
 
 	nonUIText, nonUIItems, err := skillmap.ForContext("engineer", []string{"cli"})
 	if err != nil || len(nonUIItems) != 2 {
 		t.Fatalf("ForContext(engineer, cli) = %v, %d items, want 2 untagged skills", err, len(nonUIItems))
 	}
-	for _, omitted := range []string{"### Skill: frontend-design", "### Skill: pick-ui-library"} {
+	for _, omitted := range []string{"### Skill: frontend-design", "### Skill: pick-ui-library", "### Skill: design-taste"} {
 		if strings.Contains(nonUIText, omitted) {
 			t.Errorf("non-UI prompt should omit %q", omitted)
 		}
@@ -69,8 +69,8 @@ func TestForContextFiltersConditionalSkillsAndPreservesFor(t *testing.T) {
 	}
 
 	uiText, uiItems, err := skillmap.ForContext("engineer", []string{"ui"})
-	if err != nil || len(uiItems) != 4 || !strings.Contains(uiText, "### Skill: frontend-design") || !strings.Contains(uiText, "### Skill: pick-ui-library") {
-		t.Fatalf("ForContext(engineer, ui) = %v, %d items, want all 4 including UI skills", err, len(uiItems))
+	if err != nil || len(uiItems) != 5 || !strings.Contains(uiText, "### Skill: frontend-design") || !strings.Contains(uiText, "### Skill: pick-ui-library") || !strings.Contains(uiText, "### Skill: design-taste") {
+		t.Fatalf("ForContext(engineer, ui) = %v, %d items, want all 5 including UI skills", err, len(uiItems))
 	}
 
 	intText, intItems, err := skillmap.ForContext("engineer", []string{integrations.Tag})

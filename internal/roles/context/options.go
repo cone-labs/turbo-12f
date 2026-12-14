@@ -84,6 +84,8 @@ type Options struct {
 	Mode            Mode
 	Images          []string
 	RedrawMock      bool
+	Designer        bool
+	DesignerTimeout time.Duration
 	Catalogue       fs.FS
 	Files           fs.FS
 	MaxCost         *float64
