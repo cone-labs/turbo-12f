@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/skills"
+	"github.com/cone-labs/turbo-12f/internal/skills"
 )
 
 func dumped(t *testing.T, text string) string {

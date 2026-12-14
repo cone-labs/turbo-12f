@@ -6,27 +6,18 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
-
-func factoryScriptsDir(t *testing.T) string {
-	t.Helper()
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("runtime.Caller failed")
-	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "scripts"))
-}
 
 func TestInstallLaunchAgentsValidationAndXMLEscape(t *testing.T) {
 	t.Parallel()
-	script := filepath.Join(factoryScriptsDir(t), "install-launchagents.sh")
+	script := repo.Path("scripts", "install-launchagents.sh")
 
 	for _, bad := range []string{"0", "abc", "-5"} {
 		cmd := exec.Command("bash", script, "--interval", bad)
@@ -86,7 +77,6 @@ func TestInstallLaunchAgentsValidationAndXMLEscape(t *testing.T) {
 
 func setupAutoupdateFixture(t *testing.T) (seedDir, binDir, commitSHA string, baseEnv []string) {
 	t.Helper()
-	scriptsDir := factoryScriptsDir(t)
 
 	seedDir = filepath.Join(t.TempDir(), "seed")
 	if err := os.MkdirAll(filepath.Join(seedDir, "scripts"), 0o755); err != nil {
@@ -102,7 +92,7 @@ func setupAutoupdateFixture(t *testing.T) (seedDir, binDir, commitSHA string, ba
 		t.Fatal(err)
 	}
 	for _, name := range []string{"autoupdate.sh", "autoupdate-docker.sh", "container-engine.sh", "install-launchagents.sh"} {
-		data, err := os.ReadFile(filepath.Join(scriptsDir, name))
+		data, err := os.ReadFile(repo.Path("scripts", name))
 		if err != nil {
 			t.Fatal(err)
 		}

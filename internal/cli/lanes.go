@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 func laneRole(run model.Run, role, unit string) (string, error) {
@@ -27,10 +27,14 @@ func checkLaneWorktree(e env, lane map[string]any) error {
 	return checkTree(e, model.Str(lane["worktree"]), model.Str(lane["branch"]))
 }
 
-func laneRunOf(home record.Home, run model.Run) model.Run {
+func laneRunOf(home record.Home, run model.Run) (model.Run, error) {
+	laneOps, err := model.LaneOpsUsed(home, model.TaskID(run))
+	if err != nil {
+		return nil, err
+	}
 	budgets := model.Obj(run["budgets"])
-	budgets["ops_used"] = model.Int(budgets["ops_used"]) + model.LaneOpsUsed(home, model.TaskID(run))
-	return run
+	budgets["ops_used"] = model.Int(budgets["ops_used"]) + laneOps
+	return run, nil
 }
 
 func escalateLane(host stepHost, lane map[string]any, question string) error {
@@ -70,7 +74,11 @@ func integrateLane(e env, home record.Home, taskID, unit string) error {
 	if err != nil {
 		return err
 	}
-	if err := model.CheckBudgets(laneRunOf(home, model.Clone(run))); err != nil {
+	budgeted, err := laneRunOf(home, model.Clone(run))
+	if err != nil {
+		return err
+	}
+	if err := model.CheckBudgets(budgeted); err != nil {
 		return err
 	}
 	if err := requireProbes(run); err != nil {
@@ -121,7 +129,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	if status := model.Str(lane["status"]); status != "paused" {
 		return fmt.Errorf("lane %s is %s, not paused", unit, profile.Repr(status))
 	}
-	if repairCap.set {
+	if repairCap.isSet {
 		return errors.New("--repair-cap belongs to the run: resume without --unit")
 	}
 	pending := model.OpenEscalation(lane)
@@ -133,7 +141,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	}
 	limit := tdd.CycleLimit(run, lane)
 	cycleLimit := limit
-	if cycleLimitFlag.set {
+	if cycleLimitFlag.isSet {
 		cycleLimit = cycleLimitFlag.value
 	}
 	if cycleLimit < limit {
@@ -148,7 +156,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	shareOps, hasOps := model.Obj(lane["budget"])["op_limit"]
 	ops := model.Int(shareOps)
 	opLimit := ops
-	if opLimitFlag.set {
+	if opLimitFlag.isSet {
 		opLimit = opLimitFlag.value
 		if !hasOps || opLimit <= ops {
 			return fmt.Errorf("--op-limit can only raise the lane's operation share (now %s)", profile.Repr(shareOps))
@@ -198,7 +206,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	if cycleLimit != limit {
 		budget["cycle_limit"] = cycleLimit
 	}
-	if opLimitFlag.set {
+	if opLimitFlag.isSet {
 		budget["op_limit"] = opLimit
 	}
 	host := stepHost{env: e, home: home, run: run, lane: lane}

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func TestContextTurnRequiresDistinctChoicesAndAnAlignedRecommendation(t *testing.T) {

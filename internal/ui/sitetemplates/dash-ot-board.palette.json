@@ -1,0 +1,12 @@
+{
+ "source": "demo.open-todo.app/snapshots/otd-project-board.html",
+ "bg": "oklch(0.9542 0.0034 248)",
+ "text": "oklch(0.2126 0.0067 258)",
+ "primary": "oklch(0.5283 0.1796 27)",
+ "secondary": "oklch(0.3681 0.1677 314)",
+ "accent": "oklch(0.5081 0.1049 166)",
+ "colours": {
+  "mapped": 229,
+  "kept": 30
+ }
+}

@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
 )
 
 const tree = "0123456789abcdef0123456789abcdef01234567"
@@ -68,9 +68,9 @@ func TestTheReleaseGateIsGreenOnlyWhenEveryConditionHolds(t *testing.T) {
 	changed := []release.Carried{{Request: "r-a", Scenarios: []string{"BLOG-SC-001"}, Screens: []string{"home"}}}
 	later, earlier := time.Now().Add(time.Hour), time.Now().Add(-time.Hour)
 	for _, tc := range []struct {
-		name   string
-		change release.ScreenChange
-		lapsed bool
+		name     string
+		change   release.ScreenChange
+		isLapsed bool
 	}{
 		{"a later change of its own screen", release.ScreenChange{Screen: "home", At: later}, true},
 		{"a later change of a screen of the project it does not carry", release.ScreenChange{Screen: "settings", At: later}, false},
@@ -78,8 +78,8 @@ func TestTheReleaseGateIsGreenOnlyWhenEveryConditionHolds(t *testing.T) {
 		{"a change of its screen before the sign-off", release.ScreenChange{Screen: "home", At: earlier}, false},
 	} {
 		g := gate(t, release.GateInput{Ledger: l, Tree: tree, Carried: changed, ScreenChanges: []release.ScreenChange{tc.change}})
-		if lapsed := g.States["r-a"] == "sign-off lapsed: a screen changed"; lapsed != tc.lapsed {
-			t.Errorf("%s: lapsed %v, want %v: %+v", tc.name, lapsed, tc.lapsed, g)
+		if lapsed := g.States["r-a"] == "sign-off lapsed: a screen changed"; lapsed != tc.isLapsed {
+			t.Errorf("%s: lapsed %v, want %v: %+v", tc.name, lapsed, tc.isLapsed, g)
 		}
 	}
 

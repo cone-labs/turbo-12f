@@ -3,7 +3,7 @@ package sre
 import (
 	"context"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
 )
 
 func init() { importer.Register("sre", importer.OrderRelease+2, importFingerprints) }

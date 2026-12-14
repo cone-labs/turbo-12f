@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
 )
 
 const fixtures = "testdata/changes"

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 func engGreenCase(t *testing.T) (*engCase, string) {
@@ -583,7 +583,7 @@ func TestEngFinalPinsTheCandidateAndMovesToQC(t *testing.T) {
 func TestEngFinalAFailingFinalGoesBackToGreenWithFindings(t *testing.T) {
 	t.Parallel()
 	c := engToFinal(t)
-	c.failTests = true
+	c.shouldFailTests = true
 	_, err := c.eng.Final()
 	c.wantRefused(err, "tests")
 	engEqual(t, "step", c.step(), "green")

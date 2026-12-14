@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/setup"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/setup"
 )
 
 func TestAgentListsAllHarnessesModelsAndAvailability(t *testing.T) {

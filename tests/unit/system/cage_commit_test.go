@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cage"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagefix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/cage"
+	"github.com/cone-labs/turbo-12f/tests/support/cagefix"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func cageCommit(f *cagefix.Fixture, message string) (code int, stdout, stderr string) {

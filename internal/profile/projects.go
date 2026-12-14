@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/globs"
 )
 
 // projectNameRe is what a project may be called: it is also the `<name>` of an Asana

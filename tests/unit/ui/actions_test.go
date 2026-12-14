@@ -12,13 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/observer"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/observer"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func (a *app) slowT12(t *testing.T) (release func()) {

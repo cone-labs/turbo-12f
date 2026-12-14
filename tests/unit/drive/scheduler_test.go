@@ -10,19 +10,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/drive"
 )
 
 type board struct {
-	mu        sync.Mutex
-	rows      []*drive.Row
-	script    map[drive.Key][]drive.StepResult
-	started   []drive.Key
-	gate      chan struct{}
-	block     map[drive.Key]chan struct{}
-	events    chan drive.Key
-	nextAfter map[drive.Key][]string
-	refuse    bool
+	mu           sync.Mutex
+	rows         []*drive.Row
+	script       map[drive.Key][]drive.StepResult
+	started      []drive.Key
+	gate         chan struct{}
+	block        map[drive.Key]chan struct{}
+	events       chan drive.Key
+	nextAfter    map[drive.Key][]string
+	shouldRefuse bool
 }
 
 func (b *board) Rows() ([]drive.Row, error) {
@@ -57,7 +57,7 @@ func (b *board) Step(row drive.Row) drive.StepResult {
 	if queue := b.script[k]; len(queue) > 0 {
 		result, b.script[k] = queue[0], queue[1:]
 	}
-	if b.refuse {
+	if b.shouldRefuse {
 		return drive.StepResult{Line: "refused"}
 	}
 	if !result.RateLimited {
@@ -407,7 +407,7 @@ func TestAStepThatLeavesItsLaneWhereItWasIsNotRetriedAndStarvesNoSibling(t *test
 	t.Parallel()
 	for _, maxLanes := range []int{1, 2} {
 		b := newBoard(t)
-		b.refuse = true
+		b.shouldRefuse = true
 		b.lanes(maxLanes, "U1", "U2")
 		s := newSched(b)
 		untilQuiet(t, s, "t")
@@ -568,5 +568,41 @@ func TestALaneRowIsNamedAndAimedAtItsLane(t *testing.T) {
 	}
 	if run.Label() != "demo-1" || run.UnitArgs() != nil {
 		t.Errorf("run: %q %v", run.Label(), run.UnitArgs())
+	}
+}
+
+type panickingLane struct {
+	*board
+	unit string
+}
+
+func (p panickingLane) Step(row drive.Row) drive.StepResult {
+	if row.Unit == p.unit {
+		panic("lane exploded")
+	}
+	return p.board.Step(row)
+}
+
+func TestAStepThatPanicsIsRecordedAsAStuckLaneAndItsSiblingStillRuns(t *testing.T) {
+	t.Parallel()
+	b := newBoard(t)
+	b.lanes(2, "U1", "U2")
+	s := &sched{}
+	s.Scheduler = drive.NewScheduler(b, panickingLane{board: b, unit: "U1"}, drive.SchedulerOptions{
+		LaneCap: 4, BackoffBase: 10, BackoffMax: 25,
+		Sleep: func(d time.Duration) { s.slept, s.now = append(s.slept, d), s.now+d },
+		Now:   func() time.Time { return time.Unix(0, 0).Add(s.now) },
+		Out:   io.Discard,
+	})
+	untilQuiet(t, s, "t")
+	stuck := s.Stuck()
+	if why := stuck[drive.Key{Task: "t", Unit: "U1"}]; !strings.Contains(why, "step panic: lane exploded") {
+		t.Errorf("stuck = %v, want U1 recorded with the panic", stuck)
+	}
+	if _, bad := stuck[drive.Key{Task: "t", Unit: "U2"}]; bad {
+		t.Errorf("stuck = %v, the sibling lane must not be stuck", stuck)
+	}
+	if next := b.find(drive.Key{Task: "t", Unit: "U2"}).Next; next != "human: done" {
+		t.Errorf("U2 next = %q, want the sibling to have run", next)
 	}
 }

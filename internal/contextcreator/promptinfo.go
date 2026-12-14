@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
+	factory "github.com/cone-labs/turbo-12f/assets"
 )
 
 type PromptInfo struct {
@@ -42,7 +42,7 @@ func ReadPrompts(fsys fs.FS, files []string) ([]PromptInfo, error) {
 	for _, f := range files {
 		data, err := fs.ReadFile(fsys, f)
 		if err != nil {
-			return nil, fmt.Errorf("the factory has no %s: %v", f, err)
+			return nil, fmt.Errorf("the factory has no %s: %w", f, err)
 		}
 		info, err := ParsePrompt(f, data)
 		if err != nil {

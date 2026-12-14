@@ -3,7 +3,7 @@ package access
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
 )
 
 func TestWorkspaceTeamInheritanceAndManagement(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	gapprofile "github.com/huyle-gradion/turbo-12f/internal/profile"
+	gapprofile "github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 const (

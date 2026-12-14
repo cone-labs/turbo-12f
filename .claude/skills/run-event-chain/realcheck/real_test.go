@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanestate"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/tests/support/lanestate"
 )
 
 var rounds = envInt("RUN_EVENT_CHAIN_ROUNDS", 30)
@@ -219,7 +219,7 @@ func TestChainLaneEventNotRecordedAfterPause(t *testing.T) {
 		code, msg := t12(home, "escalate", "--unit", "U1", "--question", "late")
 		lane <- result{code, msg}
 	}()
-	time.Sleep(500 * time.Millisecond) // long enough for escalate to pass its phase check and block on the run lock
+	time.Sleep(500 * time.Millisecond)
 	close(proceed)
 	if err := <-held; err != nil {
 		t.Fatal(err)

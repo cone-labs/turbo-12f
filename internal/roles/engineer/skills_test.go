@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
 )
 
 func TestOnlyALaneWhoseSpecHasIntegrationsGetsTheIntegrationsSkill(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 func sbxTier(t *testing.T, tier string, spec runner.TierSpec) (runner.TierResult, time.Duration) {

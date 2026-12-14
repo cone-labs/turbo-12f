@@ -3,11 +3,12 @@ package contextcreator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/ccstate"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/ccstate"
+	"github.com/cone-labs/turbo-12f/internal/schema"
 )
 
 type LogEvent struct {
@@ -52,7 +53,7 @@ func validateEvent(ev Event) error {
 		return fmt.Errorf("the event is refused:\n%s", schema.Message(vs))
 	}
 	if ev.Type == EventPersonReply && ev.Author == "" {
-		return fmt.Errorf("the event is refused: a person's reply names its author")
+		return errors.New("the event is refused: a person's reply names its author")
 	}
 	return nil
 }
@@ -72,7 +73,7 @@ func (s Store) Events(id string) ([]LogEvent, error) {
 	for _, l := range lines {
 		var ev LogEvent
 		if err := json.Unmarshal(l.Line, &ev); err != nil {
-			return nil, fmt.Errorf("events of %s: %v", id, err)
+			return nil, fmt.Errorf("events of %s: %w", id, err)
 		}
 		out = append(out, ev)
 	}

@@ -1,0 +1,12 @@
+{
+ "source": "layout-2554f9.webflow.io__project/project/syntax-co",
+ "bg": "oklch(1 0 0)",
+ "text": "oklch(0.273 0.006 18)",
+ "primary": "oklch(0.4427 0.0928 155)",
+ "secondary": null,
+ "accent": null,
+ "colours": {
+  "mapped": 42,
+  "kept": 2
+ }
+}

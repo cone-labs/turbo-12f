@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 func providersLine(t *testing.T, overlay string) []string {

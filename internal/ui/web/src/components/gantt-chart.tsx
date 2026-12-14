@@ -204,7 +204,7 @@ const LaneStrip = memo(function LaneStrip({ lane, hideWaits }: { lane: LaneSumma
                 "min-w-2 basis-0 rounded-sm",
                 i.kind === "wait" ? cn(HATCH, "border-muted-foreground/60 border") : ownerOf(i.span.role).bg,
                 i.kind === "span" && failedExit(i.span) && "ring-destructive ring-2 ring-inset",
-                i.endMs === null && "motion-safe:animate-pulse",
+                i.endMs === null && "animate-pulse motion-reduce:animate-none",
               )}
             />
           ))}

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/access"
 )
 
 func TestAnyoneSignsUpAndWaitsForNobody(t *testing.T) {

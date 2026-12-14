@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 func ResolveProject(ctx context.Context, c *db.Client, conversation string) string {

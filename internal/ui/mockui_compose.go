@@ -8,18 +8,15 @@ import (
 	"strconv"
 	"strings"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func (c *mockCtx) composeScreen() string {
 	s := c.scr
 	layout := layoutOf(s)
-	if layout == layoutList && c.spec.Template == rolecontext.TemplateBlog {
-		layout = layoutFeed
-	}
 	verb, what, quickAdd := creates(s.Cta)
 	composer := quickAdd && layout == layoutList || layout == layoutDetail && quickAdd && commentThread(s)
-	cls := "page"
+	cls := "page ap"
 	if layout == layoutForm || layout == layoutSettings {
 		cls += " narrow"
 	}
@@ -39,14 +36,12 @@ func (c *mockCtx) composeScreen() string {
 		b.WriteString(c.settingsBody())
 	case layoutChart:
 		b.WriteString(c.chartBody())
-	case layoutFeed:
-		b.WriteString(c.feedBody())
 	case layoutCart:
 		b.WriteString(c.cartBody())
 	default:
+		b.WriteString(c.doneSummary())
 		if composer {
-			fmt.Fprintf(&b, `<div class="compose" data-k="compose">%s<span class="in">%s</span><button type="button" class="btn">%s</button></div>`,
-				iconPlus, esc(composerHint(verb, what)), esc(s.Cta))
+			b.WriteString(c.composeBar(verb, what))
 		}
 		b.WriteString(c.listBody())
 	}
@@ -54,10 +49,36 @@ func (c *mockCtx) composeScreen() string {
 	return b.String()
 }
 
+func (c *mockCtx) composeBar(verb, what string) string {
+	return fmt.Sprintf(`<div class="compose" data-k="compose">%s<span class="in">%s</span><button type="button" class="btn">%s</button></div>`,
+		iconPlus, esc(composerHint(verb, what)), esc(c.scr.Cta))
+}
+
+func taskLike(s rolecontext.MockScreen) bool {
+	text := strings.ToLower(s.ID + " " + s.Name + " " + s.Headline + " " + s.Cta)
+	return strings.Contains(text, "to-do") || strings.Contains(text, "todo") || hasAny(words(text), "task", "habit", "goal", "checklist", "streak", "chore", "routine", "reminder")
+}
+
+func (c *mockCtx) doneSummary() string {
+	items := c.scr.Items
+	done := 0
+	for _, it := range items {
+		if statusOf(it) == statusDone {
+			done++
+		}
+	}
+	if !taskLike(c.scr) || len(items) < 3 || len(items) > 14 || done == 0 {
+		return ""
+	}
+	return fmt.Sprintf(`<div class="prog" data-k="progress"><p><b class="num">%d of %d</b> done</p>%s</div>`, done, len(items), tally(quantity{Value: float64(done), Max: float64(len(items)), Ratio: true}, "Done"))
+}
+
 const (
 	iconPlus  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
 	iconCheck = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 	iconArrow = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+	iconChev  = `<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+	iconX     = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
 )
 
 func composerHint(verb, what string) string {
@@ -75,15 +96,16 @@ func (c *mockCtx) pageHeader(layout string, withCta bool) string {
 	s := c.scr
 	var b strings.Builder
 	b.WriteString(`<header class="ph" data-k="header"><div>`)
+	eyebrow := ""
 	if s.Eyebrow != "" {
-		fmt.Fprintf(&b, `<p class="eyb">%s</p>`, esc(s.Eyebrow))
+		eyebrow = fmt.Sprintf(`<p class="eyb">%s</p>`, esc(s.Eyebrow))
 	}
-	fmt.Fprintf(&b, `<h1>%s</h1>`, esc(s.Headline))
+	fmt.Fprintf(&b, `%s<h1>%s</h1>`, eyebrow, esc(s.Headline))
 	if s.Tagline != "" && layout != layoutDetail {
-		fmt.Fprintf(&b, `<p class="sub">%s</p>`, esc(s.Tagline))
+		fmt.Fprintf(&b, `<p class="sub">%s</p>`, ink(s.Tagline))
 	}
 	b.WriteString(`</div>`)
-	if withCta && s.Cta != "" && layout != layoutForm && layout != layoutFeed {
+	if withCta && s.Cta != "" && layout != layoutForm {
 		fmt.Fprintf(&b, `<div class="ph-a"><button type="button" class="btn">%s</button></div>`, esc(s.Cta))
 	}
 	b.WriteString(`</header>`)
@@ -147,24 +169,86 @@ func srStatus(st string) string {
 	return ""
 }
 
+func markFor(st string) string {
+	switch st {
+	case statusDone:
+		return iconCheck
+	case statusBad:
+		return iconX
+	}
+	return ""
+}
+
+func listRow(it rolecontext.MockItem, metaText string) string {
+	st := statusOf(it)
+	return fmt.Sprintf(`<li class="row row-toggle s-%s tk">%s<span class="mk" aria-hidden="true">%s</span><div class="rt"><div class="tt"><b>%s</b>%s</div>%s</div></li>`,
+		orNone(st), srStatus(st), markFor(st), esc(it.Title), small(it.Text), meta(st, metaText))
+}
+
+func band(label string, n int) string {
+	return fmt.Sprintf(`<h2 class="band">%s<span>%s</span><span class="n">%d</span></h2>`, iconChev, esc(label), n)
+}
+
 func (c *mockCtx) listBody() string {
 	items := c.scr.Items
 	if len(items) == 0 {
 		return ""
 	}
-	var b strings.Builder
-	b.WriteString(`<ul class="rows" data-k="list">`)
-	for _, it := range items {
-		st := statusOf(it)
-		mark := ""
-		if st == statusDone {
-			mark = iconCheck
-		}
-		fmt.Fprintf(&b, `<li class="row row-toggle s-%s">%s<span class="mk" aria-hidden="true">%s</span><div class="rt"><b>%s</b>%s</div>%s</li>`,
-			orNone(st), srStatus(st), mark, esc(it.Title), small(it.Text), meta(st, it.Meta))
+	type group struct {
+		label  string
+		isRest bool
+		idx    []int
 	}
-	b.WriteString(`</ul>`)
+	var gs []group
+	if boardShaped(items) {
+		heads, members := groups(items)
+		for g, h := range heads {
+			gs = append(gs, group{label: h, isRest: true, idx: members[g]})
+		}
+	} else if taskLike(c.scr) {
+		var open, done []int
+		for i, it := range items {
+			if statusOf(it) == statusDone {
+				done = append(done, i)
+			} else {
+				open = append(open, i)
+			}
+		}
+		if len(done) > 0 && len(open) >= 2 {
+			gs = []group{{label: c.scr.Name, idx: open}, {label: "Done", idx: done}}
+		}
+	}
+	var b strings.Builder
+	if gs == nil {
+		b.WriteString(`<ul class="rows" data-k="list">`)
+		for _, it := range items {
+			b.WriteString(listRow(it, it.Meta))
+		}
+		b.WriteString(`</ul>`)
+		return b.String()
+	}
+	b.WriteString(`<div class="bands" data-k="bands">`)
+	for _, g := range gs {
+		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="list">`, band(g.label, len(g.idx)))
+		for _, i := range g.idx {
+			text := items[i].Meta
+			if g.isRest {
+				_, text = groupOf(items[i])
+			}
+			b.WriteString(listRow(items[i], text))
+		}
+		b.WriteString(`</ul></section>`)
+	}
+	b.WriteString(`</div>`)
 	return b.String()
+}
+
+func (c *mockCtx) card(it rolecontext.MockItem, st, metaText string) string {
+	ring := ""
+	if taskLike(c.scr) {
+		ring = `<span class="mk" aria-hidden="true">` + markFor(st) + `</span>`
+	}
+	return fmt.Sprintf(`<li class="card row-toggle s-%s">%s%s<div class="cb"><b>%s</b>%s%s</div></li>`, orNone(st), srStatus(st), ring, esc(it.Title), small(it.Text), meta(st, metaText))
 }
 
 func (c *mockCtx) boardBody() string {
@@ -187,10 +271,8 @@ func (c *mockCtx) boardBody() string {
 	for g, head := range heads {
 		fmt.Fprintf(&b, `<section class="col"><h3><span>%s</span><span class="n">%d</span></h3><ul>`, esc(head), len(members[g]))
 		for _, i := range members[g] {
-			it := items[i]
-			_, rest := groupOf(it)
-			st := statusOf(it)
-			fmt.Fprintf(&b, `<li class="card row-toggle s-%s">%s<b>%s</b>%s%s</li>`, orNone(st), srStatus(st), esc(it.Title), small(it.Text), meta(st, rest))
+			_, rest := groupOf(items[i])
+			b.WriteString(c.card(items[i], statusOf(items[i]), rest))
 		}
 		b.WriteString(`</ul></section>`)
 	}
@@ -223,12 +305,11 @@ func (c *mockCtx) matrixBody() string {
 		}
 		fmt.Fprintf(&b, `<section class="q%s"><h3>%s<small>%s</small></h3><ul>`, hot, esc(name), esc(def.Axes))
 		for _, i := range in[q] {
-			it := items[i]
-			st := statusOf(it)
+			st := statusOf(items[i])
 			if st == statusNow {
 				st = statusNone
 			}
-			fmt.Fprintf(&b, `<li class="card row-toggle s-%s">%s<b>%s</b>%s</li>`, orNone(st), srStatus(st), esc(it.Title), small(it.Text))
+			b.WriteString(c.card(items[i], st, ""))
 		}
 		b.WriteString(`</ul></section>`)
 	}
@@ -237,12 +318,13 @@ func (c *mockCtx) matrixBody() string {
 }
 
 const (
-	hourPx    = 80
+	hourPx    = 48
 	slotGap   = 3
-	minSlotPx = 28
+	minSlotPx = 22
 	maxSpanHr = 14
 	dayStart  = 9
 	dayEnd    = 17
+	roomPx    = 40
 )
 
 type placed struct {
@@ -296,20 +378,23 @@ func (c *mockCtx) calendarBody() string {
 		h := math.Max(float64(p.sl.end-p.sl.start)/60*hourPx-slotGap, minSlotPx)
 		st := statusOf(it)
 		short := ""
-		if h < 56 {
+		if h < roomPx {
 			short = " short"
 		}
 		fmt.Fprintf(&b, `<li class="slot%s row-toggle s-%s" style="top:%.1fpx;height:%.1fpx;left:calc(100%% * %d / %d);width:calc(100%% / %d - %dpx)">%s<div class="sh"><b>%s</b><span class="meta num">%s</span></div>%s</li>`,
-			short, orNone(st), top, h, p.lane, p.lanes, p.lanes, laneGap(p.lanes), srStatus(st), esc(it.Title), esc(clock(p.sl.start)+"–"+clock(p.sl.end)), smallIf(h >= 56, it.Text))
+			short, orNone(st), top, h, p.lane, p.lanes, p.lanes, laneGap(p.lanes), srStatus(st), esc(it.Title), esc(clock(p.sl.start)+"–"+clock(p.sl.end)), smallIf(h >= roomPx, it.Text))
+	}
+	if now := c.now.Hour()*60 + c.now.Minute(); hasAny(words(c.scr.ID+" "+c.scr.Name+" "+c.scr.Headline), "today") && now >= first*60 && now <= last*60 {
+		fmt.Fprintf(&b, `<li class="now" style="top:%.1fpx" aria-hidden="true"></li>`, float64(now-first*60)/60*hourPx)
 	}
 	b.WriteString(`</ol></div>`)
 	if len(loose) > 0 {
-		b.WriteString(`<ul class="rows" data-k="unscheduled">`)
+		fmt.Fprintf(&b, `<section class="grp">%s<ul class="rows" data-k="unscheduled">`, band("Unscheduled", len(loose)))
 		for _, i := range loose {
 			it := items[i]
-			fmt.Fprintf(&b, `<li class="row row-toggle"><span class="mk" aria-hidden="true"></span><div class="rt"><b>%s</b>%s</div>%s</li>`, esc(it.Title), small(it.Text), meta("", it.Meta))
+			fmt.Fprintf(&b, `<li class="row row-toggle tk"><span class="mk" aria-hidden="true"></span><div class="rt"><div class="tt"><b>%s</b>%s</div>%s</div></li>`, esc(it.Title), small(it.Text), meta("", it.Meta))
 		}
-		b.WriteString(`</ul>`)
+		b.WriteString(`</ul></section>`)
 	}
 	return b.String()
 }
@@ -393,34 +478,62 @@ func money(v float64, unit string) string {
 
 func bar(pct float64, over bool, label string) string {
 	cls := ""
-	if over {
+	switch {
+	case over || pct > 100:
 		cls = ` class="over"`
+	case pct == 100:
+		cls = ` class="full"`
+	case pct >= 80:
+		cls = ` class="warn"`
 	}
 	return fmt.Sprintf(`<div class="bar" role="img" aria-label="%s: %.0f%%"><i%s style="width:%.1f%%"></i></div>`, esc(label), pct, cls, math.Min(pct, 100))
 }
 
+func wholeDays(q quantity) bool {
+	return q.Ratio && q.Unit == "" && q.Max == math.Trunc(q.Max) && q.Max >= 2 && q.Max <= 14 && q.Value == math.Trunc(q.Value) && q.Value <= q.Max
+}
+
+func tally(q quantity, label string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, `<div class="seg" role="img" aria-label="%s: %.0f of %.0f">`, esc(label), q.Value, q.Max)
+	for i := range int(q.Max) {
+		if float64(i) < q.Value {
+			b.WriteString(`<i class="on"></i>`)
+		} else {
+			b.WriteString(`<i></i>`)
+		}
+	}
+	b.WriteString(`</div>`)
+	return b.String()
+}
+
+func writeTotal(b *strings.Builder, t totals) {
+	pct := 0.0
+	if t.limit > 0 {
+		pct = t.used / t.limit * 100
+	}
+	b.WriteString(`<div class="sum" data-k="total">`)
+	if isMoney(t.unit) {
+		word, tone := "left", ""
+		if t.used > t.limit {
+			word, tone = "over", " bad"
+		}
+		fmt.Fprintf(b, `<p class="lf%s"><strong class="num">%s</strong><span>%s</span></p>`, tone, esc(money(math.Abs(t.limit-t.used), t.unit)), word)
+	}
+	whole := money(t.limit, t.unit)
+	if !isMoney(t.unit) && t.word != "" {
+		whole += " " + t.word
+	}
+	fmt.Fprintf(b, `<b>%s</b><span>of %s in total</span>%s</div>`, esc(money(t.used, t.unit)), esc(whole), bar(pct, t.used > t.limit, "Total"))
+}
+
 func (c *mockCtx) chartBody() string {
 	items := c.scr.Items
-	qs, ok := quantities(items)
-	var used, limit float64
-	same, n, unit := true, 0, ""
-	for i, q := range qs {
-		if !ok[i] || !q.Ratio || q.Unit == "%" {
-			continue
-		}
-		if n > 0 && q.Unit != unit {
-			same = false
-		}
-		unit, used, limit, n = q.Unit, used+q.Value, limit+q.Max, n+1
-	}
+	t, qs, ok := sumOf(items)
 	var b strings.Builder
 	b.WriteString(`<div class="fin">`)
-	if same && n >= 2 {
-		pct := 0.0
-		if limit > 0 {
-			pct = used / limit * 100
-		}
-		fmt.Fprintf(&b, `<div class="sum" data-k="total"><b>%s</b><span>of %s in total</span>%s</div>`, esc(money(used, unit)), esc(money(limit, unit)), bar(pct, used > limit, "Total"))
+	if t.isSame && t.n >= 2 {
+		writeTotal(&b, t)
 	}
 	peak := 0.0
 	for i, q := range qs {
@@ -443,8 +556,21 @@ func (c *mockCtx) chartBody() string {
 		if whole > 0 {
 			pct = q.Value / whole * 100
 		}
-		fmt.Fprintf(&b, `<li class="row row-toggle"><div class="rt"><div class="hd"><b>%s</b><span class="meta num">%s</span></div>%s%s</div></li>`,
-			esc(it.Title), esc(it.Meta), small(it.Text), bar(pct, q.Ratio && q.Value > q.Max, it.Title))
+		gauge := bar(pct, q.Ratio && q.Value > q.Max, it.Title)
+		if wholeDays(q) {
+			gauge = tally(q, it.Title)
+		}
+		if q.Ratio && isMoney(q.Unit) {
+			text, tone := left(q.Max-q.Value, q.Unit)
+			of := "of " + money(q.Max, q.Unit)
+			if tail := ratioTail(it.Meta); tail != "" {
+				of += " " + tail
+			}
+			fmt.Fprintf(&b, `<li class="row row-toggle mrow"><div class="rt"><b>%s</b>%s</div>%s<span class="amt num">%s</span><span class="of num">%s</span><span class="pill num %s">%s</span></li>`,
+				esc(it.Title), small(it.Text), gauge, esc(money(q.Value, q.Unit)), esc(of), tone, esc(text))
+			continue
+		}
+		fmt.Fprintf(&b, `<li class="row row-toggle grow"><div class="rt"><b>%s</b>%s</div><span class="of num">%s</span>%s</li>`, esc(it.Title), small(it.Text), esc(it.Meta), gauge)
 	}
 	b.WriteString(`</ul></div>`)
 	return b.String()
@@ -453,18 +579,33 @@ func (c *mockCtx) chartBody() string {
 func (c *mockCtx) formBody() string {
 	var b strings.Builder
 	b.WriteString(`<div class="form" data-k="form">`)
-	for _, it := range c.scr.Items {
-		tall := ""
-		if hasAny(words(it.Title), "message", "note", "comment", "description", "reflection", "details", "bio", "reason") {
-			tall = " tall"
+	items := c.scr.Items
+	col := 0
+	for i, it := range items {
+		cls := ""
+		switch {
+		case tallField(it):
+			cls, col = " tall", 0
+		case col == 0 && (i == len(items)-1 || tallField(items[i+1])):
+			cls = " wide"
+		default:
+			col = 1 - col
 		}
-		fmt.Fprintf(&b, `<div class="fld%s"><span class="lbl">%s</span><div class="inp">%s</div>%s</div>`, tall, esc(it.Title), esc(it.Meta), small(it.Text))
+		body, hint := esc(it.Meta), small(it.Text)
+		if it.Meta == "" && it.Text != "" {
+			body, hint = esc(it.Text), ""
+		}
+		fmt.Fprintf(&b, `<div class="fld%s"><span class="lbl">%s</span><div class="inp">%s</div>%s</div>`, cls, esc(it.Title), body, hint)
 	}
 	if c.scr.Cta != "" {
-		fmt.Fprintf(&b, `<div class="acts"><button type="button" class="btn">%s</button></div>`, esc(c.scr.Cta))
+		fmt.Fprintf(&b, `<div class="acts"><button type="button" class="btn lg">%s</button></div>`, esc(c.scr.Cta))
 	}
 	b.WriteString(`</div>`)
 	return b.String()
+}
+
+func tallField(it rolecontext.MockItem) bool {
+	return hasAny(words(it.Title), "message", "note", "comment", "description", "reflection", "details", "bio", "reason")
 }
 
 func (c *mockCtx) detailBody() string {
@@ -558,33 +699,6 @@ func (c *mockCtx) settingsBody() string {
 	}
 	b.WriteString(`</ul>`)
 	return b.String()
-}
-
-func (c *mockCtx) feedBody() string {
-	items := c.scr.Items
-	if len(items) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	rest := items
-	if len(items) >= 3 {
-		f := items[0]
-		fmt.Fprintf(&b, `<article class="feat row-toggle" data-k="featured">%s<h2>%s</h2>%s<span class="more">%s%s</span></article>`, feedMeta(f), esc(f.Title), pText(f.Text, "lede"), esc(cmpStr(c.scr.Cta, "Read post")), iconArrow)
-		rest = items[1:]
-	}
-	b.WriteString(`<div class="posts" data-k="posts">`)
-	for _, it := range rest {
-		fmt.Fprintf(&b, `<article class="post row-toggle">%s<h3>%s</h3>%s</article>`, feedMeta(it), esc(it.Title), pText(it.Text, "lede"))
-	}
-	b.WriteString(`</div>`)
-	return b.String()
-}
-
-func feedMeta(it rolecontext.MockItem) string {
-	if it.Meta == "" {
-		return ""
-	}
-	return `<p class="eyb">` + esc(it.Meta) + `</p>`
 }
 
 var numericRe = regexp.MustCompile(`^[\s$€£¥\d.,:/–\-%+]+$`)

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/tools"
+	"github.com/cone-labs/turbo-12f/internal/tools"
 )
 
 func toolsParseItems(t *testing.T, items any, tool string) (string, toolsObj, error) {

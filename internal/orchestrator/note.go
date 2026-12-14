@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const TryAgainText = "Try again."

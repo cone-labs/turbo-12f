@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 func writeRef(t *testing.T) (record.Home, evidence.Ref) {
@@ -23,17 +23,17 @@ func writeRef(t *testing.T) (record.Home, evidence.Ref) {
 }
 
 func withPath(ref evidence.Ref, path string) evidence.Ref {
-	copy := evidence.Ref{}
-	maps.Copy(copy, ref)
-	copy["path"] = path
-	return copy
+	dup := evidence.Ref{}
+	maps.Copy(dup, ref)
+	dup["path"] = path
+	return dup
 }
 
 func withName(ref evidence.Ref, name string) evidence.Ref {
-	copy := evidence.Ref{}
-	maps.Copy(copy, ref)
-	copy["name"] = name
-	return copy
+	dup := evidence.Ref{}
+	maps.Copy(dup, ref)
+	dup["name"] = name
+	return dup
 }
 
 func wantRefused(t *testing.T, err error, fragment string) {

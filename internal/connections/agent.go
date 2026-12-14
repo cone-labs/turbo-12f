@@ -1,6 +1,6 @@
 package connections
 
-import "github.com/huyle-gradion/turbo-12f/internal/project"
+import "github.com/cone-labs/turbo-12f/internal/project"
 
 func (c Credentials) AgentFor(rm project.RoleModel) project.RoleModel {
 	if c.NeedHarness(rm.Harness) == nil {

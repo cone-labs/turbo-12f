@@ -2,20 +2,18 @@ package system
 
 import (
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
-const dbPackage = "github.com/huyle-gradion/turbo-12f/internal/db"
+const dbPackage = "github.com/cone-labs/turbo-12f/internal/db"
 
 func TestTheCoreAndTheCageProgramsLinkNoNetworkCodeButTheDatabaseClient(t *testing.T) {
 	t.Parallel()
-	module, err := filepath.Abs("../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
+	module := repo.Root()
 	for _, cmd := range []string{"t12", "t12-cage", "t12-container"} {
 		out, err := exec.Command("go", "-C", module, "list", "-buildvcs=false", "-deps",
 			"-f", "{{.ImportPath}}|{{join .Imports \" \"}}", "./cmd/"+cmd).CombinedOutput()
@@ -24,7 +22,7 @@ func TestTheCoreAndTheCageProgramsLinkNoNetworkCodeButTheDatabaseClient(t *testi
 		}
 		for line := range strings.SplitSeq(string(out), "\n") {
 			pkg, imports, _ := strings.Cut(line, "|")
-			if pkg == "" || pkg == dbPackage || !strings.HasPrefix(pkg, "github.com/huyle-gradion/turbo-12f/") {
+			if pkg == "" || pkg == dbPackage || !strings.HasPrefix(pkg, "github.com/cone-labs/turbo-12f/") {
 				continue
 			}
 			if slices.Contains(strings.Fields(imports), "net/http") {

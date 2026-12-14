@@ -294,7 +294,7 @@ before importing and do not re-import after cutover (it would overwrite newer ro
 ### Hook API (what a domain slice adds)
 
 ```go
-import "github.com/huyle-gradion/turbo-12f/internal/db/importer"
+import "github.com/cone-labs/turbo-12f/internal/db/importer"
 
 func init() { importer.Register("access", importer.OrderIdentity, importAccess) }
 

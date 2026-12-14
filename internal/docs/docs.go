@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -72,8 +73,7 @@ func (s *Session) Finish() []string {
 	return Lines(calls)
 }
 
-// start runs the forwarder. The socket gets a short private directory: macOS caps a unix socket's path at 104
-// bytes, and state-home paths run longer.
+// start runs the forwarder; macOS caps a unix socket's path at 104 bytes, so the socket gets a short private directory.
 func start(log string) (*Session, error) {
 	adapter, err := adapterPath()
 	if err != nil {
@@ -128,7 +128,7 @@ func adapterPath() (string, error) {
 
 func Calls(log string) ([]Call, error) {
 	f, err := os.Open(log)
-	if os.IsNotExist(err) {
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {

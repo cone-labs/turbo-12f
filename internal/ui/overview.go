@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 type previewView struct {
@@ -33,10 +33,10 @@ func (s *Server) previewOfProject(projectName string) previewView {
 		return s.cloudPreviewView(projectName)
 	}
 	pv := s.jobs.get(previewKey)
-	out := previewView{Running: pv.running && pv.note == projectName, URL: "http://127.0.0.1:" + strconv.Itoa(previewPort())}
-	if pv.running && pv.note != projectName {
+	out := previewView{Running: pv.isRunning && pv.note == projectName, URL: "http://127.0.0.1:" + strconv.Itoa(previewPort())}
+	if pv.isRunning && pv.note != projectName {
 		out.Other = pv.note
-	} else if !pv.running && pv.note == projectName {
+	} else if !pv.isRunning && pv.note == projectName {
 		out.Failed = pv.failed
 	}
 	return out
@@ -188,7 +188,7 @@ func (s *Server) overviewPage(w http.ResponseWriter, r *http.Request, v viewer) 
 		Authorship:   brief.Authorship,
 		Warnings:     brief.Warnings,
 		AdvisorySlop: brief.Slop,
-		RunComplete:  !building && allPartsReady(prog.Lanes, laneState)}
+		RunComplete:  !building && runComplete(prog.Lanes, laneState)}
 	if q.CatchRate >= 0 {
 		rate := q.CatchRate
 		page.Quality.CatchRate = &rate
@@ -300,7 +300,7 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request, v viewer) 
 	}
 	page.CanBuild, page.CanDelete, page.CanPreview, page.CanInviteTesters = a.Caps.Run && page.Bound, a.Caps.Run && !page.Delivered, page.Bound, a.Caps.Answer
 	if tasks, err := rollup.Tasks(s.Home, a.ID); err == nil {
-		page.RunComplete = !building && allPartsReady(tasks, taskState)
+		page.RunComplete = !building && runComplete(tasks, taskState)
 	}
 	writeJSON(w, http.StatusOK, page)
 }

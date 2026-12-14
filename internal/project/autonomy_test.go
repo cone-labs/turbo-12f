@@ -24,7 +24,7 @@ func TestAutoResolveTechnicalDefaultsAndPrecedence(t *testing.T) {
 		name     string
 		level    string
 		projMode string
-		teamOn   bool
+		isTeamOn bool
 		wantOn   bool
 		wantCap  int
 	}{
@@ -42,7 +42,7 @@ func TestAutoResolveTechnicalDefaultsAndPrecedence(t *testing.T) {
 			p := DefaultPreferences()
 			p.Autonomy.Level = tc.level
 			p.Autonomy.AutoResolveTechnical = tc.projMode
-			got := p.ResolveAutonomyWithTeam("", tc.teamOn)
+			got := p.ResolveAutonomyWithTeam("", tc.isTeamOn)
 			if got.AutoResolveTechnical != tc.wantOn || got.AutoResolveCap != tc.wantCap {
 				t.Fatalf("got enabled=%v cap=%d, want enabled=%v cap=%d", got.AutoResolveTechnical, got.AutoResolveCap, tc.wantOn, tc.wantCap)
 			}
@@ -53,7 +53,7 @@ func TestAutoResolveTechnicalDefaultsAndPrecedence(t *testing.T) {
 	for _, s := range preferenceSettings {
 		if s.key == "autonomy.auto_resolve_technical" {
 			found = true
-			if s.safety {
+			if s.isSafety {
 				t.Fatalf("autonomy.auto_resolve_technical should have safety=false")
 			}
 		}

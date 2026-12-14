@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func TestLoadIssueTemplateAndRenderTaskIssue(t *testing.T) {

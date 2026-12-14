@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestPairOfUnpredictedFindingKeepsCleanFileNames(t *testing.T) {

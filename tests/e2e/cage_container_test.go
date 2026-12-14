@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagefix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/cagefix"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 const cageFakeDocker = `#!/bin/sh

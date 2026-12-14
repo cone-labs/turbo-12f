@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const runUsage = "t12-cage --home H --task-id ID [--read PATH] [--write PATH] [--network] -- COMMAND [ARG...]"
@@ -109,8 +109,8 @@ func dispatch(args []string, stdout io.Writer, d Deps) (int, error) {
 }
 
 func openHome(dir string, d Deps) (record.Home, error) {
-	real, _ := realPath(filepath.Clean(dir))
-	if err := CheckInstall(d.Exe, real); err != nil {
+	actual, _ := realPath(filepath.Clean(dir))
+	if err := CheckInstall(d.Exe, actual); err != nil {
 		return record.Home{}, err
 	}
 	client := d.DB
@@ -120,5 +120,5 @@ func openHome(dir string, d Deps) (record.Home, error) {
 			return record.Home{}, err
 		}
 	}
-	return record.Open(client, real)
+	return record.Open(client, actual)
 }

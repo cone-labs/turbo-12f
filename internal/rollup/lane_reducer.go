@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type reworkKey struct{ from, to, kind string }
@@ -23,22 +23,23 @@ type reducedStep struct {
 }
 
 type reducedLane struct {
-	id         string
-	title      string
-	kind       string
-	state      string
-	reason     string
-	resumable  bool
-	merged     bool
-	prepared   int64
-	split      bool
-	superseded bool
-	dependsOn  []string
-	parent     string
-	splitInto  []string
-	steps      []reducedStep
-	stepIndex  map[string]int
-	rework     map[reworkKey]int
+	id           string
+	title        string
+	kind         string
+	state        string
+	reason       string
+	isResumable  bool
+	isCrashed    bool
+	isMerged     bool
+	prepared     int64
+	isSplit      bool
+	isSuperseded bool
+	dependsOn    []string
+	parent       string
+	splitInto    []string
+	steps        []reducedStep
+	stepIndex    map[string]int
+	rework       map[reworkKey]int
 }
 
 func (l *reducedLane) ensureStep(id string) int {
@@ -72,7 +73,8 @@ func reduceLanes(events []record.Event) *laneReducer {
 func (r *laneReducer) move(l *reducedLane, to string) {
 	l.state = to
 	l.reason = ""
-	l.resumable = false
+	l.isResumable = false
+	l.isCrashed = false
 }
 
 func (r *laneReducer) step(e record.Event) {
@@ -105,7 +107,7 @@ func (r *laneReducer) step(e record.Event) {
 		if l == nil {
 			return
 		}
-		l.split = true
+		l.isSplit = true
 		l.splitInto = detailStrings(e.Detail["into"])
 		r.move(l, StateSplit)
 		for i := range l.steps {
@@ -121,7 +123,7 @@ func (r *laneReducer) step(e record.Event) {
 		if l == nil {
 			return
 		}
-		l.superseded = true
+		l.isSuperseded = true
 		for i := range l.steps {
 			if l.steps[i].status == NodeRunning {
 				l.steps[i].status = NodeStopped
@@ -170,7 +172,7 @@ func (r *laneReducer) step(e record.Event) {
 			}
 			if e.Step == orchestrator.Merge {
 				r.move(l, StateOnTest)
-				l.merged = true
+				l.isMerged = true
 			}
 		case e.Type == orchestrator.EvSendBack:
 			r.move(l, StateFixing)
@@ -206,6 +208,7 @@ func (r *laneReducer) step(e record.Event) {
 		case e.Type == orchestrator.EvParked:
 			r.move(l, StateYourOK)
 			l.reason = detailString(e.Detail, "waiting_for")
+			l.isCrashed = detailString(e.Detail, "panic") != ""
 			step := cmp.Or(e.Step, orchestrator.Policy)
 			idx := l.ensureStep(step)
 			l.steps[idx].status = NodeParked
@@ -230,7 +233,7 @@ func (r *laneReducer) step(e record.Event) {
 		case e.Type == record.EvProblem || e.Type == record.EvRequestBlocked:
 			r.move(l, StateStuck)
 			l.reason = detailString(e.Detail, "reason")
-			l.resumable = true
+			l.isResumable = true
 			if e.Step != "" {
 				idx := l.ensureStep(e.Step)
 				l.steps[idx].status = NodeStopped
@@ -250,7 +253,7 @@ func (r *laneReducer) tasks() []Task {
 	var out []Task
 	for _, id := range r.order {
 		l := r.byID[id]
-		if l.split || l.superseded {
+		if l.isSplit || l.isSuperseded {
 			continue
 		}
 		title := l.title
@@ -262,7 +265,8 @@ func (r *laneReducer) tasks() []Task {
 			Title:     title,
 			State:     l.state,
 			Reason:    l.reason,
-			Resumable: l.resumable,
+			Resumable: l.isResumable,
+			Crashed:   l.isCrashed,
 		})
 	}
 	return out

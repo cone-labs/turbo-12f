@@ -15,17 +15,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
 	WorkspaceFile  = "t12-workspace.json"
 	Trunk          = "t12-trunk"
 	Label          = "factory"
-	DefaultFactory = "https://github.com/huyle-gradion/turbo-12f"
+	DefaultFactory = "https://github.com/cone-labs/turbo-12f"
 )
 
 type Env struct {
@@ -164,16 +164,16 @@ func (w *wizard) dispatch(args []string) error {
 
 type optString struct {
 	value string
-	set   bool
+	isSet bool
 }
 
 func (o *optString) String() string { return o.value }
 func (o *optString) Set(v string) error {
-	o.value, o.set = v, true
+	o.value, o.isSet = v, true
 	return nil
 }
 
-func (w *wizard) parse(name string, args []string, min, max int, define func(*flag.FlagSet)) ([]string, error) {
+func (w *wizard) parse(name string, args []string, floor, limit int, define func(*flag.FlagSet)) ([]string, error) {
 	set := flag.NewFlagSet("t12-wizard "+name, flag.ContinueOnError)
 	if define != nil {
 		define(set)
@@ -195,7 +195,7 @@ func (w *wizard) parse(name string, args []string, min, max int, define func(*fl
 		}
 		pos, args = append(pos, rest[0]), rest[1:]
 	}
-	if len(pos) < min || max >= 0 && len(pos) > max {
+	if len(pos) < floor || limit >= 0 && len(pos) > limit {
 		return nil, exit{2, fmt.Sprintf("%s\nt12-wizard %s: error: wrong number of arguments: %q", usage, name, pos)}
 	}
 	return pos, nil

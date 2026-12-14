@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const Version = 8
@@ -148,9 +148,8 @@ func eventHash(event Event) (string, error) {
 	return store.SHA256(data), err
 }
 
-// stateSHA is the digest of the run record. The record is read back from Postgres as jsonb, which writes a number
-// in plain decimal and orders keys itself, so the digest is taken over the record's JSON form with its numbers
-// in plain decimal: the in-memory record and the stored one then agree.
+// Postgres jsonb writes a number in plain decimal and orders keys itself, so the digest is taken over the record's
+// JSON form with plain-decimal numbers.
 func stateSHA(run Run) (string, error) {
 	raw, err := store.Canonical(run)
 	if err != nil {

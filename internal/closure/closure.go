@@ -9,14 +9,14 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rules"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rules"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 const (

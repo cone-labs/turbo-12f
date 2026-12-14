@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghcli"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
 )
 
 type Milestone struct {

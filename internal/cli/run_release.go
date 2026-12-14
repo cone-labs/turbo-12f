@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -11,21 +12,21 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/explorer"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/redteam"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/uicheck"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/served"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/readonlysession"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/deslop"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/explorer"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/roles/redteam"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/roles/uicheck"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/served"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func (s *runSession) stepRelease(c orchestrator.Ctx) (orchestrator.Outcome, error) {
@@ -41,7 +42,7 @@ func (s *runSession) stepRelease(c orchestrator.Ctx) (orchestrator.Outcome, erro
 		if err != nil {
 			return orchestrator.Outcome{}, err
 		}
-		s.runAgain = s.runAgain || again
+		s.shouldRunAgain = s.shouldRunAgain || again
 	}
 	gate, carried, _, err := release.GateFor(s.h, c.Request)
 	if err != nil {
@@ -110,7 +111,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 		return release.Checks{}, err
 	}
 	wt := filepath.Join(s.h.Dir, "worktrees", c.Request+"@"+orchestrator.ReleaseLane)
-	if _, err := os.Stat(wt); os.IsNotExist(err) {
+	if _, err := os.Stat(wt); errors.Is(err, fs.ErrNotExist) {
 		if _, err := gitio.Run(s.b.repo, "worktree", "add", "-q", "--detach", wt, commit); err != nil {
 			return release.Checks{}, err
 		}
@@ -166,7 +167,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 	checks.Checks = append(checks.Checks, release.Check{Name: "every screen", Verdict: string(u.Verdict), Findings: len(blockingOnly(u.Findings))})
 	rin := redteam.Input{Home: s.h, Request: c.Request, Lane: rc.Lane, Worktree: wt, Base: base, OSVCache: redteam.DefaultOSVCache(),
 		Serve: s.cmds.Serve, ServeURL: s.p.ServeURL, Image: s.p.CageImage, TestCommands: [][]string{s.cmds.Unit}}
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		_, cage, err := s.laneCage(rc)
 		if err != nil {
 			return checks, err
@@ -217,7 +218,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 		return checks, err
 	}
 	if live.Preferences.QC.Explorer {
-		if s.skipReview {
+		if s.shouldSkipReview {
 			s.say(c, "release check explorer: on, but --skip-review runs no agent\n")
 			return checks, ledger.SaveChecks(checks)
 		}

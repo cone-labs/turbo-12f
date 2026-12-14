@@ -2,8 +2,7 @@
 
 package sandbox
 
-// The Landlock kernel interface, from <linux/landlock.h>. The standard syscall package has none of
-// it, and the factory takes no dependency to get it.
+// The Landlock kernel interface, from <linux/landlock.h>.
 const (
 	// The Landlock syscalls have the same numbers on every architecture.
 	sysLandlockCreateRuleset = 444
@@ -27,7 +26,7 @@ const (
 	oPath           = 0x200000 // O_PATH, the same on every architecture Go builds for on Linux
 )
 
-// rulesetAttr is struct landlock_ruleset_attr with every field it has today (48 bytes).
+// struct landlock_ruleset_attr, 48 bytes.
 type rulesetAttr struct {
 	handledAccessFS  uint64
 	handledAccessNet uint64

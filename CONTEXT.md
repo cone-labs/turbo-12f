@@ -146,13 +146,13 @@ See [`llms.txt`](llms.txt) and `docs-site/` for the current architecture and CLI
   caveats below stay open.
   - Nothing forces the cage. `t12` cannot tell a caged worker from
     an uncaged one. Deferred to
-    [#17](https://github.com/huyle-gradion/turbo-12f/issues/17).
+    [#17](https://github.com/cone-labs/turbo-12f/issues/17).
   - The worktree's `.git` pointer file is writable inside the cage.
     Only `t12-cage commit` checks it. `t12 act`, `t12 tdd-step` and
     the static checks run git in the worktree without that check. Run
     `t12-cage commit` after `t12-cage` ends and before any `t12`
     command, and stop the run when it refuses. Deferred to
-    [#17](https://github.com/huyle-gradion/turbo-12f/issues/17).
+    [#17](https://github.com/cone-labs/turbo-12f/issues/17).
   - No caged process outlives `t12-cage`, so nothing caged is left
     to rewrite the pointer after the check. `t12-cage` runs the
     command in a new PID namespace, and the kernel kills every

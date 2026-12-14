@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 func TestTheTransferReportAnnotatesTheRunAmberAndRedButOnlyOnGitHub(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 type mockUICommentView = rolecontext.MockComment
@@ -96,7 +96,7 @@ func (s *Server) mockUIFrame(w http.ResponseWriter, r *http.Request, v viewer) {
 
 func (s *Server) writeMockFrame(w http.ResponseWriter, doc, nonce string) {
 	h := w.Header()
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-"+nonce+"'; sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'nonce-"+nonce+"'; sandbox allow-scripts; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
 	h.Set("X-Frame-Options", "SAMEORIGIN")
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write([]byte(doc))
@@ -146,7 +146,7 @@ func (s *Server) addMockUIComment(w http.ResponseWriter, r *http.Request, v view
 		Note: r.PostFormValue("note"), By: v.User.Email,
 	})
 	if err != nil {
-		deny(w, http.StatusBadRequest, err.Error())
+		s.denyOrFail(w, err, http.StatusBadRequest)
 		return
 	}
 	okJSON(w, fields{"comment": saved})
@@ -158,7 +158,7 @@ func (s *Server) resolveMockUIComment(w http.ResponseWriter, r *http.Request, v 
 		return
 	}
 	if err := rolecontext.ResolveMockComment(s.Home, a.ID, r.PathValue("comment"), r.PostFormValue("resolved") != "0"); err != nil {
-		deny(w, http.StatusNotFound, err.Error())
+		s.denyOrFail(w, err, http.StatusNotFound)
 		return
 	}
 	okJSON(w)
@@ -170,7 +170,7 @@ func (s *Server) deleteMockUIComment(w http.ResponseWriter, r *http.Request, v v
 		return
 	}
 	if err := rolecontext.DeleteMockComment(s.Home, a.ID, r.PathValue("comment")); err != nil {
-		deny(w, http.StatusNotFound, err.Error())
+		s.denyOrFail(w, err, http.StatusNotFound)
 		return
 	}
 	okJSON(w)
@@ -183,7 +183,7 @@ func (s *Server) sendMockUIComments(w http.ResponseWriter, r *http.Request, v vi
 	}
 	sent, err := rolecontext.SubmitMockComments(s.Home, a.ID, v.User.Email)
 	if err != nil {
-		deny(w, http.StatusConflict, err.Error())
+		s.denyOrFail(w, err, http.StatusConflict)
 		return
 	}
 	text := mockCommentsMessage(len(sent))

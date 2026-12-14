@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -12,15 +13,15 @@ import (
 	"strings"
 	"time"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/served"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/readonlysession"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/served"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -102,7 +103,7 @@ func check(a answer) string {
 func Run(in Input) (Result, error) {
 	started := time.Now()
 	if in.Agent == nil {
-		return Result{}, fmt.Errorf("explorer: no agent: the explorer is an agent role")
+		return Result{}, errors.New("explorer: no agent: the explorer is an agent role")
 	}
 	commit, err := gitio.Run(in.Worktree, "rev-parse", "HEAD")
 	if err != nil {
@@ -129,7 +130,7 @@ func Run(in Input) (Result, error) {
 	cageRun := in.CageExec
 	if cageRun == nil {
 		if in.Agent.Cage == nil {
-			return Result{}, fmt.Errorf("explorer: the agent needs its cage")
+			return Result{}, errors.New("explorer: the agent needs its cage")
 		}
 		cageRun = func(script string) (string, error) {
 			argv := slices.Clone(in.Agent.Cage.Exec())
@@ -141,7 +142,7 @@ func Run(in Input) (Result, error) {
 		}
 	}
 	if out, err := cageRun(app.StartScript()); err != nil {
-		return Result{}, fmt.Errorf("explorer: the build did not start in the cage: %v: %s", err, out)
+		return Result{}, fmt.Errorf("explorer: the build did not start in the cage: %w: %s", err, out)
 	}
 	defer cageRun(served.StopScript)
 

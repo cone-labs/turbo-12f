@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 func profileCheckRepo(t *testing.T, text string) string {

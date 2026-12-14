@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 func vitestFixture(t *testing.T, name string) string {
@@ -115,7 +115,7 @@ func TestVitestCommandsGetTheReporterFlagsOnlyWhereTheyAreMissing(t *testing.T) 
 		name string
 		argv []string
 		want []string
-		ok   bool
+		isOK bool
 	}{
 		{"vp test", []string{"vp", "test", "run"}, append([]string{"vp", "test", "run"}, flags...), true},
 		{"vp with a flag first", []string{"/bin/vp", "--silent", "test"}, append([]string{"/bin/vp", "--silent", "test"}, flags...), true},
@@ -131,7 +131,7 @@ func TestVitestCommandsGetTheReporterFlagsOnlyWhereTheyAreMissing(t *testing.T) 
 	} {
 		got, ok := tdd.WithVitestJSON(c.argv)
 		engEqual(t, c.name+" argv", got, c.want)
-		engEqual(t, c.name+" ok", ok, c.ok)
+		engEqual(t, c.name+" ok", ok, c.isOK)
 	}
 }
 

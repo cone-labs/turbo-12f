@@ -12,11 +12,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 type reqAccess struct {
@@ -116,6 +117,7 @@ func (s *Server) accessTo(id string, v viewer) (reqAccess, error) {
 	}
 	var (
 		exists    bool
+		existsErr error
 		st        access.State
 		stErr     error
 		events    []record.Event
@@ -124,11 +126,14 @@ func (s *Server) accessTo(id string, v viewer) (reqAccess, error) {
 		metaErr   error
 		wg        sync.WaitGroup
 	)
-	wg.Go(func() { exists = s.Home.RequestExists(id) })
-	wg.Go(func() { st, stErr = s.Access.Read() })
-	wg.Go(func() { events, eventsErr = s.Home.Events(id) })
-	wg.Go(func() { meta, metaErr = s.state().Meta(s.ctx(), id) })
+	safego.GoErr(&wg, &existsErr, "request exists", func() { exists = s.Home.RequestExists(id) })
+	safego.GoErr(&wg, &stErr, "access state", func() { st, stErr = s.Access.Read() })
+	safego.GoErr(&wg, &eventsErr, "request events", func() { events, eventsErr = s.Home.Events(id) })
+	safego.GoErr(&wg, &metaErr, "conversation meta", func() { meta, metaErr = s.state().Meta(s.ctx(), id) })
 	wg.Wait()
+	if existsErr != nil {
+		return reqAccess{}, existsErr
+	}
 	if !exists {
 		return reqAccess{}, errNoRequest
 	}
@@ -302,20 +307,20 @@ func (s *Server) buildProjectInventory(entries []*homeReqEntry, connected []reco
 
 	repoNames := map[string]struct {
 		name string
-		ok   bool
+		isOK bool
 	}{}
 	resolveRepo := func(repo string) (string, bool) {
 		if repo == "" {
 			return "", false
 		}
 		if res, ok := repoNames[repo]; ok {
-			return res.name, res.ok
+			return res.name, res.isOK
 		}
 		name, ok := s.projectNameForRepo(repo)
 		repoNames[repo] = struct {
 			name string
-			ok   bool
-		}{name: name, ok: ok}
+			isOK bool
+		}{name: name, isOK: ok}
 		return name, ok
 	}
 
@@ -395,8 +400,8 @@ func (s *Server) allProjects() (active map[string]string, archived map[string]re
 	var connected []record.ConnectedProject
 	var convErr, connErr error
 	var wg sync.WaitGroup
-	wg.Go(func() { convs, convErr = s.state().Conversations(s.ctx()) })
-	wg.Go(func() { connected, connErr = s.Home.ConnectedProjects() })
+	safego.GoErr(&wg, &convErr, "conversations", func() { convs, convErr = s.state().Conversations(s.ctx()) })
+	safego.GoErr(&wg, &connErr, "connected projects", func() { connected, connErr = s.Home.ConnectedProjects() })
 	wg.Wait()
 	if err := errors.Join(convErr, connErr); err != nil {
 		return nil, nil, err

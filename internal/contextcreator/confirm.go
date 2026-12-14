@@ -13,9 +13,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const SourceAdapter = "context"
@@ -136,7 +137,7 @@ func title(capability, summary string) string {
 	return t
 }
 
-func (e *Engine) Confirm(id, queue, base string, override bool) error {
+func (e *Engine) Confirm(id, queue, base string, override bool) (err error) {
 	if e.Home == "" {
 		return errors.New("--home is required")
 	}
@@ -144,7 +145,7 @@ func (e *Engine) Confirm(id, queue, base string, override bool) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	st, err := e.store.Load(id)
 	if err != nil {
 		return err

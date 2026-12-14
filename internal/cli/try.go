@@ -8,22 +8,22 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/hosting"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/trysite"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/hosting"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/trysite"
 )
 
 func init() {
 	commands["try"] = command{"publish [--home DIR] --conversation ID [--by NAME] [--ref BRANCH] | sweep", cmdTry}
 }
 
-func cmdTry(e env, set *flag.FlagSet, args []string) error {
+func cmdTry(e env, set *flag.FlagSet, args []string) (err error) {
 	if len(args) == 0 {
 		set.Usage()
 		return errUsage
@@ -55,11 +55,11 @@ func cmdTry(e env, set *flag.FlagSet, args []string) error {
 		if *req == "" {
 			return errors.New("--conversation is required")
 		}
-		h, unlock, err := e.openActiveHome(*home)
-		if err != nil {
-			return err
+		h, unlock, openErr := e.openActiveHome(*home)
+		if openErr != nil {
+			return openErr
 		}
-		defer unlock()
+		defer record.ReleaseInto(&err, unlock)
 		return tryPublish(e, h, cfg, *req, *by, *ref)
 	}
 	set.Usage()

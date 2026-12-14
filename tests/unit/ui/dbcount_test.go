@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 func rowCount(t *testing.T, acc access.Store, table string) int {

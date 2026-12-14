@@ -1,11 +1,7 @@
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * Decorative placeholder, hidden from assistive tech. Set `aria-busy` on the region it
- * stands in for (and announce loading via a `role="status"` region) so screen readers
- * know content is on its way.
- */
+/** Decorative placeholder, hidden from assistive tech: set `aria-busy` on the region it stands in for. */
 function Skeleton({ className = "", ...props }: React.ComponentProps<"div">) {
 	return (
 		<div

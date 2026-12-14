@@ -9,10 +9,7 @@ import (
 	"strings"
 )
 
-// vitestReporterFlags are what the core adds to a Vitest command to get the JSON report on
-// stdout. Vitest 5 writes the reporter's output to a file under the project when it is given
-// no --outputFile, and prints only the file's name; /dev/stdout makes the report part of the
-// run's output, where the core reads it as it reads `go test -json`.
+// Vitest 5's json reporter writes .vitest/json/output.json unless given --outputFile (vitest.dev/guide/reporters).
 var vitestReporterFlags = []string{"--reporter=json", "--outputFile=/dev/stdout"}
 
 func isVitest(argv []string) bool {

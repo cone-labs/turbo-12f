@@ -10,15 +10,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/limits"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/limits"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func cmdPrepare(e env, set *flag.FlagSet, args []string) error {
@@ -45,7 +45,7 @@ func cmdPrepare(e env, set *flag.FlagSet, args []string) error {
 	}
 	var task map[string]any
 	if err := store.LoadJSON(*taskFile, &task); err != nil {
-		return fmt.Errorf("task file %s: %v", *taskFile, err)
+		return fmt.Errorf("task file %s: %w", *taskFile, err)
 	}
 	taskID, _ := task["id"].(string)
 	trunk := "main"
@@ -53,17 +53,17 @@ func cmdPrepare(e env, set *flag.FlagSet, args []string) error {
 		trunk = t
 	}
 	repo, _ := config["repo"].(string)
-	a := admission{env: e, home: homeDir, repo: repo, trunk: trunk, task: task, taskID: taskID, supersede: *supersede, carry: *carry}
+	a := admission{env: e, home: homeDir, repo: repo, trunk: trunk, task: task, taskID: taskID, shouldSupersede: *supersede, shouldCarry: *carry}
 	return withRunActivity(homeDir, taskID, a.admit)
 }
 
 type admission struct {
 	env
-	home             record.Home
-	repo, trunk      string
-	task             map[string]any
-	taskID           string
-	supersede, carry bool
+	home                         record.Home
+	repo, trunk                  string
+	task                         map[string]any
+	taskID                       string
+	shouldSupersede, shouldCarry bool
 }
 
 func (a admission) admit() error {
@@ -180,7 +180,7 @@ func (a admission) admit() error {
 			return err
 		}
 		run["supersedes"] = archive
-		if a.carry {
+		if a.shouldCarry {
 			if carried, err = a.carryFrom(old, archive); err != nil {
 				return err
 			}
@@ -258,7 +258,7 @@ func sortedRoles(prof profile.Profile) []string {
 func checkCommands(merged map[string]any, prof profile.Profile) error {
 	check := func(key string, argv []string) error {
 		if err := sandbox.CheckCommand(argv); err != nil {
-			return fmt.Errorf("%s rejected at admission: %v", key, err)
+			return fmt.Errorf("%s rejected at admission: %w", key, err)
 		}
 		return nil
 	}
@@ -281,7 +281,7 @@ func (a admission) supersededRun() (model.Run, error) {
 	} else if !exists {
 		return nil, nil
 	}
-	if !a.supersede {
+	if !a.shouldSupersede {
 		return nil, fmt.Errorf("run already exists for task %q; refusing to overwrite — stop it, then re-run prepare with --supersede", a.taskID)
 	}
 	old, err := model.ReadRun(a.home, a.taskID)

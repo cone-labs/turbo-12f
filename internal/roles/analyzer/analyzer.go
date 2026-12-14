@@ -11,18 +11,18 @@ import (
 	"text/template"
 	"time"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/credhome"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/credhome"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 const (
@@ -102,7 +102,7 @@ type run struct {
 	refs             []record.Ref
 	did              []string
 	plan             *Plan
-	reproOK          bool
+	isReproOK        bool
 	escal            string
 	escalOptions     []string
 	escalRecommended string
@@ -248,7 +248,7 @@ func (r *run) report(res Result) (record.Ref, error) {
 		if len(p.RiskTags) > 0 {
 			rep.Done = append(rep.Done, "Risk tags: "+strings.Join(p.RiskTags, ", "))
 		}
-		if r.reproOK {
+		if r.isReproOK {
 			rep.Done = append(rep.Done, fmt.Sprintf("The repro %s fails on base", p.Repro.Test))
 		}
 		if len(p.Split) > 0 {
@@ -376,7 +376,7 @@ func (r *run) reproFailsOnBase(repro Repro) (string, error) {
 	case obs.ExitCode == 0:
 		return fmt.Sprintf("repro: %s passes on the current code, so it does not reproduce the bug; make it fail for the reason you found", repro.Test), nil
 	}
-	r.reproOK = true
+	r.isReproOK = true
 	return "", nil
 }
 
@@ -405,7 +405,7 @@ func (r *run) prompt() (string, error) {
 	return b.String(), err
 }
 
-func (r *run) session() (omprpc.Outcome, error) {
+func (r *run) session() (_ omprpc.Outcome, err error) {
 	in := r.in
 	text, err := r.prompt()
 	if err != nil {
@@ -428,7 +428,7 @@ func (r *run) session() (omprpc.Outcome, error) {
 	if err != nil {
 		return omprpc.Outcome{}, fmt.Errorf("analyzer: %w", err)
 	}
-	defer approvals.EndSession(in.Home, ask)
+	defer approvals.EndSessionInto(in.Home, ask, &err)
 	session := in.Session
 	if session == nil {
 		runFn, finish, err := r.realSpec(&spec, ask)

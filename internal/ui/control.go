@@ -7,8 +7,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 type haltView struct {
@@ -58,7 +58,7 @@ func (s *Server) Close() {
 	s.jobs.mu.Lock()
 	release := s.drain.closeLocked()
 	for _, jb := range s.jobs.byID {
-		if jb.running && jb.pid > 0 {
+		if jb.isRunning && jb.pid > 0 {
 			pid, ended := jb.pid, jb.ended
 			wg.Go(func() { terminate(pid, ended, haltGrace) })
 		}
@@ -66,9 +66,7 @@ func (s *Server) Close() {
 	s.jobs.mu.Unlock()
 	wg.Wait()
 	s.signIns.Wait()
-	if release != nil {
-		release()
-	}
+	s.releaseDrain(release)
 }
 
 func (s *Server) controlOf(id string) controlView { return s.controlWith(id, s.Home.RequestLocked) }
@@ -81,8 +79,8 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 			if !pausable(jb.kind) {
 				continue
 			}
-			c.Working = c.Working || jb.running
-			if jb.running && jb.paused == nil && jb.stopped == nil && c.Job == "" {
+			c.Working = c.Working || jb.isRunning
+			if jb.isRunning && jb.paused == nil && jb.stopped == nil && c.Job == "" {
 				c.Job = jb.kind
 			}
 			if c.Paused == nil {
@@ -100,8 +98,8 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 		if !pausable(jb.kind) {
 			continue
 		}
-		c.Working = c.Working || jb.running
-		if jb.running && jb.paused == nil && jb.stopped == nil && c.Job == "" {
+		c.Working = c.Working || jb.isRunning
+		if jb.isRunning && jb.paused == nil && jb.stopped == nil && c.Job == "" {
 			c.Job = jb.kind
 		}
 		if c.Paused == nil {
@@ -112,13 +110,13 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 		}
 	}
 	for _, ext := range []struct {
-		active bool
-		job    string
+		isActive bool
+		job      string
 	}{
-		{!run.running && locked(record.LockRun, id), "run"},
-		{!act.running && locked(record.LockAsk, id), "ask"},
+		{!run.isRunning && locked(record.LockRun, id), "run"},
+		{!act.isRunning && locked(record.LockAsk, id), "ask"},
 	} {
-		if !ext.active {
+		if !ext.isActive {
 			continue
 		}
 		c.Working = true
@@ -135,7 +133,7 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 func (j *jobs) halt(key string, paused bool, by string) error {
 	j.mu.Lock()
 	jb := j.byID[key]
-	if jb == nil || !jb.running || !pausable(jb.kind) || jb.paused != nil || jb.stopped != nil {
+	if jb == nil || !jb.isRunning || !pausable(jb.kind) || jb.paused != nil || jb.stopped != nil {
 		j.mu.Unlock()
 		return errNotWorking
 	}
@@ -192,14 +190,14 @@ func (s *Server) haltJob(paused bool) func(http.ResponseWriter, *http.Request, v
 			}
 			key = a.ID
 		default:
-			done(w, errNotWorking)
+			s.reply(w, errNotWorking)
 			return
 		}
 		if s.Cloud != nil {
-			done(w, s.Cloud.CancelJob(s.Home, key, paused, v.User.Email))
+			s.reply(w, s.Cloud.CancelJob(s.Home, key, paused, v.User.Email))
 			return
 		}
-		done(w, s.jobs.halt(key, paused, v.User.Email))
+		s.reply(w, s.jobs.halt(key, paused, v.User.Email))
 	}
 }
 
@@ -218,7 +216,7 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 				deny(w, http.StatusForbidden, a.cannot("try the build again", "Developer"))
 				return
 			}
-			done(w, s.startBuild(v.User.Email, a.ID, "", false))
+			s.reply(w, s.startBuild(v.User.Email, a.ID, "", false))
 			return
 		}
 		c, err := rolecontext.View(s.Home, a.ID)
@@ -231,10 +229,10 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 				deny(w, http.StatusForbidden, a.cannot("try the conversation again", "Developer"))
 				return
 			}
-			done(w, s.Cloud.RunAsk(s.Home, CloudAskInput{RequestID: a.ID, First: false, By: v.User.Email}))
+			s.reply(w, s.Cloud.RunAsk(s.Home, CloudAskInput{RequestID: a.ID, First: false, By: v.User.Email}))
 			return
 		}
-		done(w, errors.New("nothing is paused on this conversation"))
+		s.reply(w, errors.New("nothing is paused on this conversation"))
 		return
 	}
 	if run := s.jobs.get(runJob(a.ID)); run.paused != nil {
@@ -242,7 +240,7 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 			deny(w, http.StatusForbidden, a.cannot("try the build again", "Developer"))
 			return
 		}
-		done(w, s.startBuild(v.User.Email, a.ID, "", false))
+		s.reply(w, s.startBuild(v.User.Email, a.ID, "", false))
 		return
 	}
 	jb := s.jobs.get(a.ID)
@@ -260,8 +258,8 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 			deny(w, http.StatusForbidden, a.cannot("try the conversation again", "Developer"))
 			return
 		}
-		done(w, s.command(v.User.Email, a.ID, "ask", "--home", s.Home.Dir, "--request", a.ID, "--resume"))
+		s.reply(w, s.command(v.User.Email, a.ID, "ask", "--home", s.Home.Dir, "--request", a.ID, "--resume"))
 		return
 	}
-	done(w, errors.New("nothing is paused on this conversation"))
+	s.reply(w, errors.New("nothing is paused on this conversation"))
 }

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 func skillPin(roles []any, when map[string]any) map[string]any {

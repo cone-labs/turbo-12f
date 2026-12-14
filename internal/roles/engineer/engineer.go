@@ -12,17 +12,17 @@ import (
 	"text/template"
 	"time"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/credhome"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	t12project "github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/credhome"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	t12project "github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -184,8 +184,7 @@ func (in *Input) normalize() error {
 	if in.ProtectedPaths == nil {
 		in.ProtectedPaths = DefaultProtectedPaths
 	}
-	// agy loads `.agents/` (hooks, MCP servers) and runs it on the host, so no lane may write it,
-	// whatever the project protects.
+	// agy loads `.agents/` (hooks, MCP servers) and runs it on the host.
 	if !slices.Contains(in.ProtectedPaths, agentsGlob) {
 		in.ProtectedPaths = append(slices.Clone(in.ProtectedPaths), agentsGlob)
 	}
@@ -220,25 +219,25 @@ func (in *Input) normalize() error {
 }
 
 type run struct {
-	in           Input
-	tree         gitio.Tree
-	base         string
-	scratch      string
-	context      []record.ContextItem
-	docs         []string
-	prod         *project
-	started      time.Time
-	promptTmpl   *template.Template
-	promptSHA    string
-	skillText    string
-	skillItems   []record.ContextItem
-	res          Result
-	refs         []record.Ref
-	did          []string
-	rounds       int
-	gateErr      error
-	trimOffered  bool
-	baseE2ECache map[string][]Failure
+	in             Input
+	tree           gitio.Tree
+	base           string
+	scratch        string
+	context        []record.ContextItem
+	docs           []string
+	prod           *project
+	started        time.Time
+	promptTmpl     *template.Template
+	promptSHA      string
+	skillText      string
+	skillItems     []record.ContextItem
+	res            Result
+	refs           []record.Ref
+	did            []string
+	rounds         int
+	gateErr        error
+	hasOfferedTrim bool
+	baseE2ECache   map[string][]Failure
 }
 
 func Run(in Input) (Result, error) {
@@ -325,7 +324,7 @@ func (r *run) loop() error {
 			r.res.QuestionOptions, r.res.QuestionRecommended, r.res.QuestionTechnical, r.res.QuestionCategory = sess.options, sess.recommended, sess.technical, sess.category
 			return nil
 		}
-		if sess.checked {
+		if sess.hasChecked {
 			r.res.Summary, r.res.Tests = sess.final.Summary, sess.final.Tests
 			r.res.Requirements, r.res.Scenarios = sess.final.Requirements, sess.final.Scenarios
 			r.res.Candidate, previous = sess.candidate, sess.final.Summary

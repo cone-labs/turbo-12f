@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 const (
@@ -34,15 +34,17 @@ func (s Store) now() time.Time {
 
 const advisoryLock = 7412030
 
-type Refusal struct {
+type RefusalError struct {
 	Reason  string
 	FreesAt time.Time
-	// Cooldown marks the once-per-interval limit of one project. It is not recorded as a refusal row: a row would
-	// replace the project's live site as its latest status.
-	Cooldown bool
 }
 
-func (r *Refusal) Error() string { return r.Reason }
+type Cooldown struct {
+	Reason  string
+	FreesAt time.Time
+}
+
+func (r *RefusalError) Error() string { return r.Reason }
 
 func until(now, t time.Time) string {
 	d := t.Sub(now).Round(time.Minute)
@@ -72,7 +74,6 @@ func plural(n int, one, many string) string {
 
 func (s Store) nextStart(ctx context.Context, project string) (time.Time, error) {
 	now := s.now()
-	// A publish that failed or never finished does not count: only one that went live, or is still being built.
 	res, err := s.DB.Query(ctx, `SELECT max(created_at) FROM try_sites
 WHERE project = $1::text AND created_at > $2::timestamptz AND (state = 'live' OR (state = 'building' AND expires_at > $3::timestamptz))`,
 		project, now.Add(-ProjectInterval), now)
@@ -89,28 +90,28 @@ WHERE project = $1::text AND created_at > $2::timestamptz AND (state = 'live' OR
 	return last.Add(ProjectInterval), nil
 }
 
-func (s Store) Check(ctx context.Context, project string, l Limits) (*Refusal, error) {
+func (s Store) Check(ctx context.Context, project string, l Limits) (*Cooldown, *RefusalError, error) {
 	now := s.now()
 	if frees, err := s.nextStart(ctx, project); err != nil {
-		return nil, err
+		return nil, nil, err
 	} else if !frees.IsZero() {
-		return &Refusal{FreesAt: frees, Cooldown: true, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
-			int(ProjectInterval.Hours()), clock(frees), until(now, frees))}, nil
+		return &Cooldown{FreesAt: frees, Reason: fmt.Sprintf("This project can put a test site online once every %d hours. It is available again at %s (%s).",
+			int(ProjectInterval.Hours()), clock(frees), until(now, frees))}, nil, nil
 	}
 	res, err := s.DB.Query(ctx, `SELECT project, max(expires_at) FROM try_sites
 WHERE state IN ('building', 'live') AND expires_at > $1::timestamptz AND project <> $2::text GROUP BY project ORDER BY 2`, now, project)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if res.Len() >= l.MaxLive {
 		var first *time.Time
 		if err := res.Row(res.Len()-l.MaxLive).Scan(new(string), &first); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return &Refusal{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
+		return nil, &RefusalError{FreesAt: *first, Reason: fmt.Sprintf("The factory's free test sites are all in use (%s live at once); the next one frees up at %s (%s). Try again then.",
 			plural(l.MaxLive, "site", "sites"), clock(*first), until(now, *first))}, nil
 	}
-	return nil, nil
+	return nil, nil, nil
 }
 
 func (s Store) reserve(ctx context.Context, a attempt, l Limits) (int64, error) {
@@ -272,8 +273,7 @@ type Status struct {
 	Reason           string    `json:"reason,omitempty"`
 	Provider         string    `json:"provider,omitempty"`
 	At               time.Time `json:"at,omitzero"`
-	// AvailableAt is when the project may publish again; absent when it may now.
-	AvailableAt time.Time `json:"availableAt,omitzero"`
+	AvailableAt      time.Time `json:"availableAt,omitzero"`
 }
 
 func Slot(project string) string { return "try:" + project }

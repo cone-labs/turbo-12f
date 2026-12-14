@@ -7,14 +7,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type Kind string
@@ -85,6 +85,7 @@ type Item struct {
 	Source         string
 	Question       string
 	Facts          map[string]any
+	Offer          []Action `json:"-"`
 	Evidence       []string
 	NeedsName      bool
 	For            string
@@ -96,6 +97,13 @@ type Item struct {
 }
 
 func (it Item) Key() string { return key(it.Kind, it.Request, it.Source) }
+
+func (it Item) Actions() []Action {
+	if len(it.Offer) > 0 {
+		return it.Offer
+	}
+	return kinds[it.Kind].actions
+}
 
 func key(k Kind, req, source string) string { return string(k) + " " + req + " " + source }
 
@@ -189,13 +197,13 @@ type scan struct {
 }
 
 type gateView struct {
-	gate      release.GateResult
-	checks    release.Checks
-	ran       bool
-	inRelease bool
-	signOffs  []release.SignOff
-	holds     []release.Hold
-	err       error
+	gate        release.GateResult
+	checks      release.Checks
+	hasRun      bool
+	isInRelease bool
+	signOffs    []release.SignOff
+	holds       []release.Hold
+	err         error
 }
 
 func (g *gateView) failedChecks() []string {
@@ -263,8 +271,8 @@ func (s *scan) releaseGate() *gateView {
 		s.gate.err = err
 		return s.gate
 	}
-	s.gate.gate, s.gate.checks, s.gate.ran, s.gate.signOffs, s.gate.holds = g, checks, ran, signOffs, holds
-	s.gate.inRelease = slices.ContainsFunc(carried, func(c release.Carried) bool { return c.Request == s.req })
+	s.gate.gate, s.gate.checks, s.gate.hasRun, s.gate.signOffs, s.gate.holds = g, checks, ran, signOffs, holds
+	s.gate.isInRelease = slices.ContainsFunc(carried, func(c release.Carried) bool { return c.Request == s.req })
 	return s.gate
 }
 
@@ -354,7 +362,16 @@ func detectParked(s *scan) ([]Item, error) {
 		if !ok {
 			continue
 		}
-		out = append(out, s.item(ApprovePart, t.Lane, fmt.Sprintf("%s@%d", t.Lane, e.Seq),
+		source := fmt.Sprintf("%s@%d", t.Lane, e.Seq)
+		if t.Crashed {
+			it := s.item(ApprovePart, t.Lane, source,
+				fmt.Sprintf("The part %q crashed while it ran and waits for a person. There is nothing to approve: send it back with what should change, or leave it?", t.Title),
+				map[string]any{"part": t.Title, "waiting_for": t.Reason, "crashed": true})
+			it.Offer = []Action{ActSendBack, ActWait}
+			out = append(out, it)
+			continue
+		}
+		out = append(out, s.item(ApprovePart, t.Lane, source,
 			fmt.Sprintf("The part %q waits for an OK before it goes on. Approve it or send it back?", t.Title),
 			map[string]any{"part": t.Title, "waiting_for": t.Reason}))
 	}
@@ -430,7 +447,7 @@ func detectPlan(s *scan) ([]Item, error) {
 
 func detectSignOff(s *scan) ([]Item, error) {
 	g := s.releaseGate()
-	if g.err != nil || !g.inRelease || !g.ran || !g.checks.Pass() {
+	if g.err != nil || !g.isInRelease || !g.hasRun || !g.checks.Pass() {
 		return nil, nil
 	}
 	standing := g.gate.States[s.req]
@@ -445,7 +462,7 @@ func detectSignOff(s *scan) ([]Item, error) {
 func detectRedGate(s *scan) ([]Item, error) {
 	g := s.releaseGate()
 	failed := g.failedChecks()
-	if g.err != nil || !g.inRelease || !g.ran || len(failed) == 0 || g.gate.States[s.req] == "held back" {
+	if g.err != nil || !g.isInRelease || !g.hasRun || len(failed) == 0 || g.gate.States[s.req] == "held back" {
 		return nil, nil
 	}
 	return []Item{s.item(Hold, "", "tree-"+short(g.gate.Tree)+"-"+short(store.SHA256([]byte(strings.Join(failed, "\n")))),

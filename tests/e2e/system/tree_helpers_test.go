@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
 )
 
 func treeRepo(t *testing.T) (string, gitio.Tree) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
 )
 
 func TestAnAgentsEntryAtTheSessionRootRefusesTheSession(t *testing.T) {

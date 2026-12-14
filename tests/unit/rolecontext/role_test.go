@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func loadDraft(t *testing.T, h record.Home, res rolecontext.Result) spec.Change {
@@ -424,11 +424,11 @@ func TestAnswerClosesTheGate(t *testing.T) {
 		t.Errorf("message %s", res.Message)
 	}
 	types := eventTypes(t, h, "r-1")
-	if count(types, record.EvInput) != 2 || count(types, record.EvSpecWritten) != 2 || count(types, record.EvQuestion) != 5 || count(types, record.EvDecision) != 2 || count(types, record.EvRoleReport) != 2 {
+	if count(types, record.EvInput) != 2 || count(types, record.EvSpecWritten) != 2 || count(types, record.EvQuestion) != 5 || count(types, record.EvDecision) != 2 || count(types, record.EvRoleReport) != 3 {
 		t.Fatalf("events %v", types)
 	}
-	if len(f.gate) != 0 {
-		t.Fatalf("unexpected spec gate sessions %v", f.gate)
+	if len(f.gate) != 1 || f.gate[0] != rolecontext.JudgeToolName {
+		t.Fatalf("the judge should read the ready plan once, not the first draft: %v", f.gate)
 	}
 	p := f.specs[1].Prompt
 	for _, w := range []string{"## The conversation so far", "Person (turn 1): " + request, "You (turn 1):", answerText, "## Last turn's questions", "- look: How should the blog look and feel?", "Your earlier draft", "BLOG-REQ-001"} {

@@ -12,12 +12,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
 )
 
 func ownersGitHub(t *testing.T) (*httptest.Server, func() []seenRequest) {

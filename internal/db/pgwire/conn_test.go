@@ -285,7 +285,7 @@ func TestSplitTag(t *testing.T) {
 	for _, c := range []struct {
 		tag, cmd string
 		n        int64
-		has      bool
+		hasCount bool
 	}{
 		{"SELECT 3", "SELECT", 3, true},
 		{"INSERT 0 5", "INSERT", 5, true},
@@ -297,7 +297,7 @@ func TestSplitTag(t *testing.T) {
 		{"", "", 0, false},
 	} {
 		cmd, n := splitTag(c.tag)
-		if cmd != c.cmd || (n != nil) != c.has || (n != nil && *n != c.n) {
+		if cmd != c.cmd || (n != nil) != c.hasCount || (n != nil && *n != c.n) {
 			t.Errorf("splitTag(%q) = %q, %v", c.tag, cmd, n)
 		}
 	}

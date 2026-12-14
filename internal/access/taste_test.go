@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
 )
 
 func picks(game string, letter string) map[string]string {

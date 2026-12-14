@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 func TestOnlyTechnicalModeMayShowDeveloperWordsToThePerson(t *testing.T) {
@@ -14,11 +14,11 @@ func TestOnlyTechnicalModeMayShowDeveloperWordsToThePerson(t *testing.T) {
 	plain := validTurnArgs(false)
 	plain["message"] = "Your to-dos and coins are saved in this browser on this device."
 	for _, c := range []struct {
-		name     string
-		mode     Mode
-		args     map[string]any
-		refusal  string
-		accepted bool
+		name       string
+		mode       Mode
+		args       map[string]any
+		refusal    string
+		isAccepted bool
 	}{
 		{"daily jargon", ModeDaily, jargon, `technical word "localStorage"`, false},
 		{"daily plain", ModeDaily, plain, "", true},
@@ -34,10 +34,10 @@ func TestOnlyTechnicalModeMayShowDeveloperWordsToThePerson(t *testing.T) {
 				return omprpc.Outcome{Status: omprpc.StatusAccepted}
 			}
 			_, _ = Start(home, "r-20261206-090000-jarg", "build a calm planner app", Options{Mode: c.mode, DirectSession: true, Session: session})
-			if c.accepted && !accepted && !strings.Contains(refusal, "topic") && !strings.Contains(refusal, "decided") {
+			if c.isAccepted && !accepted && !strings.Contains(refusal, "topic") && !strings.Contains(refusal, "decided") {
 				t.Fatalf("refused: %s", refusal)
 			}
-			if !c.accepted && (accepted || !strings.Contains(refusal, c.refusal)) {
+			if !c.isAccepted && (accepted || !strings.Contains(refusal, c.refusal)) {
 				t.Fatalf("accepted=%v refusal=%q; want refusal naming %s", accepted, refusal, c.refusal)
 			}
 		})

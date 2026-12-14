@@ -125,8 +125,7 @@ func md5Password(user, password string, salt []byte) string {
 	return "md5" + hex.EncodeToString(h.Sum(nil))
 }
 
-// scramClient is the client half of SCRAM-SHA-256 (RFC 5802 / 7677) without channel binding. Postgres ignores the
-// user name inside the SCRAM exchange (it uses the startup one), so the client sends an empty n=.
+// Postgres ignores the user name inside the SCRAM exchange (it uses the startup one), so the client sends an empty n=.
 type scramClient struct {
 	password     string
 	nonce        string

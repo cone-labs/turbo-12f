@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/globs"
 )
 
 type Error struct{ Msg string }
@@ -39,7 +40,8 @@ func git(cwd string, input []byte, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		if _, exited := err.(*exec.ExitError); !exited {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) {
 			return nil, fail("git %s: %v", args[0], err)
 		}
 		return nil, fail("git %s: %s", strings.Join(args, " "), strings.TrimSpace(stderr.String()))

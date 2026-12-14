@@ -5,15 +5,15 @@ import (
 	"os"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/delivery"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/docs"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/hosting"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/sre"
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
-	"github.com/huyle-gradion/turbo-12f/internal/skills"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/delivery"
+	"github.com/cone-labs/turbo-12f/internal/adapters/docs"
+	"github.com/cone-labs/turbo-12f/internal/adapters/hosting"
+	"github.com/cone-labs/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/adapters/jobs"
+	"github.com/cone-labs/turbo-12f/internal/adapters/sre"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/skills"
 )
 
 const usage = "usage: t12-adapter NAME ARGS...\n" +

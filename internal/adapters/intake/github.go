@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
 func listGitHub(env common.Env, apiBase, repo, label, token string) ([]issue, error) {

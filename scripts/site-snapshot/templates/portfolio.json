@@ -1,0 +1,177 @@
+[
+  {
+    "id": "portfolio-studio-index",
+    "site": "www.pentagram.com",
+    "path": "/work",
+    "flags": [
+      "--scrub",
+      "--fluid-tiles",
+      "--drop",
+      ".headerMobile,.sr-only,.homeFilters,header button,[data-projectcard-tags],ul.mt-24 > li:nth-child(n+3),.footer-sections > section:nth-child(1),.footer-sections > section:nth-child(3),header li:has(.header__item--archive)",
+      "--role",
+      ".footer__inner ul.gap-x-24 a=>nav||#worksSoFar=>lede||.projectCard p=>para",
+      "--lens",
+      "h1=36",
+      "--wordmarks",
+      ".footer__inner .container > svg",
+      "--css",
+      ".text-secondary,[class*=header__item--]{color:var(--mk-muted)}.text-tertiary{color:color-mix(in oklab,var(--mk-text) 78%,transparent)}.footer-news .news-item-content a>span{color:color-mix(in oklab,var(--mk-bg) 82%,transparent)}.footer .text-tertiary,.footer-news .text-tertiary{color:color-mix(in oklab,var(--mk-bg) 82%,transparent)}"
+    ]
+  },
+  {
+    "id": "portfolio-studio-about",
+    "site": "www.pentagram.com",
+    "path": "/work",
+    "flags": [
+      "--scrub",
+      "--fluid-tiles",
+      "--drop",
+      ".headerMobile,.sr-only,.homeFilters,header button,ul.mt-24,.btn--secondary,header li:has(.header__item--archive)",
+      "--role",
+      ".footer__inner ul.gap-x-24 a=>nav||#worksSoFar=>lede",
+      "--lens",
+      "h1=36",
+      "--wordmarks",
+      ".footer__inner .container > svg",
+      "--css",
+      ".text-secondary,[class*=header__item--]{color:var(--mk-muted)}.text-tertiary{color:color-mix(in oklab,var(--mk-text) 78%,transparent)}.footer-news .news-item-content a>span{color:color-mix(in oklab,var(--mk-bg) 82%,transparent)}.footer .text-tertiary,.footer-news .text-tertiary{color:color-mix(in oklab,var(--mk-bg) 82%,transparent)}"
+    ]
+  },
+  {
+    "id": "portfolio-studio-case",
+    "site": "www.pentagram.com__project",
+    "path": "/work/kyong-park-prize",
+    "flags": [
+      "--scrub",
+      "--fluid-tiles",
+      "--drop",
+      ".headerMobile,.sr-only,header button,#pjaxCaseStudy article .h-fit.w-full > :nth-child(n+8),header li:has(.header__item--archive)",
+      "--role",
+      ".footer__inner ul.gap-x-24 a=>nav||.workQuote=>para",
+      "--tiles",
+      ".workMedia__picture[style*=background-image],.workVideo__inner",
+      "--wordmarks",
+      ".footer__inner .container > svg",
+      "--css",
+      ".text-secondary,[class*=header__item--]{color:var(--mk-muted)}.text-tertiary{color:color-mix(in oklab,var(--mk-text) 78%,transparent)}.footer-news .news-item-content a>span{color:color-mix(in oklab,var(--mk-bg) 82%,transparent)}.footer .text-tertiary,.footer-news .text-tertiary{color:color-mix(in oklab,var(--mk-bg) 82%,transparent)}",
+      "--lens",
+      "h1=32"
+    ]
+  },
+  {
+    "id": "portfolio-calm-index",
+    "site": "samuelkraft.com",
+    "path": "/",
+    "flags": [
+      "--scrub",
+      "--still",
+      "--fluid-tiles",
+      "--split-groups",
+      "--drop",
+      ".sr-only,ul.flex-col > li:nth-child(3),ul.flex-col > li:nth-child(n+8),p.animate-in.text-secondary:nth-of-type(4)",
+      "--flatten",
+      "p.animate-in.text-secondary",
+      "--role",
+      "ul.animated-list a=>nav||ol.animated-list a > div=>heading||li p=>para||p.animate-in.text-secondary:nth-of-type(3)=>lede||p.animate-in.text-secondary:nth-of-type(2)=>title||p.animate-in.text-secondary:nth-of-type(1)=>eyebrow||h2.text-secondary=>eyebrow||h1=>brand",
+      "--css",
+      ".text-secondary{color:var(--mk-muted)}"
+    ]
+  },
+  {
+    "id": "portfolio-calm-about",
+    "site": "samuelkraft.com",
+    "path": "/",
+    "flags": [
+      "--scrub",
+      "--still",
+      "--fluid-tiles",
+      "--split-groups",
+      "--drop",
+      ".sr-only,main section.gap-4,p.animate-in.text-secondary:nth-of-type(4)",
+      "--flatten",
+      "p.animate-in.text-secondary",
+      "--role",
+      "ul.animated-list a=>nav||ol.animated-list a > div=>heading||p.animate-in.text-secondary:nth-of-type(3)=>lede||p.animate-in.text-secondary:nth-of-type(2)=>title||p.animate-in.text-secondary:nth-of-type(1)=>eyebrow||h2.text-secondary=>eyebrow||h1=>brand",
+      "--css",
+      ".text-secondary{color:var(--mk-muted)}"
+    ]
+  },
+  {
+    "id": "portfolio-calm-case",
+    "site": "samuelkraft.com__project",
+    "path": "/project/bitrefill",
+    "flags": [
+      "--scrub",
+      "--still",
+      "--fluid-tiles",
+      "--split-groups",
+      "--drop",
+      ".sr-only,.prose.project > div.not-prose:nth-child(n+4),.prose.project .flex.flex-col.gap-10 > :nth-child(n+4),.prose.project video",
+      "--flatten",
+      "article div.flex.gap-3:not(.flex-col)",
+      "--role",
+      "ul.animated-list a=>nav||h2=>eyebrow",
+      "--css",
+      ".text-secondary{color:var(--mk-muted)}",
+      "--lens",
+      "h1=32"
+    ]
+  },
+  {
+    "id": "portfolio-web-index",
+    "site": "layout-2554f9.webflow.io",
+    "path": "/projects",
+    "flags": [
+      "--scrub",
+      "--still",
+      "--fluid-tiles",
+      "--split-groups",
+      "--drop",
+      ".w-webflow-badge",
+      "--role",
+      ".footer_nav-link=>nav||.projects_item .text-size-medium=>value",
+      "--lens",
+      "h1=28",
+      "--css",
+      ".button,.hero_marquee-track .text-size-small{color:#fff}.heading-style-h1{font-size:clamp(3rem,9.5vw,8.5rem)!important}.section_footer .mk-ph{border-radius:50%;transform:none}header a>span[style*=\"white-space:nowrap\"]{white-space:normal!important;overflow-wrap:anywhere}[class*=heading-style-],.text-size-huge,.text-size-large{overflow-wrap:anywhere}.menu_icon{color:#fff}"
+    ]
+  },
+  {
+    "id": "portfolio-web-about",
+    "site": "layout-2554f9.webflow.io",
+    "path": "/projects",
+    "flags": [
+      "--scrub",
+      "--still",
+      "--fluid-tiles",
+      "--split-groups",
+      "--drop",
+      ".w-webflow-badge,.projects_list-wrapper,.spacer-huge",
+      "--role",
+      ".footer_nav-link=>nav",
+      "--lens",
+      "h1=28",
+      "--css",
+      ".button,.hero_marquee-track .text-size-small{color:#fff}.heading-style-h1{font-size:clamp(3rem,9.5vw,8.5rem)!important}.section_footer .mk-ph{border-radius:50%;transform:none}header a>span[style*=\"white-space:nowrap\"]{white-space:normal!important;overflow-wrap:anywhere}[class*=heading-style-],.text-size-huge,.text-size-large{overflow-wrap:anywhere}.menu_icon{color:#fff}"
+    ]
+  },
+  {
+    "id": "portfolio-web-case",
+    "site": "layout-2554f9.webflow.io__project",
+    "path": "/project/syntax-co",
+    "flags": [
+      "--scrub",
+      "--still",
+      "--fluid-tiles",
+      "--split-groups",
+      "--drop",
+      ".w-webflow-badge",
+      "--role",
+      ".footer_nav-link=>nav||.project_meta-item .text-size-huge=>para",
+      "--lens",
+      "h1=28",
+      "--css",
+      ".button,.hero_marquee-track .text-size-small{color:#fff}.heading-style-h1{font-size:clamp(3rem,9.5vw,8.5rem)!important}.section_footer .mk-ph{border-radius:50%;transform:none}header a>span[style*=\"white-space:nowrap\"]{white-space:normal!important;overflow-wrap:anywhere}[class*=heading-style-],.text-size-huge,.text-size-large{overflow-wrap:anywhere}.menu_icon{color:#fff}"
+    ]
+  }
+]

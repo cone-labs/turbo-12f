@@ -2,16 +2,16 @@ package ui_test
 
 import (
 	"context"
-	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
+	"github.com/cone-labs/turbo-12f/tests/support/serial"
 	"math"
 	"net/http"
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type spendView struct {

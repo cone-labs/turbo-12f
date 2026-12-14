@@ -13,10 +13,10 @@ import (
 )
 
 var dockerHostCache struct {
-	mu       sync.Mutex
-	key      string
-	host     string
-	resolved bool
+	mu         sync.Mutex
+	key        string
+	host       string
+	isResolved bool
 }
 
 func validColimaProfile(profile string) bool {
@@ -165,13 +165,13 @@ func ResolveOSDockerHost() string {
 	key := osDockerHostKey()
 	dockerHostCache.mu.Lock()
 	defer dockerHostCache.mu.Unlock()
-	if dockerHostCache.resolved && dockerHostCache.key == key {
+	if dockerHostCache.isResolved && dockerHostCache.key == key {
 		return dockerHostCache.host
 	}
 	host := ResolveDockerHost(os.Getenv, os.Stat, osDockerProbe)
 	dockerHostCache.key = key
 	dockerHostCache.host = host
-	dockerHostCache.resolved = true
+	dockerHostCache.isResolved = true
 	return host
 }
 

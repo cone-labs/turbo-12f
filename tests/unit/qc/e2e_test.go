@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func bakeryChange() spec.Change {
@@ -129,7 +129,7 @@ func TestUICaptureKeepsEveryShotAndRefusesAPageThatIsNotDeterministic(t *testing
 	}
 	for name, c := range map[string]struct {
 		shots   string
-		stale   bool
+		isStale bool
 		status  string
 		message string
 	}{
@@ -147,7 +147,7 @@ func TestUICaptureKeepsEveryShotAndRefusesAPageThatIsNotDeterministic(t *testing
 			}
 			commit(t, f.dir, "scenarios")
 			in := f.input(t)
-			if c.stale {
+			if c.isStale {
 				write(t, f.dir, "reports/ui-shots/shots.jsonl", `{"scenario":"BLOG-SC-001","step":"a customer opens the home page","screen":"home","viewport":"375x812","file":"a.png","sha256":"`+hash("old-a")+`","stable":true}`+"\n")
 			}
 			in.Features = features

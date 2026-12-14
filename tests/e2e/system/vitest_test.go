@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 func TestRealVitestPrintsAReportTheCoreReadsWithTheFailingLine(t *testing.T) {

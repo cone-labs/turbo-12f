@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/connections"
 )
 
 const (
@@ -312,7 +312,11 @@ func (s *Server) githubCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	if link {
 		if err := s.Access.LinkGitHub(by, id); err != nil {
-			githubReturn(w, r, true, githubErrorCode(err))
+			code := githubErrorCode(err)
+			if code == "failed" {
+				fmt.Fprintf(s.Log, "t12 ui: github link: %v\n", err)
+			}
+			githubReturn(w, r, true, code)
 			return
 		}
 		s.keepGitHubToken(by.Email, id.Login, token)

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/intake"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/intake"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func specCheck(t *testing.T, body string, args ...string) (int, map[string]any, string) {
@@ -98,10 +98,10 @@ func TestSpecCheckRefusesAnUnknownForgeAndStrayWords(t *testing.T) {
 func TestSpecCheckRulesAsPythonDecided(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
-		name, body string
-		depends    bool
-		refusals   []string
-		warnings   int
+		name, body      string
+		usesDependsText bool
+		refusals        []string
+		warnings        int
 	}{
 		{"a body of no-break spaces still reads", "###\u00a0Acceptance criteria\n-\u00a0a\nTouches:\u3000q.py", true, nil, 0},
 		{"acceptance criteria followed by a letter is no heading", "### Acceptance criteriaé\n- a\nTouches: a.py", true,
@@ -118,7 +118,7 @@ func TestSpecCheckRulesAsPythonDecided(t *testing.T) {
 		{"a long criterion", "### Acceptance criteria\n- " + strings.Repeat("é", 1001) + "\nTouches: a.py", true,
 			[]string{"an acceptance criterion is longer than 1000 characters"}, 0},
 	} {
-		fields, refusals, warnings := adapter.SpecCheck(tc.body, "x", tc.depends)
+		fields, refusals, warnings := adapter.SpecCheck(tc.body, "x", tc.usesDependsText)
 		equal(t, orEmpty(refusals), orEmpty(tc.refusals), tc.name+": refusals")
 		if len(warnings) != tc.warnings {
 			t.Errorf("%s: warnings %v", tc.name, warnings)

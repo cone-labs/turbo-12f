@@ -8,8 +8,8 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/huyle-gradion/turbo-12f/internal/instructions"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/instructions"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 const instrTrunk = "trunkcommit"

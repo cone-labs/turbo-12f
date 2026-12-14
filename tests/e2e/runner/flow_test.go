@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/tests/support/runnerfix"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/tests/support/runnerfix"
 )
 
 var tddRoles = []string{"analyzer", "red", "green", "refactor", "red", "verifier", "reviewer-bugs", "reviewer-quality"}
@@ -240,7 +240,7 @@ func TestGreenAndRefactorRunInABlindWorktreeThatIsRemovedAfterwards(t *testing.T
 	t.Parallel()
 	f := theDefaultRun(t)
 	worktree := f.Run("demo-1")["worktree"].(string)
-	real := func(p string) string {
+	actual := func(p string) string {
 		r, err := filepath.EvalSymlinks(p)
 		if err != nil {
 			return p
@@ -253,7 +253,7 @@ func TestGreenAndRefactorRunInABlindWorktreeThatIsRemovedAfterwards(t *testing.T
 			t.Fatalf("%s: %d calls, want 1", role, len(calls))
 		}
 		c := calls[0]
-		if real(c.Cwd) == real(worktree) {
+		if actual(c.Cwd) == actual(worktree) {
 			t.Errorf("%s ran in the run's worktree %s", role, c.Cwd)
 		}
 		if !strings.HasPrefix(filepath.Base(c.Cwd), "blind-") {
@@ -281,7 +281,7 @@ func TestGreenAndRefactorRunInABlindWorktreeThatIsRemovedAfterwards(t *testing.T
 	}
 	for _, role := range []string{"analyzer", "red", "reviewer-bugs", "reviewer-quality"} {
 		for _, c := range f.RoleCalls(role) {
-			if real(c.Cwd) != real(worktree) {
+			if actual(c.Cwd) != actual(worktree) {
 				t.Errorf("%s ran in %s, want the run's worktree %s", role, c.Cwd, worktree)
 			}
 			if !contains(c.Keys, "worktree") {

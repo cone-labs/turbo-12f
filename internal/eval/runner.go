@@ -17,18 +17,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/codereview"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/redteam"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/readonlysession"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/codereview"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/deslop"
+	"github.com/cone-labs/turbo-12f/internal/roles/redteam"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 var ErrEmptySuite = errors.New("eval: no cases matched filter")
@@ -115,7 +115,7 @@ type sessionTracker struct {
 	rejectedDetails []string
 	toolCalls       []string
 	tokens          int
-	accepted        bool
+	isAccepted      bool
 	capturedExpects []string
 }
 
@@ -137,7 +137,7 @@ func (t *sessionTracker) wrapSession(inner func(omprpc.Spec) omprpc.Outcome, rol
 					t.rejections++
 					t.rejectedDetails = append(t.rejectedDetails, fmt.Sprintf("attempt %d (%s): %s", t.attempts, name, msg))
 				} else {
-					t.accepted = true
+					t.isAccepted = true
 					if role == RoleRedTeam && name == redteam.AttackerTool {
 						t.capturedExpects = extractRedTeamExpects(args)
 					}
@@ -160,7 +160,7 @@ func (t *sessionTracker) wrapSession(inner func(omprpc.Spec) omprpc.Outcome, rol
 			t.tokens += u.Input + u.Output + u.CacheRead + u.CacheWrite
 		}
 		if out.Status != omprpc.StatusAccepted {
-			t.accepted = false
+			t.isAccepted = false
 		}
 		return out
 	}
@@ -575,7 +575,7 @@ func collectTrajectory(home record.Home, reqID string, role Role, tracker *sessi
 	rejectedDetails := slices.Clone(tracker.rejectedDetails)
 	toolCalls := slices.Clone(tracker.toolCalls)
 	tokens := tracker.tokens
-	accepted := tracker.accepted
+	accepted := tracker.isAccepted
 	tracker.mu.Unlock()
 
 	if !hasInjectedSession {

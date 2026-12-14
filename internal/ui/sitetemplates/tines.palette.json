@@ -1,0 +1,12 @@
+{
+ "source": "www.tines.com/",
+ "bg": "oklch(0.9833 0.0062 75)",
+ "text": "oklch(0.528 0.1941 291)",
+ "primary": "oklch(0.573 0.1697 41)",
+ "secondary": "oklch(0.5184 0.1173 193)",
+ "accent": "oklch(0.5311 0.1685 263)",
+ "colours": {
+  "mapped": 515,
+  "kept": 223
+ }
+}

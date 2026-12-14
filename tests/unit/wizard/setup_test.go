@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/wizard"
-	"github.com/huyle-gradion/turbo-12f/tests/support/wizardfake"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/wizard"
+	"github.com/cone-labs/turbo-12f/tests/support/wizardfake"
 )
 
 func indexOf(t *testing.T, calls []wizardfake.Call, pred func(wizardfake.Call) bool) int {
@@ -154,12 +154,12 @@ func TestAFailedSetupStepStopsNamesItsRetryAndARerunConverges(t *testing.T) {
 		name, fail, step string
 		clones           int
 		commits, trunks  int
-		labelSkipped     bool
+		isLabelSkipped   bool
 	}{
-		{name: "t12 init", fail: "t12 init", step: "t12 init", clones: 0, commits: 0, trunks: 0, labelSkipped: true},
+		{name: "t12 init", fail: "t12 init", step: "t12 init", clones: 0, commits: 0, trunks: 0, isLabelSkipped: true},
 		{name: "label", fail: "label create", step: "create intake label", clones: 0, commits: 0, trunks: 0},
-		{name: "second clone", fail: "git clone " + projectURL, step: "clone project", clones: 1, commits: 1, trunks: 1, labelSkipped: true},
-		{name: "commit", fail: "git commit", step: "commit starter profile", clones: 0, commits: 1, trunks: 0, labelSkipped: true},
+		{name: "second clone", fail: "git clone " + projectURL, step: "clone project", clones: 1, commits: 1, trunks: 1, isLabelSkipped: true},
+		{name: "commit", fail: "git commit", step: "commit starter profile", clones: 0, commits: 1, trunks: 0, isLabelSkipped: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -179,7 +179,7 @@ func TestAFailedSetupStepStopsNamesItsRetryAndARerunConverges(t *testing.T) {
 			if exists(filepath.Join(w.wd, wizard.WorkspaceFile)) {
 				t.Fatal("a failed setup left a workspace file")
 			}
-			if tc.labelSkipped && len(callsOf(w.log(), "gh", "label")) != 0 {
+			if tc.isLabelSkipped && len(callsOf(w.log(), "gh", "label")) != 0 {
 				t.Fatal("setup went on after the failing step")
 			}
 			before := len(w.log())

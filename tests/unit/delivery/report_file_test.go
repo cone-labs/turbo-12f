@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgecontract"
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/tests/support/forgecontract"
+	"github.com/cone-labs/turbo-12f/tests/support/forgefake"
 )
 
 func runInto(t *testing.T, forge forgecontract.Forge, out string) {

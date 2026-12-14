@@ -9,11 +9,11 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
-	"github.com/huyle-gradion/turbo-12f/internal/tools"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/tools"
 )
 
 var (
@@ -52,7 +52,7 @@ func cmdAct(e env, set *flag.FlagSet, args []string) error {
 	return withHomeActivity(homeDir, func() error {
 		if run, err := model.LoadRun(homeDir, *taskID); err == nil && integrationGreenPending(run) {
 			return model.WithIntegrationLock(homeDir, *taskID, func() error {
-				a.integrationLocked = true
+				a.isIntegrationLocked = true
 				return a.act()
 			})
 		}
@@ -64,7 +64,7 @@ type actCall struct {
 	env
 	home                                                                record.Home
 	taskID, role, session, input, runID, raw, parsedBy, patchPath, unit string
-	integrationLocked                                                   bool
+	isIntegrationLocked                                                 bool
 	run                                                                 model.Run
 	lane                                                                map[string]any
 	host                                                                stepHost
@@ -109,7 +109,7 @@ func (a *actCall) act() error {
 		return fmt.Errorf("run is %s; no worker output is accepted", phase)
 	}
 	integrating := a.lane == nil && integrationGreenPending(run)
-	if integrating != a.integrationLocked {
+	if integrating != a.isIntegrationLocked {
 		return errors.New("the run moved between locking and acting; retry the call")
 	}
 	a.host = stepHost{env: a.env, home: a.home, run: run}
@@ -120,7 +120,11 @@ func (a *actCall) act() error {
 		}
 		a.host.lane = a.lane
 		budgets := model.Obj(run["budgets"])
-		budgets["ops_used"] = model.Int(budgets["ops_used"]) + model.LaneOpsUsed(a.home, a.taskID)
+		laneOps, err := model.LaneOpsUsed(a.home, a.taskID)
+		if err != nil {
+			return err
+		}
+		budgets["ops_used"] = model.Int(budgets["ops_used"]) + laneOps
 	case integrating:
 		a.host = integratingHost(a.env, a.home, run)
 	}
@@ -280,7 +284,7 @@ func (a *actCall) toIntegrationGreen(cause error) error {
 		if err != nil {
 			return err
 		}
-		return fmt.Errorf("%v; %s", cause, moved)
+		return fmt.Errorf("%w; %s", cause, moved)
 	})
 }
 
@@ -308,7 +312,7 @@ func (a *actCall) check(data []byte, kind string, seq int, integrating bool) (to
 		return
 	}
 	if body, err = os.ReadFile(a.patchPath); err != nil {
-		rejected, err = fmt.Errorf("cannot read --patch %s: %v", a.patchPath, err), nil
+		rejected, err = fmt.Errorf("cannot read --patch %s: %w", a.patchPath, err), nil
 		return
 	}
 	if a.detail["patch"], err = evidence.Write(a.home, a.taskID, fmt.Sprintf("%sworker-patch-%d.patch", a.prefix, seq), body); err != nil {

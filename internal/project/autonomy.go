@@ -49,13 +49,13 @@ const (
 
 type autonomyLevel struct {
 	fixAttempts, retryTokens, stepRetries, answers int
-	partsWait, matchesWait                         bool
+	hasPartsWait, hasMatchesWait                   bool
 }
 
 var autonomyLevels = map[string]autonomyLevel{
-	AutonomyReview:  {partsWait: true, matchesWait: true},
-	AutonomyDefault: {matchesWait: true},
-	AutonomyAuto:    {fixAttempts: 4, retryTokens: 3, stepRetries: 2, answers: 1, matchesWait: true},
+	AutonomyReview:  {hasPartsWait: true, hasMatchesWait: true},
+	AutonomyDefault: {hasMatchesWait: true},
+	AutonomyAuto:    {fixAttempts: 4, retryTokens: 3, stepRetries: 2, answers: 1, hasMatchesWait: true},
 	AutonomyTurbo:   {fixAttempts: 5, retryTokens: 5, stepRetries: 4, answers: 3},
 }
 
@@ -101,7 +101,7 @@ func (p Preferences) ResolveAutonomyWithTeam(override string, teamAutoResolve bo
 		AnswerQuestions:      answers,
 		AutoResolveTechnical: autoResolve,
 		AutoResolveCap:       autoResolveCap,
-		PartsWait:            l.partsWait,
-		MatchesWait:          l.partsWait || (l.matchesWait && p.MergePolicy.Mode != "auto"),
+		PartsWait:            l.hasPartsWait,
+		MatchesWait:          l.hasPartsWait || (l.hasMatchesWait && p.MergePolicy.Mode != "auto"),
 	}
 }

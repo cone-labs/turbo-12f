@@ -17,15 +17,15 @@ type cache struct {
 	now  func() time.Time
 	gen  uint64
 	head struct {
-		rev int64
-		at  time.Time
-		ok  bool
+		rev     int64
+		at      time.Time
+		isValid bool
 	}
 	snap struct {
-		st  State
-		rev int64
-		at  time.Time
-		ok  bool
+		st      State
+		rev     int64
+		at      time.Time
+		isValid bool
 	}
 	users map[string]cachedUser
 }
@@ -45,7 +45,7 @@ func (c *cache) invalidate() {
 	}
 	c.mu.Lock()
 	c.gen++
-	c.head.ok, c.snap.ok = false, false
+	c.head.isValid, c.snap.isValid = false, false
 	clear(c.users)
 	c.mu.Unlock()
 }
@@ -69,8 +69,8 @@ func (c *cache) seen(rev int64, gen uint64) {
 }
 
 func (c *cache) noteHead(rev int64) {
-	if !c.head.ok || rev >= c.head.rev {
-		c.head.rev, c.head.at, c.head.ok = rev, c.now(), true
+	if !c.head.isValid || rev >= c.head.rev {
+		c.head.rev, c.head.at, c.head.isValid = rev, c.now(), true
 	}
 }
 
@@ -78,7 +78,7 @@ func (s Store) headRev() (rev int64, gen uint64, err error) {
 	c := s.cache
 	c.mu.Lock()
 	gen = c.gen
-	if c.head.ok && c.now().Sub(c.head.at) < headFresh {
+	if c.head.isValid && c.now().Sub(c.head.at) < headFresh {
 		rev = c.head.rev
 		c.mu.Unlock()
 		return rev, gen, nil
@@ -103,7 +103,7 @@ func (s Store) cachedSnapshot() (st State, gen uint64, ok bool, err error) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.gen == gen && c.snap.ok && c.snap.rev == rev && c.now().Sub(c.snap.at) < snapshotTTL {
+	if c.gen == gen && c.snap.isValid && c.snap.rev == rev && c.now().Sub(c.snap.at) < snapshotTTL {
 		return c.snap.st.clone(), gen, true, nil
 	}
 	return State{}, gen, false, nil
@@ -112,7 +112,7 @@ func (s Store) cachedSnapshot() (st State, gen uint64, ok bool, err error) {
 func (c *cache) storeSnapshot(st State, rev int64, gen uint64) {
 	c.mu.Lock()
 	if c.gen == gen {
-		c.snap.st, c.snap.rev, c.snap.at, c.snap.ok = st.clone(), rev, c.now(), true
+		c.snap.st, c.snap.rev, c.snap.at, c.snap.isValid = st.clone(), rev, c.now(), true
 		c.noteHead(rev)
 	}
 	c.mu.Unlock()

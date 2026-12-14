@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 const (
@@ -89,14 +89,14 @@ type lane struct {
 	repo        Repo
 	worktree    string
 	unit        string
-	scoped      bool
+	isScoped    bool
 	owns, tests []string
 }
 
 func (e Engine) lane() lane {
 	if e.Lane != nil {
 		return lane{tdd: e.Lane, repo: e.Repo, worktree: model.Str(e.Lane["worktree"]), unit: model.Str(e.Lane["unit"]),
-			scoped: true, owns: model.StringList(e.Lane["owns"]), tests: model.StringList(e.Lane["tests"])}
+			isScoped: true, owns: model.StringList(e.Lane["owns"]), tests: model.StringList(e.Lane["tests"])}
 	}
 	return lane{tdd: model.Obj(e.Run["tdd"]), repo: e.Repo, worktree: model.Str(e.Run["worktree"])}
 }

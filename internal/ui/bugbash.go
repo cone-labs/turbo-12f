@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func (s *Server) bugbashAccess(w http.ResponseWriter, r *http.Request, v viewer) (a reqAccess, tester, invited, ok bool) {
@@ -201,13 +201,13 @@ func (s *Server) bugbashAction(verb string) handler {
 				return
 			}
 			if result == "fail" && note == "" {
-				done(w, errors.New("say what you saw for a fail"))
+				s.reply(w, errors.New("say what you saw for a fail"))
 				return
 			}
 			args = append(args, "--step", r.PostFormValue("step"), "--result", result)
 		case "report":
 			if note == "" {
-				done(w, errors.New("say what went wrong"))
+				s.reply(w, errors.New("say what went wrong"))
 				return
 			}
 		}
@@ -215,10 +215,10 @@ func (s *Server) bugbashAction(verb string) handler {
 			args = append(args, "--note", note)
 		}
 		if s.Cloud != nil {
-			done(w, s.cloudBugbashAction(a.ID, verb, r.PostFormValue("step"), r.PostFormValue("result"), note, v.User.Email))
+			s.reply(w, s.cloudBugbashAction(a.ID, verb, r.PostFormValue("step"), r.PostFormValue("result"), note, v.User.Email))
 			return
 		}
-		done(w, s.command(v.User.Email, a.ID, args...))
+		s.reply(w, s.command(v.User.Email, a.ID, args...))
 	}
 }
 

@@ -8,11 +8,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
-// sp is Python's \s for str patterns (str.isspace); Go's \s is ASCII only. A body that
-// uses a no-break space must read the same here as it did in the Python adapter.
+// Python's \s (str.isspace); Go's \s is ASCII only.
 const sp = `\t\n\v\f\r \x{1c}-\x{1f}\x{85}\x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}`
 
 const wordEnd = `(?:$|[^\p{L}\p{N}_])`

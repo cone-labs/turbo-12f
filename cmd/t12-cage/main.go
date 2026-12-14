@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cage"
+	"github.com/cone-labs/turbo-12f/internal/cage"
 )
 
 func main() {

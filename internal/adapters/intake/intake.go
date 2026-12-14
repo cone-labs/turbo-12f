@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const profilePath = ".t12/project.json"
@@ -21,7 +21,7 @@ const profilePath = ".t12/project.json"
 type forge struct {
 	idPrefix, tokenEnv string
 	scope              [2]string
-	dependsText        bool
+	usesDependsText    bool
 	apiBase            string
 	list               func(env common.Env, apiBase, scope, label, token string) ([]issue, error)
 }
@@ -97,7 +97,7 @@ func Main(adapter string, args []string, env common.Env) int {
 		}
 		rec = &h
 	}
-	return env.Exit(sync(env, issues, adapter, scope, f.idPrefix, abs, rec, f.dependsText, projects))
+	return env.Exit(sync(env, issues, adapter, scope, f.idPrefix, abs, rec, f.usesDependsText, projects))
 }
 
 func firstSet(flagValue string, profileValue any) string {
@@ -129,7 +129,7 @@ func intakeProfile(env common.Env, adapter, repoConfig, trunkRepo, trunk string)
 		source = repoConfig
 		data, err := os.ReadFile(repoConfig)
 		if err != nil {
-			return nil, nil, fmt.Errorf("cannot read %s: %v", source, err)
+			return nil, nil, fmt.Errorf("cannot read %s: %w", source, err)
 		}
 		text = string(data)
 	default:

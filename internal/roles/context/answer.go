@@ -9,10 +9,10 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 const ToolName = "context_turn"
@@ -201,11 +201,11 @@ type sessionKind struct {
 	args                              schema.S
 	rejections                        int
 	mode                              Mode
-	streamsSteps                      bool
+	shouldStreamSteps                 bool
 }
 
 func turnSession() sessionKind {
-	return sessionKind{prompt: PromptFile, skills: "context-creator", tool: ToolName, description: ToolDescription, args: argsSchema(), streamsSteps: true}
+	return sessionKind{prompt: PromptFile, skills: "context-creator", tool: ToolName, description: ToolDescription, args: argsSchema(), shouldStreamSteps: true}
 }
 
 func (k sessionKind) hostTool() map[string]any {

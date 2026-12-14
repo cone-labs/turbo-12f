@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/change"
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/inputs"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/change"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/inputs"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type StartArgs struct {
@@ -92,7 +92,7 @@ func (e *Engine) Start(a StartArgs) (string, error) {
 	return id, err
 }
 
-func (e *Engine) start(ctx context.Context, a StartArgs) (string, *Result, error) {
+func (e *Engine) start(ctx context.Context, a StartArgs) (_ string, _ *Result, err error) {
 	if err := e.checkOptions(); err != nil {
 		return "", nil, err
 	}
@@ -158,7 +158,7 @@ func (e *Engine) start(ctx context.Context, a StartArgs) (string, *Result, error
 	if err != nil {
 		return "", nil, err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 
 	cfg, err := CurrentConfig(e.Model)
 	if err != nil {
@@ -250,7 +250,7 @@ func (e *Engine) terminalAuthor(id string) (string, error) {
 	return e.git(st.Repo).identity(e.getenv), nil
 }
 
-func (e *Engine) Step(ctx context.Context, id string, ev Event) (*Result, error) {
+func (e *Engine) Step(ctx context.Context, id string, ev Event) (_ *Result, err error) {
 	if err := e.checkOptions(); err != nil {
 		return nil, err
 	}
@@ -258,7 +258,7 @@ func (e *Engine) Step(ctx context.Context, id string, ev Event) (*Result, error)
 	if err != nil {
 		return nil, err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	st, err := e.store.Load(id)
 	if err != nil {
 		return nil, err
@@ -462,7 +462,7 @@ func (e *Engine) failed(st *State, err error) error {
 	if serr := e.store.Save(st, e.Now()); serr != nil {
 		return errors.Join(err, serr)
 	}
-	return fmt.Errorf("%v\nconversation %s keeps its state: run `t12-cc resume --home %s --id %s` to try again",
+	return fmt.Errorf("%w\nconversation %s keeps its state: run `t12-cc resume --home %s --id %s` to try again",
 		err, st.ID, e.Home, st.ID)
 }
 

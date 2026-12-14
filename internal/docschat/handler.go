@@ -365,12 +365,17 @@ func (h *handler) handleChat(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	outCh := make(chan runOutcome, 1)
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				outCh <- runOutcome{err: fmt.Errorf("docs chat runner panic: %v", r)}
+			}
+		}()
 		rawOut, runErr := h.cfg.Runner.Run(runCtx, h.cfg.Model, h.cfg.Thinking, prompt)
 		outCh <- runOutcome{raw: rawOut, err: runErr}
 	}()
 
 	var out runOutcome
-	if resp.sse {
+	if resp.isSSE {
 		ticker := time.NewTicker(h.cfg.KeepaliveInterval)
 		defer ticker.Stop()
 	waitLoop:
@@ -420,9 +425,9 @@ type statusEvent struct {
 }
 
 type chatResponder struct {
-	w   http.ResponseWriter
-	rc  *http.ResponseController
-	sse bool
+	w     http.ResponseWriter
+	rc    *http.ResponseController
+	isSSE bool
 }
 
 func newChatResponder(w http.ResponseWriter, r *http.Request) *chatResponder {
@@ -436,18 +441,18 @@ func newChatResponder(w http.ResponseWriter, r *http.Request) *chatResponder {
 		rc = http.NewResponseController(w)
 		_ = rc.Flush()
 	}
-	return &chatResponder{w: w, rc: rc, sse: sse}
+	return &chatResponder{w: w, rc: rc, isSSE: sse}
 }
 
 func (c *chatResponder) Stage(st Stage, model, thinking string) {
-	if !c.sse {
+	if !c.isSSE {
 		return
 	}
 	c.sendSSE("status", statusEvent{Stage: st, Model: model, Thinking: thinking})
 }
 
 func (c *chatResponder) Keepalive() {
-	if !c.sse {
+	if !c.isSSE {
 		return
 	}
 	_, _ = io.WriteString(c.w, ": keepalive\n\n")
@@ -457,7 +462,7 @@ func (c *chatResponder) Keepalive() {
 }
 
 func (c *chatResponder) Result(reply Reply) {
-	if c.sse {
+	if c.isSSE {
 		c.sendSSE("result", reply)
 		return
 	}
@@ -465,7 +470,7 @@ func (c *chatResponder) Result(reply Reply) {
 }
 
 func (c *chatResponder) Fail(status int, msg string) {
-	if c.sse {
+	if c.isSSE {
 		c.sendSSE("error", map[string]string{"error": msg})
 		return
 	}

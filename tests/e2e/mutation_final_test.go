@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 const gradeStub = "package toy\n\n// Grade says whether a score passes.\nfunc Grade(score int) string {\n\treturn \"fail\"\n}\n"

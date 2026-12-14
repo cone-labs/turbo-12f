@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/access"
 )
 
 const InboxEvery = 5 * time.Minute

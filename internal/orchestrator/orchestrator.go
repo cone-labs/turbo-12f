@@ -8,15 +8,16 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
 )
 
 const (
@@ -267,7 +268,7 @@ func (r *run) hasReadyLane() (bool, error) {
 			continue
 		}
 		state := laneStateFrom(events, flow, task.ID)
-		if state.finished || state.paused {
+		if state.isFinished || state.isPaused {
 			continue
 		}
 		if pausedDeps(events, flow, r.tasks, task) != "" {
@@ -377,10 +378,10 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 			continue
 		}
 		state := laneStateFrom(events, flow, task.ID)
-		if state.finished {
+		if state.isFinished {
 			continue
 		}
-		if state.paused {
+		if state.isPaused {
 			anyPaused = true
 			continue
 		}
@@ -401,21 +402,45 @@ func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bo
 		running[task.ID] = true
 		chain := r.chain(task.ID, map[string]int{})
 		go func() {
-			ctx, split, err := r.lane(task, state, chain)
+			step := ""
+			defer func() {
+				if p := recover(); p != nil {
+					results <- laneResult{id: task.ID, err: r.parkPanicked(task.ID, step, p, debug.Stack())}
+				}
+			}()
+			ctx, split, err := r.lane(task, state, chain, &step)
 			results <- laneResult{id: task.ID, ctx: ctx, split: split, err: err}
 		}()
 	}
 	return anyPaused, nil
 }
 
-func (r *run) lane(task strategist.Task, state lane, chain int) (Ctx, []strategist.Task, error) {
-	r.openMu.Lock()
-	ctx, err := openLane(r.cfg, task)
-	r.openMu.Unlock()
+const panicStackLimit = 4 << 10
+
+func (r *run) parkPanicked(id, step string, panicked any, stack []byte) error {
+	stack = stack[:min(len(stack), panicStackLimit)]
+	value := fmt.Sprint(panicked)
+	_, err := r.cfg.Home.Append(r.cfg.Request, record.Event{Lane: id, Step: step, Type: EvParked, Detail: map[string]any{
+		"waiting_for": fmt.Sprintf("the lane %s crashed: %s; a person should look at it, then run the request again to try the step once more, or send the lane back", id, value),
+		"panic":       value,
+		"stack":       string(stack),
+	}})
+	if err != nil {
+		return errors.Join(err, fmt.Errorf("lane %s panicked: %v", id, panicked))
+	}
+	return errParked
+}
+
+func (r *run) lane(task strategist.Task, state lane, chain int, step *string) (Ctx, []strategist.Task, error) {
+	ctx, err := func() (Ctx, error) {
+		r.openMu.Lock()
+		defer r.openMu.Unlock()
+		return openLane(r.cfg, task)
+	}()
 	if err != nil {
 		return ctx, nil, err
 	}
-	split, err := r.runLane(ctx, state, chain)
+	split, err := r.runLane(ctx, state, chain, step)
 	return ctx, split, err
 }
 
@@ -455,7 +480,7 @@ func (r *run) finished(events []record.Event, flow Flow, id string) bool {
 		return true
 	}
 	st := laneStateFrom(events, flow, id)
-	if !st.finished {
+	if !st.isFinished {
 		return false
 	}
 	for _, t := range r.tasks {
@@ -543,7 +568,7 @@ func pausedDeps(events []record.Event, flow Flow, tasks []strategist.Task, task 
 			if t.ID != d && t.Parent != d {
 				continue
 			}
-			if laneStateFrom(events, flow, t.ID).paused {
+			if laneStateFrom(events, flow, t.ID).isPaused {
 				paused = append(paused, t.ID)
 			}
 		}
@@ -636,7 +661,7 @@ func rootHash(step string, fs []record.Finding) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error) {
+func (r *run) runLane(ctx Ctx, state lane, chain int, at *string) ([]strategist.Task, error) {
 	cfg := r.cfg
 	id := ctx.Lane
 	ctx.Resume = state.resume
@@ -660,6 +685,7 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 		if state.done[step] {
 			continue
 		}
+		*at = step
 		if step == Engineer {
 			if err := syncWorktreeIfPending(cfg, id, &state, &ctx); err != nil {
 				return nil, err
@@ -681,7 +707,7 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 				return r.steps[step](ctx)
 			}
 			kind := slotOf(step)
-			r.slots.acquire(kind, priority{fix: ctx.Resume != "", chain: chain})
+			r.slots.acquire(kind, priority{isFix: ctx.Resume != "", chain: chain})
 			defer r.slots.release(kind)
 			return r.steps[step](ctx)
 		}
@@ -700,11 +726,11 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 		if out.Question != "" {
 			if out.Category != EscalationUnrecoverable {
 				if cfg.AutoResolveTechnical {
-					cap := cfg.AutoResolveCap
-					if cap <= 0 {
-						cap = 3
+					capacity := cfg.AutoResolveCap
+					if capacity <= 0 {
+						capacity = 3
 					}
-					if state.answers < cap {
+					if state.answers < capacity {
 						reply, err := autoResolveTechnical(cfg, id, step, out)
 						if err != nil {
 							return nil, err
@@ -767,13 +793,13 @@ func (r *run) runLane(ctx Ctx, state lane, chain int) ([]strategist.Task, error)
 			switch step {
 			case Analyze:
 				files = stringsOf(out.Detail["files"])
-				if state.sizeCap {
+				if state.hasSizeCap {
 					ctx.Resume = ""
-					state.sizeCap = false
+					state.hasSizeCap = false
 				}
 			case Engineer:
 				ctx.Resume = ""
-				state.sizeCap = false
+				state.hasSizeCap = false
 			case review:
 				r.queue.add(1)
 				queued = true
@@ -1041,7 +1067,7 @@ func hasDeferredSprintTasks(cfg Config, tasks []strategist.Task) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if !st.finished {
+		if !st.isFinished {
 			return true, nil
 		}
 	}
@@ -1092,17 +1118,17 @@ func taskIDs(ts []strategist.Task) []string {
 }
 
 type lane struct {
-	done        map[string]bool
-	fixes       int
-	answers     int
-	hashes      map[string]int
-	resume      string
-	syncStaging bool
-	sizeCap     bool
-	finished    bool
-	paused      bool
-	waitsOn     string
-	files       []string
+	done              map[string]bool
+	fixes             int
+	answers           int
+	hashes            map[string]int
+	resume            string
+	shouldSyncStaging bool
+	hasSizeCap        bool
+	isFinished        bool
+	isPaused          bool
+	waitsOn           string
+	files             []string
 }
 
 func laneState(h record.Home, req, id string) (lane, error) {
@@ -1128,13 +1154,13 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 			switch e.Step {
 			case Engineer:
 				st.resume = ""
-				st.syncStaging = false
-				st.sizeCap = false
+				st.shouldSyncStaging = false
+				st.hasSizeCap = false
 			case Analyze:
 				st.files = stringsOf(e.Detail["files"])
-				if st.sizeCap {
+				if st.hasSizeCap {
 					st.resume = ""
-					st.sizeCap = false
+					st.hasSizeCap = false
 				}
 			}
 		case EvSendBack:
@@ -1144,8 +1170,8 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 				st.hashes[hash]++
 			}
 			st.resume, _ = e.Detail["resume"].(string)
-			st.syncStaging, _ = e.Detail["sync_staging"].(bool)
-			st.sizeCap, _ = e.Detail["size_cap"].(bool)
+			st.shouldSyncStaging, _ = e.Detail["sync_staging"].(bool)
+			st.hasSizeCap, _ = e.Detail["size_cap"].(bool)
 			to := flow.SendBackTarget(e)
 			for _, s := range flow.Steps[flow.Index(to):] {
 				delete(st.done, s)
@@ -1156,19 +1182,19 @@ func laneStateFrom(events []record.Event, flow Flow, id string) lane {
 				st.answers++
 			} else {
 				text = st.hearPerson(flow, events[:i], id, text)
-				if st.paused {
-					st.paused, st.fixes, st.hashes = false, 0, map[string]int{}
+				if st.isPaused {
+					st.isPaused, st.fixes, st.hashes = false, 0, map[string]int{}
 				}
 			}
 			st.resume = strings.TrimSpace(st.resume + "\n\n" + text)
 		case record.EvLaneDone, EvLaneSplit, EvLaneSuperseded:
-			st.finished = true
+			st.isFinished = true
 		case record.EvProblem:
 			if waits, isWait := DependencyWait(e); isWait {
 				st.waitsOn = waits
 				continue
 			}
-			st.paused = true
+			st.isPaused = true
 		}
 	}
 	return st
@@ -1251,7 +1277,7 @@ func openLane(cfg Config, task strategist.Task) (Ctx, error) {
 	if ctx.Base != "" {
 		if _, err := os.Stat(wt); err != nil {
 			if err := restoreLaneWorktree(cfg.Repo, wt, branch, ctx.Base); err != nil {
-				return ctx, fmt.Errorf("lane %s worktree %s is gone and could not be restored: %v", id, wt, err)
+				return ctx, fmt.Errorf("lane %s worktree %s is gone and could not be restored: %w", id, wt, err)
 			}
 		}
 		ctx.Base = gitio.AdvanceBase(cfg.Repo, branch, cfg.Staging, ctx.Base)
@@ -1259,7 +1285,7 @@ func openLane(cfg Config, task strategist.Task) (Ctx, error) {
 	}
 	base, err := gitio.Run(cfg.Repo, "rev-parse", cfg.Staging)
 	if err != nil {
-		return ctx, fmt.Errorf("no %s branch in %s: %v", cfg.Staging, cfg.Repo, err)
+		return ctx, fmt.Errorf("no %s branch in %s: %w", cfg.Staging, cfg.Repo, err)
 	}
 	if err := gitio.Exec.RemoveWorktreeForce(cfg.Repo, wt); err != nil {
 		return ctx, err

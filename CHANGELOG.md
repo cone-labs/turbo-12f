@@ -1,12 +1,55 @@
 # Changelog
 
-Releases of [huyle-gradion/turbo-12f](https://github.com/huyle-gradion/turbo-12f).
+Releases of [cone-labs/turbo-12f](https://github.com/cone-labs/turbo-12f).
 Versions follow [Semantic Versioning](https://semver.org/); before 1.0 a
 breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
 security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
+
+## 0.3.8 (2026-12-14)
+
+### Added
+
+- The progress marker and its line glide to the new step when a part finishes.
+- Switching between Light and Dark fades the whole page at once instead of piece by piece.
+- Comment pins pop in where you click, and a "Needs you" item that appears while you are looking fades in.
+- Archived lists and "Technical details" open and close smoothly.
+- A designer reviews each new or redrawn mock: it can tune mood, font, colors and page layout, and writes a design
+  brief for the builders. It never changes your words, and a failed pass keeps the mock as it was. (#139)
+- Builders of screens follow one design taste: your own look first, then the turbo-12f design, Optics components,
+  light and dark at 375, 768 and 1280 px. (#139)
+- A copywriter writes the words a mock's pages are filled from, so a long page stops repeating a few phrases, and it
+  drops lines that read as written by a model ("seamless", "not just X", made-up names and figures). (#144, #157)
+- A reviewer lists the gaps a builder would guess at in each plan ready to confirm; answer them or confirm as it is.
+  `T12_SPEC_JUDGE` sets it to `warn` (default), `block` or `off`. (#143)
+
+### Changed
+
+- Pulsing rings beside running work are gone, and so is the pulse of a dot beside its own word.
+- A running conversation in the sidebar says "Running" under its title.
+- Pause animations also stops the remaining pulses and the shimmer on a running line.
+- Mocks are real website pages in your colours and words, not drawn copies: landing, app, shops, countdown, blog and
+  portfolio; only the calm landing and games are drawn. (#137, #144)
+- Mock to-do lists say how many are done, and a mock in the project's colours draws its divider in those colours.
+- A conversation's header shows its project above the title, then the id, repository and issues, with Pause and Stop
+  beside the title. (#156)
+- The Go module is `github.com/cone-labs/turbo-12f`; narrating comments are gone and error causes stay matchable
+  (`errors.Is` and `errors.As`). (#146, #147, #153)
+- Web imports go through the `@/` aliases and tests find the repo through `tests/support/repo`. (#149, #150)
+
+### Fixed
+
+- The mock of a phone app drew a phone on Desktop and Tablet too; only Mobile draws the phone now. (#136)
+- A finished conversation read "Building" after its test site was published; it stays done. (#136)
+- "The plan is ready" said to open Plan before the Mock UI was approved; it now says to approve the mock first. (#136)
+- "Work on this issue" no longer scrolls smoothly when reduced motion is on.
+- A part stopped by a crash offers only Send back, not Approve, and the Observer and `t12 approve` agree. (#156)
+- A sign-in link is no longer written to the cloud server's log, and the Gemini key no longer travels in a URL. (#151)
+- A security scan, budget or record that could not run now fails closed, not passes or loses state. (#152)
+- A panic in a UI loop, the docs chat or a drive flight no longer stops the server and signs everyone out. (#154)
+- A lost lease now reaches the caller, and a lane that panics is parked while the other lanes keep running. (#155)
 
 ## 0.3.7 (2026-12-08)
 

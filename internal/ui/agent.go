@@ -9,8 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 )
 
 var agentHarnesses = []string{"agy", "omp"}
@@ -98,8 +99,9 @@ type agentPage struct {
 
 func (s *Server) agentPage(w http.ResponseWriter, r *http.Request, v viewer) {
 	var avail map[string]harnessAvailability
+	var availErr error
 	var wg sync.WaitGroup
-	wg.Go(func() {
+	safego.GoErr(&wg, &availErr, "harness availability", func() {
 		if s.Cloud != nil {
 			avail = s.Cloud.AgentAvailability()
 			return
@@ -120,6 +122,10 @@ func (s *Server) agentPage(w http.ResponseWriter, r *http.Request, v viewer) {
 		rm, set, problem = project.HostRoleModel(), false, err.Error()
 	}
 	wg.Wait()
+	if availErr != nil {
+		s.fail(w, availErr)
+		return
+	}
 	if own, lerr := connections.Open(s.Home).Load(v.User.Email); lerr == nil {
 		rm = own.AgentFor(rm)
 	}

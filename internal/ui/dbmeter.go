@@ -8,10 +8,12 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 const heavyRequestBytes = 256 << 10
+
+const overlappedRequestNote = " (shared with other requests: figure is an upper bound)"
 
 type dbMetering struct {
 	meter    *db.Meter
@@ -41,9 +43,6 @@ func (s *Server) stopDBMeter() {
 // metered logs an API request that read a lot from the database and, at most once a minute, saves the process's
 // transfer. A cloud function can be frozen between requests, so the minute loop alone would not run there: the request
 // that finds the minute over does the write, after its handler is done.
-//
-// The counts are the Client's, shared by every request and background loop of the process: a request that overlapped
-// another is logged as shared, its figure an upper bound.
 func (s *Server) metered(next http.Handler) http.Handler {
 	m := &s.dbm
 	if m.meter == nil {
@@ -60,15 +59,16 @@ func (s *Server) metered(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 		m.inflight.Add(-1)
 		if read := c.Bytes() - bytes0; read > heavyRequestBytes && s.Log != nil {
-			shared := ""
-			if running > 1 || m.started.Load() != seq {
-				shared = " (shared with other requests)"
+			overlapped := running > 1 || m.started.Load() != seq
+			note := ""
+			if overlapped {
+				note = overlappedRequestNote
 			}
 			route := r.Pattern
 			if route == "" {
 				route = r.Method + " " + r.URL.Path
 			}
-			fmt.Fprintf(s.Log, "t12 ui: db heavy request %s: %d calls, %d KB%s\n", route, c.Calls()-calls0, read>>10, shared)
+			fmt.Fprintf(s.Log, "t12 ui: db heavy request %s: %d calls, %d KB%s\n", route, c.Calls()-calls0, read>>10, note)
 		}
 		m.meter.FlushDue(context.WithoutCancel(r.Context()))
 	})

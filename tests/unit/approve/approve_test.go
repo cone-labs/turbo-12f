@@ -8,13 +8,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
 )
 
 func TestMain(m *testing.M) { os.Exit(privatetmp.Run(m)) }
@@ -114,4 +114,38 @@ func realDeps(h record.Home) cli.Deps {
 	d := cli.Real()
 	d.DB = h.DB
 	return d
+}
+
+func TestALaneParkedByACrashHasNothingToApproveAndCanBeSentBack(t *testing.T) {
+	t.Parallel()
+	home := recordtest.New(t)
+	const req, lane = "r-crash", "L1"
+	if _, err := home.Create(req, map[string]any{"title": "Comments", "opened_by": "person:rosa"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, ev := range []record.Event{
+		{Type: record.EvConfirmed, Detail: map[string]any{"by": "rosa"}},
+		{Lane: lane, Type: orchestrator.EvTaskAdded, Detail: map[string]any{"id": lane, "title": "Menu"}},
+		{Lane: lane, Step: orchestrator.Engineer, Type: orchestrator.EvParked, Detail: map[string]any{
+			"waiting_for": "the lane L1 crashed: boom", "panic": "boom"}},
+	} {
+		if _, err := home.Append(req, ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out, errOut bytes.Buffer
+	args := []string{"approve", "--home", home.Dir, "--request", req, "--lane", lane, "--by", "rosa"}
+	if code := cli.Main(args, &out, &errOut, realDeps(home)); code == 0 {
+		t.Fatalf("approve of a crashed lane succeeded: %s%s", out.String(), errOut.String())
+	}
+	for _, want := range []string{"crashed", "nothing to approve", "--send-back"} {
+		if !strings.Contains(errOut.String(), want) {
+			t.Errorf("the refusal %q does not say %q", errOut.String(), want)
+		}
+	}
+	out.Reset()
+	errOut.Reset()
+	if code := cli.Main(append(args, "--send-back", "check the index"), &out, &errOut, realDeps(home)); code != 0 {
+		t.Fatalf("send-back of a crashed lane: %d %s%s", code, out.String(), errOut.String())
+	}
 }

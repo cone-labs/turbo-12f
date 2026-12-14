@@ -17,10 +17,10 @@ func HTMLToMarkdown(src string) string {
 var blockTags = map[string]bool{"p": true, "div": true, "ul": true, "ol": true, "br": true, "pre": true, "blockquote": true, "body": true}
 
 type htmlParser struct {
-	src       string
-	out       strings.Builder
-	cdata     string
-	escapable bool
+	src         string
+	out         strings.Builder
+	cdata       string
+	isEscapable bool
 }
 
 var inlineTags = map[string]bool{"code": true, "strong": true, "em": true, "b": true, "i": true,
@@ -50,7 +50,7 @@ func (p *htmlParser) endTag(tag string) {
 func (p *htmlParser) comment() { p.out.WriteString("\n<!--\n") }
 
 func (p *htmlParser) text(s string) {
-	if p.escapable {
+	if p.isEscapable {
 		s = unescape(s)
 	}
 	p.out.WriteString(s)
@@ -182,15 +182,14 @@ func (p *htmlParser) parseStartTag(i int) int {
 	}
 	switch tag {
 	case "script", "style", "xmp", "iframe", "noembed", "noframes", "plaintext":
-		p.cdata, p.escapable = tag, false
+		p.cdata, p.isEscapable = tag, false
 	case "textarea", "title":
-		p.cdata, p.escapable = tag, true
+		p.cdata, p.isEscapable = tag, true
 	}
 	return end
 }
 
-// lower is Python's str.lower() for a tag name; the one letter whose lowercase is two
-// characters is İ.
+// Python's str.lower(): İ lowercases to two characters.
 func lower(s string) string {
 	return strings.ToLower(strings.ReplaceAll(s, "İ", "i\u0307"))
 }
@@ -211,7 +210,7 @@ func (p *htmlParser) parseEndTag(i int) int {
 		return -1
 	}
 	p.endTag(lower(s[i+2 : tagNameEnd(s, i+2)]))
-	p.cdata, p.escapable = "", true
+	p.cdata, p.isEscapable = "", true
 	return end
 }
 
@@ -288,7 +287,7 @@ func cdataEnd(s string, i int, elem string) int {
 
 func (p *htmlParser) run() {
 	s := p.src
-	p.escapable = true
+	p.isEscapable = true
 	n := len(s)
 	i := 0
 	for i < n {
@@ -367,9 +366,7 @@ func (p *htmlParser) unclosed(i int) {
 	}
 }
 
-// unescape is Python's html.unescape. Named references go through Go's html package, which
-// has the same HTML5 table and the same longest-legacy-name rule; numeric references are
-// resolved here, because Python drops some code points and Go keeps them.
+// Python's html.unescape: numeric references drop some code points that Go's html package keeps.
 func unescape(s string) string {
 	if !strings.Contains(s, "&") {
 		return s

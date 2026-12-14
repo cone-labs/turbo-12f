@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/access"
 )
 
 const maxProfileBodyBytes = 64 << 10

@@ -156,19 +156,21 @@ function Actions({ id, lane, question, access, pending, run }: Omit<Props, "lane
         field={{ label: "What should change?" }}
         onConfirm={(note) => run(`/api/c/${id}/approve`, { lane: lane.lane, sendBack: note }, "Sent back with your note. Press Build it to continue.")}
       />
-      <Button size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/approve`, { lane: lane.lane }, "Approved. Press Build it to continue.")}>
-        Approve
-      </Button>
+      {!lane.crashed && (
+        <Button size="sm" disabled={pending} onClick={() => void run(`/api/c/${id}/approve`, { lane: lane.lane }, "Approved. Press Build it to continue.")}>
+          Approve
+        </Button>
+      )}
     </div>
   )
 }
 
-// Leaving rows fade through Motion (opacity runs on the compositor) while CSS closes the gap: grid rows 1fr -> 0fr plus
-// padding and margin. Layout still changes each frame, but no JS runs per frame while the page re-renders the new data.
-function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
+export function CollapseOut({ as = "div", className, shellClassName, children }: { as?: "div" | "li"; className?: string; shellClassName?: string; children: ReactNode }) {
   const reduce = useReducedMotion() ?? false
   const present = useIsPresent()
   const leaving = !present && !reduce
+  const enter = { opacity: 0 }
+  const settle = { opacity: 1, transition: spring("effects-default", reduce) }
   const exit = { opacity: 0, transition: spring("effects-fast") }
   const shell = cn(
     "grid grid-rows-[1fr] transition-[grid-template-rows,padding,margin] spring-effects-fast",
@@ -176,14 +178,13 @@ function CollapseOut({ as = "div", className, shellClassName, children }: { as?:
     leaving && "grid-rows-[0fr] py-0! mb-0!",
   )
   const body = <div className={cn("min-h-0", leaving && "overflow-hidden", className)}>{children}</div>
-  // A leaving row shows a resolved need: keep it out of the tab order, pointer hits and the accessibility tree.
   const inert = !present || undefined
   return as === "li" ? (
-    <motion.li className={shell} exit={exit} inert={inert}>
+    <motion.li className={shell} initial={enter} animate={settle} exit={exit} inert={inert}>
       {body}
     </motion.li>
   ) : (
-    <motion.div className={shell} exit={exit} inert={inert}>
+    <motion.div className={shell} initial={enter} animate={settle} exit={exit} inert={inert}>
       {body}
     </motion.div>
   )
@@ -264,11 +265,10 @@ export function NeedsYou(props: Props) {
               </h2>
               {props.paused && <p className="text-muted-foreground max-w-[65ch] text-sm leading-relaxed text-pretty">{props.paused}</p>}
             </div>
-            {parts.length > 0 && (
-              <ul className="min-w-0 divide-y [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
-                <PartNeeds {...props} parts={parts} />
-              </ul>
-            )}
+            {/* Always mounted, hidden while empty: its AnimatePresence must already be there when a part arrives next to commands, or the part skips its fade. */}
+            <ul className="min-w-0 divide-y empty:hidden [&>li]:py-4 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
+              <PartNeeds {...props} parts={parts} />
+            </ul>
             {commands.length > 0 && (
               <section aria-labelledby="needs-you-commands" className={cn("grid min-w-0 gap-3", parts.length > 0 && "border-t pt-4")}>
                 <h3 id="needs-you-commands" className="text-muted-foreground flex items-center gap-2 text-xs font-medium">

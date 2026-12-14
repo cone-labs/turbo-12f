@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/rules"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/rules"
 )
 
 func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
@@ -20,7 +20,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 	}
 	specs := []struct {
 		id, scope, scopeID, title, description, severity string
-		enabled                                          bool
+		isEnabled                                        bool
 		age                                              time.Duration
 	}{
 		{
@@ -30,7 +30,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 			title:       "Require tests for every behavior change",
 			description: "Add or update unit or integration tests whenever a change alters user-facing behavior or API responses.",
 			severity:    rules.SeverityBlocking,
-			enabled:     true,
+			isEnabled:   true,
 			age:         4 * 24 * time.Hour,
 		},
 		{
@@ -40,7 +40,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 			title:       "Never commit secrets or live credentials",
 			description: "Keep API keys, tokens, and private certificates in environment variables instead of repository files.",
 			severity:    rules.SeverityBlocking,
-			enabled:     true,
+			isEnabled:   true,
 			age:         3 * 24 * time.Hour,
 		},
 		{
@@ -50,7 +50,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 			title:       "Prefer small single-purpose pull requests",
 			description: "Split unrelated refactors from feature work so reviewers can verify each change independently.",
 			severity:    rules.SeverityAdvisory,
-			enabled:     false,
+			isEnabled:   false,
 			age:         2 * 24 * time.Hour,
 		},
 		{
@@ -60,7 +60,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 			title:       "Keep storefront pages keyboard navigable",
 			description: "Every interactive control on the bakery storefront must have a visible focus indicator and work without a mouse.",
 			severity:    rules.SeverityAdvisory,
-			enabled:     true,
+			isEnabled:   true,
 			age:         24 * time.Hour,
 		},
 	}
@@ -73,7 +73,7 @@ func seedScopedRules(ctx context.Context, cfg Config) (int, error) {
 			Title:       s.title,
 			Description: s.description,
 			Severity:    s.severity,
-			Enabled:     s.enabled,
+			Enabled:     s.isEnabled,
 			CreatedBy:   OperatorEmail,
 			UpdatedBy:   OperatorEmail,
 			CreatedAt:   ts,

@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/setup"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/setup"
 )
 
 func (s *Server) setupManager() *setup.Manager {

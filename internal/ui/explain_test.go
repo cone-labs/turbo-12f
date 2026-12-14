@@ -13,16 +13,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
 const explainReq = "r-20261202-074418-705f"
@@ -149,9 +149,9 @@ func TestFailedJobsForOrdersLatestAndIncludesPreview(t *testing.T) {
 	pvLive := newLiveBuffer(80)
 	_, _ = pvLive.Write([]byte("preview port in use\n"))
 	s.jobs.byID = map[string]*job{
-		explainReq:         {running: false, kind: "confirm", failed: "confirm failed", startedAt: 100, live: actLive},
-		runJob(explainReq): {running: false, kind: "run", failed: "build failed", startedAt: 200, live: runLive},
-		previewKey:         {running: false, note: "shop", failed: "preview failed", startedAt: 300, live: pvLive},
+		explainReq:         {isRunning: false, kind: "confirm", failed: "confirm failed", startedAt: 100, live: actLive},
+		runJob(explainReq): {isRunning: false, kind: "run", failed: "build failed", startedAt: 200, live: runLive},
+		previewKey:         {isRunning: false, note: "shop", failed: "preview failed", startedAt: 300, live: pvLive},
 	}
 
 	got := s.failedJobsFor(reqAccess{ID: explainReq, Project: "shop"})
@@ -168,7 +168,7 @@ func TestFailedJobsForOrdersLatestAndIncludesPreview(t *testing.T) {
 		t.Fatalf("got[2] = %+v", got[2])
 	}
 
-	s.jobs.byID[runJob(explainReq)].running = true
+	s.jobs.byID[runJob(explainReq)].isRunning = true
 	gotRunning := s.failedJobsFor(reqAccess{ID: explainReq, Project: "shop"})
 	if len(gotRunning) != 2 || gotRunning[1].Action != "confirm" {
 		t.Fatalf("running job should be excluded: %+v", gotRunning)
@@ -263,7 +263,7 @@ func TestAskWhyIncludesFailedJobErrorAndTailedLines(t *testing.T) {
 		f.srv.jobs.byID = map[string]*job{}
 	}
 	f.srv.jobs.byID[explainReq] = &job{
-		running:   false,
+		isRunning: false,
 		kind:      "confirm",
 		failed:    "confirm failed: exit status 1",
 		startedAt: 100,
@@ -300,7 +300,7 @@ func TestAskWhyHandlesFailedJobWithEmptyLogs(t *testing.T) {
 		f.srv.jobs.byID = map[string]*job{}
 	}
 	f.srv.jobs.byID[explainReq] = &job{
-		running:   false,
+		isRunning: false,
 		kind:      "ask",
 		failed:    "context deadline exceeded",
 		startedAt: 200,
@@ -762,7 +762,7 @@ func TestCloudExplainRouteRunsASignInOnlyConnectionOnAWorker(t *testing.T) {
 	signIn := connections.Credentials{Email: "u@example.com", Fields: map[string]map[string]string{connections.Agy: {connections.FieldOAuthToken: "b2F1dGg="}}}
 
 	route, err := cloudExplainRoute(signIn, project.RoleModel{Harness: "agy", Model: "gemini-4-neon"}, false)
-	if err != nil || !route.worker || route.harness != "agy" || route.model != explainDefaultAgyModel {
+	if err != nil || !route.isWorker || route.harness != "agy" || route.model != explainDefaultAgyModel {
 		t.Fatalf("route for an agy Google sign-in = %+v, %v; want a worker route on agy's cheap model", route, err)
 	}
 	if _, err := cloudExplainRoute(signIn, project.RoleModel{Harness: "omp"}, true); err == nil {

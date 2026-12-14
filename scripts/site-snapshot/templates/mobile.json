@@ -1,0 +1,175 @@
+{
+  "presets": {
+    "opentodo": [
+      "--drop",
+      "[data-testid=demo-banner],[data-status-bar-backdrop],.sr-only,.invisible",
+      "--nav",
+      "nav[aria-label=\"Primary\"]>button,nav[aria-label=\"Primary destinations\"]>button",
+      "--solo",
+      "button,a,li",
+      "--placeholders",
+      "--min-len",
+      "title:32",
+      "--merge",
+      "div.mt-2.text-prose",
+      "--literal",
+      ".tabular-nums:not([data-breadcrumb]):not([data-field-badge]):not(.user-text),.quick-add-lead,ol.grid-cols-7 *,aside#sidebar .uppercase,aside#sidebar nav button.inline-flex,div[class*=\"/dayhead\"] *,.text-end.text-hint,span.rounded-control.border.border-default>button,div.ms-auto:has(>span.rounded-control.border) .ui-btn,[role=columnheader],[data-segment-label],.block.text-hint.text-faint,div.pb-4.pt-1 div.mt-2 .ui-btn",
+      "--role",
+      "h1=>title||.ui-btn=>cta||div.mt-2.text-prose=>lede||header div.text-muted=>eyebrow||div.text-prose=>eyebrow||.line-clamp-2=>heading||h2=>eyebrow||li .font-medium=>heading||li .text-faint=>text",
+      "--strip-attrs",
+      "data-tip,title,aria-label,data-initials",
+      "--forbid",
+      "Alex Demo,Rivera,Brightwood,Linden,Chen",
+      "--fix",
+      "[class*=\"pins:sticky\"]{position:static!important}.ui-block:not(.ui-block--past) span.font-medium{color:var(--mk-text)!important}"
+    ],
+    "opentodo-desktop": [
+      "@opentodo",
+      "--brand",
+      "aside#sidebar .user-text",
+      "--brand-bar",
+      "header.sticky",
+      "--fix",
+      ".mk-brand-bar{display:none}@media(max-width:767.98px){.mk-brand-bar{display:block;padding:.75rem 1rem .25rem;font-size:15px;font-weight:650;text-align:center}}"
+    ],
+    "opentodo-phone": [
+      "@opentodo",
+      "--width",
+      "390",
+      "--drop",
+      "aside#sidebar",
+      "--nav-extra",
+      "button[aria-label='Open menu'],button.ui-btn--sm.touch-target",
+      "--brand-add",
+      "button[aria-label='Open menu']",
+      "--fix",
+      ".mk-brand-add{min-width:0;max-width:calc(100% - 8rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    ]
+  },
+  "templates": [
+    {
+      "id": "app-today-m",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-today-390.html",
+      "flags": [
+        "@opentodo-phone"
+      ]
+    },
+    {
+      "id": "app-inbox-m",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-inbox-390.html",
+      "flags": [
+        "@opentodo-phone"
+      ]
+    },
+    {
+      "id": "app-upcoming-m",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-upcoming-390.html",
+      "flags": [
+        "@opentodo-phone"
+      ]
+    },
+    {
+      "id": "app-anytime-m",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-anytime-390.html",
+      "flags": [
+        "@opentodo-phone"
+      ]
+    },
+    {
+      "id": "app-calendar-m",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-calendar-day-390.html",
+      "flags": [
+        "@opentodo-phone",
+        "--fix",
+        "div.add-room-end>div.min-w-full>div.isolate{margin-top:-372px}"
+      ]
+    },
+    {
+      "id": "app-views-m",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-views-390.html",
+      "flags": [
+        "@opentodo-phone"
+      ]
+    },
+    {
+      "id": "app-today",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-today.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-inbox",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-inbox.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-upcoming",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-upcoming.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-anytime",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-anytime.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-week",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-calendar-week.html",
+      "flags": [
+        "@opentodo-desktop",
+        "--fix",
+        "div.add-room-end>div.min-w-full>div.isolate{margin-top:-372px}"
+      ]
+    },
+    {
+      "id": "app-month",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-calendar-month.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-board",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-project-board.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-project",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-project-list.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    },
+    {
+      "id": "app-views",
+      "site": "demo.open-todo.app",
+      "path": "/snapshots/otd-views.html",
+      "flags": [
+        "@opentodo-desktop"
+      ]
+    }
+  ]
+}

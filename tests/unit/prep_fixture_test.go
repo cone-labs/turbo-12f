@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cli"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
 )
 
 type prepEnv struct {
@@ -37,7 +37,7 @@ func newPrep(t *testing.T) *prepEnv {
 	e.git = newFakeGit(e.repo, "main")
 	e.tree = newBaseWorld(map[string]string{"app.py": "def greet():\n    return 'Hello!'\n"})
 	e.tiers = &fakeTiers{duration: map[string]float64{"unit": 0.2}, exit: map[string]int{}, timedOut: map[string]bool{}}
-	e.host = fakeHost{landlock: true}
+	e.host = fakeHost{hasLandlock: true}
 	e.task = map[string]any{
 		"id": "demo-1", "title": "Add greet()", "base": "main",
 		"acceptance_criteria": []any{"greet('Ana') returns 'Hello, Ana!'"},

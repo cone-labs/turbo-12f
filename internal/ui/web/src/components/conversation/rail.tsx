@@ -14,7 +14,7 @@ import {
   useRailDrawer,
   type RailId,
 } from "@/components/conversation/observer-slot"
-import { newContent, readSeen, writeSeen, type Baseline, type Seen } from "@/components/conversation/rail-seen"
+import { newContent, readSeen, recordBaseline, shouldAutoOpen, writeSeen, type Baseline, type Seen } from "@/components/conversation/rail-seen"
 import { Sheet, SheetDescription, SheetPopup, SheetTitle } from "@/components/cone-labs/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useExplainDrawer } from "@/lib/explain-chat-store"
@@ -28,17 +28,12 @@ const EXIT_MS = springCss("spatial-fast").duration
 export type RailPanel = {
   id: RailId
   title: string
-  /** One short status word or count under the title on the dock button. */
   sub: string
   icon: Icon
-  /** What the sheet says to a screen reader about this panel. */
   description: string
-  /** Names the newest content worth announcing, or `null` when nothing is waiting. A new name opens the panel once. */
-  fresh: string | null
-  /** `false` while the panel's data is still the saved copy from the last visit, so the update is not mistaken for something new. */
-  ready?: boolean
-  /** `false` keeps the panel's content in the baseline without offering a button, e.g. while it has nothing to show. */
-  show?: boolean
+  contentToken: string | null
+  dataIsCurrent?: boolean
+  visible?: boolean
   children: ReactNode
 }
 
@@ -73,13 +68,8 @@ function Body({ title, children }: { title: string; children: ReactNode }) {
 const buttonClass =
   "text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-ring flex items-center gap-3 rounded-xl border p-2 text-start @4xl:pe-3 outline-none transition-[color,background-color,opacity] spring-effects-default starting:opacity-0 focus-visible:outline-2 focus-visible:outline-offset-2 @4xl:w-full"
 
-/**
- * The conversation's own side panels (Project, Mock UI, Plan, Decisions) in the dock beside the transcript, next to
- * Observer, Ask why and Choices. One drawer is open at a time. A panel opens by itself, once, when new content for it
- * arrives while the page is open and nothing else is in the way; otherwise its button carries a dot until it is opened.
- */
 export function ConversationRail({ conversation, live, panels: offered }: { conversation: string; live: boolean; panels: RailPanel[] }) {
-  const panels = offered.filter((p) => p.show !== false)
+  const panels = offered.filter((p) => p.visible !== false)
   const dock = useObserverDock()
   const open = useRailDrawer()
   const observerOpen = useObserverDrawerOpen()
@@ -107,7 +97,7 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
 
   const markSeen = useCallback(
     (id: RailId) => {
-      const token = panelsRef.current.find((p) => p.id === id)?.fresh
+      const token = panelsRef.current.find((p) => p.id === id)?.contentToken
       if (!token || seenRef.current[id] === token) return
       seenRef.current = { ...seenRef.current, [id]: token }
       writeSeen(conversation, seenRef.current)
@@ -146,7 +136,7 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
   })
 
   const shownPanel = open !== null ? panels.find((p) => p.id === open) : undefined
-  const shownToken = shownPanel?.fresh
+  const shownToken = shownPanel?.contentToken
   useEffect(() => {
     if (open !== null && shownToken) markSeen(open)
   }, [open, shownToken, markSeen])
@@ -159,23 +149,25 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
   }, [open, panels])
 
   useEffect(() => {
-    const first = !armed.current
+    const baselineOnly = !armed.current
     armed.current = live
     baseline.current ??= new Map()
-    const id = newContent(
-      baseline.current,
-      offered.map((p) => ({ id: p.id, fresh: p.fresh, ready: p.ready ?? true })),
-      seenRef.current,
-      first,
-    )
-    if (id === null || !beside) return
-    if (observerOpen || explainOpen || choicesOpen || anyLeaving || leaving !== null) return
-    if (open !== null && shownPanel?.fresh !== null) return
-    // Opening swaps the dock buttons out, so a person standing on one (or inside a panel) would lose their place.
-    if (dock.drawer?.closest("aside")?.contains(document.activeElement)) return
-    if (document.querySelector(OVERLAY)) return
-    openPanel(id, true)
-    // Only a change in what the panels offer may open one; the other values are read as they stand now.
+    const offers = offered.map((p) => ({ id: p.id, contentToken: p.contentToken, dataIsCurrent: p.dataIsCurrent ?? true }))
+    if (baselineOnly) {
+      recordBaseline(baseline.current, offers)
+      return
+    }
+    const arrived = newContent(baseline.current, offers, seenRef.current)
+    if (arrived === null) return
+    const autoOpen = shouldAutoOpen({
+      arrived,
+      roomBeside: beside,
+      otherDrawerShowing: observerOpen || explainOpen || choicesOpen || anyLeaving || leaving !== null,
+      openPanelHasNews: open !== null && shownPanel?.contentToken !== null,
+      focusInDrawer: Boolean(dock.drawer?.closest("aside")?.contains(document.activeElement)),
+      overlayShowing: document.querySelector(OVERLAY) !== null,
+    })
+    if (autoOpen) openPanel(arrived, true)
   }, [offered])
 
   useEffect(() => {
@@ -222,7 +214,7 @@ export function ConversationRail({ conversation, live, panels: offered }: { conv
   if (!slot || panels.length === 0) return null
 
   const buttons = panels.map((p) => {
-    const unseen = p.fresh !== null && seen[p.id] !== p.fresh
+    const unseen = p.contentToken !== null && seen[p.id] !== p.contentToken
     const Glyph = p.icon
     return (
       <button

@@ -6,10 +6,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func imageFallbackTitle(imgs []imginput.Input) string {
@@ -118,10 +118,10 @@ func conversationOf(st *state) (thisTurn, request, words string, activeImgs []Im
 	return strings.Join(now, "\n"), request, strings.Join(all, "\n"), activeImgs
 }
 
-func snippet(s string, max int) string {
+func snippet(s string, limit int) string {
 	r := []rune(strings.Join(strings.Fields(s), " "))
-	if len(r) > max {
-		return string(r[:max-3]) + "..."
+	if len(r) > limit {
+		return string(r[:limit-3]) + "..."
 	}
 	return string(r)
 }
@@ -183,6 +183,7 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 		}
 	}
 	b.WriteString(rulesBriefText)
+	b.WriteString(reviewPrompt(st.Review))
 	if len(st.Issues) > 0 {
 		b.WriteString(issuesPromptSection(st))
 	}
@@ -214,7 +215,7 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 	if st.Draft != nil {
 		raw, _ := json.Marshal(draftChange{
 			ID: st.Draft.ID, Title: st.Draft.Title, Project: st.Draft.Project, Why: st.Draft.Why,
-			Capabilities: st.Draft.Capabilities, Glossary: st.Draft.Glossary, Design: st.Draft.Design, Integrations: st.Draft.Integrations,
+			Capabilities: st.Draft.Capabilities, Glossary: st.Draft.Glossary, Design: stripDesignBlock(st.Draft.Design), Integrations: st.Draft.Integrations,
 		})
 		fmt.Fprintf(&b, "\n## Your earlier draft (change it as needed; keep its ids)\n\n%s\n", raw)
 	}

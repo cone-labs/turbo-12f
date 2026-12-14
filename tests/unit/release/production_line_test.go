@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
 )
 
 func TestTheGateSaysWhereProductionGoes(t *testing.T) {

@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
+
+const cloudSSEReconnectDelay = time.Hour
 
 type flowGraphPage struct {
 	ID       string `json:"id"`
@@ -18,13 +20,13 @@ type flowGraphPage struct {
 }
 
 type streamFingerprint struct {
-	size    int64
-	mtime   int64
-	working bool
-	job     string
-	action  string
-	paused  bool
-	stopped bool
+	size      int64
+	mtime     int64
+	isWorking bool
+	job       string
+	action    string
+	isPaused  bool
+	isStopped bool
 }
 
 func (s *Server) flowTitle(id string) string {
@@ -70,11 +72,11 @@ func (s *Server) graphPage(w http.ResponseWriter, r *http.Request, v viewer) {
 func (s *Server) streamFingerprint(id string) streamFingerprint {
 	ctrl := s.controlOf(id)
 	fp := streamFingerprint{
-		working: ctrl.Working,
-		job:     ctrl.Job,
-		action:  s.activeActionOf(id),
-		paused:  ctrl.Paused != nil,
-		stopped: ctrl.Stopped != nil,
+		isWorking: ctrl.Working,
+		job:       ctrl.Job,
+		action:    s.activeActionOf(id),
+		isPaused:  ctrl.Paused != nil,
+		isStopped: ctrl.Stopped != nil,
 	}
 	if size, modNano, ok := s.Home.EventsStat(id); ok {
 		fp.size = size
@@ -124,9 +126,8 @@ func (s *Server) graphStream(w http.ResponseWriter, r *http.Request, v viewer) {
 	rc := http.NewResponseController(w)
 	first := "event: graph\ndata: " + string(data) + "\n\n"
 	if s.Cloud != nil {
-		// The cloud answers one graph and closes: a browser's EventSource would reconnect every few seconds,
-		// forever and in hidden tabs too, keeping the database awake. The page polls instead while it is in use.
-		first = "retry: 3600000\n" + first
+		// The cloud answers one graph and closes; `retry` sets how long EventSource waits before reconnecting.
+		first = fmt.Sprintf("retry: %d\n", cloudSSEReconnectDelay.Milliseconds()) + first
 	}
 	if err := writeSSE(w, rc, first); err != nil {
 		return

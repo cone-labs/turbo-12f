@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 var legacyRunKeys = map[string]string{"product": "project", "product_paths": "project_paths"}
@@ -56,7 +56,7 @@ func upgradeRun(h record.Home, taskID string) (bool, error) {
 	err := WithRunLock(h, taskID, func() error {
 		run, err := ReadRun(h, taskID)
 		if err != nil {
-			return nil
+			return err
 		}
 		if fmt.Sprint(run["version"]) != "7" {
 			return nil

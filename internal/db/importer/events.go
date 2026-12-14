@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func RequestStream(id string) string { return "request:" + id }
@@ -26,7 +26,7 @@ var idPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
 var runNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*(\.superseded-[0-9]+)?$`)
 
 func importEvents(ctx context.Context, e *Env) error {
-	var errs []string
+	var errs []error
 	requests, err := e.ReadDir("requests")
 	if err != nil {
 		return err
@@ -37,7 +37,7 @@ func importEvents(ctx context.Context, e *Env) error {
 		}
 		id := d.Name()
 		if err := e.ImportEvents(ctx, RequestStream(id), RequestGenesis(id), "requests/"+id+"/events.jsonl"); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
 	runs, err := e.ReadDir("runs")
@@ -52,17 +52,14 @@ func importEvents(ctx context.Context, e *Env) error {
 		rel := "runs/" + f.Name()
 		task, err := e.runTaskID(rel, name)
 		if err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 			continue
 		}
 		if err := e.ImportEvents(ctx, RunStream(name), RunGenesis(task), rel); err != nil {
-			errs = append(errs, err.Error())
+			errs = append(errs, err)
 		}
 	}
-	if len(errs) > 0 {
-		return fmt.Errorf("%d event logs were not imported:\n  %s", len(errs), strings.Join(errs, "\n  "))
-	}
-	return nil
+	return NotImported("event logs", errs)
 }
 
 func (e *Env) runTaskID(rel, fallback string) (string, error) {
@@ -74,7 +71,7 @@ func (e *Env) runTaskID(rel, fallback string) (string, error) {
 		Task string `json:"task_id"`
 	}
 	if err := json.Unmarshal(lines[0], &first); err != nil {
-		return "", fmt.Errorf("%s: first line is not JSON: %v", rel, err)
+		return "", fmt.Errorf("%s: first line is not JSON: %w", rel, err)
 	}
 	if first.Task == "" {
 		return fallback, nil
@@ -98,7 +95,7 @@ func (e *Env) ImportEvents(ctx context.Context, stream, genesis, rel string) err
 			Hash string `json:"hash"`
 		}
 		if err := json.Unmarshal(line, &in); err != nil {
-			return fmt.Errorf("%s line %d: %v", rel, i+1, err)
+			return fmt.Errorf("%s line %d: %w", rel, i+1, err)
 		}
 		rows[i] = db.EventRow{Seq: in.Seq, Prev: in.Prev, Hash: in.Hash, Line: line}
 	}

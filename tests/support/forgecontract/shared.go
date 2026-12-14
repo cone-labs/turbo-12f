@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/forgefake"
+	"github.com/cone-labs/turbo-12f/tests/support/forgefake"
 )
 
 type Forge struct {
@@ -208,7 +208,7 @@ var shared = []Case{
 	{Name: "usage_errors_exit_2", Program: true, Run: func(c *Ctx) {
 		home := c.Home(nil)
 		c.Start(forgefake.Scenario{})
-		c.started = false
+		c.hasStarted = false
 		env := map[string]string{c.F.TokenEnv: "fake-token"}
 		base := []string{c.F.Command, "--home", home.Dir, "--task-id", "demo-1"}
 		for name, args := range map[string][]string{

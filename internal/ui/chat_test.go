@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/chatdb"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv/projectenvtest"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/chatdb"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/projectenv/projectenvtest"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 const chatReq = "r-20261202-100000-ab12"
@@ -162,7 +162,7 @@ func TestRefusedMessageIsReportedAndNotKept(t *testing.T) {
 func TestRefusedRedrawDoesNotLeakMockRedrawEvent(t *testing.T) {
 	refuse := func(record.Home, CloudAskInput) error { return errors.New("request is already confirmed") }
 	f := newChatFixture(t, true, refuse)
-	if err := f.srv.submitAnswer(f.a, f.v, turnSubmission{text: "make it calmer", redrawMock: true}, false); err == nil {
+	if err := f.srv.submitAnswer(f.a, f.v, turnSubmission{text: "make it calmer", shouldRedrawMock: true}, false); err == nil {
 		t.Fatal("expected refusal error")
 	}
 	events, err := f.srv.Home.Events(chatReq)
@@ -179,7 +179,7 @@ func TestRefusedRedrawDoesNotLeakMockRedrawEvent(t *testing.T) {
 		return nil
 	}
 	f2 := newChatFixture(t, false, accept)
-	if err := f2.srv.submitAnswer(f2.a, f2.v, turnSubmission{text: "make it calmer", redrawMock: true}, false); err != nil {
+	if err := f2.srv.submitAnswer(f2.a, f2.v, turnSubmission{text: "make it calmer", shouldRedrawMock: true}, false); err != nil {
 		t.Fatal(err)
 	}
 	if !gotRedraw {

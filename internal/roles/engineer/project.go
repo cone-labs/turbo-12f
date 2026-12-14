@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 type depMount struct {
@@ -133,7 +133,6 @@ func (p *project) checkout(commit, name string) (checkout, error) {
 	return checkout{dir: dir, remove: remove}, nil
 }
 
-// node_modules is a folder of links, one per package, so a tool that keeps its cache inside it (vite, vitest) would write into the shared install.
 func linkDep(resolved, target string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
@@ -147,14 +146,14 @@ func linkDep(resolved, target string) error {
 func installRoots(argv0 string) []string {
 	var roots []string
 	for _, name := range []string{argv0, "node"} {
-		path, err := exec.LookPath(name)
+		actual, err := exec.LookPath(name)
 		if err != nil {
 			continue
 		}
-		if real, err := filepath.EvalSymlinks(path); err == nil {
-			path = real
+		if resolved, err := filepath.EvalSymlinks(actual); err == nil {
+			actual = resolved
 		}
-		bin := filepath.Dir(path)
+		bin := filepath.Dir(actual)
 		roots = append(roots, bin, filepath.Dir(bin))
 	}
 	return roots

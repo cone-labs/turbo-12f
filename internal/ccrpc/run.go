@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const Server = "t12"
@@ -18,15 +18,15 @@ const Server = "t12"
 type frame = map[string]any
 
 type verdict struct {
-	status, detail string
-	interrupt      bool
+	status, detail  string
+	shouldInterrupt bool
 }
 
 type session struct {
 	spec          omprpc.Spec
 	wp            *omprpc.WorkerProcess
 	mcpTools      []map[string]any
-	nudged        bool
+	wasNudged     bool
 	turns         int
 	messages      map[string]bool
 	rejections    int
@@ -148,7 +148,7 @@ func (s *session) interrupt() {
 }
 
 func (s *session) conclude(v verdict) omprpc.Outcome {
-	if v.interrupt {
+	if v.shouldInterrupt {
 		s.interrupt()
 	}
 	s.end()
@@ -297,14 +297,14 @@ func (s *session) onResult(f frame) *verdict {
 		}
 		return &verdict{omprpc.StatusError, "claude reported an error: " + text, false}
 	}
-	if s.nudged {
+	if s.wasNudged {
 		detail := "no tool call after the follow-up prompt"
 		if s.lastRejection != "" {
 			detail += "; last rejection: " + s.lastRejection
 		}
 		return &verdict{omprpc.StatusNoCall, detail, false}
 	}
-	s.nudged = true
+	s.wasNudged = true
 	s.sendUser(s.spec.Nudge, nil)
 	return nil
 }

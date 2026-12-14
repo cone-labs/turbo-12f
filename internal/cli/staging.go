@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
 )
 
 func commitOnStaging(repo string, edit func(dir string) error, msg string, paths ...string) (string, error) {

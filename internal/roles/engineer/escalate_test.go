@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/assets"
 )
 
 func TestEngineerEscalateCategoryValidation(t *testing.T) {

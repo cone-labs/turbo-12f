@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 func gitInit(t *testing.T, files map[string]string) string {

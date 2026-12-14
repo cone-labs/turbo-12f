@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	core "github.com/huyle-gradion/turbo-12f/internal/docs"
+	core "github.com/cone-labs/turbo-12f/internal/docs"
 )
 
 func CallSocket(ctx context.Context, socket, tool string, args map[string]any) (string, error) {

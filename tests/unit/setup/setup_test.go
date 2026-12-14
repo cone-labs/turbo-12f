@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/envfile"
-	"github.com/huyle-gradion/turbo-12f/internal/setup"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/envfile"
+	"github.com/cone-labs/turbo-12f/internal/setup"
 )
 
 func hasEnvPrefix(env []string, key string) bool {

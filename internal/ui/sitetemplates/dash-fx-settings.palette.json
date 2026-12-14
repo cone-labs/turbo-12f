@@ -1,0 +1,12 @@
+{
+ "source": "t12 /settings",
+ "bg": "oklch(0.1543 0 0)",
+ "text": "oklch(1 0 0)",
+ "primary": "oklch(0.7192 0.169 13)",
+ "secondary": "oklch(0.8174 0.1795 327)",
+ "accent": "oklch(0.8369 0.1644 84)",
+ "colours": {
+  "mapped": 122,
+  "kept": 30
+ }
+}

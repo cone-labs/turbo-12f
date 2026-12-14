@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator"
 )
 
 func main() {

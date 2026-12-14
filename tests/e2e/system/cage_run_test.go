@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cage"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagefix"
-	"github.com/huyle-gradion/turbo-12f/tests/support/cagehost"
+	"github.com/cone-labs/turbo-12f/internal/cage"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/tests/support/cagefix"
+	"github.com/cone-labs/turbo-12f/tests/support/cagehost"
 )
 
 type cageRig struct {
@@ -315,7 +315,6 @@ func TestCageGitStatusWorksDespiteAUserExcludeFileTheCageMayNotRead(t *testing.T
 	if err := os.WriteFile(filepath.Join(userHome, ".config", "git", "ignore"), []byte("*.log\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// git also dies on a global config it may not read.
 	if err := os.WriteFile(filepath.Join(userHome, ".gitconfig"), []byte("[user]\n\tname = Ada\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

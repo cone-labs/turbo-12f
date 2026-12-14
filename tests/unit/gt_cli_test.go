@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 const gtAppTodo = actApp2 + "# TODO: tidy\n"

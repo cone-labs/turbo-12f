@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/readonlysession"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -32,7 +32,7 @@ func decide(home record.Home, o readonlysession.Options, it Item) (Choice, error
 	if err != nil {
 		return Choice{}, err
 	}
-	allowed := kinds[it.Kind].actions
+	allowed := it.Actions()
 	var offered []map[string]any
 	names := make([]string, len(allowed))
 	for i, a := range allowed {

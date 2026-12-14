@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/access"
 )
 
 const (
@@ -198,7 +198,7 @@ func (s *Server) servePicture(w http.ResponseWriter, r *http.Request, _ viewer) 
 	}
 	data, err := s.Home.DB.GetBlob(s.ctx(), sum)
 	if err != nil {
-		notFound(w)
+		s.notFoundOrFail(w, err)
 		return
 	}
 	h := w.Header()

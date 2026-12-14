@@ -10,14 +10,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/agyrpc"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/docs"
-	"github.com/huyle-gradion/turbo-12f/internal/integrations"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	"github.com/cone-labs/turbo-12f/internal/agyrpc"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/docs"
+	"github.com/cone-labs/turbo-12f/internal/integrations"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 var ompTools = []string{"read", "grep", "glob", "edit", "write", "bash"}
@@ -30,7 +30,7 @@ type sessionResult struct {
 	recommended string
 	technical   string
 	category    string
-	checked     bool
+	hasChecked  bool
 	candidate   string
 	failures    []Failure
 }
@@ -77,13 +77,13 @@ func (r *run) onCall(sess *sessionResult) omprpc.OnCall {
 				r.gateErr = err
 				return true, "accepted", true
 			}
-			sess.checked, sess.candidate, sess.failures = true, candidate, failures
+			sess.hasChecked, sess.candidate, sess.failures = true, candidate, failures
 			overCap := slices.ContainsFunc(failures, func(f Failure) bool { return f.Check == CheckDiffCap })
-			if len(failures) == 0 || r.rounds > r.in.FixAttempts || overCap && r.trimOffered {
+			if len(failures) == 0 || r.rounds > r.in.FixAttempts || overCap && r.hasOfferedTrim {
 				return true, "accepted", true
 			}
 			if overCap {
-				r.trimOffered = true
+				r.hasOfferedTrim = true
 				return false, fmt.Sprintf("Your change is %d added production source lines, over the cap of %d. If part of it is not needed for the brief, "+
 					"remove that part and call engineer_done again. If all of it is needed, call engineer_done again without changing anything: the "+
 					"factory keeps your code and splits the task, and each part continues from what you wrote.%s", r.res.DiffLines, r.in.DiffCapLines, otherFailures(failures)), false
@@ -147,7 +147,7 @@ func stringSliceArg(v any) []string {
 	return out
 }
 
-func (r *run) runSession(attempt int, failures, previous string) (*sessionResult, error) {
+func (r *run) runSession(attempt int, failures, previous string) (_ *sessionResult, err error) {
 	in := r.in
 	prompt, err := r.renderPrompt(failures, previous)
 	if err != nil {
@@ -169,7 +169,7 @@ func (r *run) runSession(attempt int, failures, previous string) (*sessionResult
 	if err != nil {
 		return nil, err
 	}
-	defer approvals.EndSession(in.Home, ask)
+	defer approvals.EndSessionInto(in.Home, ask, &err)
 	session := in.Session
 	if session == nil {
 		runFn, cleanup, err := r.realSpec(&spec, n, transcript, ask)

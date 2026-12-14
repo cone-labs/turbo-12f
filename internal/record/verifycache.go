@@ -72,7 +72,7 @@ func (h Home) verifyIncremental(req string) []string {
 		if len(rows) == 0 || int(rows[0].Seq) != v.seq || rows[0].Hash != v.hash {
 			cache.forget(req)
 			full := h
-			full.cacheEvents = false
+			full.shouldCacheEvents = false
 			return full.Verify(req)
 		}
 		prev, first = v.prev, v.seq

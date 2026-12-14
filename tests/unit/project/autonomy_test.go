@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/project"
 )
 
 func prefsWith(level, mode string, tokens, fixes int) project.Preferences {

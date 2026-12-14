@@ -4,21 +4,23 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type Input struct {
@@ -191,7 +193,7 @@ func baseline(in Input) (baselineSet, bool, error) {
 		return baselineSet{}, false, err
 	}
 	lock, err := os.ReadFile(filepath.Join(in.Worktree, "package-lock.json"))
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return baselineSet{}, false, err
 	}
 	dir := BaselineDir(in.Home.Dir, tree, in.Image, in.Support[e2e.CapturePath], strings.Join(in.E2E, " "), store.SHA256(lock))
@@ -263,7 +265,7 @@ func render(in Input, dir string) error {
 			return err
 		}
 		readOnly = []string{resolvedModules}
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	taskID := "ui-base-" + in.Request + "-" + in.Lane
@@ -285,7 +287,7 @@ func render(in Input, dir string) error {
 	shots := filepath.Join(checkout, filepath.FromSlash(e2e.ShotsDir))
 	index, err := os.ReadFile(filepath.Join(shots, "shots.jsonl"))
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			index = nil
 		} else {
 			return err

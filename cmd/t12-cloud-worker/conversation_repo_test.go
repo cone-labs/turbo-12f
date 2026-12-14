@@ -3,10 +3,10 @@ package main
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 func TestAConversationOnAnExistingProjectFindsItsRepository(t *testing.T) {

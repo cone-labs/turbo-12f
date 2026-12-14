@@ -3,8 +3,8 @@ package ui
 import (
 	"reflect"
 
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/setup"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/setup"
 )
 
 type ContractBinding struct {

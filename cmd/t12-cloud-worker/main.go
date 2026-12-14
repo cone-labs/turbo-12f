@@ -19,30 +19,30 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghcli"
-	"github.com/huyle-gradion/turbo-12f/internal/approvals"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/backend"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/cloudstate"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/decisions"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/issuelink"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/kanban"
-	"github.com/huyle-gradion/turbo-12f/internal/connections"
-	"github.com/huyle-gradion/turbo-12f/internal/credhome"
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
+	"github.com/cone-labs/turbo-12f/internal/approvals"
+	"github.com/cone-labs/turbo-12f/internal/cloud/backend"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/cloud/decisions"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/cloud/issuelink"
+	"github.com/cone-labs/turbo-12f/internal/cloud/kanban"
+	"github.com/cone-labs/turbo-12f/internal/connections"
+	"github.com/cone-labs/turbo-12f/internal/credhome"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 type workerConfig struct {
@@ -553,6 +553,7 @@ func (c workerConfig) buildContextOptions(task cloudstate.AskTask, prodDir strin
 		Progress:      c.Progress,
 		Images:        imgs,
 		RedrawMock:    task.RedrawMock,
+		Designer:      true,
 		Mode:          rolecontext.Mode(task.Mode),
 		RealHome:      realHome,
 		Environ:       c.workerEnv(),
@@ -605,6 +606,32 @@ func (c workerConfig) runT12Live(tail *rollingTail, client *ghapi.Client, home r
 	return err
 }
 
+func (cfg workerConfig) startJobRecord() (cloudstate.JobRecord, error) {
+	rec, ok, err := cfg.State.LoadJob(cfg.JobKey)
+	if err != nil {
+		return cloudstate.JobRecord{}, fmt.Errorf("loading job %s: %w", cfg.JobKey, err)
+	}
+	if !ok {
+		rec = cloudstate.JobRecord{
+			Key:        cfg.JobKey,
+			RequestID:  cfg.RequestID,
+			Action:     cfg.Action,
+			Project:    cfg.Project,
+			Repository: cfg.Repository,
+			Actor:      cfg.Acceptor,
+			StartedAt:  time.Now().Unix(),
+		}
+	}
+	rec.Status = "in_progress"
+	if cfg.RunID > 0 {
+		rec.RunID = cfg.RunID
+	}
+	if cfg.HTMLURL != "" {
+		rec.HTMLURL = cfg.HTMLURL
+	}
+	return rec, nil
+}
+
 func runMain() error {
 	cfg, err := loadConfig()
 	if err != nil {
@@ -627,24 +654,9 @@ func runMain() error {
 	}
 	home = home.WithLogCache()
 	cfg.State = cloudstate.Open(home)
-	rec, ok, _ := cfg.State.LoadJob(cfg.JobKey)
-	if !ok {
-		rec = cloudstate.JobRecord{
-			Key:        cfg.JobKey,
-			RequestID:  cfg.RequestID,
-			Action:     cfg.Action,
-			Project:    cfg.Project,
-			Repository: cfg.Repository,
-			Actor:      cfg.Acceptor,
-			StartedAt:  time.Now().Unix(),
-		}
-	}
-	rec.Status = "in_progress"
-	if cfg.RunID > 0 {
-		rec.RunID = cfg.RunID
-	}
-	if cfg.HTMLURL != "" {
-		rec.HTMLURL = cfg.HTMLURL
+	rec, err := cfg.startJobRecord()
+	if err != nil {
+		return err
 	}
 	_ = cfg.State.SaveJob(rec)
 
@@ -962,7 +974,19 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 				Status:     "in_progress",
 				StartedAt:  time.Now().Unix(),
 			}
-			_ = cfg.State.SaveJob(runRec)
+			var saveErr error
+			saveRun := func() {
+				if serr := cfg.State.SaveJob(runRec); serr != nil {
+					saveErr = errors.Join(saveErr, fmt.Errorf("recording job %s: %w", runRec.Key, serr))
+				}
+			}
+			finish := func(err error) error {
+				if saveErr != nil && (err == nil || isFactoryOutcome(err)) {
+					return saveErr
+				}
+				return err
+			}
+			saveRun()
 			runArgs := []string{"run", "--home", cfg.HomeDir, "--conversation", cfg.RequestID}
 			if sprint := strings.TrimSpace(cfg.Args["sprint"]); sprint != "" {
 				runArgs = append(runArgs, "--sprint", sprint)
@@ -977,7 +1001,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			} else {
 				runRec.Conclusion = "success"
 			}
-			_ = cfg.State.SaveJob(runRec)
+			saveRun()
 			stagingBranch := project.StagingBranchOf(prodDir)
 			if kerr := syncKanbanAndLanePRs(context.Background(), &ghapi.Client{Token: cfg.Token}, home, cfg.RequestID, cfg.Repository, prodDir, stagingBranch, cfg.gitEnv(), tail); kerr != nil {
 				_, _ = fmt.Fprintf(tail, "kanban sync warning: %v\n", kerr)
@@ -990,7 +1014,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 					runRec.Conclusion = "failure"
 					runRec.Error = perr.Error()
 					runRec.Lines = tail.snapshot()
-					_ = cfg.State.SaveJob(runRec)
+					saveRun()
 				}
 			}
 			cfg.snapshotProject(cfg.Project, prodDir)
@@ -1001,11 +1025,11 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			if err != nil && opened > 0 && perr == nil {
 				runRec.Conclusion = "success"
 				runRec.Error = ""
-				_ = cfg.State.SaveJob(runRec)
+				saveRun()
 				_, _ = fmt.Fprintf(tail, "waiting for human decision on %d GitHub issue(s)\n", opened)
-				return nil
+				return finish(nil)
 			}
-			return err
+			return finish(err)
 		}
 		return nil
 
@@ -1530,7 +1554,10 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 	if err != nil {
 		return err
 	}
-	paused, _ := orchestrator.Paused(home, reqID)
+	paused, err := orchestrator.Paused(home, reqID)
+	if err != nil {
+		return err
+	}
 	reports, _ := home.Reports(reqID)
 
 	var changeID string
@@ -1639,6 +1666,15 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 				if cerr != nil {
 					return cerr
 				}
+				recorded := status
+				if status == kanban.StatusDone {
+					if uerr := client.UpdateIssue(ctx, repoSlug, iss.Number, ghapi.IssueUpdateOptions{State: "closed", Labels: kanban.MergeLabels(nil, t.Type, status)}); uerr != nil {
+						recorded = ""
+						if tail != nil {
+							_, _ = fmt.Fprintf(tail, "kanban issue #%d not closed: %v\n", iss.Number, uerr)
+						}
+					}
+				}
 				if _, aerr := home.Append(reqID, record.Event{
 					Lane: t.ID,
 					Type: kanban.EvLaneIssueSynced,
@@ -1648,7 +1684,7 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 						"ref":       iss.Ref,
 						"url":       iss.URL,
 						"title":     iss.Title,
-						"status":    status,
+						"status":    recorded,
 						"milestone": kanban.SprintMilestoneTitle(sprint),
 					},
 				}); aerr != nil {
@@ -1656,11 +1692,8 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 				}
 				num = iss.Number
 				laneIssue[t.ID] = num
-				laneIssueStatus[t.ID] = status
+				laneIssueStatus[t.ID] = recorded
 				laneReason[t.ID] = ""
-				if status == kanban.StatusDone {
-					_ = client.UpdateIssue(ctx, repoSlug, num, ghapi.IssueUpdateOptions{State: "closed", Labels: kanban.MergeLabels(nil, t.Type, status)})
-				}
 				if tail != nil {
 					_, _ = fmt.Fprintf(tail, "kanban issue opened: %s (lane %s, %s)\n", iss.URL, t.ID, status)
 				}

@@ -34,6 +34,19 @@ export function applyScheme(scheme: ColorScheme) {
   document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.setAttribute("content", scheme)
 }
 
+/** Applies a picked scheme with a page-wide crossfade; instant under reduced motion, paused animations, or without view transitions. */
+export function changeScheme(scheme: ColorScheme) {
+  const root = document.documentElement
+  const unchanged = root.classList.contains("dark") === (scheme === "dark")
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || root.dataset.motion === "paused"
+  if (unchanged || still || typeof document.startViewTransition !== "function") {
+    applyScheme(scheme)
+    return
+  }
+  // A skipped transition (a hidden tab) still runs the callback; its `ready` promise rejects, which nobody awaits.
+  document.startViewTransition(() => applyScheme(scheme)).ready.catch(() => undefined)
+}
+
 export function watchSystemScheme(onChange: () => void): () => void {
   const list = window.matchMedia(query)
   list.addEventListener("change", onChange)

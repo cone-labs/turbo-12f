@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/globs"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/globs"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func (e Engine) integrable(lh LaneHost, rec map[string]any) error {
@@ -534,7 +534,7 @@ func (e Engine) integrationGreen(patch string) (string, error) {
 		return "", fmt.Errorf("the run is in phase %s, not 'tdd'", repr(phase))
 	}
 	pending := model.Obj(tdd["pending_merge"])
-	l := lane{tdd: tdd, repo: e.Repo, worktree: model.Str(e.Run["worktree"]), scoped: true, owns: model.StringList(pending["owns"])}
+	l := lane{tdd: tdd, repo: e.Repo, worktree: model.Str(e.Run["worktree"]), isScoped: true, owns: model.StringList(pending["owns"])}
 	refuseEmpty := func(message string) (string, error) {
 		return e.refuse(l, "green", "tdd-green-failed", "empty-patch", message, refusal{})
 	}
@@ -545,7 +545,7 @@ func (e Engine) integrationGreen(patch string) (string, error) {
 	if err != nil || msg != "" {
 		return msg, err
 	}
-	if !res.changed {
+	if !res.hasChanged {
 		return refuseEmpty("the patch changes nothing")
 	}
 	entry := openEntry(tdd)

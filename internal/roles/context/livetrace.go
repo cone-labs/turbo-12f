@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const (
@@ -45,11 +45,11 @@ type liveWriter struct {
 	home record.Home
 	req  string
 
-	mu      sync.Mutex
-	last    time.Time
-	pending []TraceStep
-	timer   *time.Timer
-	closed  bool
+	mu       sync.Mutex
+	last     time.Time
+	pending  []TraceStep
+	timer    *time.Timer
+	isClosed bool
 }
 
 func newLiveWriter(home record.Home, req string) *liveWriter {
@@ -60,7 +60,7 @@ func newLiveWriter(home record.Home, req string) *liveWriter {
 func (w *liveWriter) update(steps []TraceStep) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if w.closed {
+	if w.isClosed {
 		return
 	}
 	w.pending = namedSteps(steps)
@@ -81,7 +81,7 @@ func (w *liveWriter) flush() {
 
 func (w *liveWriter) flushLocked() {
 	w.timer = nil
-	if w.closed || w.pending == nil {
+	if w.isClosed || w.pending == nil {
 		return
 	}
 	steps := w.pending
@@ -97,7 +97,7 @@ func (w *liveWriter) flushLocked() {
 func (w *liveWriter) stop() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.closed = true
+	w.isClosed = true
 	if w.timer != nil {
 		w.timer.Stop()
 	}

@@ -12,13 +12,13 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/uicheck"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/roles/uicheck"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
 )
 
 func TestMain(m *testing.M) { os.Exit(privatetmp.Run(m)) }
@@ -155,8 +155,8 @@ func TestAScreenWithNoStylesBlocksOnlyWhenTheLaneMadeOrChangedIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	candidate := []struct {
-		file, body         string
-		unstyled, overflow bool
+		file, body              string
+		isUnstyled, hasOverflow bool
 	}{
 		{"BLOG-SC-001--1-home--375x812.png", "home-v1", true, false},
 		{"BLOG-SC-001--2-about--375x812.png", "about-v1", true, true},
@@ -169,7 +169,7 @@ func TestAScreenWithNoStylesBlocksOnlyWhenTheLaneMadeOrChangedIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := shot(c.file, c.body)
-		s.Unstyled, s.Overflow = c.unstyled, c.overflow
+		s.Unstyled, s.Overflow = c.isUnstyled, c.hasOverflow
 		shots = append(shots, qc.Shot{Shot: s, Ref: ref})
 	}
 	calls := 0

@@ -12,19 +12,20 @@ import (
 	"sync"
 	"syscall"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 type fileStamp struct {
-	exists  bool
-	size    int64
-	modNano int64
-	mode    fs.FileMode
-	ino     uint64
+	isPresent bool
+	size      int64
+	modNano   int64
+	mode      fs.FileMode
+	ino       uint64
 }
 
 type homeReqEntry struct {
@@ -46,7 +47,7 @@ type homeReqEntry struct {
 	tasksDone    int
 	tasksTotal   int
 	updated      int64
-	delivered    bool
+	isDelivered  bool
 }
 
 type projectStamp struct {
@@ -59,7 +60,7 @@ type projectStamp struct {
 }
 
 func (p projectStamp) cacheable() bool {
-	return p.wt.exists || p.staging.exists || p.fallback.exists || p.packed.exists
+	return p.wt.isPresent || p.staging.isPresent || p.fallback.isPresent || p.packed.isPresent
 }
 
 type cachedProjectName struct {
@@ -211,10 +212,10 @@ func statFile(path string) (fileStamp, error) {
 		return fileStamp{}, err
 	}
 	stamp := fileStamp{
-		exists:  true,
-		size:    info.Size(),
-		modNano: info.ModTime().UnixNano(),
-		mode:    info.Mode(),
+		isPresent: true,
+		size:      info.Size(),
+		modNano:   info.ModTime().UnixNano(),
+		mode:      info.Mode(),
 	}
 	if st, ok := info.Sys().(*syscall.Stat_t); ok {
 		stamp.ino = uint64(st.Ino)
@@ -294,8 +295,9 @@ func (s *Server) entriesWith(convs []uistate.Conversation, saved map[string]json
 		}
 		sem := make(chan struct{}, homeBuildParallel)
 		var wg sync.WaitGroup
-		for _, i := range need {
-			wg.Go(func() {
+		errs := make([]error, len(need))
+		for k, i := range need {
+			safego.GoErr(&wg, &errs[k], "load request "+convs[i].ID, func() {
 				sem <- struct{}{}
 				defer func() { <-sem }()
 				if entry, ok := s.loadHomeReqOf(convs[i]); ok {
@@ -304,6 +306,9 @@ func (s *Server) entriesWith(convs []uistate.Conversation, saved map[string]json
 			})
 		}
 		wg.Wait()
+		if err := errors.Join(errs...); err != nil {
+			return nil, err
+		}
 	}
 	entries := make([]*homeReqEntry, 0, len(convs))
 	for _, e := range built {
@@ -389,7 +394,7 @@ func (s *Server) loadHomeReqOf(c uistate.Conversation) (*homeReqEntry, bool) {
 		tasksDone:    tasksDone,
 		tasksTotal:   len(sum.Tasks),
 		updated:      sum.Updated,
-		delivered:    sum.Delivered,
+		isDelivered:  sum.Delivered,
 	}
 
 	if stateErr == nil {

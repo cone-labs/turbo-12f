@@ -7,15 +7,15 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghcli"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/ghapi"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/issuelink"
-	"github.com/huyle-gradion/turbo-12f/internal/cloud/kanban"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/ui"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
+	"github.com/cone-labs/turbo-12f/internal/cloud/ghapi"
+	"github.com/cone-labs/turbo-12f/internal/cloud/issuelink"
+	"github.com/cone-labs/turbo-12f/internal/cloud/kanban"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
 func (b *Backend) SyncBoardPlan(ctx context.Context, home record.Home, reqID, projectName, repoSlug, actor string) (string, []ui.GitHubManagedIssueExport, error) {
@@ -96,7 +96,11 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 		repoSlug = c.Repository
 	}
 	if repoSlug == "" && projectName != "" {
-		if cp, ok, perr := home.FindProjectByName(projectName); perr == nil && ok {
+		cp, ok, perr := home.FindProjectByName(projectName)
+		if perr != nil {
+			return "", out, fmt.Errorf("looking up project %s: %w", projectName, perr)
+		}
+		if ok {
 			repoSlug = cp.Repository
 		}
 	}
@@ -121,23 +125,31 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 			}
 			repoSlug = cmp.Or(meta.FullName, candidate)
 			defaultBranch := cmp.Or(meta.DefaultBranch, project.DefaultMainBranch)
-			_, _ = home.Append(reqID, record.Event{
+			if _, err := home.Append(reqID, record.Event{
 				Type: "github-repo-linked",
 				Detail: map[string]any{
 					"repo": repoSlug,
 					"url":  cmp.Or(meta.HTMLURL, "https://github.com/"+repoSlug),
 					"by":   actor,
 				},
-			})
-			if _, ok, _ := home.FindProjectByName(projectName); !ok {
-				_ = home.RegisterProject(record.ConnectedProject{
+			}); err != nil {
+				return "", out, fmt.Errorf("recording the linked repository %s: %w", repoSlug, err)
+			}
+			_, registered, err := home.FindProjectByName(projectName)
+			if err != nil {
+				return "", out, fmt.Errorf("looking up project %s: %w", projectName, err)
+			}
+			if !registered {
+				if err := home.RegisterProject(record.ConnectedProject{
 					Name:          projectName,
 					RepoDir:       record.ProjectDir(home.Dir, projectName),
 					Repository:    repoSlug,
 					DefaultBranch: defaultBranch,
 					StagingBranch: project.DefaultStagingBranch,
 					ConnectedBy:   actor,
-				})
+				}); err != nil {
+					return "", out, fmt.Errorf("registering project %s: %w", projectName, err)
+				}
 			}
 		}
 	}
@@ -178,7 +190,7 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 			}
 			out = append(out, item)
 			syncedTitles[planTitle] = true
-			_, _ = home.Append(reqID, record.Event{
+			if _, err := home.Append(reqID, record.Event{
 				Type: issuelink.EvIssueSynced,
 				Detail: map[string]any{
 					"kind":   "plan",
@@ -190,7 +202,9 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 					"state":  item.State,
 					"by":     actor,
 				},
-			})
+			}); err != nil {
+				return repoSlug, out, fmt.Errorf("recording synced plan issue #%d: %w", created.Number, err)
+			}
 		}
 	}
 
@@ -242,7 +256,7 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 			out = append(out, item)
 			syncedTitles["cap:"+cp.Name] = true
 			syncedTitles[featTitle] = true
-			_, _ = home.Append(reqID, record.Event{
+			if _, err := home.Append(reqID, record.Event{
 				Type: issuelink.EvIssueSynced,
 				Detail: map[string]any{
 					"kind":       "feature",
@@ -255,7 +269,9 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 					"state":      item.State,
 					"by":         actor,
 				},
-			})
+			}); err != nil {
+				return repoSlug, out, fmt.Errorf("recording synced feature issue #%d: %w", created.Number, err)
+			}
 		}
 	}
 	return repoSlug, out, nil

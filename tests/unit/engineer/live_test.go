@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/engineer"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 const (
@@ -190,7 +190,45 @@ func TestARealAgySessionDeliversASlugifyFunctionWithTests(t *testing.T) {
 	}
 }
 
-// The default node:26-bookworm image needs a Linux-built T12_ENGINEER_DEPS under docker.
+func builtForLinux(nodeModules string) bool {
+	platforms, err := os.ReadDir(filepath.Join(nodeModules, "@esbuild"))
+	if err != nil {
+		return false
+	}
+	for _, p := range platforms {
+		if strings.HasPrefix(p.Name(), "linux-") {
+			return true
+		}
+	}
+	return false
+}
+
+func TestBuiltForLinuxLooksForAnEsbuildBinaryOfALinuxPlatform(t *testing.T) {
+	deps := func(platforms ...string) string {
+		dir := t.TempDir()
+		for _, p := range platforms {
+			if err := os.MkdirAll(filepath.Join(dir, "@esbuild", p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dir
+	}
+	for name, c := range map[string]struct {
+		dir  string
+		want bool
+	}{
+		"linux":       {deps("linux-x64"), true},
+		"linux among": {deps("darwin-arm64", "linux-arm64"), true},
+		"macOS only":  {deps("darwin-arm64"), false},
+		"no esbuild":  {t.TempDir(), false},
+		"missing":     {filepath.Join(t.TempDir(), "absent"), false},
+	} {
+		if got := builtForLinux(c.dir); got != c.want {
+			t.Errorf("%s: builtForLinux = %v, want %v", name, got, c.want)
+		}
+	}
+}
+
 func laneCage(t *testing.T, f *tsFixture) (string, string, *sandbox.Lane) {
 	t.Helper()
 	image := os.Getenv("T12_ENGINEER_IMAGE")
@@ -204,6 +242,9 @@ func laneCage(t *testing.T, f *tsFixture) (string, string, *sandbox.Lane) {
 	deps, err := filepath.EvalSymlinks(filepath.Join(wt, "node_modules"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !builtForLinux(deps) {
+		t.Skipf("%s (%s) has esbuild binaries for no Linux platform, and the %s container cannot run them; point it at a node_modules installed on Linux", depsEnv, deps, image)
 	}
 	common := git(t, wt, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	env, err := sandbox.VerificationEnv(f.Home.Dir, "lane-live")

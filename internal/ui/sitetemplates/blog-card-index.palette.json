@@ -1,0 +1,12 @@
+{
+ "source": "maggieappleton.com/essays",
+ "bg": "oklch(0.9698 0.0054 95)",
+ "text": "oklch(0.3286 0.0017 106)",
+ "primary": "oklch(0.3223 0.1327 349)",
+ "secondary": "oklch(0.6625 0.1146 211)",
+ "accent": null,
+ "colours": {
+  "mapped": 57,
+  "kept": 17
+ }
+}

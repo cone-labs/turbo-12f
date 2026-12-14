@@ -39,9 +39,7 @@ export function AiConnectDialog({
   loadError: string | null
   initial: AiProviderId | null
   onOpenChange: (open: boolean) => void
-  /** Saved or disconnected: the dialog is done. */
   onConnected: (notice: string) => void
-  /** One part removed: the dialog stays and shows what is left. */
   onChanged: (notice: string) => void
 }) {
   const [choice, setChoice] = useState<AiProviderId | null>(initial)

@@ -18,8 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/docschat"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/docschat"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func writeFakeBun(t *testing.T) string {

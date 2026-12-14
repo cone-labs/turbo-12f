@@ -108,7 +108,7 @@ func Parse(data []byte) (Profile, error) {
 	}
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return p, fmt.Errorf("%s is not a valid JSON object: %v", Path, err)
+		return p, fmt.Errorf("%s is not a valid JSON object: %w", Path, err)
 	}
 	if _, old := raw["gates"]; old {
 		return p, fmt.Errorf("%s: %s", Path, GatesRenamed)
@@ -361,7 +361,7 @@ func CheckPatterns(where, assertion, failureCount, notRed string) error {
 		}
 		re, err := regexp.Compile(pat.value)
 		if err != nil {
-			return fmt.Errorf("%s: %s is not a valid regular expression: %v", where, pat.key, err)
+			return fmt.Errorf("%s: %s is not a valid regular expression: %w", where, pat.key, err)
 		}
 		if re.NumSubexp() < pat.groups {
 			return fmt.Errorf("%s: %s needs a capture group for the count", where, pat.key)

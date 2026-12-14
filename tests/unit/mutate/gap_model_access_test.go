@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/model"
 )
 
 func gapModelABudgetRun(startedAt, pausedAt float64, limit int) model.Run {
@@ -29,7 +29,7 @@ func TestIntReadsAFractionalJSONNumberTruncatedAndALargeOneExactly(t *testing.T)
 		{"7", 7},
 		{"-2.9", -2},
 		{"1e2", 100},
-		{"9007199254740993", 9007199254740993}, // 2^53+1: a float64 round trip would lose the last digit
+		{"9007199254740993", 9007199254740993},
 	}
 	for _, c := range cases {
 		if got := model.Int(c.in); got != c.want {

@@ -3,7 +3,7 @@ package rollup
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func TestPreflightBlockClearsAfterPreflightPasses(t *testing.T) {
@@ -11,7 +11,7 @@ func TestPreflightBlockClearsAfterPreflightPasses(t *testing.T) {
 		{Step: "preflight", Type: record.EvRequestBlocked, Detail: map[string]any{"reason": "baseline typecheck failed"}},
 		{Step: "preflight", Type: record.EvStepDone},
 	}, nil)
-	if req.requestBlocked {
+	if req.isRequestBlocked {
 		t.Fatalf("expected preflight EvStepDone to clear requestBlocked")
 	}
 
@@ -19,7 +19,7 @@ func TestPreflightBlockClearsAfterPreflightPasses(t *testing.T) {
 		{Step: "engineer", Type: record.EvRequestBlocked, Detail: map[string]any{"reason": "lane failed"}},
 		{Step: "preflight", Type: record.EvStepDone},
 	}, nil)
-	if !stillBlocked.requestBlocked {
+	if !stillBlocked.isRequestBlocked {
 		t.Fatalf("non-preflight EvRequestBlocked should not be cleared by preflight EvStepDone")
 	}
 

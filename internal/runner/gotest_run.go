@@ -36,11 +36,7 @@ func (b *goBuilt) cleanup() {
 	}
 }
 
-// stageTool makes the test2json tool reachable by the timed run. `go tool -n test2json` prints a path
-// inside the build cache when Go had to build the tool there, and the timed run is denied that cache
-// (see TierSpec.GoCache), so the core, which the cage does not bind, copies the tool into dir, which
-// the run can read. A path outside the cache (the Go root, a container's) is returned as it is. A path
-// that leaves the cache through a link is refused, so nothing but the cache's own files is copied.
+// `go tool -n test2json` prints a path inside the build cache when it had to build the tool there (cmd/go/internal/tool).
 func stageTool(tool, cache, dir string) (string, error) {
 	if cache == "" || !under(cache, tool) {
 		return tool, nil
@@ -81,11 +77,7 @@ func under(dir, path string) bool {
 	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// buildGoTests is the untimed build of a `go test` tier: it lists the tier's packages, builds the test
-// binary of each into a directory of the run's verify home (moved out of the timed run's reach once built), and, for -json, finds the test2json tool.
-// `go test` does not cache the linked test binary, so a timed `go test` would link every package inside
-// the time limit; running the binaries built here times only the tests. What the steps printed when
-// one failed is added to build; the result is nil then, or on a launch error.
+// `go test` does not cache the linked test binary (cmd/go/internal/test).
 func (t Tiers) buildGoTests(spec TierSpec, plan goTestPlan, build *Observation, started time.Time) (*goBuilt, error) {
 	exec := t.exec()
 	step := func(argv []string) (Observation, error) {
@@ -134,7 +126,7 @@ func (t Tiers) buildGoTests(spec TierSpec, plan goTestPlan, build *Observation, 
 			withTests = append(withTests, len(built.packages)-1)
 		}
 	}
-	if plan.json && len(withTests) > 0 {
+	if plan.shouldUseJSON && len(withTests) > 0 {
 		tool, err := step(plan.toolArgv())
 		if err != nil {
 			return nil, err
@@ -234,10 +226,10 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 		box = &readOnly
 	}
 	type result struct {
-		obs     Observation
-		ran     bool
-		overran bool
-		err     error
+		obs        Observation
+		hasRun     bool
+		hasOverrun bool
+		err        error
 	}
 	results := make([]result, len(built.packages))
 	started := time.Now()
@@ -259,12 +251,12 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 			defer func() { <-slots }()
 			left := time.Until(deadline)
 			if left <= 0 {
-				results[i].overran = true
+				results[i].hasOverrun = true
 				return
 			}
 			results[i].obs, results[i].err = exec(Spec{Argv: plan.binaryArgv(built.test2json, p.ImportPath, p.Binary), Dir: p.Dir, Env: env,
-				Sandbox: box, Timeout: left, GoJSON: spec.GoJSON && plan.json, Combined: !plan.json})
-			results[i].ran = true
+				Sandbox: box, Timeout: left, GoJSON: spec.GoJSON && plan.shouldUseJSON, Combined: !plan.shouldUseJSON})
+			results[i].hasRun = true
 		}()
 	}
 	wg.Wait()
@@ -276,25 +268,25 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 		if r.err != nil {
 			return obs, r.err
 		}
-		if r.ran && (obs.Sandbox == "none" || obs.Sandbox == "") {
+		if r.hasRun && (obs.Sandbox == "none" || obs.Sandbox == "") {
 			obs.Sandbox, obs.ToolchainDirs = r.obs.Sandbox, r.obs.ToolchainDirs
 		}
-		timedOut := r.overran || r.obs.TimedOut
+		timedOut := r.hasOverrun || r.obs.TimedOut
 		obs.TimedOut = obs.TimedOut || timedOut
-		failed := r.ran && r.obs.ExitCode != 0
+		failed := r.hasRun && r.obs.ExitCode != 0
 		failedAny = failedAny || failed || timedOut
 		switch {
 		case p.Binary == "":
-			stdout.WriteString(noTestFiles(p.ImportPath, plan.json))
-		case !r.ran:
-		case plan.json:
+			stdout.WriteString(noTestFiles(p.ImportPath, plan.shouldUseJSON))
+		case !r.hasRun:
+		case plan.shouldUseJSON:
 			stdout.WriteString(withPackageEnd(r.obs.Stdout, p.ImportPath, r.obs.DurationS, failed, timedOut))
 		default:
-			stdout.WriteString(plainPackage(r.obs.Stdout, p.ImportPath, r.obs.DurationS, failed, timedOut, plan.verbose))
+			stdout.WriteString(plainPackage(r.obs.Stdout, p.ImportPath, r.obs.DurationS, failed, timedOut, plan.shouldBeVerbose))
 		}
 		stderr.WriteString(r.obs.Stderr)
 	}
-	if failedAny && !plan.json {
+	if failedAny && !plan.shouldUseJSON {
 		stdout.WriteString("FAIL\n")
 	}
 	obs.Stdout, obs.Stderr = stdout.String(), stderr.String()
@@ -353,10 +345,7 @@ func plainPackage(out, importPath string, seconds float64, failed, timedOut, ver
 	return b.String()
 }
 
-// withPackageEnd makes a package's stream end as `go test -json` does: the `ok`/`FAIL` output event in front of
-// the package's closing pass, fail or skip event. `go tool test2json` alone writes neither when the binary
-// dies (a panic, an os.Exit): the stream then ends in the last test's own event, and both are added, with the
-// run's own time. A killed run is returned as it is, as is a stream that is not events.
+// `go tool test2json` alone writes no `ok`/`FAIL` event and no closing event when the binary dies (a panic, an os.Exit).
 func withPackageEnd(stream, importPath string, seconds float64, failed, timedOut bool) string {
 	body := strings.TrimRight(stream, "\n")
 	cut := strings.LastIndex(body, "\n") + 1

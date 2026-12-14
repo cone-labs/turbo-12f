@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const (
@@ -61,6 +61,10 @@ type state struct {
 	Draft            *spec.Change      `json:"draft,omitempty"`
 	MockUI           *MockUISpec       `json:"mock_ui,omitempty"`
 	MockRev          int               `json:"mock_rev,omitempty"`
+	DesignFor        string            `json:"design_for,omitempty"`
+	DesignBlock      string            `json:"design_block,omitempty"`
+	DesignLocks      designLocks       `json:"design_locks,omitzero"`
+	Review           *review           `json:"review,omitempty"`
 	Confirmed        *confirmation     `json:"confirmed,omitempty"`
 	Project          *projectContext   `json:"project,omitempty"`
 	Issues           []AttachedIssue   `json:"issues,omitempty"`
@@ -122,7 +126,7 @@ func loadState(home record.Home, req string) (*state, error) {
 	}
 	var st state
 	if err := store.Decode(doc.Data, &st); err != nil {
-		return nil, fmt.Errorf("request %s: the conversation state is unreadable: %v", req, err)
+		return nil, fmt.Errorf("request %s: the conversation state is unreadable: %w", req, err)
 	}
 	st.rev = doc.Rev
 	return &st, nil
@@ -191,6 +195,10 @@ func gateOf(st *state) GateStatus {
 		g.Open, g.Reason = true, "there is no draft yet"
 		return g
 	}
+	reviewed := st.Review != nil && st.Review.Draft == draftHash(*st.Draft)
+	if reviewed {
+		g.Review = st.Review.lines()
+	}
 	for _, p := range spec.Lint(*st.Draft) {
 		g.Problems = append(g.Problems, p.String())
 	}
@@ -205,6 +213,8 @@ func gateOf(st *state) GateStatus {
 		g.Open, g.Reason = true, "still open with the person: "+openPoints(st.Questions)[0].Text
 	case len(g.Problems) > 0:
 		g.Open, g.Reason = true, "the draft breaks the spec contract: "+g.Problems[0]
+	case reviewed && st.Review.Blocking:
+		g.Open, g.Reason = true, "a reviewer found gaps in the plan: "+g.Review[0]
 	}
 	return g
 }
@@ -345,7 +355,7 @@ func HomeSummary(home record.Home, req string) (StateSummary, error) {
 		Issues []AttachedIssue `json:"issues"`
 	}
 	if err := store.Decode(doc.Data, &raw); err != nil {
-		return StateSummary{}, fmt.Errorf("request %s: the conversation state is unreadable: %v", req, err)
+		return StateSummary{}, fmt.Errorf("request %s: the conversation state is unreadable: %w", req, err)
 	}
 	out := StateSummary{ChangeID: raw.ChangeID}
 	if raw.Draft != nil {

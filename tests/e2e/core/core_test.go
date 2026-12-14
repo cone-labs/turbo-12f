@@ -2,17 +2,17 @@ package core
 
 import (
 	"bytes"
-	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
+	"github.com/cone-labs/turbo-12f/tests/support/serial"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
-	"github.com/huyle-gradion/turbo-12f/tests/support/toyrepo"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/tests/support/toyrepo"
 )
 
 func TestAFactoryInsideTheStateHomeRefusesToRun(t *testing.T) {

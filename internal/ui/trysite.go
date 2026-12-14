@@ -7,16 +7,15 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/trysite"
+	"github.com/cone-labs/turbo-12f/internal/trysite"
 )
 
 type trySiteView struct {
 	trysite.Status
-	Busy       bool `json:"busy"`
-	CanPublish bool `json:"canPublish"`
-	TTLMinutes int  `json:"ttlMinutes"`
-	// IntervalHours is how long a project waits between two test sites; Status.AvailableAt says when it ends.
-	IntervalHours int `json:"intervalHours"`
+	Busy          bool `json:"busy"`
+	CanPublish    bool `json:"canPublish"`
+	TTLMinutes    int  `json:"ttlMinutes"`
+	IntervalHours int  `json:"intervalHours"`
 }
 
 func (s *Server) trySiteOfProject(project string, canPublish bool) *trySiteView {
@@ -32,7 +31,7 @@ func (s *Server) trySiteOfProject(project string, canPublish bool) *trySiteView 
 		return nil
 	}
 	view := &trySiteView{Status: st, CanPublish: canPublish, TTLMinutes: int(limits.TTL / time.Minute), IntervalHours: int(trysite.ProjectInterval / time.Hour)}
-	if j := s.cloudJob(trysite.Slot(project)); j.running {
+	if j := s.cloudJob(trysite.Slot(project)); j.isRunning {
 		view.Busy = true
 		view.State, view.URL, view.Reason = trysite.Building, "", ""
 	} else if j.failed != "" && j.startedAt > st.At.Unix() {
@@ -80,17 +79,17 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	store := trysite.Open(s.Home.DB)
-	refusal, err := store.Check(context.Background(), a.Project, limits)
+	cooldown, refusal, err := store.Check(context.Background(), a.Project, limits)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
+	if cooldown != nil {
+		w.Header().Set("Retry-After", strconv.Itoa(max(1, int(time.Until(cooldown.FreesAt).Seconds()))))
+		deny(w, http.StatusTooManyRequests, cooldown.Reason)
+		return
+	}
 	if refusal != nil {
-		if refusal.Cooldown {
-			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(time.Until(refusal.FreesAt).Seconds()))))
-			deny(w, http.StatusTooManyRequests, refusal.Reason)
-			return
-		}
 		if err := store.RecordRefusal(context.Background(), a.Project, a.ID, v.User.Email, refusal.Reason); err != nil {
 			s.fail(w, err)
 			return
@@ -98,5 +97,5 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		deny(w, http.StatusConflict, refusal.Reason)
 		return
 	}
-	done(w, s.Cloud.Dispatch(s.Home, trysite.Slot(a.Project), a.ID, "try-publish", a.Project, b.GitHub, v.User.Email, nil))
+	s.reply(w, s.Cloud.Dispatch(s.Home, trysite.Slot(a.Project), a.ID, "try-publish", a.Project, b.GitHub, v.User.Email, nil))
 }

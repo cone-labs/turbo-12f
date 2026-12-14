@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/tdd"
-	"github.com/huyle-gradion/turbo-12f/tests/support/lanesim"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/tdd"
+	"github.com/cone-labs/turbo-12f/tests/support/lanesim"
 )
 
 func lnShares(sim *lanesim.Sim, key string) (shares map[string]int, reserve int) {
@@ -182,9 +182,9 @@ func TestALaneThatSpendsItsShareLaterPausesAloneAndNamesItsUnit(t *testing.T) {
 func TestALaneBudgetPauseIsOnlyForAnActiveLaneWithWorkLeftAtItsShare(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name   string
-		change func(lane map[string]any)
-		pauses bool
+		name        string
+		change      func(lane map[string]any)
+		shouldPause bool
 	}{
 		{"spent exactly its share", func(l map[string]any) { l["ops_used"] = 6 }, true},
 		{"spent more than its share", func(l map[string]any) { l["ops_used"] = 9 }, true},
@@ -203,10 +203,10 @@ func TestALaneBudgetPauseIsOnlyForAnActiveLaneWithWorkLeftAtItsShare(t *testing.
 			if err != nil {
 				t.Fatal(err)
 			}
-			if (msg != "") != c.pauses {
-				t.Fatalf("message %q, want a pause: %v", msg, c.pauses)
+			if (msg != "") != c.shouldPause {
+				t.Fatalf("message %q, want a pause: %v", msg, c.shouldPause)
 			}
-			if c.pauses && sim.Lane("U1")["status"] != "paused" || !c.pauses && len(model.List(sim.Lane("U1")["escalations"])) != 0 {
+			if c.shouldPause && sim.Lane("U1")["status"] != "paused" || !c.shouldPause && len(model.List(sim.Lane("U1")["escalations"])) != 0 {
 				t.Fatalf("lane %v, escalations %v", sim.Lane("U1")["status"], sim.Lane("U1")["escalations"])
 			}
 		})

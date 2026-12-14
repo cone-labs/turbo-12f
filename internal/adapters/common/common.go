@@ -17,10 +17,10 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type Env struct {
@@ -76,21 +76,24 @@ func (e Env) OriginURL(dir string) string {
 func (e Env) Printf(format string, args ...any) { fmt.Fprintf(e.Stdout, format+"\n", args...) }
 func (e Env) Errorf(format string, args ...any) { fmt.Fprintf(e.Stderr, format+"\n", args...) }
 
-type Fatal struct {
+type FatalError struct {
 	Code int
 	Msg  string
 }
 
-func (f Fatal) Error() string { return f.Msg }
+func (f FatalError) Error() string { return f.Msg }
 
-func Die(format string, args ...any) error { return Fatal{Code: 1, Msg: fmt.Sprintf(format, args...)} }
+func Die(format string, args ...any) error {
+	return FatalError{Code: 1, Msg: fmt.Sprintf(format, args...)}
+}
 
 func (e Env) Exit(err error) int {
 	if err == nil {
 		return 0
 	}
 	code := 1
-	if f, ok := err.(Fatal); ok {
+	var f FatalError
+	if errors.As(err, &f) {
 		code = f.Code
 	}
 	fmt.Fprintln(e.Stderr, err.Error())
@@ -346,9 +349,7 @@ var (
 	backtickRunRe    = regexp.MustCompile("`+")
 )
 
-// BreakIssueRefs is text that can neither link nor close an issue: a WORD JOINER follows
-// each `#` before a digit and splits every closing keyword. Splitting the keyword covers
-// every reference form (`#N`, `GH-N`, an issue URL, `owner/repo#N`) at once.
+// BreakIssueRefs returns text that can neither link nor close an issue.
 func BreakIssueRefs(text string) string {
 	text = closingKeywordRe.ReplaceAllStringFunc(text, func(word string) string {
 		r := []rune(word)
@@ -423,9 +424,7 @@ func ParseRemote(remote string) (host, path string, ok bool) {
 	return strings.ToLower(host), path, true
 }
 
-// MissingBranchOutcome is the outcome of a 404 on the branch read. Forges answer 404 for
-// a project the token cannot see too, so the branch is only definitely missing once the
-// project itself reads back.
+// Forges answer 404 for a project the token cannot see too, so the branch is only missing once the project reads back.
 func MissingBranchOutcome(branch string, projectStatus int) (outcome, detail string) {
 	if projectStatus == 200 {
 		return "rejected", fmt.Sprintf("branch %s is not on the remote; push it first", PyRepr(branch))

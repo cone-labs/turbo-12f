@@ -12,24 +12,24 @@ import (
 	"sync"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/projectenv"
-	"github.com/huyle-gradion/turbo-12f/internal/readonlysession"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/analyzer"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/projectenv"
+	"github.com/cone-labs/turbo-12f/internal/readonlysession"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/analyzer"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func init() {
@@ -39,31 +39,31 @@ func init() {
 }
 
 type runSession struct {
-	e          env
-	h          record.Home
-	b          binding
-	p          project.Project
-	prefs      project.Preferences
-	au         project.Autonomy
-	cmds       project.Commands
-	change     spec.Change
-	rules      strategist.Rules
-	adapter    string
-	image      string
-	features   map[string]string
-	screenIDs  []string
-	checkSlots int
-	skipReview bool
+	e                env
+	h                record.Home
+	b                binding
+	p                project.Project
+	prefs            project.Preferences
+	au               project.Autonomy
+	cmds             project.Commands
+	change           spec.Change
+	rules            strategist.Rules
+	adapter          string
+	image            string
+	features         map[string]string
+	screenIDs        []string
+	checkSlots       int
+	shouldSkipReview bool
 
-	outMu     sync.Mutex
-	mu        sync.Mutex
-	lanes     map[string]*sandbox.Lane
-	installed map[string]bool
-	checked   map[string]sessionChecks
-	gateSlots chan struct{}
-	plans     map[string]*analyzer.Plan
-	deploys   *devops.Batch
-	runAgain  bool
+	outMu          sync.Mutex
+	mu             sync.Mutex
+	lanes          map[string]*sandbox.Lane
+	installed      map[string]bool
+	checked        map[string]sessionChecks
+	gateSlots      chan struct{}
+	plans          map[string]*analyzer.Plan
+	deploys        *devops.Batch
+	shouldRunAgain bool
 }
 
 func (s *runSession) stopCages() {
@@ -203,7 +203,7 @@ func (s *runSession) releaseStale() (bool, error) {
 	return !stored, err
 }
 
-func cmdRun(e env, set *flag.FlagSet, args []string) error {
+func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	skipReview := set.Bool("skip-review", false, "Code review writes a stub report without a model session")
@@ -224,7 +224,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	err = withRunLocks(h, *req, func() error {
 		if *answer != "" {
 			if err := orchestrator.AnswerLane(h, *req, *lane, *answer, *by); err != nil {
@@ -239,7 +239,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 			return err
 		}
 		s := &runSession{
-			e: e, h: h, b: b, skipReview: *skipReview,
+			e: e, h: h, b: b, shouldSkipReview: *skipReview,
 			lanes: map[string]*sandbox.Lane{}, plans: map[string]*analyzer.Plan{},
 		}
 		snapshot := b.confirmed
@@ -428,7 +428,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 				fmt.Fprintf(e.stdout, "release: %s: %s\n", out.Verdict, strings.Join(msgs, "; "))
 				return errFailed
 			}
-			if !s.runAgain {
+			if !s.shouldRunAgain {
 				s.closeRun(*req)
 				return nil
 			}
@@ -436,8 +436,8 @@ func cmdRun(e env, set *flag.FlagSet, args []string) error {
 		} else {
 			err = orchestrator.Run(cfg, steps)
 		}
-		for pass := 0; err == nil && s.runAgain && pass < 3; pass++ {
-			s.runAgain = false
+		for pass := 0; err == nil && s.shouldRunAgain && pass < 3; pass++ {
+			s.shouldRunAgain = false
 			fmt.Fprintf(e.stdout, "\nthe release started fix lanes: running them\n")
 			err = orchestrator.Run(cfg, steps)
 		}

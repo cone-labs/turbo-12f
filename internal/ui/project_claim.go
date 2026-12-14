@@ -3,7 +3,7 @@ package ui
 import (
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/access"
 )
 
 func (s *Server) claimNewProject(u access.User, name, team string) error {

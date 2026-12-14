@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var Host sandbox.Host = sandbox.OSHost
@@ -307,7 +307,7 @@ func runAdapter(env common.Env, job map[string]any, repo, commit, home, jobDir s
 	var stdout bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, env.Stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("adapter %s failed: %v", name, err)
+		return nil, fmt.Errorf("adapter %s failed: %w", name, err)
 	}
 	env.Stdout.Write(stdout.Bytes())
 	if stdout.Len() > 0 && !bytes.HasSuffix(stdout.Bytes(), []byte("\n")) {
@@ -319,7 +319,7 @@ func runAdapter(env common.Env, job map[string]any, repo, commit, home, jobDir s
 	}
 	findings, err := AdapterFindings(data)
 	if err != nil {
-		return nil, fmt.Errorf("adapter %s wrote bad findings: %v", name, err)
+		return nil, fmt.Errorf("adapter %s wrote bad findings: %w", name, err)
 	}
 	return findings, nil
 }

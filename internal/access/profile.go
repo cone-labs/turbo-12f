@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
 const (
@@ -175,14 +175,14 @@ func (s Store) SaveProfile(email string, p UserProfile, completeOnboarding bool)
 	return clean, nil
 }
 
-func clampRunes(s string, max int) string {
+func clampRunes(s string, limit int) string {
 	s = strings.TrimSpace(s)
-	if utf8.RuneCountInString(s) <= max {
+	if utf8.RuneCountInString(s) <= limit {
 		return s
 	}
 	n := 0
 	for i := range s {
-		if n == max {
+		if n == limit {
 			return s[:i]
 		}
 		n++
@@ -190,8 +190,8 @@ func clampRunes(s string, max int) string {
 	return s
 }
 
-func addBounded(m map[string]any, key, val string, max int) {
-	if c := clampRunes(val, max); c != "" {
+func addBounded(m map[string]any, key, val string, limit int) {
+	if c := clampRunes(val, limit); c != "" {
 		m[key] = c
 	}
 }

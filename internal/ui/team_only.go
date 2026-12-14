@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/access"
 )
 
 const teamOnlyMessage = "This page is for the team running the project."

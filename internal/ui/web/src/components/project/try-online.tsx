@@ -43,7 +43,7 @@ export function TrySiteLine({ site }: { site: TrySite }) {
   if (site.state === "building" || site.busy) {
     return (
       <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-        <DotWord tone="warn" pulse>
+        <DotWord tone="warn">
           Publishing
         </DotWord>
         <span className="text-muted-foreground text-xs">Building and uploading takes a few minutes.</span>
@@ -89,7 +89,6 @@ export function tryBlock(site: TrySite, now: number, sent: boolean): string | nu
 }
 
 export function TryOnlineButton({ site, ready, pending, onPublish }: { site: TrySite; ready: boolean; pending: boolean; onPublish: () => Promise<boolean> | void }) {
-  // Blocked from the click until the next payload of the site arrives: that one already says Publishing, Live or when it is available again.
   const [sentOn, setSentOn] = useState<TrySite | null>(null)
   const now = useNow(site.state === "live" || Boolean(site.availableAt))
   if (!site.canPublish || !ready) return null

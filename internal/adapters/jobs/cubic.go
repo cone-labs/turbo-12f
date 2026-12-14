@@ -9,9 +9,9 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const detailLimit = 4000
@@ -139,7 +139,7 @@ func recordedCommit(last string) (string, error) {
 func cubicFindings(stdout string) ([]finding, error) {
 	value, err := decode([]byte(stdout))
 	if err != nil {
-		return nil, fmt.Errorf("review output is not JSON: %v", err)
+		return nil, fmt.Errorf("review output is not JSON: %w", err)
 	}
 	data, isObject := value.(map[string]any)
 	if !isObject {
@@ -156,7 +156,7 @@ func cubicFindings(stdout string) ([]finding, error) {
 	for _, issue := range issues {
 		f, err := cubicFinding(issue)
 		if err != nil {
-			return nil, fmt.Errorf("issue is malformed: %v", err)
+			return nil, fmt.Errorf("issue is malformed: %w", err)
 		}
 		findings = append(findings, f)
 	}

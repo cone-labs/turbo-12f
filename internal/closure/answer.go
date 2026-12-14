@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/rules"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/rules"
+	"github.com/cone-labs/turbo-12f/internal/schema"
 )
 
 const systemPrompt = `You run the closure of a software factory run: a short agile retrospective.

@@ -8,10 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/release"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/uistate"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/safego"
+	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
 const summaryVersion = 2
@@ -36,11 +37,11 @@ func (s *Server) saveSummary(key string, v any) {
 	if !s.summaryOn() {
 		return
 	}
-	go func() {
+	safego.Go(s.Log, "t12 ui: store summary "+key, func() {
 		if err := s.state().SaveSummary(s.ctx(), key, v); err != nil {
 			fmt.Fprintf(s.Log, "t12 ui: store summary %s: %v\n", key, err)
 		}
-	}()
+	})
 }
 
 type entryDoc struct {
@@ -68,7 +69,7 @@ func (s *Server) entryDocOf(e *homeReqEntry) entryDoc {
 	return entryDoc{Build: s.summaryBuild(), Stamp: e.stamp, Title: e.title, FullTitle: e.fullTitle, Now: e.now,
 		Source: e.source, Sources: e.sources, Repository: e.repository, State: e.state, Opener: e.opener,
 		BoundRepo: e.boundRepo, StateProject: e.stateProject, Draft: e.draft, Tasks: e.tasks, TasksDone: e.tasksDone,
-		TasksTotal: e.tasksTotal, Updated: e.updated, Delivered: e.delivered}
+		TasksTotal: e.tasksTotal, Updated: e.updated, Delivered: e.isDelivered}
 }
 
 func (s *Server) savedEntry(saved map[string]json.RawMessage, c uistate.Conversation) (*homeReqEntry, bool) {
@@ -83,7 +84,7 @@ func (s *Server) savedEntry(saved map[string]json.RawMessage, c uistate.Conversa
 	return &homeReqEntry{id: c.ID, stamp: d.Stamp, meta: c.Meta, title: d.Title, fullTitle: d.FullTitle, now: d.Now,
 		source: d.Source, sources: d.Sources, repository: d.Repository, state: d.State, opener: d.Opener,
 		boundRepo: d.BoundRepo, stateProject: d.StateProject, draft: d.Draft, tasks: d.Tasks, tasksDone: d.TasksDone,
-		tasksTotal: d.TasksTotal, updated: d.Updated, delivered: d.Delivered}, true
+		tasksTotal: d.TasksTotal, updated: d.Updated, isDelivered: d.Delivered}, true
 }
 
 type gateDoc struct {

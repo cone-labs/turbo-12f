@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/inputs"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/inputs"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 const (
@@ -53,8 +53,8 @@ type Env struct {
 type Engine struct {
 	Options
 	Env
-	store Store
-	hints bool
+	store           Store
+	shouldShowHints bool
 }
 
 func NewEngine(o Options, env Env) *Engine {
@@ -82,7 +82,7 @@ func NewEngine(o Options, env Env) *Engine {
 	if env.Session == nil {
 		env.Session = omprpc.RunWorker
 	}
-	return &Engine{Options: o, Env: env, store: Store{DB: o.DB, Home: o.Home}, hints: true}
+	return &Engine{Options: o, Env: env, store: Store{DB: o.DB, Home: o.Home}, shouldShowHints: true}
 }
 
 func (e *Engine) getenv(key string) string {
@@ -110,19 +110,19 @@ func (e *Engine) recentTurns() int {
 
 func (e *Engine) checkOptions() error {
 	if e.RetryTokens < 0 {
-		return fmt.Errorf("--retry-tokens must not be negative")
+		return errors.New("--retry-tokens must not be negative")
 	}
 	if e.RecentTurns < 0 {
-		return fmt.Errorf("--recent-turns must not be negative")
+		return errors.New("--recent-turns must not be negative")
 	}
 	if e.Home == "" {
-		return fmt.Errorf("--home is required")
+		return errors.New("--home is required")
 	}
 	if e.Builders < 2 {
-		return fmt.Errorf("--builders must be at least 2: gate 4 compares the work of several builders")
+		return errors.New("--builders must be at least 2: gate 4 compares the work of several builders")
 	}
 	if e.MaxTurns < 0 {
-		return fmt.Errorf("--max-turns must not be negative")
+		return errors.New("--max-turns must not be negative")
 	}
 	return nil
 }
@@ -207,7 +207,7 @@ func (e *Engine) attachments(st *State) ([]namedText, error) {
 			err = errors.New("the stored input is missing")
 		}
 		if err != nil {
-			return nil, fmt.Errorf("conversation %s: input %s: %v", st.ID, in.Name, err)
+			return nil, fmt.Errorf("conversation %s: input %s: %w", st.ID, in.Name, err)
 		}
 		out = append(out, namedText{name: in.Name, text: string(b)})
 	}

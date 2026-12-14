@@ -4,8 +4,8 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rules"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rules"
 )
 
 func rulesBrief(home record.Home, st *state, events []record.Event) string {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/drive"
+	"github.com/cone-labs/turbo-12f/internal/drive"
 )
 
 type reviewBoard struct {

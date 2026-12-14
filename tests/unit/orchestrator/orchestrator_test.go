@@ -11,12 +11,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/mergequeue"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/mergequeue"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
 )
 
 func gitRepo(t *testing.T) string {
@@ -35,12 +35,12 @@ func gitRepo(t *testing.T) string {
 }
 
 type script struct {
-	mu       sync.Mutex
-	calls    []string
-	resumes  map[string][]string
-	fail     map[string][]record.Verdict
-	split    map[string][]strategist.Task
-	distinct bool
+	mu         sync.Mutex
+	calls      []string
+	resumes    map[string][]string
+	fail       map[string][]record.Verdict
+	split      map[string][]strategist.Task
+	isDistinct bool
 }
 
 func (s *script) steps() map[string]orchestrator.StepFunc {
@@ -61,7 +61,7 @@ func (s *script) steps() map[string]orchestrator.StepFunc {
 			if q := s.fail[key]; len(q) > 0 {
 				s.fail[key] = q[1:]
 				id := name + "-x"
-				if s.distinct {
+				if s.isDistinct {
 					id += "-" + strconv.Itoa(len(s.calls))
 				}
 				return orchestrator.Outcome{Verdict: q[0], Findings: []record.Finding{{ID: id, Severity: record.Blocking, Message: name + " broke"}}}, nil
@@ -208,7 +208,7 @@ func TestAnEngineerThatCannotBuildThePlanRestartsTheLaneAtTheAnalyzerWithTheFind
 
 func TestTheRequestBlocksWithAProblemWhenRetryTokensRunOut(t *testing.T) {
 	cfg, home := setup(t)
-	s := &script{distinct: true, fail: map[string][]record.Verdict{"t1/engineer": {record.Fail, record.Fail, record.Fail}}}
+	s := &script{isDistinct: true, fail: map[string][]record.Verdict{"t1/engineer": {record.Fail, record.Fail, record.Fail}}}
 	err := orchestrator.Run(cfg, s.steps())
 	if !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked, got %v", err)
@@ -363,7 +363,7 @@ func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 		strategist.Task{ID: "t1", Type: "feature", Criteria: []string{"R1"}},
 		strategist.Task{ID: "t2", Type: "feature", Criteria: []string{"R2"}, DependsOn: []string{"t1"}})
 	cfg.FixAttempts = 1
-	first := &script{distinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail, record.Fail}}}
+	first := &script{isDistinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail, record.Fail}}}
 	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want every task paused, got %v", err)
 	}
@@ -377,7 +377,7 @@ func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 	if paused, err := orchestrator.Paused(home, "r-1"); err != nil || len(paused) != 0 {
 		t.Fatalf("paused after the answer: %v %v", paused, err)
 	}
-	second := &script{distinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
+	second := &script{isDistinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
 	if err := orchestrator.Run(cfg, second.steps()); err != nil {
 		t.Fatalf("after the answer the lanes must finish (one fresh fix attempt), got %v", err)
 	}
@@ -583,7 +583,7 @@ func TestTokensArePooledAndOnlyTheTaskThatEmptiesThePoolPauses(t *testing.T) {
 		strategist.Task{ID: "t2", Type: "bug", Criteria: []string{"B1"}, DependsOn: []string{"t1"}},
 		strategist.Task{ID: "t3", Type: "bug", Criteria: []string{"B2"}, DependsOn: []string{"t2"}})
 	cfg.Tokens = 1
-	s := &script{distinct: true, fail: map[string][]record.Verdict{
+	s := &script{isDistinct: true, fail: map[string][]record.Verdict{
 		"t1/engineer": {record.Fail, record.Fail, record.Fail},
 		"t2/engineer": {record.Fail},
 	}}

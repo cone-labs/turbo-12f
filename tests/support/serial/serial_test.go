@@ -3,7 +3,7 @@ package serial_test
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/serial"
+	"github.com/cone-labs/turbo-12f/tests/support/serial"
 )
 
 func TestSerialPanicsInAParallelTest(t *testing.T) {

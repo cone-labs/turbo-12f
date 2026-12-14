@@ -22,6 +22,9 @@ import { Tip } from "@/components/cone-labs/tooltip"
 const quietLink =
   "hover:text-foreground inline-flex min-w-0 max-w-full items-center gap-1 rounded font-mono text-xs underline underline-offset-4 outline-none"
 
+const eyebrowLink =
+  "hover:text-foreground inline-flex min-w-0 max-w-full items-center gap-1.5 rounded text-sm underline underline-offset-4 outline-none"
+
 export function RequestFrame({
   id,
   page,
@@ -34,7 +37,7 @@ export function RequestFrame({
   page: Page<RequestHead>
   tester?: boolean
   fill?: boolean
-  /** The conversation, its pending action and runner, when the tab already loads them; other tabs fetch their own. */
+  /** Set when the tab already loads these; other tabs fetch their own. */
   work?: { d: ConversationPage | null; pendingPath: string | null; run: RunAction }
   children: ReactNode
 }) {
@@ -75,64 +78,74 @@ export function RequestFrame({
 
   return (
     <div data-fill-page={fill ? "" : undefined} className={cn("flex flex-col", fill ? "h-full min-h-[24rem]" : "min-h-full")}>
-      <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b-2 border-dashed border-plum-rule px-4 py-3 @3xl/main:px-6 @5xl/main:px-8">
-        {title ? (
-          <h1 className="min-w-0 max-w-full truncate text-xl leading-tight font-semibold @3xl/main:text-2xl">
-            <TitleTip shown={title} full={fullTitle}>
-              {title}
-            </TitleTip>
-          </h1>
-        ) : (
-          <Skeleton className="h-7 w-64 max-w-full" role="status" aria-hidden={false} aria-label="Loading the title" />
-        )}
-        {state && (
-          <Tip label={now || undefined}>
-            <Badge variant="outline" className="min-h-6 shrink-0 gap-1.5 px-2.5 text-xs capitalize">
-              <StatusDot now={now} tone={paused ? "neutral" : undefined} />
-              {state}
-            </Badge>
-          </Tip>
-        )}
-        <span className="text-muted-foreground inline-flex shrink-0 items-center font-mono text-xs">
-          {id}
-          <CopyButton text={id} label="Copy conversation id" />
-        </span>
-        {project && (
-          <Link to={projectPath(project)} className={cn(quietLink, "text-muted-foreground")}>
-            <FolderSimple className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{project}</span>
-          </Link>
-        )}
-        {repoHref && (
-          <a href={repoHref} target="_blank" rel="noopener noreferrer" className={cn(quietLink, "text-muted-foreground")}>
-            <GithubLogo className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{repository?.slug || repoHref}</span>
-            <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
-          </a>
-        )}
-        {sources.map((src) => {
-          const href = safeGitHubIssueURL(src)
-          if (!href) return null
-          return (
-            <Tip key={src.ref} label={src.title || href}>
-              <a href={href} target="_blank" rel="noopener noreferrer" className={cn(quietLink, "text-muted-foreground")}>
-                <GithubLogo className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{src.ref || href}</span>
-                {src.state === "closed" && <span>(closed)</span>}
-                <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
-              </a>
-            </Tip>
-          )
-        })}
-        {!tester && (
-          <div className="ms-auto flex shrink-0 items-center gap-2">
-            {work ? (
-              work.d && <HeaderControls d={work.d} id={id} interrupted={isInterrupted(work.d)} pendingPath={work.pendingPath} run={work.run} />
-            ) : (
-              <ConversationControls id={id} />
+      <header className="border-b-2 border-dashed border-plum-rule px-4 py-3 @3xl/main:px-6 @5xl/main:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0 flex-1 basis-80">
+            {project && (
+              <div className="text-muted-foreground mb-1 flex min-w-0 text-sm">
+                <Link to={projectPath(project)} className={eyebrowLink}>
+                  <FolderSimple className="size-4 shrink-0" aria-hidden />
+                  <span className="truncate">{project}</span>
+                </Link>
+              </div>
             )}
+            <div className="flex min-w-0 items-center gap-3">
+              {title ? (
+                <h1 className="min-w-0 truncate text-xl leading-tight font-semibold @3xl/main:text-2xl">
+                  <TitleTip shown={title} full={fullTitle}>
+                    {title}
+                  </TitleTip>
+                </h1>
+              ) : (
+                <Skeleton className="h-7 w-64 max-w-full" role="status" aria-hidden={false} aria-label="Loading the title" />
+              )}
+              {state && (
+                <Tip label={now || undefined}>
+                  <Badge variant="outline" className="min-h-6 shrink-0 gap-1.5 px-2.5 text-xs capitalize">
+                    <StatusDot now={now} tone={paused ? "neutral" : undefined} />
+                    {state}
+                  </Badge>
+                </Tip>
+              )}
+            </div>
+            <div className="text-muted-foreground mt-1.5 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="inline-flex shrink-0 items-center font-mono text-xs">
+                {id}
+                <CopyButton text={id} label="Copy conversation id" />
+              </span>
+              {repoHref && (
+                <a href={repoHref} target="_blank" rel="noopener noreferrer" className={quietLink}>
+                  <GithubLogo className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{repository?.slug || repoHref}</span>
+                  <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
+                </a>
+              )}
+              {sources.map((src) => {
+                const href = safeGitHubIssueURL(src)
+                if (!href) return null
+                return (
+                  <Tip key={src.ref} label={src.title || href}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" className={quietLink}>
+                      <GithubLogo className="size-3.5 shrink-0" aria-hidden />
+                      <span className="truncate">{src.ref || href}</span>
+                      {src.state === "closed" && <span>(closed)</span>}
+                      <ArrowSquareOut className="size-3 shrink-0" aria-hidden />
+                    </a>
+                  </Tip>
+                )
+              })}
+            </div>
           </div>
-        )}
+          {!tester && (
+            <div className="flex shrink-0 items-center gap-2">
+              {work ? (
+                work.d && <HeaderControls d={work.d} id={id} interrupted={isInterrupted(work.d)} pendingPath={work.pendingPath} run={work.run} />
+              ) : (
+                <ConversationControls id={id} />
+              )}
+            </div>
+          )}
+        </div>
       </header>
       <div className={cn("flex-1 px-4 @3xl/main:px-6 @5xl/main:px-8", fill ? "flex min-h-0 flex-col pt-3" : "py-5")}>{children}</div>
     </div>

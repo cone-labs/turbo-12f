@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/wizardfake"
+	"github.com/cone-labs/turbo-12f/tests/support/wizardfake"
 )
 
 func TestTakeLabelsEachIssueRunsIntakeOnceAndReportsEachIssue(t *testing.T) {

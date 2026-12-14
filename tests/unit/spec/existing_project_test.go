@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func TestExistingProjectAndRepositoryRoundTripAndLintRules(t *testing.T) {

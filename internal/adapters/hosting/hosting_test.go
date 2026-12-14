@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	core "github.com/huyle-gradion/turbo-12f/internal/hosting"
+	core "github.com/cone-labs/turbo-12f/internal/hosting"
 )
 
 type call struct {

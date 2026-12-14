@@ -3,9 +3,9 @@ package schema_test
 import (
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/db/dbtest"
-	"github.com/huyle-gradion/turbo-12f/internal/db/schema"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/db/dbtest"
+	"github.com/cone-labs/turbo-12f/internal/db/schema"
 )
 
 func TestTeamRolesMigrationMapsTheOldRolesAndLevels(t *testing.T) {

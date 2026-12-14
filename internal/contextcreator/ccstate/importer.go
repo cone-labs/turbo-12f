@@ -2,11 +2,12 @@ package ccstate
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/importer"
+	"github.com/cone-labs/turbo-12f/internal/db/importer"
 )
 
 func init() {
@@ -45,7 +46,7 @@ func importConversations(ctx context.Context, e *importer.Env) error {
 			root := e.Path(base, sub)
 			err := filepath.WalkDir(root, func(p string, de fs.DirEntry, err error) error {
 				if err != nil {
-					if os.IsNotExist(err) {
+					if errors.Is(err, fs.ErrNotExist) {
 						return nil
 					}
 					return err

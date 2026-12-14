@@ -10,11 +10,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/delivery"
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/delivery"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func cmdDeliver(e env, set *flag.FlagSet, args []string) error {
@@ -57,7 +57,7 @@ func deliver(host stepHost, adapter, reportPath string, resolves bool) error {
 	}
 	var parsed any
 	if err := store.Decode(data, &parsed); err != nil {
-		return fmt.Errorf("delivery report is not valid JSON: %v", err)
+		return fmt.Errorf("delivery report is not valid JSON: %w", err)
 	}
 	report, ok := parsed.(map[string]any)
 	if !ok {

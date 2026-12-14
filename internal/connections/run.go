@@ -5,15 +5,16 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
-	"github.com/huyle-gradion/turbo-12f/internal/credhome"
-	"github.com/huyle-gradion/turbo-12f/internal/hosting"
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/credhome"
+	"github.com/cone-labs/turbo-12f/internal/hosting"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 var hostAgentVars = []string{
@@ -207,7 +208,7 @@ func (c Credentials) Prepare(dir string, shared bool, hostHome, ompProfile strin
 			if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 				return RunEnv{}, err
 			}
-			if err := os.Symlink(src, dst); err != nil && !os.IsExist(err) {
+			if err := os.Symlink(src, dst); err != nil && !errors.Is(err, fs.ErrExist) {
 				return RunEnv{}, err
 			}
 		}

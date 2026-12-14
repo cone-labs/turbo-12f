@@ -201,6 +201,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `T12_THINKING` | `"medium"` | `internal/project`, `t12-ui` | Default reasoning effort (`agy`: `low..xhigh`, `claude`: `low..max`, `omp`: `off..max`). |
 | `T12_AUTONOMY` | Empty | `t12 run`, `t12-ui` | Runtime mode (`review`, `default`, `auto`, `turbo`) injected from the `approval-mode` document. |
 | `T12_OMP_PROFILE` | `"t12-worker"` | `internal/omprpc` | Overrides `omp` profile (`"default"` omits `--profile`). |
+| `T12_SPEC_JUDGE` | `"warn"` | `internal/roles/context` | What the rubric review does to a ready plan it flags: `warn` lists the gaps and stays confirmable, `block` holds it for at most two reviews, `off` never runs the judge. |
 | `T12_CLAUDE_AUTH` | Empty | `internal/ccrpc` | `api_key` runs the `claude` harness on `ANTHROPIC_API_KEY` instead of a logged-in `CLAUDE_CONFIG_DIR`. |
 | `T12_CREDENTIALS_HOME` | Unset | `internal/connections` | Per-run home the harnesses read sign-in files from; set by the factory for a person's run. |
 | `T12_SANDBOX_ADAPTER` | `"auto"` | `internal/sandbox` | Forces `auto`, `landlock`, or `docker` when unset on project/task. |
@@ -280,6 +281,7 @@ A repo written before the rename keeps `.t12/product.json`, which is still read 
 | `T12_WORKFLOW_REPO`, `T12_WORKFLOW_FILE`, `T12_WORKFLOW_REF` | Empty, `t12-worker.yml`, `main` (`staging` on staging) | Vercel function | Repository, workflow file, and ref the function dispatches worker runs to. Needs `GITHUB_TOKEN` to dispatch. |
 | `T12_ALLOWED_REPOS` | Empty (any) | Vercel function | Comma-separated repository patterns the cloud backend may use. |
 | `T12_CLOUD_ASK_MODE` | Empty | Vercel function | `worker` runs Context creator turns on a worker; otherwise they run in the function on an API key. |
+| `T12_DESIGNER` | On | `t12 ask`, `t12-cloud-worker` | `off`, `0` or `false` skips the designer pass that runs after a new or changed mock UI. The direct-API mode (`T12_CLOUD_ASK_MODE=direct`) never runs the designer. |
 | `T12_AGY_OAUTH` | Off | Vercel function | `1` tells the function that the worker has `agy` sign-in tokens. |
 | `T12_CLOUD_LLM_PROVIDER`, `T12_CLOUD_LLM_MODEL` | Inferred from `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` | `internal/cloud/llm` | Provider (`anthropic` or `gemini`) and model for direct-API turns. |
 | `T12_DECISION_ASSIGNEES` | Empty | `t12-cloud-worker` | Comma-separated GitHub handles assigned to `need-decision` issues. |

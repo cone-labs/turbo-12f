@@ -4,7 +4,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func TestLandlockABIIsWhatTheKernelReports(t *testing.T) {

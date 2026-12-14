@@ -61,7 +61,6 @@ function EmptyMedia({
 
 export type EmptyTitleProps = useRender.ComponentProps<"h3">;
 
-// A heading so heading navigation finds it; pass `render={<h2 />}` to change the level.
 function EmptyTitle({ className = "", render, ...props }: EmptyTitleProps) {
 	return useRender({
 		defaultTagName: "h3",

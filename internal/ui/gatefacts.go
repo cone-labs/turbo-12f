@@ -7,11 +7,10 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
 const kindGateFacts = "ui-gate-facts"
@@ -60,7 +59,7 @@ func (s *Server) gateFactsFrom(id string, events []record.Event) (f gateFacts, c
 	for _, t := range rollup.TasksFromEvents(events) {
 		plan, err := rollup.PlanFromEvents(s.Home, id, events, t.Lane)
 		if err != nil {
-			if !strings.Contains(err.Error(), "has no plan") {
+			if !errors.Is(err, rollup.ErrNoPlan) {
 				complete = false
 			}
 			continue

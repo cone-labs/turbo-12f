@@ -14,14 +14,12 @@ import { cn } from "@/lib/utils"
 
 export type RowPerms = { archive: boolean; remove: boolean }
 
-/** What this person may do to a sidebar project row: admins act on projects, the owner on their own draft. */
 export function useRowPerms(entry: Scope, actions?: ConversationActions): RowPerms {
   const admin = useProjectRole(entry.kind === "project" ? entry.name : "") === "admin"
   if (entry.kind === "draft") return { archive: Boolean(actions), remove: Boolean(actions) && entry.conv.canDelete }
   return { archive: admin, remove: admin }
 }
 
-/** Fades out whatever the row's actions take the place of, while the pointer or keyboard focus is on the row. */
 export const hideOnRowAction = "group-hover/project-row:opacity-0 group-has-focus-visible/project-row:opacity-0"
 
 const button = cn(

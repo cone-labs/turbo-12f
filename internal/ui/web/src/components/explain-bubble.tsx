@@ -25,7 +25,6 @@ function decodeSegment(segment: string): string {
 }
 
 const OVERLAY = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],[role="combobox"][aria-expanded="true"]'
-// Timers wait out the drawer's CSS springs: spatial-default in, spatial-fast out.
 const ENTER_MS = springCss("spatial-default").duration
 const EXIT_MS = springCss("spatial-fast").duration
 const MODEL_POLICY_TIP = "Uses your own AI token on a cheap model (Sonnet, Luna, or Gemini 4 Hydrogen). Read-only."

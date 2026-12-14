@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/evidence"
-	"github.com/huyle-gradion/turbo-12f/internal/model"
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/evidence"
+	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/profile"
 )
 
 var plainHeader = regexp.MustCompile(`^a/(.+) b/(.+)$`)
@@ -24,9 +24,8 @@ func skillFolders(run model.Run) []string {
 	return folders
 }
 
-// headerNames are the two paths of a `diff --git` line. Git quotes a path with a byte outside ASCII,
-// a quote or a control character, so the line may be `"a/\303\251.go" "b/\303\251.go"`. ok is false
-// for a line this does not read.
+// headerNames are the two paths of a `diff --git` line; git quotes a path with a non-ASCII byte, a quote or a
+// control character (`"a/\303\251.go"`).
 func headerNames(rest string) (names []string, ok bool) {
 	if !strings.Contains(rest, `"`) {
 		m := plainHeader.FindStringSubmatch(rest)

@@ -8,7 +8,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const KindQualityFacts = "rollup-quality-facts"

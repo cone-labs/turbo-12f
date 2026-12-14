@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/contextcreator/ccstate"
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/contextcreator/ccstate"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 const Version = 3
@@ -248,7 +248,7 @@ func (s Store) Load(id string) (*State, error) {
 func decodeState(id string, raw []byte) (*State, error) {
 	var st State
 	if err := store.Decode(raw, &st); err != nil {
-		return nil, fmt.Errorf("conversation %s: %v", id, err)
+		return nil, fmt.Errorf("conversation %s: %w", id, err)
 	}
 	if st.Version != Version {
 		return nil, fmt.Errorf("conversation %s has state version %d, this t12-cc reads version %d", id, st.Version, Version)
@@ -316,7 +316,7 @@ func (s Store) Transcript(id string) ([]Turn, error) {
 	for _, l := range lines {
 		var t Turn
 		if err := json.Unmarshal(l.Line, &t); err != nil {
-			return nil, fmt.Errorf("transcript of %s: %v", id, err)
+			return nil, fmt.Errorf("transcript of %s: %w", id, err)
 		}
 		out = append(out, t)
 	}
@@ -373,7 +373,7 @@ var errBusy = errors.New("another t12-cc command is working on this conversation
 
 func leaseName(id string) string { return "context:" + id }
 
-func (s Store) Lock(id string) (func(), error) {
+func (s Store) Lock(id string) (func() error, error) {
 	if err := ccstate.CheckID(id); err != nil {
 		return nil, err
 	}

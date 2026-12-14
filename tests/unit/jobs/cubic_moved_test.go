@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
-	"github.com/huyle-gradion/turbo-12f/tests/support/exefile"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
+	"github.com/cone-labs/turbo-12f/tests/support/exefile"
 )
 
 func git(t *testing.T, dir string, args ...string) string {

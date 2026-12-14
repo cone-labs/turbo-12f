@@ -147,7 +147,7 @@ function WorkflowRuns({ d, detailed }: { d: CIPage; detailed: boolean }) {
                     </p>
                   )}
                 </div>
-                <DotWord tone={look.tone} pulse={look.tone === "info"} className="justify-self-end @2xl/main:justify-self-start">
+                <DotWord tone={look.tone} className="justify-self-end @2xl/main:justify-self-start">
                   {look.label}
                 </DotWord>
                 <span className="text-muted-foreground hidden text-end text-xs tabular-nums @2xl/main:block">{seconds === null ? "–" : formatDuration(seconds)}</span>

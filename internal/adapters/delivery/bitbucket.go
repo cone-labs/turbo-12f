@@ -4,11 +4,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/adapters/common"
 )
 
-// minHash is the shortest abbreviated hash that is compared. Bitbucket reports 12
-// characters; anything shorter is too ambiguous, and the remote state is unknown.
+// Bitbucket reports 12-character abbreviated hashes.
 const minHash = 12
 
 func compareHead(actual any, candidate string) string {
@@ -29,8 +28,6 @@ func describeHead(actual any) string {
 	return common.Head12(actual)
 }
 
-// bitbucketTip compares the full hash the branch reports with the candidate: pull requests
-// report an abbreviated hash, so the full compare happens here.
 func bitbucketTip(branchBody any, branch, candidate string) (outcome, detail string) {
 	tip, ok := common.Dig(branchBody, "target", "hash").(string)
 	if !ok || len(tip) != len(candidate) {
@@ -45,10 +42,10 @@ func bitbucketTip(branchBody any, branch, candidate string) (outcome, detail str
 
 var bitbucket = forge{
 	adapter: "bitbucket", command: "create-pr", targetFlag: "repo",
-	targetHelp: "workspace/slug (default: task field bitbucket_repo, then origin remote)",
-	changeText: true,
-	tokenEnv:   "BITBUCKET_TOKEN",
-	urlEnv:     "BITBUCKET_URL", urlDefault: "https://api.bitbucket.org/2.0",
+	targetHelp:    "workspace/slug (default: task field bitbucket_repo, then origin remote)",
+	hasChangeText: true,
+	tokenEnv:      "BITBUCKET_TOKEN",
+	urlEnv:        "BITBUCKET_URL", urlDefault: "https://api.bitbucket.org/2.0",
 	noTarget: "error: cannot determine workspace/slug; pass --repo or set bitbucket_repo in the task",
 
 	noun: "pull request", label: "PR #", idKey: "id", collection: "/pullrequests",

@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/tests/support/privatetmp"
+	"github.com/cone-labs/turbo-12f/tests/support/repo"
 )
 
 var t12Bin string
@@ -17,7 +18,7 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	t12Bin = filepath.Join(dir, "t12")
-	if out, err := exec.Command("go", "build", "-o", t12Bin, "../../../cmd/t12").CombinedOutput(); err != nil {
+	if out, err := exec.Command("go", "build", "-o", t12Bin, repo.Path("cmd", "t12")).CombinedOutput(); err != nil {
 		panic(string(out))
 	}
 	code := privatetmp.Run(m)

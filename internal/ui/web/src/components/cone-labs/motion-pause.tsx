@@ -8,12 +8,6 @@ import { Toggle } from "@/components/cone-labs/toggle";
 import type { ToggleProps } from "@/components/cone-labs/toggle";
 import { Tip } from "@/components/cone-labs/tooltip";
 
-/**
- * A page-wide pause for animations that run without end, such as the kerb. Moving content that lasts more than five
- * seconds needs a control like this one (WCAG 2.2.2). The choice is `data-motion="paused"` on <html>, kept in
- * localStorage; load the external pause script from index.html in <head> so a returning visitor's choice applies
- * before first paint (the CSP allows no inline script).
- */
 const changeEvent = "motion-pause-change";
 
 function subscribe(onChange: () => void) {

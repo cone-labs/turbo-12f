@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/huyle-gradion/turbo-12f/tests/support/fakeomp"
+	"github.com/cone-labs/turbo-12f/tests/support/fakeomp"
 )
 
 func main() {

@@ -5,8 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 
 afterEach(cleanup)
 
-// React writes `data-inset="false"` for a plain item, so the indent utility must key on the value: `data-[inset]`
-// matches the bare attribute and pushed every item's content 2rem from the start edge, against 0.5rem at the end.
+// React writes `data-inset="false"` for a plain item, and `data-[inset]` matches the bare attribute.
 test("only an inset item or label asks for the extra start indent", () => {
   render(
     <DropdownMenu defaultOpen>

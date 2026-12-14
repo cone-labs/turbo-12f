@@ -38,7 +38,6 @@ export function Plan({
   name: string
   onNameChange: (v: string) => void
   framed?: boolean
-  /** Stacked controls for a narrow side panel; the default lays the form out in a row from the `sm` viewport up. */
   compact?: boolean
 }) {
   const can = useCan()

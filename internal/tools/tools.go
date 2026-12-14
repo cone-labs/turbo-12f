@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/huyle-gradion/turbo-12f/internal/profile"
-	"github.com/huyle-gradion/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var (
@@ -63,9 +63,9 @@ type shape struct {
 }
 
 type field struct {
-	name     string
-	shape    shape
-	optional bool
+	name       string
+	shape      shape
+	isOptional bool
 }
 
 type tool struct {
@@ -121,7 +121,7 @@ var registry = map[string][]tool{
 	"analyzer": {
 		{"test_list_ready", []field{
 			arg("items", unitItems), arg("gaps", strList), arg("directives", strList),
-			{name: "units", shape: units, optional: true},
+			{name: "units", shape: units, isOptional: true},
 		}},
 		escalate,
 	},
@@ -354,7 +354,7 @@ func Parse(text, kind string) (string, map[string]any, error) {
 	spec := registry[kind][i].args
 	var problems []string
 	for _, f := range spec {
-		if _, has := args[f.name]; !has && !f.optional {
+		if _, has := args[f.name]; !has && !f.isOptional {
 			problems = append(problems, "missing arg "+profile.Repr(f.name))
 		}
 	}
@@ -440,7 +440,7 @@ func objectSchema(fields []field, required []string) map[string]any {
 func requiredArgs(t tool) []string {
 	required := []string{}
 	for _, f := range t.args {
-		if !f.optional {
+		if !f.isOptional {
 			required = append(required, f.name)
 		}
 	}

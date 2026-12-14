@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/sandbox"
+	"github.com/cone-labs/turbo-12f/internal/sandbox"
 )
 
 func TestADockerCommandHasNoNetworkUnlessItAsksForOne(t *testing.T) {

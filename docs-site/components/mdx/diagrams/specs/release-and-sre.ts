@@ -1,4 +1,4 @@
-import type { DiagramSpec } from '../types';
+import type { DiagramSpec } from '@/components/mdx/diagrams/types';
 
 export const releaseAndSreDiagram: DiagramSpec = {
   id: 'release-and-sre',

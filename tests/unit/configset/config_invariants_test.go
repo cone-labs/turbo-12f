@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record/recordtest"
+	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
 )
 
 func TestAWaitingSafetyChangeCommitsToItsOwnRepoWhateverFolderTheOperatorApprovesFrom(t *testing.T) {

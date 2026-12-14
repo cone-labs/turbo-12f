@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	adapter "github.com/huyle-gradion/turbo-12f/internal/adapters/jobs"
+	adapter "github.com/cone-labs/turbo-12f/internal/adapters/jobs"
 )
 
 type call struct {
@@ -66,12 +66,12 @@ func cubicJob() map[string]any {
 }
 
 type cubicResult struct {
-	code     int
-	stderr   string
-	out      string
-	home     string
-	findings []map[string]any
-	wrote    bool
+	code       int
+	stderr     string
+	out        string
+	home       string
+	findings   []map[string]any
+	hasWritten bool
 }
 
 func runCubic(t *testing.T, f *fakeRunner, job map[string]any, commit, home string) cubicResult {
@@ -116,8 +116,8 @@ func TestCommitEqualToTheRecordedBaseWritesNoFindingsAndCallsNoProcess(t *testin
 	record(t, home, "abc")
 	f := &fakeRunner{}
 	res := runCubic(t, f, cubicJob(), "abc", home)
-	if res.code != 0 || !res.wrote || len(res.findings) != 0 || len(f.calls) != 0 {
-		t.Fatalf("code %d, wrote %v, findings %v, calls %v", res.code, res.wrote, res.findings, f.calls)
+	if res.code != 0 || !res.hasWritten || len(res.findings) != 0 || len(f.calls) != 0 {
+		t.Fatalf("code %d, wrote %v, findings %v, calls %v", res.code, res.hasWritten, res.findings, f.calls)
 	}
 }
 
@@ -287,8 +287,8 @@ func TestFailedGitBranchFailsTheRunWithoutCubicAndRecordsNoCommit(t *testing.T) 
 			t.Fatalf("cubic ran after the branch failed: %v", f.calls)
 		}
 	}
-	if res.code == 0 || exists(lastRecord(res.home)) || res.wrote {
-		t.Fatalf("code %d, recorded %v, wrote %v", res.code, exists(lastRecord(res.home)), res.wrote)
+	if res.code == 0 || exists(lastRecord(res.home)) || res.hasWritten {
+		t.Fatalf("code %d, recorded %v, wrote %v", res.code, exists(lastRecord(res.home)), res.hasWritten)
 	}
 }
 
@@ -369,8 +369,8 @@ func TestCubicJSONWithoutAnIssuesListFailsTheRunAndRecordsNoCommit(t *testing.T)
 		return 0, `{"error": "no review"}`, ""
 	}}
 	res := runCubic(t, f, cubicJob(), "def", "")
-	if res.code != 1 || exists(lastRecord(res.home)) || res.wrote {
-		t.Fatalf("code %d, recorded %v, wrote %v", res.code, exists(lastRecord(res.home)), res.wrote)
+	if res.code != 1 || exists(lastRecord(res.home)) || res.hasWritten {
+		t.Fatalf("code %d, recorded %v, wrote %v", res.code, exists(lastRecord(res.home)), res.hasWritten)
 	}
 }
 
@@ -409,8 +409,8 @@ func TestCubicCallThatCannotStartNeverSucceedsAndRecordsNoCommit(t *testing.T) {
 	t.Parallel()
 	f := &fakeRunner{handle: startFailure}
 	res := runCubic(t, f, cubicJob(), "def", "")
-	if res.code != 1 || exists(lastRecord(res.home)) || res.wrote {
-		t.Fatalf("code %d, recorded %v, wrote %v", res.code, exists(lastRecord(res.home)), res.wrote)
+	if res.code != 1 || exists(lastRecord(res.home)) || res.hasWritten {
+		t.Fatalf("code %d, recorded %v, wrote %v", res.code, exists(lastRecord(res.home)), res.hasWritten)
 	}
 	if !strings.Contains(res.stderr, "cubic") {
 		t.Fatalf("stderr does not name the failure: %q", res.stderr)
@@ -464,8 +464,8 @@ func TestJobNameThatIsNotAPlainNameIsRefusedBeforeAnyStateIsTouched(t *testing.T
 		job := map[string]any{"name": name, "adapter": "cubic", "config": map[string]any{"since": "abc"}}
 		home := t.TempDir()
 		res := runCubic(t, f, job, "def", home)
-		if res.code != 1 || len(f.calls) != 0 || res.wrote || exists(filepath.Join(home, "jobs")) {
-			t.Errorf("name %q: code %d, calls %v, wrote %v", name, res.code, f.calls, res.wrote)
+		if res.code != 1 || len(f.calls) != 0 || res.hasWritten || exists(filepath.Join(home, "jobs")) {
+			t.Errorf("name %q: code %d, calls %v, wrote %v", name, res.code, f.calls, res.hasWritten)
 		}
 	}
 }
@@ -479,8 +479,8 @@ func TestMalformedIssueFailsTheRunWithoutFindingsOrRecord(t *testing.T) {
 	} {
 		f := &fakeRunner{handle: withReport(map[string]any{"issues": []any{issue}})}
 		res := runCubic(t, f, cubicJob(), "def", "")
-		if res.code != 1 || res.wrote || exists(lastRecord(res.home)) {
-			t.Errorf("%s: code %d, wrote %v", name, res.code, res.wrote)
+		if res.code != 1 || res.hasWritten || exists(lastRecord(res.home)) {
+			t.Errorf("%s: code %d, wrote %v", name, res.code, res.hasWritten)
 		}
 	}
 }
@@ -496,8 +496,8 @@ func TestRecordThatIsNotAnObjectFailsTheRunBeforeAnyProcess(t *testing.T) {
 	}
 	f := &fakeRunner{}
 	res := runCubic(t, f, cubicJob(), "def", home)
-	if res.code != 1 || len(f.calls) != 0 || res.wrote {
-		t.Fatalf("code %d, calls %v, wrote %v", res.code, f.calls, res.wrote)
+	if res.code != 1 || len(f.calls) != 0 || res.hasWritten {
+		t.Fatalf("code %d, calls %v, wrote %v", res.code, f.calls, res.hasWritten)
 	}
 }
 

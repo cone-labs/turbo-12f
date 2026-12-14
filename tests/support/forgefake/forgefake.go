@@ -359,12 +359,12 @@ type AsanaScenario struct {
 
 type asana struct {
 	recorder
-	state     sync.Mutex
-	s         AsanaScenario
-	completed bool
+	state       sync.Mutex
+	s           AsanaScenario
+	isCompleted bool
 }
 
-func Asana(s AsanaScenario) Fake { return &asana{s: s, completed: s.Completed} }
+func Asana(s AsanaScenario) Fake { return &asana{s: s, isCompleted: s.Completed} }
 
 func (a *asana) Hangs(*http.Request) bool { return false }
 
@@ -387,7 +387,7 @@ func (a *asana) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.state.Lock()
-		completed := a.completed && !s.ReadbackIncomplete || s.Completed
+		completed := a.isCompleted && !s.ReadbackIncomplete || s.Completed
 		a.state.Unlock()
 		send(w, 200, map[string]any{"data": map[string]any{"gid": "123", "name": "Add greet()",
 			"completed": completed, "permalink_url": "https://asana.example/123"}})
@@ -403,7 +403,7 @@ func (a *asana) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.state.Lock()
-		a.completed = true
+		a.isCompleted = true
 		a.state.Unlock()
 		send(w, 200, map[string]any{"data": map[string]any{"gid": "123", "completed": true}})
 	default:

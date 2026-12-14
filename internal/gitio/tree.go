@@ -124,7 +124,7 @@ func (t Tree) ChangedLines(a, b string, keep func(path string) bool) (int, error
 		if !keep(entry.path) {
 			continue
 		}
-		if entry.binary {
+		if entry.isBinary {
 			total += unboundedLines
 		} else {
 			total += entry.added + entry.deleted
@@ -140,7 +140,7 @@ func (t Tree) AddedLineCount(a, b string, keep func(path string) bool) (int, err
 	}
 	total := 0
 	for _, entry := range parseNumstatZ(out) {
-		if entry.binary {
+		if entry.isBinary {
 			continue
 		}
 		if keep != nil && !keep(entry.path) {
@@ -208,10 +208,10 @@ func DiffPath(header string) string {
 }
 
 type numstatEntry struct {
-	path    string
-	added   int
-	deleted int
-	binary  bool
+	path     string
+	added    int
+	deleted  int
+	isBinary bool
 }
 
 func parseNumstatZ(out string) []numstatEntry {
@@ -234,13 +234,13 @@ func parseNumstatZ(out string) []numstatEntry {
 			i += 2
 		}
 		if fields[0] == "-" || fields[1] == "-" {
-			entries = append(entries, numstatEntry{path: path, binary: true})
+			entries = append(entries, numstatEntry{path: path, isBinary: true})
 			continue
 		}
 		added, errA := strconv.Atoi(fields[0])
 		deleted, errD := strconv.Atoi(fields[1])
 		if errA != nil || errD != nil || added < 0 || deleted < 0 {
-			entries = append(entries, numstatEntry{path: path, binary: true})
+			entries = append(entries, numstatEntry{path: path, isBinary: true})
 			continue
 		}
 		entries = append(entries, numstatEntry{path: path, added: added, deleted: deleted})
@@ -253,7 +253,7 @@ func parseNumstat(out string) []FileLines {
 	files := make([]FileLines, 0, len(entries))
 	for _, entry := range entries {
 		added := entry.added
-		if entry.binary {
+		if entry.isBinary {
 			added = unboundedLines
 		}
 		files = append(files, FileLines{entry.path, added})

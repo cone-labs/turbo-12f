@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/schema"
 )
 
 const (
@@ -61,6 +61,16 @@ type MockItem struct {
 	Emoji string `json:"emoji,omitempty"`
 }
 
+// MockCopy is the Copywriter's word lists for a template page; the Context creator never sees or sends them.
+type MockCopy struct {
+	Headings []string `json:"headings,omitempty"`
+	Lines    []string `json:"lines,omitempty"`
+	Labels   []string `json:"labels,omitempty"`
+	Actions  []string `json:"actions,omitempty"`
+	Names    []string `json:"names,omitempty"`
+	Values   []string `json:"values,omitempty"`
+}
+
 type MockScreen struct {
 	ID       string     `json:"id"`
 	Name     string     `json:"name"`
@@ -71,6 +81,7 @@ type MockScreen struct {
 	Target   string     `json:"target,omitempty"`
 	Layout   string     `json:"layout,omitempty"`
 	Items    []MockItem `json:"items,omitempty"`
+	Copy     *MockCopy  `json:"copy,omitempty"`
 }
 
 type MockUISpec struct {
@@ -86,10 +97,17 @@ var hexColor = `^#[0-9a-fA-F]{6}$`
 
 var hexColorRe = regexp.MustCompile(hexColor)
 
-var mockUISchema = func() schema.S {
+var mockThemeSchema = func() schema.S {
 	color := func(role string) schema.S {
 		return schema.Described(schema.Pattern(hexColor), role+" as #RRGGBB")
 	}
+	return schema.Object(map[string]any{
+		"background": color("page background"), "surface": color("card background"), "text": color("text"), "muted": color("quiet text"),
+		"primary": color("main brand color"), "secondary": color("second brand color"), "accent": color("highlight color"),
+	}, "background", "surface", "text", "muted", "primary", "secondary", "accent")
+}()
+
+var mockUISchema = func() schema.S {
 	item := schema.Object(map[string]any{
 		"title": schema.Text(),
 		"text":  schema.String(),
@@ -114,11 +132,8 @@ var mockUISchema = func() schema.S {
 		"mood":     schema.Described(schema.Enum(MockMoods...), "picks the decorations drawn on the page"),
 		"font":     schema.Described(schema.Enum(MockFonts...), "the type style"),
 		"brand":    schema.Described(schema.Text(), "the project's name as the page shows it"),
-		"theme": schema.Object(map[string]any{
-			"background": color("page background"), "surface": color("card background"), "text": color("text"), "muted": color("quiet text"),
-			"primary": color("main brand color"), "secondary": color("second brand color"), "accent": color("highlight color"),
-		}, "background", "surface", "text", "muted", "primary", "secondary", "accent"),
-		"screens": schema.NonEmptyArray(screen),
+		"theme":    mockThemeSchema,
+		"screens":  schema.NonEmptyArray(screen),
 	}, "template", "mood", "font", "brand", "theme", "screens")
 }()
 
@@ -494,7 +509,7 @@ func mockCommentIDs(cs []MockComment) []string {
 func mockPrompt(spec *MockUISpec, pending []MockComment, redrawNeeded bool) string {
 	var b strings.Builder
 	if spec != nil {
-		fmt.Fprintf(&b, "\n## Your earlier mock UI (change it as needed; keep what works)\n\n%s\n", mustJSON(spec))
+		fmt.Fprintf(&b, "\n## Your earlier mock UI (change it as needed; keep what works)\n\n%s\n", mustJSON(withoutCopy(spec)))
 		if len(pending) == 0 && redrawNeeded {
 			b.WriteString("\nThe person asked to change the preview/visuals or attached a reference image this turn. Send an updated `mock_ui` reflecting their request (layout, colors, and copy); keep the wireframe templates and placeholder plates.\n")
 		}

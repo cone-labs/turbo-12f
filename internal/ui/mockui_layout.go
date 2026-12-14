@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 const (
@@ -38,8 +38,8 @@ func exactWords(s string) map[string]bool {
 	return out
 }
 
-func hasAny(w map[string]bool, any ...string) bool {
-	for _, a := range any {
+func hasAny(w map[string]bool, anything ...string) bool {
+	for _, a := range anything {
 		if w[a] {
 			return true
 		}
@@ -58,7 +58,7 @@ type quantity struct {
 }
 
 var (
-	ratioRe   = regexp.MustCompile(`^\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM%]?)\s*(?:/|of)\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM%]?)`)
+	ratioRe   = regexp.MustCompile(`^\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:([kKmM%])(?:[^A-Za-z]|$)|)\s*(?:/|of)\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:([kKmM%])(?:[^A-Za-z]|$)|)`)
 	percentRe = regexp.MustCompile(`^\s*(\d+(?:\.\d+)?)\s*%`)
 	numberRe  = regexp.MustCompile(`^\s*([$€£¥]?)\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM]?)(?:\s+[A-Za-z][A-Za-z ]{0,14})?\s*$`)
 )
@@ -328,17 +328,6 @@ func layoutOf(s rolecontext.MockScreen) string {
 		return layoutForm
 	}
 	return layoutList
-}
-
-func composedOutsideItsFamily(s rolecontext.MockScreen) bool {
-	if s.Layout != "" {
-		return true
-	}
-	switch layoutOf(s) {
-	case layoutDetail, layoutForm, layoutSettings:
-		return true
-	}
-	return false
 }
 
 func creates(cta string) (verb, what string, ok bool) {

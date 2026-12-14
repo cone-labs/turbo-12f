@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
 const (
@@ -31,7 +31,7 @@ type agySession struct {
 	wp            *omprpc.WorkerProcess
 	model         string
 	nudge         string
-	nudged        bool
+	wasNudged     bool
 	denied        int
 	stepTurns     int
 	turns         int
@@ -44,7 +44,7 @@ type agySession struct {
 	trace         omprpc.Recorder
 	stepUsage     omprpc.ModelUsage
 	resultUsage   omprpc.ModelUsage
-	sawUsage      bool
+	hasSeenUsage  bool
 	label         string
 	logPath       string
 	modelErrors   int
@@ -321,7 +321,7 @@ func (s *agySession) sendUser(message string) {
 }
 
 func (s *agySession) usageSlice() []omprpc.ModelUsage {
-	if !s.sawUsage {
+	if !s.hasSeenUsage {
 		return nil
 	}
 	u := omprpc.ModelUsage{
@@ -425,7 +425,7 @@ func (s *agySession) addStepUsage(u map[string]any) {
 	if in == 0 && out == 0 && think == 0 && cache == 0 {
 		return
 	}
-	s.sawUsage = true
+	s.hasSeenUsage = true
 	s.stepUsage.Input += in
 	s.stepUsage.Output += out
 	s.stepUsage.Reasoning += think
@@ -440,7 +440,7 @@ func (s *agySession) setResultUsage(u map[string]any) {
 	if in == 0 && out == 0 && think == 0 && cache == 0 {
 		return
 	}
-	s.sawUsage = true
+	s.hasSeenUsage = true
 	s.resultUsage = omprpc.ModelUsage{
 		Input: in, Output: out, Reasoning: think, CacheRead: cache,
 	}
@@ -530,8 +530,6 @@ func firstLine(text string) string {
 	return line
 }
 
-// refusalSummary folds a multi-line refusal onto one log line, so the list of problems a worker is asked to fix
-// shows in the run log and not only the sentence that introduces it.
 func refusalSummary(text string) string {
 	const most = 800
 	lines := strings.Split(strings.TrimSpace(text), "\n")
@@ -722,8 +720,8 @@ func (s *agySession) run() omprpc.Outcome {
 					s.sendUser(deniedNudge)
 					continue
 				}
-				if !s.nudged {
-					s.nudged = true
+				if !s.wasNudged {
+					s.wasNudged = true
 					s.sendUser(s.nudge)
 					continue
 				}

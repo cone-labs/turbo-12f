@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/metrics"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/metrics"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 var noPricing = &Pricing{}

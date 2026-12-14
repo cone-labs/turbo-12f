@@ -8,9 +8,9 @@ import {
   ZONE_HEADER_CLEARANCE,
   getZoneHeaderBox,
   resolveEdgeGeometry,
-} from '../components/mdx/diagrams/geometry';
-import { diagrams, isDiagramId } from '../components/mdx/diagrams/index';
-import type { DiagramNode, DiagramSpec } from '../components/mdx/diagrams/types';
+} from '@/components/mdx/diagrams/geometry';
+import { diagrams, isDiagramId } from '@/components/mdx/diagrams/index';
+import type { DiagramNode, DiagramSpec } from '@/components/mdx/diagrams/types';
 import { walkMdx } from './lib/walk-mdx';
 
 function rectsOverlap(a: Box, b: Box, pad = 0): boolean {

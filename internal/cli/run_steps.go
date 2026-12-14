@@ -9,26 +9,26 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/mergequeue"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/analyzer"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/codereview"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/deslop"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/devops"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/engineer"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/qc"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/redteam"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/sre"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/strategist"
-	"github.com/huyle-gradion/turbo-12f/internal/roles/uicheck"
-	"github.com/huyle-gradion/turbo-12f/internal/rollup"
-	"github.com/huyle-gradion/turbo-12f/internal/rules"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/mergequeue"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/roles/analyzer"
+	"github.com/cone-labs/turbo-12f/internal/roles/codereview"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/roles/deslop"
+	"github.com/cone-labs/turbo-12f/internal/roles/devops"
+	"github.com/cone-labs/turbo-12f/internal/roles/engineer"
+	"github.com/cone-labs/turbo-12f/internal/roles/qc"
+	"github.com/cone-labs/turbo-12f/internal/roles/redteam"
+	"github.com/cone-labs/turbo-12f/internal/roles/sre"
+	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
+	"github.com/cone-labs/turbo-12f/internal/roles/uicheck"
+	"github.com/cone-labs/turbo-12f/internal/rollup"
+	"github.com/cone-labs/turbo-12f/internal/rules"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func (s *runSession) steps() map[string]orchestrator.StepFunc {
@@ -326,7 +326,7 @@ func (s *runSession) stepDeslop(c orchestrator.Ctx) (orchestrator.Outcome, error
 	in := deslop.Input{Home: s.h, Request: c.Request, Lane: c.Lane, Worktree: c.Worktree, Base: c.Base,
 		Stack: s.p.Stack, SourceGlobs: s.p.Globs.Source, TestGlobs: s.p.Globs.Test,
 		Exclude: s.p.Deslop.ExcludePaths, TestCommands: [][]string{s.cmds.Unit}}
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		wt, cage, err := s.laneCage(c)
 		if err != nil {
 			return orchestrator.Outcome{}, err
@@ -360,7 +360,7 @@ func (s *runSession) stepRedTeam(c orchestrator.Ctx) (orchestrator.Outcome, erro
 	for _, l := range taskChange(s.change, c.Task).Requirements() {
 		in.Criteria = append(in.Criteria, l.Requirement.ID+": "+l.Requirement.Text)
 	}
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		_, cage, err := s.laneCage(c)
 		if err != nil {
 			return orchestrator.Outcome{}, err
@@ -410,9 +410,9 @@ func (s *runSession) codeReview(c orchestrator.Ctx, maxCostUSD float64) (orchest
 		criteria = append(criteria, l.Requirement.ID+": "+l.Requirement.Text)
 	}
 	crModel := s.prefs.Roles.For("code-review")
-	opt := codereview.Options{Skip: s.skipReview, Harness: crModel.Harness, Model: crModel.Model, Thinking: crModel.Thinking, MaxCostUSD: maxCostUSD}
+	opt := codereview.Options{Skip: s.shouldSkipReview, Harness: crModel.Harness, Model: crModel.Model, Thinking: crModel.Thinking, MaxCostUSD: maxCostUSD}
 	wt := c.Worktree
-	if !s.skipReview {
+	if !s.shouldSkipReview {
 		var err error
 		if wt, opt.Cage, err = s.laneCage(c); err != nil {
 			return orchestrator.Outcome{}, err

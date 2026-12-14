@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghissue"
-	"github.com/huyle-gradion/turbo-12f/internal/adapters/ghrepo"
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/imginput"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
+	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 type stringList []string
@@ -267,7 +267,7 @@ func applyRequestIssueUpdate(
 	return res, updatedConv, nil
 }
 
-func cmdAsk(e env, set *flag.FlagSet, args []string) error {
+func cmdAsk(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation to answer")
 	answer := set.String("answer", "", "the person's answer")
@@ -522,7 +522,7 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return failErr(err)
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	var res rolecontext.Result
 	var updatedConv rolecontext.Conversation
 	switch {
@@ -536,12 +536,12 @@ func cmdAsk(e env, set *flag.FlagSet, args []string) error {
 			ProjectDir: startProjectDir, Repository: startRepository, ProjectType: *projectType,
 			DraftTeam: *draftTeam,
 			Person:    *by, Mode: mode, Source: sourceRef, Issue: issueInput, Issues: startIssues, MaxIssues: maxCap,
-			Images: images, Session: e.AskSession,
+			Images: images, Designer: true, Session: e.AskSession,
 		})
 	case hasIssueUpdate || *issuesFile != "":
 		res, updatedConv, err = applyRequestIssueUpdate(e, h, *req, addIssues, removeIssues, setIssues, false, *issuesFile, *answer, *by)
 	default:
-		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Mode: mode, Images: images, RedrawMock: *redrawMock, Session: e.AskSession})
+		res, err = rolecontext.Answer(h, *req, *answer, rolecontext.Options{Person: *by, Mode: mode, Images: images, RedrawMock: *redrawMock, Designer: true, Session: e.AskSession})
 	}
 	if err != nil {
 		return failErr(err)

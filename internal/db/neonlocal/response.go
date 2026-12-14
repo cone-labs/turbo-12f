@@ -7,11 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db/pgwire"
+	"github.com/cone-labs/turbo-12f/internal/db/pgwire"
 )
 
-// Type OIDs whose text Neon turns into a JSON value when Neon-Raw-Text-Output is off. Every other type, int8
-// included (it may not fit a JS number), stays a string.
+// Neon turns these types' text into a JSON value when Neon-Raw-Text-Output is off; every other type, int8 included, stays a string.
 const (
 	oidBool   = 16
 	oidInt2   = 21
@@ -168,13 +167,13 @@ func writeTyped(b *bytes.Buffer, s string, oid uint32) error {
 }
 
 type arrayVal struct {
-	elems []arrayVal
-	text  *string
-	leaf  bool
+	elems  []arrayVal
+	text   *string
+	isLeaf bool
 }
 
 func writeArrayValue(b *bytes.Buffer, v arrayVal, elem uint32) error {
-	if v.leaf {
+	if v.isLeaf {
 		if v.text == nil {
 			b.WriteString("null")
 			return nil
@@ -265,7 +264,7 @@ func (p *arrayParser) quoted() (arrayVal, bool) {
 		case '"':
 			p.i++
 			s := b.String()
-			return arrayVal{leaf: true, text: &s}, true
+			return arrayVal{isLeaf: true, text: &s}, true
 		default:
 			b.WriteByte(c)
 		}
@@ -284,9 +283,9 @@ func (p *arrayParser) bare() (arrayVal, bool) {
 		return arrayVal{}, false
 	}
 	if s == "NULL" {
-		return arrayVal{leaf: true}, true
+		return arrayVal{isLeaf: true}, true
 	}
-	return arrayVal{leaf: true, text: &s}, true
+	return arrayVal{isLeaf: true, text: &s}, true
 }
 
 func encodeError(e *pgwire.Error) []byte {

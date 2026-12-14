@@ -1,6 +1,7 @@
 package devops
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -8,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/gitio"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 const (
@@ -138,7 +139,7 @@ type bootstrapped struct {
 func inspectTarget(dir string, want project.Project) (*bootstrapped, error) {
 	entries, err := os.ReadDir(dir)
 	switch {
-	case os.IsNotExist(err):
+	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
 	case err != nil:
 		return nil, err
@@ -153,7 +154,7 @@ func inspectTarget(dir string, want project.Project) (*bootstrapped, error) {
 	}
 	have, prefs, err := project.Load(dir)
 	if err != nil {
-		return nil, fmt.Errorf("%s is a git repo but not a bootstrapped project: %v", dir, err)
+		return nil, fmt.Errorf("%s is a git repo but not a bootstrapped project: %w", dir, err)
 	}
 	if have.Name != want.Name || have.Type != want.Type {
 		return nil, fmt.Errorf("%s is already bootstrapped as %q (%s), not %q (%s)", dir, have.Name, have.Type, want.Name, want.Type)
@@ -248,7 +249,7 @@ func create(targetDir string, cat project.Catalogue, prod project.Project, prefs
 			return nil, "", err
 		}
 	}
-	if err := os.Remove(targetDir); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(targetDir); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, "", err
 	}
 	if err := os.Rename(tmp, targetDir); err != nil {

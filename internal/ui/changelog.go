@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.7"
+const CurrentVersion = "0.3.8"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,21 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.8",
+		Date:    "2026-12-14",
+		Title:   "Mocks are real website pages, with a designer and a plan reviewer",
+		Summary: "Mocks are drawn from real website pages in your colours and words, a designer and a copywriter shape them, a reviewer lists the gaps in each plan, and a crash or a lost lease no longer takes a whole run or the server with it.",
+		Changes: []string{
+			"Built mocks from real website pages (landing, app, shop, countdown, blog, portfolio) in the project's colours, with a copywriter for their words and a designer who tunes mood, font and layout.",
+			"Listed the gaps a builder would guess at in each plan ready to confirm; answer them or confirm as it is. T12_SPEC_JUDGE sets it to warn, block or off.",
+			"Added motion to the progress marker, the theme switch, comment pins and the lists that open and close, and removed the pulsing rings.",
+			"Moved the conversation header to the page header pattern, with the project above the title and Pause and Stop beside it.",
+			"Drew a phone only for Mobile, kept a finished conversation done after its test site is published, and said to approve the Mock UI first when the plan is not open yet.",
+			"Offered only Send back for a part stopped by a crash, parked a lane that panics while the others keep running, and reported a lost lease to the caller.",
+			"Stopped writing sign-in links to the cloud log and sending the Gemini key in a URL, made a scan or record that cannot run fail closed, and kept a panic in a UI loop from stopping the server.",
+		},
+	},
 	{
 		Version: "0.3.7",
 		Date:    "2026-12-08",

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/catalogue"
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/catalogue"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
 )
 
 // Model safety filters refuse a session whose text reads as breaking into something, so everything a session reads describes the work as verification.

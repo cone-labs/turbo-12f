@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/mergepolicy"
-	"github.com/huyle-gradion/turbo-12f/internal/orchestrator"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/mergepolicy"
+	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 func init() {
@@ -35,8 +35,9 @@ func approvals(h record.Home, req, lane, patchID string) (map[string]string, err
 }
 
 type parkedState struct {
-	step    string
-	waiting string
+	step      string
+	waiting   string
+	isCrashed bool
 }
 
 func parkedLaneStates(h record.Home, req string) (map[string]parkedState, error) {
@@ -48,7 +49,7 @@ func parkedLaneStates(h record.Home, req string) (map[string]parkedState, error)
 	for _, e := range events {
 		switch {
 		case e.Type == orchestrator.EvParked:
-			out[e.Lane] = parkedState{step: cmp.Or(e.Step, orchestrator.Policy), waiting: str(e.Detail["waiting_for"])}
+			out[e.Lane] = parkedState{step: cmp.Or(e.Step, orchestrator.Policy), waiting: str(e.Detail["waiting_for"]), isCrashed: str(e.Detail["panic"]) != ""}
 		case e.Type == record.EvStepDone:
 			if p, ok := out[e.Lane]; ok && e.Step == p.step {
 				delete(out, e.Lane)
@@ -88,7 +89,7 @@ func acceptorOf(h record.Home, req string) (string, error) {
 	return acceptor, nil
 }
 
-func cmdApprove(e env, set *flag.FlagSet, args []string) error {
+func cmdApprove(e env, set *flag.FlagSet, args []string) (err error) {
 	home := set.String("home", "", "state home (default $T12_HOME or ~/t12/home)")
 	req := conversationFlag(set, "conversation id")
 	lane := set.String("lane", "", "the parked lane")
@@ -103,7 +104,7 @@ func cmdApprove(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	defer unlock()
+	defer record.ReleaseInto(&err, unlock)
 	parked, err := parkedLaneStates(h, *req)
 	if err != nil {
 		return err
@@ -125,6 +126,9 @@ func cmdApprove(e env, set *flag.FlagSet, args []string) error {
 			fmt.Fprintf(e.stdout, "sent %s back to the Analyzer (one retry token); run the request again\n", *lane)
 		}
 		return err
+	}
+	if p.isCrashed {
+		return fmt.Errorf("lane %s of %s crashed, so there is nothing to approve: run the request again to try %s once more, or send the lane back with --send-back", *lane, *req, p.step)
 	}
 	acceptor, err := acceptorOf(h, *req)
 	if err != nil {

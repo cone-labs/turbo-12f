@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	factory "github.com/huyle-gradion/turbo-12f/assets"
-	"github.com/huyle-gradion/turbo-12f/internal/omprpc"
-	"github.com/huyle-gradion/turbo-12f/internal/project"
-	"github.com/huyle-gradion/turbo-12f/internal/record"
-	"github.com/huyle-gradion/turbo-12f/internal/skillmap"
-	"github.com/huyle-gradion/turbo-12f/internal/workersession"
+	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
+	"github.com/cone-labs/turbo-12f/internal/project"
+	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/skillmap"
+	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
 func (o Options) harness() string {
@@ -78,6 +78,9 @@ func (o Options) resolvedRole() project.RoleModel {
 }
 
 func (o Options) validate() error {
+	if err := o.validateReview(); err != nil {
+		return err
+	}
 	switch o.Mode {
 	case "", ModeDaily, ModeTechnical, ModeBusiness:
 	default:
@@ -93,7 +96,7 @@ func (o Options) validate() error {
 func readFile(fsys fs.FS, name string) ([]byte, error) {
 	b, err := fs.ReadFile(fsys, name)
 	if err != nil {
-		return nil, fmt.Errorf("embedded file %s: %v", name, err)
+		return nil, fmt.Errorf("embedded file %s: %w", name, err)
 	}
 	return b, nil
 }
@@ -148,7 +151,7 @@ func runSession(o Options, at logAt, k sessionKind, id, prompt string, images []
 		Transcript: transcript, MaxRejections: max(k.rejections, omprpc.DefaultMaxRejections), MaxCost: o.MaxCost,
 		Progress: o.Progress,
 	}
-	if k.streamsSteps {
+	if k.shouldStreamSteps {
 		live := newLiveWriter(at.home, at.req)
 		spec.Trace = live.update
 		defer live.stop()

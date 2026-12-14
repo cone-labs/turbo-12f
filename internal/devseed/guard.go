@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/db"
-	"github.com/huyle-gradion/turbo-12f/internal/feedbackdb"
+	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/feedbackdb"
 )
 
 func CheckLocalEnv(getenv func(string) string) error {

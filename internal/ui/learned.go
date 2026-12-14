@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/access"
-	rolecontext "github.com/huyle-gradion/turbo-12f/internal/roles/context"
+	"github.com/cone-labs/turbo-12f/internal/access"
+	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
 const learnedScan = 60

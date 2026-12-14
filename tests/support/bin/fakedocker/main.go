@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/huyle-gradion/turbo-12f/internal/runner"
+	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
 func main() { os.Exit(run(os.Args[1:])) }

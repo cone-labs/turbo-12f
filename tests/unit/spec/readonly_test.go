@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huyle-gradion/turbo-12f/internal/e2e"
-	"github.com/huyle-gradion/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/e2e"
+	"github.com/cone-labs/turbo-12f/internal/spec"
 )
 
 func readOnlyBakery(given, when []string) spec.Change {
@@ -20,15 +20,15 @@ func TestAReadOnlyScenarioMayNotSignInOrWrite(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
 		given, when []string
-		bad         bool
+		isBad       bool
 	}{
 		"reads":         {[]string{"the live blog"}, []string{"a customer opens the home page"}, false},
 		"signs in":      {[]string{"Rosa is signed in"}, []string{"she opens the editor"}, true},
 		"writes":        {[]string{"the live blog"}, []string{"Rosa publishes a post"}, true},
 		"seeds content": {[]string{"Rosa added 3 posts"}, []string{"a customer opens the home page"}, true},
 	} {
-		if got := slices.Contains(rules(spec.Lint(readOnlyBakery(c.given, c.when))), spec.RuleReadOnly); got != c.bad {
-			t.Errorf("%s: readonly problem %t, want %t", name, got, c.bad)
+		if got := slices.Contains(rules(spec.Lint(readOnlyBakery(c.given, c.when))), spec.RuleReadOnly); got != c.isBad {
+			t.Errorf("%s: readonly problem %t, want %t", name, got, c.isBad)
 		}
 	}
 }
