@@ -83,6 +83,14 @@ const turn2Musts = `{
   "out_of_scope": {"text": "No online shop", "quote": "No online shop"}
 }`
 
+const bakeryBrief = "Direction: warm bakery journal, cream paper with caramel accents\n" +
+	"Palette: background #faf3e6, surface #fffaf0, text #2b1d12, accent #b5651d\n" +
+	"Typography: Georgia headings 28 px, body 16 px sans\n" +
+	"Composition: top navigation, 720 px reading column, 8 px spacing steps, hairline dividers\n" +
+	"Screens:\n" +
+	"home: post list newest first, headline over the list, post titles with dates\n" +
+	"post-page: the title, the date, then the text in one column"
+
 func args(t *testing.T, raw string, edits ...func(map[string]any)) map[string]any {
 	t.Helper()
 	var m map[string]any
@@ -103,6 +111,11 @@ func withMustHaves(t *testing.T, raw string) func(map[string]any) {
 	return func(m map[string]any) {
 		mh := m["must_haves"].(map[string]any)
 		maps.Copy(mh, extra)
+		if _, look := extra["look"]; look {
+			if change := m["change"].(map[string]any); change["design"] == nil {
+				change["design"] = bakeryBrief
+			}
+		}
 	}
 }
 

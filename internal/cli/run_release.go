@@ -217,34 +217,42 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 	if err != nil {
 		return checks, err
 	}
-	if live.Preferences.QC.Explorer {
-		if s.shouldSkipReview {
-			s.say(c, "release check explorer: on, but --skip-review runs no agent\n")
-			return checks, ledger.SaveChecks(checks)
+	var scenarios []spec.Scenario
+	var briefs []string
+	var glossary []spec.Term
+	for _, cr := range cs {
+		rb, err := release.BoundOf(s.h, cr.Request)
+		if err != nil {
+			return checks, err
 		}
-		var scenarios []spec.Scenario
-		for _, cr := range cs {
-			rb, err := release.BoundOf(s.h, cr.Request)
-			if err != nil {
-				return checks, err
-			}
-			ch, err := spec.Load(wt, rb.Change)
-			if err != nil {
-				return checks, err
-			}
-			merged, err := release.MergedCriteria(s.h, cr.Request)
-			if err != nil {
-				return checks, err
-			}
-			for _, capab := range ch.Capabilities {
-				for _, r := range capab.Requirements {
-					for _, sc := range r.Scenarios {
-						if merged[sc.ID] {
-							scenarios = append(scenarios, sc)
-						}
+		ch, err := spec.Load(wt, rb.Change)
+		if err != nil {
+			return checks, err
+		}
+		merged, err := release.MergedCriteria(s.h, cr.Request)
+		if err != nil {
+			return checks, err
+		}
+		for _, capab := range ch.Capabilities {
+			for _, r := range capab.Requirements {
+				for _, sc := range r.Scenarios {
+					if merged[sc.ID] {
+						scenarios = append(scenarios, sc)
 					}
 				}
 			}
+		}
+		brief, screens := explorer.BriefOf(ch.Design, ch.Glossary)
+		if brief != "" {
+			briefs = append(briefs, brief)
+			glossary = append(glossary, screens...)
+		}
+	}
+	brief, screens := explorer.JoinBriefs(briefs, glossary)
+	if live.Preferences.QC.Explorer || brief != "" {
+		if s.shouldSkipReview {
+			s.say(c, "release check explorer: on, but --skip-review runs no agent\n")
+			return checks, ledger.SaveChecks(checks)
 		}
 		_, cage, err := s.laneCage(rc)
 		if err != nil {
@@ -252,7 +260,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 		}
 		ro := s.roAgent("qc-explorer", cage)
 		ex, err := explorer.Run(explorer.Input{Home: s.h, Request: c.Request, Lane: rc.Lane, Worktree: wt, Serve: s.cmds.Serve, ServeURL: s.p.ServeURL,
-			Image: s.p.CageImage, Scenarios: scenarios, TestCommands: [][]string{s.cmds.Unit},
+			Image: s.p.CageImage, Scenarios: scenarios, Brief: brief, Screens: screens, TestCommands: [][]string{s.cmds.Unit},
 			Agent: &ro})
 		if err != nil {
 			return checks, err

@@ -218,3 +218,58 @@ func TestTheDesignerSwitchesOffWithOffZeroOrFalse(t *testing.T) {
 		t.Errorf("%s=on turned the designer off", DesignerOffEnv)
 	}
 }
+
+const completeBrief = "Direction: calm planner for a busy week, hairlines instead of boxes, one accent for the main action\n" +
+	"Palette: background #0c0c0c, surface #131014, text #ffffff, muted #c2c2c2, accent #ff96ff\n" +
+	"Typography: Geist Sans, body 14 px, headings 24 px; Geist Mono for times\n" +
+	"Composition: left navigation 240 px, content 960 px wide, 8 px spacing steps, 1 px hairlines, no cards\n" +
+	"Screens:\n" +
+	"today: list layout, the date as headline, tasks with start times in mono\n" +
+	"settings: settings layout, rows of preferences with toggles on the right"
+
+func TestAUIProjectNeedsAVisualBriefWithEveryField(t *testing.T) {
+	mock := designerMock()
+	for name, tc := range map[string]struct {
+		design string
+		want   []string
+	}{
+		"empty":                   {"", []string{"direction:", "palette:", "typography:", "composition:", "screens:"}},
+		"generic":                 {"Modern, clean and simple.\nUse nice colours and a good font.", []string{"direction:", "palette:", "typography:", "composition:", "screens:"}},
+		"no hex or named palette": {strings.Replace(completeBrief, "background #0c0c0c, surface #131014, text #ffffff, muted #c2c2c2, accent #ff96ff", "pleasant and bright", 1), []string{"palette:"}},
+		"one screen unguided":     {strings.Replace(completeBrief, "\nsettings: settings layout, rows of preferences with toggles on the right", "\nsettings: list", 1), []string{"screens:", "settings"}},
+		"no typography":           {strings.Replace(completeBrief, "Typography: Geist Sans, body 14 px, headings 24 px; Geist Mono for times\n", "", 1), []string{"typography:"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			gap := visualBriefGap("web-app", &mock, tc.design)
+			if gap == "" {
+				t.Fatal("a UI project with an incomplete visual brief was accepted")
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(gap, w) {
+					t.Fatalf("the refusal does not name %q:\n%s", w, gap)
+				}
+			}
+			if name == "one screen unguided" && strings.Contains(gap, "each of: today") {
+				t.Fatalf("a guided screen was reported missing:\n%s", gap)
+			}
+		})
+	}
+}
+
+func TestACompleteVisualBriefPassesWithOrWithoutTheDesignersBlock(t *testing.T) {
+	mock := designerMock()
+	if gap := visualBriefGap("web-app", &mock, completeBrief); gap != "" {
+		t.Fatalf("a complete brief was refused:\n%s", gap)
+	}
+	creator := "Direction: calm planner for a busy week\nPalette: background #0c0c0c, text #ffffff, accent #ff96ff\nTypography: Geist Sans, body 14 px\nComposition: left navigation 240 px, content 960 px wide, hairlines\nScreens:\ntoday: list layout, the date as headline, tasks with times\nsettings: settings layout, rows of preferences with toggles"
+	block := designBlock(designPass{System: "turbo-12f", Brief: "Direction: restrained, one pink accent\nPalette: background #0c0c0c, accent #ff96ff"}, designerMock(), designerMock())
+	if gap := visualBriefGap("web-app", &mock, withDesignBlock(creator, block)); gap != "" {
+		t.Fatalf("the designer's block broke a complete brief:\n%s", gap)
+	}
+}
+
+func TestAProjectWithoutScreensNeedsNoVisualBrief(t *testing.T) {
+	if gap := visualBriefGap("freeform", nil, ""); gap != "" {
+		t.Fatalf("a project with no screens was asked for a visual brief: %s", gap)
+	}
+}

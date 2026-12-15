@@ -213,6 +213,8 @@ func gateOf(st *state) GateStatus {
 		g.Open, g.Reason = true, "still open with the person: "+openPoints(st.Questions)[0].Text
 	case len(g.Problems) > 0:
 		g.Open, g.Reason = true, "the draft breaks the spec contract: "+g.Problems[0]
+	case st.visualBriefGap(st.MockUI, st.Draft.Design) != "":
+		g.Open, g.Reason = true, st.visualBriefGap(st.MockUI, st.Draft.Design)
 	case reviewed && st.Review.Blocking:
 		g.Open, g.Reason = true, "a reviewer found gaps in the plan: "+g.Review[0]
 	}

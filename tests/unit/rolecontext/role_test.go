@@ -627,8 +627,8 @@ func TestRefusingAMustHaveKeepsTheGateOpen(t *testing.T) {
 	h := newHome(t)
 	f := &fakeHarness{t: t, turns: [][]map[string]any{
 		{args(t, turn1)},
-		{args(t, turn1, withMustHaves(t, `{"users": {"text": "Customers", "quote": "my customers"}}`), set("refused", []any{"core_journey"}))},
-		{args(t, turn1, withMustHaves(t, `{"users": {"text": "Customers", "quote": "my customers"}}`))},
+		{args(t, turn1, withMustHaves(t, `{"users": {"text": "Customers", "quote": "my customers"}}`), set("refused", []any{"core_journey"}), withDesignNotes(bakeryBrief))},
+		{args(t, turn1, withMustHaves(t, `{"users": {"text": "Customers", "quote": "my customers"}}`), withDesignNotes(bakeryBrief))},
 	}}
 	if _, err := rolecontext.Start(h, "r-1", request, f.opts("omp")); err != nil {
 		t.Fatal(err)
@@ -728,6 +728,7 @@ func TestRefusingSuggestedMustHavesExplainsConfirmationAndAcceptsYes(t *testing.
 		m["must_haves"].(map[string]any)["pages"] = map[string]any{"text": "Home page", "quote": "I want a blog for my bakery"}
 		m["must_haves"].(map[string]any)["core_journey"] = map[string]any{"text": "Read posts", "quote": "I want a blog for my bakery"}
 		m["refused"] = []any{"users", "out_of_scope"}
+		m["change"].(map[string]any)["design"] = bakeryBrief
 		m["questions"] = []any{
 			map[string]any{"must_have": "users", "text": "Who uses it?", "recommended": "Solo builders and team leads"},
 			map[string]any{"must_have": "out_of_scope", "text": "What is out?", "recommended": "No billing or native mobile apps"},
@@ -739,7 +740,7 @@ func TestRefusingSuggestedMustHavesExplainsConfirmationAndAcceptsYes(t *testing.
 		"core_journey": {"text": "Read posts", "quote": "I want a blog for my bakery"},
 		"look": {"text": "Calm and focused layout", "quote": "Decide for me"},
 		"out_of_scope": {"text": "No billing or native mobile apps", "quote": "yes"}
-	}`), set("message", "Thank you. Here is the plan."))
+	}`), set("message", "Thank you. Here is the plan."), withDesignNotes(bakeryBrief))
 	f := &fakeHarness{t: t, turns: [][]map[string]any{
 		{args(t, turn1, turn1Asked)},
 		{args(t, turn1, turn2WithRemaining)},
@@ -785,6 +786,7 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 			m["must_haves"].(map[string]any)["pages"] = map[string]any{"text": "Home page", "quote": "I want a blog for my bakery"}
 			m["must_haves"].(map[string]any)["core_journey"] = map[string]any{"text": "Read posts", "quote": "I want a blog for my bakery"}
 			m["refused"] = []any{"users", "out_of_scope"}
+			m["change"].(map[string]any)["design"] = bakeryBrief
 		}
 		turn3Ready := args(t, turn1, withMustHaves(t, `{
 			"users": {"text": "Solo builders", "quote": "yes"},
@@ -792,7 +794,7 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 			"core_journey": {"text": "Read posts", "quote": "I want a blog for my bakery"},
 			"look": {"text": "Calm and focused", "quote": "Decide for me"},
 			"out_of_scope": {"text": "No billing", "quote": "yes"}
-		}`), set("message", "Thank you. Here is the plan."))
+		}`), set("message", "Thank you. Here is the plan."), withDesignNotes(bakeryBrief))
 		f := &fakeHarness{t: t, turns: [][]map[string]any{
 			{args(t, turn1, turn1Asked)},
 			{args(t, turn1, turn2OmittedQuestions)},
@@ -829,6 +831,7 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 			m["must_haves"].(map[string]any)["look"] = map[string]any{"text": "Warm look", "quote": "I want a blog for my bakery"}
 			m["must_haves"].(map[string]any)["out_of_scope"] = map[string]any{"text": "No shop", "quote": "I want a blog for my bakery"}
 			m["questions"] = []any{map[string]any{"must_have": "users", "text": "Who uses it?"}}
+			m["change"].(map[string]any)["design"] = bakeryBrief
 		}
 		f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, onlyUsers)}}}
 		if _, err := rolecontext.Start(h, "r-1", request, f.opts("omp")); err != nil {
@@ -879,7 +882,7 @@ func TestYouDecideOnADefaultRecordsTheDecision(t *testing.T) {
 			cp := m["change"].(map[string]any)["capabilities"].([]any)
 			cp[1].(map[string]any)["requirements"].([]any)[0].(map[string]any)["decision"] = "rss"
 		})},
-		{args(t, turn1)},
+		{args(t, turn1, withDesignNotes(bakeryBrief))},
 	}}
 	if _, err := rolecontext.Start(h, "r-1", request, f.opts("omp")); err != nil {
 		t.Fatal(err)
