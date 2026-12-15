@@ -8,6 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- UI changes need a concrete visual brief before building; release review blocks proven departures from that brief.
+  A plan that was ready before this release needs one more message to add its brief.
+
 ### Fixed
 
 - Ask why on a cloud worker no longer fails with "Something went wrong" after a minute; it waits for the answer.

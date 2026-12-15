@@ -127,3 +127,102 @@ func TestAnExplorerSessionWithoutAnAnswerBlocks(t *testing.T) {
 		t.Fatalf("verdict %s, findings %+v", res.Verdict, res.Findings)
 	}
 }
+
+const christmasBrief = "## Design direction\n\nDirection: a candlelit winter market.\nPalette: deep pine #12372a, cream #f6ecd9, one brass accent.\nTypography: Fraunces headings, Inter body.\nComposition: the countdown leads the landing screen."
+
+func TestAVisualFindingCitesTheBriefAndBlocksWhenItsRecipeReplays(t *testing.T) {
+	home, dir := setup(t)
+	var prompt string
+	var refusals []string
+	session := func(s omprpc.Spec) omprpc.Outcome {
+		prompt = s.Prompt
+		visual := map[string]any{"title": "the landing screen is the default template", "scenario": "none", "steps": []any{"Open the landing screen"},
+			"recipe": `node shot.mjs "$APP" "$SHOTS/plain.png"; echo Default template`, "expect": "Default template", "shot": "plain.png", "severity": "blocking",
+			"rubric": "identity", "brief_quote": "Palette: deep pine #12372a, cream #f6ecd9"}
+		for name, mut := range map[string]func(map[string]any){
+			"no quote":     func(f map[string]any) { delete(f, "brief_quote") },
+			"invented":     func(f map[string]any) { f["brief_quote"] = "Palette: neon pink" },
+			"should-fix":   func(f map[string]any) { f["severity"] = "should-fix" },
+			"unknown item": func(f map[string]any) { f["rubric"] = "vibes" },
+			"fragment":     func(f map[string]any) { f["brief_quote"] = "deep pine" },
+		} {
+			bad := map[string]any{}
+			for k, v := range visual {
+				bad[k] = v
+			}
+			mut(bad)
+			if ok, msg, _ := s.OnCall(explorer.Tool, map[string]any{"findings": []any{bad}, "explored": []any{}}); ok {
+				t.Errorf("%s: a visual finding that does not cite the brief was accepted", name)
+			} else {
+				refusals = append(refusals, msg)
+			}
+		}
+		s.OnCall(explorer.Tool, map[string]any{"findings": []any{visual}, "explored": []any{}})
+		return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 2}
+	}
+	fresh := func(s runner.Spec) (runner.Observation, error) {
+		return runner.Observation{Stdout: "=== t12-recipe-0\nDefault template\n=== t12-recipe-end-0\n"}, nil
+	}
+	res, err := explorer.Run(explorer.Input{Home: home, Request: req, Lane: "release", Worktree: dir,
+		Serve: []string{"npm", "run", "serve"}, ServeURL: "http://127.0.0.1:8787", Image: "t12-web:1",
+		Brief: christmasBrief, Screens: []spec.Term{{Term: "Countdown", Meaning: "days to Christmas", Screen: "landing"}},
+		Agent: &readonlysession.Options{Session: session, BunBin: "/usr/bin/bun"}, Exec: fresh,
+		CageExec: func(string) (string, error) { return "", nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(refusals) != 5 {
+		t.Errorf("refusals: %q", refusals)
+	}
+	if res.Verdict != record.Fail || len(res.Findings) != 1 || res.Findings[0].Severity != record.Blocking {
+		t.Fatalf("verdict %s, findings %+v", res.Verdict, res.Findings)
+	}
+	if !strings.Contains(res.Findings[0].Message, "visual rubric identity") || !strings.Contains(res.Findings[0].Message, "deep pine") {
+		t.Errorf("the finding does not cite the rubric and the brief: %s", res.Findings[0].Message)
+	}
+	for _, want := range []string{"candlelit winter market", "Fraunces headings", `"screens"`, "landing", "## Visual review against the brief"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt lacks %q:\n%s", want, prompt)
+		}
+	}
+}
+
+func TestWithoutAVisualBriefTheExplorerJudgesNoLookAndSendsNoBrief(t *testing.T) {
+	home, dir := setup(t)
+	var prompt, refusal string
+	session := func(s omprpc.Spec) omprpc.Outcome {
+		prompt = s.Prompt
+		f := map[string]any{"title": "plain", "scenario": "none", "steps": []any{"Open it"}, "recipe": `echo "$APP" "$SHOTS/p.png"`, "expect": "x",
+			"shot": "p.png", "severity": "blocking", "rubric": "identity", "brief_quote": "anything"}
+		if ok, msg, _ := s.OnCall(explorer.Tool, map[string]any{"findings": []any{f}, "explored": []any{}}); ok {
+			t.Error("a visual finding was accepted with no visual brief")
+		} else {
+			refusal = msg
+		}
+		s.OnCall(explorer.Tool, map[string]any{"findings": []any{}, "explored": []any{"API answers"}})
+		return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 2}
+	}
+	res, err := explorer.Run(explorer.Input{Home: home, Request: req, Lane: "release", Worktree: dir,
+		Serve: []string{"npm", "run", "serve"}, ServeURL: "http://127.0.0.1:8787",
+		Agent:    &readonlysession.Options{Session: session, BunBin: "/usr/bin/bun"},
+		CageExec: func(string) (string, error) { return "", nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Verdict != record.Pass || strings.Contains(prompt, "visual_brief\":") || !strings.Contains(refusal, "no visual_brief") {
+		t.Errorf("verdict %s, refusal %q, prompt:\n%s", res.Verdict, refusal, prompt)
+	}
+}
+
+func TestBriefOfIsEmptyForAChangeWithoutAVisualBrief(t *testing.T) {
+	if b, s := explorer.BriefOf("Use the repository pattern for storage.", []spec.Term{{Term: "Order", Meaning: "a purchase"}}); b != "" || s != nil {
+		t.Errorf("a non-UI change got a brief: %q %v", b, s)
+	}
+	if b, _ := explorer.BriefOf("Keep the current look; store posts in D1.", []spec.Term{{Term: "Home", Meaning: "the posts", Screen: "home"}}); b != "" {
+		t.Errorf("free design notes on a change with screens were taken as a visual brief: %q", b)
+	}
+	b, s := explorer.BriefOf(christmasBrief, []spec.Term{{Term: "Order", Meaning: "x"}, {Term: "Countdown", Meaning: "y", Screen: "landing"}})
+	if b != christmasBrief || len(s) != 1 || s[0].Screen != "landing" {
+		t.Errorf("brief %q screens %v", b, s)
+	}
+}

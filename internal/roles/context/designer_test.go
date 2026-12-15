@@ -218,3 +218,91 @@ func TestTheDesignerSwitchesOffWithOffZeroOrFalse(t *testing.T) {
 		t.Errorf("%s=on turned the designer off", DesignerOffEnv)
 	}
 }
+
+const completeBrief = "Direction: calm planner for a busy week, hairlines instead of boxes, one accent for the main action\n" +
+	"Palette: background #0c0c0c, surface #131014, text #ffffff, muted #c2c2c2, accent #ff96ff\n" +
+	"Typography: Geist Sans, body 14 px, headings 24 px; Geist Mono for times\n" +
+	"Composition: left navigation 240 px, content 960 px wide, 8 px spacing steps, 1 px hairlines, no cards\n" +
+	"Art: icons only from lucide, one quiet line drawing on the empty day\n" +
+	"Screens:\n" +
+	"today: list layout, the date as headline, tasks with start times in mono\n" +
+	"settings: settings layout, rows of preferences with toggles on the right"
+
+func TestAUIProjectNeedsAVisualBriefWithEveryField(t *testing.T) {
+	mock := designerMock()
+	for name, tc := range map[string]struct {
+		design string
+		want   []string
+	}{
+		"empty":                   {"", []string{"direction:", "palette:", "typography:", "composition:", "screens:"}},
+		"generic":                 {"Modern, clean and simple.\nUse nice colours and a good font.", []string{"direction:", "palette:", "typography:", "composition:", "screens:"}},
+		"no hex or named palette": {strings.Replace(completeBrief, "background #0c0c0c, surface #131014, text #ffffff, muted #c2c2c2, accent #ff96ff", "pleasant and bright", 1), []string{"palette:"}},
+		"one screen unguided":     {strings.Replace(completeBrief, "\nsettings: settings layout, rows of preferences with toggles on the right", "\nsettings: list", 1), []string{"screens:", "settings"}},
+		"no typography":           {strings.Replace(completeBrief, "Typography: Geist Sans, body 14 px, headings 24 px; Geist Mono for times\n", "", 1), []string{"typography:"}},
+		"no art":                  {strings.Replace(completeBrief, "Art: icons only from lucide, one quiet line drawing on the empty day\n", "", 1), []string{"art:"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			gap := briefRefusal("web-app", &mock, tc.design)
+			if gap == "" {
+				t.Fatal("a UI project with an incomplete visual brief was accepted")
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(gap, w) {
+					t.Fatalf("the refusal does not name %q:\n%s", w, gap)
+				}
+			}
+			if name == "one screen unguided" && strings.Contains(gap, "each of: today") {
+				t.Fatalf("a guided screen was reported missing:\n%s", gap)
+			}
+		})
+	}
+}
+
+func TestACompleteVisualBriefPassesWithOrWithoutTheDesignersBlock(t *testing.T) {
+	mock := designerMock()
+	if gap := briefRefusal("web-app", &mock, completeBrief); gap != "" {
+		t.Fatalf("a complete brief was refused:\n%s", gap)
+	}
+	creator := "Direction: calm planner for a busy week\nPalette: background #0c0c0c, text #ffffff, accent #ff96ff\nTypography: Geist Sans, body 14 px\nComposition: left navigation 240 px, content 960 px wide, hairlines\nArt: icons only, no illustrations anywhere\nScreens:\ntoday: list layout, the date as headline, tasks with times\nsettings: settings layout, rows of preferences with toggles"
+	block := designBlock(designPass{System: "turbo-12f", Brief: "Direction: restrained, one pink accent\nPalette: background #0c0c0c, accent #ff96ff"}, designerMock(), designerMock())
+	if gap := briefRefusal("web-app", &mock, withDesignBlock(creator, block)); gap != "" {
+		t.Fatalf("the designer's block broke a complete brief:\n%s", gap)
+	}
+}
+
+func TestAProjectWithoutScreensNeedsNoVisualBrief(t *testing.T) {
+	if gap := briefRefusal("freeform", nil, ""); gap != "" {
+		t.Fatalf("a project with no screens was asked for a visual brief: %s", gap)
+	}
+}
+
+func TestAChangeToAnExistingProjectKeepsItsLookUntilItDrawsANewMock(t *testing.T) {
+	existing := &state{ProjectType: "web-app", Project: &projectContext{Name: "bakery"}}
+	if gap := existing.visualBriefGap(nil, ""); gap != "" {
+		t.Fatalf("a change with no new mock was asked for a brief: %s", gap)
+	}
+	mock := designerMock()
+	if gap := existing.visualBriefGap(&mock, ""); gap == "" {
+		t.Fatal("a change that draws a new mock was let through with no brief")
+	}
+}
+
+func TestAPaletteMayBeColourValuesOrTheColoursThePersonNamed(t *testing.T) {
+	mock := designerMock()
+	for palette, ok := range map[string]bool{
+		"terracotta buttons on linen, espresso text":               true,
+		"background oklch(0.98 0.01 90), accent oklch(0.6 0.2 25)": true,
+		"zinc-950 page, rose-500 accent":                           true,
+		"background #0c0c0cff, accent #ff96ff":                     true,
+		"terracotta":                                               false,
+		"pleasant and bright":                                      false,
+	} {
+		gap := briefRefusal("web-app", &mock, strings.Replace(completeBrief, "background #0c0c0c, surface #131014, text #ffffff, muted #c2c2c2, accent #ff96ff", palette, 1))
+		if got := !strings.Contains(gap, "palette:"); got != ok {
+			t.Errorf("%q: accepted %v, want %v", palette, got, ok)
+		}
+	}
+	if gap := briefRefusal("web-app", &mock, strings.Replace(completeBrief, "calm planner for a busy week, hairlines instead of boxes, one accent for the main action", "Nintendo arcade", 1)); strings.Contains(gap, "direction:") {
+		t.Errorf("a two-word reference was refused as a direction:\n%s", gap)
+	}
+}

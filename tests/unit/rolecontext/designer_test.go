@@ -213,7 +213,7 @@ func TestADesignerAnswerThatBreaksARuleIsRefusedAndTheContextsMockSurvives(t *te
 		"a screen that is not in the mock": {set("screens", []any{map[string]any{"id": "pricing", "eyebrow": "x"}}), "not a screen of the mock"},
 		"a layout on a countdown":          {set("screens", []any{map[string]any{"id": "home", "layout": "list"}}), "layout"},
 		"the same source twice":            {set("second", "turbo-12f"), "second"},
-		"a brief that runs on":             {set("brief", strings.Repeat("a", 901)), "brief"},
+		"a brief that runs on":             {set("brief", strings.Repeat("a", 1201)), "brief"},
 		"an unknown system":                {set("system", "bootstrap"), "system"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -403,7 +403,7 @@ func TestAStaleBriefNeverSurvivesARedrawTheDesignerDidNotAnswer(t *testing.T) {
 			redrawn := countdownMock("Welcome 2027, with fireworks", set("mood", "dark"))
 			f := &fakeHarness{t: t, turns: [][]map[string]any{
 				{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")))},
-				{completeDraft(t), completeDraft(t, set("mock_ui", redrawn), withDesignNotes("Warm cream.\n\n"+oldBlock))},
+				{completeDraft(t), completeDraft(t, set("mock_ui", redrawn), withDesignNotes(bakeryBrief+"\n\n"+oldBlock))},
 			}}
 			d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("brief", "Type: Geist.\nOLD-PALETTE: gold on night blue."))}, tc.second},
 				failWith: tc.failWith, failAfter: 1, status: omprpc.StatusError}
@@ -425,7 +425,7 @@ func TestAStaleBriefNeverSurvivesARedrawTheDesignerDidNotAnswer(t *testing.T) {
 				t.Fatal("the Context creator was shown the factory's own design section")
 			}
 			c, _ := rolecontext.View(h, "r-1")
-			if strings.Contains(c.Draft.Design, "OLD-PALETTE") || strings.Contains(c.Draft.Design, "## Design direction") || !strings.HasPrefix(c.Draft.Design, "Warm cream.") {
+			if strings.Contains(c.Draft.Design, "OLD-PALETTE") || strings.Contains(c.Draft.Design, "## Design direction") || !strings.HasPrefix(c.Draft.Design, "Direction: warm bakery journal") {
 				t.Fatalf("the old brief outlived the mock it described:\n%s", c.Draft.Design)
 			}
 			if c.MockUI.Mood != "dark" {

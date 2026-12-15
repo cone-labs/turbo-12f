@@ -38,6 +38,8 @@ type Input struct {
 	ServeURL      string
 	Image         string
 	Scenarios     []spec.Scenario
+	Brief         string
+	Screens       []spec.Term
 	Agent         *readonlysession.Options
 	TestCommands  [][]string
 	Exec          func(runner.Spec) (runner.Observation, error)
@@ -51,13 +53,15 @@ type Result struct {
 }
 
 type finding struct {
-	Title    string   `json:"title"`
-	Scenario string   `json:"scenario"`
-	Steps    []string `json:"steps"`
-	Recipe   string   `json:"recipe"`
-	Expect   string   `json:"expect"`
-	Shot     string   `json:"shot"`
-	Severity string   `json:"severity"`
+	Title      string   `json:"title"`
+	Scenario   string   `json:"scenario"`
+	Steps      []string `json:"steps"`
+	Recipe     string   `json:"recipe"`
+	Expect     string   `json:"expect"`
+	Shot       string   `json:"shot"`
+	Severity   string   `json:"severity"`
+	Rubric     string   `json:"rubric,omitempty"`
+	BriefQuote string   `json:"brief_quote,omitempty"`
 }
 
 type answer struct {
@@ -65,25 +69,78 @@ type answer struct {
 	Explored []string  `json:"explored"`
 }
 
+var rubrics = []string{"identity", "hierarchy", "completeness", "responsive", "consistency"}
+
+const minQuoteWords = 4
+
+func BriefOf(design string, glossary []spec.Term) (string, []spec.Term) {
+	if !spec.ParseVisualBrief(design).Complete() {
+		return "", nil
+	}
+	var screens []spec.Term
+	for _, t := range glossary {
+		if t.Screen != "" {
+			screens = append(screens, t)
+		}
+	}
+	return strings.TrimSpace(design), screens
+}
+
+func JoinBriefs(briefs []string, screens []spec.Term) (string, []spec.Term) {
+	var parts []string
+	for _, b := range briefs {
+		if b != "" && !slices.Contains(parts, b) {
+			parts = append(parts, b)
+		}
+	}
+	var out []spec.Term
+	for _, t := range screens {
+		if !slices.Contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	return strings.Join(parts, "\n\n---\n\n"), out
+}
+
 var shotRe = regexp.MustCompile(`^[a-z0-9-]+\.png$`)
 
 func args() schema.S {
 	return schema.Object(map[string]any{
 		"findings": schema.Array(schema.Object(map[string]any{
-			"title":    schema.Text(),
-			"scenario": schema.Described(schema.Text(), "the SRS scenario id the app breaks, or none"),
-			"steps":    schema.Described(schema.NonEmptyArray(schema.Text()), "what a person does to see it, one step each"),
-			"recipe":   schema.Described(schema.Text(), `a sh script against "$APP" that shows the problem from a fresh start and saves a screen shot as "$SHOTS/<shot>"`),
-			"expect":   schema.Described(schema.Text(), "text the recipe prints only when the problem is there"),
-			"shot":     schema.Described(schema.Text(), "the screen shot's file name, like broken-form.png"),
-			"severity": schema.Enum("blocking", "should-fix"),
+			"title":       schema.Text(),
+			"scenario":    schema.Described(schema.Text(), "the SRS scenario id the app breaks, or none"),
+			"steps":       schema.Described(schema.NonEmptyArray(schema.Text()), "what a person does to see it, one step each"),
+			"recipe":      schema.Described(schema.Text(), `a sh script against "$APP" that shows the problem from a fresh start and saves a screen shot as "$SHOTS/<shot>"`),
+			"expect":      schema.Described(schema.Text(), "text the recipe prints only when the problem is there"),
+			"shot":        schema.Described(schema.Text(), "the screen shot's file name, like broken-form.png"),
+			"severity":    schema.Enum("blocking", "should-fix"),
+			"rubric":      schema.Described(schema.Enum(append([]string{"none"}, rubrics...)...), "the visual rubric item the screen fails against the visual brief, or none for a problem that is not about the look"),
+			"brief_quote": schema.Described(schema.String(), fmt.Sprintf("for a visual rubric item: the sentence of visual_brief the screen contradicts or leaves unmet, copied word for word, at least %d words", minQuoteWords)),
 		}, "title", "scenario", "steps", "recipe", "expect", "shot", "severity"), 0),
 		"explored": schema.Described(schema.Array(schema.Text(), 0), "the journeys walked that worked, one line each"),
 	}, "findings", "explored")
 }
 
-func check(a answer) string {
+func normalizeSpace(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+
+func isVisual(f finding) bool { return f.Rubric != "" && f.Rubric != "none" }
+
+func check(a answer, brief string) string {
 	for _, f := range a.Findings {
+		switch {
+		case isVisual(f) && !slices.Contains(rubrics, f.Rubric):
+			return "rubric is none or one of " + strings.Join(rubrics, ", ") + ": " + f.Title
+		case isVisual(f) && brief == "":
+			return "the context has no visual_brief, so there is nothing to judge the look against; report only what a user cannot do: " + f.Title
+		case isVisual(f) && len(strings.Fields(f.BriefQuote)) < minQuoteWords:
+			return fmt.Sprintf("a visual finding quotes the whole visual_brief sentence it breaks in brief_quote, at least %d words, not a label or a fragment: %s", minQuoteWords, f.Title)
+		case isVisual(f) && !strings.Contains(normalizeSpace(brief), normalizeSpace(f.BriefQuote)):
+			return "brief_quote is copied word for word from visual_brief: " + f.Title
+		case isVisual(f) && f.Severity != "blocking":
+			return "a proven visual rubric failure is blocking; drop a look problem you cannot prove with the recipe: " + f.Title
+		case !isVisual(f) && strings.TrimSpace(f.BriefQuote) != "":
+			return "brief_quote belongs to a visual finding; set rubric or leave brief_quote empty: " + f.Title
+		}
 		switch {
 		case !strings.Contains(f.Recipe, "$APP") && !strings.Contains(f.Recipe, "${APP}"):
 			return "every recipe reaches the build through \"$APP\", never a fixed host: " + f.Title
@@ -122,7 +179,12 @@ func Run(in Input) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	ctx, err := store.Canonical(map[string]any{"app": in.ServeURL, "scenarios": in.Scenarios})
+	inputs := map[string]any{"app": in.ServeURL, "scenarios": in.Scenarios}
+	if brief := strings.TrimSpace(in.Brief); brief != "" {
+		inputs["visual_brief"] = brief
+		inputs["screens"] = in.Screens
+	}
+	ctx, err := store.Canonical(inputs)
 	if err != nil {
 		return Result{}, err
 	}
@@ -163,7 +225,7 @@ func Run(in Input) (Result, error) {
 			if err := json.Unmarshal(data, &a); err != nil {
 				return "wrong field type: " + err.Error()
 			}
-			if msg := check(a); msg != "" {
+			if msg := check(a, strings.TrimSpace(in.Brief)); msg != "" {
 				return msg
 			}
 			got = a
@@ -254,6 +316,9 @@ func replay(in Input, app served.App, commit string, fs []finding, rep *record.R
 		scenario := ""
 		if f.Scenario != "" && f.Scenario != "none" {
 			scenario = " (breaks " + f.Scenario + ")"
+		}
+		if isVisual(f) {
+			scenario += fmt.Sprintf(" (visual rubric %s, brief says %q)", f.Rubric, strings.TrimSpace(f.BriefQuote))
 		}
 		out = append(out, record.Finding{ID: id, Severity: sev, Rule: "explorer",
 			Message: fmt.Sprintf("%s%s, replayed on a fresh app. %s.%s Recipe (APP=%s):\n%s", f.Title, scenario, steps, shot, in.ServeURL, f.Recipe)})
