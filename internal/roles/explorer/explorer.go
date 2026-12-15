@@ -28,6 +28,7 @@ const (
 	PromptFile = "prompts/qc-explorer.md"
 	Tool       = "explore_report"
 	Timeout    = 15 * time.Minute
+	MaxCostUSD = 4 * readonlysession.DefaultMaxCostUSD
 )
 
 type Input struct {
@@ -211,6 +212,9 @@ func Run(in Input) (Result, error) {
 	o := *in.Agent
 	if o.Timeout == 0 || o.Timeout > Timeout {
 		o.Timeout = Timeout
+	}
+	if o.MaxCostUSD == 0 {
+		o.MaxCostUSD = MaxCostUSD
 	}
 	o = o.WithDefaults()
 	var got answer

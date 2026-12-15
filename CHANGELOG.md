@@ -8,6 +8,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Fixed
+
+- The release visual review no longer stops at a $0.25 budget before it answers, which blocked every UI release.
+
 ## 0.3.9 (2026-12-15)
 
 ### Changed
