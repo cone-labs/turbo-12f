@@ -128,6 +128,35 @@ func TestAnExplorerSessionWithoutAnAnswerBlocks(t *testing.T) {
 	}
 }
 
+func TestTheExplorerGetsABudgetForAWholeVisualReviewUnlessTheCallerSetsOne(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  float64
+		want float64
+	}{{"unset", 0, explorer.MaxCostUSD}, {"set by the caller", 0.6, 0.6}} {
+		home, dir := setup(t)
+		var got float64
+		session := func(s omprpc.Spec) omprpc.Outcome {
+			if s.MaxCost != nil {
+				got = *s.MaxCost
+			}
+			return omprpc.Outcome{Status: "timeout", Turns: 1}
+		}
+		if _, err := explorer.Run(explorer.Input{Home: home, Request: req, Lane: "release", Worktree: dir,
+			Serve: []string{"npm", "run", "e2e:serve"}, ServeURL: "http://127.0.0.1:8787",
+			Agent:    &readonlysession.Options{Session: session, BunBin: "/usr/bin/bun", MaxCostUSD: tc.set},
+			CageExec: func(string) (string, error) { return "", nil }}); err != nil {
+			t.Fatal(err)
+		}
+		if got != tc.want {
+			t.Errorf("%s: the session's cost cap is $%.2f, want $%.2f", tc.name, got, tc.want)
+		}
+	}
+	if explorer.MaxCostUSD <= readonlysession.DefaultMaxCostUSD {
+		t.Errorf("the explorer's budget $%.2f is no more than a short session's $%.2f; a visual review stopped at that cap on production", explorer.MaxCostUSD, readonlysession.DefaultMaxCostUSD)
+	}
+}
+
 const christmasBrief = "## Design direction\n\nDirection: a candlelit winter market.\nPalette: deep pine #12372a, cream #f6ecd9, one brass accent.\nTypography: Fraunces headings, Inter body.\nComposition: the countdown leads the landing screen."
 
 func TestAVisualFindingCitesTheBriefAndBlocksWhenItsRecipeReplays(t *testing.T) {
