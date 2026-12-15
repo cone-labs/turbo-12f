@@ -53,15 +53,15 @@ type Result struct {
 }
 
 type finding struct {
-	Title    string   `json:"title"`
-	Scenario string   `json:"scenario"`
-	Steps    []string `json:"steps"`
-	Recipe   string   `json:"recipe"`
-	Expect   string   `json:"expect"`
-	Shot     string   `json:"shot"`
-	Severity string   `json:"severity"`
-	Rubric   string   `json:"rubric,omitempty"`
-	Quote    string   `json:"brief_quote,omitempty"`
+	Title      string   `json:"title"`
+	Scenario   string   `json:"scenario"`
+	Steps      []string `json:"steps"`
+	Recipe     string   `json:"recipe"`
+	Expect     string   `json:"expect"`
+	Shot       string   `json:"shot"`
+	Severity   string   `json:"severity"`
+	Rubric     string   `json:"rubric,omitempty"`
+	BriefQuote string   `json:"brief_quote,omitempty"`
 }
 
 type answer struct {
@@ -69,20 +69,21 @@ type answer struct {
 	Explored []string  `json:"explored"`
 }
 
-var Rubrics = []string{"identity", "hierarchy", "completeness", "responsive", "consistency"}
+var rubrics = []string{"identity", "hierarchy", "completeness", "responsive", "consistency"}
+
+const minQuoteWords = 4
 
 func BriefOf(design string, glossary []spec.Term) (string, []spec.Term) {
-	design = strings.TrimSpace(design)
+	if !spec.ParseVisualBrief(design).Complete() {
+		return "", nil
+	}
 	var screens []spec.Term
 	for _, t := range glossary {
 		if t.Screen != "" {
 			screens = append(screens, t)
 		}
 	}
-	if design == "" || (len(screens) == 0 && !strings.Contains(design, "## Design direction")) {
-		return "", nil
-	}
-	return design, screens
+	return strings.TrimSpace(design), screens
 }
 
 func JoinBriefs(briefs []string, screens []spec.Term) (string, []spec.Term) {
@@ -113,31 +114,31 @@ func args() schema.S {
 			"expect":      schema.Described(schema.Text(), "text the recipe prints only when the problem is there"),
 			"shot":        schema.Described(schema.Text(), "the screen shot's file name, like broken-form.png"),
 			"severity":    schema.Enum("blocking", "should-fix"),
-			"rubric":      schema.Described(schema.Enum(append([]string{"none"}, Rubrics...)...), "the visual rubric item the screen fails against the visual brief, or none for a problem that is not about the look"),
-			"brief_quote": schema.Described(schema.String(), "for a visual rubric item: the sentence of visual_brief the screen contradicts or leaves unmet, copied word for word"),
+			"rubric":      schema.Described(schema.Enum(append([]string{"none"}, rubrics...)...), "the visual rubric item the screen fails against the visual brief, or none for a problem that is not about the look"),
+			"brief_quote": schema.Described(schema.String(), fmt.Sprintf("for a visual rubric item: the sentence of visual_brief the screen contradicts or leaves unmet, copied word for word, at least %d words", minQuoteWords)),
 		}, "title", "scenario", "steps", "recipe", "expect", "shot", "severity"), 0),
 		"explored": schema.Described(schema.Array(schema.Text(), 0), "the journeys walked that worked, one line each"),
 	}, "findings", "explored")
 }
 
-func squash(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
+func normalizeSpace(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
 
-func visual(f finding) bool { return f.Rubric != "" && f.Rubric != "none" }
+func isVisual(f finding) bool { return f.Rubric != "" && f.Rubric != "none" }
 
 func check(a answer, brief string) string {
 	for _, f := range a.Findings {
 		switch {
-		case f.Rubric != "" && f.Rubric != "none" && !slices.Contains(Rubrics, f.Rubric):
-			return "rubric is none or one of " + strings.Join(Rubrics, ", ") + ": " + f.Title
-		case visual(f) && brief == "":
+		case isVisual(f) && !slices.Contains(rubrics, f.Rubric):
+			return "rubric is none or one of " + strings.Join(rubrics, ", ") + ": " + f.Title
+		case isVisual(f) && brief == "":
 			return "the context has no visual_brief, so there is nothing to judge the look against; report only what a user cannot do: " + f.Title
-		case visual(f) && strings.TrimSpace(f.Quote) == "":
-			return "a visual finding names the visual_brief sentence it breaks in brief_quote: " + f.Title
-		case visual(f) && !strings.Contains(squash(brief), squash(f.Quote)):
+		case isVisual(f) && len(strings.Fields(f.BriefQuote)) < minQuoteWords:
+			return fmt.Sprintf("a visual finding quotes the whole visual_brief sentence it breaks in brief_quote, at least %d words, not a label or a fragment: %s", minQuoteWords, f.Title)
+		case isVisual(f) && !strings.Contains(normalizeSpace(brief), normalizeSpace(f.BriefQuote)):
 			return "brief_quote is copied word for word from visual_brief: " + f.Title
-		case visual(f) && f.Severity != "blocking":
+		case isVisual(f) && f.Severity != "blocking":
 			return "a proven visual rubric failure is blocking; drop a look problem you cannot prove with the recipe: " + f.Title
-		case !visual(f) && strings.TrimSpace(f.Quote) != "":
+		case !isVisual(f) && strings.TrimSpace(f.BriefQuote) != "":
 			return "brief_quote belongs to a visual finding; set rubric or leave brief_quote empty: " + f.Title
 		}
 		switch {
@@ -178,12 +179,12 @@ func Run(in Input) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	ctxMap := map[string]any{"app": in.ServeURL, "scenarios": in.Scenarios}
+	inputs := map[string]any{"app": in.ServeURL, "scenarios": in.Scenarios}
 	if brief := strings.TrimSpace(in.Brief); brief != "" {
-		ctxMap["visual_brief"] = brief
-		ctxMap["screens"] = in.Screens
+		inputs["visual_brief"] = brief
+		inputs["screens"] = in.Screens
 	}
-	ctx, err := store.Canonical(ctxMap)
+	ctx, err := store.Canonical(inputs)
 	if err != nil {
 		return Result{}, err
 	}
@@ -316,8 +317,8 @@ func replay(in Input, app served.App, commit string, fs []finding, rep *record.R
 		if f.Scenario != "" && f.Scenario != "none" {
 			scenario = " (breaks " + f.Scenario + ")"
 		}
-		if f.Rubric != "" && f.Rubric != "none" {
-			scenario += fmt.Sprintf(" (visual rubric %s, brief says %q)", f.Rubric, strings.TrimSpace(f.Quote))
+		if isVisual(f) {
+			scenario += fmt.Sprintf(" (visual rubric %s, brief says %q)", f.Rubric, strings.TrimSpace(f.BriefQuote))
 		}
 		out = append(out, record.Finding{ID: id, Severity: sev, Rule: "explorer",
 			Message: fmt.Sprintf("%s%s, replayed on a fresh app. %s.%s Recipe (APP=%s):\n%s", f.Title, scenario, steps, shot, in.ServeURL, f.Recipe)})

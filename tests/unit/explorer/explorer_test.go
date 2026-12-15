@@ -144,6 +144,7 @@ func TestAVisualFindingCitesTheBriefAndBlocksWhenItsRecipeReplays(t *testing.T) 
 			"invented":     func(f map[string]any) { f["brief_quote"] = "Palette: neon pink" },
 			"should-fix":   func(f map[string]any) { f["severity"] = "should-fix" },
 			"unknown item": func(f map[string]any) { f["rubric"] = "vibes" },
+			"fragment":     func(f map[string]any) { f["brief_quote"] = "deep pine" },
 		} {
 			bad := map[string]any{}
 			for k, v := range visual {
@@ -170,7 +171,7 @@ func TestAVisualFindingCitesTheBriefAndBlocksWhenItsRecipeReplays(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(refusals) != 4 {
+	if len(refusals) != 5 {
 		t.Errorf("refusals: %q", refusals)
 	}
 	if res.Verdict != record.Fail || len(res.Findings) != 1 || res.Findings[0].Severity != record.Blocking {
@@ -216,6 +217,9 @@ func TestWithoutAVisualBriefTheExplorerJudgesNoLookAndSendsNoBrief(t *testing.T)
 func TestBriefOfIsEmptyForAChangeWithoutAVisualBrief(t *testing.T) {
 	if b, s := explorer.BriefOf("Use the repository pattern for storage.", []spec.Term{{Term: "Order", Meaning: "a purchase"}}); b != "" || s != nil {
 		t.Errorf("a non-UI change got a brief: %q %v", b, s)
+	}
+	if b, _ := explorer.BriefOf("Keep the current look; store posts in D1.", []spec.Term{{Term: "Home", Meaning: "the posts", Screen: "home"}}); b != "" {
+		t.Errorf("free design notes on a change with screens were taken as a visual brief: %q", b)
 	}
 	b, s := explorer.BriefOf(christmasBrief, []spec.Term{{Term: "Order", Meaning: "x"}, {Term: "Countdown", Meaning: "y", Screen: "landing"}})
 	if b != christmasBrief || len(s) != 1 || s[0].Screen != "landing" {

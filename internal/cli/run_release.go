@@ -217,42 +217,46 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 	if err != nil {
 		return checks, err
 	}
-	var scenarios []spec.Scenario
+	changes := make([]spec.Change, len(cs))
 	var briefs []string
 	var glossary []spec.Term
-	for _, cr := range cs {
+	for i, cr := range cs {
 		rb, err := release.BoundOf(s.h, cr.Request)
 		if err != nil {
 			return checks, err
 		}
-		ch, err := spec.Load(wt, rb.Change)
-		if err != nil {
+		if changes[i], err = spec.Load(wt, rb.Change); err != nil {
 			return checks, err
 		}
-		merged, err := release.MergedCriteria(s.h, cr.Request)
-		if err != nil {
-			return checks, err
-		}
-		for _, capab := range ch.Capabilities {
-			for _, r := range capab.Requirements {
-				for _, sc := range r.Scenarios {
-					if merged[sc.ID] {
-						scenarios = append(scenarios, sc)
-					}
-				}
-			}
-		}
-		brief, screens := explorer.BriefOf(ch.Design, ch.Glossary)
-		if brief != "" {
+		if brief, screens := explorer.BriefOf(changes[i].Design, changes[i].Glossary); brief != "" {
 			briefs = append(briefs, brief)
 			glossary = append(glossary, screens...)
 		}
 	}
 	brief, screens := explorer.JoinBriefs(briefs, glossary)
-	if live.Preferences.QC.Explorer || brief != "" {
+	if brief != "" && !live.Preferences.QC.Explorer && len(s.cmds.Serve) == 0 {
+		s.say(c, "release check explorer: the visual review is skipped, the project has no serve command\n")
+	}
+	if explorerRuns(live.Preferences.QC.Explorer, brief, s.cmds.Serve) {
 		if s.shouldSkipReview {
 			s.say(c, "release check explorer: on, but --skip-review runs no agent\n")
 			return checks, ledger.SaveChecks(checks)
+		}
+		var scenarios []spec.Scenario
+		for i, cr := range cs {
+			merged, err := release.MergedCriteria(s.h, cr.Request)
+			if err != nil {
+				return checks, err
+			}
+			for _, capab := range changes[i].Capabilities {
+				for _, r := range capab.Requirements {
+					for _, sc := range r.Scenarios {
+						if merged[sc.ID] {
+							scenarios = append(scenarios, sc)
+						}
+					}
+				}
+			}
 		}
 		_, cage, err := s.laneCage(rc)
 		if err != nil {
@@ -269,6 +273,10 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 			Failed: release.ScenarioIDs(ex.Findings)})
 	}
 	return checks, ledger.SaveChecks(checks)
+}
+
+func explorerRuns(on bool, brief string, serve []string) bool {
+	return on || brief != "" && len(serve) > 0
 }
 
 func factoryBuild() string {

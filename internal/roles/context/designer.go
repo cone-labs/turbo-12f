@@ -392,12 +392,10 @@ func earlierMockComments(events []record.Event) []MockComment {
 	})
 }
 
-var visualBriefLabels = []string{"direction", "palette", "typography", "composition", "screens"}
-
 var (
-	briefLabelRe = regexp.MustCompile(`(?i)^\s*(?:[-*]\s+)?(?:\*\*)?(direction|palette|typography|composition|screens)(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$`)
-	colourWordRe = regexp.MustCompile(`(?i)\b(black|white|ivory|cream|beige|sand|grey|gray|slate|charcoal|ink|red|crimson|scarlet|burgundy|maroon|rose|pink|coral|orange|amber|gold|yellow|mustard|green|forest|emerald|olive|sage|mint|teal|cyan|blue|navy|indigo|violet|purple|plum|lavender|brown|caramel|copper|bronze|silver|snow|midnight)\b`)
-	genericWords = map[string]bool{"modern": true, "clean": true, "simple": true, "minimal": true, "minimalist": true, "professional": true, "sleek": true, "nice": true, "beautiful": true, "elegant": true, "responsive": true, "user-friendly": true, "friendly": true, "good": true, "great": true, "attractive": true, "polished": true, "intuitive": true,
+	colourValueRe = regexp.MustCompile(`#(?:[0-9a-fA-F]{3,4}){1,2}\b|\b(?:rgba?|hsla?|oklch|oklab)\(`)
+	colourWordRe  = regexp.MustCompile(`(?i)\b(black|white|ivory|cream|beige|sand|linen|grey|gray|slate|zinc|stone|neutral|charcoal|ink|red|crimson|scarlet|burgundy|maroon|wine|rose|pink|blush|coral|peach|orange|terracotta|rust|amber|gold|yellow|butter|mustard|lime|green|forest|emerald|olive|sage|mint|teal|turquoise|aqua|cyan|sky|blue|navy|indigo|violet|purple|plum|lavender|lilac|mauve|magenta|fuchsia|brown|espresso|mocha|chocolate|caramel|tan|khaki|copper|bronze|silver|snow|midnight)\b`)
+	genericWords  = map[string]bool{"modern": true, "clean": true, "simple": true, "minimal": true, "minimalist": true, "professional": true, "sleek": true, "nice": true, "beautiful": true, "elegant": true, "responsive": true, "user-friendly": true, "friendly": true, "good": true, "great": true, "attractive": true, "polished": true, "intuitive": true,
 		"a": true, "an": true, "the": true, "and": true, "or": true, "with": true, "for": true, "of": true, "look": true, "looking": true, "feel": true, "design": true, "style": true, "app": true, "website": true, "site": true, "page": true, "ui": true, "layout": true, "theme": true, "is": true, "to": true, "very": true, "that": true}
 )
 
@@ -412,29 +410,11 @@ func (st *state) visualBriefGap(mock *MockUISpec, design string) string {
 	if mock == nil && st.Project != nil {
 		return ""
 	}
-	return visualBriefGap(st.ProjectType, mock, design)
+	return briefRefusal(st.ProjectType, mock, design)
 }
 
 func isUIProject(projectType string, mock *MockUISpec) bool {
 	return mock != nil || projectType != "" && projectType != "freeform"
-}
-
-func briefSections(design string) (sections map[string]string, lines []string) {
-	sections = map[string]string{}
-	current := ""
-	for _, line := range strings.Split(design, "\n") {
-		lines = append(lines, line)
-		switch m := briefLabelRe.FindStringSubmatch(line); {
-		case m != nil:
-			current = strings.ToLower(m[1])
-			sections[current] += m[2] + "\n"
-		case strings.HasPrefix(strings.TrimSpace(line), "#"):
-			current = ""
-		case current != "":
-			sections[current] += line + "\n"
-		}
-	}
-	return sections, lines
 }
 
 func contentWords(s string) int {
@@ -447,42 +427,32 @@ func contentWords(s string) int {
 	return n
 }
 
-func screenGuided(lines []string, id string) bool {
-	re := regexp.MustCompile("(?i)^\\s*(?:[-*]\\s+)?(?:\\*\\*)?`?" + regexp.QuoteMeta(id) + "`?(?:\\*\\*)?\\s*:\\s*(.*)$")
-	for _, line := range lines {
-		if m := re.FindStringSubmatch(line); m != nil && contentWords(m[1]) >= 3 {
-			return true
-		}
-	}
-	return false
-}
-
-func visualBriefGaps(design string, mock *MockUISpec) []string {
-	sections, lines := briefSections(design)
+func briefGaps(mock *MockUISpec, design string) []string {
+	brief := spec.ParseVisualBrief(design)
 	var gaps []string
-	if s, ok := sections["direction"]; !ok || contentWords(s) < 3 {
-		gaps = append(gaps, "direction: a Direction line naming the look in at least three specific words, not only \"modern\" or \"clean\"")
+	if contentWords(brief.Sections["direction"]) < 2 {
+		gaps = append(gaps, "direction: a Direction line naming the look in specific words (a reference like \"Nintendo arcade\" counts), not only \"modern\" or \"clean\"")
 	}
-	if s := sections["palette"]; !hexAnywhere.MatchString(s) && len(uniqueColourWords(s)) < 2 {
-		gaps = append(gaps, "palette: a Palette line with colours as hex values (for example #0c0c0c) or at least two named colours, with their roles")
+	if s := brief.Sections["palette"]; !colourValueRe.MatchString(s) && len(uniqueColourWords(s)) < 2 {
+		gaps = append(gaps, "palette: a Palette line with colour values (hex, rgb() or oklch()) or at least two named colours, with their roles")
 	}
-	if s, ok := sections["typography"]; !ok || contentWords(s) < 2 {
+	if contentWords(brief.Sections["typography"]) < 2 {
 		gaps = append(gaps, "typography: a Typography line with the font families and the body and heading sizes")
 	}
-	if s, ok := sections["composition"]; !ok || contentWords(s) < 3 {
+	if contentWords(brief.Sections["composition"]) < 3 {
 		gaps = append(gaps, "composition: a Composition line with the shared frame, the grid or widths, spacing and shape")
 	}
 	if mock != nil && len(mock.Screens) > 0 {
 		var missing []string
 		for _, s := range mock.Screens {
-			if !screenGuided(lines, s.ID) {
+			if contentWords(brief.Lines[strings.ToLower(s.ID)]) < 3 {
 				missing = append(missing, s.ID)
 			}
 		}
 		if len(missing) > 0 {
 			gaps = append(gaps, "screens: a line `<screen-id>: layout, what sits at the top, the words it shows` for each of: "+strings.Join(missing, ", "))
 		}
-	} else if s, ok := sections["screens"]; !ok || contentWords(s) < 3 {
+	} else if contentWords(brief.Sections["screens"]) < 3 {
 		gaps = append(gaps, "screens: a Screens line, then one line per screen with its layout, what sits at the top and the words it shows")
 	}
 	return gaps
@@ -498,11 +468,11 @@ func uniqueColourWords(s string) []string {
 	return out
 }
 
-func visualBriefGap(projectType string, mock *MockUISpec, design string) string {
+func briefRefusal(projectType string, mock *MockUISpec, design string) string {
 	if !isUIProject(projectType, mock) {
 		return ""
 	}
-	gaps := visualBriefGaps(design, mock)
+	gaps := briefGaps(mock, design)
 	if len(gaps) == 0 {
 		return ""
 	}

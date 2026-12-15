@@ -19,6 +19,26 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/served"
 )
 
+func TestAVisualBriefRunsTheExplorerOnlyWhenThereIsAnAppToOpen(t *testing.T) {
+	serve := []string{"npm", "run", "e2e:serve"}
+	for _, tc := range []struct {
+		name  string
+		on    bool
+		brief string
+		serve []string
+		want  bool
+	}{
+		{"explorer turned on", true, "", nil, true},
+		{"a brief and a serve command", false, "Direction: snowy arcade", serve, true},
+		{"a brief but nothing to serve", false, "Direction: snowy arcade", nil, false},
+		{"no brief and the explorer off", false, "", serve, false},
+	} {
+		if got := explorerRuns(tc.on, tc.brief, tc.serve); got != tc.want {
+			t.Errorf("%s: runs %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
 func runGitTest(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	cmd := exec.Command("git", args...)
