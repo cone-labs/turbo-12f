@@ -25,7 +25,7 @@ const (
 	DefaultDesignerTimeout = 90 * time.Second
 
 	designerModelTurns = 4
-	maxDesignBrief     = 900
+	maxDesignBrief     = 1200
 	maxSaidForDesigner = 8
 	designHeading      = "## Design direction"
 )
@@ -390,4 +390,95 @@ func earlierMockComments(events []record.Event) []MockComment {
 	return slices.DeleteFunc(slices.Clone(all), func(c MockComment) bool {
 		return !c.Submitted || slices.ContainsFunc(pending, func(p MockComment) bool { return p.ID == c.ID })
 	})
+}
+
+var (
+	colourValueRe = regexp.MustCompile(`#(?:[0-9a-fA-F]{3,4}){1,2}\b|\b(?:rgba?|hsla?|oklch|oklab)\(`)
+	colourWordRe  = regexp.MustCompile(`(?i)\b(black|white|ivory|cream|beige|sand|linen|grey|gray|slate|zinc|stone|neutral|charcoal|ink|red|crimson|scarlet|burgundy|maroon|wine|rose|pink|blush|coral|peach|orange|terracotta|rust|amber|gold|yellow|butter|mustard|lime|green|forest|emerald|olive|sage|mint|teal|turquoise|aqua|cyan|sky|blue|navy|indigo|violet|purple|plum|lavender|lilac|mauve|magenta|fuchsia|brown|espresso|mocha|chocolate|caramel|tan|khaki|copper|bronze|silver|snow|midnight)\b`)
+	genericWords  = map[string]bool{"modern": true, "clean": true, "simple": true, "minimal": true, "minimalist": true, "professional": true, "sleek": true, "nice": true, "beautiful": true, "elegant": true, "responsive": true, "user-friendly": true, "friendly": true, "good": true, "great": true, "attractive": true, "polished": true, "intuitive": true,
+		"a": true, "an": true, "the": true, "and": true, "or": true, "with": true, "for": true, "of": true, "look": true, "looking": true, "feel": true, "design": true, "style": true, "app": true, "website": true, "site": true, "page": true, "ui": true, "layout": true, "theme": true, "is": true, "to": true, "very": true, "that": true}
+)
+
+const visualBriefForm = "write the design text as these lines, each starting with its label:\n" +
+	"Direction: the look in a sentence a builder can act on (what it is and the mood, from the person's own words where they gave them)\n" +
+	"Palette: the colours as hex values with their roles (background, surface, text, accent)\n" +
+	"Typography: the font families and the sizes of body and headings\n" +
+	"Composition: the shared frame (header, navigation, footer), the grid or column widths, spacing and shape (radius, hairlines or cards)\n" +
+	"Art: what the screens show beyond text and controls (scene and background, characters or objects, title treatment, the one moment of motion); for a game, an event or a festive site this is the look itself, for a tool say what little it has\n" +
+	"Screens: then one line per screen, `<screen-id>: layout, what sits at the top and the words it shows`"
+
+func (st *state) visualBriefGap(mock *MockUISpec, design string) string {
+	if mock == nil && st.Project != nil {
+		return ""
+	}
+	return briefRefusal(st.ProjectType, mock, design)
+}
+
+func isUIProject(projectType string, mock *MockUISpec) bool {
+	return mock != nil || projectType != "" && projectType != "freeform"
+}
+
+func contentWords(s string) int {
+	n := 0
+	for _, w := range strings.Fields(strings.ToLower(s)) {
+		if w = strings.Trim(w, ".,;:!?()\"'`*-"); w != "" && !genericWords[w] {
+			n++
+		}
+	}
+	return n
+}
+
+func briefGaps(mock *MockUISpec, design string) []string {
+	brief := spec.ParseVisualBrief(design)
+	var gaps []string
+	if contentWords(brief.Sections["direction"]) < 2 {
+		gaps = append(gaps, "direction: a Direction line naming the look in specific words (a reference like \"Nintendo arcade\" counts), not only \"modern\" or \"clean\"")
+	}
+	if s := brief.Sections["palette"]; !colourValueRe.MatchString(s) && len(uniqueColourWords(s)) < 2 {
+		gaps = append(gaps, "palette: a Palette line with colour values (hex, rgb() or oklch()) or at least two named colours, with their roles")
+	}
+	if contentWords(brief.Sections["typography"]) < 2 {
+		gaps = append(gaps, "typography: a Typography line with the font families and the body and heading sizes")
+	}
+	if contentWords(brief.Sections["composition"]) < 3 {
+		gaps = append(gaps, "composition: a Composition line with the shared frame, the grid or widths, spacing and shape")
+	}
+	if contentWords(brief.Sections["art"]) < 3 {
+		gaps = append(gaps, "art: an Art line with the scene and background, characters or objects, the title treatment and the one moment of motion (for a tool, what little it has, such as icons only)")
+	}
+	if mock != nil && len(mock.Screens) > 0 {
+		var missing []string
+		for _, s := range mock.Screens {
+			if contentWords(brief.Lines[strings.ToLower(s.ID)]) < 3 {
+				missing = append(missing, s.ID)
+			}
+		}
+		if len(missing) > 0 {
+			gaps = append(gaps, "screens: a line `<screen-id>: layout, what sits at the top, the words it shows` for each of: "+strings.Join(missing, ", "))
+		}
+	} else if contentWords(brief.Sections["screens"]) < 3 {
+		gaps = append(gaps, "screens: a Screens line, then one line per screen with its layout, what sits at the top and the words it shows")
+	}
+	return gaps
+}
+
+func uniqueColourWords(s string) []string {
+	var out []string
+	for _, w := range colourWordRe.FindAllString(s, -1) {
+		if w = strings.ToLower(w); !slices.Contains(out, w) {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+func briefRefusal(projectType string, mock *MockUISpec, design string) string {
+	if !isUIProject(projectType, mock) {
+		return ""
+	}
+	gaps := briefGaps(mock, design)
+	if len(gaps) == 0 {
+		return ""
+	}
+	return "a UI project needs a concrete visual brief in change.design before it can start, and these fields are missing or too generic:\n- " + strings.Join(gaps, "\n- ") + "\nKeep every look the person named; " + visualBriefForm
 }

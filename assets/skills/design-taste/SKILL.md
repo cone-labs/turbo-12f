@@ -11,7 +11,8 @@ Decide in this order and stop at the first that applies.
 
 1. **What the person said.** Colours, fonts, a site or app they like, "calm", "bold". It is binding: keep it and refine only what it leaves open.
 2. **A client brand or a named reference.** Take its colours, type, radius and density, and write them as tokens in `index.css`.
-3. **The default: the turbo-12f design system.** Obsidian, plum and electric orchid tokens, dark and light; Geist Sans for text and Geist Mono for numbers; `0.625rem` radius; hairlines instead of boxes; one primary action per screen; the racing cues only when they mean something (`kerb`: needs a person now, `racing-line`: progress made, `track-dots`: not reached yet, `chequered`: finished). It fits tools people use daily (dashboards, planners, back offices, mobile apps). For a bakery, a wedding or a shop, keep its structure (spacing, hairlines, type scale) and take the colours from the person.
+3. **An expressive project: a game, an event, a festive or seasonal site, a toy.** The look is the art, not a design system. Optics still supplies the controls (buttons, dialogs), but the scene, the characters, the background and the title are drawn by hand in SVG, canvas or CSS, and the brief's `Art:` line names them. Set the title in an installed display face (Fraunces or Playfair Display in every starter; Pacifico, Great Vibes, Caveat and Dancing Script only in the web starter), the rest in the sans. The main screen is the scene with the controls on it, never a centred card on a plain page.
+4. **The default: the turbo-12f design system.** Obsidian, plum and electric orchid tokens, dark and light; Geist Sans for text and Geist Mono for numbers; `0.625rem` radius; hairlines instead of boxes; one primary action per screen; the racing cues only when they mean something (`kerb`: needs a person now, `racing-line`: progress made, `track-dots`: not reached yet, `chequered`: finished). It fits tools people use daily (dashboards, planners, back offices, mobile apps). For a bakery, a wedding or a shop, keep its structure (spacing, hairlines, type scale) and take the colours from the person.
 
 The delivered project is always built from the starter's Optics components (Base UI and Tailwind). A design system supplies colours, radius, type scale and spacing, not a second component set. Name one source, and a second only if it fixes one clear gap; never three. The sources are: turbo-12f design, the client's brand, Vercel Geist, Optics, shadcn/ui. shadcn/ui is used in its Base UI flavour only, and only as a shape to copy by hand: never its Radix flavour, never `shadcn add`.
 
@@ -60,13 +61,13 @@ When a need has no installed answer, build it from Base UI and say in the brief 
 
 ## 4. Put the decision in the brief
 
-Write it into the `design` text so a builder who has never seen the conversation can act on it offline: a `## Design direction` section of at most 900 characters, one short line each.
+Write it into the `design` text so a builder who has never seen the conversation can act on it offline: a `## Design direction` section of at most 1200 characters, one labelled line each. The factory refuses a UI project without these lines, and the release reviewer holds the built screens to them.
 
-- `System:` the one or two sources and why, in a sentence from the person's words.
-- `Type:` the families and the sizes of body and headings.
-- `Colour:` background, surface, text, muted and accent as hex values, each text colour with its ratio on its ground, light and dark.
-- `Shape:` radius, spacing steps, hairlines or cards.
-- `Use:` the installed Optics components, effects and libraries the screens need, by name.
-- `By hand:` anything the table says is not installed.
+- `Direction:` the look in one specific sentence, from the person's words, and the one or two sources.
+- `Palette:` background, surface, text, muted and accent as hex values, each text colour with its ratio on its ground, light and dark.
+- `Typography:` the families and the sizes of body and headings.
+- `Composition:` radius, spacing steps, hairlines or cards, the installed Optics components, effects and libraries the screens need, and what is built by hand.
+- `Art:` the scene, characters, title treatment and the one moment of motion, or for a tool what little it has.
+- `Screens:` one line per screen id: its layout, what sits at the top, the words it shows.
 
 Those lines replace "make it modern". Never repeat what the person's look already says; add only what a builder would otherwise guess.

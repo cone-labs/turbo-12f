@@ -79,7 +79,7 @@ var (
 			"term": schema.Text(), "meaning": schema.Text(),
 			"screen": schema.Described(schema.Pattern(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`), "only for a page or form a person sees: its id"),
 		}, "term", "meaning")),
-		"design": schema.Described(schema.String(), "once look is given: the style, colors in hex with their roles, font, base text size, rounding, one line per screen id; plus technical choices that matter"),
+		"design": schema.Described(schema.String(), "once look is given, for a project with screens: the visual brief as lines starting Direction:, Palette: (colors in hex with their roles), Typography: (families and sizes), Composition: (shared frame, grid, spacing, shape), Art: (scene, characters, title treatment, motion; for a tool what little it has) and Screens: (then one `<screen-id>: layout, top, words` line per screen); plus technical choices that matter"),
 		"integrations": schema.Described(schema.Array(integrationSchema, integrations.MaxIntegrations),
 			"every third-party service the project connects to (sign-in with Google, GitHub, LinkedIn; Slack; Stripe; a REST API or webhook): one entry per provider, with the environment variables the code will read; leave out when the project connects to nothing"),
 	}, "id", "title", "why", "capabilities", "glossary")
@@ -568,6 +568,15 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	}
 	if problems := spec.Lint(change); len(problems) > 0 {
 		return merged{}, fmt.Errorf("the draft change breaks the spec contract; fix these and call again:\n%s", problemList(problems))
+	}
+	if mh.Look.Given() {
+		mock := out.MockUI
+		if mock == nil {
+			mock = st.MockUI
+		}
+		if gap := st.visualBriefGap(mock, change.Design); gap != "" {
+			return merged{}, errors.New(gap)
+		}
 	}
 	if missing := missingRoledCopy(change, []string{words}); len(missing) > 0 {
 		return merged{}, fmt.Errorf("the person quoted these words for the screen, but no requirement or scenario carries them with their role named; put each one, exactly and in quotes, into the requirement or scenario of its screen (for example `a field with the placeholder \"New default task\"`):\n- %s", strings.Join(missing, "\n- "))

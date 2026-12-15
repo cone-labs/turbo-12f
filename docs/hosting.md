@@ -149,7 +149,7 @@ scripts/evaluation-profile.sh ~/t12/home ~/t12/bakery-blog
 
 - **`merge_policy.mode` is `auto`:** a rule match is recorded and never blocks. It is a safety key; the Operator's
   own `config set` applies it directly and records it as a decision, so `t12 config list` shows no proposal.
-- **`qc.explorer` is `true`:** the explorer runs at every release.
+- **`qc.explorer` is `true`:** the explorer runs at every release. A change with a confirmed visual brief runs it too.
 - **`t12 ui` runs at a public `https://*.trycloudflare.com` address** for as long as the script runs. It needs no
   Cloudflare account, and sign-in links and the `Secure` session cookie use that address. Every page still needs a
   sign-in link. Ctrl-C ends the tunnel.

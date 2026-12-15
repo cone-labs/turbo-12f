@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -64,7 +65,7 @@ const reasonExplainNeedsKey = "Ask why runs on your own agent. Connect Gemini, C
 
 const (
 	explainWorkerWait = 5 * time.Minute
-	explainWorkerPoll = 2 * time.Second
+	explainKeyPrefix  = "explain-"
 )
 
 const explainSystem = `You explain why a factory action failed or one part of a software project stopped. An automated factory is building the project; a person owns it and asks you what happened. They may not be a developer.
@@ -84,11 +85,20 @@ type explainTurn struct {
 	Content string `json:"content"`
 }
 
+// explainReply is the answer, or while a cloud worker still writes it the Pending key to ask for it with.
 type explainReply struct {
-	Answer     string `json:"answer"`
+	Answer     string `json:"answer,omitempty"`
+	Pending    string `json:"pending,omitempty"`
 	Harness    string `json:"harness"`
 	Model      string `json:"model"`
 	DurationMs int64  `json:"durationMs"`
+}
+
+func (r explainReply) status() int {
+	if r.Pending != "" {
+		return http.StatusAccepted
+	}
+	return http.StatusOK
 }
 
 type explainState struct {
@@ -498,7 +508,7 @@ func (s *Server) explainBlocker(w http.ResponseWriter, r *http.Request, v viewer
 		deny(w, http.StatusBadGateway, "your agent could not answer; try again in a moment")
 		return
 	}
-	writeJSON(w, http.StatusOK, reply)
+	writeJSON(w, reply.status(), reply)
 }
 
 func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer) {
@@ -545,7 +555,7 @@ func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer
 		deny(w, http.StatusBadGateway, "your agent could not answer; try again in a moment")
 		return
 	}
-	writeJSON(w, http.StatusOK, reply)
+	writeJSON(w, reply.status(), reply)
 }
 
 func isCheapExplainModel(harness, model string) bool {
@@ -599,12 +609,14 @@ func (s *Server) runExplain(email, id, prompt string, images []imginput.Input, r
 		return explainReply{}, err
 	}
 	defer route.cleanup()
-	var answer string
 	if route.isWorker {
-		answer, err = s.explainOnWorker(email, id, prompt, images, route)
-	} else {
-		answer, err = runExplainSession(id, prompt, images, route)
+		key, err := s.startExplainOnWorker(email, id, prompt, images, route)
+		if err != nil {
+			return explainReply{}, err
+		}
+		return explainReply{Pending: key, Harness: route.harness, Model: route.model}, nil
 	}
+	answer, err := runExplainSession(id, prompt, images, route)
 	if err != nil {
 		return explainReply{}, err
 	}
@@ -646,11 +658,16 @@ func runExplainSession(id, prompt string, images []imginput.Input, route explain
 	return answer, nil
 }
 
-func (s *Server) explainOnWorker(email, id, prompt string, images []imginput.Input, route explainRoute) (string, error) {
+// startExplainOnWorker queues the question for a cloud worker and returns the key the answer is collected with. The
+// worker takes about a minute, longer than a web request may last, so the person asks for the answer again until it is there.
+func (s *Server) startExplainOnWorker(email, id, prompt string, images []imginput.Input, route explainRoute) (string, error) {
 	var salt [8]byte
 	_, _ = rand.Read(salt[:])
-	key := "explain-" + hex.EncodeToString(salt[:])
+	key := fmt.Sprintf("%s%x-%s", explainKeyPrefix, time.Now().Unix(), hex.EncodeToString(salt[:]))
 	state := cloudstate.Open(s.Home)
+	if err := state.ClearStaleTasks(explainKeyPrefix, 2*explainWorkerWait); err != nil {
+		return "", err
+	}
 	data := make(map[string][]byte, len(images))
 	srcs := make([]string, len(images))
 	for i, img := range images {
@@ -659,38 +676,77 @@ func (s *Server) explainOnWorker(email, id, prompt string, images []imginput.Inp
 	}
 	rels, err := state.StageImages(key, srcs, func(src string) ([]byte, error) { return data[src], nil })
 	if err != nil {
+		_ = state.ClearTask(key)
 		return "", err
 	}
-	defer func() { _ = state.ClearTask(key) }()
 	agent := project.RoleModel{Harness: route.harness, Model: route.model, Thinking: route.thinking}
 	if err := state.SaveTask(key, cloudstate.AskTask{Kind: "explain", RequestID: id, Text: prompt, By: email, Images: rels, Agent: &agent}); err != nil {
+		_ = state.ClearTask(key)
 		return "", err
 	}
 	if err := s.Cloud.Dispatch(s.Home, key, id, "explain", "", "", email, nil); err != nil {
+		_ = state.ClearTask(key)
 		return "", err
 	}
-	deadline := time.Now().Add(explainWorkerWait)
-	for {
-		st, ok := s.Cloud.JobStatus(s.Home, key)
-		if ok && !st.Running {
-			if st.Failed != "" {
-				return "", errors.New(st.Failed)
-			}
-			break
-		}
-		if time.Now().After(deadline) {
-			return "", fmt.Errorf("the worker did not answer within %s", explainWorkerWait)
-		}
-		time.Sleep(explainWorkerPoll)
-	}
+	return key, nil
+}
+
+var errExplainUnknown = errors.New("no such question")
+
+// collectExplain returns the worker's answer once it has written it, and the key again while it still writes.
+// A key is only ever collected by the person who asked, and once.
+func (s *Server) collectExplain(email, key string) (reply explainReply, err error) {
+	state := cloudstate.Open(s.Home)
 	task, ok, err := state.LoadTask(key)
 	if err != nil {
-		return "", err
+		return explainReply{}, err
 	}
-	if !ok || strings.TrimSpace(task.Answer) == "" {
-		return "", errors.New("the worker finished without an answer")
+	if !strings.HasPrefix(key, explainKeyPrefix) || !ok || task.Kind != "explain" || !strings.EqualFold(task.By, email) {
+		return explainReply{}, errExplainUnknown
 	}
-	return task.Answer, nil
+	reply = explainReply{Pending: key}
+	if task.Agent != nil {
+		reply.Harness, reply.Model = task.Agent.Harness, task.Agent.Model
+	}
+	st, known := s.Cloud.JobStatus(s.Home, key)
+	if !known || st.Running {
+		if time.Since(explainKeyTime(key)) <= explainWorkerWait {
+			return reply, nil
+		}
+		_ = state.ClearTask(key)
+		return explainReply{}, fmt.Errorf("the worker did not answer within %s", explainWorkerWait)
+	}
+	_ = state.ClearTask(key)
+	if st.Failed != "" {
+		return explainReply{}, errors.New(st.Failed)
+	}
+	if strings.TrimSpace(task.Answer) == "" {
+		return explainReply{}, errors.New("the worker finished without an answer")
+	}
+	reply.Pending, reply.Answer = "", task.Answer
+	return reply, nil
+}
+
+func explainKeyTime(key string) time.Time {
+	stamp, _, _ := strings.Cut(strings.TrimPrefix(key, explainKeyPrefix), "-")
+	secs, err := strconv.ParseInt(stamp, 16, 64)
+	if err != nil {
+		return time.Time{}
+	}
+	return time.Unix(secs, 0)
+}
+
+func (s *Server) explainResult(w http.ResponseWriter, r *http.Request, v viewer) {
+	reply, err := s.collectExplain(v.User.Email, r.PathValue("key"))
+	switch {
+	case errors.Is(err, errExplainUnknown):
+		deny(w, http.StatusNotFound, "that question is not waiting for an answer")
+	case err != nil:
+		fmt.Fprintf(s.Log, "t12 ui: ask why %s: %v\n", r.PathValue("key"), err)
+		deny(w, http.StatusBadGateway, "your agent could not answer; try again in a moment")
+	default:
+		writeJSON(w, reply.status(), reply)
+	}
 }
 
 func explainSpec(prompt string, images []imginput.Input, answer *string) (omprpc.Spec, schema.S) {
