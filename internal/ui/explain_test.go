@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"github.com/cone-labs/turbo-12f/internal/connections"
@@ -799,13 +800,148 @@ func TestExplainOnWorkerReturnsTheAnswerTheWorkerLeftAndCleansUp(t *testing.T) {
 	srv := &Server{Home: home, Cloud: &workerCloud{home: home, answer: "because"}}
 	shot := imginput.Input{Name: "shot.png", MIMEType: "image/png", Data: []byte("png")}
 
-	got, err := srv.explainOnWorker("u@example.com", explainReq, "why?", []imginput.Input{shot}, explainRoute{harness: "agy", model: explainDefaultAgyModel})
-	if err != nil || got != "because why?" {
-		t.Fatalf("explainOnWorker = %q, %v; want the worker's answer", got, err)
+	key, err := srv.startExplainOnWorker("u@example.com", explainReq, "why?", []imginput.Input{shot}, explainRoute{harness: "agy", model: explainDefaultAgyModel})
+	if err != nil {
+		t.Fatalf("startExplainOnWorker: %v", err)
+	}
+	reply, err := srv.collectExplain("u@example.com", key)
+	if err != nil || reply.Answer != "because why?" || reply.Pending != "" {
+		t.Fatalf("collectExplain = %+v, %v; want the worker's answer", reply, err)
 	}
 	var left int
 	res, err := home.DB.Query(t.Context(), `SELECT count(*) FROM cloud_tasks WHERE path LIKE 'ask/explain-%'`)
 	if err != nil || res.Row(0).Scan(&left) != nil || left != 0 {
 		t.Fatalf("tasks left after the answer = %d, %v; want none", left, err)
+	}
+}
+
+type queuedCloud struct {
+	CloudBackend
+	home record.Home
+}
+
+func (q *queuedCloud) Dispatch(home record.Home, key, _, action, _, _, _ string, _ map[string]string) error {
+	return cloudstate.Open(home).SaveJob(cloudstate.JobRecord{Key: key, Action: action, Status: "in_progress"})
+}
+
+func (q *queuedCloud) JobStatus(home record.Home, key string) (CloudJobStatus, bool) {
+	rec, ok, _ := cloudstate.Open(home).LoadJob(key)
+	return CloudJobStatus{Key: key, Running: rec.IsRunning(), Failed: rec.Error}, ok
+}
+
+func (q *queuedCloud) finish(t *testing.T, key, answer, failed string) {
+	t.Helper()
+	st := cloudstate.Open(q.home)
+	task, ok, err := st.LoadTask(key)
+	if err != nil || !ok {
+		t.Fatalf("no task for %s: %v", key, err)
+	}
+	task.Answer = answer
+	if err := st.SaveTask(key, task); err != nil {
+		t.Fatal(err)
+	}
+	rec := cloudstate.JobRecord{Key: key, Action: "explain", Status: "completed", Conclusion: "success"}
+	if failed != "" {
+		rec.Conclusion, rec.Error = "failure", failed
+	}
+	if err := st.SaveJob(rec); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func pollExplain(f accountFixture, v viewer, key string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, "/api/explain/"+key, nil)
+	req.SetPathValue("key", key)
+	rec := httptest.NewRecorder()
+	f.srv.explainResult(rec, req, v)
+	return rec
+}
+
+func TestAskWhyOnAWorkerAnswersAtOnceAndTheAnswerComesFromAPoll(t *testing.T) {
+	projectenvtest.UseKey(t)
+	t.Setenv(connections.SharedEnv, "")
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	f := newAccountFixture(t)
+	stoppedConversation(t, f)
+	if err := connections.Open(f.srv.Home).Save("op@example.com", connections.Agy, map[string]string{connections.FieldOAuthToken: "b2F1dGg="}, "", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	cloud := &queuedCloud{home: f.srv.Home}
+	f.srv.Cloud = cloud
+
+	rec := postForm(f.srv.explainBlocker, "/api/c/"+explainReq+"/explain", viewer{User: f.op}, url.Values{"question": {"Why did it stop?"}}, map[string]string{"id": explainReq})
+	var queued struct {
+		Pending string `json:"pending"`
+		Answer  string `json:"answer"`
+	}
+	if rec.Code != http.StatusAccepted || json.Unmarshal(rec.Body.Bytes(), &queued) != nil || queued.Pending == "" || queued.Answer != "" {
+		t.Fatalf("explainBlocker with the worker still running = %d %s; want 202 with a pending key and no answer", rec.Code, rec.Body.String())
+	}
+
+	if rec := pollExplain(f, viewer{User: f.op}, queued.Pending); rec.Code != http.StatusAccepted {
+		t.Fatalf("poll while the worker runs = %d %s; want 202", rec.Code, rec.Body.String())
+	}
+
+	f.addUser(t, "ada@example.com")
+	cloud.finish(t, queued.Pending, "because the review blocked it", "")
+	if rec := pollExplain(f, viewer{User: f.user(t, "ada@example.com")}, queued.Pending); rec.Code != http.StatusNotFound {
+		t.Fatalf("another person polling the key = %d %s; want 404", rec.Code, rec.Body.String())
+	}
+
+	rec = pollExplain(f, viewer{User: f.op}, queued.Pending)
+	var done explainReply
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &done) != nil || done.Answer != "because the review blocked it" || done.Model != explainDefaultAgyModel {
+		t.Fatalf("poll after the worker finished = %d %s; want 200 with the worker's answer on %s", rec.Code, rec.Body.String(), explainDefaultAgyModel)
+	}
+	if rec := pollExplain(f, viewer{User: f.op}, queued.Pending); rec.Code != http.StatusNotFound {
+		t.Fatalf("poll after the answer was taken = %d; want 404, the task is cleared", rec.Code)
+	}
+}
+
+func TestAskWhyOnAWorkerReportsAFailedWorkerOnThePoll(t *testing.T) {
+	projectenvtest.UseKey(t)
+	t.Setenv(connections.SharedEnv, "")
+	t.Setenv("GEMINI_API_KEY", "")
+	t.Setenv("ANTHROPIC_API_KEY", "")
+	f := newAccountFixture(t)
+	stoppedConversation(t, f)
+	if err := connections.Open(f.srv.Home).Save("op@example.com", connections.Agy, map[string]string{connections.FieldOAuthToken: "b2F1dGg="}, "", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	cloud := &queuedCloud{home: f.srv.Home}
+	f.srv.Cloud = cloud
+	var logged bytes.Buffer
+	f.srv.Log = &logged
+	rec := postForm(f.srv.explainBlocker, "/api/c/"+explainReq+"/explain", viewer{User: f.op}, url.Values{"question": {"Why?"}}, map[string]string{"id": explainReq})
+	var queued struct {
+		Pending string `json:"pending"`
+	}
+	if rec.Code != http.StatusAccepted || json.Unmarshal(rec.Body.Bytes(), &queued) != nil {
+		t.Fatalf("explainBlocker = %d %s", rec.Code, rec.Body.String())
+	}
+	cloud.finish(t, queued.Pending, "", "the worker lost its sign-in")
+	rec = pollExplain(f, viewer{User: f.op}, queued.Pending)
+	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), "could not answer") {
+		t.Fatalf("poll after a failed worker = %d %s; want 502 saying the agent could not answer", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(logged.String(), "the worker lost its sign-in") {
+		t.Fatalf("log = %q; want the worker's own reason kept for the operator", logged.String())
+	}
+}
+
+func TestAskWhyOnAWorkerGivesUpWhenNoWorkerAnswersInTime(t *testing.T) {
+	home := recordtest.New(t)
+	var logged bytes.Buffer
+	srv := &Server{Home: home, Cloud: &queuedCloud{home: home}, Log: &logged}
+	key := fmt.Sprintf("%s%x-deadbeef", explainKeyPrefix, time.Now().Add(-2*explainWorkerWait).Unix())
+	if err := cloudstate.Open(home).SaveTask(key, cloudstate.AskTask{Kind: "explain", RequestID: explainReq, By: "u@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := srv.collectExplain("u@example.com", key); err == nil || !strings.Contains(err.Error(), "did not answer") {
+		t.Fatalf("collectExplain of a question nobody answered = %v; want it to give up", err)
+	}
+	if _, ok, _ := cloudstate.Open(home).LoadTask(key); ok {
+		t.Fatal("the abandoned task was kept")
 	}
 }

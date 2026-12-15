@@ -184,6 +184,32 @@ func (s Store) ClearTask(key string) error {
 	return err
 }
 
+// ClearStaleTasks clears the tasks whose key starts with prefix and that nothing has touched for age: a person who
+// left the page never comes back for the answer.
+func (s Store) ClearStaleTasks(prefix string, age time.Duration) error {
+	res, err := s.Home.DB.Query(s.ctx(), `SELECT path FROM cloud_tasks WHERE starts_with(path, $1) AND updated_at < $2`, taskPath(prefix), time.Now().Add(-age))
+	if err != nil {
+		return err
+	}
+	var keys []string
+	if err := res.Each(func(r db.Row) error {
+		var p string
+		if err := r.Scan(&p); err != nil {
+			return err
+		}
+		keys = append(keys, strings.TrimPrefix(p, "ask/"))
+		return nil
+	}); err != nil {
+		return err
+	}
+	for _, key := range keys {
+		if err := s.ClearTask(key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func imageScope(key string) string { return "job:" + key }
 
 const imageLimit = 16 << 20
