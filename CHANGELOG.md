@@ -8,6 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Fixed
+
+- Ask why on a cloud worker no longer fails with "Something went wrong" after a minute; it waits for the answer.
+- A part with a long prompt can run commands again; the agy guard refused them from the prompt folder.
+
 ## 0.3.8 (2026-12-14)
 
 ### Added

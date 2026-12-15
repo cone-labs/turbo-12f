@@ -27,6 +27,19 @@ const workspaceStarters = ["What can you help me with?", "How do I debug a faile
 
 const maxQuestion = 2000
 
+/** A cloud worker answers in about a minute, longer than one web request may last: the first reply carries a key and
+ * the chat asks for the answer until it is there. The server gives up on a worker after five minutes. */
+const explainPollMs = 2000
+const explainMaxWaitMs = 5 * 60 * 1000
+
+type ExplainReply = { answer?: string; pending?: string; model?: string }
+
+function wait(ms: number): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<void>()
+  setTimeout(resolve, ms)
+  return promise
+}
+
 const noAgent = "Connect Gemini, Claude or GPT under Your connections to ask the factory why."
 
 type ExplainModelOption = {
@@ -168,12 +181,20 @@ export function ExplainChat({
   const end = useRef<HTMLDivElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const sentUrlsRef = useRef<string[]>([])
+  const alive = useRef(true)
   const starters = id ? (lane ? laneStarters : jobStarters) : workspaceStarters
   const isDrawer = variant === "drawer"
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "nearest" })
   }, [turns, pending])
+
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   useEffect(
     () => () => {
@@ -221,8 +242,15 @@ export function ExplainChat({
             ...(errorSummary ? { error: errorSummary } : {}),
           }
       const payload = buildTurnFormData(fields, attached)
-      const reply = await api.post<{ answer: string; model?: string }>(endpoint, payload)
-      setTurns((t) => [...t, { role: "assistant", content: reply.answer, model: reply.model }])
+      let reply = await api.post<ExplainReply>(endpoint, payload)
+      const startedAt = Date.now()
+      while (reply.pending) {
+        if (Date.now() - startedAt > explainMaxWaitMs) throw new ApiError(0, "Your agent is taking too long to answer. Try again in a moment.")
+        await wait(explainPollMs)
+        if (!alive.current) return
+        reply = await api.get<ExplainReply>(`/api/explain/${encodeURIComponent(reply.pending)}`)
+      }
+      setTurns((t) => [...t, { role: "assistant", content: reply.answer ?? "", model: reply.model }])
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, "Something went wrong. Try again."))
     } finally {

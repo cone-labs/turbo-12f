@@ -335,6 +335,33 @@ describe("decideAgyHook", () => {
 		}
 	});
 
+	test("a command with no Cwd runs in the worktree when the session cwd is the staged prompt directory outside it", () => {
+		const staged = decideAgyHook(
+			{ cwd: "/tmp/t12-agy-prompt-1706147551", toolCall: { name: "run_command", args: { CommandLine: "rm coverage/coverage-summary.json" } } },
+			{},
+			worktree,
+			"engineer",
+			cage,
+		);
+		expect(staged.decision === "allow" && staged.overwrite?.CommandLine.includes(`'-w' '${worktree}'`)).toBe(true);
+		const inside = decideAgyHook(
+			{ cwd: join(worktree, "src"), toolCall: { name: "run_command", args: { CommandLine: "pwd" } } },
+			{},
+			worktree,
+			"engineer",
+			cage,
+		);
+		expect(inside.decision === "allow" && inside.overwrite?.CommandLine.includes(`'-w' '${join(worktree, "src")}'`)).toBe(true);
+		const explicit = decideAgyHook(
+			{ cwd: "/tmp/t12-agy-prompt-1706147551", toolCall: { name: "run_command", args: { CommandLine: "pwd", Cwd: "/tmp" } } },
+			{},
+			worktree,
+			"engineer",
+			cage,
+		);
+		expect(explicit.decision).toBe("deny");
+	});
+
 	test("the guard policy still decides a command before it is caged", () => {
 		const res = decideAgyHook(
 			{ toolCall: { name: "run_command", args: { CommandLine: "echo hi" } } },

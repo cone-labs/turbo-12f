@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"github.com/cone-labs/turbo-12f/internal/db/importer"
@@ -211,5 +212,39 @@ func TestAJobAndASnapshotReadTwiceAreFetchedOnceAndAWriteShowsAtOnce(t *testing.
 	}
 	if got, _, _ := other.LoadJobFresh("r-2"); got.Status != "queued" {
 		t.Fatalf("LoadJobFresh = %q, want what the database holds", got.Status)
+	}
+}
+
+func TestOnlyTheTasksNobodyTouchedForAWhileAreClearedWithTheirImages(t *testing.T) {
+	home := recordtest.New(t)
+	s := cloudstate.Open(home)
+	for _, key := range []string{"explain-old", "explain-new", "ask-old"} {
+		rels, err := s.StageImages(key, []string{"1/a.png"}, func(string) ([]byte, error) { return []byte("png"), nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.SaveTask(key, cloudstate.AskTask{Kind: "explain", Images: rels}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, key := range []string{"explain-old", "ask-old"} {
+		if _, err := home.DB.Exec(t.Context(), `UPDATE cloud_tasks SET updated_at = now() - interval '3 hours' WHERE path = $1`, "ask/"+key); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.ClearStaleTasks("explain-", time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]bool{"explain-old": false, "explain-new": true, "ask-old": true} {
+		_, ok, err := s.LoadTask(key)
+		if err != nil || ok != want {
+			t.Fatalf("task %s present = %v, %v; want %v", key, ok, err, want)
+		}
+	}
+	if _, err := s.ReadImages("explain-old", []string{"images/01/a.png"}); err == nil {
+		t.Fatal("the stale task's staged image is still there")
+	}
+	if _, err := s.ReadImages("explain-new", []string{"images/01/a.png"}); err != nil {
+		t.Fatalf("a fresh task lost its image: %v", err)
 	}
 }

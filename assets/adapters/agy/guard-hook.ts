@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import { askApproval, type AskClock, cageCommand, decide, DOCS_CONTRACT, loadCage, loadPolicyFile, resolveWorktree, uncage, type GuardPolicy } from "../omp/guard";
+import { askApproval, type AskClock, cageCommand, decide, DOCS_CONTRACT, insideWorktree, loadCage, loadPolicyFile, resolveWorktree, uncage, type GuardPolicy } from "../omp/guard";
 
 export interface AgyToolCall {
 	id?: string;
@@ -20,10 +20,18 @@ export type AgyHookOutput =
 const ALLOW: AgyHookOutput = { decision: "allow" };
 const deny = (reason: string): AgyHookOutput => ({ decision: "deny", reason });
 
+// agy starts a worker with a long prompt in a staged prompt directory (--add-dir), so the session cwd it
+// reports can sit outside the worktree. Only a Cwd the worker names is refused when it is outside.
+function commandDir(args: Record<string, unknown>, sessionCwd: string | undefined, worktree: string): string {
+	const named = getString(args, "Cwd");
+	if (named !== undefined) return named;
+	return sessionCwd !== undefined && insideWorktree(worktree, sessionCwd) ? sessionCwd : worktree;
+}
+
 function intoCage(cage: string[], args: Record<string, unknown>, payloadCwd: string | undefined, worktree: string): AgyHookOutput {
 	const command = getString(args, "CommandLine");
 	if (command === undefined) return deny("run_command is missing CommandLine");
-	const cwd = getString(args, "Cwd") ?? payloadCwd ?? worktree;
+	const cwd = commandDir(args, payloadCwd, worktree);
 	const line = cageCommand(cage, worktree, cwd, command);
 	if (line === null) return deny(`run_command working directory ${cwd} is outside the lane worktree`);
 	return { decision: "allow", overwrite: { CommandLine: line, BypassSandbox: true } };
@@ -176,7 +184,7 @@ export async function answerAgyHook(
 	const args = isRecord(payload.toolCall.args) ? payload.toolCall.args : {};
 	const raw = getString(args, "CommandLine") ?? "";
 	const wrapped = cage !== null ? uncage(cage, raw) : null;
-	const cwd = wrapped?.dir ?? getString(args, "Cwd") ?? payload.cwd ?? resolveWorktree(worktree);
+	const cwd = wrapped?.dir ?? commandDir(args, payload.cwd, resolveWorktree(worktree));
 	const asked = await askApproval(policy, { harness: "agy", command: wrapped?.command ?? raw, cwd }, clock);
 	return asked.block ? deny(asked.reason ?? "the command was denied") : out;
 }

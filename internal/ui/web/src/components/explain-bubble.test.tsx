@@ -165,6 +165,43 @@ test("floating Ask why button beside Observer works on project pages via /api/ex
   expect(await screen.findByText("Ask about a failed run.")).toBeTruthy()
 })
 
+test("Ask why on a cloud worker shows the answer once the poll returns it, not the first reply that only holds a key", async () => {
+  mockObserverApis()
+  vi.useFakeTimers()
+  const post = vi.spyOn(api, "post").mockResolvedValue({ pending: "explain-1-ab", harness: "agy", model: "gemini-4-hydrogen" })
+  const get = vi.spyOn(api, "get").mockImplementation(((path: string) => {
+    if (path === "/api/explain/explain-1-ab") {
+      const asks = get.mock.calls.filter(([p]) => p === path).length
+      return Promise.resolve(asks < 2 ? { pending: "explain-1-ab" } : { answer: "The review blocked the part twice.", harness: "agy", model: "gemini-4-hydrogen" })
+    }
+    return Promise.resolve({})
+  }) as typeof api.get)
+
+  render(
+    <MemoryRouter initialEntries={["/c/r1"]}>
+      <ExplainBubble />
+    </MemoryRouter>,
+  )
+  act(() => {
+    openExplainDrawer({ conversationId: "r1", lane: "t6" })
+  })
+  fireEvent.click(screen.getByRole("button", { name: "Why did it stop?" }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText("The review blocked the part twice.")).toBeNull()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000)
+  })
+  expect(screen.queryByText("The review blocked the part twice.")).toBeNull()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2000)
+  })
+  expect(screen.getByText("The review blocked the part twice.")).toBeTruthy()
+  expect(get.mock.calls.filter(([p]) => p === "/api/explain/explain-1-ab")).toHaveLength(2)
+})
+
 test("Ask why supports attaching an image, sends multipart FormData, and previews sent thumbnails", async () => {
   mockObserverApis()
   const post = vi.spyOn(api, "post").mockResolvedValue({
