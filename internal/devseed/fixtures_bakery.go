@@ -169,6 +169,7 @@ func bakeryMockUIChange(req string) spec.Change {
 			"Palette: background #FAF6F0, surface #FFFFFF, text #1F1A17, muted #6B5E55, primary #9A3412, accent #D97706\n" +
 			"Typography: serif headings 32 px, body 16 px serif, prices in tabular numerals\n" +
 			"Composition: top navigation, 960 px content width, 8 px spacing steps, hairline dividers instead of cards\n" +
+			"Art: hand-drawn wheat sprig beside the headline, product photos in warm light, steam rising once on load\n" +
 			"Screens:\n" +
 			"home: detail layout, holiday headline over three product rows with prices, one terracotta button\n" +
 			"boxes: list layout, the pickup slot rows with slots left, a request button below",

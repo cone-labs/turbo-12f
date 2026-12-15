@@ -79,7 +79,7 @@ var (
 			"term": schema.Text(), "meaning": schema.Text(),
 			"screen": schema.Described(schema.Pattern(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`), "only for a page or form a person sees: its id"),
 		}, "term", "meaning")),
-		"design": schema.Described(schema.String(), "once look is given, for a project with screens: the visual brief as lines starting Direction:, Palette: (colors in hex with their roles), Typography: (families and sizes), Composition: (shared frame, grid, spacing, shape) and Screens: (then one `<screen-id>: layout, top, words` line per screen); plus technical choices that matter"),
+		"design": schema.Described(schema.String(), "once look is given, for a project with screens: the visual brief as lines starting Direction:, Palette: (colors in hex with their roles), Typography: (families and sizes), Composition: (shared frame, grid, spacing, shape), Art: (scene, characters, title treatment, motion; for a tool what little it has) and Screens: (then one `<screen-id>: layout, top, words` line per screen); plus technical choices that matter"),
 		"integrations": schema.Described(schema.Array(integrationSchema, integrations.MaxIntegrations),
 			"every third-party service the project connects to (sign-in with Google, GitHub, LinkedIn; Slack; Stripe; a REST API or webhook): one entry per provider, with the environment variables the code will read; leave out when the project connects to nothing"),
 	}, "id", "title", "why", "capabilities", "glossary")

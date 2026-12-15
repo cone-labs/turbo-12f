@@ -119,6 +119,7 @@ Always send a draft `change`, even while must-haves are missing: a person reacts
   - `Palette:` background, surface, text, muted and accent as hex values with their roles, the contrast of each text color on its ground, and the button and disabled-button colors.
   - `Typography:` the font families, the base text size in px and the heading sizes.
   - `Composition:` the shared frame (header, navigation, footer), the grid or content width, the spacing steps and the shape (corner rounding, hairlines or cards).
+  - `Art:` what the screens show beyond text and controls (the scene and background, characters or objects, the title treatment, the one moment of motion). For a game, an event or a festive site this is the look itself; for a tool, say what little it has (icons only).
   - `Screens:` then one line per screen id, written `<screen-id>: its layout, what sits at the top, the words it shows`, covering every screen of `mock_ui`.
   Every look the person named (a color, a font, a mood, a site, an attached image) goes in unchanged; fill only what they left open. Add a technical choice only when it matters.
 

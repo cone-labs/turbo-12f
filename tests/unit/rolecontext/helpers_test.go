@@ -87,6 +87,7 @@ const bakeryBrief = "Direction: warm bakery journal, cream paper with caramel ac
 	"Palette: background #faf3e6, surface #fffaf0, text #2b1d12, accent #b5651d\n" +
 	"Typography: Georgia headings 28 px, body 16 px sans\n" +
 	"Composition: top navigation, 720 px reading column, 8 px spacing steps, hairline dividers\n" +
+	"Art: a small hand-drawn loaf beside the title, no other illustrations\n" +
 	"Screens:\n" +
 	"home: post list newest first, headline over the list, post titles with dates\n" +
 	"post-page: the title, the date, then the text in one column"

@@ -213,7 +213,7 @@ func TestADesignerAnswerThatBreaksARuleIsRefusedAndTheContextsMockSurvives(t *te
 		"a screen that is not in the mock": {set("screens", []any{map[string]any{"id": "pricing", "eyebrow": "x"}}), "not a screen of the mock"},
 		"a layout on a countdown":          {set("screens", []any{map[string]any{"id": "home", "layout": "list"}}), "layout"},
 		"the same source twice":            {set("second", "turbo-12f"), "second"},
-		"a brief that runs on":             {set("brief", strings.Repeat("a", 901)), "brief"},
+		"a brief that runs on":             {set("brief", strings.Repeat("a", 1201)), "brief"},
 		"an unknown system":                {set("system", "bootstrap"), "system"},
 	} {
 		t.Run(name, func(t *testing.T) {

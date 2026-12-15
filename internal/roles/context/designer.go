@@ -25,7 +25,7 @@ const (
 	DefaultDesignerTimeout = 90 * time.Second
 
 	designerModelTurns = 4
-	maxDesignBrief     = 900
+	maxDesignBrief     = 1200
 	maxSaidForDesigner = 8
 	designHeading      = "## Design direction"
 )
@@ -404,6 +404,7 @@ const visualBriefForm = "write the design text as these lines, each starting wit
 	"Palette: the colours as hex values with their roles (background, surface, text, accent)\n" +
 	"Typography: the font families and the sizes of body and headings\n" +
 	"Composition: the shared frame (header, navigation, footer), the grid or column widths, spacing and shape (radius, hairlines or cards)\n" +
+	"Art: what the screens show beyond text and controls (scene and background, characters or objects, title treatment, the one moment of motion); for a game, an event or a festive site this is the look itself, for a tool say what little it has\n" +
 	"Screens: then one line per screen, `<screen-id>: layout, what sits at the top and the words it shows`"
 
 func (st *state) visualBriefGap(mock *MockUISpec, design string) string {
@@ -441,6 +442,9 @@ func briefGaps(mock *MockUISpec, design string) []string {
 	}
 	if contentWords(brief.Sections["composition"]) < 3 {
 		gaps = append(gaps, "composition: a Composition line with the shared frame, the grid or widths, spacing and shape")
+	}
+	if contentWords(brief.Sections["art"]) < 3 {
+		gaps = append(gaps, "art: an Art line with the scene and background, characters or objects, the title treatment and the one moment of motion (for a tool, what little it has, such as icons only)")
 	}
 	if mock != nil && len(mock.Screens) > 0 {
 		var missing []string

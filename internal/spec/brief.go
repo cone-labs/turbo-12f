@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	briefLabels = []string{"direction", "palette", "typography", "composition", "screens"}
+	briefLabels = []string{"direction", "palette", "typography", "composition", "art", "screens"}
 
 	briefLineRe = regexp.MustCompile("(?i)^\\s*(?:[-*]\\s+)?(?:\\*\\*)?`?([a-z][a-z0-9-]*)`?(?:\\*\\*)?\\s*:(?:\\*\\*)?\\s*(.*)$")
 )

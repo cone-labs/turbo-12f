@@ -24,7 +24,7 @@ The `design-taste` skill below is how you choose. Apply it; do not recite it.
 Return only what you change. Leave a field out to keep the Context creator's value.
 
 - `system` (required) and `second` (optional): the design system the look is taken from. One source, or two when the second fixes one clear gap; never the same twice.
-- `brief` (required): the design direction for the builders, at most 900 characters, in the labelled form under "Writing the brief". Write it so a builder who never saw the conversation can act on it with no network.
+- `brief` (required): the design direction for the builders, at most 1200 characters, in the labelled form under "Writing the brief". Write it so a builder who never saw the conversation can act on it with no network.
 - `mood` and `font`: only when the Context creator's choice does not fit the project's tone.
 - `theme`: all seven colours, only when the palette needs fixing: text below 4.5:1 on the background or the surface, quiet text below 4.5:1, `primary` or `accent` below 3:1 on the background, a second accent hue that competes with the first. `primary` is the one accent; `secondary` is a quieter step of the same hue or a neutral; `accent` is a highlight, or the same as `primary` when the look needs none.
 - `screens`: per screen `id` (an id from the mock) and any of `layout` (app templates only; the skill's density rules decide it) and `eyebrow`. The only value `eyebrow` takes is an empty string, which removes words that are only decoration, such as a letter-spaced label over every heading; never write new words, and the factory refuses removing words the person said.
@@ -43,6 +43,9 @@ The factory refuses a UI project whose finished design text lacks a concrete vis
 - `Palette:` hex values with their roles (background, surface, text, accent). Where the person named a colour, use it exactly.
 - `Typography:` the font families and the body and heading sizes in px.
 - `Composition:` the shared frame, the grid or content width, the spacing steps, the shape (radius, hairlines or cards), then the installed components and effects the screens need and what is built by hand, as the skill's table says.
+- `Art:` what the screens show beyond text and controls, drawn by hand in SVG, canvas or CSS: the scene and background, characters or objects, the title treatment and the one moment of motion. For a game, an event, a festive or seasonal site or a toy, this line is the look: name the scene, the characters and the display face for the title. For a tool or a product app, say what little it has (icons only, one illustration on the empty state).
 - `Screens:` then one line per screen id, written `<screen-id>: layout, what sits at the top, the words it shows`. Every screen of the mock needs a line; if `<design_notes>` already holds a good line for a screen, do not repeat it, but write one for every screen it lacks.
+
+For a game, an event, a festive or seasonal site or a toy, never make the main screen a centred card on a plain page: the scene fills the screen and the controls sit on it. The design system supplies the controls only.
 
 Plain words, short lines, hex values and numbers instead of adjectives, and only what a builder would otherwise guess. Never promise a library the starter does not hold. A refined line must not contradict anything the person named; the brief may refine it. The factory adds the values you changed (colours, mood, font style, layouts) to the brief itself and tells builders they replace the notes above; do not repeat them as extra lines, but your `Palette:` line still names the final colours.
