@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.8"
+const CurrentVersion = "0.3.9"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,19 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.9",
+		Date:    "2026-12-15",
+		Title:   "Every screen is built to a visual brief and checked against it",
+		Summary: "A plan now carries a concrete look for every screen, games and festive sites get hand-drawn art instead of a plain card, the release review blocks screens that miss the brief, and Ask why answers on a cloud worker.",
+		Changes: []string{
+			"Required a visual brief before building any screen: direction, colours, type, layout, art and a line per screen.",
+			"Gave games, events and festive sites a scene, characters and a display title in their brief, never a centred card on a plain page.",
+			"Checked every named screen against the brief before release; a screen proven to miss it holds the release.",
+			"Fixed Ask why on a cloud worker, which failed with \"Something went wrong\" after a minute.",
+			"Let a part with a long prompt run its commands again; the guard had refused them.",
+		},
+	},
 	{
 		Version: "0.3.8",
 		Date:    "2026-12-14",

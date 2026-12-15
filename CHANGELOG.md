@@ -8,15 +8,18 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.9 (2026-12-15)
+
 ### Changed
 
-- UI changes need a concrete visual brief before building; release review blocks proven departures from that brief.
+- UI changes need a concrete visual brief before building; release review blocks proven departures from it (#164).
   A plan that was ready before this release needs one more message to add its brief.
+- A game, an event or a festive site gets hand-drawn art in its brief; the main screen is never a centred card (#164).
 
 ### Fixed
 
-- Ask why on a cloud worker no longer fails with "Something went wrong" after a minute; it waits for the answer.
-- A part with a long prompt can run commands again; the agy guard refused them from the prompt folder.
+- Ask why on a cloud worker no longer fails with "Something went wrong" after a minute; it waits for the answer (#163).
+- A part with a long prompt can run commands again; the agy guard refused them from the prompt folder (#163).
 
 ## 0.3.8 (2026-12-14)
 
