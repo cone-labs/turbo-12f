@@ -63,6 +63,7 @@ type finding struct {
 	Severity   string   `json:"severity"`
 	Rubric     string   `json:"rubric,omitempty"`
 	BriefQuote string   `json:"brief_quote,omitempty"`
+	factory    bool
 }
 
 type answer struct {
@@ -247,7 +248,14 @@ func Run(in Input) (Result, error) {
 		res.Findings = []record.Finding{{ID: "explorer-no-answer", Severity: record.Blocking, Rule: "explorer",
 			Message: "the explorer's session ended " + outcome.Status + " without an answer (no report is never \"no findings\")"}}
 	} else {
-		res.Findings, err = replay(in, app, commit, got.Findings, &rep)
+		proofs := got.Findings
+		if f, ok, err := fullBleedProbe(in.Brief, in.Screens); err != nil {
+			return Result{}, err
+		} else if ok {
+			proofs = append(slices.Clone(proofs), f)
+			rep.Did = append(rep.Did, "Measured whether the first screen fills the page, as its line of the brief says it does.")
+		}
+		res.Findings, err = replay(in, app, commit, proofs, &rep)
 		if err != nil {
 			return Result{}, err
 		}
@@ -297,6 +305,9 @@ func replay(in Input, app served.App, commit string, fs []finding, rep *record.R
 	for i, f := range fs {
 		id := proofs[i].ID
 		steps := "Steps: " + strings.Join(f.Steps, " → ")
+		if !shown[i] && f.factory {
+			continue
+		}
 		if !shown[i] {
 			out = append(out, record.Finding{ID: id, Severity: record.Note, Rule: "explorer",
 				Message: fmt.Sprintf("%s: the explorer reported it, but its recipe did not print %q on a fresh app, so it does not count. %s", f.Title, f.Expect, steps)})

@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.14"
+const CurrentVersion = "0.3.15"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,16 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.15",
+		Date:    "2026-12-16",
+		Title:   "A full-bleed first screen must fill the page",
+		Summary: "When the brief says the first screen is full-bleed, the release review now measures it and fails a screen built as a framed card on a plain page.",
+		Changes: []string{
+			"Measured the first screen at 1280 px wide and failed the release review when it sits in a framed box with plain page around it.",
+			"Asked the release reviewer to hold every other full-bleed screen in the brief to the same rule.",
+		},
+	},
 	{
 		Version: "0.3.14",
 		Date:    "2026-12-16",
