@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.12"
+const CurrentVersion = "0.3.13"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,15 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.13",
+		Date:    "2026-12-16",
+		Title:   "Release checks read less of the database",
+		Summary: "A conversation's record stays checked when a build only adds new files, so the release page stops rereading every record and spends far less of the monthly database transfer.",
+		Changes: []string{
+			"Kept a checked record trusted when only new files, like screenshots, were added since, so only the newer part is checked again.",
+		},
+	},
 	{
 		Version: "0.3.12",
 		Date:    "2026-12-16",
