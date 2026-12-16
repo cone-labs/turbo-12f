@@ -32,7 +32,7 @@ Every state transition, test verdict, decision, and token count in a request app
 | `runs`, `lanes`, `decisions`, `role_reports`, `approvals`, `outbox` | Structured copies and queues derived from or beside the event log | Row operations |
 | `changes` | One revision counter per scope (a conversation, `convs`, `access`, `approvals`, one person's own state, `global`) that database triggers bump on every write to the tables a page reads | Counters only go up; lease renewals do not bump them |
 | `db_usage` | Response bytes and HTTPS calls each process (`ui`, `worker`) has read, one row per day and source | Added to about once a minute |
-| `db_statement_usage` | The same bytes and calls split by SQL statement text (no arguments; past 500 texts a process adds the rest to `(other statements)`), one row per day, source and statement | Added to about once a minute; read by `t12 db statements` |
+| `db_statement_usage` | The same bytes and calls split by SQL statement text (no arguments; a document read is prefixed with its kind, as in `[context-state] SELECT …`; past 500 texts a process adds the rest to `(other statements)`), one row per day, source and statement | Added to about once a minute; read by `t12 db statements` |
 
 ## Hash-chained event logs
 

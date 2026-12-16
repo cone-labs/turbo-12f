@@ -42,10 +42,13 @@ var traceProc = sync.OnceValue(func() string {
 	return p
 })
 
+// Tag names what a statement reads for the transfer meter when one SQL text serves many things (a document's kind).
+// It must be a code constant, never user data: the meter stores it.
 type Stmt struct {
 	SQL        string
 	Args       []any
 	Idempotent bool
+	Tag        string
 }
 
 func S(sql string, args ...any) Stmt { return Stmt{SQL: sql, Args: args} }
@@ -235,12 +238,16 @@ func (c *Client) run(ctx context.Context, stmts []Stmt, opts BatchOptions, batch
 	if trace() != nil {
 		label = brief(stmts)
 	}
+	key := stmts[0].SQL
+	if stmts[0].Tag != "" {
+		key = "[" + stmts[0].Tag + "] " + key
+	}
 	started := time.Now()
 	var results []*Result
 	attempts := 0
 	for {
 		attempts++
-		results, err = c.attempt(ctx, body, label, stmts[0].SQL, asBatch, scoped, len(stmts), opts)
+		results, err = c.attempt(ctx, body, label, key, asBatch, scoped, len(stmts), opts)
 		if err == nil || !idempotent || attempts > c.cfg.Retries || ctx.Err() != nil || !errors.Is(err, ErrTransient) {
 			break
 		}
