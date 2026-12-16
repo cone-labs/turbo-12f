@@ -16,8 +16,8 @@
 #   2. pg_dump of the source into a private temporary file (consistent snapshot; costs the source its data size in
 #      network transfer once; a Neon free project with its files in R2 is a few tens of MB);
 #   3. pg_restore into the target, stopping at the first error;
-#   4. empties db_usage in the target (--keep-usage keeps it): Neon's 5 GB allowance is per project, so the new
-#      project's month starts at zero, and the Usage page counts from the rows of db_usage;
+#   4. empties db_usage and db_statement_usage in the target (--keep-usage keeps them): Neon's 5 GB allowance is per
+#      project, so the new project's month starts at zero, and the Usage page counts from the rows of db_usage;
 #   5. verifies: the row count of every table, the sequence positions and the schema version, source against target.
 #      Any difference exits 1 and names the table. If the source took writes during the copy the counts differ:
 #      stop the factory's writers (pause the worker and the UI) and run it again.
@@ -112,7 +112,7 @@ count_rows() {
   local url="$1" t n
   while IFS= read -r t; do
     [ -n "$t" ] || continue
-    case "$t" in public.db_usage) [ "$keep_usage" = 1 ] || continue ;; esac
+    case "$t" in public.db_usage | public.db_statement_usage) [ "$keep_usage" = 1 ] || continue ;; esac
     n="$(sql_ro "$url" "SELECT count(*) FROM $t")" || return 1
     printf '%s|%s\n' "$t" "$n"
   done < <(sql_ro "$url" "$tables_query")
@@ -187,6 +187,9 @@ pg_restore --no-owner --no-acl --exit-on-error --dbname="$to_url" "$dump" 2> >(s
 
 if [ "$keep_usage" != 1 ] && [ "$(sql_ro "$to_url" "SELECT to_regclass('public.db_usage') IS NOT NULL")" = "t" ]; then
   sql "$to_url" "TRUNCATE db_usage" >/dev/null
+  if [ "$(sql_ro "$to_url" "SELECT to_regclass('public.db_statement_usage') IS NOT NULL")" = "t" ]; then
+    sql "$to_url" "TRUNCATE db_statement_usage" >/dev/null
+  fi
   say "db_usage emptied in the target: its month starts at zero"
 fi
 

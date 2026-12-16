@@ -20,7 +20,7 @@ import (
 )
 
 func init() {
-	commands["db"] = command{"migrate | status | compact [--batch N] [--vacuum-every N] [--full] | move-blobs | import --home DIR [--dry-run] [--only STEP,STEP] | copy-chat [--home DIR]", cmdDB}
+	commands["db"] = command{"migrate | status | statements [--days N] [--top N] | compact [--batch N] [--vacuum-every N] [--full] | move-blobs | import --home DIR [--dry-run] [--only STEP,STEP] | copy-chat [--home DIR]", cmdDB}
 }
 
 func cmdDB(e env, set *flag.FlagSet, args []string) error {
@@ -35,6 +35,8 @@ func cmdDB(e env, set *flag.FlagSet, args []string) error {
 	batch := set.Int("batch", 8, "compact: chunks rewritten per transaction")
 	vacuumEvery := set.Int("vacuum-every", 10, "compact: VACUUM blob_chunks after this many batches, so freed space is reused (0 = only at the end)")
 	full := set.Bool("full", false, "compact: finish with VACUUM (FULL), which returns space to Neon but locks blob_chunks while it runs")
+	days := set.Int("days", 7, "statements: the last N days, today included")
+	top := set.Int("top", 20, "statements: how many statements to list")
 	if verb == "import" {
 		if err := parse(set, args[1:]); err != nil {
 			return err
@@ -79,6 +81,26 @@ func cmdDB(e env, set *flag.FlagSet, args []string) error {
 		}
 		fmt.Fprintf(e.stdout, "db: schema version %d of %d\n", have, schema.Latest())
 		return dbStatusSides(ctx, e)
+	case "statements":
+		c, err := db.FromEnv()
+		if err != nil {
+			return err
+		}
+		res, err := c.Query(ctx, `SELECT source, statement, sum(bytes)::bigint, sum(calls)::bigint FROM db_statement_usage
+			WHERE day > (now() AT TIME ZONE 'UTC')::date - $1::int GROUP BY source, statement ORDER BY 3 DESC LIMIT $2`, max(*days, 1), max(*top, 1))
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(e.stdout, "%10s %10s  %-6s  %s\n", "MB", "calls", "source", "statement")
+		for i := range res.Len() {
+			var source, stmt string
+			var bytes, calls int64
+			if err := res.Row(i).Scan(&source, &stmt, &bytes, &calls); err != nil {
+				return err
+			}
+			fmt.Fprintf(e.stdout, "%10.2f %10d  %-6s  %s\n", float64(bytes)/1e6, calls, source, stmt)
+		}
+		return nil
 	case "compact":
 		c, err := schema.Open(ctx)
 		if err != nil {
