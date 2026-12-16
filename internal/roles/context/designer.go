@@ -263,7 +263,7 @@ func stripDesignBlock(design string) string {
 }
 
 func withDesignBlock(design, block string) string {
-	if base := stripDesignBlock(design); base != "" {
+	if base := spec.WithoutRestated(stripDesignBlock(design), block); base != "" {
 		return base + "\n\n" + block
 	}
 	return block
@@ -347,6 +347,7 @@ func runDesigner(home record.Home, req string, st *state, o Options, c spec.Chan
 }
 
 func applyDesigner(home record.Home, req string, st *state, o Options, m *merged, dt designTurn) {
+	st.DesignNotes = stripDesignBlock(m.Change.Design)
 	dt.Locked = st.DesignLocks
 	locks := locksFor(m.MustHaves, dt)
 	st.DesignLocks = locks
