@@ -79,7 +79,7 @@ func (r *run) uiCapture() error {
 		slices.Sort(masked)
 		masked = slices.Compact(masked)
 		findings = append(findings, record.Finding{ID: stableID("qc-ui-capture-masked", strings.Join(masked, ",")), Severity: record.Note, Rule: "qc-ui-capture",
-			Message: "3D/animated area excluded from the pixel compare: a canvas or video repaints every frame, so it is covered by a solid box in the shots of " + strings.Join(masked, ", ")})
+			Message: "moving area excluded from the pixel compare: a canvas, a video, or a part that changes with the clock (a countdown, a game loop) is covered by a solid box in the shots of " + strings.Join(masked, ", ")})
 	}
 	if len(shots) == 0 {
 		findings = append(findings, record.Finding{ID: stableID("qc-ui-capture-none", strings.Join(named, ",")), Severity: record.Blocking, Rule: "qc-ui-capture",

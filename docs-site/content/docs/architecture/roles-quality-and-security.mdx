@@ -45,6 +45,8 @@ Every step records `CheckResult` coverage (`ran`, `skipped`, `noop-true`) on `Ro
 | `ui-overflow` | `should-fix` | Rendered viewport overflows horizontally |
 | `ui-axe` | `should-fix` | axe-core found serious or critical accessibility issues on the shot (advisory, never fails the check) |
 
+The capture script (`e2e/t12/capture.ts`) holds `Date` at `2026-01-01T09:00:00Z` and pauses the page's timers and frames while it takes a screen's shots. It then ticks the paused clock by one second; the parts that change (a countdown, a game loop, a canvas or video) are covered by a solid box in every run, so a live timer never reads as an unpredicted change. Such shots carry `masked` and a `qc-ui-capture` note.
+
 When a lane finishes, UI check also records sloppiness samples: the pixel difference on screens the plan did not name, axe counts, and one-off styling added to UI source. They are best effort and never block a run; see [Metrics](https://github.com/cone-labs/turbo-12f/blob/main/docs/metrics.md).
 
 <Callout type="info" title="Open UI check items">
