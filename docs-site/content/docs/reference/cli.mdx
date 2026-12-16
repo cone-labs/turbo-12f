@@ -129,6 +129,7 @@ bin/t12 release merge --conversation <id> --by Lan
 | --- | --- | --- |
 | `t12 db migrate` | None | Applies pending embedded migrations (`internal/db/schema/migrations`) and prints the schema version. |
 | `t12 db status` | None | Prints `schema version N of M` without migrating. |
+| `t12 db statements` | `[--days 7] [--top 20]` | Lists the SQL statements that read the most database transfer in the last days, per source (`ui`, `worker`), from `db_statement_usage`. |
 | `t12 db compact` | `[--batch 8] [--vacuum-every 10] [--full]` | Rewrites `blob_chunks` as gzip in batches, then `VACUUM`s (`--full` returns space to Neon but locks the table). Safe to rerun. |
 | `t12 db import` | `--home DIR [--dry-run] [--only STEP,STEP]` | Loads an older file-based home into the database. See [Importing an older home](/docs/reference/state-home#importing-an-older-home). |
 
