@@ -370,7 +370,7 @@ func (h Home) Verify(req string) []string {
 	if h.shouldCacheEvents {
 		return h.verifyIncremental(req)
 	}
-	stamp, err := h.fileStamp(req)
+	stamp, err := h.fileStamps(req, "")
 	if err != nil {
 		return []string{err.Error()}
 	}
@@ -387,7 +387,7 @@ func (h Home) Verify(req string) []string {
 	}
 	problems := checkChain(req, Genesis(req), 1, events, rows, sums)
 	if len(problems) == 0 {
-		h.snapshotAfterFullVerify(req, events, stamp, time.Now())
+		h.snapshotAfterFullVerify(req, events, stamp.all, time.Now())
 	}
 	return problems
 }

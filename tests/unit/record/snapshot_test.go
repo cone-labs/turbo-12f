@@ -261,6 +261,44 @@ func TestColdReportsAndDecisionsComeFromTheirSnapshotAndEqualTheFiles(t *testing
 	}
 }
 
+func TestANewFileDoesNotMakeAColdVerifyReadTheWholeLogAgain(t *testing.T) {
+	t.Parallel()
+	home := newHome(t)
+	old, err := home.Evidence(req, "u1", "engineer", "out.txt", []byte("one"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	appendInputs(t, home, 0, 38)
+	web := home.WithEventCache().WithSnapshotEvery(snapshotEvery)
+	if _, err := web.Events(req); err != nil {
+		t.Fatal(err)
+	}
+	if p := web.Verify(req); len(p) > 0 {
+		t.Fatalf("verify: %v", p)
+	}
+	if _, err := home.Evidence(req, "u2", "qc", "shot.png", []byte("a screen")); err != nil {
+		t.Fatal(err)
+	}
+	appendInputs(t, home, 40, 41)
+
+	cold := coldHome(t, home)
+	b := cold.DB.Bytes()
+	if p := cold.Verify(req); len(p) > 0 {
+		t.Fatalf("a cold verify after a new file: %v", p)
+	}
+	wholeLog := int64(40 * len(padding))
+	if read := cold.DB.Bytes() - b; read > wholeLog/3 {
+		t.Fatalf("a new file made a cold verify read %d bytes of a log of %d", read, wholeLog)
+	}
+
+	if _, err := home.Blob(req, old.Path, []byte("forged")); err != nil {
+		t.Fatal(err)
+	}
+	if p := coldHome(t, home).Verify(req); len(p) != 1 || !strings.Contains(p[0], "was changed") {
+		t.Fatalf("a file that existed when the log was verified was replaced afterwards: %v", p)
+	}
+}
+
 func TestAVerificationOlderThanAPeriodIsRedoneOnceAndTheNewTimeIsStored(t *testing.T) {
 	home := newHome(t)
 	appendInputs(t, home, 0, 39)

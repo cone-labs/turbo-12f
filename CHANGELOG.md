@@ -8,6 +8,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Fixed
+
+- A new file, like a build's screenshot, no longer makes every reader recheck a conversation's whole record.
+
 ## 0.3.12 (2026-12-16)
 
 ### Changed
