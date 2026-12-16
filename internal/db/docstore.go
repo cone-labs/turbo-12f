@@ -32,12 +32,17 @@ func scanDoc(r Row) (Doc, error) {
 	return d, r.Scan(&d.Kind, &d.Key, &d.Rev, &d.Data, &d.UpdatedAt)
 }
 
+const getDocSQL = `SELECT ` + docCols + ` FROM documents WHERE kind = $1 AND key = $2`
+
 func (c *Client) GetDoc(ctx context.Context, kind, key string) (Doc, error) {
-	row, err := c.QueryRow(ctx, `SELECT `+docCols+` FROM documents WHERE kind = $1 AND key = $2`, kind, key)
+	res, err := c.Do(ctx, Stmt{SQL: getDocSQL, Args: []any{kind, key}, Idempotent: true, Tag: kind})
 	if err != nil {
 		return Doc{}, err
 	}
-	return scanDoc(row)
+	if res.Len() == 0 {
+		return Doc{}, ErrNotFound
+	}
+	return scanDoc(res.Row(0))
 }
 
 func (c *Client) PutDoc(ctx context.Context, kind, key string, v any, ifRev int64) (Doc, error) {
