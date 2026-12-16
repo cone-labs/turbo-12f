@@ -57,6 +57,8 @@ func (s *stmtFake) handler(_ int, body []byte, w http.ResponseWriter) {
 		io.WriteString(w, `{"command":"INSERT","rowCount":1,"fields":[],"rows":[]}`)
 	case strings.Contains(q.Query, "FROM big"):
 		io.WriteString(w, s.bigResult)
+	case strings.Contains(q.Query, "FROM documents"):
+		io.WriteString(w, `{"command":"SELECT","rowCount":1,"fields":[{"name":"kind","dataTypeID":25},{"name":"key","dataTypeID":25},{"name":"rev","dataTypeID":20},{"name":"doc","dataTypeID":3802},{"name":"updated_at","dataTypeID":1184}],"rows":[["`+q.Params[0]+`","`+q.Params[1]+`","3","{}","2026-12-01 00:00:00+00"]]}`)
 	default:
 		io.WriteString(w, okOne)
 	}
@@ -130,6 +132,26 @@ func TestARefusedStatementWriteKeepsTheDayTotalAndCarriesItsCounts(t *testing.T)
 	}
 	if got := f.byText()["SELECT 1"]; got.calls != 3 || got.bytes != c.Bytes() {
 		t.Fatalf("the next flush must carry the refused counts: %+v, read %d bytes", got, c.Bytes())
+	}
+}
+
+func TestADocumentReadIsMeteredUnderItsKind(t *testing.T) {
+	f := &stmtFake{}
+	_, c, _ := newFake(t, f.handler)
+	m := NewMeter(c, SourceUI)
+	ctx := context.Background()
+	for _, kind := range []string{"context-state", "context-state", "rollup-derived"} {
+		if d, err := c.GetDoc(ctx, kind, "r-1"); err != nil || d.Kind != kind || d.Rev != 3 {
+			t.Fatalf("GetDoc(%s) = %+v, %v", kind, d, err)
+		}
+	}
+	if err := m.Flush(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := f.byText()
+	state, rollup := got["[context-state] "+getDocSQL], got["[rollup-derived] "+getDocSQL]
+	if state.calls != 2 || rollup.calls != 1 || len(got) != 2 {
+		t.Fatalf("document reads must be split by kind, got %+v", got)
 	}
 }
 

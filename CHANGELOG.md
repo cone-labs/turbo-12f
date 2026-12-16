@@ -8,6 +8,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- `t12 db statements` shows document reads per kind, such as `[context-state]`, instead of one shared statement.
+
 ## 0.3.11 (2026-12-16)
 
 ### Added
