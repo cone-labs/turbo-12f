@@ -328,6 +328,17 @@ func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 		if existing, err := orchestrator.Tasks(s.h, *req); err != nil {
 			return err
 		} else if len(existing) > 0 {
+			renamed, err := orchestrator.ReopenLostLanes(s.h, *req, b.repo, s.p.Branches.Staging)
+			if err != nil {
+				return err
+			}
+			if len(renamed) > 0 {
+				fmt.Fprintf(e.stdout, "%d merged lane(s) are not in %s, so they are built again: %s\n", len(renamed), s.p.Branches.Staging, formatRenamed(renamed))
+				*releaseOnly = false
+				if existing, err = orchestrator.Tasks(s.h, *req); err != nil {
+					return err
+				}
+			}
 			tasks = existing
 		} else if !*releaseOnly {
 			if !*skipReview {
@@ -494,6 +505,14 @@ func recordOutcomesBestEffort(e env, h record.Home, reqs ...string) {
 	if _, err := rollup.RecordOutcomesFor(h, reqs...); err != nil {
 		fmt.Fprintf(e.stderr, "warning: could not record decision outcomes: %v\n", err)
 	}
+}
+
+func formatRenamed(renamed map[string]string) string {
+	pairs := make([]string, 0, len(renamed))
+	for _, old := range slices.Sorted(maps.Keys(renamed)) {
+		pairs = append(pairs, old+" as "+renamed[old])
+	}
+	return strings.Join(pairs, ", ")
 }
 
 func partitionReplanTasks(events []record.Event, active []strategist.Task) (merged []strategist.Task, unfinished []strategist.Task) {

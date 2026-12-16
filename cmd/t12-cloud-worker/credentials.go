@@ -35,6 +35,7 @@ func (c *workerConfig) resolveCredentials(ctx context.Context, home record.Home,
 		}
 		shared = store.SharedFor(who.Email)
 		app := connections.GitHubAppFromEnv(os.Getenv)
+		app.MinLife = connections.JobLife
 		var withhold []string
 		if c.Action != deployAction {
 			withhold = connections.DeployKinds
