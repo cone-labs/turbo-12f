@@ -258,6 +258,42 @@ func TestAUIProjectNeedsAVisualBriefWithEveryField(t *testing.T) {
 	}
 }
 
+func TestTheDesignersLinesReplaceTheSameLinesOfTheCreatorsBrief(t *testing.T) {
+	creator := "Direction: Playful and cozy Christmas arcade game\n" +
+		"Palette: #FFF8F0 warm cream background, #FFFFFF card surface, #1E293B dark slate text, #DC2626 festive red primary\n" +
+		"Typography: Geist Sans for headings and body at 18 px\n" +
+		"Composition: Centered responsive game frame, rounded corners,\n  generous spacing\n" +
+		"Art: Snowy festive yard with cheerful elves\n" +
+		"Screens:\n" +
+		"home: centered card, festive title banner, \"Elf Snowball Fight\", big red \"Play\" button\n" +
+		"results: centered summary card, \"Time's Up!\", \"Play Again\" button\n\n" +
+		"## Footer\n\nOne line of small text."
+	block := designBlock(designPass{System: "optics", Brief: "Direction: Christmas snowball-fight arcade game with a full-bleed snowy yard scene\n" +
+		"Composition: Full-viewport scene, 12px radius\n" +
+		"Screens:\n" +
+		"home: full-bleed snowy yard with red-and-green title banner, \"Elf Snowball Fight\", and Play button"}, designerMock(), designerMock())
+	got := withDesignBlock(creator, block)
+	for _, gone := range []string{"Playful and cozy", "Centered responsive game frame", "generous spacing", "home: centered card"} {
+		if strings.Contains(got, gone) {
+			t.Fatalf("the creator's line the designer rewrote is still there (%q):\n%s", gone, got)
+		}
+	}
+	for _, kept := range []string{"Palette: #FFF8F0", "Typography: Geist Sans", "Art: Snowy festive yard", "results: centered summary card", "## Footer\n\nOne line of small text.", "home: full-bleed snowy yard"} {
+		if !strings.Contains(got, kept) {
+			t.Fatalf("lost %q:\n%s", kept, got)
+		}
+	}
+	if n := strings.Count(got, "Direction:"); n != 1 {
+		t.Fatalf("%d Direction lines:\n%s", n, got)
+	}
+	if b := spec.ParseVisualBrief(got); strings.Contains(b.Lines["home"], "centered") || !strings.Contains(b.Lines["results"], "summary card") {
+		t.Fatalf("a reader of the brief sees home as %q and results as %q", b.Lines["home"], b.Lines["results"])
+	}
+	if again := withDesignBlock(got, block); again != got {
+		t.Fatalf("merging the same block twice changed the brief:\n%s", again)
+	}
+}
+
 func TestACompleteVisualBriefPassesWithOrWithoutTheDesignersBlock(t *testing.T) {
 	mock := designerMock()
 	if gap := briefRefusal("web-app", &mock, completeBrief); gap != "" {

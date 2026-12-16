@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.13"
+const CurrentVersion = "0.3.14"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,15 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.14",
+		Date:    "2026-12-16",
+		Title:   "The designer's look wins over the first draft",
+		Summary: "When the designer rewrites a line of the visual brief, builders now see only the designer's line, so a game's title screen is built as the scene it describes rather than a card.",
+		Changes: []string{
+			"Replaced each line of the first visual brief that the designer rewrites, so builders and the release review read one line per screen.",
+		},
+	},
 	{
 		Version: "0.3.13",
 		Date:    "2026-12-16",
