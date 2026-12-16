@@ -8,6 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Fixed
+
+- A run's GitHub sign-in is renewed unless it lasts the whole job, so a long run no longer ends with a rejected push.
+- Merged parts are pushed to GitHub while the run goes on, and a merged part missing from GitHub is built again.
+
 ## 0.3.15 (2026-12-16)
 
 ### Fixed

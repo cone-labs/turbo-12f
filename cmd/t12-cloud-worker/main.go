@@ -586,12 +586,16 @@ func (c workerConfig) runT12Live(tail *rollingTail, client *ghapi.Client, home r
 		defer close(done)
 		tick := time.NewTicker(kanbanSyncInterval)
 		defer tick.Stop()
-		var lastWarning string
+		var lastWarning, pushed, pushWarning string
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-tick.C:
+				if err := c.pushMerged(prodDir, &pushed); err != nil && ctx.Err() == nil && err.Error() != pushWarning {
+					pushWarning = err.Error()
+					_, _ = fmt.Fprintf(tail, "push of merged parts failed, will try again: %v\n", err)
+				}
 				err := syncLaneIssues(ctx, client, home, reqID, repoSlug, prodDir, project.StagingBranchOf(prodDir), tail)
 				if err != nil && ctx.Err() == nil && err.Error() != lastWarning {
 					lastWarning = err.Error()
@@ -604,6 +608,32 @@ func (c workerConfig) runT12Live(tail *rollingTail, client *ghapi.Client, home r
 	stop()
 	<-done
 	return err
+}
+
+func (c workerConfig) pushMerged(prodDir string, pushed *string) error {
+	if c.Repository == "" || prodDir == "" {
+		return nil
+	}
+	if _, err := os.Stat(filepath.Join(prodDir, ".git")); err != nil {
+		return nil
+	}
+	env := c.gitEnv()
+	var refs, heads []string
+	for _, b := range sharedBranches {
+		if sha, err := runGit(env, prodDir, "rev-parse", "--verify", "refs/heads/"+b); err == nil {
+			refs = append(refs, "refs/heads/"+b)
+			heads = append(heads, b+"="+sha)
+		}
+	}
+	state := strings.Join(heads, " ")
+	if len(refs) == 0 || state == *pushed {
+		return nil
+	}
+	if _, err := runGit(env, prodDir, append([]string{"push", "origin"}, refs...)...); err != nil {
+		return err
+	}
+	*pushed = state
+	return nil
 }
 
 func (cfg workerConfig) startJobRecord() (cloudstate.JobRecord, error) {
