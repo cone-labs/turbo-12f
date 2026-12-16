@@ -12,6 +12,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 - `t12 db statements` shows document reads per kind, such as `[context-state]`, instead of one shared statement.
 
+### Fixed
+
+- A game whose pieces move no longer fails the screen check: the area they move in is masked, not each moving piece.
+
 ## 0.3.11 (2026-12-16)
 
 ### Added
