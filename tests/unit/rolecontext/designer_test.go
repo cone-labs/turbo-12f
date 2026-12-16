@@ -383,6 +383,39 @@ func TestTheDesignersBriefAndTheContextsDesignNotesLiveSideBySide(t *testing.T) 
 	}
 }
 
+func TestTheDesignersScreenLineReplacesTheCreatorsAndTheCreatorStillReadsItsOwn(t *testing.T) {
+	h := newHome(t)
+	f := &fakeHarness{t: t, turns: [][]map[string]any{
+		{args(t, turn1, set("mock_ui", countdownMock("Welcome 2027")), withDesignNotes(bakeryBrief))},
+		{completeDraft(t)},
+	}}
+	d := &designerFake{f: f, answers: [][]map[string]any{{designArgs(set("brief", "Direction: night sky countdown with fireworks over the harbour\nScreens:\nhome: full-bleed night sky, the countdown in the middle, \"Welcome 2027\""))}}}
+	if _, err := rolecontext.Start(h, "r-1", request, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := rolecontext.View(h, "r-1")
+	if design := c.Draft.Design; strings.Contains(design, "home: post list") || strings.Contains(design, "warm bakery journal") ||
+		!strings.Contains(design, "home: full-bleed night sky") || !strings.Contains(design, "post-page: the title") || !strings.Contains(design, "Palette: background #faf3e6") {
+		t.Fatalf("the builders' brief does not hold one line per label with the designer's winning:\n%s", design)
+	}
+	if _, err := rolecontext.Answer(h, "r-1", answerText, d.opts()); err != nil {
+		t.Fatal(err)
+	}
+	var second string
+	for _, s := range f.specs {
+		if strings.Contains(s.Prompt, "## Your earlier draft") {
+			second = s.Prompt
+		}
+	}
+	if !strings.Contains(second, "home: post list newest first") || strings.Contains(second, "full-bleed night sky") {
+		t.Fatalf("the Context creator did not read back its own notes:\n%s", second)
+	}
+	c, _ = rolecontext.View(h, "r-1")
+	if design := c.Draft.Design; strings.Contains(design, "home: post list") || !strings.Contains(design, "home: full-bleed night sky") {
+		t.Fatalf("the next turn brought the creator's screen line back:\n%s", design)
+	}
+}
+
 func withDesignNotes(notes string) func(map[string]any) {
 	return func(m map[string]any) { m["change"].(map[string]any)["design"] = notes }
 }

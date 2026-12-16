@@ -8,6 +8,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Fixed
+
+- The designer's look replaces the same lines of the first brief, so a game's title screen isn't built as a card.
+
 ## 0.3.13 (2026-12-16)
 
 ### Fixed
