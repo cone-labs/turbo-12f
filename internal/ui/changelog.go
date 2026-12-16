@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.11"
+const CurrentVersion = "0.3.12"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,16 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.12",
+		Date:    "2026-12-16",
+		Title:   "Games with moving pieces pass the screen check",
+		Summary: "The screen check now covers the area a game's pieces move in, so a running game no longer fails as an unpredicted change, and database reads are counted per document kind.",
+		Changes: []string{
+			"Masked the area a game's moving pieces stay in, not each piece, so two runs of the same game screen match.",
+			"Counted database reads per document kind, so the usage meter names the documents that cost the most transfer.",
+		},
+	},
 	{
 		Version: "0.3.11",
 		Date:    "2026-12-16",
