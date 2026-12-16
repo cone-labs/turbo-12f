@@ -8,13 +8,16 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.11 (2026-12-16)
+
 ### Added
 
-- `t12 db statements` lists the SQL statements that spent the most database transfer, split out by the usage meter.
+- `t12 db statements` lists the SQL statements that spent the most database transfer, split out by the meter (#171).
 
 ### Fixed
 
-- A live countdown or game loop no longer fails the screen check as an unpredicted change; those parts are masked.
+- A live countdown or game loop no longer fails the screen check as an unpredicted change; those parts are masked
+  (#170).
 
 ## 0.3.10 (2026-12-15)
 
