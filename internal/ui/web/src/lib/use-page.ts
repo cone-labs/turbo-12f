@@ -26,7 +26,8 @@ const SLOW_READ_MS = 30_000
 type WorkSignals = { busy?: boolean; working?: boolean; building?: boolean; activity?: unknown; waitPaused?: boolean; trySite?: { busy?: boolean } }
 
 const isWorkInProgress = (page: WorkSignals | null | undefined): boolean =>
-  page?.waitPaused !== true && (page?.busy === true || page?.working === true || page?.building === true || Boolean(page?.activity) || page?.trySite?.busy === true)
+  page?.trySite?.busy === true ||
+  (page?.waitPaused !== true && (page?.busy === true || page?.working === true || page?.building === true || Boolean(page?.activity)))
 
 export function usePage<T extends object>(path: string, pollMs = 5000, options?: UsePageOptions<T>): Page<T> {
   const [loaded, setLoaded] = useState<Loaded<T> | null>(null)
