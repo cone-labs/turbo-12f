@@ -8,12 +8,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.16 (2026-12-17)
+
 ### Fixed
 
-- A run's GitHub sign-in is renewed unless it lasts the whole job, so a long run no longer ends with a rejected push.
-- Merged parts are pushed to GitHub while the run goes on, and a merged part missing from GitHub is built again.
-- The Try it online link appears when the site is ready, without reloading the page, even when the conversation is
-  waiting for sign-off.
+- A run's GitHub sign-in is renewed unless it lasts the whole job, so a long run's last push is not refused (#187).
+- Merged parts are pushed to GitHub while the run goes on, and a merged part missing from GitHub is built again (#187).
+- The Try it online link appears when the site is ready, without reloading the page (#188).
 
 ## 0.3.15 (2026-12-16)
 
