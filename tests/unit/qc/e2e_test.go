@@ -136,7 +136,7 @@ func TestUICaptureKeepsEveryShotAndRefusesAPageThatIsNotDeterministic(t *testing
 		"stable":                        {shot("a.png", "png-a", true) + shot("b.png", "png-b", true), false, qc.StatusPassed, ""},
 		"stale index of an earlier run": {shot("a.png", "png-a", true) + shot("b.png", "png-b", true), true, qc.StatusPassed, ""},
 		"unstable":                      {shot("a.png", "png-a", true) + shot("b.png", "png-b", false), false, qc.StatusFailed, "not byte-identical"},
-		"canvas masked":                 {shot("a.png", "png-a", true) + maskedShot("b.png", "png-b"), false, qc.StatusPassed, "3D/animated area excluded from the pixel compare"},
+		"canvas masked":                 {shot("a.png", "png-a", true) + maskedShot("b.png", "png-b"), false, qc.StatusPassed, "moving area excluded from the pixel compare"},
 		"no shot":                       {"", false, qc.StatusFailed, "add 'e2e/t12/**/*.ts' to the step globs"},
 	} {
 		t.Run(name, func(t *testing.T) {

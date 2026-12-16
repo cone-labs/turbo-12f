@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.10"
+const CurrentVersion = "0.3.11"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,16 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.11",
+		Date:    "2026-12-16",
+		Title:   "Live timers pass the screen check, and database transfer is split by statement",
+		Summary: "A countdown or game loop no longer reads as an unpredicted screen change, and the usage meter now says which database statements spend the monthly transfer.",
+		Changes: []string{
+			"Masked the parts of a screen that move with the clock, like a countdown or a game loop, so they no longer fail the screen check.",
+			"Split the database transfer meter by statement and added t12 db statements to list the ones that read the most.",
+		},
+	},
 	{
 		Version: "0.3.10",
 		Date:    "2026-12-15",

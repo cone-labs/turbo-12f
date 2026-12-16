@@ -46,7 +46,7 @@ Everything on disk can be rebuilt from GitHub plus the database. An old state ho
 | Migrations | Embedded in `internal/db/schema/migrations` (`0001_infra` to `0018_hosting`), applied once under an advisory lock; `t12 db migrate`, `status`, `compact`, `import` |
 | Test database | `T12_TEST_DATABASE_URL` with `dbtest.New(t)`; `scripts/test-db.sh` starts a local Postgres behind `cmd/t12-neon-local`, reached through `T12_DB_ENDPOINT` |
 | No-network cage | `t12-container` runs a `db.Broker` on a Unix socket (`T12_DB_BROKER`); `DATABASE_URL` never enters the container |
-| Transfer metering | Each process counts the response bytes and HTTPS calls it reads and adds them to its `db_usage` row of the day about once a minute; the Usage page compares them with the Neon plan's monthly transfer |
+| Transfer metering | Each process counts the response bytes and HTTPS calls it reads and adds them to its `db_usage` row of the day about once a minute; the Usage page compares them with the Neon plan's monthly transfer. The same counts split by SQL statement go to `db_statement_usage`, which `t12 db statements` lists |
 
 </Accordion>
 </Accordions>

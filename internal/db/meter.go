@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"log/slog"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -34,7 +35,7 @@ type Meter struct {
 
 func NewMeter(c *Client, source string) *Meter {
 	w := *c
-	w.calls, w.bytes, w.memo = new(atomic.Int64), new(atomic.Int64), new(sync.Map)
+	w.calls, w.bytes, w.stmts, w.memo = new(atomic.Int64), new(atomic.Int64), nil, new(sync.Map)
 	m := &Meter{c: c, w: &w, source: source, every: MeterEvery, now: time.Now}
 	m.last = m.now()
 	return m
@@ -42,6 +43,10 @@ func NewMeter(c *Client, source string) *Meter {
 
 const upsertUsage = `INSERT INTO db_usage (day, source, bytes, calls) VALUES ($1::date, $2, $3, $4)
 ON CONFLICT (day, source) DO UPDATE SET bytes = db_usage.bytes + EXCLUDED.bytes, calls = db_usage.calls + EXCLUDED.calls`
+
+const upsertStatements = `INSERT INTO db_statement_usage (day, source, statement, bytes, calls)
+SELECT $1::date, $2, s, b, n FROM unnest($3::text[], $4::bigint[], $5::bigint[]) AS t(s, b, n)
+ON CONFLICT (day, source, statement) DO UPDATE SET bytes = db_statement_usage.bytes + EXCLUDED.bytes, calls = db_statement_usage.calls + EXCLUDED.calls`
 
 func (m *Meter) Flush(ctx context.Context) error {
 	m.mu.Lock()
@@ -92,6 +97,31 @@ func (m *Meter) flushLocked(ctx context.Context) error {
 		return err
 	}
 	m.sentBytes, m.sentCalls = bytes, calls
+	return m.flushStatements(ctx, day)
+}
+
+// flushStatements runs after the day's total is saved, so a failure here (a database not yet migrated to
+// db_statement_usage) never costs the Usage page its numbers; the counts it held wait for the next flush.
+func (m *Meter) flushStatements(ctx context.Context, day string) error {
+	if m.c.stmts == nil {
+		return nil
+	}
+	held := m.c.stmts.take()
+	if len(held) == 0 {
+		return nil
+	}
+	texts := make(TextArray, 0, len(held))
+	sizes := make(TextArray, 0, len(held))
+	counts := make(TextArray, 0, len(held))
+	for text, e := range byText(held) {
+		texts = append(texts, text)
+		sizes = append(sizes, strconv.FormatInt(e.bytes, 10))
+		counts = append(counts, strconv.FormatInt(e.calls, 10))
+	}
+	if _, err := m.w.Exec(ctx, upsertStatements, day, m.source, texts, sizes, counts); err != nil {
+		m.c.stmts.putBack(held)
+		return err
+	}
 	return nil
 }
 

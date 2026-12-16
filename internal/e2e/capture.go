@@ -73,6 +73,8 @@ const FROZEN_TIME = new Date('%s');
 const OUT = '%s';
 const SETTLE_MS = %d;
 const MOTION = 'canvas, video';
+const LIVE = 'data-t12-live';
+const TICK_MS = 1000;
 // Sonner, Radix and react-toastify toast containers.
 const TOAST_CSS = '[data-sonner-toaster], [data-radix-toast-viewport], .Toastify { visibility: hidden !important; }';
 
@@ -84,10 +86,32 @@ const AXE_SOURCE: string | null = (() => {
   }
 })();
 
+// Records every element's own text and attributes, then on the second call marks the ones that changed, appeared, or
+// draw frames. Runs in the page, so it closes over nothing.
+function scanLive({ mark, motion, live }: { mark: boolean; motion: string; live: string }): void {
+  const sign = (el: Element) =>
+    Array.from(el.childNodes, (n) => (n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '') : '')).join('') +
+    Array.from(el.attributes, (a) => (a.name === live ? '' : ' ' + a.name + '=' + a.value)).join('');
+  const store = globalThis as unknown as { t12Signs?: WeakMap<Element, string> };
+  if (!mark) {
+    const signs = new WeakMap<Element, string>();
+    for (const el of document.querySelectorAll('body *')) signs.set(el, sign(el));
+    store.t12Signs = signs;
+    return;
+  }
+  for (const el of document.querySelectorAll('body *')) {
+    const was = store.t12Signs?.get(el);
+    if (was === undefined || was !== sign(el) || el.matches(motion)) el.setAttribute(live, '');
+  }
+}
+
 const { Before, AfterStep } = createBdd();
 const capturePoints = new Map<string, number>();
 
+// setFixedTime alone holds Date but keeps timers running, so a countdown ticked between the two shots of one screen
+// and failed the byte compare. The installed clock lets the capture pause every timer and frame for its shots.
 Before(async ({ page }) => {
+  await page.clock.install({ time: FROZEN_TIME });
   await page.clock.setFixedTime(FROZEN_TIME);
 });
 
@@ -116,36 +140,66 @@ AfterStep(async ({ page, $step, $testInfo }) => {
   for (const screen of hits) {
     for (const vp of VIEWPORTS) {
       await page.setViewportSize(vp);
-      const layout = await page.evaluate(async () => {
-        await document.fonts.ready;
-        return {
-          unstyled: document.styleSheets.length === 0,
-          overflow: document.documentElement.scrollWidth > window.innerWidth,
-        };
+      await page.evaluate(() => {
+        const { promise, resolve } = Promise.withResolvers<void>();
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        return promise;
       });
-      // A toast comes and goes on its own timers, which the frozen clock does not hold, so the same screen showed
-      // a different toast frame run to run and failed the byte compare. Shots hide toasts; the screen behind them stays.
-      const options = { fullPage: true, animations: 'disabled', caret: 'hide', style: TOAST_CSS } as const;
-      let first = await page.screenshot(options);
-      let second = await page.screenshot(options);
-      const settleBy = Date.now() + SETTLE_MS;
-      while (!first.equals(second) && Date.now() < settleBy) {
-        first = second;
-        second = await page.screenshot(options);
-      }
-      // A canvas (WebGL, Three.js) or a playing video repaints every frame, so no two shots of it are ever byte-identical
-      // and no settle time helps. The factory does not stop the page's frame loop (pausing requestAnimationFrame would
-      // also freeze the app code a step is waiting on); it covers those elements with a solid box and compares the rest.
+      await page.clock.pauseAt(FROZEN_TIME);
+      let layout: { unstyled: boolean; overflow: boolean };
+      let first: Buffer;
+      let second: Buffer;
       let masked = false;
-      if (!first.equals(second) && (await page.locator(MOTION).count()) > 0) {
-        const cover = { ...options, mask: [page.locator(MOTION)] };
-        const a = await page.screenshot(cover);
-        const b = await page.screenshot(cover);
-        if (a.equals(b)) {
-          first = a;
-          second = b;
-          masked = true;
+      try {
+        layout = await page.evaluate(async () => {
+          await document.fonts.ready;
+          return {
+            unstyled: document.styleSheets.length === 0,
+            overflow: document.documentElement.scrollWidth > window.innerWidth,
+          };
+        });
+        // A toast comes and goes on its own timers, so the same screen showed a different toast frame run to run and
+        // failed the byte compare. Shots hide toasts; the screen behind them stays.
+        const options = { fullPage: true, animations: 'disabled', caret: 'hide', style: TOAST_CSS } as const;
+        first = await page.screenshot(options);
+        second = await page.screenshot(options);
+        const settleBy = Date.now() + SETTLE_MS;
+        while (!first.equals(second) && Date.now() < settleBy) {
+          first = second;
+          second = await page.screenshot(options);
         }
+        // A playing video, or a canvas drawn off its own timing, repaints without the paused clock, so no two shots of
+        // it are byte-identical; it is covered with a solid box and the rest is compared.
+        if (!first.equals(second) && (await page.locator(MOTION).count()) > 0) {
+          const cover = { ...options, mask: [page.locator(MOTION)] };
+          const a = await page.screenshot(cover);
+          const b = await page.screenshot(cover);
+          if (a.equals(b)) {
+            first = a;
+            second = b;
+            masked = true;
+          }
+        }
+        // A countdown or a game loop shows whatever second its run had reached, so the baseline and this run pictured
+        // the same screen differently and UI check called it an unpredicted change. One tick of the paused clock shows
+        // which parts move with time; they are covered in every run and the rest is compared. The tick moves the app
+        // on by a second, as the real clock would have.
+        await page.evaluate(scanLive, { mark: false, motion: MOTION, live: LIVE });
+        await page.clock.runFor(TICK_MS);
+        if (!(await page.screenshot(options)).equals(first)) {
+          await page.evaluate(scanLive, { mark: true, motion: MOTION, live: LIVE });
+          const cover = { ...options, mask: [page.locator(` + "`[${LIVE}]`" + `)] };
+          const a = await page.screenshot(cover);
+          await page.clock.runFor(TICK_MS);
+          const b = await page.screenshot(cover);
+          if (a.equals(b)) {
+            first = a;
+            second = b;
+            masked = true;
+          }
+        }
+      } finally {
+        await page.clock.resume();
       }
       let axe: Record<string, number> | undefined;
       if (AXE_SOURCE !== null) {

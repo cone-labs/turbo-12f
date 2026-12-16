@@ -57,6 +57,7 @@ type Client struct {
 	http  *http.Client
 	calls *atomic.Int64
 	bytes *atomic.Int64
+	stmts *stmtTally
 	memo  *sync.Map
 }
 
@@ -87,7 +88,7 @@ func New(cfg Config) (*Client, error) {
 		}
 		cfg.Endpoint = "http://" + brokerHost + "/sql"
 	}
-	return &Client{cfg: cfg, http: hc, calls: new(atomic.Int64), bytes: new(atomic.Int64), memo: new(sync.Map)}, nil
+	return &Client{cfg: cfg, http: hc, calls: new(atomic.Int64), bytes: new(atomic.Int64), stmts: new(stmtTally), memo: new(sync.Map)}, nil
 }
 
 func (c *Client) WithObjects(o ObjectStore) *Client {
@@ -103,7 +104,7 @@ func (c *Client) WithSchema(schema string) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Client{cfg: cfg, http: c.http, calls: c.calls, bytes: c.bytes, memo: new(sync.Map)}, nil
+	return &Client{cfg: cfg, http: c.http, calls: c.calls, bytes: c.bytes, stmts: c.stmts, memo: new(sync.Map)}, nil
 }
 
 func (c *Client) Schema() string { return c.cfg.Schema }
@@ -239,7 +240,7 @@ func (c *Client) run(ctx context.Context, stmts []Stmt, opts BatchOptions, batch
 	attempts := 0
 	for {
 		attempts++
-		results, err = c.attempt(ctx, body, label, asBatch, scoped, len(stmts), opts)
+		results, err = c.attempt(ctx, body, label, stmts[0].SQL, asBatch, scoped, len(stmts), opts)
 		if err == nil || !idempotent || attempts > c.cfg.Retries || ctx.Err() != nil || !errors.Is(err, ErrTransient) {
 			break
 		}
@@ -269,7 +270,7 @@ func (c *Client) run(ctx context.Context, stmts []Stmt, opts BatchOptions, batch
 	return results, nil
 }
 
-func (c *Client) attempt(ctx context.Context, body []byte, label string, asBatch, scoped bool, want int, opts BatchOptions) ([]*Result, error) {
+func (c *Client) attempt(ctx context.Context, body []byte, label, key string, asBatch, scoped bool, want int, opts BatchOptions) ([]*Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.cfg.Endpoint, bytes.NewReader(body))
@@ -293,6 +294,9 @@ func (c *Client) attempt(ctx context.Context, body []byte, label string, asBatch
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
 	c.bytes.Add(int64(len(data)))
+	if c.stmts != nil {
+		c.stmts.add(key, len(data))
+	}
 	if f := trace(); f != nil {
 		_, _ = fmt.Fprintf(f, "%d\t%s\t%s\n", len(data), traceProc(), label)
 	}
