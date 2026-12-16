@@ -8,6 +8,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Fixed
+
+- A live countdown or game loop no longer fails the screen check as an unpredicted change; those parts are masked.
+
 ## 0.3.10 (2026-12-15)
 
 ### Fixed

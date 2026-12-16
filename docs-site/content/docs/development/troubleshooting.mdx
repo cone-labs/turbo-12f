@@ -151,7 +151,7 @@ bin/t12 run --home <HOME> --conversation <ID>
 <Accordion id="ui-check-unpredicted" title="The UI check fails with unpredicted shots">
 
 - **Symptom:** `ui-check` fails with `ui-unpredicted` blocking findings across pages or viewports. In the default `team` flow the screens are checked inside the `qa` step, so the `qa` step fails with these findings once the tests have passed.
-- **Cause:** A shared layout or CSS change altered screens missing from `Predicted` (`internal/roles/uicheck/uicheck.go`).
+- **Cause:** A shared layout or CSS change altered screens missing from `Predicted` (`internal/roles/uicheck/uicheck.go`). Content that changes without the page clock (random data, a value from the network) also differs run to run; parts that change with the clock are masked by the capture script.
 - **Fix:** Compare the before/after screenshot pairs on the Sign-off page in `t12 ui`. Add affected screen IDs to the plan if intentional, or revert the side effect.
 
 </Accordion>
