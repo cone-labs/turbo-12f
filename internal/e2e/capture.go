@@ -75,6 +75,7 @@ const SETTLE_MS = %d;
 const MOTION = 'canvas, video';
 const LIVE = 'data-t12-live';
 const TICK_MS = 1000;
+const LIVE_ROUNDS = 4;
 // Sonner, Radix and react-toastify toast containers.
 const TOAST_CSS = '[data-sonner-toaster], [data-radix-toast-viewport], .Toastify { visibility: hidden !important; }';
 
@@ -86,22 +87,36 @@ const AXE_SOURCE: string | null = (() => {
   }
 })();
 
-// Records every element's own text and attributes, then on the second call marks the ones that changed, appeared, or
-// draw frames. Runs in the page, so it closes over nothing.
+// Records every element's own text, attributes and box, then on the second call marks what changed, appeared, or draws
+// frames. Runs in the page, so it closes over nothing.
 function scanLive({ mark, motion, live }: { mark: boolean; motion: string; live: string }): void {
   const sign = (el: Element) =>
     Array.from(el.childNodes, (n) => (n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '') : '')).join('') +
     Array.from(el.attributes, (a) => (a.name === live ? '' : ' ' + a.name + '=' + a.value)).join('');
-  const store = globalThis as unknown as { t12Signs?: WeakMap<Element, string> };
+  const box = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return [r.x, r.y, r.width, r.height].map(Math.round).join(',');
+  };
+  const store = globalThis as unknown as { t12Signs?: WeakMap<Element, string>; t12Boxes?: WeakMap<Element, string> };
   if (!mark) {
     const signs = new WeakMap<Element, string>();
-    for (const el of document.querySelectorAll('body *')) signs.set(el, sign(el));
+    const boxes = new WeakMap<Element, string>();
+    for (const el of document.querySelectorAll('body *')) {
+      signs.set(el, sign(el));
+      boxes.set(el, box(el));
+    }
     store.t12Signs = signs;
+    store.t12Boxes = boxes;
     return;
   }
   for (const el of document.querySelectorAll('body *')) {
     const was = store.t12Signs?.get(el);
-    if (was === undefined || was !== sign(el) || el.matches(motion)) el.setAttribute(live, '');
+    if (was !== undefined && was === sign(el) && !el.matches(motion)) continue;
+    // A mask covers an element where it is now, so a moving elf was covered at a different place in every shot and the
+    // shots never matched. Cover the nearest ancestor that stayed where it was instead: the arena, not the elf in it.
+    let target: Element | null = el;
+    while (target && store.t12Boxes?.get(target) !== box(target)) target = target.parentElement;
+    (target ?? el).setAttribute(live, '');
   }
 }
 
@@ -186,10 +201,14 @@ AfterStep(async ({ page, $step, $testInfo }) => {
         // on by a second, as the real clock would have.
         await page.evaluate(scanLive, { mark: false, motion: MOTION, live: LIVE });
         await page.clock.runFor(TICK_MS);
-        if (!(await page.screenshot(options)).equals(first)) {
+        const moved = !(await page.screenshot(options)).equals(first);
+        // Each round covers what changed since the last tick, so a part that only starts moving later (a snowball a
+        // rival throws after a cooldown) is covered too.
+        for (let round = 0; moved && !masked && round < LIVE_ROUNDS; round++) {
           await page.evaluate(scanLive, { mark: true, motion: MOTION, live: LIVE });
           const cover = { ...options, mask: [page.locator(` + "`[${LIVE}]`" + `)] };
           const a = await page.screenshot(cover);
+          await page.evaluate(scanLive, { mark: false, motion: MOTION, live: LIVE });
           await page.clock.runFor(TICK_MS);
           const b = await page.screenshot(cover);
           if (a.equals(b)) {
