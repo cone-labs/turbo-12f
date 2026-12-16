@@ -1643,3 +1643,38 @@ test("the test site and the online site are offered only once the factory has bu
   expect(await screen.findByRole("button", { name: /the test site/ })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Try it online for 2 hours" })).toBeTruthy()
 })
+
+test("the Try it online link appears on its own after the worker publishes, even on a conversation waiting for sign-off", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const idle = { state: "none" as const, busy: false, canPublish: true, ttlMinutes: 120, intervalHours: 10 }
+    const bound = { ...conversation, confirmed: "alice@example.com", bound: true, runComplete: true, waitPaused: true }
+    renderConversation({ ...bound, trySite: idle })
+    await act(async () => {})
+    const respond = vi.mocked(api.get).getMockImplementation()!
+    const published = { ...idle, state: "live" as const, url: "https://try-shop.vercel.app", expiresAt: new Date(Date.now() + 7_200_000).toISOString() }
+    let served = 0
+    vi.mocked(api.get).mockImplementation(((path: string, signal?: AbortSignal) => {
+      if (path !== "/api/c/r1/conversation") return respond(path, signal)
+      served++
+      return Promise.resolve({ ...bound, trySite: served < 3 ? { ...idle, state: "building" as const, busy: true } : published })
+    }) as never)
+
+    vi.spyOn(api, "post").mockResolvedValue({} as never)
+    fireEvent.click(await screen.findByRole("button", { name: "Try it online for 2 hours" }))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(screen.getByText("Publishing")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: /try-shop\.vercel\.app/ })).toBeNull()
+
+    for (let tick = 0; tick < 5; tick++) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000)
+      })
+    }
+    expect(screen.getByRole("link", { name: /try-shop\.vercel\.app/ }).getAttribute("href")).toBe("https://try-shop.vercel.app")
+  } finally {
+    vi.useRealTimers()
+  }
+})
