@@ -3,6 +3,7 @@ package record
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 )
@@ -31,13 +32,13 @@ func (c *verifiedLogs) get(req string) verifiedLog {
 	return c.m[req]
 }
 
-func (h Home) storedVerified(req, stamp string) verifiedLog {
+func (h Home) storedVerified(req string) verifiedLog {
 	e := h.eventCache().entry(req)
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	h.seedOne(req, e)
 	sv := e.snapVer
-	if sv.Seq == 0 || sv.Seq > len(e.events) || sv.Files != stamp {
+	if sv.Seq == 0 || sv.Seq > len(e.events) {
 		return verifiedLog{}
 	}
 	at := time.Unix(sv.At, 0)
@@ -45,21 +46,20 @@ func (h Home) storedVerified(req, stamp string) verifiedLog {
 		return verifiedLog{}
 	}
 	last := e.events[sv.Seq-1]
-	return verifiedLog{seq: sv.Seq, prev: last.Prev, hash: last.Hash, files: stamp, at: at}
+	return verifiedLog{seq: sv.Seq, prev: last.Prev, hash: last.Hash, files: sv.Files, at: at}
 }
 
 func (h Home) verifyIncremental(req string) []string {
 	cache := h.verifiedLogs()
 	v := cache.get(req)
-
-	stamp, err := h.fileStamp(req)
+	if v.seq == 0 {
+		v = h.storedVerified(req)
+	}
+	stamp, err := h.fileStamps(req, v.files)
 	if err != nil {
 		return []string{err.Error()}
 	}
-	if v.seq == 0 {
-		v = h.storedVerified(req, stamp)
-	}
-	if v.files != stamp || time.Since(v.at) >= VerifiedFor {
+	if !stamp.keeps(v.files) || time.Since(v.at) >= VerifiedFor {
 		v = verifiedLog{}
 	}
 	after := max(v.seq-1, 0)
@@ -111,7 +111,7 @@ func (h Home) verifyIncremental(req string) []string {
 	}
 	last := events[len(events)-1]
 	cache.mu.Lock()
-	cache.m[req] = verifiedLog{seq: last.Seq, prev: last.Prev, hash: last.Hash, files: stamp, at: at}
+	cache.m[req] = verifiedLog{seq: last.Seq, prev: last.Prev, hash: last.Hash, files: stamp.all, at: at}
 	cache.mu.Unlock()
 	e := h.eventCache().entry(req)
 	e.mu.Lock()
@@ -126,12 +126,32 @@ func (c *verifiedLogs) forget(req string) {
 	c.mu.Unlock()
 }
 
-func (h Home) fileStamp(req string) (string, error) {
-	row, err := h.DB.QueryRow(h.ctx(), `SELECT count(*)::text || ':' || coalesce(sum(rev), 0)::text || ':' || coalesce(max(updated_at)::text, '')
-FROM files WHERE scope = $1`, RequestScope(req))
-	if err != nil {
-		return "", err
+// all is "count:revisions:last change@last creation". kept restates the first part over only the files created by the
+// verified stamp's last creation, so a file added since leaves a verified prefix trusted while any change, move or
+// delete of an older file does not.
+type fileStamps struct {
+	all  string
+	kept string
+}
+
+func (s fileStamps) keeps(verified string) bool {
+	i := strings.LastIndexByte(verified, '@')
+	return i > 0 && s.kept == verified[:i]
+}
+
+func (h Home) fileStamps(req, verified string) (fileStamps, error) {
+	var cutoff any
+	if i := strings.LastIndexByte(verified, '@'); i > 0 && i < len(verified)-1 {
+		cutoff = verified[i+1:]
 	}
-	var s string
-	return s, row.Scan(&s)
+	row, err := h.DB.QueryRow(h.ctx(), `SELECT
+  count(*)::text || ':' || coalesce(sum(rev), 0)::text || ':' || coalesce(max(updated_at)::text, '') || '@' || coalesce(max(created_at)::text, ''),
+  count(*) FILTER (WHERE created_at <= $2::timestamptz)::text || ':' || coalesce(sum(rev) FILTER (WHERE created_at <= $2::timestamptz), 0)::text || ':' ||
+    coalesce((max(updated_at) FILTER (WHERE created_at <= $2::timestamptz))::text, '')
+FROM files WHERE scope = $1`, RequestScope(req), cutoff)
+	if err != nil {
+		return fileStamps{}, err
+	}
+	var s fileStamps
+	return s, row.Scan(&s.all, &s.kept)
 }
