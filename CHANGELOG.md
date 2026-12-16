@@ -8,9 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+## 0.3.15 (2026-12-16)
+
 ### Fixed
 
-- The release review now fails a first screen framed as a card on a plain page when the brief makes it full-bleed.
+- The release review fails a first screen framed as a card on a plain page when the brief makes it full-bleed (#184).
 
 ## 0.3.14 (2026-12-16)
 
