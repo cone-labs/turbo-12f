@@ -64,6 +64,7 @@ type finding struct {
 	Rubric     string   `json:"rubric,omitempty"`
 	BriefQuote string   `json:"brief_quote,omitempty"`
 	factory    bool
+	probe      string
 }
 
 type answer struct {
@@ -255,6 +256,12 @@ func Run(in Input) (Result, error) {
 			proofs = append(slices.Clone(proofs), f)
 			rep.Did = append(rep.Did, "Measured whether the first screen fills the page, as its line of the brief says it does.")
 		}
+		probes, err := interactionFindings(in)
+		if err != nil {
+			return Result{}, err
+		}
+		proofs = append(slices.Clone(proofs), probes...)
+		rep.Did = append(rep.Did, "Pressed every control on both window sizes, let a started round run with nobody playing, and looked for the screens the spec names.")
 		res.Findings, err = replay(in, app, commit, proofs, &rep)
 		if err != nil {
 			return Result{}, err
@@ -334,6 +341,12 @@ func replay(in Input, app served.App, commit string, fs []finding, rep *record.R
 		}
 		if isVisual(f) {
 			scenario += fmt.Sprintf(" (visual rubric %s, brief says %q)", f.Rubric, strings.TrimSpace(f.BriefQuote))
+		}
+		if f.probe != "" {
+			out = append(out, record.Finding{ID: id, Severity: sev, Rule: "explorer",
+				Message: fmt.Sprintf("%s, replayed on a fresh app. %s.%s The probe printed:\n%s\nProbe: assets/%s joined to assets/%s, run with APP=%s.",
+					f.Title, steps, shot, probeLines(output, i, probeFindingTag), f.probe, probeLibFile, in.ServeURL)})
+			continue
 		}
 		out = append(out, record.Finding{ID: id, Severity: sev, Rule: "explorer",
 			Message: fmt.Sprintf("%s%s, replayed on a fresh app. %s.%s Recipe (APP=%s):\n%s", f.Title, scenario, steps, shot, in.ServeURL, f.Recipe)})

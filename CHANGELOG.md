@@ -13,6 +13,8 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - A draft spec now states measurable outcomes and each requirement says which it serves; the spec and the
   acceptance script show the trace from outcome to requirement to scenario, and a draft without it is sent back.
 - `t12 scoreboard` scores a change on how much of it a person weighed, measures outcomes and traces, and compares runs.
+- The release explorer now presses every control and idles a started round itself; dead or mislabelled controls
+  and an opponent scoring while the player does nothing block the release.
 
 ### Changed
 
