@@ -16,6 +16,10 @@ import (
 
 const RefreshMargin = time.Hour
 
+// JobLife is how long a worker job may run (timeout-minutes in .github/workflows/t12-worker.yml) plus a margin, so
+// a token handed to a job must outlast it.
+const JobLife = 6*time.Hour + 15*time.Minute
+
 const (
 	defaultTokenURL = "https://github.com/login/oauth/access_token"
 	maxTokenBody    = 1 << 20
@@ -26,6 +30,7 @@ type GitHubApp struct {
 	ClientSecret string
 	TokenURL     string
 	HTTP         *http.Client
+	MinLife      time.Duration
 }
 
 func GitHubAppFromEnv(getenv func(string) string) GitHubApp {
@@ -130,7 +135,7 @@ func (s Store) GitHubToken(ctx context.Context, email string, app GitHubApp) (st
 			return "", err
 		}
 		exp, _ := strconv.ParseInt(c[FieldExpiresAt], 10, 64)
-		if exp == 0 || time.Unix(exp, 0).After(s.now().Add(RefreshMargin)) {
+		if exp == 0 || time.Unix(exp, 0).After(s.now().Add(cmp.Or(app.MinLife, RefreshMargin))) {
 			return c[FieldAccessToken], nil
 		}
 		if c[FieldRefreshToken] == "" || !app.Enabled() {

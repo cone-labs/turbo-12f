@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 )
 
 type pushFixture struct {
@@ -115,6 +118,31 @@ func TestPushProjectRepoMergesStagingGitHubMoved(t *testing.T) {
 				t.Errorf("a temporary worktree was left behind:\n%s", wts)
 			}
 		})
+	}
+}
+
+func TestAMergedLaneReachesGitHubWhileTheFactoryStillRuns(t *testing.T) {
+	const reqID = "r-20261201-100000-aa09"
+	f := newPushFixture(t)
+	board := newFakeBoard(t)
+	home := newPlannedRequest(t, reqID, "t1")
+	f.factoryMerges("t12/"+reqID+"/t1", "lane.txt", "lane\n")
+
+	bin := filepath.Join(t.TempDir(), "t12")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nsleep 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	prev := kanbanSyncInterval
+	kanbanSyncInterval = 50 * time.Millisecond
+	t.Cleanup(func() { kanbanSyncInterval = prev })
+
+	cfg := workerConfig{HomeDir: home.Dir, State: cloudstate.Open(home), JobKey: reqID, Token: "tok", T12Bin: bin, Repository: "acme/app"}
+	var tail rollingTail
+	if err := cfg.runT12Live(&tail, board.client(), home, reqID, "acme/app", f.prod, "run"); err != nil {
+		t.Fatalf("runT12Live: %v", err)
+	}
+	if !f.originHas("staging", "lane.txt") {
+		t.Fatal("a lane merged while t12 ran stayed on the worker until the job ended")
 	}
 }
 

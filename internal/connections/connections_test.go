@@ -9,7 +9,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -216,6 +218,47 @@ func TestGitHubTokenRefreshesBeforeItExpires(t *testing.T) {
 	st, _ := s.List("ada@x.test")
 	if st[0].Label != "ada" || st[0].ExpiresAt == "" {
 		t.Fatalf("status = %+v", st[0])
+	}
+}
+
+func TestGitHubTokenForAJobOutlastsTheJob(t *testing.T) {
+	s := newStore(t, "ada@x.test")
+	now := time.Now()
+	s = s.WithClock(func() time.Time { return now })
+	gh := newFakeGitHub(t)
+	app := GitHubApp{ClientID: "id", ClientSecret: "secret", TokenURL: gh.server.URL, MinLife: JobLife}
+	must(t, s.SaveGitHub("ada@x.test", "ada", GitHubToken{AccessToken: "ghu_old", RefreshToken: "ghr_old", ExpiresIn: 8 * 3600, RefreshExpiresIn: 180 * 86400}))
+
+	early := s.WithClock(func() time.Time { return now.Add(time.Hour) })
+	tok, err := early.GitHubToken(context.Background(), "ada@x.test", app)
+	must(t, err)
+	if tok != "ghu_old" || gh.calls.Load() != 0 {
+		t.Fatalf("a token with 7h left was refreshed for a %v job: %q after %d calls", JobLife, tok, gh.calls.Load())
+	}
+	later := s.WithClock(func() time.Time { return now.Add(2 * time.Hour) })
+	tok, err = later.GitHubToken(context.Background(), "ada@x.test", app)
+	must(t, err)
+	if tok != "ghu_new1" || gh.calls.Load() != 1 {
+		t.Fatalf("a token with 6h left was kept for a job that may run %v: %q after %d calls", JobLife, tok, gh.calls.Load())
+	}
+	tok, err = later.GitHubToken(context.Background(), "ada@x.test", app)
+	must(t, err)
+	if tok != "ghu_new1" || gh.calls.Load() != 1 {
+		t.Fatalf("a token with 8h left was refreshed again: %q after %d calls", tok, gh.calls.Load())
+	}
+}
+
+func TestJobLifeCoversTheWorkflowTimeout(t *testing.T) {
+	raw, err := os.ReadFile("../../.github/workflows/t12-worker.yml")
+	must(t, err)
+	m := regexp.MustCompile(`timeout-minutes:\s*(\d+)`).FindSubmatch(raw)
+	if m == nil {
+		t.Fatal("the worker workflow sets no timeout-minutes")
+	}
+	minutes, err := strconv.Atoi(string(m[1]))
+	must(t, err)
+	if JobLife <= time.Duration(minutes)*time.Minute || JobLife >= 8*time.Hour {
+		t.Fatalf("JobLife = %v must exceed the workflow's %d minutes and stay under a GitHub token's 8 hours", JobLife, minutes)
 	}
 }
 

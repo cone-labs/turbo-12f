@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.15"
+const CurrentVersion = "0.3.16"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,17 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.16",
+		Date:    "2026-12-17",
+		Title:   "A long run no longer loses its built parts",
+		Summary: "A run keeps its GitHub sign-in for the whole job and puts each merged part on GitHub as it goes, so a late failure can no longer leave an empty repository behind a finished build.",
+		Changes: []string{
+			"Renewed a run's GitHub sign-in at the start unless it lasts the longest job, so the final push is not refused.",
+			"Pushed merged parts to GitHub while the run goes on, and built again any part the record calls merged that GitHub does not hold.",
+			"Showed the Try it online link as soon as the site is ready, without reloading the page.",
+		},
+	},
 	{
 		Version: "0.3.15",
 		Date:    "2026-12-16",
