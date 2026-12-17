@@ -8,6 +8,10 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- `t12 scoreboard` scores a change on how much of it a person weighed, measures outcomes and traces, and compares runs.
+
 ## 0.3.16 (2026-12-17)
 
 ### Fixed
