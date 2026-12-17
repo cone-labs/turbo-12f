@@ -117,7 +117,7 @@ func Score(c spec.Change) Metrics {
 				}
 			}
 		}
-		if r.Priority != spec.Must && r.Priority != spec.Should {
+		if r.Priority != spec.Must && r.Priority != spec.Should || r.Keeps || l.Capability == spec.QualityCapability {
 			continue
 		}
 		if len(c.Outcomes) > 0 {
