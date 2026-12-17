@@ -6,21 +6,21 @@ breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
 security reports as [`SECURITY.md`](SECURITY.md) describes.
 
-## Unreleased
+## 0.3.18 (2026-12-18)
 
 ### Added
 
 - Every screen gets a brief (outcome served, one primary action, states, real words, controls); a draft whose button
-  says Back to Game but opens the title, or whose game has no rules, is sent back, and the designer works from it.
+  says Back to Game but opens the title, or whose game has no rules, is sent back, and the designer uses it (#194).
 - The release explorer now presses every control and idles a started round itself; dead or mislabelled controls
-  and an opponent scoring while the player does nothing block the release.
+  and an opponent scoring while the player does nothing block the release (#194).
 
 ### Fixed
 
 - A new conversation can no longer be confirmed into a project that already has that name; the suggested name skips
-  names in use, so a first draft stops rewriting the last project.
+  names in use, so a first draft stops rewriting the last project (#195).
 - The release waits while any part is unmerged or stuck, so it no longer opens a release pull request and fix lanes
-  on a tree that is missing parts.
+  on a tree that is missing parts (#195).
 
 ## 0.3.17 (2026-12-17)
 
