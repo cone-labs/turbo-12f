@@ -346,6 +346,7 @@ func Lint(c Change) []Problem {
 		add(RuleIntegration, "", "%s", p)
 	}
 	lintOutcomes(c, add)
+	lintScreens(c, add)
 	return out
 }
 

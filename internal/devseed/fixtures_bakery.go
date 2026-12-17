@@ -237,6 +237,30 @@ func bakeryMockUIChange(req string) spec.Change {
 				},
 			},
 		},
+		Screens: []spec.ScreenBrief{
+			{
+				ID: "home", Title: "Holiday Storefront", Serves: []string{"O1"},
+				Purpose:       "Browse the holiday products and start a box reservation.",
+				PrimaryAction: spec.ScreenAction{Label: "Browse holiday boxes", LeadsTo: "boxes"},
+				Hierarchy:     []string{"the headline Warm loaves & holiday pastry boxes", "three product rows with prices", "the Browse holiday boxes button"},
+				States:        []spec.ScreenState{{Name: "list", Sees: "the three featured products, each with its price"}},
+				Content:       spec.ScreenContent{Heading: "Warm loaves & holiday pastry boxes", Words: []string{"Baked fresh every morning on Elm Street."}},
+				Controls:      []spec.ScreenControl{{Label: "Browse holiday boxes", Does: "opens the gift box details", LeadsTo: "boxes"}},
+			},
+			{
+				ID: "boxes", Title: "Gift Box Details", Serves: []string{"O1"},
+				Purpose:       "Pick a Pickup Window and send the box request.",
+				PrimaryAction: spec.ScreenAction{Label: "Request a box", Effect: "sends the inquiry and shows the chosen Pickup Window on the confirmation"},
+				Hierarchy:     []string{"the headline Pick your morning slot", "the Pickup Window rows with the slots left", "the Request a box button"},
+				States: []spec.ScreenState{
+					{Name: "open", Sees: "every Pickup Window with the number of slots left"},
+					{Name: "full", Sees: "the full window disabled with a prompt to pick another"},
+					{Name: "sent", Sees: "the confirmation with the chosen Pickup Window"},
+				},
+				Content:  spec.ScreenContent{Heading: "Pick your morning slot", Words: []string{"All boxes are packed 30 minutes before your selected pickup window."}},
+				Controls: []spec.ScreenControl{{Label: "Request a box", Does: "sends the inquiry for the chosen Pickup Window"}},
+			},
+		},
 		Glossary: []spec.Term{
 			{Term: "Pickup Window", Meaning: "A two-hour morning or midday slot when reserved holiday boxes can be collected."},
 		},

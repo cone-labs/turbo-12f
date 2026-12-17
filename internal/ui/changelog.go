@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.17"
+const CurrentVersion = "0.3.18"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,18 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.18",
+		Date:    "2026-12-18",
+		Title:   "Every screen has a brief, and a release waits for every part",
+		Summary: "Screens are briefed before they are built, the release review presses every control, a new project can no longer overwrite an old one, and the release waits until every part is merged.",
+		Changes: []string{
+			"Wrote a brief for every screen, with the outcome it serves, its one main action, its states and its real controls, and sent a draft back when a button leads somewhere its label does not say.",
+			"Made the release review press every control and idle a started round, so dead or mislabelled controls and an opponent that scores alone block the release.",
+			"Refused to confirm a new conversation into a project that already has that name, and suggested a free name instead.",
+			"Held the release until every part is merged, so a stuck part no longer ends with a release pull request that is missing it.",
+		},
+	},
 	{
 		Version: "0.3.17",
 		Date:    "2026-12-17",

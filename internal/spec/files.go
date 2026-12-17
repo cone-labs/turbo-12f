@@ -37,8 +37,8 @@ func Files(c Change) []File {
 	for _, cp := range c.Capabilities {
 		files = append(files, File{path.Join("specs", cp.Name, "spec.md"), renderCapability(cp)})
 	}
-	if strings.TrimSpace(c.Design) != "" {
-		files = append(files, File{"design.md", strings.TrimSpace(c.Design) + "\n"})
+	if design := withScreens(c.Design, c); design != "" {
+		files = append(files, File{"design.md", design + "\n"})
 	}
 	if len(c.Attachments) > 0 {
 		raw, _ := json.MarshalIndent(c.Attachments, "", "  ")

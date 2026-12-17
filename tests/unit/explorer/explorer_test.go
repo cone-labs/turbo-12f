@@ -284,6 +284,7 @@ func TestWithoutAVisualBriefTheExplorerJudgesNoLookAndSendsNoBrief(t *testing.T)
 	res, err := explorer.Run(explorer.Input{Home: home, Request: req, Lane: "release", Worktree: dir,
 		Serve: []string{"npm", "run", "serve"}, ServeURL: "http://127.0.0.1:8787",
 		Agent:    &readonlysession.Options{Session: session, BunBin: "/usr/bin/bun"},
+		Exec:     func(runner.Spec) (runner.Observation, error) { return runner.Observation{}, nil },
 		CageExec: func(string) (string, error) { return "", nil }})
 	if err != nil {
 		t.Fatal(err)

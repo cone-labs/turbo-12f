@@ -258,6 +258,8 @@ type Change struct {
 	Glossary        []Term                     `json:"glossary"`
 	Decisions       []Decision                 `json:"decisions,omitempty"`
 	Outcomes        []Outcome                  `json:"outcomes,omitempty"`
+	Screens         []ScreenBrief              `json:"screens,omitempty"`
+	GameRules       *GameRules                 `json:"game_rules,omitempty"`
 	Design          string                     `json:"design,omitempty"`
 	Attachments     []Attachment               `json:"attachments,omitempty"`
 	Integrations    []integrations.Integration `json:"integrations,omitempty"`

@@ -15,7 +15,7 @@ var lockedPrompts = map[string]struct {
 }{
 	"prompts/context-creator.md":          {6, "4b937e59fd0b"},
 	"prompts/context-creator-turn.md":     {5, "67d3169aa7b9"},
-	"prompts/context-spec-writer.md":      {2, "0109df67cb5f"},
+	"prompts/context-spec-writer.md":      {4, "4d5812e17ef7"},
 	"prompts/context-spec-writer-turn.md": {1, "498a4e1be5ea"},
 	"prompts/context-builder.md":          {2, "28d26047b62a"},
 	"prompts/context-builder-turn.md":     {1, "0c44f89260bc"},

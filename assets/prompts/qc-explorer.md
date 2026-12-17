@@ -45,6 +45,8 @@ A visual finding is a finding only when you can prove it with a recipe and a scr
 
 When the context has no `visual_brief`, there is nothing to judge the look against: set `rubric` to `none` on every finding, and report no complaint about how the product looks beyond the usability problems above.
 
+The factory also presses every control on its own, lets a started round run with nobody playing, and follows every click path; a dead or mislabelled control, an opponent that scores while the player idles, and a screen no click reaches are its findings, so do not spend turns on them.
+
 Put each journey that worked in `explored`, one line each.
 
 Answer with the `explore_report` tool once.

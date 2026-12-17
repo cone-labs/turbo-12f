@@ -588,10 +588,10 @@ func TestTokensArePooledAndOnlyTheTaskThatEmptiesThePoolPauses(t *testing.T) {
 		"t2/engineer": {record.Fail},
 	}}
 	if err := orchestrator.Run(cfg, s.steps()); err != nil {
-		t.Fatalf("the request must release the task that finished: %v", err)
+		t.Fatalf("a paused task must end the run cleanly: %v", err)
 	}
-	if count(s.calls, "t1/merge") != 1 || slices.Contains(s.calls, "t2/merge") || slices.Contains(s.calls, "t3/analyze") || !slices.Contains(s.calls, "release/release") {
-		t.Fatalf("calls %v: t1 spends the pool's 3 tokens and merges; t2 pauses; t3 waits on t2; the release opens", s.calls)
+	if count(s.calls, "t1/merge") != 1 || slices.Contains(s.calls, "t2/merge") || slices.Contains(s.calls, "t3/analyze") || slices.Contains(s.calls, "release/release") {
+		t.Fatalf("calls %v: t1 spends the pool's 3 tokens and merges; t2 pauses; t3 waits on t2; the release waits for both", s.calls)
 	}
 	paused, err := orchestrator.Paused(home, "r-1")
 	if err != nil || len(paused) != 2 || !strings.Contains(paused["t2"], "retry tokens are used up") || !strings.Contains(paused["t3"], "depends on t2") {
