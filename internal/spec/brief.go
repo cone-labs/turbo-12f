@@ -13,12 +13,13 @@ var (
 )
 
 type VisualBrief struct {
-	Sections map[string]string
-	Lines    map[string]string
+	Sections    map[string]string
+	Lines       map[string]string
+	ScreenLines map[string]string
 }
 
 func ParseVisualBrief(design string) VisualBrief {
-	b := VisualBrief{Sections: map[string]string{}, Lines: map[string]string{}}
+	b := VisualBrief{Sections: map[string]string{}, Lines: map[string]string{}, ScreenLines: map[string]string{}}
 	current := ""
 	for _, line := range strings.Split(design, "\n") {
 		m := briefLineRe.FindStringSubmatch(line)
@@ -29,6 +30,9 @@ func ParseVisualBrief(design string) VisualBrief {
 			continue
 		case m != nil:
 			b.Lines[strings.ToLower(m[1])] += m[2] + "\n"
+			if current == "screens" {
+				b.ScreenLines[strings.ToLower(m[1])] += m[2] + "\n"
+			}
 		case strings.HasPrefix(strings.TrimSpace(line), "#"):
 			current = ""
 			continue

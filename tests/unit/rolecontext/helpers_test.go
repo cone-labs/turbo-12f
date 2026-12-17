@@ -38,6 +38,26 @@ const turn1 = `{
       "persona": "customer", "task": "opens the home page to read the newest post",
       "measure": "sees the newest post first and a No posts yet message when there is none"
     }],
+    "screens": [
+      {
+        "id": "home", "title": "Home", "serves": ["O1"],
+        "purpose": "Read the newest post of the bakery.",
+        "primary_action": {"label": "Read the newest post", "leads_to": "post-page"},
+        "hierarchy": ["the newest post title and date", "the list of older posts", "the footer with the opening hours"],
+        "states": [{"name": "empty", "sees": "the message No posts yet"}, {"name": "list", "sees": "posts newest first, each with its date"}],
+        "content": {"heading": "The bakery journal", "words": ["No posts yet"]},
+        "controls": [{"label": "Read the newest post", "does": "opens the newest post", "leads_to": "post-page"}]
+      },
+      {
+        "id": "post-page", "title": "Post", "serves": ["O1"],
+        "purpose": "Read one post to the end.",
+        "primary_action": {"label": "Back to Home", "leads_to": "home"},
+        "hierarchy": ["the post title", "the date", "the text in one column"],
+        "states": [{"name": "found", "sees": "the title, the date and the text"}, {"name": "missing", "sees": "the message This post does not exist"}],
+        "content": {"heading": "The post's own title"},
+        "controls": [{"label": "Back to Home", "does": "returns to the list of posts", "leads_to": "home"}]
+      }
+    ],
     "capabilities": [
       {
         "name": "posts",

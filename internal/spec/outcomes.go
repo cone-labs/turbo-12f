@@ -143,13 +143,20 @@ func writeOutcomeTrace(b *strings.Builder, c Change) {
 		return
 	}
 	rows, unserved := traceOutcomes(c)
-	b.WriteString("| Outcome | Measure | Requirements | Scenarios |\n|---|---|---|---|\n")
+	screens := len(c.Screens) > 0
+	extra := func(s string) string {
+		if screens {
+			return " " + s + " |"
+		}
+		return ""
+	}
+	b.WriteString("| Outcome | Measure | Requirements | Scenarios |" + extra("Screens") + "\n|---|---|---|---|" + extra("---") + "\n")
 	for _, row := range rows {
 		o := row.Outcome
-		fmt.Fprintf(b, "| %s: %s | %s | %s | %s |\n", o.ID, oneLine(o.Statement), oneLine(o.Measure), joinOrNone(row.Requirements), joinOrNone(row.Scenarios))
+		fmt.Fprintf(b, "| %s: %s | %s | %s | %s |%s\n", o.ID, oneLine(o.Statement), oneLine(o.Measure), joinOrNone(row.Requirements), joinOrNone(row.Scenarios), extra(joinOrNone(screensServing(c, o.ID))))
 	}
 	if len(unserved.Requirements) > 0 {
-		fmt.Fprintf(b, "| %s | | %s | %s |\n", traceUnservedRowLabel, joinOrNone(unserved.Requirements), joinOrNone(unserved.Scenarios))
+		fmt.Fprintf(b, "| %s | | %s | %s |%s\n", traceUnservedRowLabel, joinOrNone(unserved.Requirements), joinOrNone(unserved.Scenarios), extra(""))
 	}
 	b.WriteString("\n")
 }

@@ -8,6 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- Every screen gets a brief (outcome served, one primary action, states, real words, controls); a draft whose button
+  says Back to Game but opens the title, or whose game has no rules, is sent back, and the designer works from it.
+
 ## 0.3.17 (2026-12-17)
 
 ### Added

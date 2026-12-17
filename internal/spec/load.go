@@ -83,7 +83,7 @@ func LoadFrom(read func(name string) (string, error), id string) (Change, error)
 		return Change{}, err
 	}
 	if text, err := read("design.md"); err == nil {
-		c.Design = strings.TrimSpace(text)
+		c.Design, c.Screens, c.GameRules = splitScreens(text)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return Change{}, err
 	}

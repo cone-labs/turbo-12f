@@ -446,7 +446,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 
 	missing := m.MustHaves.Missing()
 	ready := len(missing) == 0 && len(openPoints(m.Questions)) == 0
-	if st.visualBriefGap(cmp.Or(m.MockUI, st.MockUI), m.Change.Design) != "" {
+	if st.visualBriefGap(cmp.Or(m.MockUI, st.MockUI), m.Change.Design) != "" || st.screenBriefGap(cmp.Or(m.MockUI, st.MockUI), m.Change, m.MustHaves) != "" {
 		ready = false
 	}
 	var rev *review
