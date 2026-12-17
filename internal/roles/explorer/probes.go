@@ -55,8 +55,13 @@ type expectedScreen struct {
 	Title string `json:"title,omitempty"`
 }
 
-// The change's screens are not on the explorer's input yet; the reach probe runs only once this returns them.
-func expectedScreens(in Input) []expectedScreen { return nil }
+func expectedScreens(in Input) []expectedScreen {
+	out := make([]expectedScreen, 0, len(in.ScreenRefs))
+	for _, r := range in.ScreenRefs {
+		out = append(out, expectedScreen{ID: r.ID, Title: r.Title})
+	}
+	return out
+}
 
 func interactionFindings(in Input) ([]finding, error) {
 	lib, err := fs.ReadFile(factory.Files, probeLibFile)

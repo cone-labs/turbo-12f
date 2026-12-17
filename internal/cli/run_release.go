@@ -264,7 +264,7 @@ func (s *runSession) releaseChecks(c orchestrator.Ctx) (release.Checks, error) {
 		}
 		ro := s.roAgent("qc-explorer", cage)
 		ex, err := explorer.Run(explorer.Input{Home: s.h, Request: c.Request, Lane: rc.Lane, Worktree: wt, Serve: s.cmds.Serve, ServeURL: s.p.ServeURL,
-			Image: s.p.CageImage, Scenarios: scenarios, Brief: brief, Screens: screens, TestCommands: [][]string{s.cmds.Unit},
+			Image: s.p.CageImage, Scenarios: scenarios, Brief: brief, Screens: screens, ScreenRefs: s.change.ScreenRefs(), TestCommands: [][]string{s.cmds.Unit},
 			Agent: &ro})
 		if err != nil {
 			return checks, err

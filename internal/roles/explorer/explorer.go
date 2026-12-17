@@ -41,6 +41,7 @@ type Input struct {
 	Scenarios     []spec.Scenario
 	Brief         string
 	Screens       []spec.Term
+	ScreenRefs    []spec.ScreenRef
 	Agent         *readonlysession.Options
 	TestCommands  [][]string
 	Exec          func(runner.Spec) (runner.Observation, error)
