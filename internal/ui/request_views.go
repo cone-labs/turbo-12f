@@ -840,7 +840,7 @@ func mustHaveViewsOf(mh, inherited spec.MustHaves) []mustHaveStatusView {
 			Label:     spec.MustHaveLabels[key],
 			Given:     item.Given(),
 			Summary:   strings.TrimSpace(item.Text),
-			Inherited: item.Given() && item == inherited.Get(key),
+			Inherited: item.Given() && item.Text == inherited.Get(key).Text && item.Quote == inherited.Get(key).Quote,
 		})
 	}
 	return out

@@ -27,6 +27,21 @@ const (
 
 var Sources = []Source{Said, Accepted, DecidedForYou}
 
+type Basis string
+
+const (
+	BasisSaid      Basis = "said"
+	BasisChose     Basis = "chose"
+	BasisDefaulted Basis = "defaulted"
+)
+
+var Bases = []Basis{BasisSaid, BasisChose, BasisDefaulted}
+
+type Alternative struct {
+	Label    string `json:"label"`
+	Tradeoff string `json:"tradeoff"`
+}
+
 const QualityCapability = "quality"
 
 type Scenario struct {
@@ -39,12 +54,21 @@ type Scenario struct {
 	Error    bool     `json:"error,omitempty"`
 }
 
+type Outcome struct {
+	ID        string `json:"id"`
+	Statement string `json:"statement"`
+	Persona   string `json:"persona"`
+	Task      string `json:"task"`
+	Measure   string `json:"measure"`
+}
+
 type Requirement struct {
 	ID        string     `json:"id"`
 	Title     string     `json:"title"`
 	Text      string     `json:"text"`
 	Priority  Priority   `json:"priority"`
 	Source    Source     `json:"source"`
+	Serves    []string   `json:"serves,omitempty"`
 	Decision  string     `json:"decision,omitempty"`
 	Turn      int        `json:"turn,omitempty"`
 	Keeps     bool       `json:"keeps,omitempty"`
@@ -117,11 +141,15 @@ type Decision struct {
 }
 
 type MustHave struct {
-	Text  string `json:"text,omitempty"`
-	Quote string `json:"quote,omitempty"`
+	Text         string        `json:"text,omitempty"`
+	Quote        string        `json:"quote,omitempty"`
+	Basis        Basis         `json:"basis,omitempty"`
+	Alternatives []Alternative `json:"alternatives,omitempty"`
 }
 
 func (m MustHave) Given() bool { return strings.TrimSpace(m.Text) != "" }
+
+func (m MustHave) Weighed() bool { return m.Basis == BasisSaid || m.Basis == BasisChose }
 
 type MustHaves struct {
 	Goal        MustHave `json:"goal"`
@@ -133,6 +161,8 @@ type MustHaves struct {
 }
 
 var MustHaveKeys = []string{"goal", "users", "pages", "core_journey", "look", "out_of_scope"}
+
+var ProductDefiningKeys = []string{"pages", "core_journey", "look"}
 
 var MustHaveLabels = map[string]string{
 	"goal":         "Goal",
@@ -227,6 +257,7 @@ type Change struct {
 	Capabilities    []Capability               `json:"capabilities"`
 	Glossary        []Term                     `json:"glossary"`
 	Decisions       []Decision                 `json:"decisions,omitempty"`
+	Outcomes        []Outcome                  `json:"outcomes,omitempty"`
 	Design          string                     `json:"design,omitempty"`
 	Attachments     []Attachment               `json:"attachments,omitempty"`
 	Integrations    []integrations.Integration `json:"integrations,omitempty"`
