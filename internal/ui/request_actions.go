@@ -238,6 +238,10 @@ func (s *Server) confirmRequest(v viewer, id, name string, autostart bool) error
 			if terr := s.refuseTakenName(st, v.User, projectName); terr != nil {
 				return terr
 			}
+			if _, registered, _ := s.Home.FindProjectByName(projectName); registered {
+				return conflictErr(fmt.Errorf("a project called %s already exists, and this conversation would rewrite it: "+
+					"to change that project, start the conversation inside it; otherwise choose another name", projectName))
+			}
 			dir = record.ProjectDir(s.Home.Dir, projectName)
 			if cerr := s.claimNewProject(v.User, projectName, a.DraftTeam); cerr != nil {
 				return conflictErr(cerr)
