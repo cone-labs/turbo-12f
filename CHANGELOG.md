@@ -8,6 +8,17 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- A draft spec now states measurable outcomes and each requirement says which it serves; the spec and the
+  acceptance script show the trace from outcome to requirement to scenario, and a draft without it is sent back.
+- `t12 scoreboard` scores a change on how much of it a person weighed, measures outcomes and traces, and compares runs.
+
+### Changed
+
+- Pages, core journey and look need a pick from options with tradeoffs; a bare "yes" or "you decide" is not enough.
+- Each must-have records whether it was chosen, said or defaulted; the plan and proposal show it and flag defaults.
+
 ## 0.3.16 (2026-12-17)
 
 ### Fixed

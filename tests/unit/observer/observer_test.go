@@ -375,10 +375,12 @@ func readyDraft() spec.Change {
 			Pages:       spec.MustHave{Text: "Home with the newest posts; one page per post", Quote: "a home page and a page per post"},
 			Look:        spec.MustHave{Text: "Warm and calm: cream background, brown accent, 17 px serif body text", Quote: "warm, like a bakery"},
 		},
+		Outcomes: []spec.Outcome{{ID: "O1", Statement: "Customers see what is new at the bakery at once", Persona: "customer",
+			Task: "opens the home page to read the newest post", Measure: "sees the newest post first on the home page"}},
 		Capabilities: []spec.Capability{
 			{Name: "posts", Story: "As a customer, I want to read the bakery's posts, so that I know what is new.",
 				Requirements: []spec.Requirement{
-					{ID: "BLOG-REQ-001", Title: "List posts", Priority: spec.Must, Source: spec.Said, Turn: 1,
+					{ID: "BLOG-REQ-001", Title: "List posts", Priority: spec.Must, Source: spec.Said, Turn: 1, Serves: []string{"O1"},
 						Text: "The blog SHALL list every published post, newest first.",
 						Scenarios: []spec.Scenario{{
 							ID: "BLOG-SC-001", Name: "Customer sees newest first",

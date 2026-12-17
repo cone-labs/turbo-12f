@@ -24,6 +24,14 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/ui"
 )
 
+func weighedQuestion(key, text string, options ...string) map[string]any {
+	opts := make([]map[string]any, len(options))
+	for i, o := range options {
+		opts[i] = map[string]any{"label": o, "value": o, "outcome": "option-" + string(rune('a'+i)), "tradeoff": "Gain one thing, give up another.", "recommended": i == 0}
+	}
+	return map[string]any{"must_have": key, "text": text, "kind": "single_choice", "recommended": options[0], "options": opts}
+}
+
 func TestBackendRunAskConnectAndDispatch(t *testing.T) {
 	t.Setenv(connections.SharedEnv, "1")
 	var dispatchedAction string
@@ -55,16 +63,20 @@ func TestBackendRunAskConnectAndDispatch(t *testing.T) {
 			},
 			"questions": []map[string]any{
 				{"must_have": "users", "text": "Who reads it?", "recommended": "Local customers and the owner"},
-				{"must_have": "pages", "text": "Which pages?", "recommended": "Home, Post, About"},
-				{"must_have": "core_journey", "text": "Main journey?", "recommended": "Browse and read posts"},
-				{"must_have": "look", "text": "Visual look?", "recommended": "Warm cream and brown serif"},
+				weighedQuestion("pages", "Which pages?", "Home, Post, About", "Home only", "Shop and cart"),
+				weighedQuestion("core_journey", "Main journey?", "Browse and read posts", "Order a loaf", "Follow the baker"),
+				weighedQuestion("look", "Visual look?", "Warm cream and brown serif", "Crisp white and sans", "Dark and bold"),
 				{"must_have": "out_of_scope", "text": "What is out of scope?", "recommended": "No online payments"},
 			},
 			"defaults_used": []string{},
 			"change": map[string]any{
-				"id":       "bakery-blog",
-				"title":    "Bakery blog",
-				"why":      "Share bakery stories",
+				"id":    "bakery-blog",
+				"title": "Bakery blog",
+				"why":   "Share bakery stories",
+				"outcomes": []map[string]any{{
+					"id": "O1", "statement": "Visitors learn about the daily bakes", "persona": "visitor",
+					"task": "opens the home page", "measure": "sees the recent posts on the home page",
+				}},
 				"glossary": []map[string]any{{"term": "Post", "meaning": "A baked goods article"}},
 				"capabilities": []map[string]any{{
 					"name":  "blog-home",
@@ -72,6 +84,7 @@ func TestBackendRunAskConnectAndDispatch(t *testing.T) {
 					"type":  "feature",
 					"requirements": []map[string]any{{
 						"id":       "BLOG-REQ-001",
+						"serves":   []string{"O1"},
 						"title":    "Show posts",
 						"text":     "The home page SHALL list recent posts.",
 						"priority": "must",

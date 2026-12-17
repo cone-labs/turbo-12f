@@ -12,12 +12,12 @@ import (
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 )
 
-func TestAHandedBackMustHaveTakesTheRecommendationsOfTheQuestionsAskedAboutIt(t *testing.T) {
+func TestAHandBackInDailyModeAsksEveryPagesQuestionAgainInsteadOfTakingTheRecommendations(t *testing.T) {
 	h := newHome(t)
 	asked := func(m map[string]any) {
 		m["questions"] = []any{
-			map[string]any{"must_have": "pages", "text": "How should the home page look?", "recommended": "Home page: the newest post large at the top"},
-			map[string]any{"must_have": "pages", "text": "How should a post page look?", "recommended": "Post page: the title, the date, then the text"},
+			askedWeighed("pages", "How should the home page look?", "Home page"),
+			askedWeighed("pages", "How should a post page look?", "Post page"),
 		}
 	}
 	f := &fakeHarness{t: t, turns: [][]map[string]any{
@@ -40,10 +40,17 @@ func TestAHandedBackMustHaveTakesTheRecommendationsOfTheQuestionsAskedAboutIt(t 
 	if by := events[slices.IndexFunc(events, func(e record.Event) bool { return e.Type == record.EvInput && e.Detail["turn"] == 2.0 })].Detail["by"]; by != "observer" {
 		t.Errorf("the Observer's answer records by %v", by)
 	}
-	plain := res.Plain
-	want := "Home page: the newest post large at the top; Post page: the title, the date, then the text"
-	if !strings.Contains(string(plain), want) {
-		t.Fatalf("the handed-back pages did not take the recommendations the factory last offered, %q:\n%s", want, plain)
+	if strings.Contains(string(res.Plain), "Home page: plain and quick") || !slices.Contains(res.Missing, "pages") {
+		t.Fatalf("the hand-back filled the pages from the recommendations: missing %v\n%s", res.Missing, res.Plain)
+	}
+	var again []string
+	for _, q := range res.Questions {
+		if q.MustHave == "pages" && len(q.Options) == 3 {
+			again = append(again, q.Text)
+		}
+	}
+	if strings.Join(again, "|") != "How should the home page look?|How should a post page look?" {
+		t.Fatalf("both pages questions must be asked again with their options: %+v", res.Questions)
 	}
 }
 

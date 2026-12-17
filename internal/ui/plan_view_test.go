@@ -53,3 +53,49 @@ func TestPlanViewSplitsTheDraftIntoScopeTimelineRisksAndChecks(t *testing.T) {
 		t.Fatalf("acceptance = %+v", p.Acceptance)
 	}
 }
+
+func TestPlanViewTellsHowEachMustHaveWasDecidedAndFlagsProductDefiningDefaults(t *testing.T) {
+	var c spec.Change
+	c.MustHaves.Goal = spec.MustHave{Text: "A tap game", Quote: "a tap game", Basis: spec.BasisSaid}
+	c.MustHaves.Pages = spec.MustHave{Text: "Home and scores", Quote: "you decide", Basis: spec.BasisDefaulted}
+	c.MustHaves.CoreJourney = spec.MustHave{
+		Text: "Tap each square", Quote: "A grid of squares lights up", Basis: spec.BasisChose,
+		Alternatives: []spec.Alternative{{Label: "Word puzzle", Tradeoff: "Calm, but needs reading"}},
+	}
+	c.MustHaves.Users = spec.MustHave{Text: "Just me", Quote: "yes", Basis: spec.BasisDefaulted}
+	c.MustHaves.Look = spec.MustHave{Text: "Bright", Quote: "bright"}
+	got := planViewOf(c).Choices
+	byKey := map[string]planChoice{}
+	for _, ch := range got {
+		byKey[ch.Key] = ch
+	}
+	if len(got) != 4 || byKey["look"].Key != "" {
+		t.Fatalf("choices = %+v: a must-have with no recorded basis must not be listed", got)
+	}
+	if ch := byKey["core_journey"]; ch.Basis != "chose" || ch.Chose != "A grid of squares lights up" || len(ch.Others) != 1 || ch.Others[0].Tradeoff != "Calm, but needs reading" || !ch.Product {
+		t.Fatalf("core journey = %+v", ch)
+	}
+	if ch := byKey["pages"]; ch.Basis != "defaulted" || !ch.Product {
+		t.Fatalf("pages = %+v", ch)
+	}
+	if ch := byKey["users"]; ch.Basis != "defaulted" || ch.Product {
+		t.Fatalf("users = %+v", ch)
+	}
+	if ch := byKey["goal"]; ch.Basis != "said" || ch.Chose != "" {
+		t.Fatalf("goal = %+v", ch)
+	}
+}
+
+func TestMustHaveViewsCarryTheBasis(t *testing.T) {
+	var mh spec.MustHaves
+	mh.Pages = spec.MustHave{Text: "Home", Quote: "home", Basis: spec.BasisChose}
+	for _, v := range mustHaveViewsOf(mh, spec.MustHaves{}) {
+		want := ""
+		if v.Key == "pages" {
+			want = "chose"
+		}
+		if v.Basis != want {
+			t.Errorf("%s basis = %q, want %q", v.Key, v.Basis, want)
+		}
+	}
+}

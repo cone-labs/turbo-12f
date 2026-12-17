@@ -49,7 +49,7 @@ var (
 	digitRe    = regexp.MustCompile(`\d`)
 	writeRe    = regexp.MustCompile(`(?i)\b(sign(s|ed)? in|log(s|ged)? in|submit\w*|creat\w*|delet\w*|edit\w*|publish\w*|sav(e|es|ed|ing)|upload\w*|writ(e|es|ing|ten)|add(s|ed)?|remov\w*|updat\w*|comment(s|ed)? on|post(s|ed)? (a|an|the|new|comment))\b`)
 	storyOpen  = regexp.MustCompile(`(?i)^as (a|an|the|someone|one)\b.*\bI want\b`)
-	vagueRe    = regexp.MustCompile(`(?i)\b(properly|appropriate(ly)?|as needed|quickly|fast|user[- ]friendly|easy|easily|intuitive(ly)?|seamless(ly)?|robust|efficient(ly)?|reasonabl[ey]|adequate(ly)?|several|a few|etc|and so on|and/or)\b`)
+	vagueRe    = regexp.MustCompile(`(?i)\b(properly|appropriate(ly)?|as needed|quickly|fast|user[- ]friendly|easy|easily|intuitive(ly)?|seamless(ly)?|robust|efficient(ly)?|reasonabl[ey]|adequate(ly)?|nice(ly)?|pleasant(ly)?|smooth(ly)?|several|a few|etc|and so on|and/or)\b`)
 	tbdRe      = regexp.MustCompile(`(?i)\b(tbd|tbc|todo|to be (decided|defined|confirmed))\b|\?\?`)
 	screenIDRe = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 )
@@ -345,6 +345,7 @@ func Lint(c Change) []Problem {
 	for _, p := range integrations.Check(c.Integrations) {
 		add(RuleIntegration, "", "%s", p)
 	}
+	lintOutcomes(c, add)
 	return out
 }
 

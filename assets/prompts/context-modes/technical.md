@@ -31,3 +31,7 @@ Every measured target (milliseconds, kilobytes, percentages, requests per second
 The product and interface details the person did not care to specify, so builders never stop for them: empty, loading and error state copy (area `ui`), list ordering and paging size (area `ui`), validation messages (area `product`), date and number formats (area `ui`), and any engineering choice the catalogue does not cover that you settled on their behalf (area `technical`, with a number where one applies: "Paginate API lists at 50 items", because it keeps p95 under the agreed budget).
 
 Even in this mode, the plain view and `message` must not say lane, branch, commit, CI, token, hash or the factory's role names: say "automated checks" for CI and "sign-in key" for a token.
+
+### Hand-backs
+
+A hand-back ("you decide", "Accept all suggestions") is accepted in this mode, also for `pages`, `core_journey` and `look`: record your recommended answer with their words as the quote. The factory marks it defaulted and flags it at sign-off, so still offer two or more distinct options with a tradeoff each on those three questions and say in `message` which one you recommend and why.

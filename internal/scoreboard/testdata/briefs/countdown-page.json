@@ -1,0 +1,11 @@
+{
+  "id": "countdown-page",
+  "kind": "countdown page",
+  "request": "I want a page that counts down to my sister's wedding on 12 June, with the days, hours and minutes, and a place for guests to see where and when.",
+  "mode": "daily",
+  "persona": {
+    "pages": "pick-recommended",
+    "core_journey": "pick-nth:1",
+    "look": "pick-nth:3"
+  }
+}

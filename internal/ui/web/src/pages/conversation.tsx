@@ -750,7 +750,8 @@ function Conversation({
                       sending={answering}
                       onSubmitAnswer={(txt) => sendQuick({ text: txt }, "Answer sent.")}
                       onDecideForMe={() => sendQuick({ text: "", decide: "1" }, "The factory will decide.")}
-                      onAcceptAll={() => sendQuick({ text: "yes" }, "Sent.")}
+                      mode={d.mode}
+                      onAcceptAll={(text) => sendQuick({ text }, "Sent.")}
                     />
                   )}
                   <NeedsYou id={id} lanes={d.lanes} access={d.access} working={anyWorking} pending={pending} run={run} paused={paused} />

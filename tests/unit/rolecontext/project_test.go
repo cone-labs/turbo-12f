@@ -25,12 +25,17 @@ const comments = `{
     "id": "bakery-comments",
     "title": "Comments under posts",
     "why": "Customers can thank the bakery under a post.",
+    "outcomes": [{
+      "id": "O1", "statement": "Customers thank the bakery under a post",
+      "persona": "customer", "task": "sends a comment under a post",
+      "measure": "sees the comment under the post right after sending it"
+    }],
     "capabilities": [{
       "name": "comments",
       "story": "As a customer, I want to comment on a post, so that I can thank the bakery.",
       "type": "feature",
       "requirements": [{
-        "id": "COM-REQ-001", "title": "Comment on a post", "priority": "must", "source": "said", "turn": 1,
+        "id": "COM-REQ-001", "title": "Comment on a post", "priority": "must", "source": "said", "turn": 1, "serves": ["O1"],
         "text": "The blog SHALL show a comment under its post right after a customer sends it.",
         "scenarios": [{
           "id": "COM-SC-001", "name": "A comment appears",

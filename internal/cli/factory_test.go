@@ -394,12 +394,17 @@ func TestReportBugCompletesWithoutSpecGate(t *testing.T) {
 				"title": "Fix submit button",
 				"project": "Bakery blog",
 				"why": "Customers can submit.",
+				"outcomes": [{
+					"id": "O1", "statement": "Customers can submit the form",
+					"persona": "customer", "task": "clicks submit on the home page",
+					"measure": "sees the form saved after one click"
+				}],
 				"capabilities": [{
 					"name": "submit",
 					"story": "As a customer, I want submit to work, so that my form is saved.",
 					"type": "feature",
 					"requirements": [{
-						"id": "BLOG-REQ-001", "title": "Submit works", "priority": "must", "source": "said", "turn": 1,
+						"id": "BLOG-REQ-001", "title": "Submit works", "priority": "must", "source": "said", "turn": 1, "serves": ["O1"],
 						"text": "The blog SHALL save the form when submit is clicked.",
 						"scenarios": [
 							{"id": "BLOG-SC-001", "name": "Valid form", "given": ["valid input"], "when": ["click submit"], "then": ["form saved"]},

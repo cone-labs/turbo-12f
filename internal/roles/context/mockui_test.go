@@ -47,6 +47,12 @@ func validTurnArgs(withMock bool) map[string]any {
 			"title":   "Planner",
 			"project": "planner",
 			"why":     "Track daily tasks in one calm view.",
+			"outcomes": []any{
+				map[string]any{
+					"id": "O1", "statement": "A user plans the day from one list", "persona": "user",
+					"task": "opens the Today screen", "measure": "sees today's tasks in order on the Today screen",
+				},
+			},
 			"capabilities": []any{
 				map[string]any{
 					"name":  "today-board",
@@ -55,6 +61,7 @@ func validTurnArgs(withMock bool) map[string]any {
 					"requirements": []any{
 						map[string]any{
 							"id":       "PLN-REQ-001",
+							"serves":   []any{"O1"},
 							"title":    "Show today tasks",
 							"text":     "The app SHALL display today's tasks in a single list.",
 							"priority": "must",

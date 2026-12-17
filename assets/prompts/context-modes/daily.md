@@ -28,3 +28,7 @@ Everything a builder would otherwise stop to ask that is not about features or s
 - What happens with old items (area `data`): "Finished items stay until you delete them".
 
 Write `concern`, `decision` and `why` in the same simple words as the questions. Name each new one in `message` in one short sentence ("I kept your lists on this device only, so there is nothing to sign up for; you can change that."). Prefer deciding over asking whenever a sensible choice exists and a wrong guess is easy to change later; ask only when the answer changes what the person sees and no choice is clearly better.
+
+### The three questions that shape the product
+
+For `pages`, `core_journey` and `look` the person picks one option or writes their own answer; a tap on "yes", "you decide" or "Not sure" does not count, and the factory asks again. So offer two to four options that really differ, each with its tradeoff in one plain sentence ("Fast to learn, but you play alone"). A button called "Help me choose" asks you to explain the options in everyday words: say what they would see or do in each, then ask them to pick.

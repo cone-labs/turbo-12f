@@ -29,13 +29,17 @@ func bakery() spec.Change {
 			Pages:       spec.MustHave{Text: "Home with the newest posts; one page per post", Quote: "a home page and a page per post"},
 			Look:        spec.MustHave{Text: "Warm and calm: cream background, brown accent, 17 px serif body text", Quote: "warm, like a bakery"},
 		},
+		Outcomes: []spec.Outcome{{
+			ID: "O1", Statement: "Customers see what is new at the bakery at once", Persona: "customer",
+			Task: "opens the home page to read the newest post", Measure: "sees the newest post first and, with none published, the words No posts yet",
+		}},
 		Capabilities: []spec.Capability{
 			{
 				Name:  "posts",
 				Story: "As a customer, I want to read the bakery's posts, so that I know what is new.",
 				Requirements: []spec.Requirement{
 					{
-						ID: "BLOG-REQ-001", Title: "List posts", Priority: spec.Must, Source: spec.Said, Turn: 1,
+						ID: "BLOG-REQ-001", Title: "List posts", Priority: spec.Must, Source: spec.Said, Turn: 1, Serves: []string{"O1"},
 						Text: "The blog SHALL list every published post, newest first.",
 						Scenarios: []spec.Scenario{{
 							ID: "BLOG-SC-001", Name: "Customer sees newest first",
@@ -363,6 +367,7 @@ func TestSRSSections(t *testing.T) {
 
 func TestTheUATScriptNumbersEveryJourneysStepsWithErrorCasesLast(t *testing.T) {
 	c := bakery()
+	c.Outcomes, c.Capabilities[0].Requirements[0].Serves = nil, nil
 	writing := spec.Capability{Name: "writing", Story: "As Rosa, I want to publish a post, so that customers see it.",
 		Requirements: []spec.Requirement{{ID: "BLOG-REQ-003", Title: "Publish", Priority: spec.Must, Source: spec.Said, Turn: 1,
 			Text: "Rosa SHALL publish a post.", Scenarios: []spec.Scenario{{ID: "BLOG-SC-003", Name: "Rosa publishes a post",
@@ -539,5 +544,52 @@ func TestLoadingAChangeThatIsNotThereKeepsTheFilesystemCauseMatchable(t *testing
 	_, err := spec.LoadDir(t.TempDir(), "x-1")
 	if err == nil || !strings.Contains(err.Error(), "change x-1") || !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("got %v, want the change named and fs.ErrNotExist matchable", err)
+	}
+}
+
+func TestProposalSaysHowEachMustHaveWasDecidedAndLoadsItBack(t *testing.T) {
+	dir := t.TempDir()
+	c := bakery()
+	c.MustHaves.Goal.Basis = spec.BasisSaid
+	c.MustHaves.CoreJourney = spec.MustHave{
+		Text: "A visitor taps squares as they light up", Quote: "A grid of squares lights up", Basis: spec.BasisChose,
+		Alternatives: []spec.Alternative{{Label: "Word puzzle", Tradeoff: "Calm and replayable, but it needs reading"}, {Label: "Streak tracker", Tradeoff: "Useful every day, but nothing to play"}},
+	}
+	c.MustHaves.Look.Basis = spec.BasisDefaulted
+	if _, err := spec.Write(dir, c); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "openspec/changes/bakery-blog/proposal.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"  - Said: in their own words\n",
+		"  - Chose: A grid of squares lights up (other options: Word puzzle - Calm and replayable, but it needs reading; Streak tracker - Useful every day, but nothing to play)\n",
+		"  - Defaulted: nobody weighed this\n",
+	} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("proposal.md lacks %q:\n%s", want, raw)
+		}
+	}
+	if strings.Count(string(raw), "nobody weighed this") != 1 || strings.Count(string(raw), "Said: in their own words") != 1 {
+		t.Errorf("a must-have without a recorded basis got a note:\n%s", raw)
+	}
+	got, err := spec.Load(dir, "bakery-blog")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, c) {
+		t.Fatalf("round trip differs:\n got %+v\nwant %+v", got.MustHaves, c.MustHaves)
+	}
+}
+
+func TestAChosenMustHaveWithoutOtherOptionsStillNamesItsChoice(t *testing.T) {
+	m := spec.MustHave{Text: "x", Quote: "A grid", Basis: spec.BasisChose}
+	if got := m.BasisNote(); got != "Chose: A grid" {
+		t.Fatalf("note = %q", got)
+	}
+	if got := (spec.MustHave{Text: "x"}).BasisNote(); got != "" {
+		t.Fatalf("a must-have with no recorded basis says %q", got)
 	}
 }

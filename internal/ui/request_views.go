@@ -421,6 +421,7 @@ type mustHaveStatusView struct {
 	Given     bool   `json:"given"`
 	Summary   string `json:"summary,omitempty"`
 	Inherited bool   `json:"inherited,omitempty"`
+	Basis     string `json:"basis,omitempty"`
 }
 
 type mockUIScenarioView struct {
@@ -840,7 +841,8 @@ func mustHaveViewsOf(mh, inherited spec.MustHaves) []mustHaveStatusView {
 			Label:     spec.MustHaveLabels[key],
 			Given:     item.Given(),
 			Summary:   strings.TrimSpace(item.Text),
-			Inherited: item.Given() && item == inherited.Get(key),
+			Inherited: item.Given() && item.Text == inherited.Get(key).Text && item.Quote == inherited.Get(key).Quote,
+			Basis:     string(item.Basis),
 		})
 	}
 	return out

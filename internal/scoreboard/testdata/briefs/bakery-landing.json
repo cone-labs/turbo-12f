@@ -1,0 +1,11 @@
+{
+  "id": "bakery-landing",
+  "kind": "bakery landing page",
+  "request": "A website for my small bakery in Leeds so people can see what we bake and order a cake for a birthday.",
+  "mode": "daily",
+  "persona": {
+    "pages": "pick-nth:2",
+    "core_journey": "own-words:A visitor sees the cakes, picks a size and flavour, and sends us the birthday date and a message so we can confirm the order by phone",
+    "look": "own-words:Warm and handmade like a chalkboard menu, cream and raspberry, no stock photos of strangers"
+  }
+}

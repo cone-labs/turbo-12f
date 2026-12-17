@@ -3,6 +3,7 @@ package rolecontext
 import (
 	"os"
 	"os/exec"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -124,7 +125,7 @@ func TestNewProjectConversationReusesConfirmedChoicesAndOnlyTheActorsPreferences
 		}
 	}
 	view, err := View(home, request)
-	if err != nil || view.InheritedMustHaves.Users != inherited || view.MustHaves.Users != inherited {
+	if err != nil || !reflect.DeepEqual(view.InheritedMustHaves.Users, inherited) || !reflect.DeepEqual(view.MustHaves.Users, inherited) {
 		t.Fatalf("unexpected carried-over users: inherited=%+v current=%+v err=%v", view.InheritedMustHaves.Users, view.MustHaves.Users, err)
 	}
 	for _, message := range view.Messages {
