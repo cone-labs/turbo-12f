@@ -104,6 +104,8 @@ func SRS(c Change) string {
 		}
 	}
 
+	writeSRSScreens(&b, c)
+
 	b.WriteString("\n## 5. Specific requirements by capability\n")
 	for _, cp := range c.Capabilities {
 		if cp.Name == QualityCapability {
@@ -234,7 +236,11 @@ func UAT(c Change) string {
 			b.WriteString("\nWhen something goes wrong:\n")
 		}
 		fmt.Fprintf(&b, "\n%d. **%s** (`%s`, checks `%s`)\n", s.N, s.Name, s.Scenario, s.Checks)
-		fmt.Fprintf(&b, "   - Start: %s\n   - Do: %s\n   - Expect: %s\n   - Result: [ ] pass  [ ] fail\n", s.Start, s.Do, s.Expect)
+		fmt.Fprintf(&b, "   - Start: %s\n   - Do: %s\n   - Expect: %s\n", s.Start, s.Do, s.Expect)
+		if ids := stepScreenIDs(c, s); len(ids) > 0 {
+			fmt.Fprintf(&b, "   - Screen: `%s`\n", strings.Join(ids, "`, `"))
+		}
+		b.WriteString("   - Result: [ ] pass  [ ] fail\n")
 	}
 	if len(steps) == 0 {
 		b.WriteString("\n_No scenarios yet._\n")
@@ -477,6 +483,10 @@ func Brief(c Change) string {
 	fmt.Fprintf(&b, "%s\n\n", given(c.MustHaves.Goal))
 	fmt.Fprintf(&b, "- **Users:** %s\n- **Pages:** %s\n- **Core journey:** %s\n", given(c.MustHaves.Users), given(c.MustHaves.Pages), given(c.MustHaves.CoreJourney))
 	fmt.Fprintf(&b, "\n## Look\n\n%s\n\nBuild every screen in this look; no screen ships unstyled.\n", given(c.MustHaves.Look))
+	if len(c.Screens) > 0 {
+		b.WriteString("\nBuild every screen below as briefed: its words, its controls, what each control does and where it leads. A control that leads somewhere other than its label says is a defect.\n")
+		renderScreens(&b, c)
+	}
 	fmt.Fprintf(&b, "\n## Out of scope\n\n%s\n", given(c.MustHaves.OutOfScope))
 
 	for _, p := range Priorities {

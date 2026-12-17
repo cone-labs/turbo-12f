@@ -226,6 +226,7 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 	if st.Draft != nil {
 		raw, _ := json.Marshal(draftChange{
 			ID: st.Draft.ID, Title: st.Draft.Title, Project: st.Draft.Project, Why: st.Draft.Why,
+			Outcomes: st.Draft.Outcomes, Screens: st.Draft.Screens, GameRules: st.Draft.GameRules,
 			Capabilities: st.Draft.Capabilities, Glossary: st.Draft.Glossary, Design: cmp.Or(st.DesignNotes, stripDesignBlock(st.Draft.Design)), Integrations: st.Draft.Integrations,
 		})
 		fmt.Fprintf(&b, "\n## Your earlier draft (change it as needed; keep its ids)\n\n%s\n", raw)

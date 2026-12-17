@@ -8,6 +8,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- Every screen gets a brief (outcome served, one primary action, states, real words, controls); a draft whose button
+  says Back to Game but opens the title, or whose game has no rules, is sent back, and the designer works from it.
+- The release explorer now presses every control and idles a started round itself; dead or mislabelled controls
+  and an opponent scoring while the player does nothing block the release.
+
 ## 0.3.17 (2026-12-17)
 
 ### Added

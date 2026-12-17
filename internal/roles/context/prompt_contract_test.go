@@ -30,6 +30,10 @@ func TestUpfrontPromptContract(t *testing.T) {
 		"differ in genre, mechanic and goal",
 		"never present the idea the request listed first as the only real option",
 		"\"help me choose\"",
+		"- `screens`: once `pages` and `core_journey` are given",
+		"back to <screen>",
+		"`game_rules`",
+		"every outcome is served by at least one screen",
 	} {
 		if !strings.Contains(strings.ToLower(ctxText), want) {
 			t.Errorf("%s missing upfront contract phrase %q", PromptFile, want)
@@ -69,6 +73,18 @@ func TestUpfrontPromptContract(t *testing.T) {
 	} {
 		if !strings.Contains(strings.ToLower(judgeText), want) {
 			t.Errorf("%s missing spec-judge contract phrase %q", JudgePromptFile, want)
+		}
+	}
+}
+
+func TestDesignerPromptContract(t *testing.T) {
+	raw, err := assets.Files.ReadFile(designerPromptFile)
+	if err != nil {
+		t.Fatalf("read %s: %v", designerPromptFile, err)
+	}
+	for _, want := range []string{"`<screens>`", "add or remove a screen or a control", "written against that screen's brief"} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("%s missing screen-brief contract phrase %q", designerPromptFile, want)
 		}
 	}
 }

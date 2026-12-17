@@ -62,6 +62,47 @@ var (
 		"measure":   schema.Described(schema.Text(), "a number with a unit (under 10 seconds, at most 3 taps) or something the person sees (sees the final score and a Play Again button); never quickly, easy, intuitive or nice"),
 	}, "id", "statement", "persona", "task", "measure")
 
+	screenActionSchema = schema.Object(map[string]any{
+		"label":    schema.Described(schema.String(), "the words on the control"),
+		"leads_to": schema.Described(schema.String(), "the id of the screen it opens; leave out when it does something on the same screen"),
+		"effect":   schema.Described(schema.String(), "what happens when it does not open another screen, such as starts a new 60-second round"),
+	})
+
+	screenStateSchema = schema.Object(map[string]any{
+		"name": schema.Described(schema.String(), "empty, loading, error, success, playing, paused, game over ...: only states that apply"),
+		"sees": schema.Described(schema.String(), "what the person sees in that state, in their words"),
+	})
+
+	screenControlSchema = schema.Object(map[string]any{
+		"label":    schema.Described(schema.String(), "the words on the control"),
+		"does":     schema.Described(schema.String(), "what happens when the person uses it"),
+		"leads_to": schema.Described(schema.String(), "the id of the screen it opens; leave out when it stays on this screen"),
+		"game":     schema.Described(schema.Bool(), "true for a control the person plays with: moving, tapping, catching, throwing, pausing a round"),
+	})
+
+	screenSchema = schema.Object(map[string]any{
+		"id":             schema.Described(schema.Pattern(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`), "the screen's id; the same as its glossary screen id and its mock screen id"),
+		"title":          schema.Described(schema.Text(), "the screen's name as the person sees it, such as Game"),
+		"serves":         schema.Described(schema.Array(schema.Pattern(`^O\d+$`), 0), "ids of the outcomes the person gets on this screen; at least one, or leave empty for a system screen and fill no_outcome"),
+		"no_outcome":     schema.Described(schema.String(), "only for a system screen that serves no outcome (not found, error): why it exists"),
+		"purpose":        schema.Described(schema.String(), "one sentence: what the person does here"),
+		"primary_action": schema.Described(screenActionSchema, "the one control that matters most on this screen and where it leads"),
+		"hierarchy":      schema.Described(schema.Array(schema.Text(), 0), "what the person sees first, second and third"),
+		"states":         schema.Described(schema.Array(screenStateSchema, 0), "the states the screen can be in, each with what the person sees; only those that apply"),
+		"content": schema.Described(schema.Object(map[string]any{
+			"heading": schema.Described(schema.String(), "the real words of the heading"),
+			"words":   schema.Described(schema.Array(schema.Text(), 0), "the other real words the person reads: subtitle, instructions, empty-state message"),
+		}), "the real words, never lorem ipsum or a placeholder"),
+		"controls": schema.Described(schema.Array(screenControlSchema, 0), "for a screen the person interacts with, a game included: every control with its label and what it does"),
+	}, "id", "title")
+
+	gameRulesSchema = schema.Object(map[string]any{
+		"start":    schema.Described(schema.String(), "how a round starts"),
+		"scoring":  schema.Described(schema.String(), "how points are scored, with the numbers"),
+		"ending":   schema.Described(schema.String(), "what ends a round"),
+		"opponent": schema.Described(schema.String(), "what the opponent can do and when, or none"),
+	})
+
 	capabilitySchema = schema.Object(map[string]any{
 		"name":         schema.Described(schema.Text(), "lower-case words joined by dashes"),
 		"story":        schema.Described(schema.Text(), "As a <user>, I want <goal>, so that <reason>."),
@@ -86,6 +127,9 @@ var (
 		"why":     schema.Described(schema.Text(), "one or two plain sentences"),
 		"outcomes": schema.Described(schema.Array(outcomeSchema, 0),
 			"the measurable results the project exists for, derived from the goal, the users and the core journey: at least one per persona and task; leave out only for a change that merely guards existing behavior"),
+		"screens": schema.Described(schema.Array(screenSchema, 0),
+			"the brief of every screen of the product, derived from the outcomes and from the pages and core_journey must-haves: one entry per page or screen, each saying what it serves, what the person does there, its one primary action, what they see first, second and third, its states, its real words and every control; leave out only for a project with no screens"),
+		"game_rules":   schema.Described(gameRulesSchema, "only for a game or a screen with game controls: how a round starts, how points are scored, what ends it and what the opponent can do and when"),
 		"capabilities": schema.NonEmptyArray(capabilitySchema),
 		"glossary": schema.NonEmptyArray(schema.Object(map[string]any{
 			"term": schema.Text(), "meaning": schema.Text(),
@@ -254,6 +298,8 @@ type draftChange struct {
 	Project      string                     `json:"project"`
 	Why          string                     `json:"why"`
 	Outcomes     []spec.Outcome             `json:"outcomes,omitempty"`
+	Screens      []spec.ScreenBrief         `json:"screens,omitempty"`
+	GameRules    *spec.GameRules            `json:"game_rules,omitempty"`
 	Capabilities []spec.Capability          `json:"capabilities"`
 	Glossary     []spec.Term                `json:"glossary"`
 	Design       string                     `json:"design"`
@@ -588,7 +634,8 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 
 	change := spec.Change{
 		ID: a.Change.ID, Title: a.Change.Title, Project: a.Change.Project, Request: request, Why: a.Change.Why,
-		MustHaves: mh, Outcomes: a.Change.Outcomes, Capabilities: a.Change.Capabilities, Glossary: a.Change.Glossary,
+		MustHaves: mh, Outcomes: a.Change.Outcomes, Screens: a.Change.Screens, GameRules: a.Change.GameRules,
+		Capabilities: a.Change.Capabilities, Glossary: a.Change.Glossary,
 		Design: strings.TrimSpace(a.Change.Design), Integrations: a.Change.Integrations,
 	}
 	if st.ChangeID != "" && (st.Project == nil || !slices.Contains(st.Project.Changes, st.ChangeID)) {
@@ -618,14 +665,17 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	if problems := spec.Lint(change); len(problems) > 0 {
 		return merged{}, fmt.Errorf("the draft change breaks the spec contract; fix these and call again:\n%s", problemList(problems))
 	}
+	mock := out.MockUI
+	if mock == nil {
+		mock = st.MockUI
+	}
 	if mh.Look.Given() {
-		mock := out.MockUI
-		if mock == nil {
-			mock = st.MockUI
-		}
 		if gap := st.visualBriefGap(mock, change.Design); gap != "" {
 			return merged{}, errors.New(gap)
 		}
+	}
+	if gap := st.screenBriefGap(mock, change, mh); gap != "" {
+		return merged{}, errors.New(gap)
 	}
 	if missing := missingRoledCopy(change, []string{words}); len(missing) > 0 {
 		return merged{}, fmt.Errorf("the person quoted these words for the screen, but no requirement or scenario carries them with their role named; put each one, exactly and in quotes, into the requirement or scenario of its screen (for example `a field with the placeholder \"New default task\"`):\n- %s", strings.Join(missing, "\n- "))
