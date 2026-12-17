@@ -203,6 +203,13 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 				return nil
 			}
 		}
+		hasUnmerged, err := r.hasUnmergedLane()
+		if err != nil {
+			return err
+		}
+		if hasUnmerged {
+			return nil
+		}
 		state, err := laneState(cfg.Home, cfg.Request, ReleaseLane)
 		if err != nil {
 			return err
@@ -251,6 +258,17 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 			return err
 		}
 	}
+}
+
+func (r *run) hasUnmergedLane() (bool, error) {
+	events, err := r.cfg.Home.Events(r.cfg.Request)
+	if err != nil {
+		return false, err
+	}
+	flow := FlowOf(events)
+	return slices.ContainsFunc(slices.Clone(r.tasks), func(task strategist.Task) bool {
+		return !laneStateFrom(events, flow, task.ID).isFinished
+	}), nil
 }
 
 func (r *run) hasReadyLane() (bool, error) {

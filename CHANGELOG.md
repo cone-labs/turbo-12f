@@ -15,6 +15,13 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - The release explorer now presses every control and idles a started round itself; dead or mislabelled controls
   and an opponent scoring while the player does nothing block the release.
 
+### Fixed
+
+- A new conversation can no longer be confirmed into a project that already has that name; the suggested name skips
+  names in use, so a first draft stops rewriting the last project.
+- The release waits while any part is unmerged or stuck, so it no longer opens a release pull request and fix lanes
+  on a tree that is missing parts.
+
 ## 0.3.17 (2026-12-17)
 
 ### Added

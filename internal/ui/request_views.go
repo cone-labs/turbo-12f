@@ -567,6 +567,9 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 	if suggestedName == "" && needsName {
 		suggestedName = draftProjectName("", c.ChangeID, rollup.FirstInput(events), base.Title)
 	}
+	if needsName && !repoConfirmed {
+		suggestedName = s.freeProjectName(suggestedName)
+	}
 	ghOwner := cmp.Or(rollup.RepoOwner(events), s.defaultRepoOwner(v))
 	page := conversationPage{
 		pageBase:          base,
