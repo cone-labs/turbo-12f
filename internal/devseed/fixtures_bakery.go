@@ -23,11 +23,14 @@ func bakeryAllergenChange(req string) spec.Change {
 		Request:         req,
 		Why:             "Help regulars browse the daily bake and submit pickup inquiries without phone tag.",
 		MustHaves: spec.MustHaves{
-			Goal:        spec.MustHave{Text: "Order inquiry form & allergen filter"},
-			Users:       spec.MustHave{Text: "Regular customers and bakery staff"},
-			Pages:       spec.MustHave{Text: "Storefront, Menu Catalog, Inquiry Form"},
-			CoreJourney: spec.MustHave{Text: "Filter menu by allergen and send an inquiry"},
-			Look:        spec.MustHave{Text: "Clean editorial bakery aesthetic"},
+			Goal:  spec.MustHave{Text: "Order inquiry form & allergen filter"},
+			Users: spec.MustHave{Text: "Regular customers and bakery staff"},
+			Pages: spec.MustHave{Text: "Storefront, Menu Catalog, Inquiry Form", Quote: "Storefront, Menu Catalog, Inquiry Form", Basis: spec.BasisChose, Alternatives: []spec.Alternative{
+				{Label: "One page with the menu and an inquiry form", Tradeoff: "Quickest to build, though a long menu makes the form hard to find."},
+				{Label: "Menu only, with a phone number to ask", Tradeoff: "Nothing to maintain, though every question costs a call."},
+			}},
+			CoreJourney: spec.MustHave{Text: "Filter menu by allergen and send an inquiry", Quote: "customers with allergies find safe pastries and then ask for a box", Basis: spec.BasisSaid},
+			Look:        spec.MustHave{Text: "Clean editorial bakery aesthetic", Quote: "yes", Basis: spec.BasisDefaulted},
 			OutOfScope:  spec.MustHave{Text: "Online card processing"},
 		},
 		Outcomes: []spec.Outcome{
@@ -116,11 +119,14 @@ func bakeryCateringChange(req string) spec.Change {
 		Request:         req,
 		Why:             "Let office managers estimate pastry platter pricing and box counts without emailing back and forth.",
 		MustHaves: spec.MustHaves{
-			Goal:        spec.MustHave{Text: "Estimate office catering platter counts and total pricing instantly."},
-			Users:       spec.MustHave{Text: "Office coordinators and bakery catering staff."},
-			Pages:       spec.MustHave{Text: "Catering Quote Calculator, Printable Summary"},
-			CoreJourney: spec.MustHave{Text: "Choose headcount and platter mix, review half-dozen box rounding, and copy quote."},
-			Look:        spec.MustHave{Text: "Warm bakery editorial layout with clear per-person breakdown."},
+			Goal:  spec.MustHave{Text: "Estimate office catering platter counts and total pricing instantly."},
+			Users: spec.MustHave{Text: "Office coordinators and bakery catering staff."},
+			Pages: spec.MustHave{Text: "Catering Quote Calculator, Printable Summary", Quote: "Catering Quote Calculator, Printable Summary", Basis: spec.BasisChose, Alternatives: []spec.Alternative{
+				{Label: "A calculator page only", Tradeoff: "Simplest to build and use, though nothing can be handed to an approver."},
+				{Label: "A price list to download", Tradeoff: "Nothing to build, though the manager does the sums by hand."},
+			}},
+			CoreJourney: spec.MustHave{Text: "Choose headcount and platter mix, review half-dozen box rounding, and copy quote.", Quote: "yes", Basis: spec.BasisDefaulted},
+			Look:        spec.MustHave{Text: "Warm bakery editorial layout with clear per-person breakdown.", Quote: "yes", Basis: spec.BasisDefaulted},
 			OutOfScope:  spec.MustHave{Text: "Instant credit card checkout."},
 		},
 		Outcomes: []spec.Outcome{
@@ -184,11 +190,14 @@ func bakeryMockUIChange(req string) spec.Change {
 			"home: detail layout, holiday headline over three product rows with prices, one terracotta button\n" +
 			"boxes: list layout, the pickup slot rows with slots left, a request button below",
 		MustHaves: spec.MustHaves{
-			Goal:        spec.MustHave{Text: "Preview a warm editorial holiday landing screen and pickup box selector."},
-			Users:       spec.MustHave{Text: "Holiday shoppers reserving pastry gift boxes."},
-			Pages:       spec.MustHave{Text: "Holiday Storefront and Gift Box Details."},
-			CoreJourney: spec.MustHave{Text: "Browse featured boxes, pick a morning slot, and confirm inquiry."},
-			Look:        spec.MustHave{Text: "Warm linen background with deep terracotta primary CTA."},
+			Goal:  spec.MustHave{Text: "Preview a warm editorial holiday landing screen and pickup box selector."},
+			Users: spec.MustHave{Text: "Holiday shoppers reserving pastry gift boxes."},
+			Pages: spec.MustHave{Text: "Holiday Storefront and Gift Box Details.", Quote: "Holiday Storefront and Gift Box Details.", Basis: spec.BasisChose, Alternatives: []spec.Alternative{
+				{Label: "One storefront page with the slot picker inline", Tradeoff: "Quickest to build, though the page gets long on a phone."},
+				{Label: "A slot picker only, no box pages", Tradeoff: "Fastest to reserve, though shoppers cannot see what is in a box."},
+			}},
+			CoreJourney: spec.MustHave{Text: "Browse featured boxes, pick a morning slot, and confirm inquiry.", Quote: "yes", Basis: spec.BasisDefaulted},
+			Look:        spec.MustHave{Text: "Warm linen background with deep terracotta primary CTA.", Quote: "yes", Basis: spec.BasisDefaulted},
 			OutOfScope:  spec.MustHave{Text: "Shipping outside city limits."},
 		},
 		Outcomes: []spec.Outcome{
@@ -249,8 +258,9 @@ func seedConvAsking(cfg Config, ri repoInfo) error {
 			Recommended: "Manual announcement banner for v1",
 			Kind:        "single",
 			Options: []rolecontext.QuestionOption{
-				{Label: "Manual banner", Description: "Fastest to edit before holidays, zero calendar rules.", Recommended: true},
-				{Label: "Date-range overrides", Description: "Schedule closures weeks in advance."},
+				{Label: "Manual banner", Description: "Fastest to edit before holidays, zero calendar rules.", Tradeoff: "You edit it by hand before each holiday, so a forgotten edit shows the wrong hours.", Recommended: true},
+				{Label: "Date-range overrides", Description: "Schedule closures weeks in advance.", Tradeoff: "Hours switch by themselves, though every closure needs a date range entered first."},
+				{Label: "Seasonal schedule sets", Description: "Swap the whole week for a season.", Tradeoff: "Good for long summer hours, though it is heavy for a single holiday."},
 			},
 			AllowCustom: boolPtr(true),
 		},
@@ -262,8 +272,8 @@ func seedConvAsking(cfg Config, ri repoInfo) error {
 			Recommended: "Show a muted 'Sold out' badge",
 			Kind:        "single",
 			Options: []rolecontext.QuestionOption{
-				{Label: "Show 'Sold out' badge", Description: "Customers still see what you normally bake.", Recommended: true},
-				{Label: "Hide until tomorrow", Description: "Menu only lists items available right now."},
+				{Label: "Show 'Sold out' badge", Description: "Customers still see what you normally bake.", Tradeoff: "Regulars see the full menu, though a long sold-out list can look empty.", Recommended: true},
+				{Label: "Hide until tomorrow", Description: "Menu only lists items available right now.", Tradeoff: "The menu stays short and tidy, though customers cannot tell a pastry is only sold out today."},
 			},
 			AllowCustom: boolPtr(true),
 		},
