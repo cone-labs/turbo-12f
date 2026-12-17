@@ -56,7 +56,8 @@ export function AskPanel(props: Props) {
       sending={pendingPath === `/api/c/${id}/answer`}
       onSubmitAnswer={(text) => send({ text }, "Answer sent.")}
       onDecideForMe={() => send({ text: "", decide: "1" }, "The factory will decide.")}
-      onAcceptAll={() => send({ text: "yes" }, "Sent.")}
+      mode={conv.mode}
+      onAcceptAll={(text) => send({ text }, "Sent.")}
     />
   )
 }

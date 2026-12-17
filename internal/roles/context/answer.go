@@ -111,6 +111,8 @@ var questionOptionSchema = schema.Object(map[string]any{
 	"label":       schema.Text(),
 	"value":       schema.String(),
 	"description": schema.String(),
+	"tradeoff": schema.Described(schema.String(),
+		"one plain sentence: what the person gains and what they give up by picking this option; required on every option of a pages, core_journey or look question"),
 	"outcome": schema.Described(schema.Pattern(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`),
 		"short key for the actual behavior, not the wording; equivalent choices must use the same key; preserve direction, e.g. switch-to-sms vs switch-to-email"),
 	"recommended": schema.Bool(),
@@ -358,11 +360,13 @@ type merged struct {
 	Decided   []contextDecision
 	Warnings  []spec.Problem
 	MockUI    *MockUISpec
+	Reasked   []string
 }
 
 type turnCheckInput struct {
 	State        *state
 	Words        string
+	ThisTurn     string
 	Request      string
 	Asked        []string
 	HandBack     string
@@ -389,18 +393,25 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	}
 
 	mh := st.MustHaves
+	reasked := map[string]string{}
 	for _, key := range spec.MustHaveKeys {
 		given, ok := a.MustHaves[key]
 		if !ok {
 			continue
 		}
-		if prev := mh.Get(key); prev.Given() && prev.Text == given.Text && prev.Quote == given.Quote {
+		prev := mh.Get(key)
+		if prev.Given() && prev.Text == given.Text && prev.Quote == given.Quote {
 			continue
 		}
-		if !said(words, given.Quote) {
+		if !said(words, given.Quote) && !(prev.Given() && given.Quote == prev.Quote) {
 			return merged{}, fmt.Errorf("must_haves.%s: the quote %q is not in what the person said. Quote their own words exactly, or leave %s out if they have not given it", key, given.Quote, key)
 		}
-		mh.Set(key, spec.MustHave{Text: strings.TrimSpace(given.Text), Quote: strings.TrimSpace(given.Quote)})
+		v := basisOf(st, in, key, given, prev)
+		if !countsAsGiven(st.mode(), key, v) {
+			reasked[key] = reaskWhy(v)
+			continue
+		}
+		mh.Set(key, mustHaveWith(given, v))
 	}
 
 	refused := map[string]bool{}
@@ -421,8 +432,12 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if !refused[k] || mh.Get(k).Given() {
 			continue
 		}
-		if cat.suggested(k) {
-			mh.Set(k, spec.MustHave{Text: lastRecommended(cat, st, k), Quote: handBack})
+		if st.mode() == ModeDaily && isProductDefining(k) {
+			reasked[k] = productChoiceWhy
+			continue
+		}
+		if cat.suggested(k) || (isProductDefining(k) && lastRecommended(cat, st, k) != "") {
+			mh.Set(k, spec.MustHave{Text: lastRecommended(cat, st, k), Quote: handBack, Basis: spec.BasisDefaulted})
 			continue
 		}
 		out.Refused = append(out.Refused, k)
@@ -442,6 +457,12 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if err != nil {
 			bad = append(bad, fmt.Sprintf("question %q: %v", aq.Text, err))
 			continue
+		}
+		if aq.MustHave != OpenPoint && !mh.Get(aq.MustHave).Given() {
+			if err := checkProductDefiningOptions(aq.MustHave, options); err != nil {
+				bad = append(bad, fmt.Sprintf("question %q: %v", aq.Text, err))
+				continue
+			}
 		}
 		if term := questionTechTerm(aq); term != "" && st.mode() != ModeTechnical && !saidWord(words, term) {
 			bad = append(bad, fmt.Sprintf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term))
@@ -477,6 +498,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if whyGiven[k] {
 			q.Why = ""
 		}
+		if why := reasked[k]; why != "" && !whyGiven[k] {
+			q.Why = why
+		}
 		whyGiven[k] = true
 		out.Questions = append(out.Questions, q)
 	}
@@ -486,13 +510,25 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	if len(bad) > 1 {
 		return merged{}, fmt.Errorf("fix every one of these questions:\n- %s", strings.Join(bad, "\n- "))
 	}
-	if !slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave != OpenPoint }) {
-		for _, k := range mh.Missing() {
+	modelAsked := slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave != OpenPoint })
+	asks := func(k string) bool {
+		return slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave == k })
+	}
+	for _, k := range mh.Missing() {
+		why, again := reasked[k]
+		switch {
+		case asks(k):
+		case again || (isProductDefining(k) && len(questionsFor(st.Questions, k)) > 0):
+			out.Questions = append(out.Questions, askAgain(cat, st, k, why)...)
+		case !modelAsked:
 			q := cat.stockQuestion(k)
 			if handBack != "" && q.Recommended == "" {
 				q.Recommended = lastRecommended(cat, st, k)
 			}
 			out.Questions = append(out.Questions, q)
+		}
+		if why != "" {
+			out.Reasked = append(out.Reasked, k)
 		}
 	}
 	if err := checkModeRound(st, out.Questions, len(a.Decided), handBack); err != nil {

@@ -957,22 +957,22 @@ test("strips duplicate question wall from factory bubble and supports pick best 
         writer: "The factory",
         turn: 1,
         ts: 1700000010,
-        text: "Got it, a bakery shop!\n\nTo start, I still need:\n1. What is the main journey?",
+        text: "Got it, a bakery shop!\n\nTo start, I still need:\n1. Who is the shop for?",
       },
     ],
     mustHaves: [
       { key: "goal", label: "Goal", given: true, summary: "Bakery shop" },
-      { key: "core_journey", label: "Core journey", given: false },
+      { key: "users", label: "Users", given: false },
     ],
     questions: [
       {
-        must_have: "core_journey",
-        text: "What is the main journey a shopper completes?",
+        must_have: "users",
+        text: "Who is the shop for?",
         kind: "single_choice",
-        recommended: "Browse and order bread",
+        recommended: "Neighbours who order bread",
         options: [
-          { label: "Browse & order", value: "Browse and order bread", recommended: true },
-          { label: "Reserve pickup slot", value: "Book a morning pickup slot" },
+          { label: "Neighbours", value: "Neighbours who order bread", recommended: true },
+          { label: "Offices", value: "Offices that order lunch" },
         ],
       },
     ],
@@ -980,14 +980,14 @@ test("strips duplicate question wall from factory bubble and supports pick best 
 
   expect(await screen.findByText("Got it, a bakery shop!")).toBeTruthy()
   expect(screen.queryByText(/To start, I still need:/)).toBeNull()
-  expect(screen.getAllByText("Core journey").length).toBeGreaterThan(0)
-  expect(screen.queryByText("core_journey")).toBeNull()
+  expect(screen.getAllByText("Users").length).toBeGreaterThan(0)
+  expect(screen.queryByText("users")).toBeNull()
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Not sure — pick best default" }))
   })
   expect(postSpy).toHaveBeenCalledWith("/api/c/r1/answer", {
-    text: "1. What is the main journey a shopper completes?\nAnswer: Browse and order bread",
+    text: "1. Who is the shop for?\nAnswer: Not sure - pick best default",
   })
 })
 
@@ -1195,6 +1195,7 @@ test("the plan reads as a summary, a scope table, a step timeline, risks and ass
       ],
       risks: ["Basket cannot start until Layout has landed."],
       assumptions: [{ question: "Which font?", choice: "Inter", reason: "Readable.", changeable: true }],
+      choices: [],
       acceptance: [{ name: "Basket", items: [{ id: "B-REQ-1", text: "The basket will total prices.", priority: "must", scenarios: ["Two loaves"] }] }],
     },
   })

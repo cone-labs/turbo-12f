@@ -161,7 +161,13 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 	}
 	fmt.Fprintf(&b, "\n## What the person said this turn\n\n%s\n", thisTurn)
 	if handedBack {
-		b.WriteString("\nThey handed a decision back to the factory (\"you decide\"). Use the catalogue entry for anything that is not a must-have (where none exists, decide it and announce it in decided), and your recommended answer for pages and look; refuse for the other must-haves (and keep asking them with your recommended answer so the person can still say yes to take it). For each open point of the last round, keep the person's answer where they gave one and take your recommended answer as accepted where they did not. Ask no new open point.\n")
+		b.WriteString("\nThey handed a decision back to the factory (\"you decide\"). Use the catalogue entry for anything that is not a must-have (where none exists, decide it and announce it in decided). A hand-back never fills `pages`, `core_journey` or `look`: in daily mode the factory does not count it and asks the question again with the same options, so leave those out of `must_haves` and ask them again with real options; in technical and business mode send your recommended answer as the must-have and the factory records it as defaulted. Refuse the other must-haves that have no catalogue entry (and keep asking them with your recommended answer so the person can still say yes to take it). For each open point of the last round, keep the person's answer where they gave one and take your recommended answer as accepted where they did not. Ask no new open point.\n")
+	}
+	if asked := helpQuestions(st, thisTurn); len(asked) > 0 {
+		b.WriteString("\n## The person asked for help choosing\n\nThey did not pick. For each question below, explain every option in plain words: what the person would see or do with it, what they gain and what they give up. Record no must-have for it and do not decide for them. Send the same question again in `questions` with the same options, and end `message` by asking them to pick one or say it in their own words.\n")
+		for _, q := range asked {
+			fmt.Fprintf(&b, "- %s: %s\n", q.MustHave, q.Text)
+		}
 	}
 	fmt.Fprintf(&b, "\n## Mode: %s\n\nAsk and decide as the %s mode section of your instructions says.\n", st.mode(), st.mode())
 	if n := len(st.Messages); n > 0 && st.Turns > 1 && st.Messages[n-1].From == "person" && st.Messages[n-1].Mode != "" {
@@ -192,7 +198,11 @@ func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack boo
 	for _, k := range spec.MustHaveKeys {
 		m := st.MustHaves.Get(k)
 		if m.Given() {
-			fmt.Fprintf(&b, "- %s: given: %s (their words: %q)\n", k, m.Text, m.Quote)
+			basis := ""
+			if m.Basis != "" {
+				basis = "; " + string(m.Basis)
+			}
+			fmt.Fprintf(&b, "- %s: given: %s (their words: %q%s)\n", k, m.Text, m.Quote, basis)
 		} else {
 			fmt.Fprintf(&b, "- %s: not given\n", k)
 		}
@@ -234,9 +244,16 @@ func questionHasSuggestion(questions []Question, key string) bool {
 	})
 }
 
-func composeMessage(cat loadedCatalogue, agentMessage string, refused []string, questions []Question) string {
+func composeMessage(cat loadedCatalogue, mode Mode, agentMessage string, refused, reasked []string, questions []Question) string {
 	var b strings.Builder
 	b.WriteString(strings.TrimSpace(agentMessage))
+	if len(reasked) > 0 {
+		names := make([]string, len(reasked))
+		for i, k := range reasked {
+			names[i] = "\"" + strings.ToLower(spec.MustHaveLabels[k]) + "\""
+		}
+		fmt.Fprintf(&b, "\n\nI did not count that as your choice for %s. %s", strings.Join(names, ", "), productChoiceWhy)
+	}
 	for _, k := range refused {
 		stock := cat.stockQuestion(k)
 		if questionHasSuggestion(questions, k) {
@@ -250,10 +267,10 @@ func composeMessage(cat loadedCatalogue, agentMessage string, refused []string, 
 		suggested := false
 		for i, q := range questions {
 			fmt.Fprintf(&b, "\n%d. %s", i+1, q.Text)
-			if q.Why != "" {
+			if q.Why != "" && q.Why != productChoiceWhy {
 				fmt.Fprintf(&b, " (%s)", q.Why)
 			}
-			if q.Recommended != "" {
+			if q.Recommended != "" && !(mode == ModeDaily && isProductDefining(q.MustHave)) {
 				fmt.Fprintf(&b, " My suggestion: %s", q.Recommended)
 				suggested = true
 			}

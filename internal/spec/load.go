@@ -191,10 +191,15 @@ func parseProposal(text string) (Change, []string, error) {
 		mh := MustHave{}
 		if m[2] != notGiven {
 			mh.Text = m[2]
-			if i+1 < len(lines) {
-				if q := wordsRe.FindStringSubmatch(lines[i+1]); q != nil {
+			next := i + 1
+			if next < len(lines) {
+				if q := wordsRe.FindStringSubmatch(lines[next]); q != nil {
 					mh.Quote = q[1]
+					next++
 				}
+			}
+			if next < len(lines) {
+				parseBasisNote(lines[next], &mh)
 			}
 		}
 		c.MustHaves.Set(key, mh)

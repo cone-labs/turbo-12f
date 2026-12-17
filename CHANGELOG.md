@@ -8,6 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Changed
+
+- Pages, core journey and look need a pick from options with tradeoffs; a bare "yes" or "you decide" is not enough.
+- Each must-have records whether it was chosen, said or defaulted; the plan and proposal show it and flag defaults.
+
 ## 0.3.16 (2026-12-17)
 
 ### Fixed
