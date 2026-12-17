@@ -1,0 +1,11 @@
+{
+  "id": "christmas-game",
+  "kind": "open-ended game",
+  "request": "Christmas Hackathon: Build a game with Codex. I am entering the Agent Builders Christmas hackathon (Tue 22 Dec, 6 to 8:30 PM, hybrid, Brighton and online). Build a Christmas-themed game that people can play. It can be a snowball fight between elves, a Santa sleigh chase, or anything festive that you can play. Work solo or in a team, show it to the room at the end, the best game wins. It is family friendly, kids may play it with an adult, and people who are not developers should be able to pick it up at once.",
+  "mode": "daily",
+  "persona": {
+    "pages": "pick-nth:2",
+    "core_journey": "own-words:You are a reindeer racing the clock to deliver one present to each chimney on a snowy rooftop town, and the family cheers when the last chimney lights up",
+    "look": "pick-recommended"
+  }
+}

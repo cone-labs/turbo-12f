@@ -1,0 +1,11 @@
+{
+  "id": "habit-tracker",
+  "kind": "habit tracker app",
+  "request": "An app where I tick off my daily habits like water and a 20 minute walk and see how many days in a row I kept going.",
+  "mode": "daily",
+  "persona": {
+    "pages": "pick-recommended",
+    "core_journey": "pick-nth:2",
+    "look": "pick-recommended"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "clinic-booking",
+  "kind": "business-mode request",
+  "request": "We are a physiotherapy clinic with 4 therapists. Patients phone us to book, which takes about 6 minutes a call. We want patients to book and move their own appointments online and cut the phone booking time by half.",
+  "mode": "business",
+  "persona": {
+    "pages": "pick-nth:2",
+    "core_journey": "pick-recommended",
+    "look": "hand-back"
+  }
+}

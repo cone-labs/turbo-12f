@@ -49,8 +49,18 @@ var (
 		"turn":     schema.Described(schema.Int(1), "for source said: the turn in which the person said it"),
 		"keeps": schema.Described(schema.Bool(),
 			"true only on a change to an existing project, when the requirement guards behavior the project already has (the change must not break it); its scenarios pass before the change"),
+		"serves": schema.Described(schema.Array(schema.Pattern(`^O\d+$`), 0),
+			"ids of the change's outcomes (O1, O2) this requirement delivers; every must and should requirement names at least one, except one that only keeps existing behavior (keeps) and quality requirements"),
 		"scenarios": schema.Array(scenarioSchema, 0),
 	}, "id", "title", "text", "priority", "source", "scenarios")
+
+	outcomeSchema = schema.Object(map[string]any{
+		"id":        schema.Described(schema.Pattern(`^O\d+$`), "O1, O2, ... in order"),
+		"statement": schema.Described(schema.Text(), "what changes for the person, in plain words"),
+		"persona":   schema.Described(schema.Text(), "one of the users the users must-have names"),
+		"task":      schema.Described(schema.Text(), "what that persona does to get the outcome"),
+		"measure":   schema.Described(schema.Text(), "a number with a unit (under 10 seconds, at most 3 taps) or something the person sees (sees the final score and a Play Again button); never quickly, easy, intuitive or nice"),
+	}, "id", "statement", "persona", "task", "measure")
 
 	capabilitySchema = schema.Object(map[string]any{
 		"name":         schema.Described(schema.Text(), "lower-case words joined by dashes"),
@@ -70,10 +80,12 @@ var (
 		"callback_path": schema.Described(schema.String(), "only when the provider needs a callback or webhook address: the path on the project's own site; leave out to use the default /api/auth/<provider>/callback (oauth_app) or /api/webhooks/<provider> (webhook_secret)"),
 	}, "provider", "use", "auth", "env_vars")
 	changeSchema = schema.Object(map[string]any{
-		"id":           schema.Described(schema.Text(), "lower-case words joined by dashes; keep the earlier draft's id"),
-		"title":        schema.Text(),
-		"project":      schema.Described(schema.String(), "the project's name"),
-		"why":          schema.Described(schema.Text(), "one or two plain sentences"),
+		"id":      schema.Described(schema.Text(), "lower-case words joined by dashes; keep the earlier draft's id"),
+		"title":   schema.Text(),
+		"project": schema.Described(schema.String(), "the project's name"),
+		"why":     schema.Described(schema.Text(), "one or two plain sentences"),
+		"outcomes": schema.Described(schema.Array(outcomeSchema, 0),
+			"the measurable results the project exists for, derived from the goal, the users and the core journey: at least one per persona and task; leave out only for a change that merely guards existing behavior"),
 		"capabilities": schema.NonEmptyArray(capabilitySchema),
 		"glossary": schema.NonEmptyArray(schema.Object(map[string]any{
 			"term": schema.Text(), "meaning": schema.Text(),
@@ -111,6 +123,8 @@ var questionOptionSchema = schema.Object(map[string]any{
 	"label":       schema.Text(),
 	"value":       schema.String(),
 	"description": schema.String(),
+	"tradeoff": schema.Described(schema.String(),
+		"one plain sentence: what the person gains and what they give up by picking this option; required on every option of a pages, core_journey or look question"),
 	"outcome": schema.Described(schema.Pattern(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`),
 		"short key for the actual behavior, not the wording; equivalent choices must use the same key; preserve direction, e.g. switch-to-sms vs switch-to-email"),
 	"recommended": schema.Bool(),
@@ -239,6 +253,7 @@ type draftChange struct {
 	Title        string                     `json:"title"`
 	Project      string                     `json:"project"`
 	Why          string                     `json:"why"`
+	Outcomes     []spec.Outcome             `json:"outcomes,omitempty"`
 	Capabilities []spec.Capability          `json:"capabilities"`
 	Glossary     []spec.Term                `json:"glossary"`
 	Design       string                     `json:"design"`
@@ -358,11 +373,13 @@ type merged struct {
 	Decided   []contextDecision
 	Warnings  []spec.Problem
 	MockUI    *MockUISpec
+	Reasked   []string
 }
 
 type turnCheckInput struct {
 	State        *state
 	Words        string
+	ThisTurn     string
 	Request      string
 	Asked        []string
 	HandBack     string
@@ -389,18 +406,25 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	}
 
 	mh := st.MustHaves
+	reasked := map[string]string{}
 	for _, key := range spec.MustHaveKeys {
 		given, ok := a.MustHaves[key]
 		if !ok {
 			continue
 		}
-		if prev := mh.Get(key); prev.Given() && prev.Text == given.Text && prev.Quote == given.Quote {
+		prev := mh.Get(key)
+		if prev.Given() && prev.Text == given.Text && prev.Quote == given.Quote {
 			continue
 		}
-		if !said(words, given.Quote) {
+		if !said(words, given.Quote) && !(prev.Given() && given.Quote == prev.Quote) {
 			return merged{}, fmt.Errorf("must_haves.%s: the quote %q is not in what the person said. Quote their own words exactly, or leave %s out if they have not given it", key, given.Quote, key)
 		}
-		mh.Set(key, spec.MustHave{Text: strings.TrimSpace(given.Text), Quote: strings.TrimSpace(given.Quote)})
+		v := basisOf(st, in, key, given, prev)
+		if !countsAsGiven(st.mode(), key, v) {
+			reasked[key] = reaskWhy(v)
+			continue
+		}
+		mh.Set(key, mustHaveWith(given, v))
 	}
 
 	refused := map[string]bool{}
@@ -421,8 +445,12 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if !refused[k] || mh.Get(k).Given() {
 			continue
 		}
-		if cat.suggested(k) {
-			mh.Set(k, spec.MustHave{Text: lastRecommended(cat, st, k), Quote: handBack})
+		if st.mode() == ModeDaily && isProductDefining(k) {
+			reasked[k] = productChoiceWhy
+			continue
+		}
+		if cat.suggested(k) || (isProductDefining(k) && lastRecommended(cat, st, k) != "") {
+			mh.Set(k, spec.MustHave{Text: lastRecommended(cat, st, k), Quote: handBack, Basis: spec.BasisDefaulted})
 			continue
 		}
 		out.Refused = append(out.Refused, k)
@@ -442,6 +470,12 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if err != nil {
 			bad = append(bad, fmt.Sprintf("question %q: %v", aq.Text, err))
 			continue
+		}
+		if aq.MustHave != OpenPoint && !mh.Get(aq.MustHave).Given() {
+			if err := checkProductDefiningOptions(aq.MustHave, options); err != nil {
+				bad = append(bad, fmt.Sprintf("question %q: %v", aq.Text, err))
+				continue
+			}
 		}
 		if term := questionTechTerm(aq); term != "" && st.mode() != ModeTechnical && !saidWord(words, term) {
 			bad = append(bad, fmt.Sprintf("question %q asks about technical tool %q that the person did not mention; pick technical choices from the catalogue instead and ask only plain project questions", aq.Text, term))
@@ -477,6 +511,9 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 		if whyGiven[k] {
 			q.Why = ""
 		}
+		if why := reasked[k]; why != "" && !whyGiven[k] {
+			q.Why = why
+		}
 		whyGiven[k] = true
 		out.Questions = append(out.Questions, q)
 	}
@@ -486,13 +523,25 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 	if len(bad) > 1 {
 		return merged{}, fmt.Errorf("fix every one of these questions:\n- %s", strings.Join(bad, "\n- "))
 	}
-	if !slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave != OpenPoint }) {
-		for _, k := range mh.Missing() {
+	modelAsked := slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave != OpenPoint })
+	asks := func(k string) bool {
+		return slices.ContainsFunc(out.Questions, func(q Question) bool { return q.MustHave == k })
+	}
+	for _, k := range mh.Missing() {
+		why, again := reasked[k]
+		switch {
+		case asks(k):
+		case again || (isProductDefining(k) && len(questionsFor(st.Questions, k)) > 0):
+			out.Questions = append(out.Questions, askAgain(cat, st, k, why)...)
+		case !modelAsked:
 			q := cat.stockQuestion(k)
 			if handBack != "" && q.Recommended == "" {
 				q.Recommended = lastRecommended(cat, st, k)
 			}
 			out.Questions = append(out.Questions, q)
+		}
+		if why != "" {
+			out.Reasked = append(out.Reasked, k)
 		}
 	}
 	if err := checkModeRound(st, out.Questions, len(a.Decided), handBack); err != nil {
@@ -539,7 +588,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 
 	change := spec.Change{
 		ID: a.Change.ID, Title: a.Change.Title, Project: a.Change.Project, Request: request, Why: a.Change.Why,
-		MustHaves: mh, Capabilities: a.Change.Capabilities, Glossary: a.Change.Glossary,
+		MustHaves: mh, Outcomes: a.Change.Outcomes, Capabilities: a.Change.Capabilities, Glossary: a.Change.Glossary,
 		Design: strings.TrimSpace(a.Change.Design), Integrations: a.Change.Integrations,
 	}
 	if st.ChangeID != "" && (st.Project == nil || !slices.Contains(st.Project.Changes, st.ChangeID)) {

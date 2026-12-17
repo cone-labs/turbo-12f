@@ -1,0 +1,11 @@
+{
+  "id": "small-shop",
+  "kind": "small shop",
+  "request": "I sell hand-dyed wool and want a small shop where people can buy a skein and pay online.",
+  "mode": "daily",
+  "persona": {
+    "pages": "pick-nth:1",
+    "core_journey": "hand-back",
+    "look": "own-words:Soft natural colours that let the wool colours stand out, big photos of each skein"
+  }
+}

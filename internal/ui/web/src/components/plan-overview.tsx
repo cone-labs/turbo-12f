@@ -20,12 +20,51 @@ function Section({ icon: Icon, title, children, className }: { icon: typeof Targ
 export function PlanOverview({ plan }: { plan: ConversationPlan }) {
   const inScope = plan.scope.filter((r) => r.in)
   const outScope = plan.scope.filter((r) => !r.in)
+  const choices = plan.choices
+  const unweighed = choices.filter((c) => c.basis === "defaulted" && c.product)
   return (
     <div className="@container grid gap-6">
       <section aria-label="Summary" className="grid gap-1.5">
         {plan.title && <p className="text-lg leading-snug font-semibold text-balance">{plan.title}</p>}
         {plan.summary && <p className="text-muted-foreground text-sm leading-6 text-pretty">{plan.summary}</p>}
       </section>
+
+      {unweighed.length > 0 && (
+        <section aria-label="Nobody weighed these" className="border-warning/50 bg-warning/5 grid gap-2 rounded-xl border p-3">
+          <h3 className="flex items-center gap-1.5 text-sm font-medium">
+            <Warning className="text-warning size-4" aria-hidden /> Nobody weighed these
+          </h3>
+          <p className="text-muted-foreground text-xs text-pretty">These shape the whole product, and they were handed back instead of picked. Change them before you confirm, or confirm knowing they are a first guess.</p>
+          <ul className="grid gap-1 text-sm">
+            {unweighed.map((c) => (
+              <li key={c.key}>
+                <span className="font-medium">{c.label}:</span> {c.summary}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {choices.length > 0 && (
+        <Section icon={Lightbulb} title="How each choice was made">
+          <ul className="grid gap-2 text-sm">
+            {choices.map((c) => (
+              <li key={c.key} className="grid gap-0.5">
+                <span className="text-muted-foreground text-xs">{c.label}</span>
+                <span className="font-medium text-pretty">{c.summary}</span>
+                {c.basis === "chose" && (
+                  <span className="text-muted-foreground text-xs text-pretty">
+                    Chose: {c.chose}
+                    {c.others && c.others.length > 0 && ` (other options: ${c.others.map((o) => (o.tradeoff ? `${o.label} - ${o.tradeoff}` : o.label)).join("; ")})`}
+                  </span>
+                )}
+                {c.basis === "said" && <span className="text-muted-foreground text-xs">Said: in your own words</span>}
+                {c.basis === "defaulted" && <span className="text-muted-foreground text-xs">Defaulted: nobody weighed this</span>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <Section icon={Target} title="Scope">
         <div className="overflow-x-auto rounded-xl border">

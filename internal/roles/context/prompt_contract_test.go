@@ -25,16 +25,26 @@ func TestUpfrontPromptContract(t *testing.T) {
 		"put each such choice in `decided`",
 		"`message` names every decision that is new or changed",
 		"`concern` in exactly the same words",
+		"choices that shape the product",
+		"`tradeoff`",
+		"differ in genre, mechanic and goal",
+		"never present the idea the request listed first as the only real option",
+		"\"help me choose\"",
 	} {
 		if !strings.Contains(strings.ToLower(ctxText), want) {
 			t.Errorf("%s missing upfront contract phrase %q", PromptFile, want)
 		}
 	}
+	for _, gone := range []string{"takes your last recommendation"} {
+		if strings.Contains(strings.ToLower(ctxText), gone) {
+			t.Errorf("%s still lets a hand-back fill pages or look: %q", PromptFile, gone)
+		}
+	}
 
 	for mode, wants := range map[Mode][]string{
-		ModeDaily:     {"fewest questions", "### never ask", "user stories", "kpi", "on this device only"},
-		ModeTechnical: {"p95", "kb gzipped", "coverage", "requests per second", "uptime", "the current stable release", "`quality` capability"},
-		ModeBusiness:  {"kpis with targets", "stakeholders", "risks and mitigations", "change management", "rollout", "never ask who approves"},
+		ModeDaily:     {"fewest questions", "### never ask", "user stories", "kpi", "on this device only", "help me choose"},
+		ModeTechnical: {"p95", "kb gzipped", "coverage", "requests per second", "uptime", "the current stable release", "`quality` capability", "defaulted"},
+		ModeBusiness:  {"kpis with targets", "stakeholders", "risks and mitigations", "change management", "rollout", "never ask who approves", "defaulted"},
 	} {
 		raw, err := assets.Files.ReadFile(modePromptFile(mode))
 		if err != nil {

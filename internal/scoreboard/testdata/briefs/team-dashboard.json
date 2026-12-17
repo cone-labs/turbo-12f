@@ -1,0 +1,11 @@
+{
+  "id": "team-dashboard",
+  "kind": "dashboard",
+  "request": "We run a 12 person support team. I want a dashboard showing open tickets, how long customers wait for a first reply and who is overloaded, so I can rebalance work each morning.",
+  "mode": "business",
+  "persona": {
+    "pages": "pick-recommended",
+    "core_journey": "own-words:At 9am the lead opens it, sees which agents have more than 8 open tickets, and moves two tickets to someone with fewer",
+    "look": "pick-nth:2"
+  }
+}

@@ -590,6 +590,7 @@ export type QuestionOption = {
   label: string
   value?: string
   description?: string
+  tradeoff?: string
   recommended?: boolean
   colors?: string[]
 }
@@ -619,6 +620,7 @@ export type MustHaveStatus = {
   given: boolean
   summary?: string
   inherited?: boolean
+  basis?: "said" | "chose" | "defaulted"
 }
 
 export type MockUIScenario = {
@@ -717,6 +719,16 @@ export type PlanAcceptItem = { id: string; text: string; priority: string; keeps
 
 export type PlanAcceptGroup = { name: string; items: PlanAcceptItem[] }
 
+export type PlanChoice = {
+  key: string
+  label: string
+  summary: string
+  basis: "said" | "chose" | "defaulted"
+  chose?: string
+  others?: { label: string; tradeoff: string }[]
+  product: boolean
+}
+
 export type ConversationPlan = {
   title: string
   summary: string
@@ -725,6 +737,7 @@ export type ConversationPlan = {
   risks: string[]
   assumptions: PlanAssumption[]
   acceptance: PlanAcceptGroup[]
+  choices: PlanChoice[]
 }
 
 export type TodoItem = { text: string; status: "done" | "active" | "pending" }

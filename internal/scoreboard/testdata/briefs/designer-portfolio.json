@@ -1,0 +1,11 @@
+{
+  "id": "designer-portfolio",
+  "kind": "portfolio",
+  "request": "A portfolio site for me, a freelance illustrator, to show my work and get commissions.",
+  "mode": "daily",
+  "persona": {
+    "pages": "pick-nth:3",
+    "core_journey": "pick-recommended",
+    "look": "own-words:Let the drawings do the talking: white space, one typeface, nothing that moves unless I touch it"
+  }
+}

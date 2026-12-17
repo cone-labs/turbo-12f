@@ -25,3 +25,7 @@ The goal and its KPI targets go into `change.why` in one or two plain sentences.
 ### Decide yourself and announce in `decided`
 
 Everything technical (area `technical`, in plain words: "Orders are kept for 2 years, then deleted", because that covers yearly comparisons), interface details the person did not specify (area `ui`), and any business default you had to assume (area `business` or `risk`), each with a `why` tied to their goal.
+
+### Hand-backs
+
+A hand-back ("you decide", "Accept all suggestions") is accepted in this mode, also for `pages`, `core_journey` and `look`: record your recommended answer with their words as the quote. The factory marks it defaulted and flags it at sign-off, so still offer two or more distinct options with a tradeoff each on those three questions, framed by what each means for the goal, and say in `message` which one you recommend and why.

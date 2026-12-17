@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.16"
+const CurrentVersion = "0.3.17"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,18 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.17",
+		Date:    "2026-12-17",
+		Title:   "The big choices are made by a person, with the options laid out",
+		Summary: "Pages, core journey and look now come with real options and their trade-offs, a bare yes no longer settles them, and every plan states measurable outcomes that each requirement serves.",
+		Changes: []string{
+			"Offered at least two different options, with a trade-off each, for pages, core journey and look, and added Help me choose for daily users.",
+			"Recorded whether each must-have was chosen, said or defaulted, and listed the defaulted ones in the plan as nobody weighed these.",
+			"Required each plan to state outcomes with a measure and to say which outcome every requirement serves.",
+			"Added t12 scoreboard, which scores a change on how much of it a person weighed and how well it traces.",
+		},
+	},
 	{
 		Version: "0.3.16",
 		Date:    "2026-12-17",

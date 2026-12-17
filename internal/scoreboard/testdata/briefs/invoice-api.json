@@ -1,0 +1,11 @@
+{
+  "id": "invoice-api",
+  "kind": "technical-mode API request",
+  "request": "Build a REST API for invoices: create, list and fetch an invoice with line items, mark one paid, and send a webhook to a URL I register when an invoice becomes overdue. JSON only, no UI.",
+  "mode": "technical",
+  "persona": {
+    "pages": "own-words:No pages. Endpoints only: POST and GET /invoices, GET /invoices/{id}, POST /invoices/{id}/paid, POST /webhooks",
+    "core_journey": "own-words:A client creates an invoice, our service marks it overdue after its due date, and the registered webhook receives the invoice id within 1 minute",
+    "look": "own-words:Not applicable, JSON responses with a stable error shape"
+  }
+}

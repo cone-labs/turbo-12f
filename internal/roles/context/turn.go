@@ -325,6 +325,7 @@ func executeTurn(home record.Home, req string, st *state, cat loadedCatalogue, o
 		m, err := check(cat, turnCheckInput{
 			State:        st,
 			Words:        words,
+			ThisTurn:     thisTurn,
 			Request:      request,
 			Asked:        asked,
 			HandBack:     handBack,
@@ -453,7 +454,7 @@ func finishTurn(home record.Home, req string, st *state, cat loadedCatalogue, op
 		rev = reviewDraft(home, req, st, m.Change, opts)
 	}
 	ready = ready && (rev == nil || !rev.Blocking)
-	text := composeMessage(cat, m.Message, m.Refused, m.Questions)
+	text := composeMessage(cat, st.mode(), m.Message, m.Refused, m.Reasked, m.Questions)
 	if ready {
 		uiProgress("context: plan is ready to confirm")
 		text += "\n\nThe plan is ready. Read it in plain words in the plain view. If it is right, confirm it and we start."

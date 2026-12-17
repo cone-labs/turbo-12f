@@ -16,6 +16,17 @@ type planView struct {
 	Risks       []string          `json:"risks"`
 	Assumptions []planAssumption  `json:"assumptions"`
 	Acceptance  []planAcceptGroup `json:"acceptance"`
+	Choices     []planChoice      `json:"choices"`
+}
+
+type planChoice struct {
+	Key     string             `json:"key"`
+	Label   string             `json:"label"`
+	Summary string             `json:"summary"`
+	Basis   string             `json:"basis"`
+	Chose   string             `json:"chose,omitempty"`
+	Others  []spec.Alternative `json:"others,omitempty"`
+	Product bool               `json:"product"`
 }
 
 type planScopeRow struct {
@@ -60,6 +71,21 @@ func planViewOf(c spec.Change) *planView {
 		Risks:       []string{},
 		Assumptions: []planAssumption{},
 		Acceptance:  []planAcceptGroup{},
+		Choices:     []planChoice{},
+	}
+	for _, key := range spec.MustHaveKeys {
+		m := c.MustHaves.Get(key)
+		if !m.Given() || m.Basis == "" {
+			continue
+		}
+		choice := planChoice{
+			Key: key, Label: spec.MustHaveLabels[key], Summary: strings.TrimSpace(m.Text), Basis: string(m.Basis),
+			Product: slices.Contains(spec.ProductDefiningKeys, key),
+		}
+		if m.Basis == spec.BasisChose {
+			choice.Chose, choice.Others = strings.TrimSpace(m.Quote), m.Alternatives
+		}
+		p.Choices = append(p.Choices, choice)
 	}
 	for _, cp := range c.Capabilities {
 		if cp.Name == spec.QualityCapability {
