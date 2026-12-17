@@ -13,6 +13,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 - A draft spec now states measurable outcomes and each requirement says which it serves; the spec and the
   acceptance script show the trace from outcome to requirement to scenario, and a draft without it is sent back.
 
+### Changed
+
+- Pages, core journey and look need a pick from options with tradeoffs; a bare "yes" or "you decide" is not enough.
+- Each must-have records whether it was chosen, said or defaulted; the plan and proposal show it and flag defaults.
+
 ## 0.3.16 (2026-12-17)
 
 ### Fixed

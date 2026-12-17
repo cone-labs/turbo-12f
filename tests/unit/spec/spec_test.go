@@ -546,3 +546,50 @@ func TestLoadingAChangeThatIsNotThereKeepsTheFilesystemCauseMatchable(t *testing
 		t.Fatalf("got %v, want the change named and fs.ErrNotExist matchable", err)
 	}
 }
+
+func TestProposalSaysHowEachMustHaveWasDecidedAndLoadsItBack(t *testing.T) {
+	dir := t.TempDir()
+	c := bakery()
+	c.MustHaves.Goal.Basis = spec.BasisSaid
+	c.MustHaves.CoreJourney = spec.MustHave{
+		Text: "A visitor taps squares as they light up", Quote: "A grid of squares lights up", Basis: spec.BasisChose,
+		Alternatives: []spec.Alternative{{Label: "Word puzzle", Tradeoff: "Calm and replayable, but it needs reading"}, {Label: "Streak tracker", Tradeoff: "Useful every day, but nothing to play"}},
+	}
+	c.MustHaves.Look.Basis = spec.BasisDefaulted
+	if _, err := spec.Write(dir, c); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "openspec/changes/bakery-blog/proposal.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"  - Said: in their own words\n",
+		"  - Chose: A grid of squares lights up (other options: Word puzzle - Calm and replayable, but it needs reading; Streak tracker - Useful every day, but nothing to play)\n",
+		"  - Defaulted: nobody weighed this\n",
+	} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("proposal.md lacks %q:\n%s", want, raw)
+		}
+	}
+	if strings.Count(string(raw), "nobody weighed this") != 1 || strings.Count(string(raw), "Said: in their own words") != 1 {
+		t.Errorf("a must-have without a recorded basis got a note:\n%s", raw)
+	}
+	got, err := spec.Load(dir, "bakery-blog")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, c) {
+		t.Fatalf("round trip differs:\n got %+v\nwant %+v", got.MustHaves, c.MustHaves)
+	}
+}
+
+func TestAChosenMustHaveWithoutOtherOptionsStillNamesItsChoice(t *testing.T) {
+	m := spec.MustHave{Text: "x", Quote: "A grid", Basis: spec.BasisChose}
+	if got := m.BasisNote(); got != "Chose: A grid" {
+		t.Fatalf("note = %q", got)
+	}
+	if got := (spec.MustHave{Text: "x"}).BasisNote(); got != "" {
+		t.Fatalf("a must-have with no recorded basis says %q", got)
+	}
+}

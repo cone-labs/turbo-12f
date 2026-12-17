@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowRight, Check, CheckCircle, MagicWand, PencilSimple, Sparkle } from "@phosphor-icons/react"
+import { ArrowLeft, ArrowRight, Check, CheckCircle, Lifebuoy, MagicWand, PencilSimple, Sparkle } from "@phosphor-icons/react"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 
-import type { ContextQuestion, QuestionOption } from "@/api/types"
+import type { ContextMode, ContextQuestion, QuestionOption } from "@/api/types"
 import { Badge } from "@/components/cone-labs/badge"
 import { Button } from "@/components/cone-labs/button"
 import { Card } from "@/components/cone-labs/card"
@@ -11,6 +11,13 @@ import { optionLetter, optionValue } from "@/components/qa-history"
 import { springCss } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { Tip } from "@/components/cone-labs/tooltip"
+
+export const PRODUCT_DEFINING_KEYS = ["pages", "core_journey", "look"]
+export const HELP_ME_CHOOSE = "Help me choose"
+export const NOT_SURE_ANSWER = "Not sure - pick best default"
+export const ACCEPT_ALL_ANSWER = "Accept all suggestions"
+
+const isProductDefining = (q: ContextQuestion): boolean => PRODUCT_DEFINING_KEYS.includes(q.must_have)
 
 const mustHaveLabels: Record<string, string> = {
   goal: "Goal",
@@ -94,7 +101,11 @@ function answerOf(kind: string, e: Entry): string {
 
 function initialEntry(q: ContextQuestion): Entry {
   const { kind, options } = fallbackOptionsFor(q)
-  return kind === "multi_select" ? { picked: options.filter((o) => o.recommended).map(optionValue), custom: "" } : emptyEntry
+  return kind === "multi_select" && !isProductDefining(q) ? { picked: options.filter((o) => o.recommended).map(optionValue), custom: "" } : emptyEntry
+}
+
+function hasSuggestion(q: ContextQuestion, options: QuestionOption[]): boolean {
+  return Boolean(q.recommended?.trim()) || options.some((o) => o.recommended)
 }
 
 function isEditable(t: EventTarget | null): boolean {
@@ -142,6 +153,7 @@ export function InteractiveQuestionCard({
   hasSuggestions,
   disabled,
   sending,
+  mode = "daily",
   onSubmitAnswer,
   onDecideForMe,
   onAcceptAll,
@@ -151,9 +163,10 @@ export function InteractiveQuestionCard({
   hasSuggestions: boolean
   disabled: boolean
   sending: boolean
+  mode?: ContextMode
   onSubmitAnswer: (text: string) => void
   onDecideForMe: () => void
-  onAcceptAll: () => void
+  onAcceptAll: (text: string) => void
 }) {
   const total = questions.length
   const [step, setStep] = useState(0)
@@ -201,19 +214,26 @@ export function InteractiveQuestionCard({
   const takeDefault = (index: number) => {
     const r = resolved[index]
     if (!r) return
-    const best =
-      r.q.recommended?.trim() ||
-      (() => {
-        const o = r.options.find((opt) => opt.recommended)
-        return o ? optionValue(o) : ""
-      })()
-    if (!best) {
+    if (!hasSuggestion(r.q, r.options)) {
       onDecideForMe()
       return
     }
-    const asOption = r.options.find((o) => optionValue(o) === best)
-    update(index, r.kind === "multi_select" ? { picked: asOption ? [best] : [], custom: asOption ? "" : best } : asOption ? { picked: [best], custom: "" } : { picked: [], custom: best })
-    advance({ index, answer: best })
+    update(index, { picked: [], custom: NOT_SURE_ANSWER })
+    advance({ index, answer: NOT_SURE_ANSWER })
+  }
+
+  const helpMeChoose = (index: number) => {
+    if (disabled || sending) return
+    const items = resolved
+      .map((r, i) => ({ question: r.q.text, answer: i === index ? HELP_ME_CHOOSE : r.answer }))
+      .filter((it) => it.answer.trim() !== "")
+    onSubmitAnswer(batchAnswerText(items))
+  }
+
+  const acceptable = mode === "daily" ? resolved.filter((r) => !isProductDefining(r.q) && hasSuggestion(r.q, r.options)) : resolved
+  const acceptAll = () => {
+    if (mode !== "daily") return onAcceptAll("yes")
+    onAcceptAll(batchAnswerText(acceptable.map((r) => ({ question: r.q.text, answer: ACCEPT_ALL_ANSWER }))))
   }
 
   const goBack = () => setStep((s) => Math.max(0, s - 1))
@@ -375,6 +395,7 @@ export function InteractiveQuestionCard({
                         </span>
                       )}
                       {opt.description && <span className="text-muted-foreground line-clamp-3 text-xs">{opt.description}</span>}
+                      {opt.tradeoff && <span className="text-muted-foreground text-xs">{opt.tradeoff}</span>}
                     </span>
                     <kbd aria-hidden className="text-muted-foreground bg-background mt-0.5 hidden h-5 min-w-5 shrink-0 place-items-center rounded border px-1 font-mono text-xs sm:grid">
                       {i + 1}
@@ -417,13 +438,18 @@ export function InteractiveQuestionCard({
               <ArrowLeft aria-hidden /> Back
             </Button>
           )}
-          {!reviewing && (current.q.recommended?.trim() || current.options.some((o) => o.recommended) || canDecide) && (
+          {!reviewing && mode === "daily" && isProductDefining(current.q) && (
+            <Button type="button" size="xs" variant="secondary" disabled={disabled || sending} onClick={() => helpMeChoose(at)}>
+              <Lifebuoy aria-hidden /> Help me choose
+            </Button>
+          )}
+          {!reviewing && !(mode === "daily" && isProductDefining(current.q)) && (hasSuggestion(current.q, current.options) || canDecide) && (
             <Button type="button" size="xs" variant="secondary" disabled={disabled} onClick={() => takeDefault(at)}>
               <MagicWand aria-hidden /> Not sure — pick best default
             </Button>
           )}
-          {hasSuggestions && total > 1 && (
-            <Button type="button" size="xs" variant="ghost" disabled={disabled} onClick={onAcceptAll}>
+          {hasSuggestions && total > 1 && acceptable.length > 0 && (
+            <Button type="button" size="xs" variant="ghost" disabled={disabled} onClick={acceptAll}>
               <CheckCircle aria-hidden /> Accept all suggestions
             </Button>
           )}

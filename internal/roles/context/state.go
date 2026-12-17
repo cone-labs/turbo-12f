@@ -269,6 +269,9 @@ func conversationActions(st *state) (canDecide, hasSuggestions bool) {
 		if q.MustHave != OpenPoint && st.MustHaves.Get(q.MustHave).Given() {
 			continue
 		}
+		if st.mode() == ModeDaily && isProductDefining(q.MustHave) {
+			continue
+		}
 		delegable := q.MustHave == OpenPoint
 		if !delegable {
 			if err == nil {

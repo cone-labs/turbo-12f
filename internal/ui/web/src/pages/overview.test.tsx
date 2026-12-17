@@ -281,7 +281,7 @@ test("questions are answered on the overview with the conversation's own card an
   expect(screen.getByText("Which look do you want?")).toBeTruthy()
   fireEvent.click(await screen.findByRole("button", { name: "Answer here" }))
   fireEvent.click(await screen.findByRole("button", { name: /Accept all suggestions/ }))
-  await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/answer", { text: "yes" }), { timeout: 4000 })
+  await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/answer", { text: "1. How do people pay?\nAnswer: Accept all suggestions" }), { timeout: 4000 })
 })
 
 test("a ready plan is read and confirmed from the overview", async () => {

@@ -117,15 +117,7 @@ func renderProposal(c Change) string {
 	renderOutcomes(&b, c)
 	b.WriteString("\n## " + mustHavesHeading + "\n\n")
 	for _, k := range MustHaveKeys {
-		m := c.MustHaves.Get(k)
-		if !m.Given() {
-			fmt.Fprintf(&b, "- **%s:** %s\n", MustHaveLabels[k], notGiven)
-			continue
-		}
-		fmt.Fprintf(&b, "- **%s:** %s\n", MustHaveLabels[k], oneLine(m.Text))
-		if m.Quote != "" {
-			fmt.Fprintf(&b, "  - Your words: %s\n", quoteMark+oneLine(m.Quote)+quoteMark)
-		}
+		renderMustHave(&b, MustHaveLabels[k], c.MustHaves.Get(k))
 	}
 	return b.String()
 }

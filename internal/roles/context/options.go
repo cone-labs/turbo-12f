@@ -104,6 +104,7 @@ type QuestionOption struct {
 	Label       string   `json:"label"`
 	Value       string   `json:"value,omitempty"`
 	Description string   `json:"description,omitempty"`
+	Tradeoff    string   `json:"tradeoff,omitempty"`
 	Recommended bool     `json:"recommended,omitempty"`
 	Colors      []string `json:"colors,omitempty"`
 }

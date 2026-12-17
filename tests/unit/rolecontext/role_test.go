@@ -3,6 +3,7 @@ package rolecontext_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -369,8 +370,8 @@ func TestARoundShowsOnlyItsQuestionsWithTheirSuggestions(t *testing.T) {
 		m["questions"] = []any{
 			map[string]any{"must_have": "users", "text": "Who reads your blog, and who writes?", "recommended": "Customers read, I write"},
 			map[string]any{"must_have": "goal", "text": "What is the blog for?"},
-			map[string]any{"must_have": "pages", "text": "How should the home page look?", "recommended": "Home page: the newest post large at the top"},
-			map[string]any{"must_have": "pages", "text": "How should a post page look?", "recommended": "Post page: the title, the date, then the text"},
+			askedWeighed("pages", "How should the home page look?", "Home page"),
+			askedWeighed("pages", "How should a post page look?", "Post page"),
 		}
 	}
 	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, extra)}}}
@@ -391,10 +392,13 @@ func TestARoundShowsOnlyItsQuestionsWithTheirSuggestions(t *testing.T) {
 	if res.Questions[1].Why == "" || res.Questions[2].Why != "" {
 		t.Errorf("the reason for pages is not given once: %+v", res.Questions[1:])
 	}
-	for _, w := range []string{"My suggestion: Customers read, I write", "My suggestion: Post page: the title, the date, then the text", "Say yes to take my suggestions"} {
+	for _, w := range []string{"My suggestion: Customers read, I write", "Say yes to take my suggestions"} {
 		if !strings.Contains(res.Message, w) {
 			t.Errorf("message lacks %q:\n%s", w, res.Message)
 		}
+	}
+	if strings.Contains(res.Message, "My suggestion: Post page") {
+		t.Errorf("a suggestion to say yes to was shown for a question that shapes the product:\n%s", res.Message)
 	}
 	if strings.Contains(res.Message, "What is the blog for?") {
 		t.Errorf("a question about a given must-have was shown:\n%s", res.Message)
@@ -626,7 +630,13 @@ func TestConfirmNeedsAStagingBranch(t *testing.T) {
 func TestRefusingAMustHaveKeepsTheGateOpen(t *testing.T) {
 	h := newHome(t)
 	f := &fakeHarness{t: t, turns: [][]map[string]any{
-		{args(t, turn1)},
+		{args(t, turn1, set("questions", []any{
+			map[string]any{"must_have": "users", "text": "Who uses it?"},
+			askedWeighed("pages", "Which pages?", "Pages"),
+			askedWeighed("core_journey", "What does a visitor do?", "Journey"),
+			askedWeighed("look", "How should it look?", "Look"),
+			map[string]any{"must_have": "out_of_scope", "text": "What is out?"},
+		}))},
 		{args(t, turn1, withMustHaves(t, `{"users": {"text": "Customers", "quote": "my customers"}}`), set("refused", []any{"core_journey"}), withDesignNotes(bakeryBrief))},
 		{args(t, turn1, withMustHaves(t, `{"users": {"text": "Customers", "quote": "my customers"}}`), withDesignNotes(bakeryBrief))},
 	}}
@@ -637,21 +647,35 @@ func TestRefusingAMustHaveKeepsTheGateOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Ready || strings.Join(res.Refused, ",") != "core_journey,out_of_scope" {
+	if res.Ready || strings.Join(res.Refused, ",") != "out_of_scope" {
 		t.Fatalf("result %+v", res)
 	}
-	if strings.Join(res.Missing, ",") != "core_journey,out_of_scope" {
+	if strings.Join(res.Missing, ",") != "pages,core_journey,look,out_of_scope" {
 		t.Fatalf("missing %v", res.Missing)
 	}
-	for _, w := range []string{`I cannot decide "core journey" for you`, `I cannot decide "what is explicitly out" for you`, "Without it the project does not start."} {
+	for _, w := range []string{`I did not count that as your choice for "pages and what each shows", "core journey", "how it looks"`, "This one shapes the whole product: pick one, or say it in your own words.", `I cannot decide "what is explicitly out" for you`, "Without it the project does not start."} {
 		if !strings.Contains(res.Message, w) {
 			t.Errorf("message lacks %q:\n%s", w, res.Message)
 		}
 	}
+	if strings.Contains(res.Message, `I cannot decide "core journey"`) {
+		t.Errorf("a product-defining must-have was refused instead of asked again:\n%s", res.Message)
+	}
 	plain := res.Plain
 	for _, w := range []string{"A home page with the newest posts first", "Calm and editorial"} {
-		if !strings.Contains(string(plain), w) {
-			t.Errorf("the handed-back pages and look did not take the recommendation %q:\n%s", w, plain)
+		if strings.Contains(string(plain), w) {
+			t.Errorf("the hand-back took the recommendation %q for a must-have that shapes the product:\n%s", w, plain)
+		}
+	}
+	for _, key := range []string{"pages", "core_journey", "look"} {
+		asked := 0
+		for _, q := range res.Questions {
+			if q.MustHave == key && len(q.Options) == 3 {
+				asked++
+			}
+		}
+		if asked != 1 {
+			t.Errorf("%s was not asked again with its options: %+v", key, res.Questions)
 		}
 	}
 	if _, err := rolecontext.Confirm(h, "r-1", "Rosa", projectRepo(t, "staging")); err == nil {
@@ -665,7 +689,7 @@ func TestRefusingAMustHaveKeepsTheGateOpen(t *testing.T) {
 			declined++
 		}
 	}
-	if declined != 2 {
+	if declined != 1 {
 		t.Errorf("not done %v", last.NotDone)
 	}
 	evs, _ := h.Events("r-1")
@@ -675,7 +699,7 @@ func TestRefusingAMustHaveKeepsTheGateOpen(t *testing.T) {
 			refusedQuestions++
 		}
 	}
-	if refusedQuestions != 2 {
+	if refusedQuestions != 1 {
 		t.Errorf("refused question events: %d", refusedQuestions)
 	}
 	if ds, _ := h.Decisions("r-1"); len(ds) != 2 {
@@ -690,7 +714,7 @@ func TestDecideItAndDecideThemForMeHandBackLikeDecideForMe(t *testing.T) {
 			asked := func(m map[string]any) {
 				m["questions"] = []any{
 					map[string]any{"must_have": "users", "text": "Who uses it?", "recommended": "Solo builders"},
-					map[string]any{"must_have": "pages", "text": "Which pages?", "recommended": "Home page with tasks"},
+					askedWeighed("pages", "Which pages?", "Home page with tasks"),
 				}
 			}
 			f := &fakeHarness{t: t, turns: [][]map[string]any{
@@ -707,20 +731,22 @@ func TestDecideItAndDecideThemForMeHandBackLikeDecideForMe(t *testing.T) {
 			if res.Ready || strings.Join(res.Refused, ",") != "users" {
 				t.Fatalf("refused = %v, ready = %v", res.Refused, res.Ready)
 			}
-			plain := res.Plain
-			if !strings.Contains(string(plain), "Home page with tasks") {
-				t.Fatalf("pages suggestion was not accepted on %q:\n%s", phrase, plain)
+			if !slices.Contains(res.Missing, "pages") || strings.Contains(string(res.Plain), "Home page with tasks") {
+				t.Fatalf("the hand-back %q gave the pages: missing %v\n%s", phrase, res.Missing, res.Plain)
+			}
+			if !slices.ContainsFunc(res.Questions, func(q rolecontext.Question) bool { return q.MustHave == "pages" && len(q.Options) == 3 }) {
+				t.Fatalf("pages were not asked again with their options: %+v", res.Questions)
 			}
 		})
 	}
 }
 
-func TestRefusingSuggestedMustHavesExplainsConfirmationAndAcceptsYes(t *testing.T) {
+func TestARefusedSuggestionIsExplainedAndAYesTakesOnlyTheOnesThatDoNotShapeTheProduct(t *testing.T) {
 	h := newHome(t)
 	turn1Asked := func(m map[string]any) {
 		m["questions"] = []any{
 			map[string]any{"must_have": "users", "text": "Who uses it?", "recommended": "Solo builders and team leads"},
-			map[string]any{"must_have": "look", "text": "How should it look?", "recommended": "Calm and focused layout"},
+			askedWeighed("look", "How should it look?", "Look"),
 			map[string]any{"must_have": "out_of_scope", "text": "What is out?", "recommended": "No billing or native mobile apps"},
 		}
 	}
@@ -738,7 +764,7 @@ func TestRefusingSuggestedMustHavesExplainsConfirmationAndAcceptsYes(t *testing.
 		"users": {"text": "Solo builders and team leads", "quote": "yes"},
 		"pages": {"text": "Home page", "quote": "I want a blog for my bakery"},
 		"core_journey": {"text": "Read posts", "quote": "I want a blog for my bakery"},
-		"look": {"text": "Calm and focused layout", "quote": "Decide for me"},
+		"look": {"text": "Calm and focused layout", "quote": "yes"},
 		"out_of_scope": {"text": "No billing or native mobile apps", "quote": "yes"}
 	}`), set("message", "Thank you. Here is the plan."), withDesignNotes(bakeryBrief))
 	f := &fakeHarness{t: t, turns: [][]map[string]any{
@@ -753,7 +779,7 @@ func TestRefusingSuggestedMustHavesExplainsConfirmationAndAcceptsYes(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Ready || strings.Join(res.Refused, ",") != "users,out_of_scope" {
+	if res.Ready || strings.Join(res.Refused, ",") != "users,out_of_scope" || !slices.Contains(res.Missing, "look") {
 		t.Fatalf("result = %+v", res)
 	}
 	for _, want := range []string{
@@ -762,13 +788,57 @@ func TestRefusingSuggestedMustHavesExplainsConfirmationAndAcceptsYes(t *testing.
 		`My suggestion: Solo builders and team leads`,
 		`My suggestion: No billing or native mobile apps`,
 		`Say yes to take my suggestions`,
+		`I did not count that as your choice for "how it looks"`,
 	} {
 		if !strings.Contains(res.Message, want) {
 			t.Errorf("message lacks %q:\n%s", want, res.Message)
 		}
 	}
-	if res, err = rolecontext.Answer(h, "r-1", "yes", f.opts("omp")); err != nil || !res.Ready {
-		t.Fatalf("yes did not finish the plan: %+v, err=%v", res, err)
+	res, err = rolecontext.Answer(h, "r-1", "yes", f.opts("omp"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Ready || strings.Join(res.Missing, ",") != "look" {
+		t.Fatalf("a bare yes did not leave exactly the look to pick: %+v", res)
+	}
+	if v, _ := rolecontext.View(h, "r-1"); !v.Gate.Open || v.MustHaves.Users.Basis != spec.BasisDefaulted {
+		t.Fatalf("view = %+v", v)
+	}
+}
+
+func TestAPlanIsReadyOnceTheProductDefiningQuestionIsPickedAndTheRestAccepted(t *testing.T) {
+	h := newHome(t)
+	asked := func(m map[string]any) {
+		m["questions"] = []any{
+			map[string]any{"must_have": "users", "text": "Who uses it?", "recommended": "Solo builders and team leads"},
+			askedWeighed("look", "How should it look?", "Look"),
+		}
+	}
+	turn2 := args(t, turn1, withMustHaves(t, `{
+		"users": {"text": "Solo builders and team leads", "quote": "Accept all suggestions"},
+		"pages": {"text": "Home page", "quote": "I want a blog for my bakery"},
+		"core_journey": {"text": "Read posts", "quote": "I want a blog for my bakery"},
+		"look": {"text": "Calm and focused layout", "quote": "Look: plain and quick"},
+		"out_of_scope": {"text": "No billing", "quote": "I want a blog for my bakery"}
+	}`), set("message", "Thank you. Here is the plan."), withDesignNotes(bakeryBrief))
+	f := &fakeHarness{t: t, turns: [][]map[string]any{{args(t, turn1, asked)}, {turn2}}}
+	if _, err := rolecontext.Start(h, "r-1", request, f.opts("omp")); err != nil {
+		t.Fatal(err)
+	}
+	answers := "1. Who uses it?\nAnswer: Accept all suggestions\n\n2. How should it look?\nAnswer: Look: plain and quick"
+	res, err := rolecontext.Answer(h, "r-1", answers, f.opts("omp"))
+	if err != nil || !res.Ready {
+		t.Fatalf("result = %+v, err = %v", res, err)
+	}
+	v, err := rolecontext.View(h, "r-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.MustHaves.Look; got.Basis != spec.BasisChose || len(got.Alternatives) != 2 {
+		t.Fatalf("look = %+v", got)
+	}
+	if got := v.MustHaves.Users; got.Basis != spec.BasisDefaulted || !got.Given() {
+		t.Fatalf("users = %+v", got)
 	}
 }
 
@@ -778,7 +848,7 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 		turn1Asked := func(m map[string]any) {
 			m["questions"] = []any{
 				map[string]any{"must_have": "users", "text": "Who uses it?", "recommended": "Solo builders"},
-				map[string]any{"must_have": "look", "text": "How should it look?", "recommended": "Calm and focused"},
+				askedWeighed("look", "How should it look?", "Look"),
 				map[string]any{"must_have": "out_of_scope", "text": "What is out?", "recommended": "No billing"},
 			}
 		}
@@ -792,7 +862,7 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 			"users": {"text": "Solo builders", "quote": "yes"},
 			"pages": {"text": "Home page", "quote": "I want a blog for my bakery"},
 			"core_journey": {"text": "Read posts", "quote": "I want a blog for my bakery"},
-			"look": {"text": "Calm and focused", "quote": "Decide for me"},
+			"look": {"text": "Calm and focused", "quote": "Look: plain and quick"},
 			"out_of_scope": {"text": "No billing", "quote": "yes"}
 		}`), set("message", "Thank you. Here is the plan."), withDesignNotes(bakeryBrief))
 		f := &fakeHarness{t: t, turns: [][]map[string]any{
@@ -804,8 +874,8 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 			t.Fatal(err)
 		}
 		v, err := rolecontext.View(h, "r-1")
-		if err != nil || !v.CanDecide || !v.HasSuggestions {
-			t.Fatalf("after turn 1: view = %+v, err = %v", v, err)
+		if err != nil || v.CanDecide || !v.HasSuggestions {
+			t.Fatalf("after turn 1 only the suggested must-haves that do not shape the product can be accepted: view = %+v, err = %v", v, err)
 		}
 		if _, err := rolecontext.Answer(h, "r-1", "Decide for me.", f.opts("omp")); err != nil {
 			t.Fatal(err)
@@ -814,7 +884,7 @@ func TestViewExposesCanDecideAndHasSuggestionsAcrossStates(t *testing.T) {
 		if err != nil || v.CanDecide || !v.HasSuggestions {
 			t.Fatalf("after hand-back with only suggested non-delegable must-haves: view = %+v, err = %v", v, err)
 		}
-		if _, err := rolecontext.Answer(h, "r-1", "yes", f.opts("omp")); err != nil {
+		if _, err := rolecontext.Answer(h, "r-1", "1. Who uses it?\nAnswer: yes\n\n2. What is out?\nAnswer: yes\n\n3. How should it look?\nAnswer: Look: plain and quick", f.opts("omp")); err != nil {
 			t.Fatal(err)
 		}
 		v, err = rolecontext.View(h, "r-1")

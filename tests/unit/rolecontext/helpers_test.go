@@ -3,6 +3,7 @@ package rolecontext_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -285,4 +286,22 @@ func projectRepo(t *testing.T, checkedOut string) string {
 	git(t, dir, "branch", "staging")
 	git(t, dir, "checkout", "-q", checkedOut)
 	return dir
+}
+
+func weighed(prefix string) []any {
+	option := func(i int, what string, recommended bool) map[string]any {
+		o := map[string]any{
+			"label": fmt.Sprintf("%s %s", prefix, what), "value": fmt.Sprintf("%s: %s", prefix, what), "outcome": fmt.Sprintf("%s-%d", strings.ToLower(strings.ReplaceAll(prefix, " ", "-")), i),
+			"tradeoff": "Gain one thing, give up another.",
+		}
+		if recommended {
+			o["recommended"] = true
+		}
+		return o
+	}
+	return []any{option(1, "plain and quick", true), option(2, "rich and detailed", false), option(3, "playful and loud", false)}
+}
+
+func askedWeighed(key, text, prefix string) map[string]any {
+	return map[string]any{"must_have": key, "text": text, "kind": "single_choice", "recommended": prefix + ": plain and quick", "options": weighed(prefix)}
 }
