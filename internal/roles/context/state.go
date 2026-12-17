@@ -1,6 +1,7 @@
 package rolecontext
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -205,7 +206,7 @@ func gateOf(st *state) GateStatus {
 	}
 	gap := ""
 	if len(g.Missing) == 0 && len(openPoints(st.Questions)) == 0 && len(g.Problems) == 0 {
-		gap = st.visualBriefGap(st.MockUI, st.Draft.Design)
+		gap = cmp.Or(st.visualBriefGap(st.MockUI, st.Draft.Design), st.screenBriefGap(st.MockUI, *st.Draft, st.MustHaves))
 	}
 	switch {
 	case len(g.Missing) > 0:

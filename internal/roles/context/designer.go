@@ -287,6 +287,9 @@ func designerPrompt(c spec.Change, mh spec.MustHaves, projectType string, mock M
 	fmt.Fprintf(&b, "<project>\n%s (%s): %s\n</project>\n\n", c.Project, projectType, c.Why)
 	fmt.Fprintf(&b, "<look>\n%s\nThe person said: %q\n</look>\n\n", strings.TrimSpace(mh.Look.Text), mh.Look.Quote)
 	fmt.Fprintf(&b, "<pages>\n%s\n</pages>\n\n", strings.TrimSpace(mh.Pages.Text))
+	if screens := spec.ScreensView(c); screens != "" {
+		fmt.Fprintf(&b, "<screens>\n%s\n</screens>\n\n", screens)
+	}
 	if said := dt.Said[max(0, len(dt.Said)-maxSaidForDesigner):]; len(said) > 0 {
 		b.WriteString("<person_said>\n")
 		for _, s := range said {
@@ -338,7 +341,10 @@ func runDesigner(home record.Home, req string, st *state, o Options, c spec.Chan
 		func(p designPass) error {
 			merged, err := mergeDesign(mock, p, locks, words)
 			out = merged
-			return err
+			if err != nil {
+				return err
+			}
+			return checkDesignAgainstScreens(c.Screens, p.Brief)
 		})
 	if err != nil {
 		return designed{}, err
