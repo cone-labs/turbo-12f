@@ -32,6 +32,11 @@ const turn1 = `{
     "title": "A blog for the bakery",
     "project": "Bakery blog",
     "why": "Customers can read the bakery's news and recipes.",
+    "outcomes": [{
+      "id": "O1", "statement": "Customers find the bakery's newest news at once",
+      "persona": "customer", "task": "opens the home page to read the newest post",
+      "measure": "sees the newest post first and a No posts yet message when there is none"
+    }],
     "capabilities": [
       {
         "name": "posts",
@@ -39,7 +44,7 @@ const turn1 = `{
         "type": "feature",
         "requirements": [
           {
-            "id": "BLOG-REQ-001", "title": "List posts", "priority": "must", "source": "said", "turn": 1,
+            "id": "BLOG-REQ-001", "title": "List posts", "priority": "must", "source": "said", "turn": 1, "serves": ["O1"],
             "text": "The blog SHALL list every published post, newest first.",
             "scenarios": [{
               "id": "BLOG-SC-001", "name": "Newest first",

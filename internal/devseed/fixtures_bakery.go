@@ -30,6 +30,10 @@ func bakeryAllergenChange(req string) spec.Change {
 			Look:        spec.MustHave{Text: "Clean editorial bakery aesthetic"},
 			OutOfScope:  spec.MustHave{Text: "Online card processing"},
 		},
+		Outcomes: []spec.Outcome{
+			{ID: "O1", Statement: "Customers with an allergy find safe pastries on their own", Persona: "customer", Task: "filters the Daily Bake by allergen", Measure: "sees only nut-free pastries after turning on the Nut-free filter"},
+			{ID: "O2", Statement: "Customers reserve a custom box without phoning the bakery", Persona: "customer", Task: "sends a pickup inquiry", Measure: "sees a confirmation number after sending a valid inquiry"},
+		},
 		Capabilities: []spec.Capability{
 			{
 				Name:  "menu-catalog",
@@ -37,6 +41,7 @@ func bakeryAllergenChange(req string) spec.Change {
 				Requirements: []spec.Requirement{
 					{
 						ID:       "MENU-REQ-001",
+						Serves:   []string{"O1"},
 						Title:    "Allergen filtering",
 						Text:     "The Daily Bake menu SHALL allow toggling nut-free, gluten-free, and vegan filters.",
 						Priority: spec.Must,
@@ -68,6 +73,7 @@ func bakeryAllergenChange(req string) spec.Change {
 				Requirements: []spec.Requirement{
 					{
 						ID:       "INQ-REQ-001",
+						Serves:   []string{"O2"},
 						Title:    "Pickup inquiry validation",
 						Text:     "The inquiry form SHALL validate pickup date, contact email, and quantity before submitting.",
 						Priority: spec.Must,
@@ -117,6 +123,9 @@ func bakeryCateringChange(req string) spec.Change {
 			Look:        spec.MustHave{Text: "Warm bakery editorial layout with clear per-person breakdown."},
 			OutOfScope:  spec.MustHave{Text: "Instant credit card checkout."},
 		},
+		Outcomes: []spec.Outcome{
+			{ID: "O1", Statement: "Office coordinators budget a catering order without emailing the bakery", Persona: "coordinator", Task: "picks a headcount and a platter mix", Measure: "sees the Platter Tray count and the total quote within 2 seconds of choosing a headcount"},
+		},
 		Capabilities: []spec.Capability{
 			{
 				Name:  "quote-calc",
@@ -124,6 +133,7 @@ func bakeryCateringChange(req string) spec.Change {
 				Requirements: []spec.Requirement{
 					{
 						ID:       "QUOTE-REQ-001",
+						Serves:   []string{"O1"},
 						Title:    "Headcount platter estimation",
 						Text:     "The calculator SHALL round pastry quantities up to whole Platter Tray units and display the total quote.",
 						Priority: spec.Must,
@@ -181,6 +191,9 @@ func bakeryMockUIChange(req string) spec.Change {
 			Look:        spec.MustHave{Text: "Warm linen background with deep terracotta primary CTA."},
 			OutOfScope:  spec.MustHave{Text: "Shipping outside city limits."},
 		},
+		Outcomes: []spec.Outcome{
+			{ID: "O1", Statement: "Holiday shoppers get a gift box ready at a time that suits them", Persona: "shopper", Task: "reserves a gift box in a pickup window", Measure: "sees the chosen Pickup Window on the inquiry confirmation"},
+		},
 		Capabilities: []spec.Capability{
 			{
 				Name:  "holiday-storefront",
@@ -188,6 +201,7 @@ func bakeryMockUIChange(req string) spec.Change {
 				Requirements: []spec.Requirement{
 					{
 						ID:       "HOL-REQ-001",
+						Serves:   []string{"O1"},
 						Title:    "Pickup slot selection",
 						Text:     "The storefront SHALL require choosing an open Pickup Window before submitting a box request.",
 						Priority: spec.Must,

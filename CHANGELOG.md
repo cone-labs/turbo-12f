@@ -8,6 +8,11 @@ security reports as [`SECURITY.md`](SECURITY.md) describes.
 
 ## Unreleased
 
+### Added
+
+- A draft spec now states measurable outcomes and each requirement says which it serves; the spec and the
+  acceptance script show the trace from outcome to requirement to scenario, and a draft without it is sent back.
+
 ## 0.3.16 (2026-12-17)
 
 ### Fixed

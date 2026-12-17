@@ -29,13 +29,17 @@ func bakery() spec.Change {
 			Pages:       spec.MustHave{Text: "Home with the newest posts; one page per post", Quote: "a home page and a page per post"},
 			Look:        spec.MustHave{Text: "Warm and calm: cream background, brown accent, 17 px serif body text", Quote: "warm, like a bakery"},
 		},
+		Outcomes: []spec.Outcome{{
+			ID: "O1", Statement: "Customers see what is new at the bakery at once", Persona: "customer",
+			Task: "opens the home page to read the newest post", Measure: "sees the newest post first and, with none published, the words No posts yet",
+		}},
 		Capabilities: []spec.Capability{
 			{
 				Name:  "posts",
 				Story: "As a customer, I want to read the bakery's posts, so that I know what is new.",
 				Requirements: []spec.Requirement{
 					{
-						ID: "BLOG-REQ-001", Title: "List posts", Priority: spec.Must, Source: spec.Said, Turn: 1,
+						ID: "BLOG-REQ-001", Title: "List posts", Priority: spec.Must, Source: spec.Said, Turn: 1, Serves: []string{"O1"},
 						Text: "The blog SHALL list every published post, newest first.",
 						Scenarios: []spec.Scenario{{
 							ID: "BLOG-SC-001", Name: "Customer sees newest first",
@@ -363,6 +367,7 @@ func TestSRSSections(t *testing.T) {
 
 func TestTheUATScriptNumbersEveryJourneysStepsWithErrorCasesLast(t *testing.T) {
 	c := bakery()
+	c.Outcomes, c.Capabilities[0].Requirements[0].Serves = nil, nil
 	writing := spec.Capability{Name: "writing", Story: "As Rosa, I want to publish a post, so that customers see it.",
 		Requirements: []spec.Requirement{{ID: "BLOG-REQ-003", Title: "Publish", Priority: spec.Must, Source: spec.Said, Turn: 1,
 			Text: "Rosa SHALL publish a post.", Scenarios: []spec.Scenario{{ID: "BLOG-SC-003", Name: "Rosa publishes a post",

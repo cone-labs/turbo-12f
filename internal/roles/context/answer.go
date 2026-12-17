@@ -49,8 +49,18 @@ var (
 		"turn":     schema.Described(schema.Int(1), "for source said: the turn in which the person said it"),
 		"keeps": schema.Described(schema.Bool(),
 			"true only on a change to an existing project, when the requirement guards behavior the project already has (the change must not break it); its scenarios pass before the change"),
+		"serves": schema.Described(schema.Array(schema.Pattern(`^O\d+$`), 0),
+			"ids of the change's outcomes (O1, O2) this requirement delivers; every must and should requirement names at least one, except one that only keeps existing behavior (keeps) and quality requirements"),
 		"scenarios": schema.Array(scenarioSchema, 0),
 	}, "id", "title", "text", "priority", "source", "scenarios")
+
+	outcomeSchema = schema.Object(map[string]any{
+		"id":        schema.Described(schema.Pattern(`^O\d+$`), "O1, O2, ... in order"),
+		"statement": schema.Described(schema.Text(), "what changes for the person, in plain words"),
+		"persona":   schema.Described(schema.Text(), "one of the users the users must-have names"),
+		"task":      schema.Described(schema.Text(), "what that persona does to get the outcome"),
+		"measure":   schema.Described(schema.Text(), "a number with a unit (under 10 seconds, at most 3 taps) or something the person sees (sees the final score and a Play Again button); never quickly, easy, intuitive or nice"),
+	}, "id", "statement", "persona", "task", "measure")
 
 	capabilitySchema = schema.Object(map[string]any{
 		"name":         schema.Described(schema.Text(), "lower-case words joined by dashes"),
@@ -70,10 +80,12 @@ var (
 		"callback_path": schema.Described(schema.String(), "only when the provider needs a callback or webhook address: the path on the project's own site; leave out to use the default /api/auth/<provider>/callback (oauth_app) or /api/webhooks/<provider> (webhook_secret)"),
 	}, "provider", "use", "auth", "env_vars")
 	changeSchema = schema.Object(map[string]any{
-		"id":           schema.Described(schema.Text(), "lower-case words joined by dashes; keep the earlier draft's id"),
-		"title":        schema.Text(),
-		"project":      schema.Described(schema.String(), "the project's name"),
-		"why":          schema.Described(schema.Text(), "one or two plain sentences"),
+		"id":      schema.Described(schema.Text(), "lower-case words joined by dashes; keep the earlier draft's id"),
+		"title":   schema.Text(),
+		"project": schema.Described(schema.String(), "the project's name"),
+		"why":     schema.Described(schema.Text(), "one or two plain sentences"),
+		"outcomes": schema.Described(schema.Array(outcomeSchema, 0),
+			"the measurable results the project exists for, derived from the goal, the users and the core journey: at least one per persona and task; leave out only for a change that merely guards existing behavior"),
 		"capabilities": schema.NonEmptyArray(capabilitySchema),
 		"glossary": schema.NonEmptyArray(schema.Object(map[string]any{
 			"term": schema.Text(), "meaning": schema.Text(),
@@ -239,6 +251,7 @@ type draftChange struct {
 	Title        string                     `json:"title"`
 	Project      string                     `json:"project"`
 	Why          string                     `json:"why"`
+	Outcomes     []spec.Outcome             `json:"outcomes,omitempty"`
 	Capabilities []spec.Capability          `json:"capabilities"`
 	Glossary     []spec.Term                `json:"glossary"`
 	Design       string                     `json:"design"`
@@ -539,7 +552,7 @@ func check(cat loadedCatalogue, in turnCheckInput, args map[string]any) (merged,
 
 	change := spec.Change{
 		ID: a.Change.ID, Title: a.Change.Title, Project: a.Change.Project, Request: request, Why: a.Change.Why,
-		MustHaves: mh, Capabilities: a.Change.Capabilities, Glossary: a.Change.Glossary,
+		MustHaves: mh, Outcomes: a.Change.Outcomes, Capabilities: a.Change.Capabilities, Glossary: a.Change.Glossary,
 		Design: strings.TrimSpace(a.Change.Design), Integrations: a.Change.Integrations,
 	}
 	if st.ChangeID != "" && (st.Project == nil || !slices.Contains(st.Project.Changes, st.ChangeID)) {

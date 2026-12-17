@@ -120,6 +120,10 @@ func SRS(c Change) string {
 	}
 
 	b.WriteString("\n## 7. Verification by scenario\n\n")
+	if len(c.Outcomes) > 0 {
+		b.WriteString("Outcome trace: the requirements and scenarios that deliver each outcome.\n\n")
+	}
+	writeOutcomeTrace(&b, c)
 	b.WriteString("| Requirement | Priority | Scenarios | Checked by |\n|---|---|---|---|\n")
 	for _, l := range c.Requirements() {
 		r := l.Requirement
@@ -181,9 +185,13 @@ type UATStep struct {
 	Name, Scenario, Checks string
 	Start, Do, Expect      string
 	WhenSomethingGoesWrong bool
+	Outcome, Heading       string
 }
 
 func UATSteps(c Change) []UATStep {
+	if len(c.Outcomes) > 0 {
+		return outcomeSteps(c)
+	}
 	var out []UATStep
 	journey := 0
 	for _, cp := range c.Capabilities {
@@ -199,7 +207,7 @@ func UATSteps(c Change) []UATStep {
 					}
 					out = append(out, UATStep{N: len(out) + 1, Journey: journey, JourneyName: humanize(cp.Name), Story: oneLine(cp.Story),
 						Name: oneLine(s.Name), Scenario: s.ID, Checks: r.ID, Start: clauseText(s.Given), Do: clauseText(s.When), Expect: clauseText(s.Then),
-						WhenSomethingGoesWrong: errorCases})
+						WhenSomethingGoesWrong: errorCases, Heading: fmt.Sprintf("Journey %d: %s", journey, humanize(cp.Name))})
 				}
 			}
 		}
@@ -211,12 +219,16 @@ func UAT(c Change) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Acceptance test script: %s\n\n", oneLine(c.Title))
 	b.WriteString("Generated from this change's scenarios; do not edit by hand. Try each step on the test site, tick pass or fail, and for a fail write down what you saw.\n")
+	if len(c.Outcomes) > 0 {
+		b.WriteString("\n## Outcome trace\n\n")
+		writeOutcomeTrace(&b, c)
+	}
 	steps := UATSteps(c)
 	journey := 0
 	for i, s := range steps {
 		if s.Journey != journey {
 			journey = s.Journey
-			fmt.Fprintf(&b, "\n## Journey %d: %s\n\n%s\n", s.Journey, s.JourneyName, s.Story)
+			fmt.Fprintf(&b, "\n## %s\n\n%s\n", s.Heading, s.Story)
 		}
 		if s.WhenSomethingGoesWrong && (i == 0 || !steps[i-1].WhenSomethingGoesWrong || steps[i-1].Journey != s.Journey) {
 			b.WriteString("\nWhen something goes wrong:\n")

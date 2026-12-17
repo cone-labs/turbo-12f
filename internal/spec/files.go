@@ -114,6 +114,7 @@ func renderProposal(c Change) string {
 	for _, cp := range c.Capabilities {
 		fmt.Fprintf(&b, "- `%s`\n", cp.Name)
 	}
+	renderOutcomes(&b, c)
 	b.WriteString("\n## " + mustHavesHeading + "\n\n")
 	for _, k := range MustHaveKeys {
 		m := c.MustHaves.Get(k)
@@ -160,6 +161,9 @@ func renderCapability(cp Capability) string {
 		}
 		if r.Keeps {
 			b.WriteString(" | **Keeps:** existing behavior")
+		}
+		if len(r.Serves) > 0 {
+			fmt.Fprintf(&b, " | **Serves:** %s", strings.Join(r.Serves, ", "))
 		}
 		b.WriteString("\n")
 		for _, s := range r.Scenarios {

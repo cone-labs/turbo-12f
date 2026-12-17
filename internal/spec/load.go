@@ -168,6 +168,7 @@ func parseProposal(text string) (Change, []string, error) {
 	}
 	c.Request = joinTrim(req)
 	c.Why = joinTrim(body["Why"])
+	c.Outcomes = parseOutcomes(body[outcomesHeading])
 	var caps []string
 	for _, line := range body["Capabilities"] {
 		if m := backtickRe.FindStringSubmatch(line); m != nil {
@@ -314,6 +315,12 @@ func parseCapability(name, text string) (Capability, error) {
 						req.Turn, _ = strconv.Atoi(strings.TrimSpace(m[2]))
 					case "Keeps":
 						req.Keeps = strings.TrimSpace(m[2]) == "existing behavior"
+					case "Serves":
+						for id := range strings.SplitSeq(m[2], ",") {
+							if id = strings.TrimSpace(id); id != "" {
+								req.Serves = append(req.Serves, id)
+							}
+						}
 					}
 				}
 			}

@@ -29,6 +29,9 @@ func billingWebhookChange(req string) spec.Change {
 			Look:        spec.MustHave{Text: "N/A (HTTP JSON service)"},
 			OutOfScope:  spec.MustHave{Text: "Manual refund issuance"},
 		},
+		Outcomes: []spec.Outcome{
+			{ID: "O1", Statement: "Finance never double-credits an invoice when Stripe delivers an event twice", Persona: "finance operator", Task: "reads the Reconciliation Ledger after a repeated delivery", Measure: "sees one credit per invoice and an unchanged balance after the same event is delivered twice"},
+		},
 		Capabilities: []spec.Capability{
 			{
 				Name:  "webhook-handler",
@@ -36,6 +39,7 @@ func billingWebhookChange(req string) spec.Change {
 				Requirements: []spec.Requirement{
 					{
 						ID:       "BILL-REQ-001",
+						Serves:   []string{"O1"},
 						Title:    "Idempotent event processing",
 						Text:     "The webhook handler SHALL return HTTP 200 on duplicate Stripe event IDs without modifying the Reconciliation Ledger again.",
 						Priority: spec.Must,
