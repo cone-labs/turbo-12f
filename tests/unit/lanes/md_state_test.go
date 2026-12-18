@@ -138,7 +138,7 @@ func TestMdTheLaneListIgnoresALaneLease(t *testing.T) {
 	t.Parallel()
 	home, run := lanestate.Home(t), lanestate.Run(t)
 	lanestate.Save(t, home, lanestate.Lane(home, run, "U1", "active", nil))
-	if err := model.WithLaneLock(home, lanestate.Task, "U1", func() error {
+	if err := model.WithLaneLock(home, lanestate.Task, "U1", func(context.Context) error {
 		if !home.LeaseHeld(model.LaneLease(lanestate.Task, "U1")) {
 			t.Error("the lane lease is not held inside the lane lock")
 		}
@@ -183,15 +183,15 @@ func TestMdALaneLockIsSeparateFromTheRunLock(t *testing.T) {
 	home, run := lanestate.Home(t), lanestate.Run(t)
 	lanestate.Save(t, home, lanestate.Lane(home, run, "U1", "active", nil))
 	lanestate.Save(t, home, lanestate.Lane(home, run, "U2", "active", nil))
-	err := model.WithLaneLock(home, lanestate.Task, "U1", func() error {
+	err := model.WithLaneLock(home, lanestate.Task, "U1", func(context.Context) error {
 		if !model.IsLaneBusy(home, lanestate.Task, "U1") {
 			t.Error("the lane is not busy while its lock is held")
 		}
 		if model.IsLaneBusy(home, lanestate.Task, "U2") || model.IsBusy(home, lanestate.Task) {
 			t.Error("another lane or the run is busy: a lane lock must lock that lane only")
 		}
-		return model.WithRunLock(home, lanestate.Task, func() error {
-			return model.WithLaneLock(home, lanestate.Task, "U2", func() error { return nil })
+		return model.WithRunLock(home, lanestate.Task, func(context.Context) error {
+			return model.WithLaneLock(home, lanestate.Task, "U2", func(context.Context) error { return nil })
 		})
 	})
 	if err != nil {
@@ -206,7 +206,7 @@ func TestMdALaneLockNeedsALane(t *testing.T) {
 	lanestate.Save(t, home, lanestate.Lane(home, lanestate.Run(t), "U2", "active", nil))
 	for name, unit := range map[string]string{"no such lane": "U1", "a path as the unit": "../x"} {
 		ran := false
-		err := model.WithLaneLock(home, lanestate.Task, unit, func() error { ran = true; return nil })
+		err := model.WithLaneLock(home, lanestate.Task, unit, func(context.Context) error { ran = true; return nil })
 		if err == nil || ran {
 			t.Errorf("%s: WithLaneLock = %v (ran %v), want a refusal", name, err, ran)
 		}
@@ -222,9 +222,9 @@ func TestMdTheIntegrationLockNestsInsideALaneLockAndOutsideTheRunLock(t *testing
 	lanestate.Save(t, home, lanestate.Lane(home, run, "U1", "active", nil))
 	leases := map[string]string{"lane": model.LaneLease(lanestate.Task, "U1"),
 		"integration": model.IntegrationLease(lanestate.Task), "run": model.RunLease(lanestate.Task)}
-	err := model.WithLaneLock(home, lanestate.Task, "U1", func() error {
-		return model.WithIntegrationLock(home, lanestate.Task, func() error {
-			return model.WithRunLock(home, lanestate.Task, func() error {
+	err := model.WithLaneLock(home, lanestate.Task, "U1", func(context.Context) error {
+		return model.WithIntegrationLock(home, lanestate.Task, func(context.Context) error {
+			return model.WithRunLock(home, lanestate.Task, func(context.Context) error {
 				for name, lease := range leases {
 					if !home.LeaseHeld(lease) {
 						t.Errorf("the %s lease is not held inside the three nested locks", name)
@@ -248,15 +248,15 @@ func TestMdTheIntegrationLockRefusesARunWithoutLanes(t *testing.T) {
 	t.Parallel()
 	home, run := lanestate.Home(t), lanestate.Run(t)
 	ran := false
-	err := model.WithIntegrationLock(home, lanestate.Task, func() error { ran = true; return nil })
+	err := model.WithIntegrationLock(home, lanestate.Task, func(context.Context) error { ran = true; return nil })
 	if err == nil || !strings.Contains(err.Error(), "has no lanes") || ran {
 		t.Errorf("the integration lock of a run with no lanes gave %v (ran %v), want %q", err, ran, `run "demo-1" has no lanes`)
 	}
-	if err := model.WithIntegrationLock(home, "../x", func() error { return nil }); err == nil {
+	if err := model.WithIntegrationLock(home, "../x", func(context.Context) error { return nil }); err == nil {
 		t.Error("the integration lock took a task id that is a path")
 	}
 	lanestate.Save(t, home, lanestate.Lane(home, run, "U1", "active", nil))
-	if err := model.WithIntegrationLock(home, lanestate.Task, func() error { return nil }); err != nil {
+	if err := model.WithIntegrationLock(home, lanestate.Task, func(context.Context) error { return nil }); err != nil {
 		t.Errorf("the integration lock of a run with lanes: %v", err)
 	}
 }

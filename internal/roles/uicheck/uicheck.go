@@ -3,6 +3,7 @@ package uicheck
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -202,7 +203,7 @@ func baseline(in Input) (baselineSet, bool, error) {
 	}
 	var set baselineSet
 	cached := false
-	err = in.Home.LockWait("ui-baseline-"+filepath.Base(dir), func() error {
+	err = in.Home.LockWait("ui-baseline-"+filepath.Base(dir), func(context.Context) error {
 		var err error
 		if set, err = loadBaseline(dir); err == nil {
 			cached = true

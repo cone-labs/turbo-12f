@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -57,7 +58,7 @@ func TestSizeCapWithCoOccurringFindingCostsNoRetryTokenAndResetsWorktree(t *test
 		resumeSeenByEngineerAfterAnalyze = c.Resume
 		return orchestrator.Outcome{Verdict: record.Pass}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatalf("size-cap send-back with co-occurring finding must not spend a token: %v", err)
 	}
 	if seenOversizedInAnalyze {
@@ -110,7 +111,7 @@ func TestRepeatedDiffCapIgnoresReroutesAndStopsWithCapGuidance(t *testing.T) {
 			{ID: rule, Severity: record.Blocking, Rule: rule, Message: rule + " failed"},
 		}}, nil
 	}
-	err = orchestrator.Run(cfg, steps)
+	err = orchestrator.Run(context.Background(), cfg, steps)
 	if !errors.Is(err, orchestrator.ErrBlocked) || runs != 3 {
 		t.Fatalf("err=%v runs=%d, want ErrBlocked after 3 Engineer runs", err, runs)
 	}
@@ -159,7 +160,7 @@ func TestSizeCapReplayAcrossRestartClearsResumeAfterAnalyze(t *testing.T) {
 		}
 		return orchestrator.Outcome{}, errors.New("simulated crash after post-sizecap Analyze")
 	}
-	err := orchestrator.Run(cfg, steps1)
+	err := orchestrator.Run(context.Background(), cfg, steps1)
 	if err == nil || !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("expected ErrBlocked from simulated crash, got %v", err)
 	}
@@ -179,7 +180,7 @@ func TestSizeCapReplayAcrossRestartClearsResumeAfterAnalyze(t *testing.T) {
 		resumeSeenByEngineer = c.Resume
 		return orchestrator.Outcome{Verdict: record.Pass}, nil
 	}
-	if err := orchestrator.Run(cfg, steps2); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps2); err != nil {
 		t.Fatalf("resume failed: %v", err)
 	}
 	if analyzeCalled {

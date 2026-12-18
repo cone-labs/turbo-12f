@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -70,7 +71,7 @@ func cmdCheck(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withRunActivity(home, taskID, func() error {
+	return withRunActivity(home, taskID, func(context.Context) error {
 		run, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err
@@ -149,7 +150,7 @@ func cmdManifest(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withRunActivity(home, taskID, func() error {
+	return withRunActivity(home, taskID, func(context.Context) error {
 		run, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err

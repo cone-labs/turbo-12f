@@ -2,6 +2,7 @@ package e2e
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,7 +21,7 @@ func TestVerifyGivesUpAfterTwoSecondsOnABusyRun(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)
 	held, release := make(chan struct{}), make(chan struct{})
-	go model.WithRunLock(h, "demo-1", func() error {
+	go model.WithRunLock(h, "demo-1", func(context.Context) error {
 		close(held)
 		<-release
 		return nil
@@ -45,7 +46,7 @@ func TestACommandOnABusyRunSaysSoAfterTwoSeconds(t *testing.T) {
 	r := flowRepo(t, toyrepo.Options{})
 	held, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	go func() {
-		done <- model.WithRunLock(r.H, toyrepo.TaskID, func() error {
+		done <- model.WithRunLock(r.H, toyrepo.TaskID, func(context.Context) error {
 			close(held)
 			<-release
 			return nil
@@ -78,7 +79,7 @@ func TestCageCommitTakesTheRunLock(t *testing.T) {
 	var stderr bytes.Buffer
 	deps := cage.Real()
 	deps.DB = f.H.DB
-	err := model.WithRunLock(f.H, cagefix.TaskID, func() error {
+	err := model.WithRunLock(f.H, cagefix.TaskID, func(context.Context) error {
 		code = cage.Main([]string{"commit", "--home", f.Home, "--task-id", cagefix.TaskID, "--message", "m"}, &bytes.Buffer{}, &stderr, deps)
 		return nil
 	})

@@ -97,7 +97,7 @@ func TestPushProjectRepoMergesStagingGitHubMoved(t *testing.T) {
 			gitIn(t, f.prod, "checkout", "-q", checkedOut)
 			f.personPushes("person.txt", "person\n")
 
-			if err := cfg.pushProjectRepo(f.prod); err != nil {
+			if err := cfg.pushProjectRepo(t.Context(), f.prod); err != nil {
 				t.Fatalf("pushProjectRepo: %v", err)
 			}
 			for _, name := range []string{"shared.txt", "lane.txt", "person.txt"} {
@@ -158,7 +158,7 @@ func TestPushProjectRepoConflictLeavesOriginUntouched(t *testing.T) {
 			before := f.originRev("staging")
 			localBefore := gitIn(t, f.prod, "rev-parse", "staging")
 
-			err := cfg.pushProjectRepo(f.prod)
+			err := cfg.pushProjectRepo(t.Context(), f.prod)
 			if err == nil || !strings.Contains(err.Error(), "staging on GitHub moved and conflicts with the factory's merges: shared.txt") {
 				t.Fatalf("pushProjectRepo error = %v", err)
 			}
@@ -182,7 +182,7 @@ func TestPushProjectRepoFastForwardsBehindBranch(t *testing.T) {
 	gitIn(t, f.prod, "checkout", "-q", "-b", "t12/r-1/t1")
 	commitFile(t, f.prod, "lane.txt", "lane\n", "lane")
 
-	if err := cfg.pushProjectRepo(f.prod); err != nil {
+	if err := cfg.pushProjectRepo(t.Context(), f.prod); err != nil {
 		t.Fatalf("pushProjectRepo: %v", err)
 	}
 	if got, want := gitIn(t, f.prod, "rev-parse", "staging"), f.originRev("staging"); got != want {
@@ -199,14 +199,14 @@ func TestPushProjectRepoForcePushesLanesOnly(t *testing.T) {
 	lane := "t12/r-1/t1"
 	gitIn(t, f.prod, "checkout", "-q", "-b", lane)
 	commitFile(t, f.prod, "lane.txt", "v1\n", "lane v1")
-	if err := cfg.pushProjectRepo(f.prod); err != nil {
+	if err := cfg.pushProjectRepo(t.Context(), f.prod); err != nil {
 		t.Fatalf("first push: %v", err)
 	}
 
 	gitIn(t, f.prod, "reset", "-q", "--hard", "staging")
 	commitFile(t, f.prod, "lane.txt", "v2\n", "lane v2")
 	f.personPushes("person.txt", "person\n")
-	if err := cfg.pushProjectRepo(f.prod); err != nil {
+	if err := cfg.pushProjectRepo(t.Context(), f.prod); err != nil {
 		t.Fatalf("second push: %v", err)
 	}
 	if got, want := f.originRev(lane), gitIn(t, f.prod, "rev-parse", lane); got != want {

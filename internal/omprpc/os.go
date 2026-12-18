@@ -20,8 +20,8 @@ type OSStarter struct{}
 type osProc struct {
 	cmd    *exec.Cmd
 	stdin  io.WriteCloser
-	stdout io.Reader
-	stderr io.Reader
+	stdout *os.File
+	stderr *os.File
 }
 
 // Start uses plain os pipes: Wait closes StdoutPipe under a reader that has not finished.
@@ -74,6 +74,11 @@ func (p *osProc) Wait() int {
 		return -int(status.Signal())
 	}
 	return state.ExitCode()
+}
+
+func (p *osProc) Close() {
+	_ = p.stdout.Close()
+	_ = p.stderr.Close()
 }
 
 func (p *osProc) Kill() {

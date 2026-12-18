@@ -2,6 +2,7 @@ package rolecontext
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -23,7 +24,7 @@ const StagingBranch = project.DefaultStagingBranch
 
 func Confirm(home record.Home, req, acceptor, repoDir string) (ConfirmResult, error) {
 	var res ConfirmResult
-	err := home.LockRequest(record.LockContext, req, func() error {
+	err := home.LockRequest(record.LockContext, req, func(context.Context) error {
 		var err error
 		res, err = confirm(home, req, acceptor, repoDir)
 		return err

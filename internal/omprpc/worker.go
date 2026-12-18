@@ -216,6 +216,7 @@ func (w *WorkerProcess) Close() {
 		w.Proc.Kill()
 		w.exitCode, w.hasExited = <-w.exit, true
 	}
+	w.Proc.Close()
 	close(w.done)
 	_ = w.transcript.Close()
 }

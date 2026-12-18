@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
 	"github.com/cone-labs/turbo-12f/internal/approvals"
@@ -67,36 +68,107 @@ type workerConfig struct {
 	Creds       connections.Credentials
 }
 
+const (
+	tailMaxLines   = 80
+	tailMaxRunes   = 256
+	tailMaxPending = 4096
+)
+
 type rollingTail struct {
-	mu    sync.Mutex
-	lines []string
+	mu      sync.Mutex
+	lines   []string
+	base    tailPending
+	streams []*tailStream
+}
+
+type tailPending struct {
+	buf []byte
+}
+
+type tailStream struct {
+	tail       *rollingTail
+	pending    tailPending
+	registered bool
 }
 
 func (r *rollingTail) Write(p []byte) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, raw := range strings.Split(strings.ReplaceAll(string(p), "\r\n", "\n"), "\n") {
-		line := strings.TrimSpace(raw)
-		if line == "" {
-			continue
-		}
-		if len(line) > 256 {
-			line = line[:253] + "..."
-		}
-		r.lines = append(r.lines, runner.Scrub(line))
-		if len(r.lines) > 80 {
-			r.lines = r.lines[len(r.lines)-80:]
-		}
-	}
+	r.write(&r.base, p)
 	return len(p), nil
+}
+
+func (r *rollingTail) stream() *tailStream {
+	return &tailStream{tail: r}
+}
+
+func (s *tailStream) Write(p []byte) (int, error) {
+	r := s.tail
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if !s.registered {
+		s.registered = true
+		r.streams = append(r.streams, s)
+	}
+	r.write(&s.pending, p)
+	return len(p), nil
+}
+
+func (r *rollingTail) write(pending *tailPending, p []byte) {
+	rest := p
+	for {
+		i := bytes.IndexByte(rest, '\n')
+		if i < 0 {
+			pending.add(rest)
+			return
+		}
+		pending.add(rest[:i])
+		r.commit(pending)
+		rest = rest[i+1:]
+	}
+}
+
+func (b *tailPending) add(p []byte) {
+	if room := tailMaxPending - len(b.buf); room > 0 {
+		b.buf = append(b.buf, p[:min(len(p), room)]...)
+	}
+}
+
+func (r *rollingTail) commit(pending *tailPending) {
+	line := tailLine(pending.buf)
+	pending.buf = pending.buf[:0]
+	if line == "" {
+		return
+	}
+	r.lines = append(r.lines, line)
+	if len(r.lines) > tailMaxLines {
+		r.lines = r.lines[len(r.lines)-tailMaxLines:]
+	}
+}
+
+func tailLine(raw []byte) string {
+	line := runner.Scrub(strings.TrimSpace(string(raw)))
+	if utf8.RuneCountInString(line) > tailMaxRunes {
+		line = string([]rune(line)[:tailMaxRunes-3]) + "..."
+	}
+	return line
 }
 
 func (r *rollingTail) snapshot() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	out := make([]string, len(r.lines))
-	copy(out, r.lines)
-	return out
+	return slices.Clone(r.lines)
+}
+
+func (r *rollingTail) finish() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.commit(&r.base)
+	for _, st := range r.streams {
+		r.commit(&st.pending)
+		st.registered = false
+	}
+	r.streams = nil
 }
 
 const jobLinesInterval = 3 * time.Second
@@ -188,8 +260,16 @@ func (c workerConfig) gitEnv() []string {
 	return env
 }
 
-func runGit(env []string, dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
+var (
+	gitTimeout   = 30 * time.Minute
+	gitWaitDelay = 5 * time.Second
+)
+
+func runGit(ctx context.Context, env []string, dir string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.WaitDelay = gitWaitDelay
 	if dir != "" {
 		cmd.Dir = dir
 	}
@@ -224,7 +304,7 @@ func (c workerConfig) repoAccessError(err error) error {
 	return fmt.Errorf("GitHub did not let the factory reach %s: install %s on %s with access to this repository, then try again", c.Repository, install, owner)
 }
 
-func (c workerConfig) prepareProjectRepo(prodDir string) error {
+func (c workerConfig) prepareProjectRepo(ctx context.Context, prodDir string) error {
 	if c.Repository == "" {
 		return nil
 	}
@@ -234,19 +314,19 @@ func (c workerConfig) prepareProjectRepo(prodDir string) error {
 	env := c.gitEnv()
 	url := "https://github.com/" + c.Repository + ".git"
 	if _, err := os.Stat(filepath.Join(prodDir, ".git")); os.IsNotExist(err) {
-		if _, err := runGit(env, "", "clone", url, prodDir); err != nil {
+		if _, err := runGit(ctx, env, "", "clone", url, prodDir); err != nil {
 			return c.repoAccessError(err)
 		}
 	} else {
-		if _, err := runGit(env, prodDir, "fetch", "--all", "--prune"); err != nil {
+		if _, err := runGit(ctx, env, prodDir, "fetch", "--all", "--prune"); err != nil {
 			return c.repoAccessError(err)
 		}
 	}
-	_, _ = runGit(env, prodDir, "config", "user.name", "t12-cloud-worker")
-	_, _ = runGit(env, prodDir, "config", "user.email", "t12-cloud-worker@users.noreply.github.com")
+	_, _ = runGit(ctx, env, prodDir, "config", "user.name", "t12-cloud-worker")
+	_, _ = runGit(ctx, env, prodDir, "config", "user.email", "t12-cloud-worker@users.noreply.github.com")
 	for _, branch := range []string{"main", "staging", "t12-staging"} {
-		if _, err := runGit(env, prodDir, "rev-parse", "--verify", "refs/remotes/origin/"+branch); err == nil {
-			_, _ = runGit(env, prodDir, "branch", "-f", branch, "refs/remotes/origin/"+branch)
+		if _, err := runGit(ctx, env, prodDir, "rev-parse", "--verify", "refs/remotes/origin/"+branch); err == nil {
+			_, _ = runGit(ctx, env, prodDir, "branch", "-f", branch, "refs/remotes/origin/"+branch)
 		}
 	}
 	return nil
@@ -254,7 +334,7 @@ func (c workerConfig) prepareProjectRepo(prodDir string) error {
 
 var sharedBranches = []string{"main", "master", "staging", "t12-staging"}
 
-func (c workerConfig) pushProjectRepo(prodDir string) error {
+func (c workerConfig) pushProjectRepo(ctx context.Context, prodDir string) error {
 	if c.Repository == "" || prodDir == "" {
 		return nil
 	}
@@ -264,11 +344,11 @@ func (c workerConfig) pushProjectRepo(prodDir string) error {
 	env := c.gitEnv()
 	var refs []string
 	for _, b := range sharedBranches {
-		if _, err := runGit(env, prodDir, "rev-parse", "--verify", "refs/heads/"+b); err == nil {
+		if _, err := runGit(ctx, env, prodDir, "rev-parse", "--verify", "refs/heads/"+b); err == nil {
 			refs = append(refs, "refs/heads/"+b)
 		}
 	}
-	if out, err := runGit(env, prodDir, "for-each-ref", "--format=%(refname)", "refs/heads/t12/"); err == nil {
+	if out, err := runGit(ctx, env, prodDir, "for-each-ref", "--format=%(refname)", "refs/heads/t12/"); err == nil {
 		for _, ref := range strings.Fields(out) {
 			refs = append(refs, "+"+ref)
 		}
@@ -277,45 +357,45 @@ func (c workerConfig) pushProjectRepo(prodDir string) error {
 		return nil
 	}
 	args := append([]string{"push", "origin"}, refs...)
-	_, pushErr := runGit(env, prodDir, args...)
+	_, pushErr := runGit(ctx, env, prodDir, args...)
 	if pushErr == nil {
 		return nil
 	}
-	if _, err := runGit(env, prodDir, "fetch", "origin"); err != nil {
+	if _, err := runGit(ctx, env, prodDir, "fetch", "origin"); err != nil {
 		return c.repoAccessError(errors.Join(pushErr, err))
 	}
 	for _, b := range sharedBranches {
-		if err := reconcileSharedBranch(env, prodDir, b); err != nil {
+		if err := reconcileSharedBranch(ctx, env, prodDir, b); err != nil {
 			return err
 		}
 	}
-	_, err := runGit(env, prodDir, args...)
+	_, err := runGit(ctx, env, prodDir, args...)
 	return c.repoAccessError(err)
 }
 
-func reconcileSharedBranch(env []string, prodDir, branch string) error {
+func reconcileSharedBranch(ctx context.Context, env []string, prodDir, branch string) error {
 	local, remote := "refs/heads/"+branch, "refs/remotes/origin/"+branch
-	old, err := runGit(env, prodDir, "rev-parse", "--verify", "--quiet", local)
+	old, err := runGit(ctx, env, prodDir, "rev-parse", "--verify", "--quiet", local)
 	if err != nil {
 		return nil
 	}
-	if _, err := runGit(env, prodDir, "rev-parse", "--verify", "--quiet", remote); err != nil {
+	if _, err := runGit(ctx, env, prodDir, "rev-parse", "--verify", "--quiet", remote); err != nil {
 		return nil
 	}
-	if has, err := isAncestor(env, prodDir, remote, local); err != nil || has {
+	if has, err := isAncestor(ctx, env, prodDir, remote, local); err != nil || has {
 		return err
 	}
-	behind, err := isAncestor(env, prodDir, local, remote)
+	behind, err := isAncestor(ctx, env, prodDir, local, remote)
 	if err != nil {
 		return err
 	}
-	checkedOut := branchWorktree(env, prodDir, branch)
+	checkedOut := branchWorktree(ctx, env, prodDir, branch)
 	if behind {
 		if checkedOut != "" {
-			_, err := runGit(env, checkedOut, "merge", "--ff-only", remote)
+			_, err := runGit(ctx, env, checkedOut, "merge", "--ff-only", remote)
 			return err
 		}
-		_, err := runGit(env, prodDir, "update-ref", local, remote, old)
+		_, err := runGit(ctx, env, prodDir, "update-ref", local, remote, old)
 		return err
 	}
 	dir := checkedOut
@@ -326,16 +406,16 @@ func reconcileSharedBranch(env []string, prodDir, branch string) error {
 		}
 		defer os.RemoveAll(tmp)
 		dir = filepath.Join(tmp, "wt")
-		if _, err := runGit(env, prodDir, "worktree", "add", "--detach", dir, local); err != nil {
+		if _, err := runGit(ctx, env, prodDir, "worktree", "add", "--detach", dir, local); err != nil {
 			return err
 		}
-		defer func() { _, _ = runGit(env, prodDir, "worktree", "remove", "--force", dir) }()
+		defer func() { _, _ = runGit(ctx, env, prodDir, "worktree", "remove", "--force", dir) }()
 	}
 	merge := []string{"-c", "user.name=t12-cloud-worker", "-c", "user.email=t12-cloud-worker@users.noreply.github.com",
 		"merge", "--no-edit", "-m", "Merge origin/" + branch + " into " + branch, remote}
-	if _, merr := runGit(env, dir, merge...); merr != nil {
-		files, _ := runGit(env, dir, "diff", "--name-only", "--diff-filter=U")
-		_, _ = runGit(env, dir, "merge", "--abort")
+	if _, merr := runGit(ctx, env, dir, merge...); merr != nil {
+		files, _ := runGit(ctx, env, dir, "diff", "--name-only", "--diff-filter=U")
+		_, _ = runGit(ctx, env, dir, "merge", "--abort")
 		if files = strings.Join(strings.Fields(files), ", "); files != "" {
 			return fmt.Errorf("%s on GitHub moved and conflicts with the factory's merges: %s", branch, files)
 		}
@@ -344,16 +424,16 @@ func reconcileSharedBranch(env []string, prodDir, branch string) error {
 	if checkedOut != "" {
 		return nil
 	}
-	merged, err := runGit(env, dir, "rev-parse", "HEAD")
+	merged, err := runGit(ctx, env, dir, "rev-parse", "HEAD")
 	if err != nil {
 		return err
 	}
-	_, err = runGit(env, prodDir, "update-ref", local, merged, old)
+	_, err = runGit(ctx, env, prodDir, "update-ref", local, merged, old)
 	return err
 }
 
-func isAncestor(env []string, dir, ancestor, descendant string) (bool, error) {
-	_, err := runGit(env, dir, "merge-base", "--is-ancestor", ancestor, descendant)
+func isAncestor(ctx context.Context, env []string, dir, ancestor, descendant string) (bool, error) {
+	_, err := runGit(ctx, env, dir, "merge-base", "--is-ancestor", ancestor, descendant)
 	if err == nil {
 		return true, nil
 	}
@@ -363,8 +443,8 @@ func isAncestor(env []string, dir, ancestor, descendant string) (bool, error) {
 	return false, err
 }
 
-func branchWorktree(env []string, dir, branch string) string {
-	out, err := runGit(env, dir, "worktree", "list", "--porcelain")
+func branchWorktree(ctx context.Context, env []string, dir, branch string) string {
+	out, err := runGit(ctx, env, dir, "worktree", "list", "--porcelain")
 	if err != nil {
 		return ""
 	}
@@ -569,11 +649,11 @@ func (c workerConfig) buildContextOptions(task cloudstate.AskTask, prodDir strin
 func (c workerConfig) runT12(tail *rollingTail, args ...string) error {
 	cmd := exec.Command(c.T12Bin, args...)
 	cmd.Env = c.workerEnv()
-	w := io.MultiWriter(os.Stdout, tail)
-	ew := io.MultiWriter(os.Stderr, tail)
-	cmd.Stdout = w
-	cmd.Stderr = ew
-	return cmd.Run()
+	cmd.Stdout = io.MultiWriter(os.Stdout, tail.stream())
+	cmd.Stderr = io.MultiWriter(os.Stderr, tail.stream())
+	err := cmd.Run()
+	tail.finish()
+	return err
 }
 
 func (c workerConfig) runT12Live(tail *rollingTail, client *ghapi.Client, home record.Home, reqID, repoSlug, prodDir string, args ...string) error {
@@ -592,7 +672,7 @@ func (c workerConfig) runT12Live(tail *rollingTail, client *ghapi.Client, home r
 			case <-ctx.Done():
 				return
 			case <-tick.C:
-				if err := c.pushMerged(prodDir, &pushed); err != nil && ctx.Err() == nil && err.Error() != pushWarning {
+				if err := c.pushMerged(ctx, prodDir, &pushed); err != nil && ctx.Err() == nil && err.Error() != pushWarning {
 					pushWarning = err.Error()
 					_, _ = fmt.Fprintf(tail, "push of merged parts failed, will try again: %v\n", err)
 				}
@@ -610,7 +690,7 @@ func (c workerConfig) runT12Live(tail *rollingTail, client *ghapi.Client, home r
 	return err
 }
 
-func (c workerConfig) pushMerged(prodDir string, pushed *string) error {
+func (c workerConfig) pushMerged(ctx context.Context, prodDir string, pushed *string) error {
 	if c.Repository == "" || prodDir == "" {
 		return nil
 	}
@@ -620,7 +700,7 @@ func (c workerConfig) pushMerged(prodDir string, pushed *string) error {
 	env := c.gitEnv()
 	var refs, heads []string
 	for _, b := range sharedBranches {
-		if sha, err := runGit(env, prodDir, "rev-parse", "--verify", "refs/heads/"+b); err == nil {
+		if sha, err := runGit(ctx, env, prodDir, "rev-parse", "--verify", "refs/heads/"+b); err == nil {
 			refs = append(refs, "refs/heads/"+b)
 			heads = append(heads, b+"="+sha)
 		}
@@ -629,7 +709,7 @@ func (c workerConfig) pushMerged(prodDir string, pushed *string) error {
 	if len(refs) == 0 || state == *pushed {
 		return nil
 	}
-	if _, err := runGit(env, prodDir, append([]string{"push", "origin"}, refs...)...); err != nil {
+	if _, err := runGit(ctx, env, prodDir, append([]string{"push", "origin"}, refs...)...); err != nil {
 		return err
 	}
 	*pushed = state
@@ -707,32 +787,23 @@ func runMain() error {
 		defer cleanup()
 		cfg.AskPass = askpass
 	}
+	job := &liveJob{rec: rec}
 	stopTicker := make(chan struct{})
 	var tickerWG sync.WaitGroup
 	tickerWG.Add(1)
 	go func() {
 		defer tickerWG.Done()
-		tk := time.NewTicker(jobLinesInterval)
-		defer tk.Stop()
-		for {
-			select {
-			case <-stopTicker:
-				return
-			case <-tk.C:
-				if lines := tail.snapshot(); !slices.Equal(lines, rec.Lines) {
-					rec.Lines = lines
-					_ = cfg.State.SaveJob(rec)
-				}
-			}
-		}
+		job.syncLinesEvery(stopTicker, jobLinesInterval, tail, cfg.State.SaveJob)
 	}()
 
 	execErr := credErr
 	if execErr == nil {
-		execErr = executeAction(cfg, home, &rec, tail)
+		execErr = executeAction(cfg, home, job, tail)
 	}
 	close(stopTicker)
 	tickerWG.Wait()
+	tail.finish()
+	rec = job.rec
 
 	rec.Lines = tail.snapshot()
 	rec.EndedAt = time.Now().Unix()
@@ -752,6 +823,41 @@ func runMain() error {
 		return nil
 	}
 	return execErr
+}
+
+type liveJob struct {
+	mu  sync.Mutex
+	rec cloudstate.JobRecord
+}
+
+func (j *liveJob) setAction(action string) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.rec.Action = action
+}
+
+func (j *liveJob) syncLines(tail *rollingTail, save func(cloudstate.JobRecord) error) {
+	lines := tail.snapshot()
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if slices.Equal(lines, j.rec.Lines) {
+		return
+	}
+	j.rec.Lines = lines
+	_ = save(j.rec)
+}
+
+func (j *liveJob) syncLinesEvery(stop <-chan struct{}, every time.Duration, tail *rollingTail, save func(cloudstate.JobRecord) error) {
+	tk := time.NewTicker(every)
+	defer tk.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-tk.C:
+			j.syncLines(tail, save)
+		}
+	}
 }
 
 func isFactoryOutcome(err error) bool {
@@ -806,7 +912,8 @@ func workerFailureMessage(lines []string, err error) string {
 	return raw
 }
 
-func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord, tail *rollingTail) error {
+func executeAction(cfg workerConfig, home record.Home, job *liveJob, tail *rollingTail) error {
+	ctx := context.Background()
 	prodDir := ""
 	if cfg.Project != "" {
 		prodDir = record.ProjectDir(cfg.HomeDir, cfg.Project)
@@ -840,7 +947,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		}
 		if repoSlug != "" && prodDir != "" {
 			cfg.Repository = repoSlug
-			if err := cfg.prepareProjectRepo(prodDir); err != nil {
+			if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 				return err
 			}
 		}
@@ -864,7 +971,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			prodDir, cfg.Repository = conversationRepo(home, conv, task, prodDir, cfg.Repository)
 		}
 		if cfg.Repository != "" && prodDir != "" {
-			if err := cfg.prepareProjectRepo(prodDir); err != nil {
+			if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 				return err
 			}
 		}
@@ -912,7 +1019,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			prodDir, cfg.Repository = conversationRepo(home, conv, task, prodDir, cfg.Repository)
 		}
 		if cfg.Repository != "" && prodDir != "" {
-			if err := cfg.prepareProjectRepo(prodDir); err != nil {
+			if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 				return err
 			}
 		}
@@ -932,10 +1039,10 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		if err := cfg.runT12(tail, "repo", "init", "--home", cfg.HomeDir, "--name", cfg.Project, "--type", t, "--repo", cfg.Repository, "--by", cfg.Acceptor); err != nil {
 			return err
 		}
-		if _, err := runGit(cfg.gitEnv(), prodDir, "remote", "add", "origin", "https://github.com/"+cfg.Repository+".git"); err != nil {
-			_, _ = runGit(cfg.gitEnv(), prodDir, "remote", "set-url", "origin", "https://github.com/"+cfg.Repository+".git")
+		if _, err := runGit(ctx, cfg.gitEnv(), prodDir, "remote", "add", "origin", "https://github.com/"+cfg.Repository+".git"); err != nil {
+			_, _ = runGit(ctx, cfg.gitEnv(), prodDir, "remote", "set-url", "origin", "https://github.com/"+cfg.Repository+".git")
 		}
-		if err := cfg.pushProjectRepo(prodDir); err != nil {
+		if err := cfg.pushProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		cfg.snapshotProject(cfg.Project, prodDir)
@@ -950,7 +1057,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		if err := cfg.runT12(tail, args...); err != nil {
 			return err
 		}
-		if err := cfg.pushProjectRepo(prodDir); err != nil {
+		if err := cfg.pushProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		cfg.snapshotProject(cfg.Project, prodDir)
@@ -967,7 +1074,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			cfg.Repository = created.FullName
 			_, _ = fmt.Fprintf(tail, "Created GitHub repository %s\n", created.FullName)
 		} else if cfg.Repository != "" {
-			if err := cfg.prepareProjectRepo(prodDir); err != nil {
+			if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 				return err
 			}
 		}
@@ -979,10 +1086,10 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			return err
 		}
 		if cfg.Repository != "" {
-			if _, err := runGit(cfg.gitEnv(), prodDir, "remote", "get-url", "origin"); err != nil {
-				_, _ = runGit(cfg.gitEnv(), prodDir, "remote", "add", "origin", "https://github.com/"+cfg.Repository+".git")
+			if _, err := runGit(ctx, cfg.gitEnv(), prodDir, "remote", "get-url", "origin"); err != nil {
+				_, _ = runGit(ctx, cfg.gitEnv(), prodDir, "remote", "add", "origin", "https://github.com/"+cfg.Repository+".git")
 			}
-			if err := cfg.pushProjectRepo(prodDir); err != nil {
+			if err := cfg.pushProjectRepo(ctx, prodDir); err != nil {
 				return err
 			}
 		}
@@ -991,7 +1098,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		}
 		cfg.snapshotProject(cfg.Project, prodDir)
 		if cfg.Args["autostart"] == "1" {
-			rec.Action = "run"
+			job.setAction("run")
 			runRec := cloudstate.JobRecord{
 				Key:        "run-" + cfg.RequestID,
 				RequestID:  cfg.RequestID,
@@ -1036,7 +1143,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			if kerr := syncKanbanAndLanePRs(context.Background(), &ghapi.Client{Token: cfg.Token}, home, cfg.RequestID, cfg.Repository, prodDir, stagingBranch, cfg.gitEnv(), tail); kerr != nil {
 				_, _ = fmt.Fprintf(tail, "kanban sync warning: %v\n", kerr)
 			}
-			perr := cfg.pushProjectRepo(prodDir)
+			perr := cfg.pushProjectRepo(ctx, prodDir)
 			if perr != nil {
 				_, _ = fmt.Fprintf(tail, "push failed: %v\n", perr)
 				if err == nil || isFactoryOutcome(err) {
@@ -1077,9 +1184,9 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 				args["sprint"] = sprint
 			}
 			cfg.Action, cfg.Args = "confirm", args
-			return executeAction(cfg, home, rec, tail)
+			return executeAction(cfg, home, job, tail)
 		}
-		if err := cfg.prepareProjectRepo(prodDir); err != nil {
+		if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		args := []string{"run", "--home", cfg.HomeDir, "--conversation", cfg.RequestID}
@@ -1116,7 +1223,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		if kerr := syncKanbanAndLanePRs(context.Background(), &ghapi.Client{Token: cfg.Token}, home, cfg.RequestID, cfg.Repository, prodDir, stagingBranch, cfg.gitEnv(), tail); kerr != nil {
 			_, _ = fmt.Fprintf(tail, "kanban sync warning: %v\n", kerr)
 		}
-		perr := cfg.pushProjectRepo(prodDir)
+		perr := cfg.pushProjectRepo(ctx, prodDir)
 		if perr != nil {
 			_, _ = fmt.Fprintf(tail, "push failed: %v\n", perr)
 			if err == nil || isFactoryOutcome(err) {
@@ -1144,7 +1251,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		if prodDir == "" && cfg.RequestID != "" {
 			prodDir, cfg.Project, cfg.Repository = resolveFromBound(home, cfg.RequestID, cfg.Project, cfg.Repository)
 		}
-		if err := cfg.prepareProjectRepo(prodDir); err != nil {
+		if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		mainBranch := project.DefaultMainBranch
@@ -1162,10 +1269,10 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		if err := cfg.runT12(tail, "release", "merge", "--home", cfg.HomeDir, "--conversation", cfg.RequestID, "--by", cfg.Acceptor); err != nil {
 			return err
 		}
-		if err := cfg.pushProjectRepo(prodDir); err != nil {
+		if err := cfg.pushProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
-		commit, _ := runGit(cfg.gitEnv(), prodDir, "rev-parse", "--short", "refs/heads/"+mainBranch)
+		commit, _ := runGit(ctx, cfg.gitEnv(), prodDir, "rev-parse", "--short", "refs/heads/"+mainBranch)
 		if cerr := closeDeliveredIssues(context.Background(), &ghapi.Client{Token: cfg.Token}, home, cfg.Repository, delivering, mainBranch, commit, tail); cerr != nil {
 			_, _ = fmt.Fprintf(tail, "closing the delivered issues: %v\n", cerr)
 		}
@@ -1176,27 +1283,27 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 		if prodDir == "" && cfg.RequestID != "" {
 			prodDir, cfg.Project, cfg.Repository = resolveFromBound(home, cfg.RequestID, cfg.Project, cfg.Repository)
 		}
-		if err := cfg.prepareProjectRepo(prodDir); err != nil {
+		if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		return cfg.runT12(tail, "try", "publish", "--home", cfg.HomeDir, "--conversation", cfg.RequestID, "--by", cfg.Acceptor)
 
 	case "config-set":
-		if err := cfg.prepareProjectRepo(prodDir); err != nil {
+		if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		if err := cfg.runT12(tail, "config", "set", "--repo", prodDir, "--home", cfg.HomeDir,
 			"--key", cfg.Args["key"], "--value", cfg.Args["value"], "--by", cfg.Acceptor, "--why", cfg.Args["why"]); err != nil {
 			return err
 		}
-		if err := cfg.pushProjectRepo(prodDir); err != nil {
+		if err := cfg.pushProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		cfg.snapshotProject(cfg.Project, prodDir)
 		return nil
 
 	case "config-decide":
-		if err := cfg.prepareProjectRepo(prodDir); err != nil {
+		if err := cfg.prepareProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		verb := cfg.Args["verb"]
@@ -1204,7 +1311,7 @@ func executeAction(cfg workerConfig, home record.Home, rec *cloudstate.JobRecord
 			"--proposal", cfg.Args["proposal"], "--by", cfg.Acceptor, "--why", cfg.Args["why"], "--operator-checked"); err != nil {
 			return err
 		}
-		if err := cfg.pushProjectRepo(prodDir); err != nil {
+		if err := cfg.pushProjectRepo(ctx, prodDir); err != nil {
 			return err
 		}
 		cfg.snapshotProject(cfg.Project, prodDir)
@@ -1500,7 +1607,7 @@ func (c workerConfig) pollDecisions(ctx context.Context, client *ghapi.Client, h
 			}
 			if prodDir != "" && cmp.Or(repoSlug, iss.Repo) != "" {
 				c.Repository = cmp.Or(repoSlug, iss.Repo)
-				if err := c.prepareProjectRepo(prodDir); err != nil {
+				if err := c.prepareProjectRepo(ctx, prodDir); err != nil {
 					return err
 				}
 			}
@@ -1509,7 +1616,7 @@ func (c workerConfig) pollDecisions(ctx context.Context, client *ghapi.Client, h
 			if kerr := syncKanbanAndLanePRs(ctx, client, home, reqID, cmp.Or(repoSlug, iss.Repo), prodDir, stagingBranch, c.gitEnv(), tail); kerr != nil {
 				_, _ = fmt.Fprintf(tail, "kanban sync warning: %v\n", kerr)
 			}
-			if perr := c.pushProjectRepo(prodDir); perr != nil {
+			if perr := c.pushProjectRepo(ctx, prodDir); perr != nil {
 				_, _ = fmt.Fprintf(tail, "push failed: %v\n", perr)
 				pushErr = errors.Join(pushErr, perr)
 			}
@@ -1832,12 +1939,12 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 			task = strategist.Task{ID: lane, Title: lane, Sprint: 1}
 		}
 		branch := "t12/" + reqID + "/" + lane
-		if _, lerr := runGit(gitEnv, prodDir, "ls-remote", "--exit-code", "--heads", "origin", stagingBranch); lerr != nil && previous != "" {
-			if _, perr := runGit(gitEnv, prodDir, "push", "origin", previous+":refs/heads/"+stagingBranch); perr != nil {
+		if _, lerr := runGit(ctx, gitEnv, prodDir, "ls-remote", "--exit-code", "--heads", "origin", stagingBranch); lerr != nil && previous != "" {
+			if _, perr := runGit(ctx, gitEnv, prodDir, "push", "origin", previous+":refs/heads/"+stagingBranch); perr != nil {
 				return perr
 			}
 		}
-		if _, perr := runGit(gitEnv, prodDir, "push", "--force", "origin", commit+":refs/heads/"+branch); perr != nil {
+		if _, perr := runGit(ctx, gitEnv, prodDir, "push", "--force", "origin", commit+":refs/heads/"+branch); perr != nil {
 			return perr
 		}
 		if lanePR[lane] == 0 {
@@ -1866,7 +1973,7 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 				}
 			}
 		}
-		if _, perr := runGit(gitEnv, prodDir, "push", "origin", commit+":refs/heads/"+stagingBranch); perr != nil {
+		if _, perr := runGit(ctx, gitEnv, prodDir, "push", "origin", commit+":refs/heads/"+stagingBranch); perr != nil {
 			return perr
 		}
 		if _, aerr := home.Append(reqID, record.Event{
@@ -1897,17 +2004,17 @@ func syncKanban(ctx context.Context, client *ghapi.Client, home record.Home, req
 			continue
 		}
 		branch := "t12/" + reqID + "/" + t.ID
-		if _, err := runGit(gitEnv, prodDir, "rev-parse", "--verify", "refs/heads/"+branch); err != nil {
+		if _, err := runGit(ctx, gitEnv, prodDir, "rev-parse", "--verify", "refs/heads/"+branch); err != nil {
 			continue
 		}
-		cnt, err := runGit(gitEnv, prodDir, "rev-list", "--count", stagingBranch+"..refs/heads/"+branch)
+		cnt, err := runGit(ctx, gitEnv, prodDir, "rev-list", "--count", stagingBranch+"..refs/heads/"+branch)
 		if err != nil || cnt == "" || cnt == "0" {
 			continue
 		}
-		if _, lerr := runGit(gitEnv, prodDir, "ls-remote", "--exit-code", "--heads", "origin", stagingBranch); lerr != nil {
-			_, _ = runGit(gitEnv, prodDir, "push", "origin", "refs/heads/"+stagingBranch)
+		if _, lerr := runGit(ctx, gitEnv, prodDir, "ls-remote", "--exit-code", "--heads", "origin", stagingBranch); lerr != nil {
+			_, _ = runGit(ctx, gitEnv, prodDir, "push", "origin", "refs/heads/"+stagingBranch)
 		}
-		if _, perr := runGit(gitEnv, prodDir, "push", "--force", "origin", "refs/heads/"+branch); perr != nil {
+		if _, perr := runGit(ctx, gitEnv, prodDir, "push", "--force", "origin", "refs/heads/"+branch); perr != nil {
 			continue
 		}
 		status := kanban.DeriveLaneStatus(t.ID, events)

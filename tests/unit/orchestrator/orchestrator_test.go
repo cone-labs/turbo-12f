@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -104,7 +105,7 @@ func TestTheTeamFlowRunsItsStepsAndSendsQAFindingsToTheDeveloper(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"t1/analyze", "t1/engineer", "t1/qa", "t1/engineer", "t1/qa", "t1/merge-policy", "t1/merge", "t1/deploy-dry-run", "release/release"}
@@ -135,7 +136,7 @@ func TestAnUnpredictedScreenChangeFromQAGoesToTheAnalyzerToDecide(t *testing.T) 
 		}
 		return qa(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"t1/analyze", "t1/engineer", "t1/analyze", "t1/engineer", "t1/qa", "t1/merge-policy", "t1/merge", "t1/deploy-dry-run", "release/release"}
@@ -175,7 +176,7 @@ func TestAnEngineerSessionOutOfTurnsResumesTheEngineerToContinueItsWork(t *testi
 		}
 		return out, err
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if count(s.calls, "t1/engineer") != 2 || count(s.calls, "t1/analyze") != 1 || count(s.calls, "t1/merge") != 1 {
@@ -195,7 +196,7 @@ func TestAnEngineerSessionOutOfTurnsResumesTheEngineerToContinueItsWork(t *testi
 func TestAnEngineerThatCannotBuildThePlanRestartsTheLaneAtTheAnalyzerWithTheFinding(t *testing.T) {
 	cfg, _ := setup(t)
 	s := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Fail}}}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if count(s.calls, "t1/analyze") != 2 || count(s.calls, "t1/engineer") != 2 {
@@ -209,7 +210,7 @@ func TestAnEngineerThatCannotBuildThePlanRestartsTheLaneAtTheAnalyzerWithTheFind
 func TestTheRequestBlocksWithAProblemWhenRetryTokensRunOut(t *testing.T) {
 	cfg, home := setup(t)
 	s := &script{isDistinct: true, fail: map[string][]record.Verdict{"t1/engineer": {record.Fail, record.Fail, record.Fail}}}
-	err := orchestrator.Run(cfg, s.steps())
+	err := orchestrator.Run(context.Background(), cfg, s.steps())
 	if !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked, got %v", err)
 	}
@@ -230,7 +231,7 @@ func TestTasksRunInOrderEachInItsOwnLaneAndTheReleaseRunsOnceAtTheEnd(t *testing
 		strategist.Task{ID: "t1", Type: "feature", Criteria: []string{"R1"}},
 		strategist.Task{ID: "t2", Type: "bug", Criteria: []string{"R2"}, DependsOn: []string{"t1"}})
 	s := &script{}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 		t.Fatal(err)
 	}
 	merge1, analyze2 := slices.Index(s.calls, "t1/merge"), slices.Index(s.calls, "t2/analyze")
@@ -251,18 +252,18 @@ func TestTasksRunInOrderEachInItsOwnLaneAndTheReleaseRunsOnceAtTheEnd(t *testing
 
 func TestAFinishedReleaseRunsAgainOnlyWhenStagingsTreeHasNoStoredChecks(t *testing.T) {
 	cfg, _ := setup(t)
-	if err := orchestrator.Run(cfg, (&script{}).steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, (&script{}).steps()); err != nil {
 		t.Fatal(err)
 	}
 	stale := false
 	cfg.ReleaseStale = func() (bool, error) { return stale, nil }
 	again := &script{}
-	if err := orchestrator.Run(cfg, again.steps()); err != nil || slices.Contains(again.calls, "release/release") {
+	if err := orchestrator.Run(context.Background(), cfg, again.steps()); err != nil || slices.Contains(again.calls, "release/release") {
 		t.Fatalf("calls %v, %v: a release with stored checks must not run again", again.calls, err)
 	}
 	stale = true
 	again = &script{}
-	if err := orchestrator.Run(cfg, again.steps()); err != nil || count(again.calls, "release/release") != 1 || slices.Contains(again.calls, "t1/merge") {
+	if err := orchestrator.Run(context.Background(), cfg, again.steps()); err != nil || count(again.calls, "release/release") != 1 || slices.Contains(again.calls, "t1/merge") {
 		t.Fatalf("calls %v, %v: want only the release step again", again.calls, err)
 	}
 }
@@ -279,14 +280,14 @@ func TestASplitReplacesTheTaskWithItsPartsRunNextAndARestartSkipsWhatFinished(t 
 		t.Fatal(err)
 	}
 	first := &script{split: map[string][]strategist.Task{"t1": parts}, fail: map[string][]record.Verdict{"t1-2/merge": {record.Blocked}}}
-	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked at t1-2 merge, got %v", err)
 	}
 	if count(first.calls, "t1/engineer") != 0 || slices.Index(first.calls, "t1-1/merge") > slices.Index(first.calls, "t1-2/analyze") {
 		t.Fatalf("calls %v: the split task must not build, and part 1 merges before part 2 starts", first.calls)
 	}
 	second := &script{}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if second.calls[0] != "t1-2/merge" || slices.Contains(second.calls, "t1-1/analyze") || count(append(first.calls, second.calls...), "t2/merge") != 1 {
@@ -306,13 +307,13 @@ func TestAParkedLaneWaitsForItsOKWhileTheOthersMergeAndTheReleaseWaits(t *testin
 		}
 		return orchestrator.Outcome{Verdict: record.Pass}, nil
 	}
-	err := orchestrator.Run(cfg, steps)
+	err := orchestrator.Run(context.Background(), cfg, steps)
 	if !errors.Is(err, orchestrator.ErrWaiting) || !slices.Contains(first.calls, "b/merge") || slices.Contains(first.calls, "a/merge") ||
 		slices.Contains(first.calls, "release/release") {
 		t.Fatalf("err %v, calls %v: b merges, a waits, no release", err, first.calls)
 	}
 	second := &script{}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if second.calls[0] != "a/merge-policy" || slices.Contains(second.calls, "a/qa") || second.calls[len(second.calls)-1] != "release/release" {
@@ -327,11 +328,11 @@ func TestAParkedLaneWaitsForItsOKWhileTheOthersMergeAndTheReleaseWaits(t *testin
 func TestARestartResumesAfterTheLastFinishedStep(t *testing.T) {
 	cfg, _ := setup(t)
 	first := &script{fail: map[string][]record.Verdict{"t1/merge": {record.Blocked}}}
-	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked at merge, got %v", err)
 	}
 	second := &script{}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if second.calls[0] != "t1/merge" {
@@ -342,7 +343,7 @@ func TestARestartResumesAfterTheLastFinishedStep(t *testing.T) {
 func TestARestartOnAMachineWithoutTheLaneWorktreeChecksTheLaneOutAgain(t *testing.T) {
 	cfg, _ := setup(t)
 	first := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Blocked}}}
-	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked at engineer, got %v", err)
 	}
 	wt := filepath.Join(cfg.Home.Dir, "worktrees", "r-1@t1")
@@ -350,7 +351,7 @@ func TestARestartOnAMachineWithoutTheLaneWorktreeChecksTheLaneOutAgain(t *testin
 		t.Fatal(err)
 	}
 	second := &script{}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if second.calls[0] != "t1/engineer" {
@@ -364,7 +365,7 @@ func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 		strategist.Task{ID: "t2", Type: "feature", Criteria: []string{"R2"}, DependsOn: []string{"t1"}})
 	cfg.FixAttempts = 1
 	first := &script{isDistinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail, record.Fail}}}
-	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want every task paused, got %v", err)
 	}
 	paused, err := orchestrator.Paused(home, "r-1")
@@ -378,7 +379,7 @@ func TestAPersonsAnswerReopensAPausedLaneAndItsDependents(t *testing.T) {
 		t.Fatalf("paused after the answer: %v %v", paused, err)
 	}
 	second := &script{isDistinct: true, fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatalf("after the answer the lanes must finish (one fresh fix attempt), got %v", err)
 	}
 	if !slices.Contains(second.calls, "t1/merge") || !slices.Contains(second.calls, "t2/merge") {
@@ -404,7 +405,7 @@ func lastAnswer(t *testing.T, home record.Home) map[string]any {
 func TestAnAnswerToTheEngineersQuestionReachesTheNextEngineerPass(t *testing.T) {
 	cfg, home := setup(t)
 	first := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Blocked}}}
-	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked at engineer, got %v", err)
 	}
 	if err := orchestrator.Answer(home, "r-1", "run axe-core outside the unit tests", ""); err != nil {
@@ -414,7 +415,7 @@ func TestAnAnswerToTheEngineersQuestionReachesTheNextEngineerPass(t *testing.T) 
 		t.Errorf("a person's answer records by %v", by)
 	}
 	second := &script{}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if second.calls[0] != "t1/engineer" || !strings.Contains(second.resumes[orchestrator.Engineer][0], "run axe-core outside the unit tests") {
@@ -434,7 +435,7 @@ func TestAnAnswerToAFindingReachesTheLaneThatWasSentBack(t *testing.T) {
 		}
 		return pass(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err == nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err == nil {
 		t.Fatal("want the stopped run's error")
 	}
 	if err := orchestrator.Answer(home, "r-1", "that test belongs to the starter template; it is gone from staging", "observer"); err != nil {
@@ -444,7 +445,7 @@ func TestAnAnswerToAFindingReachesTheLaneThatWasSentBack(t *testing.T) {
 		t.Errorf("the Observer's answer records by %v", by)
 	}
 	second := &script{}
-	if err := orchestrator.Run(cfg, second.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, second.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if second.calls[0] != "t1/engineer" || !strings.Contains(second.resumes[orchestrator.Engineer][0], "it is gone from staging") {
@@ -455,7 +456,7 @@ func TestAnAnswerToAFindingReachesTheLaneThatWasSentBack(t *testing.T) {
 func TestALaneThatMergedALaterStagingIsMeasuredFromIt(t *testing.T) {
 	cfg, _ := setup(t)
 	first := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Blocked}}}
-	if err := orchestrator.Run(cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked at engineer, got %v", err)
 	}
 	git := func(dir string, args ...string) string {
@@ -477,7 +478,7 @@ func TestALaneThatMergedALaterStagingIsMeasuredFromIt(t *testing.T) {
 			got = c.Base
 			return engineer(c)
 		}
-		if err := orchestrator.Run(cfg, steps); err != nil && !errors.Is(err, orchestrator.ErrBlocked) {
+		if err := orchestrator.Run(context.Background(), cfg, steps); err != nil && !errors.Is(err, orchestrator.ErrBlocked) {
 			t.Fatal(err)
 		}
 		return got
@@ -487,7 +488,7 @@ func TestALaneThatMergedALaterStagingIsMeasuredFromIt(t *testing.T) {
 	}
 
 	cfg2, _ := setup(t)
-	if err := orchestrator.Run(cfg2, (&script{fail: map[string][]record.Verdict{"t1/engineer": {record.Blocked}}}).steps()); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg2, (&script{fail: map[string][]record.Verdict{"t1/engineer": {record.Blocked}}}).steps()); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked at engineer, got %v", err)
 	}
 	wt := filepath.Join(cfg2.Home.Dir, "worktrees", "r-1@t1")
@@ -539,7 +540,7 @@ func TestALaneThatRebasesOnAMergeConflictIsMeasuredFromNewStaging(t *testing.T) 
 		}
 		return merge(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if len(qaBases) != 2 || qaBases[0] != opened || qaBases[1] != newStaging {
@@ -565,7 +566,7 @@ func sendBacks(t *testing.T, home record.Home) []record.Event {
 func TestTheSameFindingTwiceCostsNoSecondTokenAndAsksForADifferentApproach(t *testing.T) {
 	cfg, home := setup(t)
 	s := &script{fail: map[string][]record.Verdict{"t1/engineer": {record.Fail, record.Fail}}}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 		t.Fatal(err)
 	}
 	backs := sendBacks(t, home)
@@ -587,7 +588,7 @@ func TestTokensArePooledAndOnlyTheTaskThatEmptiesThePoolPauses(t *testing.T) {
 		"t1/engineer": {record.Fail, record.Fail, record.Fail},
 		"t2/engineer": {record.Fail},
 	}}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 		t.Fatalf("a paused task must end the run cleanly: %v", err)
 	}
 	if count(s.calls, "t1/merge") != 1 || slices.Contains(s.calls, "t2/merge") || slices.Contains(s.calls, "t3/analyze") || slices.Contains(s.calls, "release/release") {
@@ -613,7 +614,7 @@ func TestASizeCapSplitCostsNoRetryToken(t *testing.T) {
 		}
 		return engineer(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatalf("a split must not need a token: %v", err)
 	}
 	backs := sendBacks(t, home)
@@ -646,7 +647,7 @@ func TestTheStrategistAgentRoutesAFindingNoRuleCoversAndARepeat(t *testing.T) {
 		}
 		return out, err
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if len(routed) != 2 || routed[0].Step != orchestrator.QA || routed[0].Repeat || routed[1].Step != orchestrator.Engineer || !routed[1].Repeat {
@@ -673,7 +674,7 @@ func TestALaneWhoseWorktreeWasAddedButNeverLoggedOpensAgain(t *testing.T) {
 		t.Fatalf("%v %s", err, out)
 	}
 	s := &script{}
-	if err := orchestrator.Run(cfg, s.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 		t.Fatalf("a half-opened lane must open again: %v", err)
 	}
 	if count(s.calls, "t1/merge") != 1 {
@@ -704,7 +705,7 @@ func TestIndependentSplitPartsRunInParallelAndADependentSplitPartWaits(t *testin
 		}
 		return analyze(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	m1 := slices.Index(s.calls, "t1-1/merge")
@@ -802,7 +803,7 @@ func TestParallelMergeConflictSyncsWorktreeSoEngineerResolvesWithoutGit(t *testi
 		if _, err := merge(c); err != nil {
 			return orchestrator.Outcome{}, err
 		}
-		r, err := mergequeue.Merge(mergequeue.Input{
+		r, err := mergequeue.Merge(context.Background(), mergequeue.Input{
 			Home: home, Request: c.Request, Lane: c.Lane, Repo: cfg.Repo, Branch: c.Branch, Staging: cfg.Staging, Base: c.Base,
 			Recheck: func(string, string) (mergequeue.Outcome, error) {
 				return mergequeue.Outcome{Pass: true, Summary: "ok"}, nil
@@ -827,7 +828,7 @@ func TestParallelMergeConflictSyncsWorktreeSoEngineerResolvesWithoutGit(t *testi
 			return orchestrator.Outcome{Verdict: record.Fail, Findings: r.Outcome.Findings}, nil
 		}
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if !sawMarkers {
@@ -906,7 +907,7 @@ func TestMergeRecheckFailureSyncsWorktreeOntoNewStaging(t *testing.T) {
 		}
 		return orchestrator.Outcome{Verdict: record.Pass}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if !sawSibling {
@@ -968,7 +969,7 @@ func TestAFixAttemptStartsFromStagingWithTheSiblingThatMergedMeanwhile(t *testin
 		}
 		return qa(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if !sawSibling || !keptLaneWork {
@@ -1039,7 +1040,7 @@ func TestCrashRecoveryAroundSyncOntoStagingPreservesLaneWork(t *testing.T) {
 		return orchestrator.Outcome{Verdict: record.Fail, Conflict: true,
 			Findings: []record.Finding{{ID: "merge-conflict", Severity: record.Blocking, Message: "conflict in app.txt"}}}, nil
 	}
-	err = orchestrator.Run(cfg, steps1)
+	err = orchestrator.Run(context.Background(), cfg, steps1)
 	if err == nil || !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("expected blocked error from simulated crash, got %v", err)
 	}
@@ -1074,7 +1075,7 @@ func TestCrashRecoveryAroundSyncOntoStagingPreservesLaneWork(t *testing.T) {
 		}
 		return orchestrator.Outcome{Verdict: record.Pass}, nil
 	}
-	if err := orchestrator.Run(cfg, steps2); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps2); err != nil {
 		t.Fatalf("resume failed: %v", err)
 	}
 	if !resumedWithMarkers {
@@ -1103,7 +1104,7 @@ func TestMaxSprintRunsOnlyUpToCheckpointAndSkipsRelease(t *testing.T) {
 
 	s1 := &script{}
 	cfg.MaxSprint = 1
-	if err := orchestrator.Run(cfg, s1.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s1.steps()); err != nil {
 		t.Fatalf("sprint 1 run: %v", err)
 	}
 	if count(s1.calls, "t1/merge") != 1 || count(s1.calls, "t2/analyze") != 0 || count(s1.calls, "release/release") != 0 {
@@ -1112,7 +1113,7 @@ func TestMaxSprintRunsOnlyUpToCheckpointAndSkipsRelease(t *testing.T) {
 
 	s2 := &script{}
 	cfg.MaxSprint = 2
-	if err := orchestrator.Run(cfg, s2.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, s2.steps()); err != nil {
 		t.Fatalf("sprint 2 run: %v", err)
 	}
 	if count(s2.calls, "t1/analyze") != 0 || count(s2.calls, "t2/merge") != 1 || count(s2.calls, "release/release") != 1 {

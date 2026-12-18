@@ -1,6 +1,7 @@
 package modelstore
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -15,7 +16,7 @@ func TestASecondCommandOnABusyRunIsRefusedAfterTwoSeconds(t *testing.T) {
 	h := recordtest.New(t)
 	held, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	go func() {
-		done <- model.WithRunLock(h, "demo-1", func() error {
+		done <- model.WithRunLock(h, "demo-1", func(context.Context) error {
 			close(held)
 			<-release
 			return nil
@@ -23,7 +24,7 @@ func TestASecondCommandOnABusyRunIsRefusedAfterTwoSeconds(t *testing.T) {
 	}()
 	<-held
 	start := time.Now()
-	err := model.WithRunLock(h, "demo-1", func() error { t.Error("ran under a held lock"); return nil })
+	err := model.WithRunLock(h, "demo-1", func(context.Context) error { t.Error("ran under a held lock"); return nil })
 	if err == nil || !strings.Contains(err.Error(), `run "demo-1" is busy: another t12 command holds`) {
 		t.Fatalf("second command: %v", err)
 	}
@@ -37,7 +38,7 @@ func TestASecondCommandOnABusyRunIsRefusedAfterTwoSeconds(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
-	if err := model.WithRunLock(h, "demo-1", func() error { return nil }); err != nil {
+	if err := model.WithRunLock(h, "demo-1", func(context.Context) error { return nil }); err != nil {
 		t.Fatalf("after release: %v", err)
 	}
 }

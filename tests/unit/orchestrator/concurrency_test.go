@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"slices"
 	"sync"
 	"testing"
@@ -44,7 +45,7 @@ func TestIndependentTasksRunInParallelLanesAndADependentWaits(t *testing.T) {
 		}
 		return analyze(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if slices.Index(s.calls, "c/analyze") < slices.Index(s.calls, "a/merge") || s.calls[len(s.calls)-1] != "release/release" {
@@ -86,7 +87,7 @@ func TestAgentSlotsCapTheAgentSessionsAcrossLanes(t *testing.T) {
 		}
 	}
 	done := make(chan error, 1)
-	go func() { done <- orchestrator.Run(cfg, steps) }()
+	go func() { done <- orchestrator.Run(context.Background(), cfg, steps) }()
 	<-firstEntered
 	slots.wait(t, "two lanes never queued on agent slot", func(st orchestrator.SlotState) bool {
 		return st.Kind == "agent" && st.Event == "waiting" && st.Waiting >= 2
@@ -117,7 +118,7 @@ func TestUnderOverlapWaitALaneThatPlansTheSameFileBuildsAfterTheOtherMerged(t *t
 	s := &script{}
 	steps := s.steps()
 	planning(steps, "src/index.tsx")
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	first, second := "a", "b"
@@ -151,7 +152,7 @@ func TestLiveCapacityRaisesTheAgentSlotsOfARunningRequest(t *testing.T) {
 		both()
 		return analyze(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	mu.Lock()

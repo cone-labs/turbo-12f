@@ -36,11 +36,14 @@ type Stats struct {
 }
 
 type Recorder struct {
-	db   *db.Client
-	opt  Options
-	jobs chan job
+	db     *db.Client
+	opt    Options
+	jobs   chan job
+	ctx    context.Context
+	cancel context.CancelFunc
 
 	mu        sync.Mutex
+	closed    bool
 	inflight  int
 	idle      chan struct{}
 	observing map[string]func() (Snapshot, error)
@@ -72,6 +75,7 @@ func New(c *db.Client, opt Options) *Recorder {
 		opt.Warn = func(msg string, dropped int64) { slog.Warn(msg, "dropped", dropped) }
 	}
 	r := &Recorder{db: c, opt: opt, jobs: make(chan job, opt.Queue), done: make(chan struct{})}
+	r.ctx, r.cancel = context.WithCancel(context.Background())
 	for range opt.Workers {
 		r.wg.Add(1)
 		go r.work()
@@ -182,23 +186,27 @@ func (r *Recorder) Observe(key string, load func() (Snapshot, error)) {
 }
 
 func (r *Recorder) enqueue(j job) {
-	r.begin()
+	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		if j.onDrop != nil {
+			j.onDrop()
+		}
+		r.drop("metrics row dropped: the recorder is closed")
+		return
+	}
 	select {
 	case r.jobs <- j:
+		r.inflight++
 		r.queued.Add(1)
+		r.mu.Unlock()
 	default:
+		r.mu.Unlock()
 		if j.onDrop != nil {
 			j.onDrop()
 		}
 		r.drop("metrics queue is full: a row was dropped")
-		r.end()
 	}
-}
-
-func (r *Recorder) begin() {
-	r.mu.Lock()
-	r.inflight++
-	r.mu.Unlock()
 }
 
 func (r *Recorder) end() {
@@ -228,7 +236,7 @@ func (r *Recorder) work() {
 			for {
 				select {
 				case j := <-r.jobs:
-					r.run(j)
+					r.abandon(j)
 				default:
 					return
 				}
@@ -237,11 +245,25 @@ func (r *Recorder) work() {
 	}
 }
 
+func (r *Recorder) abandon(j job) {
+	defer r.end()
+	if j.onDrop != nil {
+		j.onDrop()
+	}
+	r.drop("metrics row dropped: the recorder closed before it was written")
+}
+
 func (r *Recorder) run(j job) {
+	select {
+	case <-r.done:
+		r.abandon(j)
+		return
+	default:
+	}
 	defer r.end()
 	wait := r.opt.Backoff
 	for attempt := 1; ; attempt++ {
-		ctx, cancel := context.WithTimeout(context.Background(), r.opt.Timeout)
+		ctx, cancel := context.WithTimeout(r.ctx, r.opt.Timeout)
 		err := r.exec(ctx, j)
 		cancel()
 		if err == nil {
@@ -316,7 +338,13 @@ func (r *Recorder) Close(limit time.Duration) {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	_ = r.Flush(ctx)
-	r.stop.Do(func() { close(r.done) })
+	r.stop.Do(func() {
+		r.mu.Lock()
+		r.closed = true
+		r.mu.Unlock()
+		close(r.done)
+	})
+	r.cancel()
 	r.wg.Wait()
 }
 

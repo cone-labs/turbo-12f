@@ -151,12 +151,10 @@ func saveState(home record.Home, req string, st *state) error {
 
 func locked(home record.Home, req string, fn func() (Result, error)) (Result, error) {
 	var res Result
-	err := home.LockRequest(record.LockContext, req, func() error {
-		return home.LockRequest(record.LockAsk, req, func() error {
-			var err error
-			res, err = fn()
-			return err
-		})
+	err := home.LockRequests([]record.RequestLock{record.LockContext, record.LockAsk}, req, func(context.Context) error {
+		var err error
+		res, err = fn()
+		return err
 	})
 	return res, err
 }

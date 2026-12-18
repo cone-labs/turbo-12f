@@ -1,6 +1,7 @@
 package record
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -83,13 +84,13 @@ func (h Home) ConnectedProjects() ([]ConnectedProject, error) {
 }
 
 func (h Home) WithProjectsLock(fn func(register func(ConnectedProject) error) error) error {
-	return h.LockWait("projects", func() error {
+	return h.LockWait("projects", func(context.Context) error {
 		return fn(h.registerProjectLocked)
 	})
 }
 
 func (h Home) RegisterProject(p ConnectedProject) error {
-	return h.Lock("projects", func() error {
+	return h.Lock("projects", func(context.Context) error {
 		return h.registerProjectLocked(p)
 	})
 }
@@ -143,7 +144,7 @@ func (h Home) SetProjectArchived(name, repoDir string, archived bool, by string)
 		return ConnectedProject{}, errors.New("project name is required")
 	}
 	var updated ConnectedProject
-	err := h.Lock("projects", func() error {
+	err := h.Lock("projects", func(context.Context) error {
 		defer h.projectsCache().Drop("all")
 		list, err := h.readProjects()
 		if err != nil {
@@ -194,7 +195,7 @@ func (h Home) DeleteProject(name string) (ConnectedProject, bool, error) {
 	}
 	var removed ConnectedProject
 	var found bool
-	err := h.Lock("projects", func() error {
+	err := h.Lock("projects", func(context.Context) error {
 		defer h.projectsCache().Drop("all")
 		res, err := h.DB.ExecIdem(h.ctx(), `DELETE FROM projects WHERE name = $1 RETURNING `+projectCols, name)
 		if err != nil || res.Len() == 0 {

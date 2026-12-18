@@ -17,7 +17,7 @@ func TestWithLaneLockRefusesABadTaskIDOrUnitIDWithoutRunningTheCommand(t *testin
 		{"task-1", "../escape", "unit id must match"},
 	} {
 		ran := false
-		err := model.WithLaneLock(h, c.task, c.unit, func() error { ran = true; return nil })
+		err := model.WithLaneLock(h, c.task, c.unit, func(context.Context) error { ran = true; return nil })
 		if err == nil || !strings.HasPrefix(err.Error(), c.kind) {
 			t.Errorf("WithLaneLock(%q, %q) error = %v, want one starting %q", c.task, c.unit, err, c.kind)
 		}
@@ -31,7 +31,7 @@ func TestWithLaneLockRefusesALaneTheRunDoesNotHave(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)
 	ran := false
-	err := model.WithLaneLock(h, "task-1", "u1", func() error { ran = true; return nil })
+	err := model.WithLaneLock(h, "task-1", "u1", func(context.Context) error { ran = true; return nil })
 	if err == nil || ran || !strings.Contains(err.Error(), "has no lane") {
 		t.Errorf("got %v (ran=%v), want the no-lane refusal without running the command", err, ran)
 	}

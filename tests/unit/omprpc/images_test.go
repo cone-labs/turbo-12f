@@ -26,6 +26,7 @@ func (p *imgOmpProc) Stdin() io.WriteCloser { return p.inW }
 func (p *imgOmpProc) Stdout() io.Reader     { return p.outR }
 func (p *imgOmpProc) Stderr() io.Reader     { return p.errR }
 func (p *imgOmpProc) Wait() int             { <-p.done; return 0 }
+func (p *imgOmpProc) Close()                {}
 func (p *imgOmpProc) Kill() {
 	p.kill.Do(func() {
 		_ = p.inR.CloseWithError(io.ErrClosedPipe)

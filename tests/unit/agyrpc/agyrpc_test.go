@@ -40,6 +40,7 @@ func (p *fakeProc) Stdin() io.WriteCloser { return p.stdinW }
 func (p *fakeProc) Stdout() io.Reader     { return p.stdoutR }
 func (p *fakeProc) Stderr() io.Reader     { return p.stderrR }
 func (p *fakeProc) Wait() int             { return <-p.done }
+func (p *fakeProc) Close()                {}
 func (p *fakeProc) Kill() {
 	p.mu.Lock()
 	already := p.isKilled

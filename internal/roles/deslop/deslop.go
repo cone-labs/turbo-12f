@@ -131,7 +131,7 @@ const EvCounted = "deslop-counted"
 
 func firstTime(h record.Home, request, lane, kind string, ids []string) ([]string, error) {
 	var fresh []string
-	err := h.Lock("deslop-counted", func() error {
+	err := h.Lock("deslop-counted", func(context.Context) error {
 		events, err := h.Events(request)
 		if err != nil {
 			return err

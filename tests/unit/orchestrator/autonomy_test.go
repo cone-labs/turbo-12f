@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"sync/atomic"
@@ -53,7 +54,7 @@ func TestAStepThatCouldNotRunRunsAgainWhenTheProjectAllowsRetriesAndStopsTheLane
 				}
 				return inner(c)
 			}
-			err := orchestrator.Run(cfg, steps)
+			err := orchestrator.Run(context.Background(), cfg, steps)
 			if tc.isBlocked != errors.Is(err, orchestrator.ErrBlocked) || (!tc.isBlocked && err != nil) {
 				t.Fatalf("run ended with %v, want blocked=%v", err, tc.isBlocked)
 			}
@@ -82,7 +83,7 @@ func TestAQuestionIsNeverRetriedAndGoesToAPersonWhenTheProjectAnswersNone(t *tes
 		return orchestrator.Outcome{Verdict: record.Blocked, Question: "May the home page stop saying Blog?", Asker: "engineer",
 			Findings: []record.Finding{{ID: "engineer-question", Severity: record.Blocking, Message: "question for a person: May the home page stop saying Blog?"}}}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked, got %v", err)
 	}
 	if runs.Load() != 1 {
@@ -113,7 +114,7 @@ func TestTheFactoryAnswersALanesFirstQuestionsItselfThenAsksAPerson(t *testing.T
 		return orchestrator.Outcome{Verdict: record.Blocked, Question: "Which one?", Asker: "engineer",
 			Findings: []record.Finding{{ID: "engineer-question", Severity: record.Blocking, Message: "question for a person: Which one?"}}}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked once the factory's answers are used, got %v", err)
 	}
 	if len(resumes) != 2 || resumes[0] != "" || !strings.Contains(resumes[1], orchestrator.AnswerForYou) {
@@ -144,13 +145,13 @@ func TestTheFactorysAnswersAreCountedFromTheRecordSoARestartDoesNotAnswerAgain(t
 			Findings: []record.Finding{{ID: "engineer-question", Severity: record.Blocking, Message: "question for a person: Which one?"}}}, nil
 	}
 	steps[orchestrator.Engineer] = ask
-	_ = orchestrator.Run(cfg, steps)
+	_ = orchestrator.Run(context.Background(), cfg, steps)
 	var runs atomic.Int32
 	steps[orchestrator.Engineer] = func(c orchestrator.Ctx) (orchestrator.Outcome, error) {
 		runs.Add(1)
 		return ask(c)
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want blocked again, got %v", err)
 	}
 	if runs.Load() != 1 {
@@ -183,7 +184,7 @@ func TestAutoResolveTechnicalUsesRecommendedAndCompletesLane(t *testing.T) {
 		}
 		return inner(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatalf("expected lane to complete after auto-resolve, got %v", err)
 	}
 	if len(eventsOf(t, home, record.EvQuestion)) != 0 {
@@ -217,7 +218,7 @@ func TestUnrecoverableEscalationAlwaysPausesEvenWhenAutoResolveEnabled(t *testin
 			Asker:       "engineer",
 		}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want ErrBlocked for unrecoverable escalation, got %v", err)
 	}
 	qs := eventsOf(t, home, record.EvQuestion)
@@ -243,7 +244,7 @@ func TestAutoResolveTechnicalRespectsCapPerLane(t *testing.T) {
 			Asker:       "engineer",
 		}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("want ErrBlocked after cap, got %v", err)
 	}
 	if calls.Load() != 4 {

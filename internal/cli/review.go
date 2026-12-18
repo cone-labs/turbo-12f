@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -38,7 +39,7 @@ func cmdReview(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withRunActivity(homeDir, *taskID, func() error {
+	return withRunActivity(homeDir, *taskID, func(context.Context) error {
 		return recordReview(e, homeDir, *taskID, *role, *session, *verdict, *report)
 	})
 }

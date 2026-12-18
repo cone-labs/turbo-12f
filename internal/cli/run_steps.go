@@ -535,7 +535,7 @@ func (s *runSession) stepPolicy(c orchestrator.Ctx) (orchestrator.Outcome, error
 }
 
 func (s *runSession) stepMerge(c orchestrator.Ctx) (orchestrator.Outcome, error) {
-	r, err := mergequeue.Merge(mergequeue.Input{
+	r, err := mergequeue.Merge(s.ctx, mergequeue.Input{
 		Home: s.h, Request: c.Request, Lane: c.Lane, Repo: s.b.repo, Branch: c.Branch, Staging: c.Staging, Base: c.Base,
 		Recheck: func(wt, commit string) (mergequeue.Outcome, error) {
 			if inst, err := devops.Install(s.h, devops.InstallSpec{Request: c.Request, Lane: c.Lane, Dir: wt, Image: s.p.CageImage}); err != nil || inst.Verdict != record.Pass {

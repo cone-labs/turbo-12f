@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ func blockedOnceAtQA(t *testing.T) (orchestrator.Config, record.Home, *script, m
 	cfg, home := setup(t)
 	s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Blocked}}}
 	steps := s.steps()
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("the first run ends %v, want blocked", err)
 	}
 	return cfg, home, s, steps
@@ -25,7 +26,7 @@ func TestANoteOnABlockedLaneReachesTheEngineerAsTheFixToMake(t *testing.T) {
 	if err := orchestrator.AnswerLane(home, "r-1", "t1", "Pause the Three.js loop when the screenshot is taken.", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if got := count(s.calls, "t1/engineer"); got != 2 {
@@ -41,7 +42,7 @@ func TestANoteOnAPausedLaneWithProblemIncludesFindingsAndNote(t *testing.T) {
 	cfg.FixAttempts = 0
 	s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
 	steps := s.steps()
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("first run = %v, want ErrBlocked", err)
 	}
 	if paused, err := orchestrator.Paused(home, "r-1"); err != nil || len(paused) != 1 {
@@ -50,7 +51,7 @@ func TestANoteOnAPausedLaneWithProblemIncludesFindingsAndNote(t *testing.T) {
 	if err := orchestrator.AnswerLane(home, "r-1", "t1", "Use deterministic timestamps in the fixture.", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if got := count(s.calls, "t1/engineer"); got != 2 {
@@ -67,7 +68,7 @@ func TestTryAgainWithoutANoteRerunsTheStoppedStepOnly(t *testing.T) {
 	if err := orchestrator.AnswerLane(home, "r-1", "t1", orchestrator.TryAgainText, ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if got := count(s.calls, "t1/engineer"); got != 1 {
@@ -96,13 +97,13 @@ func TestAnAnswerToALaneQuestionIsNotTreatedAsAStopNote(t *testing.T) {
 		}
 		return baseEngineer(c)
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatalf("first run = %v, want ErrBlocked", err)
 	}
 	if err := orchestrator.AnswerLane(home, "r-1", "t1", "8080", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	if len(s.resumes[orchestrator.Engineer]) != 1 {

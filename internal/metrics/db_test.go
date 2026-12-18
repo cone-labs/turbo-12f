@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"math"
+	"net/http"
+	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -371,5 +373,54 @@ func TestObserveCoalescesByKeyWhileQueued(t *testing.T) {
 	flush(t, r)
 	if first.Load() != 0 || second.Load() != 1 {
 		t.Fatalf("the newer load replaces the queued one: first=%d second=%d", first.Load(), second.Load())
+	}
+}
+
+func TestCloseReturnsNearItsLimitWhenTheDatabaseNeverAnswersAndReportsTheDroppedRows(t *testing.T) {
+	stall := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
+		select {
+		case <-stall:
+		case <-req.Context().Done():
+		}
+	}))
+	defer srv.Close()
+	defer close(stall)
+	c, err := db.New(db.Config{URL: "postgres://u:p@h/db", Endpoint: srv.URL, Timeout: time.Minute, Retries: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var warned atomic.Int64
+	r := New(c, Options{Workers: 1, Attempts: 1, Timeout: time.Second, Warn: func(string, int64) { warned.Add(1) }})
+	for i := range 4 {
+		r.Span(Span{ID: "s" + string(rune('a'+i)), Started: time.Now(), Project: "p"})
+	}
+	began := time.Now()
+	r.Close(100 * time.Millisecond)
+	if d := time.Since(began); d > 700*time.Millisecond {
+		t.Fatalf("Close(100ms) took %s: the queued rows were still being written after the limit", d)
+	}
+	if st := r.Stats(); st.Dropped != 4 || st.Written != 0 || warned.Load() == 0 {
+		t.Fatalf("every unwritten row is dropped and reported: %+v warned=%d", st, warned.Load())
+	}
+}
+
+func TestARowEnqueuedAfterCloseIsDroppedAndCountedSoFlushCannotHang(t *testing.T) {
+	c := dbtest.New(t)
+	var warned atomic.Int64
+	r := New(c, Options{Warn: func(string, int64) { warned.Add(1) }})
+	r.Close(time.Second)
+
+	var dropped atomic.Int64
+	r.enqueue(job{kind: "late", onDrop: func() { dropped.Add(1) }})
+	r.Span(Span{ID: "late", Started: time.Now(), Project: "p"})
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := r.Flush(ctx); err != nil {
+		t.Fatalf("Flush after Close: %v", err)
+	}
+	if st := r.Stats(); st.Dropped != 2 || st.Queued != 0 || dropped.Load() != 1 || warned.Load() == 0 {
+		t.Fatalf("%+v onDrop=%d warned=%d", st, dropped.Load(), warned.Load())
 	}
 }

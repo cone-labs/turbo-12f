@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -23,7 +24,7 @@ func runCommand(e env, set *flag.FlagSet, args []string, required []string, fn f
 }
 
 func withRunHost(e env, home record.Home, taskID string, fn func(host stepHost) error) error {
-	return withRunActivity(home, taskID, func() error {
+	return withRunActivity(home, taskID, func(context.Context) error {
 		run, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err
@@ -128,7 +129,7 @@ func cmdResume(e env, set *flag.FlagSet, args []string) error {
 		return err
 	}
 	if *unit != "" {
-		return withLaneActivity(home, taskID, *unit, func() error {
+		return withLaneActivity(home, taskID, *unit, func(context.Context) error {
 			return resumeLane(e, home, taskID, *unit, strings.TrimSpace(*answer), repairCap, cycleLimit, opLimit)
 		})
 	}

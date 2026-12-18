@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -12,11 +13,11 @@ import (
 func TestTheReleaseRunsAgainOnlyWhenALaneMergedAfterTheLastRelease(t *testing.T) {
 	cfg, home := setup(t)
 	first := &script{}
-	if err := orchestrator.Run(cfg, first.steps()); err != nil || count(first.calls, "release/release") != 1 {
+	if err := orchestrator.Run(context.Background(), cfg, first.steps()); err != nil || count(first.calls, "release/release") != 1 {
 		t.Fatalf("first run: %v, calls %v", err, first.calls)
 	}
 	again := &script{}
-	if err := orchestrator.Run(cfg, again.steps()); err != nil || slices.Contains(again.calls, "release/release") {
+	if err := orchestrator.Run(context.Background(), cfg, again.steps()); err != nil || slices.Contains(again.calls, "release/release") {
 		t.Fatalf("a run with nothing new: %v, calls %v: the release ran again", err, again.calls)
 	}
 	if _, err := home.Append("r-1", record.Event{Lane: "fix1", Type: orchestrator.EvTaskAdded,
@@ -24,7 +25,7 @@ func TestTheReleaseRunsAgainOnlyWhenALaneMergedAfterTheLastRelease(t *testing.T)
 		t.Fatal(err)
 	}
 	withFix := &script{}
-	if err := orchestrator.Run(cfg, withFix.steps()); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, withFix.steps()); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Contains(withFix.calls, "fix1/merge") || withFix.calls[len(withFix.calls)-1] != "release/release" {
@@ -46,7 +47,7 @@ func TestALaneThatKeepsOverrunningTheSizeCapIsStoppedByTheRepeatRule(t *testing.
 		return orchestrator.Outcome{Verdict: record.Fail, Findings: []record.Finding{{ID: "cap", Severity: record.Blocking, Rule: "diff-cap",
 			Message: "the diff is 417 changed lines, over the cap of 400"}}}, nil
 	}
-	err := orchestrator.Run(cfg, steps)
+	err := orchestrator.Run(context.Background(), cfg, steps)
 	if !errors.Is(err, orchestrator.ErrBlocked) || runs > 3 {
 		t.Fatalf("err %v after %d Engineer runs: a split that comes back unchanged must stop the lane", err, runs)
 	}
@@ -63,7 +64,7 @@ func TestAParkedLaneWaitsForAPersonAndIsNeverRetried(t *testing.T) {
 		return orchestrator.Outcome{Verdict: record.Blocked, Parked: true,
 			Findings: []record.Finding{{ID: "policy-auth", Severity: record.Blocking, Message: "auth needs an OK"}}}, nil
 	}
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrWaiting) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrWaiting) {
 		t.Fatalf("want waiting, got %v", err)
 	}
 	if runs != 1 {

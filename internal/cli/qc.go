@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"maps"
@@ -70,16 +71,16 @@ func cmdQC(e env, set *flag.FlagSet, args []string) error {
 	if err != nil {
 		return err
 	}
-	return withRunActivity(home, taskID, func() error {
+	return withRunActivity(home, taskID, func(ctx context.Context) error {
 		run, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err
 		}
-		return runQC(stepHost{env: e, home: home, run: run})
+		return runQC(ctx, stepHost{env: e, home: home, run: run})
 	})
 }
 
-func runQC(host stepHost) error {
+func runQC(ctx context.Context, host stepHost) error {
 	run := host.run
 	if phase := model.Str(run["phase"]); phase != "qc" {
 		return fmt.Errorf("qc requires phase 'qc', run is %s", profile.Repr(phase))
@@ -96,7 +97,7 @@ func runQC(host stepHost) error {
 	}
 	switch model.QCStepOf(run) {
 	case model.QCStatic:
-		return runStatic(host, repo)
+		return runStatic(ctx, host, repo)
 	case model.QCVerification:
 		return runVerification(host)
 	case model.QCVerifier:
@@ -107,11 +108,14 @@ func runQC(host stepHost) error {
 	return fmt.Errorf("QC already passed on the candidate %.12s; run check", candidateCommit(run))
 }
 
-func runStatic(host stepHost, repo tdd.Repo) error {
+func runStatic(ctx context.Context, host stepHost, repo tdd.Repo) error {
 	run := host.run
 	commit := candidateCommit(run)
 	qc := model.Obj(run["qc"])
 	for model.NextStatic(run) != nil {
+		if ctx.Err() != nil {
+			return context.Cause(ctx)
+		}
 		entry := model.NextStatic(run)
 		name := model.Str(entry["name"])
 		obs, deps, err := host.observeCommand(commit, model.StringList(entry["command"]), commandRun{})

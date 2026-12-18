@@ -481,7 +481,7 @@ func (s *session) installWithCache(dir string, argv []string, runInstall func() 
 	}
 	var res ran
 	saved := false
-	err := s.home.LockWait("deps-cache-"+key, func() error {
+	err := s.home.LockWait("deps-cache-"+key, func(context.Context) error {
 		if meta, cachedNM, ok := loadDepsCache(cacheDir); ok {
 			if failedGen == "" || meta.Gen != failedGen {
 				r, hit, warn, err := s.restoreDepsCache(dir, argv, key, cacheDir, meta, cachedNM, false)

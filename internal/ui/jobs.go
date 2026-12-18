@@ -21,12 +21,16 @@ import (
 )
 
 type jobs struct {
-	mu   sync.Mutex
-	byID map[string]*job
+	mu      sync.Mutex
+	byID    map[string]*job
+	prepare func(slot jobSlot, command string, override *project.RoleModel) ([]string, func(), error)
+
+	externallyLocked func(slot jobSlot) bool
 }
 
 type job struct {
 	isRunning bool
+	starting  bool
 	failed    string
 	note      string
 	kind      string
@@ -43,6 +47,7 @@ type liveBuffer struct {
 	max     int
 	lines   []string
 	partial string
+	streams []*liveStream
 	seq     uint64
 }
 
@@ -53,11 +58,35 @@ func newLiveBuffer(maxLines int) *liveBuffer {
 func (b *liveBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.feedLocked(&b.partial, p)
+	return len(p), nil
+}
+
+type liveStream struct {
+	b       *liveBuffer
+	partial string
+}
+
+func (b *liveBuffer) stream() *liveStream {
+	st := &liveStream{b: b}
+	b.mu.Lock()
+	b.streams = append(b.streams, st)
+	b.mu.Unlock()
+	return st
+}
+
+func (st *liveStream) Write(p []byte) (int, error) {
+	st.b.mu.Lock()
+	defer st.b.mu.Unlock()
+	st.b.feedLocked(&st.partial, p)
+	return len(p), nil
+}
+
+func (b *liveBuffer) feedLocked(partial *string, p []byte) {
 	s := strings.ReplaceAll(string(p), "\r\n", "\n")
 	s = strings.ReplaceAll(s, "\r", "\n")
-	chunk := b.partial + s
-	parts := strings.Split(chunk, "\n")
-	b.partial = parts[len(parts)-1]
+	parts := strings.Split(*partial+s, "\n")
+	*partial = parts[len(parts)-1]
 	for _, raw := range parts[:len(parts)-1] {
 		line := strings.TrimSpace(raw)
 		if line == "" {
@@ -72,7 +101,6 @@ func (b *liveBuffer) Write(p []byte) (int, error) {
 		}
 		b.seq++
 	}
-	return len(p), nil
 }
 
 func truncateLineRunes(s string, maxRunes int) string {
@@ -97,14 +125,24 @@ func (b *liveBuffer) snapshot() ([]string, uint64) {
 	defer b.mu.Unlock()
 	out := make([]string, len(b.lines), len(b.lines)+1)
 	copy(out, b.lines)
-	if partial := strings.TrimSpace(b.partial); partial != "" {
-		partial = truncateLineRunes(partial, 256)
-		out = append(out, partial)
-		if b.max > 0 && len(out) > b.max {
-			out = out[len(out)-b.max:]
+	for _, partial := range b.partials() {
+		if partial = strings.TrimSpace(partial); partial != "" {
+			out = append(out, truncateLineRunes(partial, 256))
 		}
 	}
+	if b.max > 0 && len(out) > b.max {
+		out = out[len(out)-b.max:]
+	}
 	return out, b.seq
+}
+
+func (b *liveBuffer) partials() []string {
+	out := make([]string, 0, 1+len(b.streams))
+	out = append(out, b.partial)
+	for _, st := range b.streams {
+		out = append(out, st.partial)
+	}
+	return out
 }
 
 const maxFailedLines = 40
@@ -195,46 +233,33 @@ func (s *Server) startWithOptions(slot jobSlot, note string, blockedBy jobSlot, 
 }
 
 func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot, cleanup func(), agentOverride *project.RoleModel, onSuccess func(), args ...string) error {
-	s.jobs.mu.Lock()
-	defer s.jobs.mu.Unlock()
-	if s.drain.phase != phaseServing {
-		return errDraining
-	}
-	if s.jobs.byID == nil {
-		s.jobs.byID = map[string]*job{}
-	}
-	if s.slotBusyLocked(slot) {
-		return errors.New("the factory is still working on the last action for this conversation; wait for it")
-	}
-	if blockedBy.key != "" && s.slotBusyLocked(blockedBy) {
-		return errBlocked
+	live := newLiveBuffer(80)
+	jb := &job{isRunning: true, starting: true, note: note, kind: args[0], startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
+	prev, err := s.reserveJob(slot, blockedBy, jb)
+	if err != nil {
+		return err
 	}
 	logFile := s.state().NewLogWriter(slot.key, func(err error) { fmt.Fprintf(s.Log, "t12 ui: job log %s: %v\n", slot.key, err) })
-	var err error
 	fmt.Fprintf(logFile, "\n== %s t12 %s\n", time.Now().UTC().Format(time.RFC3339), strings.Join(args, " "))
 	var tail bytes.Buffer
-	live := newLiveBuffer(80)
 	cmd := exec.Command(s.T12, args...)
-	cmd.Stdout = io.MultiWriter(logFile, live)
-	cmd.Stderr = io.MultiWriter(logFile, &tail, live)
+	cmd.Stdout = io.MultiWriter(logFile.Stream(), live.stream())
+	cmd.Stderr = io.MultiWriter(logFile.Stream(), &tail, live.stream())
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if cmd.Env, err = s.jobEnv(agentOverride); err != nil {
+	env, release, err := s.jobCommandEnv(slot, args[0], agentOverride)
+	if err != nil {
 		logFile.Close()
+		s.abortStart(slot.key, jb, prev)
 		return err
 	}
-	var release func()
-	if cmd.Env, release, err = s.personalEnv(slot, args[0], cmd.Env); err != nil {
-		logFile.Close()
-		return err
-	}
-	cmd.Env = append(cmd.Env, "T12_UI_PROGRESS=1")
+	cmd.Env = append(env, "T12_UI_PROGRESS=1")
 	if err := cmd.Start(); err != nil {
 		release()
 		logFile.Close()
+		s.abortStart(slot.key, jb, prev)
 		return fmt.Errorf("cannot start t12: %w", err)
 	}
-	jb := &job{isRunning: true, note: note, kind: args[0], pid: cmd.Process.Pid, startedAt: time.Now().Unix(), ended: make(chan struct{}), live: live}
-	s.jobs.byID[slot.key] = jb
+	s.publishStart(jb, cmd.Process.Pid)
 	safego.Go(s.Log, "t12 ui: job "+args[0], func() {
 		if cleanup != nil {
 			defer cleanup()
@@ -261,6 +286,65 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 		}
 	})
 	return nil
+}
+
+func (s *Server) reserveJob(slot, blockedBy jobSlot, jb *job) (*job, error) {
+	slotExternal := slot.key != "" && s.slotExternallyLocked(slot)
+	blockedExternal := blockedBy.key != "" && s.slotExternallyLocked(blockedBy)
+	s.jobs.mu.Lock()
+	defer s.jobs.mu.Unlock()
+	if s.drain.phase != phaseServing {
+		return nil, errDraining
+	}
+	if s.jobs.byID == nil {
+		s.jobs.byID = map[string]*job{}
+	}
+	if slotExternal || s.slotRunningLocked(slot) {
+		return nil, errors.New("the factory is still working on the last action for this conversation; wait for it")
+	}
+	if blockedBy.key != "" && (blockedExternal || s.slotRunningLocked(blockedBy)) {
+		return nil, errBlocked
+	}
+	prev := s.jobs.byID[slot.key]
+	s.jobs.byID[slot.key] = jb
+	return prev, nil
+}
+
+func (s *Server) abortStart(key string, jb, prev *job) {
+	s.jobs.mu.Lock()
+	defer s.jobs.mu.Unlock()
+	if s.jobs.byID[key] == jb {
+		if prev != nil {
+			s.jobs.byID[key] = prev
+		} else {
+			delete(s.jobs.byID, key)
+		}
+	}
+	jb.isRunning, jb.starting = false, false
+	close(jb.ended)
+}
+
+func (s *Server) publishStart(jb *job, pid int) {
+	s.jobs.mu.Lock()
+	jb.pid, jb.starting = pid, false
+	closing := s.drain.phase == phaseClosing || s.drain.phase == phaseClosed
+	halted := jb.paused != nil || jb.stopped != nil
+	ended := jb.ended
+	s.jobs.mu.Unlock()
+	if closing || halted {
+		go terminate(pid, ended, haltGrace)
+	}
+}
+
+func (s *Server) jobCommandEnv(slot jobSlot, command string, agentOverride *project.RoleModel) ([]string, func(), error) {
+	if s.jobs.prepare != nil {
+		return s.jobs.prepare(slot, command, agentOverride)
+	}
+	env, err := s.jobEnv(agentOverride)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s.personalEnv(slot, command, env)
 }
 
 func truncateFailureRunes(s string, maxRunes int) string {
@@ -336,17 +420,18 @@ func jobFailureMessageWithLines(stderr string, lines []string, err error) string
 func runJob(id string) string { return "run-" + id }
 
 func (s *Server) slotExternallyLocked(slot jobSlot) bool {
+	if s.jobs.externallyLocked != nil {
+		return s.jobs.externallyLocked(slot)
+	}
 	return s.Home.RequestLockedAny(slot.locks, slot.req)
 }
 
-func (s *Server) slotBusyLocked(slot jobSlot) bool {
+func (s *Server) slotRunningLocked(slot jobSlot) bool {
 	if slot.key == "" {
 		return false
 	}
-	if jb := s.jobs.byID[slot.key]; jb != nil && jb.isRunning {
-		return true
-	}
-	return s.slotExternallyLocked(slot)
+	jb := s.jobs.byID[slot.key]
+	return jb != nil && jb.isRunning
 }
 
 func (s *Server) actionBusy(id string) bool {

@@ -1,6 +1,7 @@
 package uistate
 
 import (
+	"bytes"
 	"context"
 	"sync"
 	"time"
@@ -16,20 +17,40 @@ const (
 )
 
 type LogWriter struct {
-	db      *db.Client
-	stream  string
+	insert  func(lines []string) error
 	onError func(error)
 
+	flushMu sync.Mutex
+
 	mu       sync.Mutex
-	partial  []byte
+	base     LogStream
+	streams  []*LogStream
 	lines    []string
 	isClosed bool
 	stop     chan struct{}
 	done     chan struct{}
 }
 
+type LogStream struct {
+	w       *LogWriter
+	partial []byte
+}
+
 func (s Store) NewLogWriter(key string, onError func(error)) *LogWriter {
-	w := &LogWriter{db: s.DB, stream: JobLogStream(key), onError: onError, stop: make(chan struct{}), done: make(chan struct{})}
+	stream := JobLogStream(key)
+	insert := func(lines []string) error {
+		_, err := s.DB.Exec(context.Background(), `
+INSERT INTO log_entries (stream, line)
+SELECT $1, jsonb_build_object('text', t) FROM unnest($2::text[]) WITH ORDINALITY AS u(t, n) ORDER BY n`,
+			stream, db.TextArray(lines))
+		return err
+	}
+	return newLogWriter(insert, onError)
+}
+
+func newLogWriter(insert func([]string) error, onError func(error)) *LogWriter {
+	w := &LogWriter{insert: insert, onError: onError, stop: make(chan struct{}), done: make(chan struct{})}
+	w.base.w = w
 	go w.loop()
 	return w
 }
@@ -48,16 +69,27 @@ func (w *LogWriter) loop() {
 	}
 }
 
-func (w *LogWriter) Write(p []byte) (int, error) {
+func (w *LogWriter) Stream() *LogStream {
+	s := &LogStream{w: w}
 	w.mu.Lock()
-	w.partial = append(w.partial, p...)
+	w.streams = append(w.streams, s)
+	w.mu.Unlock()
+	return s
+}
+
+func (w *LogWriter) Write(p []byte) (int, error) { return w.base.Write(p) }
+
+func (s *LogStream) Write(p []byte) (int, error) {
+	w := s.w
+	w.mu.Lock()
+	s.partial = append(s.partial, p...)
 	for {
-		i := indexNL(w.partial)
+		i := bytes.IndexByte(s.partial, '\n')
 		if i < 0 {
 			break
 		}
-		w.lines = append(w.lines, string(w.partial[:i]))
-		w.partial = w.partial[i+1:]
+		w.lines = append(w.lines, string(s.partial[:i]))
+		s.partial = s.partial[i+1:]
 	}
 	full := len(w.lines) >= logFlushLines
 	w.mu.Unlock()
@@ -67,16 +99,9 @@ func (w *LogWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func indexNL(b []byte) int {
-	for i, c := range b {
-		if c == '\n' {
-			return i
-		}
-	}
-	return -1
-}
-
 func (w *LogWriter) flush() {
+	w.flushMu.Lock()
+	defer w.flushMu.Unlock()
 	w.mu.Lock()
 	lines := w.lines
 	w.lines = nil
@@ -84,11 +109,7 @@ func (w *LogWriter) flush() {
 	if len(lines) == 0 {
 		return
 	}
-	_, err := w.db.Exec(context.Background(), `
-INSERT INTO log_entries (stream, line)
-SELECT $1, jsonb_build_object('text', t) FROM unnest($2::text[]) WITH ORDINALITY AS u(t, n) ORDER BY n`,
-		w.stream, db.TextArray(lines))
-	if err != nil && w.onError != nil {
+	if err := w.insert(lines); err != nil && w.onError != nil {
 		w.onError(err)
 	}
 }
@@ -100,9 +121,11 @@ func (w *LogWriter) Close() error {
 		return nil
 	}
 	w.isClosed = true
-	if len(w.partial) > 0 {
-		w.lines = append(w.lines, string(w.partial))
-		w.partial = nil
+	for _, s := range append([]*LogStream{&w.base}, w.streams...) {
+		if len(s.partial) > 0 {
+			w.lines = append(w.lines, string(s.partial))
+			s.partial = nil
+		}
 	}
 	w.mu.Unlock()
 	close(w.stop)

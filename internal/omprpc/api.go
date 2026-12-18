@@ -66,6 +66,7 @@ type Proc interface {
 	Stderr() io.Reader
 	Wait() int
 	Kill()
+	Close()
 }
 
 type Starter interface {

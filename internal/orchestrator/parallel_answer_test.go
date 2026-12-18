@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"context"
 	"os/exec"
 	"slices"
 	"sync/atomic"
@@ -74,7 +75,7 @@ func TestLanesPollResumesPausedLaneWhileSiblingRuns(t *testing.T) {
 
 	done := make(chan error, 1)
 	go func() {
-		done <- Run(Config{
+		done <- Run(context.Background(), Config{
 			Home: home, Request: "r-poll", Repo: testGitRepo(t), Staging: "staging",
 			FixAttempts: 1, Tokens: 2, Tasks: tasks, Rules: rules,
 		}, steps)
@@ -137,7 +138,7 @@ func TestRunPicksUpLaneAnsweredDuringRelease(t *testing.T) {
 		}
 	}
 
-	if err := Run(Config{
+	if err := Run(context.Background(), Config{
 		Home: home, Request: "r-rel", Repo: testGitRepo(t), Staging: "staging",
 		FixAttempts: 1, Tokens: 2, Tasks: tasks, Rules: rules,
 	}, steps); err != nil {
@@ -187,7 +188,7 @@ func TestRunResumesAnsweredLaneWhenSiblingIsParked(t *testing.T) {
 		}
 	}
 
-	err = Run(Config{
+	err = Run(context.Background(), Config{
 		Home: home, Request: "r-park", Repo: testGitRepo(t), Staging: "staging",
 		FixAttempts: 1, Tokens: 2, Tasks: tasks, Rules: rules,
 	}, steps)

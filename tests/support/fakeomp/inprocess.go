@@ -119,6 +119,11 @@ func (p *Process) Stdin() io.WriteCloser { return p.stdin }
 func (p *Process) Stdout() io.Reader     { return p.stdout }
 func (p *Process) Stderr() io.Reader     { return p.stderr }
 
+func (p *Process) Close() {
+	_ = p.stdout.Close()
+	_ = p.stderr.Close()
+}
+
 func (p *Process) Wait() int {
 	<-p.done
 	return p.code

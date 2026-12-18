@@ -548,6 +548,7 @@ func (l *lingering) Stdout() io.Reader     { return strings.NewReader("") }
 func (l *lingering) Stderr() io.Reader     { return strings.NewReader("") }
 func (l *lingering) Wait() int             { <-l.killed; return -9 }
 func (l *lingering) Kill()                 { l.once.Do(func() { close(l.killed) }) }
+func (l *lingering) Close()                {}
 
 type lingeringStarter struct{ proc *lingering }
 
@@ -581,6 +582,7 @@ func (p *rateLimitStderrProc) Stdout() io.Reader     { return strings.NewReader(
 func (p *rateLimitStderrProc) Stderr() io.Reader     { return strings.NewReader(p.stderr) }
 func (p *rateLimitStderrProc) Wait() int             { return 1 }
 func (p *rateLimitStderrProc) Kill()                 {}
+func (p *rateLimitStderrProc) Close()                {}
 
 type rateLimitStderrStarter struct{ stderr string }
 

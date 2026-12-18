@@ -298,7 +298,7 @@ func holdLock(t *testing.T, home record.Home, kind record.RequestLock) func() {
 	unlock := func() { once.Do(func() { close(release) }) }
 	go func() {
 		defer close(done)
-		lockErr = home.LockRequest(kind, req, func() error {
+		lockErr = home.LockRequest(kind, req, func(context.Context) error {
 			close(locked)
 			<-release
 			return nil

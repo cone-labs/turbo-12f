@@ -1,6 +1,7 @@
 package record_test
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -249,7 +250,7 @@ func TestHomeIsLockedReportsLeaseState(t *testing.T) {
 	unlock := func() { once.Do(func() { close(release) }) }
 	go func() {
 		defer close(done)
-		lockErr = home.Lock(lockName, func() error {
+		lockErr = home.Lock(lockName, func(context.Context) error {
 			close(locked)
 			<-release
 			return nil
@@ -285,7 +286,7 @@ func TestLockRefusesASecondHolderAfterItsWaitAndLockWaitTakesTurns(t *testing.T)
 	home := newHome(t)
 	held, release, done := make(chan struct{}), make(chan struct{}), make(chan error, 1)
 	go func() {
-		done <- home.LockWait("turns", func() error {
+		done <- home.LockWait("turns", func(context.Context) error {
 			close(held)
 			<-release
 			return nil
@@ -293,7 +294,7 @@ func TestLockRefusesASecondHolderAfterItsWaitAndLockWaitTakesTurns(t *testing.T)
 	}()
 	<-held
 	got := make(chan error, 1)
-	go func() { got <- home.LockWait("turns", func() error { return nil }) }()
+	go func() { got <- home.LockWait("turns", func(context.Context) error { return nil }) }()
 	select {
 	case err := <-got:
 		t.Fatalf("a second LockWait ran while the first held the lock: %v", err)
@@ -335,7 +336,7 @@ func TestHomeLockRequestAndRequestLockedCoverAllRequestLockKinds(t *testing.T) {
 			t.Fatalf("absent %s lock reported locked", kind)
 		}
 		var inside bool
-		if err := home.LockRequest(kind, req, func() error {
+		if err := home.LockRequest(kind, req, func(context.Context) error {
 			inside = home.RequestLocked(kind, req)
 			if home.RequestLocked(kind, "r-other") {
 				t.Fatalf("%s reported locked for unrelated request", kind)

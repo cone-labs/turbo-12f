@@ -1,6 +1,7 @@
 package mergequeue
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -65,7 +66,7 @@ type Result struct {
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
 
-func Merge(in Input) (Result, error) {
+func Merge(ctx context.Context, in Input) (Result, error) {
 	switch {
 	case in.Home.Dir == "" || in.Request == "":
 		return Result{}, fmt.Errorf("mergequeue: state home and request id are required")
@@ -81,14 +82,25 @@ func Merge(in Input) (Result, error) {
 		in.Scratch = filepath.Join(in.Home.Dir, "merge-scratch", unsafeName.ReplaceAllString(in.Request+"-"+in.Lane, "-"))
 	}
 	var res Result
-	err := in.Home.LockWait(lockName, func() (err error) {
-		res, err = merge(in)
+	err := in.Home.LockWait(lockName, func(lease context.Context) (err error) {
+		stopped := func() error {
+			for _, c := range []context.Context{ctx, lease} {
+				if c.Err() != nil {
+					return context.Cause(c)
+				}
+			}
+			return nil
+		}
+		res, err = merge(stopped, in)
 		return err
 	})
 	return res, err
 }
 
-func merge(in Input) (Result, error) {
+func merge(stopped func() error, in Input) (Result, error) {
+	if err := stopped(); err != nil {
+		return Result{}, err
+	}
 	started := time.Now()
 	if problems := in.Home.Verify(in.Request); len(problems) > 0 {
 		return Result{}, fmt.Errorf("mergequeue: record integrity check failed for %s: %s", in.Request, strings.Join(problems, "; "))
@@ -121,6 +133,9 @@ func merge(in Input) (Result, error) {
 		}
 		return res, finish(in, &res, started, checked)
 	}
+	if err := stopped(); err != nil {
+		return Result{}, err
+	}
 	remove, err := gitio.Exec.DetachedCheckout(in.Repo, in.Scratch, lane)
 	if err != nil {
 		return Result{}, err
@@ -131,6 +146,9 @@ func merge(in Input) (Result, error) {
 	} else if len(conflicts) > 0 {
 		res.Status, res.Conflicts = Conflict, conflicts
 		return res, finish(in, &res, started, checked)
+	}
+	if err := stopped(); err != nil {
+		return Result{}, err
 	}
 	if res.Commit, err = gitio.Run(in.Scratch, "rev-parse", "HEAD"); err != nil {
 		return Result{}, err
@@ -151,6 +169,9 @@ func merge(in Input) (Result, error) {
 			res.Status = RecheckFailed
 			return res, finish(in, &res, started, checked)
 		}
+	}
+	if err := stopped(); err != nil {
+		return Result{}, err
 	}
 	if err := fastForward(in.Repo, in.Staging, staging, res.Commit); err != nil {
 		return Result{}, err

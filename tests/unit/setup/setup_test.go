@@ -7,8 +7,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -444,5 +446,38 @@ func TestOmpProfileSwitchLoginPollingAndProviderTest(t *testing.T) {
 	res, err = m.TestProvider(context.Background(), "omp")
 	if err != nil || !res.OK || !slices.Equal(gotArgs[:2], []string{"--profile", "t12-worker"}) {
 		t.Fatalf("TestProvider(omp worker) = (%+v, %v) args=%v", res, err, gotArgs)
+	}
+}
+
+func TestAFlowFinishesWhenItsCommandExitsEvenIfADetachedGrandchildHoldsThePipes(t *testing.T) {
+	bin := t.TempDir()
+	detached := filepath.Join(bin, "detached")
+	t.Cleanup(func() {
+		if raw, err := os.ReadFile(detached); err == nil {
+			if pid, err := strconv.Atoi(strings.TrimSpace(string(raw))); err == nil && pid > 1 {
+				_ = syscall.Kill(pid, syscall.SIGKILL)
+			}
+		}
+	})
+	script := "#!/bin/sh\n/usr/bin/setsid sh -c 'echo $$ > \"$0.tmp\"; mv \"$0.tmp\" \"$0\"; exec sleep 3' " + detached + " &\n" +
+		"while [ ! -e " + detached + " ]; do sleep 0.01; done\n" +
+		"echo '! First copy your one-time code: AB12-CD34'\nexit 0\n"
+	if err := os.WriteFile(filepath.Join(bin, "gh"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	m, _ := newTestManager(t)
+	m.FlowTimeout = 10 * time.Second
+
+	began := time.Now()
+	if _, err := m.StartGitHubOAuth(); err != nil {
+		t.Fatal(err)
+	}
+	waitFlowState(t, func() setup.FlowState { return m.Status(context.Background()).GitHub.Flow.State }, setup.FlowSucceeded)
+	if d := time.Since(began); d > 2*time.Second {
+		t.Fatalf("the flow took %s to notice its command exited", d)
+	}
+	if snap := m.Status(context.Background()).GitHub.Flow; snap.UserCode != "AB12-CD34" {
+		t.Fatalf("the code printed before the exit was lost: %+v", snap)
 	}
 }

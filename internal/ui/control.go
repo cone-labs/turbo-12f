@@ -58,7 +58,11 @@ func (s *Server) Close() {
 	s.jobs.mu.Lock()
 	release := s.drain.closeLocked()
 	for _, jb := range s.jobs.byID {
-		if jb.isRunning && jb.pid > 0 {
+		switch {
+		case jb.starting:
+			ended := jb.ended
+			wg.Go(func() { <-ended })
+		case jb.isRunning && jb.pid > 0:
 			pid, ended := jb.pid, jb.ended
 			wg.Go(func() { terminate(pid, ended, haltGrace) })
 		}
@@ -143,9 +147,11 @@ func (j *jobs) halt(key string, paused bool, by string) error {
 	} else {
 		jb.stopped = h
 	}
-	pid, ended := jb.pid, jb.ended
+	pid, ended, starting := jb.pid, jb.ended, jb.starting
 	j.mu.Unlock()
-	go terminate(pid, ended, haltGrace)
+	if !starting {
+		go terminate(pid, ended, haltGrace)
+	}
 	return nil
 }
 
