@@ -6,6 +6,17 @@ breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
 security reports as [`SECURITY.md`](SECURITY.md) describes.
 
+## 0.3.20 (2026-12-18)
+
+### Fixed
+
+- A release fix lane closes itself when the new release checks no longer show its finding, so a false finding
+  cannot trap it or hold the release (#201).
+
+### Added
+
+- A test runs every release probe on apps known to be fine; `scripts/probe-corpus.sh` does it on built apps (#202).
+
 ## 0.3.19 (2026-12-18)
 
 ### Fixed
