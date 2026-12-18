@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/cone-labs/turbo-12f/internal/approvals"
 	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
@@ -135,9 +133,10 @@ func TestSyncNeedDecisionIssuesOpensAndDeduplicates(t *testing.T) {
 
 	client := &ghapi.Client{Token: "tok", BaseURL: srv.URL}
 	var log bytes.Buffer
-	opened, err := syncNeedDecisionIssues(context.Background(), client, home, reqID, "acme/app", "", &log)
+	decisionSync := testSync(client, home, reqID, "", &log)
+	opened, err := decisionSync.syncNeedDecisions(context.Background())
 	if err != nil || opened != 1 {
-		t.Fatalf("syncNeedDecisionIssues = %d, %v", opened, err)
+		t.Fatalf("syncNeedDecisions = %d, %v", opened, err)
 	}
 	if createCalls != 1 || !slices.Equal(gotLabels, []string{decisions.LabelNeedDecision}) || !slices.Equal(gotAssignees, []string{"ba-lead", "pm-owner"}) {
 		t.Fatalf("calls=%d labels=%v assignees=%v", createCalls, gotLabels, gotAssignees)
@@ -146,7 +145,7 @@ func TestSyncNeedDecisionIssuesOpensAndDeduplicates(t *testing.T) {
 		t.Fatalf("unexpected issue body:\n%s", gotBody)
 	}
 
-	opened2, err := syncNeedDecisionIssues(context.Background(), client, home, reqID, "acme/app", "", &log)
+	opened2, err := decisionSync.syncNeedDecisions(context.Background())
 	if err != nil || opened2 != 0 || createCalls != 1 {
 		t.Fatalf("expected idempotent second sync, got opened=%d err=%v calls=%d", opened2, err, createCalls)
 	}
@@ -290,8 +289,10 @@ func TestSyncKanbanAndLanePRsCreatesMilestonesIssuesAndPRs(t *testing.T) {
 
 	client := &ghapi.Client{Token: "tok", BaseURL: srv.URL}
 	var log bytes.Buffer
-	if err := syncKanbanAndLanePRs(context.Background(), client, home, reqID, "acme/app", prodDir, "staging", os.Environ(), &log); err != nil {
-		t.Fatalf("syncKanbanAndLanePRs: %v\nlog:\n%s", err, log.String())
+	laneSync := testSync(client, home, reqID, prodDir, &log)
+	laneSync.GitEnv = os.Environ()
+	if err := laneSync.syncIssuesAndPRs(context.Background()); err != nil {
+		t.Fatalf("syncIssuesAndPRs: %v\nlog:\n%s", err, log.String())
 	}
 
 	if !slices.Equal(milestones, []string{"Sprint 1", "Sprint 2"}) {
@@ -318,8 +319,8 @@ func TestSyncKanbanAndLanePRsCreatesMilestonesIssuesAndPRs(t *testing.T) {
 
 	prevCreates := len(issueCreates)
 	prevPRs := len(prCreates)
-	if err := syncKanbanAndLanePRs(context.Background(), client, home, reqID, "acme/app", prodDir, "staging", os.Environ(), &log); err != nil {
-		t.Fatalf("second syncKanbanAndLanePRs: %v", err)
+	if err := laneSync.syncIssuesAndPRs(context.Background()); err != nil {
+		t.Fatalf("second syncIssuesAndPRs: %v", err)
 	}
 	if len(issueCreates) != prevCreates || len(prCreates) != prevPRs {
 		t.Fatalf("expected idempotent second sync, issues=%d->%d prs=%d->%d", prevCreates, len(issueCreates), prevPRs, len(prCreates))
@@ -349,9 +350,11 @@ func TestProgressReportAction(t *testing.T) {
 		HomeDir:    homeDir,
 		RequestID:  "r-prog-1",
 		Repository: "acme/app",
+		Token:      "tok",
+		GitHubAPI:  srv.URL,
 	}
-	if err := runProgressReport(context.Background(), &ghapi.Client{Token: "tok", BaseURL: srv.URL}, cfg, home, &tail); err != nil {
-		t.Fatalf("runProgressReport: %v", err)
+	if err := actionProgressReport(context.Background(), &actionEnv{cfg: cfg, home: home, tail: &tail}); err != nil {
+		t.Fatalf("actionProgressReport: %v", err)
 	}
 	raw, err := home.ReadFile("reports", "r-prog-1.md")
 	if err != nil {
@@ -407,85 +410,4 @@ func TestWorkerEnvAndImagesComeFromTheDatabase(t *testing.T) {
 	if task, err := cfg.loadAskTask(); err != nil || task.RequestID != "r-9" {
 		t.Fatalf("loadAskTask = %+v, %v", task, err)
 	}
-}
-
-func TestWorkerFailureMessage(t *testing.T) {
-	t.Parallel()
-	bare := errors.New("exit status 1")
-
-	cases := []struct {
-		name  string
-		lines []string
-		err   error
-		want  string
-	}{
-		{
-			name: "extracts last meaningful output line when error is bare exit status",
-			lines: []string{
-				"Worker started: confirm (run 42)",
-				"Credentials ready for alice@example.com",
-				"running unit tests",
-				"FAIL: TestCheckout expected 200, got 500",
-			},
-			err:  bare,
-			want: "FAIL: TestCheckout expected 200, got 500",
-		},
-		{
-			name: "prefers panic line over stack frames",
-			lines: []string{
-				"Worker started: ask (run 43)",
-				"panic: runtime error: index out of range",
-				"goroutine 1 [running]:",
-				"main.main()",
-			},
-			err:  bare,
-			want: "panic: runtime error: index out of range",
-		},
-		{
-			name: "falls back to exit status when only worker boilerplate exists",
-			lines: []string{
-				"Worker started: confirm (run 44)",
-				"Credentials ready for alice@example.com",
-			},
-			err:  bare,
-			want: "exit status 1",
-		},
-		{
-			name:  "falls back to exit status when output is empty",
-			lines: nil,
-			err:   bare,
-			want:  "exit status 1",
-		},
-		{
-			name:  "preserves rich error message directly",
-			lines: []string{"some line"},
-			err:   errors.New("database: connection refused"),
-			want:  "database: connection refused",
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			if got := workerFailureMessage(tc.lines, tc.err); got != tc.want {
-				t.Fatalf("workerFailureMessage() = %q, want %q", got, tc.want)
-			}
-		})
-	}
-
-	t.Run("preserves ExitOutcome bare exit status", func(t *testing.T) {
-		t.Parallel()
-		outcomeErr := exec.Command("sh", "-c", "exit "+strconv.Itoa(orchestrator.ExitOutcome)).Run()
-		if got := workerFailureMessage([]string{"lane t1 waiting for review"}, outcomeErr); got != outcomeErr.Error() {
-			t.Fatalf("workerFailureMessage(ExitOutcome) = %q, want %q", got, outcomeErr.Error())
-		}
-	})
-
-	t.Run("truncates multi-byte UTF-8 safely", func(t *testing.T) {
-		t.Parallel()
-		got := workerFailureMessage([]string{"error: " + strings.Repeat("é", 450)}, bare)
-		if !utf8.ValidString(got) || len([]rune(got)) != 400 {
-			t.Fatalf("got invalid or wrong-length UTF-8: valid=%v runes=%d", utf8.ValidString(got), len([]rune(got)))
-		}
-	})
 }

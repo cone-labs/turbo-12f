@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -21,7 +22,7 @@ type buildingCloud struct {
 }
 
 func (b *buildingCloud) JobStatus(_ record.Home, key string) (CloudJobStatus, bool) {
-	if b.isBuilding && key == runJob(tryReq) {
+	if b.isBuilding && key == cloudstate.RunSlot(tryReq) {
 		return CloudJobStatus{Running: true}, true
 	}
 	return CloudJobStatus{}, false

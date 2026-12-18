@@ -410,7 +410,7 @@ func (s *Server) failedJobsFor(a reqAccess) []explainJobFailure {
 		jb       job
 	}
 	candidates := []candidate{
-		{fallback: "run", jb: s.cloudJob(runJob(a.ID))},
+		{fallback: "run", jb: s.cloudJob(cloudstate.RunSlot(a.ID))},
 		{fallback: "action", jb: s.cloudJob(a.ID)},
 	}
 	if s.Cloud == nil && a.Project != "" {
@@ -684,7 +684,7 @@ func (s *Server) startExplainOnWorker(email, id, prompt string, images []imginpu
 		_ = state.ClearTask(key)
 		return "", err
 	}
-	if err := s.Cloud.Dispatch(s.Home, key, id, "explain", "", "", email, nil); err != nil {
+	if err := s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{Slot: key, Request: id, Action: cloudstate.ActionExplain, Actor: email}); err != nil {
 		_ = state.ClearTask(key)
 		return "", err
 	}

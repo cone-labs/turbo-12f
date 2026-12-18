@@ -174,7 +174,9 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 			if err := cloudstate.Open(home).SaveTask(in.RequestID, task); err != nil {
 				return err
 			}
-			return b.Dispatch(home, in.RequestID, in.RequestID, "ask", in.Project, in.Repository, in.By, nil)
+			return b.Dispatch(home, cloudstate.DispatchRequest{
+				Slot: in.RequestID, Request: in.RequestID, Action: cloudstate.ActionAsk, Project: in.Project, Repo: in.Repository, Actor: in.By,
+			})
 		}
 		task := cloudstate.AskTask{
 			Kind:       "answer",
@@ -191,7 +193,9 @@ func (b *Backend) RunAsk(home record.Home, in ui.CloudAskInput) error {
 		if err := cloudstate.Open(home).SaveTask(in.RequestID, task); err != nil {
 			return err
 		}
-		return b.Dispatch(home, in.RequestID, in.RequestID, "answer", in.Project, in.Repository, in.By, nil)
+		return b.Dispatch(home, cloudstate.DispatchRequest{
+			Slot: in.RequestID, Request: in.RequestID, Action: cloudstate.ActionAnswer, Project: in.Project, Repo: in.Repository, Actor: in.By,
+		})
 	}
 	opts := rolecontext.Options{
 		Person:        in.By,
@@ -237,7 +241,7 @@ func (b *Backend) UpdateIssues(home record.Home, reqID string, issues []ghissue.
 		if err := cloudstate.Open(home).SaveTask(reqID, task); err != nil {
 			return err
 		}
-		return b.Dispatch(home, reqID, reqID, "issues", "", repoSlug, by, nil)
+		return b.Dispatch(home, cloudstate.DispatchRequest{Slot: reqID, Request: reqID, Action: cloudstate.ActionIssues, Repo: repoSlug, Actor: by})
 	}
 	opts := rolecontext.Options{
 		Person:        by,
@@ -257,25 +261,25 @@ func (b *Backend) UpdateIssues(home record.Home, reqID string, issues []ghissue.
 	return err
 }
 
-func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName, repoSlug, actor string, extra map[string]string) error {
+func (b *Backend) Dispatch(home record.Home, req cloudstate.DispatchRequest) error {
 	if b.Client == nil || strings.TrimSpace(b.WorkflowRepo) == "" {
 		return errors.New("T12_WORKFLOW_REPO and GITHUB_TOKEN must be configured to dispatch cloud worker runs")
 	}
-	if err := b.checkRepoAllowed(repoSlug); err != nil {
+	if err := b.checkRepoAllowed(req.Repo); err != nil {
 		return err
 	}
 	now := time.Now().Unix()
 	rec := cloudstate.JobRecord{
-		Key:        slotKey,
-		RequestID:  reqID,
-		Action:     action,
-		Project:    projectName,
-		Repository: repoSlug,
-		Actor:      actor,
+		Key:        req.Slot,
+		RequestID:  req.Request,
+		Action:     string(req.Action),
+		Project:    req.Project,
+		Repository: req.Repo,
+		Actor:      req.Actor,
 		Status:     "queued",
 		StartedAt:  now,
 		UpdatedAt:  now,
-		Lines:      []string{"Queued GitHub Actions cloud worker (" + action + ")"},
+		Lines:      []string{"Queued GitHub Actions cloud worker (" + string(req.Action) + ")"},
 	}
 	claimed, err := cloudstate.Open(home).ClaimJob(rec)
 	if err != nil {
@@ -285,17 +289,17 @@ func (b *Backend) Dispatch(home record.Home, slotKey, reqID, action, projectName
 		return errors.New("the factory is still working on the last action for this conversation; wait for it")
 	}
 	inputs := map[string]string{
-		"action":      action,
-		"request_id":  reqID,
-		"project":     projectName,
-		"repository":  repoSlug,
-		"acceptor":    actor,
-		"job_key":     slotKey,
-		"args_json":   encodeExtraJSON(extra),
+		"action":      string(req.Action),
+		"request_id":  req.Request,
+		"project":     req.Project,
+		"repository":  req.Repo,
+		"acceptor":    req.Actor,
+		"job_key":     req.Slot,
+		"args_json":   encodeExtraJSON(req.Args),
 		"environment": cmp.Or(strings.TrimSpace(b.Environment), "production"),
 	}
-	if who := person(home, actor, reqID); who != "" {
-		ref, gerr := connections.Open(home).Grant(who, reqID, credentialGrantTTL)
+	if who := person(home, req.Actor, req.Request); who != "" {
+		ref, gerr := connections.Open(home).Grant(who, req.Request, credentialGrantTTL)
 		if gerr != nil {
 			rec.Status, rec.Conclusion, rec.EndedAt, rec.Error = "completed", "failure", time.Now().Unix(), gerr.Error()
 			return errors.Join(gerr, cloudstate.Open(home).SaveJob(rec))
@@ -486,9 +490,9 @@ func (b *Backend) ConnectProject(home record.Home, meta ghrepo.Repo, slug, proje
 		return devops.ConnectResult{}, err
 	}
 	if !adopted {
-		if err := b.Dispatch(home, "p:"+slug, "", "connect", slug, repoSlug, actor, map[string]string{
-			"project_type":   pType,
-			"default_branch": defaultBranch,
+		if err := b.Dispatch(home, cloudstate.DispatchRequest{
+			Slot: cloudstate.ProjectSlot(slug), Action: cloudstate.ActionConnect, Project: slug, Repo: repoSlug, Actor: actor,
+			Args: map[string]string{"project_type": pType, "default_branch": defaultBranch},
 		}); err != nil {
 			return devops.ConnectResult{}, fmt.Errorf("dispatching the connect worker for %s: %w", slug, err)
 		}
@@ -547,8 +551,9 @@ func (b *Backend) InitProject(home record.Home, slug, projectType, actor string)
 	if err := home.RegisterProject(cp); err != nil {
 		return devops.ConnectResult{}, err
 	}
-	if err := b.Dispatch(home, "p:"+slug, "", "init-project", slug, created.FullName, actor, map[string]string{
-		"project_type": pType,
+	if err := b.Dispatch(home, cloudstate.DispatchRequest{
+		Slot: cloudstate.ProjectSlot(slug), Action: cloudstate.ActionInitProject, Project: slug, Repo: created.FullName, Actor: actor,
+		Args: map[string]string{"project_type": pType},
 	}); err != nil {
 		return devops.ConnectResult{}, err
 	}

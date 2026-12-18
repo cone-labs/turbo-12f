@@ -150,9 +150,9 @@ func TestFailedJobsForOrdersLatestAndIncludesPreview(t *testing.T) {
 	pvLive := newLiveBuffer(80)
 	_, _ = pvLive.Write([]byte("preview port in use\n"))
 	s.jobs.byID = map[string]*job{
-		explainReq:         {isRunning: false, kind: "confirm", failed: "confirm failed", startedAt: 100, live: actLive},
-		runJob(explainReq): {isRunning: false, kind: "run", failed: "build failed", startedAt: 200, live: runLive},
-		previewKey:         {isRunning: false, note: "shop", failed: "preview failed", startedAt: 300, live: pvLive},
+		explainReq:                     {isRunning: false, kind: "confirm", failed: "confirm failed", startedAt: 100, live: actLive},
+		cloudstate.RunSlot(explainReq): {isRunning: false, kind: "run", failed: "build failed", startedAt: 200, live: runLive},
+		previewKey:                     {isRunning: false, note: "shop", failed: "preview failed", startedAt: 300, live: pvLive},
 	}
 
 	got := s.failedJobsFor(reqAccess{ID: explainReq, Project: "shop"})
@@ -169,7 +169,7 @@ func TestFailedJobsForOrdersLatestAndIncludesPreview(t *testing.T) {
 		t.Fatalf("got[2] = %+v", got[2])
 	}
 
-	s.jobs.byID[runJob(explainReq)].isRunning = true
+	s.jobs.byID[cloudstate.RunSlot(explainReq)].isRunning = true
 	gotRunning := s.failedJobsFor(reqAccess{ID: explainReq, Project: "shop"})
 	if len(gotRunning) != 2 || gotRunning[1].Action != "confirm" {
 		t.Fatalf("running job should be excluded: %+v", gotRunning)
@@ -777,17 +777,17 @@ type workerCloud struct {
 	answer string
 }
 
-func (w *workerCloud) Dispatch(home record.Home, key, reqID, action, _, _, actor string, _ map[string]string) error {
+func (w *workerCloud) Dispatch(home record.Home, req cloudstate.DispatchRequest) error {
 	st := cloudstate.Open(home)
-	task, ok, err := st.LoadTask(key)
-	if err != nil || !ok || action != "explain" || task.Kind != "explain" || actor != "u@example.com" {
-		return fmt.Errorf("worker got task %+v (found %v, %v) for %s by %s", task, ok, err, action, actor)
+	task, ok, err := st.LoadTask(req.Slot)
+	if err != nil || !ok || req.Action != cloudstate.ActionExplain || task.Kind != "explain" || req.Actor != "u@example.com" {
+		return fmt.Errorf("worker got task %+v (found %v, %v) for %s by %s", task, ok, err, req.Action, req.Actor)
 	}
 	task.Answer = w.answer + " " + task.Text
-	if err := st.SaveTask(key, task); err != nil {
+	if err := st.SaveTask(req.Slot, task); err != nil {
 		return err
 	}
-	return st.SaveJob(cloudstate.JobRecord{Key: key, Action: action, Status: "completed", Conclusion: "success"})
+	return st.SaveJob(cloudstate.JobRecord{Key: req.Slot, Action: string(req.Action), Status: "completed", Conclusion: "success"})
 }
 
 func (w *workerCloud) JobStatus(home record.Home, key string) (CloudJobStatus, bool) {
@@ -820,8 +820,8 @@ type queuedCloud struct {
 	home record.Home
 }
 
-func (q *queuedCloud) Dispatch(home record.Home, key, _, action, _, _, _ string, _ map[string]string) error {
-	return cloudstate.Open(home).SaveJob(cloudstate.JobRecord{Key: key, Action: action, Status: "in_progress"})
+func (q *queuedCloud) Dispatch(home record.Home, req cloudstate.DispatchRequest) error {
+	return cloudstate.Open(home).SaveJob(cloudstate.JobRecord{Key: req.Slot, Action: string(req.Action), Status: "in_progress"})
 }
 
 func (q *queuedCloud) JobStatus(home record.Home, key string) (CloudJobStatus, bool) {

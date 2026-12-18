@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -267,8 +268,9 @@ func (s *Server) confirmRequest(v viewer, id, name string, autostart bool) error
 		if autostart && a.Caps.Run {
 			autostartFlag = "1"
 		}
-		return conflictErr(s.Cloud.Dispatch(s.Home, a.ID, a.ID, "confirm", projectName, repoSlug, v.User.Email, map[string]string{
-			"autostart": autostartFlag,
+		return conflictErr(s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+			Slot: a.ID, Request: a.ID, Action: cloudstate.ActionConfirm, Project: projectName, Repo: repoSlug, Actor: v.User.Email,
+			Args: map[string]string{"autostart": autostartFlag},
 		}))
 	}
 	confirmArgs := []string{"confirm", "--home", s.Home.Dir, "--request", a.ID, "--acceptor", v.User.Email, "--project-dir", dir, "--name", projectName}
@@ -284,7 +286,7 @@ func (s *Server) confirmRequest(v viewer, id, name string, autostart bool) error
 				if s.jobs.byID == nil {
 					s.jobs.byID = map[string]*job{}
 				}
-				s.jobs.byID[runJob(a.ID)] = &job{failed: err.Error()}
+				s.jobs.byID[cloudstate.RunSlot(a.ID)] = &job{failed: err.Error()}
 				s.jobs.mu.Unlock()
 			}
 		}
@@ -709,8 +711,9 @@ func (s *Server) replanRequest(v viewer, id, note string) error {
 			prodName = b.Project.Name
 			repoSlug = b.GitHub
 		}
-		return conflictErr(s.Cloud.Dispatch(s.Home, runJob(a.ID), a.ID, "replan", prodName, repoSlug, v.User.Email, map[string]string{
-			"note": note, "by": v.User.Email,
+		return conflictErr(s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+			Slot: cloudstate.RunSlot(a.ID), Request: a.ID, Action: cloudstate.ActionReplan, Project: prodName, Repo: repoSlug, Actor: v.User.Email,
+			Args: map[string]string{"note": note, "by": v.User.Email},
 		}))
 	}
 	err = s.start(buildSlot(a.ID).as(v.User.Email), "", actionSlot(a.ID),
@@ -757,7 +760,9 @@ func (s *Server) releaseRequest(v viewer, id, verb, why string) error {
 			if s.buildBusy(a.ID) {
 				return conflictErr(errors.New("the build of this conversation is still running; release when it has ended"))
 			}
-			return conflictErr(s.Cloud.Dispatch(s.Home, a.ID, a.ID, "release-merge", b.Project.Name, b.GitHub, v.User.Email, nil))
+			return conflictErr(s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+				Slot: a.ID, Request: a.ID, Action: cloudstate.ActionReleaseMerge, Project: b.Project.Name, Repo: b.GitHub, Actor: v.User.Email,
+			}))
 		default:
 			return badRequest("unknown release action")
 		}

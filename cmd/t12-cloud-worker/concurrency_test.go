@@ -11,7 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/cone-labs/turbo-12f/tests/support/hookrepo"
+
 	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/jobfail"
 	"github.com/cone-labs/turbo-12f/internal/runner"
 )
 
@@ -27,7 +30,7 @@ func TestRollingTailJoinsALineSplitAcrossWrites(t *testing.T) {
 		t.Fatalf("lines = %q, want %q", got, want)
 	}
 	bare := exec.Command("sh", "-c", "exit 1").Run()
-	if got := workerFailureMessage(tail.snapshot(), bare); got != "panic: half of a line" {
+	if got := jobfail.FailureMessage("", tail.snapshot(), bare); got != "panic: half of a line" {
 		t.Fatalf("failure message = %q", got)
 	}
 }
@@ -193,5 +196,15 @@ func TestRunGitTimesOutWithoutACancel(t *testing.T) {
 	}
 	if took := time.Since(start); took > 5*time.Second {
 		t.Fatalf("runGit waited %v", took)
+	}
+}
+
+func TestRunGitDoesNotRunTheRepositorysHooks(t *testing.T) {
+	dir, marker := hookrepo.New(t)
+	if _, err := runGit(t.Context(), os.Environ(), dir, "commit", "-q", "--allow-empty", "-m", "x"); err != nil {
+		t.Fatal(err)
+	}
+	if hookrepo.Ran(marker) {
+		t.Fatal("runGit ran the repository's pre-commit hook")
 	}
 }

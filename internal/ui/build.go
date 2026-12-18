@@ -3,6 +3,7 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"os"
 	"slices"
@@ -82,7 +83,10 @@ func (s *Server) startBuildLane(by, id, lane, text string, observer bool) error 
 		if observer {
 			extra["by"] = "observer"
 		}
-		return s.Cloud.Dispatch(s.Home, runJob(id), id, "run", prodName, repoSlug, by, extra)
+		return s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+			Slot: cloudstate.RunSlot(id), Request: id, Action: cloudstate.ActionRun,
+			Project: prodName, Repo: repoSlug, Actor: by, Args: extra,
+		})
 	}
 	args := []string{"run", "--home", s.Home.Dir, "--request", id}
 	if text != "" {

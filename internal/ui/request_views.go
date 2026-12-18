@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"math"
 	"net/http"
 	"path/filepath"
@@ -554,7 +555,7 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		s.fail(w, err)
 		return
 	}
-	runJb := s.cloudJob(runJob(a.ID))
+	runJb := s.cloudJob(cloudstate.RunSlot(a.ID))
 	rel := s.releaseStateOf(a.ID, events)
 	needsName := c.ProjectDir == ""
 	if needsName && s.Cloud != nil && c.Repository != "" {

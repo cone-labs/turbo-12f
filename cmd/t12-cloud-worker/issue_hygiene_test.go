@@ -37,9 +37,9 @@ func ask(question string) record.Event {
 
 func syncDecisions(t *testing.T, board *fakeBoard, home record.Home, reqID string) int {
 	t.Helper()
-	waiting, err := syncNeedDecisionIssues(context.Background(), board.client(), home, reqID, "acme/app", "", io.Discard)
+	waiting, err := testSync(board.client(), home, reqID, "", io.Discard).syncNeedDecisions(context.Background())
 	if err != nil {
-		t.Fatalf("syncNeedDecisionIssues: %v", err)
+		t.Fatalf("syncNeedDecisions: %v", err)
 	}
 	return waiting
 }
@@ -147,7 +147,10 @@ func TestDeliveryClosesEveryIssueOfTheConversation(t *testing.T) {
 		record.Event{Type: record.EvReleasePR, Detail: map[string]any{"url": "https://github.com/acme/app/pull/9"}},
 	)
 
-	if err := closeDeliveredIssues(context.Background(), board.client(), home, "acme/app", []string{reqID}, "main", "abc1234", io.Discard); err != nil {
+	closeDelivered := func() error {
+		return testSync(board.client(), home, "", "", io.Discard).closeDelivered(context.Background(), deliveredWork{Requests: []string{reqID}, Branch: "main", Commit: "abc1234"})
+	}
+	if err := closeDelivered(); err != nil {
 		t.Fatal(err)
 	}
 	if board.updates != 0 {
@@ -155,7 +158,7 @@ func TestDeliveryClosesEveryIssueOfTheConversation(t *testing.T) {
 	}
 
 	appendEvents(t, home, reqID, record.Event{Type: record.EvDelivered, Detail: map[string]any{"by": "ana"}})
-	if err := closeDeliveredIssues(context.Background(), board.client(), home, "acme/app", []string{reqID}, "main", "abc1234", io.Discard); err != nil {
+	if err := closeDelivered(); err != nil {
 		t.Fatal(err)
 	}
 	for _, n := range []int{100, 101, 102, 103, 104} {
@@ -177,7 +180,7 @@ func TestDeliveryClosesEveryIssueOfTheConversation(t *testing.T) {
 	}
 
 	updates := board.updates
-	if err := closeDeliveredIssues(context.Background(), board.client(), home, "acme/app", []string{reqID}, "main", "abc1234", io.Discard); err != nil {
+	if err := closeDelivered(); err != nil {
 		t.Fatal(err)
 	}
 	if board.updates != updates {
@@ -211,14 +214,16 @@ func TestLanePRIsTriedAgainWhenGitHubRefusesItAtFirst(t *testing.T) {
 	defer srv.Close()
 	client := &ghapi.Client{Token: "tok", BaseURL: srv.URL}
 
-	pr, err := ensureLanePR(context.Background(), client, "acme/app", "[t1] x", "body", "t12/r/t1", "staging", false)
+	want := lanePR{Title: "[t1] x", Body: "body", Head: "t12/r/t1", Base: "staging"}
+	s := ghSync{Client: client, Repo: "acme/app"}
+	pr, err := s.ensureLanePR(context.Background(), want)
 	if err != nil || pr.Number != 7 || posts.Load() != 3 {
 		t.Fatalf("pr=%+v err=%v posts=%d, want PR 7 on the third attempt", pr, err, posts.Load())
 	}
 
 	posts.Store(0)
 	failFirst = 99
-	if _, err := ensureLanePR(context.Background(), client, "acme/app", "[t1] x", "body", "t12/r/t1", "staging", false); err == nil || posts.Load() != 3 {
+	if _, err := s.ensureLanePR(context.Background(), want); err == nil || posts.Load() != 3 {
 		t.Fatalf("err=%v posts=%d, want the error after 3 attempts", err, posts.Load())
 	}
 }

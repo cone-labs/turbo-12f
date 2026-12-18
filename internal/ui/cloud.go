@@ -16,6 +16,7 @@ import (
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/ghissue"
 	"github.com/cone-labs/turbo-12f/internal/adapters/ghrepo"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
@@ -73,7 +74,7 @@ type GitHubOwnersExport struct {
 type CloudBackend interface {
 	RunAsk(home record.Home, in CloudAskInput) error
 	UpdateIssues(home record.Home, reqID string, issues []ghissue.Issue, note, by, repoSlug string, maxIssues int) error
-	Dispatch(home record.Home, slotKey, reqID, action, projectName, repoSlug, actor string, extra map[string]string) error
+	Dispatch(home record.Home, req cloudstate.DispatchRequest) error
 	JobStatus(home record.Home, slotKey string) (CloudJobStatus, bool)
 	CancelJob(home record.Home, slotKey string, paused bool, by string) error
 	ConnectProject(home record.Home, meta ghrepo.Repo, slug, projectType, actor string) (devops.ConnectResult, error)

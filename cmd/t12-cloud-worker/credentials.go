@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"github.com/cone-labs/turbo-12f/internal/connections"
 	"github.com/cone-labs/turbo-12f/internal/credhome"
 	"github.com/cone-labs/turbo-12f/internal/omprpc"
@@ -18,7 +19,7 @@ import (
 
 const credentialsEnv = "T12_INPUT_CREDENTIALS"
 
-const deployAction = "release-merge"
+const deployAction = cloudstate.ActionReleaseMerge
 
 func (c *workerConfig) resolveCredentials(ctx context.Context, home record.Home, masks io.Writer) error {
 	shared := connections.SharedAllowed()
@@ -47,7 +48,7 @@ func (c *workerConfig) resolveCredentials(ctx context.Context, home record.Home,
 		return errors.New("this run names no person to run for and shared factory credentials are off (T12_SHARED_CREDENTIALS); start it from the app")
 	}
 	c.Creds = creds
-	if ref != "" && c.Action != "try-publish" {
+	if ref != "" && c.Action != cloudstate.ActionTryPublish {
 		harness := project.HostRoleModel().Harness
 		if rm, ok := c.agentSetting(); ok {
 			harness = rm.Harness

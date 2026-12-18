@@ -138,7 +138,7 @@ func TestAMergedLaneReachesGitHubWhileTheFactoryStillRuns(t *testing.T) {
 
 	cfg := workerConfig{HomeDir: home.Dir, State: cloudstate.Open(home), JobKey: reqID, Token: "tok", T12Bin: bin, Repository: "acme/app"}
 	var tail rollingTail
-	if err := cfg.runT12Live(&tail, board.client(), home, reqID, "acme/app", f.prod, "run"); err != nil {
+	if err := cfg.runT12Live(t.Context(), &tail, testSync(board.client(), home, reqID, f.prod, &tail), "run"); err != nil {
 		t.Fatalf("runT12Live: %v", err)
 	}
 	if !f.originHas("staging", "lane.txt") {

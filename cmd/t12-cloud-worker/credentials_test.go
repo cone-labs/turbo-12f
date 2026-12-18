@@ -166,7 +166,7 @@ func TestOnlyTheReleaseStepGetsThePersonsHostingAccountsAndTryPublishNeedsNoAgen
 	} {
 		t.Run(tc.action, func(t *testing.T) {
 			cfg, home, store := workerWithPeople(t)
-			cfg.Action = tc.action
+			cfg.Action = cloudstate.Action(tc.action)
 			if err := store.Save("ada@x.test", connections.Cloudflare, map[string]string{
 				connections.FieldCloudflareToken: "cf-secret-token-0123456789", connections.FieldCloudflareAccount: cfID}, "", time.Time{}); err != nil {
 				t.Fatal(err)

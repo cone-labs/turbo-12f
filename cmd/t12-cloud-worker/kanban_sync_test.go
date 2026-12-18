@@ -42,7 +42,11 @@ type fakeBoard struct {
 	srv         *httptest.Server
 	milestoneID int
 	refusePatch bool
+	repos       []string
+	replies     map[int][]fakeReply
 }
+
+type fakeReply struct{ Author, Body string }
 
 func newFakeBoard(t *testing.T) *fakeBoard {
 	t.Helper()
@@ -69,6 +73,34 @@ func (b *fakeBoard) serve(w http.ResponseWriter, r *http.Request) {
 	defer b.mu.Unlock()
 	path := r.URL.Path
 	switch {
+	case r.Method == http.MethodPost && path == "/user/repos":
+		var in struct {
+			Name string `json:"name"`
+		}
+		_ = json.Unmarshal(raw, &in)
+		b.repos = append(b.repos, in.Name)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = fmt.Fprintf(w, `{"full_name":"acme/%s","name":%q,"owner":{"login":"acme"}}`, in.Name, in.Name)
+	case r.Method == http.MethodGet && path == "/repos/acme/app/pulls":
+		_, _ = w.Write([]byte(`[]`))
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/repos/acme/app/issues/") && strings.HasSuffix(path, "/comments"):
+		var n int
+		_, _ = fmt.Sscanf(strings.TrimPrefix(path, "/repos/acme/app/issues/"), "%d", &n)
+		out := []map[string]any{}
+		for i, rp := range b.replies[n] {
+			out = append(out, map[string]any{"id": i + 1, "body": rp.Body, "user": map[string]string{"login": rp.Author}})
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	case r.Method == http.MethodGet && strings.HasPrefix(path, "/repos/acme/app/issues/"):
+		var n int
+		_, _ = fmt.Sscanf(strings.TrimPrefix(path, "/repos/acme/app/issues/"), "%d", &n)
+		iss := b.find(n)
+		if iss == nil {
+			http.NotFound(w, r)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"number": iss.Number, "title": iss.Title, "body": iss.Body, "state": iss.State,
+			"comments": len(b.replies[n]), "html_url": fmt.Sprintf("https://github.com/acme/app/issues/%d", iss.Number)})
 	case r.Method == http.MethodGet && path == "/repos/acme/app/milestones":
 		b.milestones++
 		_, _ = w.Write([]byte(`[]`))
@@ -189,10 +221,14 @@ func appendEvents(t *testing.T, home record.Home, reqID string, evs ...record.Ev
 	}
 }
 
+func testSync(client *ghapi.Client, home record.Home, reqID, dir string, tail io.Writer) ghSync {
+	return ghSync{Client: client, Home: home, Request: reqID, Repo: "acme/app", Dir: dir, Staging: "staging", Tail: tail}
+}
+
 func syncOnce(t *testing.T, board *fakeBoard, home record.Home, reqID string) {
 	t.Helper()
-	if err := syncLaneIssues(context.Background(), board.client(), home, reqID, "acme/app", "", "staging", io.Discard); err != nil {
-		t.Fatalf("syncLaneIssues: %v", err)
+	if err := testSync(board.client(), home, reqID, "", io.Discard).syncIssues(context.Background()); err != nil {
+		t.Fatalf("syncIssues: %v", err)
 	}
 }
 
@@ -280,7 +316,7 @@ func TestConcurrentSyncsOpenEachLaneOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := syncKanbanAndLanePRs(context.Background(), board.client(), home, reqID, "acme/app", "", "staging", nil, io.Discard); err != nil {
+			if err := testSync(board.client(), home, reqID, "", io.Discard).syncIssuesAndPRs(context.Background()); err != nil {
 				t.Errorf("sync: %v", err)
 			}
 		}()
@@ -324,7 +360,7 @@ func TestRunningFactoryOpensIssuesBeforeItEnds(t *testing.T) {
 
 	cfg := workerConfig{HomeDir: home.Dir, State: cloudstate.Open(home), JobKey: reqID, Token: "tok", T12Bin: bin}
 	var tail rollingTail
-	if err := cfg.runT12Live(&tail, board.client(), home, reqID, "acme/app", "", "run"); err != nil {
+	if err := cfg.runT12Live(context.Background(), &tail, testSync(board.client(), home, reqID, "", &tail), "run"); err != nil {
 		t.Fatalf("runT12Live: %v", err)
 	}
 	board.mu.Lock()
