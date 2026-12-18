@@ -194,13 +194,55 @@ func (s *runSession) liveCapacity() (orchestrator.Capacity, error) {
 	return c, nil
 }
 
-func (s *runSession) releaseStale() (bool, error) {
-	tree, err := gitio.Exec.RevParse(s.b.repo, s.p.Branches.Staging+"^{tree}")
-	if err != nil {
-		return false, err
+func (s *runSession) clearStaleFixLanes(req string) func(map[string]string) (map[string]string, error) {
+	return func(fixes map[string]string) (map[string]string, error) {
+		c := orchestrator.Ctx{Home: s.h, Request: req, Repo: s.b.repo, Staging: s.p.Branches.Staging, Lane: orchestrator.ReleaseLane, Task: strategist.Task{ID: orchestrator.ReleaseLane}}
+		checks, err := s.releaseChecks(c)
+		if err != nil {
+			return nil, err
+		}
+		reports, err := s.h.Reports(req)
+		if err != nil {
+			return nil, err
+		}
+		cleared, err := release.ClearedFixes(s.h, reports, checks, fixes)
+		if err != nil {
+			return nil, err
+		}
+		for lane, reason := range cleared {
+			if _, err := s.h.WriteDecision(record.Decision{Request: req, Lane: lane, Kind: "release-fix-cleared",
+				Question: "Does the finding behind " + lane + " still show?", Options: []string{"still shows: keep the fix lane", "no longer shows: close the fix lane"},
+				Choice: "no longer shows: close the fix lane", Reason: reason, By: "factory:release"}); err != nil {
+				return nil, err
+			}
+			s.say(orchestrator.Ctx{Lane: lane}, "release fix: %s\n", reason)
+		}
+		return cleared, nil
 	}
-	_, stored, err := release.LedgerOf(s.h, s.p.Name).LoadChecks(tree)
-	return !stored, err
+}
+
+func (s *runSession) releaseStale(req string) func() (bool, error) {
+	return func() (bool, error) {
+		tree, err := gitio.Exec.RevParse(s.b.repo, s.p.Branches.Staging+"^{tree}")
+		if err != nil {
+			return false, err
+		}
+		checks, stored, err := release.LedgerOf(s.h, s.p.Name).LoadChecks(tree)
+		if err != nil || !stored {
+			return !stored, err
+		}
+		events, err := s.h.Events(req)
+		if err != nil {
+			return false, err
+		}
+		var released float64
+		for _, e := range events {
+			if e.Type == record.EvStepDone && e.Lane == orchestrator.ReleaseLane && e.Step == orchestrator.Release {
+				released = e.TS
+			}
+		}
+		return checks.At > released, nil
+	}
 }
 
 func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
@@ -417,7 +459,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 			Capacity: orchestrator.Capacity{AgentSlots: s.prefs.Capacity.AgentSlots, CheckSlots: s.checkSlots},
 			Overlap:  s.prefs.Capacity.Overlap, QuietWindow: time.Duration(s.prefs.Capacity.QuietWindowS) * time.Second,
 			MaxSprint: *sprint,
-			Asked:     s.asked, ReleaseStale: s.releaseStale, LiveCapacity: s.liveCapacity,
+			Asked:     s.asked, ReleaseStale: s.releaseStale(*req), ClearFixLanes: s.clearStaleFixLanes(*req), LiveCapacity: s.liveCapacity,
 			Paused: func(lane, step, reason string) {
 				s.say(orchestrator.Ctx{Lane: lane}, "paused as a Problem at %s: %s; the other lanes carry on\n", step, reason)
 			},
