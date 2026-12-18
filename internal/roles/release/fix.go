@@ -115,6 +115,57 @@ func Bisect(merges []Merge, shows func(commit string) (bool, error)) (culprit Me
 	return merges[lo], true, nil
 }
 
+var checkOfRole = map[string]string{"qc-explorer": "explorer", "red-team": "red team"}
+
+// ClearedFixes names the open fix lanes whose finding the latest release checks no longer show, with the reason to close each.
+// A lane stays open when the check that raised it did not give a verdict on this run.
+func ClearedFixes(h record.Home, reports []record.RoleReport, checks Checks, fixes map[string]string) (map[string]string, error) {
+	roleOf := map[string]string{}
+	latest := map[string]record.RoleReport{}
+	for _, r := range reports {
+		if r.Lane != orchestrator.ReleaseLane || checkOfRole[r.Role] == "" {
+			continue
+		}
+		proofs, err := served.ProofsOf(h, r)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range proofs {
+			roleOf[p.ID] = r.Role
+		}
+		if r.Ended.After(latest[r.Role].Ended) {
+			latest[r.Role] = r
+		}
+	}
+	shows := map[string]bool{}
+	judged := map[string]bool{}
+	for role, r := range latest {
+		if float64(r.Ended.UnixMilli())/1000 < checks.At {
+			continue
+		}
+		judged[role] = true
+		if r.Verdict != record.Fail {
+			continue
+		}
+		proofs, err := served.ProofsOf(h, r)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range proofs {
+			shows[p.ID] = true
+		}
+	}
+	out := map[string]string{}
+	for lane, id := range fixes {
+		role, known := roleOf[id]
+		if !known || shows[id] || !judged[role] {
+			continue
+		}
+		out[lane] = fmt.Sprintf("the %s check no longer shows the finding on tree %.12s (factory build %.12s), so fix lane %s has nothing to fix", checkOfRole[role], checks.Tree, checks.Factory, lane)
+	}
+	return out, nil
+}
+
 var ErrNoToken = errors.New("the request's retry tokens are used up")
 
 func AddFixLane(h record.Home, m Merge, p served.Proof, finding string, tokensPerTask int) (string, error) {
@@ -164,7 +215,10 @@ func AddFixLane(h record.Home, m Merge, p served.Proof, finding string, tokensPe
 		return lane, ErrNoToken
 	}
 	resume := fmt.Sprintf("The release checks found this on staging, and replaying it on each merge showed that %q (part %s, commit %.12s) "+
-		"introduced it. Fix it without undoing what that part delivers:\n%s", title, m.Lane, m.Commit, finding)
+		"introduced it. Fix it without undoing what that part delivers:\n%s\n\n"+
+		"The release runs its checks again on every new factory build and closes this lane itself once the finding no longer shows, "+
+		"so the person cannot close this lane, waive the finding or change the check from an answer. "+
+		"Ask only to choose between ways to change this repository, and plan a change only if this code is at fault.", title, m.Lane, m.Commit, finding)
 	_, err = h.Append(m.Request, record.Event{Lane: lane, Step: orchestrator.Analyze, Type: orchestrator.EvSendBack, Detail: map[string]any{
 		"from": "release", "to": orchestrator.Analyze, "kind": "retry-token", "resume": resume, "hash": p.ID, "free": false}})
 	return lane, err

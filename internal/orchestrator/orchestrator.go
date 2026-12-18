@@ -108,6 +108,7 @@ type Config struct {
 	OnMergeQueue         func(MergeQueueState)
 	MaxSprint            int
 	ReleaseStale         func() (bool, error)
+	ClearFixLanes        func(fixes map[string]string) (map[string]string, error)
 }
 
 var LiveCapacityEvery = 15 * time.Second
@@ -208,7 +209,14 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 			return err
 		}
 		if hasUnmerged {
-			return nil
+			cleared, err := r.clearStaleFixLanes()
+			if err != nil {
+				return err
+			}
+			if !cleared {
+				return nil
+			}
+			continue
 		}
 		state, err := laneState(cfg.Home, cfg.Request, ReleaseLane)
 		if err != nil {
@@ -258,6 +266,46 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 			return err
 		}
 	}
+}
+
+func (r *run) clearStaleFixLanes() (bool, error) {
+	if r.cfg.ClearFixLanes == nil {
+		return false, nil
+	}
+	events, err := r.cfg.Home.Events(r.cfg.Request)
+	if err != nil {
+		return false, err
+	}
+	flow := FlowOf(events)
+	fixes := map[string]string{}
+	for _, task := range r.tasks {
+		if laneStateFrom(events, flow, task.ID).isFinished {
+			continue
+		}
+		fixed := ""
+		for _, e := range events {
+			if e.Type == EvTaskAdded && e.Lane == task.ID {
+				fixed, _ = e.Detail["fixes"].(string)
+			}
+		}
+		if fixed == "" {
+			return false, nil
+		}
+		fixes[task.ID] = fixed
+	}
+	if len(fixes) == 0 {
+		return false, nil
+	}
+	cleared, err := r.cfg.ClearFixLanes(fixes)
+	if err != nil || len(cleared) == 0 {
+		return false, err
+	}
+	for lane, reason := range cleared {
+		if err := SupersedeLanes(r.cfg.Home, r.cfg.Request, []string{lane}, reason, "factory:release"); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 func (r *run) hasUnmergedLane() (bool, error) {
