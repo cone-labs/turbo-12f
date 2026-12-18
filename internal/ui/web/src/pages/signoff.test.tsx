@@ -175,3 +175,35 @@ test("signing off asks the server for the notification list again, so the sign-o
   await vi.waitFor(() => expect(post).toHaveBeenCalledWith("/api/c/r1/signoff", {}))
   await vi.waitFor(() => expect(vi.mocked(api.get).mock.calls.some(([path]) => path === "/api/home")).toBe(true))
 })
+
+test("a failed release check shows in the checklist, and another conversation's request id keeps its case", async () => {
+  Element.prototype.scrollIntoView = () => undefined
+  const gateInfo = {
+    green: false,
+    tree: "57b84f0aa94c",
+    reasons: [
+      "release checks failed on tree 57b84f0aa94c: full E2E and the build (9 finding(s)), explorer (1 finding(s))",
+      "r-20261217-000434-3242 is not signed off",
+      "r1 is not signed off",
+    ],
+    requests: [{ request: "r1", standing: "waiting for sign-off" }],
+    checks: [
+      { name: "every screen", verdict: "pass" },
+      { name: "full E2E and the build", verdict: "fail" },
+      { name: "explorer", verdict: "fail" },
+    ],
+    production: "dry run",
+  }
+  serve([step(1, "pass")], { ...release, gateInfo })
+  open("/c/r1/signoff")
+  await act(async () => {})
+
+  const checklist = await section("Checklist")
+  const row = within(checklist).getByText("Release checks").closest("li") as HTMLElement
+  expect(within(row).getByText("1/3")).toBeTruthy()
+  expect(within(row).getByText("full E2E and the build, explorer failed")).toBeTruthy()
+  expect(within(row).getByLabelText("Problem")).toBeTruthy()
+
+  expect(screen.getByText("Another conversation (r-20261217-000434-3242) is not signed off.")).toBeTruthy()
+  expect(screen.queryByText(/^R-2026/)).toBeNull()
+})

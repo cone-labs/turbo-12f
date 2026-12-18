@@ -16,10 +16,14 @@ export type Verdict = {
 
 const capital = (s: string) => (s === "" ? s : s.charAt(0).toUpperCase() + s.slice(1))
 
+const otherConversation = /^(r-\d{8}-\d{6}-[0-9a-f]{4}) (is not signed off|is held back.*)$/
+
 export function plainReason(text: string, id: string): string {
   const own = text.split(`request ${id}`).join("this conversation").split(id).join("this conversation")
   if (/^the release checks have not run on staging tree \S+$/.test(own)) return "The final release checks have not run yet."
   if (/^this conversation is held back: only a later sign-off clears it$/.test(own)) return "This conversation is held back until it is signed off again."
+  const other = otherConversation.exec(own)
+  if (other) return `Another conversation (${other[1]}) ${other[2]}.`
   return capital(own.replace(/\s*on staging tree [0-9a-f]{7,}/g, ""))
 }
 
