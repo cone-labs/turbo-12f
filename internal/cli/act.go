@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -51,9 +52,9 @@ func cmdAct(e env, set *flag.FlagSet, args []string) error {
 	}
 	return withHomeActivity(homeDir, func() error {
 		if run, err := model.LoadRun(homeDir, *taskID); err == nil && integrationGreenPending(run) {
-			return model.WithIntegrationLock(homeDir, *taskID, func() error {
+			return model.WithIntegrationLock(homeDir, *taskID, func(ctx context.Context) error {
 				a.isIntegrationLocked = true
-				return a.act()
+				return a.act(ctx)
 			})
 		}
 		return model.WithRunLock(homeDir, *taskID, a.act)
@@ -61,6 +62,7 @@ func cmdAct(e env, set *flag.FlagSet, args []string) error {
 }
 
 type actCall struct {
+	ctx context.Context
 	env
 	home                                                                record.Home
 	taskID, role, session, input, runID, raw, parsedBy, patchPath, unit string
@@ -91,7 +93,8 @@ func (a *actCall) bumpOp() {
 	model.BumpOp(a.run)
 }
 
-func (a *actCall) act() error {
+func (a *actCall) act(ctx context.Context) error {
+	a.ctx = ctx
 	run, err := model.LoadRun(a.home, a.taskID)
 	if err != nil {
 		return err
@@ -178,6 +181,9 @@ func (a *actCall) act() error {
 		}
 		return rejected
 	}
+	if ctx.Err() != nil {
+		return context.Cause(ctx)
+	}
 	bind := func(target model.Run) error { return model.BindSession(target, a.role, a.session) }
 	if err := a.record("worker-output", map[string]any{"tool": tool}, bind); err != nil {
 		if a.lane != nil {
@@ -211,7 +217,7 @@ func (a *actCall) act() error {
 	if tool == "test_list_ready" || tool == "no_cheat_left" || tool == "engineer_done" {
 		a.bumpOp()
 	}
-	engine := tdd.Engine{Home: a.home, Run: run, Host: a.host, Repo: a.Trees(worktree), Lane: a.lane}
+	engine := tdd.Engine{Ctx: a.ctx, Home: a.home, Run: run, Host: a.host, Repo: a.Trees(worktree), Lane: a.lane}
 	var message string
 	switch tool {
 	case "test_list_ready":
@@ -252,7 +258,7 @@ func (a *actCall) act() error {
 }
 
 func (a *actCall) laneBudget() (string, error) {
-	return tdd.Engine{Home: a.home, Run: a.run, Host: a.host, Lane: a.lane}.LaneBudgetPause()
+	return tdd.Engine{Ctx: a.ctx, Home: a.home, Run: a.run, Host: a.host, Lane: a.lane}.LaneBudgetPause()
 }
 
 func (a *actCall) escalate(question string) error {
@@ -274,13 +280,15 @@ func (a *actCall) escalate(question string) error {
 }
 
 func (a *actCall) toIntegrationGreen(cause error) error {
-	return model.WithIntegrationLock(a.home, a.taskID, func() error {
+	return model.WithIntegrationLock(a.home, a.taskID, func(lease context.Context) error {
+		ctx, stop := record.Within(lease, a.ctx)
+		defer stop()
 		fresh, err := model.LoadRun(a.home, a.taskID)
 		if err != nil {
 			return err
 		}
 		host := integratingHost(a.env, a.home, fresh)
-		moved, err := tdd.Engine{Home: a.home, Run: fresh, Host: host, Repo: a.Trees(model.Str(fresh["worktree"]))}.ToIntegrationGreen(a.lane)
+		moved, err := tdd.Engine{Ctx: ctx, Home: a.home, Run: fresh, Host: host, Repo: a.Trees(model.Str(fresh["worktree"]))}.ToIntegrationGreen(a.lane)
 		if err != nil {
 			return err
 		}

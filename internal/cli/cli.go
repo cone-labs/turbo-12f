@@ -214,13 +214,13 @@ func withHomeActivity(h record.Home, fn func() error) error {
 	return h.WithActivity(fn)
 }
 
-func withRunActivity(h record.Home, taskID string, fn func() error) error {
+func withRunActivity(h record.Home, taskID string, fn func(ctx context.Context) error) error {
 	return withHomeActivity(h, func() error {
 		return model.WithRunLock(h, taskID, fn)
 	})
 }
 
-func withLaneActivity(h record.Home, taskID, unit string, fn func() error) error {
+func withLaneActivity(h record.Home, taskID, unit string, fn func(ctx context.Context) error) error {
 	return withHomeActivity(h, func() error {
 		return model.WithLaneLock(h, taskID, unit, fn)
 	})

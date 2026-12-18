@@ -290,15 +290,15 @@ func Repair(h record.Home, run Run) (Repaired, error) {
 	return Repaired{Event: event}, err
 }
 
-func withLease(h record.Home, name string, ttl time.Duration, busy string, fn func() error) error {
-	err := h.WithLease(name, ttl, lockBusyTimeout, func(context.Context) error { return fn() })
+func withLease(h record.Home, name string, ttl time.Duration, busy string, fn func(ctx context.Context) error) error {
+	err := h.WithLease(name, ttl, lockBusyTimeout, fn)
 	if errors.Is(err, record.ErrBusy) {
 		return fmt.Errorf("%s: another t12 command holds %s; retry when it finishes", busy, name)
 	}
 	return err
 }
 
-func WithRunLock(h record.Home, taskID string, fn func() error) error {
+func WithRunLock(h record.Home, taskID string, fn func(ctx context.Context) error) error {
 	if err := CheckID("task", taskID); err != nil {
 		return err
 	}

@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"strings"
@@ -41,7 +42,7 @@ func TestAPanickingLaneParksWhileTheOtherLaneFinishes(t *testing.T) {
 		}
 		return engineer(c)
 	}
-	err := orchestrator.Run(cfg, steps)
+	err := orchestrator.Run(context.Background(), cfg, steps)
 	if !errors.Is(err, orchestrator.ErrWaiting) {
 		t.Fatalf("want waiting, got %v", err)
 	}
@@ -73,7 +74,7 @@ func TestALanePanickingAgainAfterARestartParksAgain(t *testing.T) {
 		panic("qa exploded")
 	}
 	for i := 1; i <= 2; i++ {
-		if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrWaiting) {
+		if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrWaiting) {
 			t.Fatalf("run %d: want waiting, got %v", i, err)
 		}
 		if runs != i {
@@ -114,7 +115,7 @@ func TestAPanickingLaneGivesItsAgentSlotBackSoTheOtherLaneRuns(t *testing.T) {
 		return analyze(c)
 	}
 	done := make(chan error, 1)
-	go func() { done <- orchestrator.Run(cfg, steps) }()
+	go func() { done <- orchestrator.Run(context.Background(), cfg, steps) }()
 	select {
 	case err := <-done:
 		if !errors.Is(err, orchestrator.ErrWaiting) {
@@ -149,7 +150,7 @@ func TestAPanicWhileOpeningALaneDoesNotLockTheOtherLanesOut(t *testing.T) {
 	t.Cleanup(func() { gitio.Exec = real })
 	s := &script{}
 	done := make(chan error, 1)
-	go func() { done <- orchestrator.Run(cfg, s.steps()) }()
+	go func() { done <- orchestrator.Run(context.Background(), cfg, s.steps()) }()
 	select {
 	case err := <-done:
 		if !errors.Is(err, orchestrator.ErrWaiting) {

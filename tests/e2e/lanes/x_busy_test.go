@@ -1,6 +1,7 @@
 package lanes
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -17,7 +18,7 @@ func TestMdAHeldLaneLockFailsAsBusyAndNamesTheLane(t *testing.T) {
 		t.Error("IsLaneBusy is false while another holder has the lock")
 	}
 	ran := false
-	err := model.WithLaneLock(home, lanestate.Task, "U1", func() error { ran = true; return nil })
+	err := model.WithLaneLock(home, lanestate.Task, "U1", func(context.Context) error { ran = true; return nil })
 	if err == nil || !strings.Contains(err.Error(), "busy") || !strings.Contains(err.Error(), `"U1"`) {
 		t.Errorf("a held lane lock gave %v, want a busy error that names the lane", err)
 	}
@@ -31,7 +32,7 @@ func TestMdAHeldIntegrationLockFailsAsBusyButLeavesTheLanesAndTheRunFree(t *test
 	home, run := lanestate.Home(t), lanestate.Run(t)
 	lanestate.Save(t, home, lanestate.Lane(home, run, "U1", "active", nil))
 	lanestate.Hold(t, home, model.IntegrationLease(lanestate.Task))
-	err := model.WithIntegrationLock(home, lanestate.Task, func() error { return nil })
+	err := model.WithIntegrationLock(home, lanestate.Task, func(context.Context) error { return nil })
 	if err == nil || !strings.Contains(err.Error(), "integrating") {
 		t.Errorf("a held integration lock gave %v, want an error that says the run is integrating", err)
 	}

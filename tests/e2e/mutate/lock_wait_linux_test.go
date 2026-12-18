@@ -1,6 +1,7 @@
 package mutate_test
 
 import (
+	"context"
 	"runtime"
 	"syscall"
 	"testing"
@@ -15,7 +16,7 @@ func TestWithRunLockWaitsForTheHolderWithoutBurningCPU(t *testing.T) {
 	held, release := make(chan struct{}), make(chan struct{})
 	holderDone := make(chan error, 1)
 	go func() {
-		holderDone <- model.WithRunLock(home, "t", func() error {
+		holderDone <- model.WithRunLock(home, "t", func(context.Context) error {
 			close(held)
 			<-release
 			return nil
@@ -42,7 +43,7 @@ func TestWithRunLockWaitsForTheHolderWithoutBurningCPU(t *testing.T) {
 		}
 		before := cpu()
 		var out outcome
-		out.err = model.WithRunLock(home, "t", func() error {
+		out.err = model.WithRunLock(home, "t", func(context.Context) error {
 			select {
 			case <-released:
 				out.isAfterRelease = true

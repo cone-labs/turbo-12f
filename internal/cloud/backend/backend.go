@@ -780,7 +780,7 @@ func (b *Backend) RunChange(home record.Home, reqID, by string, changes []record
 		draftTeam     string
 		confirmed     bool
 	)
-	if err := home.LockRequest(record.LockContext, reqID, func() error {
+	if err := home.LockRequest(record.LockContext, reqID, func(context.Context) error {
 		ds, err := home.Decisions(reqID)
 		if err != nil {
 			return err
@@ -867,7 +867,7 @@ func (b *Backend) RunChange(home record.Home, reqID, by string, changes []record
 	if err := b.RunAsk(home, askIn); err != nil {
 		return "", err
 	}
-	if err := home.LockRequest(record.LockContext, reqID, func() error {
+	if err := home.LockRequest(record.LockContext, reqID, func(context.Context) error {
 		for _, c := range changes {
 			if _, err := home.Append(reqID, record.Event{Type: record.EvDecision, Detail: map[string]any{
 				"id": c.Decision, "to": strings.TrimSpace(c.To), "by": by, "new_request": newID,

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"slices"
@@ -45,7 +46,7 @@ func escalateLane(host stepHost, lane map[string]any, question string) error {
 }
 
 func cmdEscalateLane(e env, home record.Home, taskID, unit, question string) error {
-	return withLaneActivity(home, taskID, unit, func() error {
+	return withLaneActivity(home, taskID, unit, func(context.Context) error {
 		run, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err
@@ -65,7 +66,7 @@ func cmdEscalateLane(e env, home record.Home, taskID, unit, question string) err
 	})
 }
 
-func integrateLane(e env, home record.Home, taskID, unit string) error {
+func integrateLane(ctx context.Context, e env, home record.Home, taskID, unit string) error {
 	run, err := model.LoadRun(home, taskID)
 	if err != nil {
 		return err
@@ -87,7 +88,7 @@ func integrateLane(e env, home record.Home, taskID, unit string) error {
 	if err := checkLaneWorktree(e, lane); err != nil {
 		return err
 	}
-	engine := tdd.Engine{Home: home, Run: run, Host: stepHost{env: e, home: home, run: run, lane: lane}, Repo: e.Trees(model.Str(lane["worktree"])), Lane: lane}
+	engine := tdd.Engine{Ctx: ctx, Home: home, Run: run, Host: stepHost{env: e, home: home, run: run, lane: lane}, Repo: e.Trees(model.Str(lane["worktree"])), Lane: lane}
 	paused, err := engine.LaneFinal()
 	if err != nil {
 		return err
@@ -96,7 +97,9 @@ func integrateLane(e env, home record.Home, taskID, unit string) error {
 		fmt.Fprintln(e.stdout, paused)
 		return nil
 	}
-	return model.WithIntegrationLock(home, taskID, func() error {
+	return model.WithIntegrationLock(home, taskID, func(lease context.Context) error {
+		ctx, stop := record.Within(lease, ctx)
+		defer stop()
 		fresh, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err
@@ -105,7 +108,7 @@ func integrateLane(e env, home record.Home, taskID, unit string) error {
 			return err
 		}
 		host := integratingHost(e, home, fresh)
-		message, err := tdd.Engine{Home: home, Run: fresh, Host: host, Repo: e.Trees(model.Str(fresh["worktree"]))}.Integrate(lane)
+		message, err := tdd.Engine{Ctx: ctx, Home: home, Run: fresh, Host: host, Repo: e.Trees(model.Str(fresh["worktree"]))}.Integrate(lane)
 		if err != nil {
 			return err
 		}
@@ -193,7 +196,7 @@ func resumeLane(e env, home record.Home, taskID, unit, answer string, repairCap,
 	if tampered != nil {
 		return tampered
 	}
-	if err := model.WithRunLock(home, taskID, func() error {
+	if err := model.WithRunLock(home, taskID, func(context.Context) error {
 		fresh, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err

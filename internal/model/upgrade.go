@@ -53,7 +53,7 @@ func UpgradeRuns(h record.Home) ([]string, error) {
 
 func upgradeRun(h record.Home, taskID string) (bool, error) {
 	var did bool
-	err := WithRunLock(h, taskID, func() error {
+	err := WithRunLock(h, taskID, func(context.Context) error {
 		run, err := ReadRun(h, taskID)
 		if err != nil {
 			return err

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -291,7 +292,7 @@ func TestRecordOutcomesBestEffortWritesOutcomesAndWarnsOnError(t *testing.T) {
 
 	var stderr bytes.Buffer
 	e := env{stdout: &bytes.Buffer{}, stderr: &stderr}
-	if err := withRunLocks(h, req, func() error { return nil }); err != nil {
+	if err := withRunLocks(h, req, func(context.Context) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	recordOutcomesBestEffort(e, h, req)

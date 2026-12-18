@@ -37,6 +37,8 @@ func (p *fake) Stdin() io.WriteCloser { return p.inW }
 func (p *fake) Stdout() io.Reader     { return p.outR }
 func (p *fake) Stderr() io.Reader     { return p.errR }
 
+func (p *fake) Close() {}
+
 func (p *fake) Wait() int {
 	<-p.done
 	if p.killed.Load() {

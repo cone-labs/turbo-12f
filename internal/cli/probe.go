@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"flag"
 	"fmt"
 
@@ -17,7 +18,7 @@ func cmdProbe(e env, set *flag.FlagSet, args []string) error {
 	}
 	var results []probe.Result
 	var adapter string
-	err = withRunActivity(home, taskID, func() error {
+	err = withRunActivity(home, taskID, func(context.Context) error {
 		run, err := model.LoadRun(home, taskID)
 		if err != nil {
 			return err

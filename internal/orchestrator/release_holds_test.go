@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"context"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -40,7 +41,7 @@ func TestReleaseWaitsWhileALaneIsPausedAsAProblem(t *testing.T) {
 	}
 	cfg := Config{Home: home, Request: "r-hold", Repo: testGitRepo(t), Staging: "staging", FixAttempts: 1, Tokens: 2, Tasks: tasks, Rules: rules}
 
-	if err := Run(cfg, steps); err != nil {
+	if err := Run(context.Background(), cfg, steps); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if n := releases.Load(); n != 0 {
@@ -58,7 +59,7 @@ func TestReleaseWaitsWhileALaneIsPausedAsAProblem(t *testing.T) {
 	if err := AnswerLane(home, "r-hold", "t2", "try it this way", "ada@example.com"); err != nil {
 		t.Fatal(err)
 	}
-	if err := Run(cfg, steps); err != nil {
+	if err := Run(context.Background(), cfg, steps); err != nil {
 		t.Fatalf("Run after the answer: %v", err)
 	}
 	if n := releases.Load(); n != 1 {

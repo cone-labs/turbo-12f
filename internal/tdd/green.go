@@ -48,6 +48,9 @@ func (e Engine) runChecks(l lane, commit, label, itemTier string) (*failure, che
 		tiers = append(tiers, itemTier)
 	}
 	for _, tier := range tiers {
+		if err := e.stopped(); err != nil {
+			return nil, refs, err
+		}
 		name := label + "-tests"
 		if tier != unitTier {
 			name += "-" + tier
@@ -70,6 +73,9 @@ func (e Engine) runChecks(l lane, commit, label, itemTier string) (*failure, che
 		}
 	}
 	if lint := model.StringList(tdd["lint_command"]); len(lint) > 0 {
+		if err := e.stopped(); err != nil {
+			return nil, refs, err
+		}
 		out, err := e.Host.RunLint(commit, lint, evidenceName(tdd, label+"-lint"))
 		if err != nil {
 			return nil, refs, err

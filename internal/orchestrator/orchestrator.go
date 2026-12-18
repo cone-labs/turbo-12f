@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -130,7 +131,7 @@ const ExitOutcome = 4
 
 var ErrWaiting = errors.New("waiting for approval")
 
-func Run(cfg Config, steps map[string]StepFunc) error {
+func Run(ctx context.Context, cfg Config, steps map[string]StepFunc) error {
 	events, err := cfg.Home.Events(cfg.Request)
 	if err != nil {
 		return err
@@ -149,7 +150,7 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 	if err != nil {
 		return err
 	}
-	r := &run{cfg: cfg, flow: flow, steps: steps, slots: newSlots(cfg.Capacity, cfg.OnSlot), tokens: pool, tasks: tasks, locks: newFileLocks(), queue: mergeQueue{onEvent: cfg.OnMergeQueue}, parked: map[string]bool{}}
+	r := &run{ctx: ctx, cfg: cfg, flow: flow, steps: steps, slots: newSlots(cfg.Capacity, cfg.OnSlot), tokens: pool, tasks: tasks, locks: newFileLocks(), queue: mergeQueue{onEvent: cfg.OnMergeQueue}, parked: map[string]bool{}}
 	stop := make(chan struct{})
 	var liveWG sync.WaitGroup
 	if cfg.LiveCapacity != nil {
@@ -173,6 +174,9 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 		liveWG.Wait()
 	}()
 	for {
+		if err := r.stopped(); err != nil {
+			return err
+		}
 		if err := r.lanes(); err != nil {
 			return err
 		}
@@ -243,15 +247,18 @@ func Run(cfg Config, steps map[string]StepFunc) error {
 				}
 			}
 		}
-		ctx := r.last
-		if ctx.Request == "" {
-			ctx = Ctx{Home: cfg.Home, Request: cfg.Request, Repo: cfg.Repo, Staging: cfg.Staging}
+		stepCtx := r.last
+		if stepCtx.Request == "" {
+			stepCtx = Ctx{Home: cfg.Home, Request: cfg.Request, Repo: cfg.Repo, Staging: cfg.Staging}
 		}
-		ctx.Lane, ctx.Task = ReleaseLane, strategist.Task{ID: ReleaseLane}
+		stepCtx.Lane, stepCtx.Task = ReleaseLane, strategist.Task{ID: ReleaseLane}
+		if err := r.stopped(); err != nil {
+			return err
+		}
 		if err := cfg.Home.StepStarted(cfg.Request, ReleaseLane, Release); err != nil {
 			return err
 		}
-		out, err := steps[Release](ctx)
+		out, err := steps[Release](stepCtx)
 		if err != nil {
 			return blocked(cfg, ReleaseLane, Release, err.Error())
 		}
@@ -348,6 +355,7 @@ func (r *run) hasReadyLane() (bool, error) {
 }
 
 type run struct {
+	ctx     context.Context
 	cfg     Config
 	flow    Flow
 	steps   map[string]StepFunc
@@ -428,7 +436,17 @@ func (r *run) lanes() error {
 	}
 }
 
+func (r *run) stopped() error {
+	if r.ctx.Err() != nil {
+		return context.Cause(r.ctx)
+	}
+	return nil
+}
+
 func (r *run) startReady(running map[string]bool, results chan<- laneResult) (bool, error) {
+	if err := r.stopped(); err != nil {
+		return false, err
+	}
 	cfg := r.cfg
 	events, err := cfg.Home.Events(cfg.Request)
 	if err != nil {
@@ -752,6 +770,9 @@ func (r *run) runLane(ctx Ctx, state lane, chain int, at *string) ([]strategist.
 			continue
 		}
 		*at = step
+		if err := r.stopped(); err != nil {
+			return nil, err
+		}
 		if step == Engineer {
 			if err := syncWorktreeIfPending(cfg, id, &state, &ctx); err != nil {
 				return nil, err
@@ -778,6 +799,9 @@ func (r *run) runLane(ctx Ctx, state lane, chain int, at *string) ([]strategist.
 			return r.steps[step](ctx)
 		}
 		out, err := call()
+		if serr := r.stopped(); serr != nil {
+			return nil, serr
+		}
 		for n := 0; couldNotRun(out, err) && n < cfg.StepRetries; n++ {
 			if _, aerr := cfg.Home.Append(cfg.Request, record.Event{Lane: id, Step: step, Type: EvRetried, Detail: map[string]any{
 				"attempt": n + 1, "of": cfg.StepRetries, "reason": couldNotRunReason(out, err),
@@ -785,6 +809,9 @@ func (r *run) runLane(ctx Ctx, state lane, chain int, at *string) ([]strategist.
 				return nil, aerr
 			}
 			out, err = call()
+			if serr := r.stopped(); serr != nil {
+				return nil, serr
+			}
 		}
 		if err != nil {
 			return nil, blocked(cfg, id, step, err.Error())

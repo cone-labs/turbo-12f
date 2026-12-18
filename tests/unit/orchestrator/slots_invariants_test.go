@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -110,7 +111,7 @@ func TestAShrunkAgentCapacityHoldsBackWaitersUntilEnoughSessionsHaveEnded(t *tes
 	}
 	slots := newSlotLog(&cfg)
 	done := make(chan error, 1)
-	go func() { done <- orchestrator.Run(cfg, steps) }()
+	go func() { done <- orchestrator.Run(context.Background(), cfg, steps) }()
 	for range 2 {
 		select {
 		case <-both:
@@ -194,7 +195,7 @@ func TestWaitingAgentStepsStartLongestDependencyChainFirst(t *testing.T) {
 		}
 		slots := newSlotLog(&cfg)
 		done := make(chan error, 1)
-		go func() { done <- orchestrator.Run(cfg, steps) }()
+		go func() { done <- orchestrator.Run(context.Background(), cfg, steps) }()
 		select {
 		case <-started:
 		case <-time.After(10 * time.Second):

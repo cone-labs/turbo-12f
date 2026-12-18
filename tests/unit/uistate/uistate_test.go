@@ -166,3 +166,41 @@ func TestImportOldUIFiles(t *testing.T) {
 		t.Fatalf("inbox sent = %v", sent)
 	}
 }
+
+func TestLogWriterStreamsKeepTheirUnfinishedLinesApart(t *testing.T) {
+	h, s := newStore(t)
+	w := s.NewLogWriter("p:streams", func(err error) { t.Error(err) })
+	stdout, stderr := w.Stream(), w.Stream()
+	for _, c := range []struct {
+		to    interface{ Write([]byte) (int, error) }
+		chunk string
+	}{
+		{stdout, "compiling pkg/a"},
+		{stderr, "warning: x\n"},
+		{stdout, " ok\n"},
+		{stdout, "stdout tail"},
+		{stderr, "stderr tail"},
+	} {
+		if _, err := c.to.Write([]byte(c.chunk)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := h.DB.ReadLog(t.Context(), uistate.JobLogStream("p:streams"), 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range entries {
+		var l struct{ Text string }
+		if err := json.Unmarshal(e.Line, &l); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, l.Text)
+	}
+	if want := "warning: x|compiling pkg/a ok|stdout tail|stderr tail"; strings.Join(got, "|") != want {
+		t.Fatalf("log = %q, want %q", strings.Join(got, "|"), want)
+	}
+}

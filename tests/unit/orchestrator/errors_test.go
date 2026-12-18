@@ -37,7 +37,7 @@ func TestBlockedPreservesErrBlockedWhenEventAppendFails(t *testing.T) {
 		return orchestrator.Outcome{}, errors.New("analyzer crashed")
 	}
 
-	err := orchestrator.Run(cfg, steps)
+	err := orchestrator.Run(context.Background(), cfg, steps)
 	if err == nil {
 		t.Fatal("expected blocked error, got nil")
 	}
@@ -65,7 +65,7 @@ func TestCorruptEventsLogPropagatesFromRunAndDependencyChecks(t *testing.T) {
 		}
 		corruptEventsLog(t, home, cfg.Request)
 		s := &script{}
-		err := orchestrator.Run(cfg, s.steps())
+		err := orchestrator.Run(context.Background(), cfg, s.steps())
 		if err == nil {
 			t.Fatal("expected error for corrupt event log, got nil")
 		}
@@ -85,7 +85,7 @@ func TestCorruptEventsLogPropagatesFromRunAndDependencyChecks(t *testing.T) {
 		cfg.FixAttempts = 0
 		cfg.Tokens = 0
 		s := &script{fail: map[string][]record.Verdict{"t1/qa": {record.Fail}}}
-		err := orchestrator.Run(cfg, s.steps())
+		err := orchestrator.Run(context.Background(), cfg, s.steps())
 		if !errors.Is(err, orchestrator.ErrBlocked) {
 			t.Fatalf("expected ErrBlocked when all tasks pause, got %v", err)
 		}
@@ -107,7 +107,7 @@ func TestCorruptEventsLogPropagatesFromRunAndDependencyChecks(t *testing.T) {
 		t2 := strategist.Task{ID: "t2", Type: "feature", Title: "second", Criteria: []string{"R2"}, DependsOn: []string{"t1"}}
 		cfg, home := setup(t, t1, t2)
 		s := &script{}
-		if err := orchestrator.Run(cfg, s.steps()); err != nil {
+		if err := orchestrator.Run(context.Background(), cfg, s.steps()); err != nil {
 			t.Fatal(err)
 		}
 		if count(s.calls, "release/release") != 1 {
@@ -115,7 +115,7 @@ func TestCorruptEventsLogPropagatesFromRunAndDependencyChecks(t *testing.T) {
 		}
 
 		s2 := &script{}
-		if err := orchestrator.Run(cfg, s2.steps()); err != nil {
+		if err := orchestrator.Run(context.Background(), cfg, s2.steps()); err != nil {
 			t.Fatal(err)
 		}
 		if count(s2.calls, "release/release") != 0 {
@@ -126,7 +126,7 @@ func TestCorruptEventsLogPropagatesFromRunAndDependencyChecks(t *testing.T) {
 			t.Fatal(err)
 		}
 		s3 := &script{}
-		if err := orchestrator.Run(cfg, s3.steps()); err != nil {
+		if err := orchestrator.Run(context.Background(), cfg, s3.steps()); err != nil {
 			t.Fatal(err)
 		}
 		if count(s3.calls, "release/release") != 1 {

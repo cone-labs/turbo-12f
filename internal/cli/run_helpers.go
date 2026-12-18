@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -19,10 +20,8 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
-func withRunLocks(h record.Home, req string, fn func() error) error {
-	return h.LockRequest(record.LockRunMerge, req, func() error {
-		return h.LockRequest(record.LockRun, req, fn)
-	})
+func withRunLocks(h record.Home, req string, fn func(ctx context.Context) error) error {
+	return h.LockRequests([]record.RequestLock{record.LockRunMerge, record.LockRun}, req, fn)
 }
 
 func blockingOnly(fs []record.Finding) []record.Finding {

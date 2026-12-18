@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -87,7 +88,7 @@ func cmdConfirm(e env, set *flag.FlagSet, args []string) (err error) {
 	if githubSlug == "" && convErr == nil {
 		githubSlug = conv.Repository
 	}
-	return h.LockRequest(record.LockConfirm, *req, func() error {
+	return h.LockRequest(record.LockConfirm, *req, func(context.Context) error {
 		gate, err := rolecontext.Gate(h, *req)
 		if err != nil {
 			return err

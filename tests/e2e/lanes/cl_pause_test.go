@@ -1,6 +1,7 @@
 package lanes
 
 import (
+	"context"
 	"slices"
 	"strconv"
 	"strings"
@@ -55,7 +56,7 @@ func TestEscalateUnitTakesTheLaneLockAndPausesOnlyThatLane(t *testing.T) {
 	t.Parallel()
 	f := clNew(t, clOptions{})
 	f.clFanOut()
-	err := model.WithLaneLock(f.H, f.ID, "U1", func() error {
+	err := model.WithLaneLock(f.H, f.ID, "U1", func(context.Context) error {
 		clRefused(t, f.clCmd("escalate", "--unit", "U1", "--question", "which module?"), "busy")
 		return nil
 	})

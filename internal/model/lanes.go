@@ -1,6 +1,7 @@
 package model
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,7 +33,7 @@ func IsLaneBusy(h record.Home, taskID, unit string) bool {
 	return h.LeaseHeld(laneLease(taskID, unit))
 }
 
-func WithLaneLock(h record.Home, taskID, unit string, fn func() error) error {
+func WithLaneLock(h record.Home, taskID, unit string, fn func(ctx context.Context) error) error {
 	if err := CheckID("task", taskID); err != nil {
 		return err
 	}
@@ -48,7 +49,7 @@ func WithLaneLock(h record.Home, taskID, unit string, fn func() error) error {
 	return withLease(h, laneLease(taskID, unit), 120*time.Second, fmt.Sprintf("lane %q of run %q is busy", unit, taskID), fn)
 }
 
-func WithIntegrationLock(h record.Home, taskID string, fn func() error) error {
+func WithIntegrationLock(h record.Home, taskID string, fn func(ctx context.Context) error) error {
 	if err := CheckID("task", taskID); err != nil {
 		return err
 	}

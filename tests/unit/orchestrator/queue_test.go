@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"sync"
@@ -66,7 +67,7 @@ func TestTheDeployWaitsForAQuietMergeQueue(t *testing.T) {
 		}
 		return origDeploy(c)
 	}
-	if err := orchestrator.Run(cfg, steps); err != nil {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err != nil {
 		t.Fatal(err)
 	}
 	firstDeploy := min(slices.Index(s.calls, "a/deploy-dry-run"), slices.Index(s.calls, "b/deploy-dry-run"))

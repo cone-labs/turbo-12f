@@ -1,6 +1,7 @@
 package lanes
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"slices"
@@ -210,7 +211,7 @@ func TestTheIntegrationLockSerializesMergesAndLaneCommandsDoNotTakeIt(t *testing
 	t.Parallel()
 	f := clPair(t)
 	f.clFinish("U1", "a")
-	err := model.WithIntegrationLock(f.H, f.ID, func() error {
+	err := model.WithIntegrationLock(f.H, f.ID, func(context.Context) error {
 		clRefused(t, f.clIntegrate("U1"), "integrating")
 		clMust(t, f.clRed("U2", "b", clModuleTest("b")))
 		return nil

@@ -11,8 +11,9 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/db"
 )
 
+var leaseTTL = 60 * time.Second
+
 const (
-	leaseTTL                  = 60 * time.Second
 	LockWaitFor               = 10 * time.Second
 	Forever     time.Duration = -1
 
@@ -23,6 +24,30 @@ const (
 )
 
 var ErrBusy = db.ErrLeaseHeld
+
+type leaseLostError struct {
+	name string
+	err  error
+}
+
+func (e *leaseLostError) Error() string {
+	msg := "another t12 command took over the lock " + e.name + " while this one held it; this one stopped without writing more. Run it again to resume"
+	if e.err.Error() != db.ErrLeaseLost.Error() {
+		msg += ": " + e.err.Error()
+	}
+	return msg
+}
+
+func (e *leaseLostError) Unwrap() error { return e.err }
+
+func Within(inner, outer context.Context) (context.Context, func()) {
+	ctx, cancel := context.WithCancelCause(inner)
+	stop := context.AfterFunc(outer, func() { cancel(context.Cause(outer)) })
+	return ctx, func() {
+		stop()
+		cancel(nil)
+	}
+}
 
 func (h Home) WithLease(name string, ttl, wait time.Duration, fn func(ctx context.Context) error) error {
 	ctx := h.ctx()
@@ -36,6 +61,12 @@ func (h Home) WithLease(name string, ttl, wait time.Duration, fn func(ctx contex
 			ran = true
 			return fn(ctx)
 		})
+		if ran && errors.Is(err, db.ErrLeaseLost) {
+			var lost *leaseLostError
+			if !errors.As(err, &lost) {
+				err = &leaseLostError{name: name, err: err}
+			}
+		}
 		if ran || !errors.Is(err, db.ErrLeaseHeld) || wait == 0 || (wait > 0 && time.Now().After(deadline)) {
 			return err
 		}
@@ -55,11 +86,11 @@ func (h Home) LeaseHeld(name string) bool {
 	return err == nil && ok
 }
 
-func (h Home) Lock(name string, fn func() error) error {
+func (h Home) Lock(name string, fn func(ctx context.Context) error) error {
 	return h.lock(name, LockWaitFor, fn)
 }
 
-func (h Home) LockWait(name string, fn func() error) error {
+func (h Home) LockWait(name string, fn func(ctx context.Context) error) error {
 	return h.lock(name, Forever, fn)
 }
 
@@ -70,11 +101,11 @@ func (h Home) IsLocked(name string) bool {
 	return h.LeaseHeld("home:" + name)
 }
 
-func (h Home) lock(name string, wait time.Duration, fn func() error) error {
+func (h Home) lock(name string, wait time.Duration, fn func(ctx context.Context) error) error {
 	if err := checkID("lock", name); err != nil {
 		return err
 	}
-	err := h.WithLease("home:"+name, leaseTTL, wait, func(context.Context) error { return fn() })
+	err := h.WithLease("home:"+name, leaseTTL, wait, fn)
 	if errors.Is(err, db.ErrLeaseHeld) {
 		return fmt.Errorf("%s is held by another t12 command", name)
 	}
@@ -96,15 +127,31 @@ func (l RequestLock) Name(req string) string { return string(l) + "-" + req }
 
 func (l RequestLock) lease(req string) string { return "req:" + string(l) + ":" + req }
 
-func (h Home) LockRequest(kind RequestLock, req string, fn func() error) error {
+func (h Home) LockRequest(kind RequestLock, req string, fn func(ctx context.Context) error) error {
 	if err := checkID("request", req); err != nil {
 		return err
 	}
-	err := h.WithLease(kind.lease(req), leaseTTL, LockWaitFor, func(context.Context) error { return fn() })
+	err := h.WithLease(kind.lease(req), leaseTTL, LockWaitFor, fn)
 	if errors.Is(err, db.ErrLeaseHeld) {
 		return fmt.Errorf("%s is held by another t12 command", kind.Name(req))
 	}
 	return err
+}
+
+func (h Home) LockRequests(kinds []RequestLock, req string, fn func(ctx context.Context) error) error {
+	if len(kinds) == 0 {
+		return errors.New("LockRequests needs at least one lock")
+	}
+	return h.LockRequest(kinds[0], req, func(outer context.Context) error {
+		if len(kinds) == 1 {
+			return fn(outer)
+		}
+		return h.LockRequests(kinds[1:], req, func(inner context.Context) error {
+			ctx, stop := Within(inner, outer)
+			defer stop()
+			return fn(ctx)
+		})
+	})
 }
 
 func (h Home) RequestLocked(kind RequestLock, req string) bool {

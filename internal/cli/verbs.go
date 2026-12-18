@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -201,7 +202,7 @@ func cmdChange(e env, set *flag.FlagSet, args []string) error {
 	if err := cmdAsk(e, ask, []string{"--home", h.Dir, "--project-dir", b.repo, "--by", *by, "--id", *newID, text}); err != nil {
 		return err
 	}
-	return h.LockRequest(record.LockContext, *req, func() error {
+	return h.LockRequest(record.LockContext, *req, func(context.Context) error {
 		for _, c := range changes {
 			if _, err := h.Append(*req, record.Event{Type: record.EvDecision, Detail: map[string]any{
 				"id": c.Decision, "to": c.To, "by": *by, "new_request": *newID,

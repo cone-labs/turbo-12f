@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -66,7 +67,7 @@ type admission struct {
 	shouldSupersede, shouldCarry bool
 }
 
-func (a admission) admit() error {
+func (a admission) admit(context.Context) error {
 	clean, err := a.Git.IsClean(a.repo)
 	if err != nil {
 		return err

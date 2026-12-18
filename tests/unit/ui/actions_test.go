@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"os"
@@ -272,7 +273,7 @@ func holdExternalLock(t *testing.T, h record.Home, kind record.RequestLock, req 
 	}
 	go func() {
 		defer close(done)
-		lockErr = h.LockRequest(kind, req, func() error {
+		lockErr = h.LockRequest(kind, req, func(context.Context) error {
 			close(locked)
 			<-release
 			return nil

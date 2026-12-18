@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -54,7 +55,7 @@ func (h stepHost) saveWith(mutate func(model.Run) error, event string, detail ma
 	taskID := model.TaskID(h.run)
 	switch {
 	case h.lane != nil:
-		return model.WithRunLock(h.home, taskID, func() error {
+		return model.WithRunLock(h.home, taskID, func(context.Context) error {
 			fresh, err := model.LoadRun(h.home, taskID)
 			if err != nil {
 				return err
@@ -78,7 +79,7 @@ func (h stepHost) saveWith(mutate func(model.Run) error, event string, detail ma
 			return err
 		})
 	case h.base != nil:
-		return model.WithRunLock(h.home, taskID, func() error {
+		return model.WithRunLock(h.home, taskID, func(context.Context) error {
 			fresh, err := model.LoadRun(h.home, taskID)
 			if err != nil {
 				return err

@@ -1,6 +1,7 @@
 package orchestrator_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -27,7 +28,7 @@ func TestTryingAgainOnTheSameTreeWithTheSameBlockingFindingNeverRerunsForever(t 
 
 	var ends []error
 	for range 12 {
-		ends = append(ends, orchestrator.Run(cfg, steps))
+		ends = append(ends, orchestrator.Run(context.Background(), cfg, steps))
 	}
 	if !errors.Is(ends[0], orchestrator.ErrBlocked) {
 		t.Fatalf("the first run ends %v, want blocked", ends[0])
@@ -59,7 +60,7 @@ func TestTryingAgainOnTheSameTreeWithTheSameBlockingFindingNeverRerunsForever(t 
 		t.Fatalf("the lane did not stop with what needs to change: %q", paused)
 	}
 	calls := len(s.calls)
-	if err := orchestrator.Run(cfg, steps); err == nil || len(s.calls) != calls {
+	if err := orchestrator.Run(context.Background(), cfg, steps); err == nil || len(s.calls) != calls {
 		t.Fatalf("a stopped lane ran again: %v %v", err, s.calls[calls:])
 	}
 }
@@ -88,7 +89,7 @@ func TestABlockOnANewTreeIsNotAnIdenticalRepeat(t *testing.T) {
 		return engineer(c)
 	}
 	for range 2 {
-		if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+		if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 			t.Fatalf("run ends %v, want blocked", err)
 		}
 	}
@@ -105,11 +106,11 @@ func TestAnIdenticalRepeatOfAStepAnEngineerCannotFixPausesTheLaneWithTheReason(t
 	s := &script{}
 	steps := s.steps()
 	steps[orchestrator.Merge] = blockingStep(record.Finding{ID: "merge-down", Severity: record.Blocking, Message: "staging is unreachable"})
-	if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+	if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 		t.Fatal(err)
 	}
 	engineers := count(s.calls, "t1/engineer")
-	_ = orchestrator.Run(cfg, steps)
+	_ = orchestrator.Run(context.Background(), cfg, steps)
 	if count(s.calls, "t1/engineer") != engineers {
 		t.Fatalf("the Engineer cannot fix a merge that could not run: %v", s.calls)
 	}
@@ -126,7 +127,7 @@ func TestAHarnessOutageTwiceStaysABlockNotAProblem(t *testing.T) {
 	steps[orchestrator.Merge] = blockingStep(record.Finding{ID: "merge-no-session", Severity: record.Blocking,
 		Message: "the session ended (error) without a valid plan: authentication failed or timed out"})
 	for range 2 {
-		if err := orchestrator.Run(cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
+		if err := orchestrator.Run(context.Background(), cfg, steps); !errors.Is(err, orchestrator.ErrBlocked) {
 			t.Fatal(err)
 		}
 	}

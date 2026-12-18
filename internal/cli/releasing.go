@@ -56,7 +56,7 @@ func cmdRelease(e env, set *flag.FlagSet, args []string) (err error) {
 		}
 	}
 	var mergedReqs []string
-	if err := withReleaseLocks(h, verb, *req, func() error {
+	if err := withReleaseLocks(h, verb, *req, func(ctx context.Context) error {
 		g, cs, b, err := release.GateFor(h, *req)
 		if err != nil {
 			return err
@@ -91,7 +91,7 @@ func cmdRelease(e env, set *flag.FlagSet, args []string) (err error) {
 				return errFailed
 			}
 		case "merge":
-			if err := releaseMerge(e, h, g, cs, b, *req, *by); err != nil {
+			if err := releaseMerge(ctx, e, h, g, cs, b, *req, *by); err != nil {
 				return err
 			}
 			for _, c := range cs {
@@ -108,19 +108,17 @@ func cmdRelease(e env, set *flag.FlagSet, args []string) (err error) {
 	return nil
 }
 
-func withReleaseLocks(h record.Home, verb, req string, fn func() error) error {
-	if verb == "gate" {
-		return fn()
+func withReleaseLocks(h record.Home, verb, req string, fn func(ctx context.Context) error) error {
+	switch verb {
+	case "gate":
+		return fn(context.Background())
+	case "merge":
+		return h.LockRequests([]record.RequestLock{record.LockRelease, record.LockRunMerge}, req, fn)
 	}
-	return h.LockRequest(record.LockRelease, req, func() error {
-		if verb == "merge" {
-			return h.LockRequest(record.LockRunMerge, req, fn)
-		}
-		return fn()
-	})
+	return h.LockRequest(record.LockRelease, req, fn)
 }
 
-func releaseMerge(e env, h record.Home, g release.GateResult, cs []release.Carried, b release.Bound, req, by string) error {
+func releaseMerge(ctx context.Context, e env, h record.Home, g release.GateResult, cs []release.Carried, b release.Bound, req, by string) error {
 	p := b.Project
 	if !g.Green {
 		fmt.Fprint(e.stdout, release.GateText(g, nil))
@@ -148,6 +146,9 @@ func releaseMerge(e env, h record.Home, g release.GateResult, cs []release.Carri
 			return fmt.Errorf("record integrity check failed for %s: %s", id, strings.Join(problems, "; "))
 		}
 	}
+	if err := ctx.Err(); err != nil {
+		return context.Cause(ctx)
+	}
 	if _, err := gitio.Run(b.Repo, "checkout", "-q", p.Branches.Main); err != nil {
 		return err
 	}
@@ -155,14 +156,23 @@ func releaseMerge(e env, h record.Home, g release.GateResult, cs []release.Carri
 		"-m", fmt.Sprintf("Release %s, merged by %s", time.Now().UTC().Format("2006-01-02"), by), staging); err != nil {
 		return fmt.Errorf("merge %s into %s: %w", p.Branches.Staging, p.Branches.Main, err)
 	}
+	if err := ctx.Err(); err != nil {
+		return context.Cause(ctx)
+	}
 	if b.GitHub != "" {
-		if out, errOut, err := ghrepo.OSGitRun(context.Background(), b.Repo, "push", "origin", "--", "refs/heads/"+p.Branches.Main+":refs/heads/"+p.Branches.Main); err != nil {
+		if out, errOut, err := ghrepo.OSGitRun(ctx, b.Repo, "push", "origin", "--", "refs/heads/"+p.Branches.Main+":refs/heads/"+p.Branches.Main); err != nil {
 			return fmt.Errorf("push %s: %w %s", p.Branches.Main, err, strings.TrimSpace(out+"\n"+errOut))
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return context.Cause(ctx)
 	}
 	deployer := devops.DeployerFor(h, p.Name, b.Repo)
 	if err := ensureBuilt(h, b, req, deployer); err != nil {
 		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return context.Cause(ctx)
 	}
 	res, err := devops.Promote(h, devops.PromoteSpec{Request: req, Project: p.Name, RepoDir: b.Repo, Ref: p.Branches.Main, Deployer: deployer})
 	if err != nil {

@@ -79,7 +79,7 @@ func dispatch(args []string, stdout io.Writer, d Deps) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		return 0, model.WithRunLock(home, *taskID, func() error {
+		return 0, model.WithRunLock(home, *taskID, func(context.Context) error {
 			return Commit(home, *taskID, *message, d.Git, stdout)
 		})
 	}

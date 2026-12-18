@@ -1,6 +1,7 @@
 package lanes
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -17,7 +18,7 @@ func TestALaneRunsWhileASiblingHoldsItsLockAndTheLockedLaneRefusesActs(t *testin
 	t.Parallel()
 	f := clNew(t, clOptions{})
 	f.clFanOut()
-	err := model.WithLaneLock(f.H, f.ID, "U2", func() error {
+	err := model.WithLaneLock(f.H, f.ID, "U2", func(context.Context) error {
 		if !model.IsLaneBusy(f.H, f.ID, "U2") || model.IsLaneBusy(f.H, f.ID, "U1") {
 			t.Errorf("busy: U2 %v, U1 %v; want true and false", model.IsLaneBusy(f.H, f.ID, "U2"), model.IsLaneBusy(f.H, f.ID, "U1"))
 		}

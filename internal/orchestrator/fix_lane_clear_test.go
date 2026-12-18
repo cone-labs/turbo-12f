@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"sync/atomic"
@@ -51,7 +52,7 @@ func TestAStuckReleaseFixLaneClosesWhenTheReleaseNoLongerShowsItsFinding(t *test
 					}
 					return map[string]string{"t1-rf1": "the explorer no longer shows it"}, nil
 				}}
-			if err := Run(cfg, steps); err != nil {
+			if err := Run(context.Background(), cfg, steps); err != nil {
 				t.Fatalf("Run: %v", err)
 			}
 			releases.Store(0)
@@ -60,7 +61,7 @@ func TestAStuckReleaseFixLaneClosesWhenTheReleaseNoLongerShowsItsFinding(t *test
 				t.Fatal(err)
 			}
 			cfg.Tasks = append(slices.Clone(tasks), strategist.Task{ID: "t1-rf1", Type: "feature", Title: "fix after the release", Criteria: []string{"R1"}, Parent: "t1"})
-			if err := Run(cfg, steps); err != nil {
+			if err := Run(context.Background(), cfg, steps); err != nil {
 				t.Fatalf("Run with the fix lane: %v", err)
 			}
 			if asked["t1-rf1"] != "explorer-aaaa1111" || len(asked) != 1 {
@@ -99,7 +100,7 @@ func TestABuildLaneThatIsNotAFixLaneIsNeverClosedByTheRelease(t *testing.T) {
 			called = true
 			return map[string]string{"t1": "x"}, nil
 		}}
-	if err := Run(cfg, steps); err != nil && !errors.Is(err, ErrBlocked) {
+	if err := Run(context.Background(), cfg, steps); err != nil && !errors.Is(err, ErrBlocked) {
 		t.Fatal(err)
 	}
 	if called {

@@ -210,11 +210,13 @@ type flowResult struct {
 	err     error
 }
 
-func (m *Manager) watchFlowPipes(provider string, gen uint64, stdout, stderr io.Reader, wait func() error, secrets []string) <-chan flowResult {
+const flowPipeDrainGrace = 300 * time.Millisecond
+
+func (m *Manager) watchFlowPipes(provider string, gen uint64, stdout, stderr io.ReadCloser, wait func() error, secrets []string) <-chan flowResult {
 	var tailMu sync.Mutex
 	var lines []string
 	var readWG sync.WaitGroup
-	consume := func(r io.Reader) {
+	consume := func(r io.ReadCloser) {
 		defer readWG.Done()
 		if r == nil {
 			return
@@ -253,8 +255,29 @@ func (m *Manager) watchFlowPipes(provider string, gen uint64, stdout, stderr io.
 
 	doneCh := make(chan flowResult, 1)
 	go func() {
-		readWG.Wait()
-		wErr := wait()
+		readersDone := make(chan struct{})
+		go func() {
+			readWG.Wait()
+			close(readersDone)
+		}()
+		exited := make(chan error, 1)
+		go func() { exited <- wait() }()
+		var wErr error
+		select {
+		case <-readersDone:
+			wErr = <-exited
+		case wErr = <-exited:
+			select {
+			case <-readersDone:
+			case <-time.After(flowPipeDrainGrace):
+			}
+		}
+		for _, r := range []io.Closer{stdout, stderr} {
+			if r != nil {
+				_ = r.Close()
+			}
+		}
+		<-readersDone
 		tailMu.Lock()
 		summary := RedactSecrets(strings.Join(lines, "\n"), secrets...)
 		tailMu.Unlock()

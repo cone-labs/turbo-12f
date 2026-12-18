@@ -1,6 +1,7 @@
 package devops_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
@@ -652,7 +653,7 @@ func TestWarmCacheHitsDoNotWaitOnCacheLock(t *testing.T) {
 	}
 
 	warmDone := make(chan error, 1)
-	if err := home.LockWait(lockName, func() error {
+	if err := home.LockWait(lockName, func(context.Context) error {
 		if !home.IsLocked(lockName) {
 			t.Errorf("the lease %s is not held inside LockWait", lockName)
 		}
@@ -917,7 +918,7 @@ func TestInstallPrunesExpiredDepsCacheEntriesStaleTempsAndSkipsLockedKey(t *test
 		}
 	}
 
-	if err := home.LockWait("deps-cache-"+lockedExpiredKey, func() error {
+	if err := home.LockWait("deps-cache-"+lockedExpiredKey, func(context.Context) error {
 		seedKey("1.0.3")
 		return nil
 	}); err != nil {

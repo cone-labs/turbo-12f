@@ -145,6 +145,9 @@ func (e Engine) Final() (string, error) {
 	}
 	mutation := map[string]any{"outcome": MutationNotSupported, "summary": "not supported: this host does not run mutants"}
 	if host, ok := e.Host.(MutationHost); ok {
+		if err := e.stopped(); err != nil {
+			return "", err
+		}
 		res, err := host.Mutate(l.repo, tip, model.StringList(tdd["mutation_survivors"]), ClaimedFingerprints(tdd))
 		if err != nil {
 			return "", err

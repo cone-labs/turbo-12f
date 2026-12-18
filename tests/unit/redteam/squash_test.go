@@ -2,6 +2,7 @@ package redteam_test
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -141,7 +142,7 @@ func TestASecretOnlyInTheLaneHistoryIsSquashedAwayAndTheMergeTakesTheSquash(t *t
 		t.Errorf("the lane worktree is dirty after the squash:\n%s", status)
 	}
 
-	m, err := mergequeue.Merge(mergequeue.Input{Home: home, Request: req, Lane: "t1", Repo: repo, Branch: "lane", Staging: "staging", Base: base,
+	m, err := mergequeue.Merge(context.Background(), mergequeue.Input{Home: home, Request: req, Lane: "t1", Repo: repo, Branch: "lane", Staging: "staging", Base: base,
 		Recheck: func(string, string) (mergequeue.Outcome, error) {
 			t.Error("the squash has the checked tree, so the merge needs no recheck")
 			return mergequeue.Outcome{Pass: true}, nil

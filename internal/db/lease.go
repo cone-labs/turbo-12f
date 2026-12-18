@@ -168,6 +168,9 @@ func (c *Client) WithLease(ctx context.Context, name string, ttl time.Duration, 
 	defer stop()
 	rerr := l.Release(rel)
 	if errors.Is(context.Cause(run), ErrLeaseLost) {
+		if ferr == nil || errors.Is(ferr, ErrLeaseLost) || errors.Is(ferr, context.Canceled) {
+			return ErrLeaseLost
+		}
 		return errors.Join(ErrLeaseLost, ferr)
 	}
 	if ferr != nil {

@@ -1,6 +1,7 @@
 package tdd
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"sort"
@@ -77,11 +78,19 @@ type LaneHost interface {
 }
 
 type Engine struct {
+	Ctx  context.Context
 	Home record.Home
 	Run  model.Run
 	Host Host
 	Repo Repo
 	Lane map[string]any
+}
+
+func (e Engine) stopped() error {
+	if e.Ctx != nil && e.Ctx.Err() != nil {
+		return context.Cause(e.Ctx)
+	}
+	return nil
 }
 
 type lane struct {

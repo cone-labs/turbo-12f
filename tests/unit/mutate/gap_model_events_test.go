@@ -244,7 +244,7 @@ func TestWithRunLockRefusesARunAnotherCommandHolds(t *testing.T) {
 	h := recordtest.New(t)
 	lanestate.Hold(t, h, model.RunLease("t"))
 	ran := false
-	err := model.WithRunLock(h, "t", func() error { ran = true; return nil })
+	err := model.WithRunLock(h, "t", func(context.Context) error { ran = true; return nil })
 	if err == nil || ran || !strings.Contains(err.Error(), "busy") {
 		t.Errorf("got %v (ran=%v), want the busy refusal without running fn", err, ran)
 	}
@@ -257,7 +257,7 @@ func TestWithRunLockRefusesABadTaskIDWithoutRunningTheCommand(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)
 	ran := false
-	err := model.WithRunLock(h, "../escape", func() error { ran = true; return nil })
+	err := model.WithRunLock(h, "../escape", func(context.Context) error { ran = true; return nil })
 	if err == nil || ran {
 		t.Errorf("got %v (ran=%v), want the id error without running fn", err, ran)
 	}
@@ -266,7 +266,7 @@ func TestWithRunLockRefusesABadTaskIDWithoutRunningTheCommand(t *testing.T) {
 func TestWithRunLockFreesTheLeaseWhenTheCommandEnds(t *testing.T) {
 	t.Parallel()
 	h := recordtest.New(t)
-	if err := model.WithRunLock(h, "t", func() error {
+	if err := model.WithRunLock(h, "t", func(context.Context) error {
 		if !h.LeaseHeld(model.RunLease("t")) {
 			t.Error("the lease is not held while the command runs")
 		}

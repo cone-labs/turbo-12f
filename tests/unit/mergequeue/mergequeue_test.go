@@ -141,7 +141,7 @@ func TestAnUnchangedStagingFastForwardsWithoutARecheck(t *testing.T) {
 	w := newWorld(t)
 	tip := w.lane("lane-1", "staging", map[string]string{"new.txt": "n\n"})
 	before := worktreeCount(t, w.repo)
-	res, err := mergequeue.Merge(w.input("lane-1", neverRecheck(t)))
+	res, err := mergequeue.Merge(context.Background(), w.input("lane-1", neverRecheck(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestAMovedStagingIsRebasedRecheckedAndFastForwarded(t *testing.T) {
 		}
 		return mergequeue.Outcome{Pass: true, Summary: "qc passed"}, nil
 	}
-	res, err := mergequeue.Merge(w.input("lane-1", recheck))
+	res, err := mergequeue.Merge(context.Background(), w.input("lane-1", recheck))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestATextConflictIsReturnedAndNothingMoves(t *testing.T) {
 	other := w.advance("staging", map[string]string{"app.txt": "line1\nstaging edit\nline3\n"})
 	git(t, w.repo, "branch", "-f", "staging", other)
 	before := worktreeCount(t, w.repo)
-	res, err := mergequeue.Merge(w.input("lane-1", neverRecheck(t)))
+	res, err := mergequeue.Merge(context.Background(), w.input("lane-1", neverRecheck(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestATextConflictIsReturnedAndNothingMoves(t *testing.T) {
 	if git(t, w.repo, "worktree", "prune", "--dry-run") != "" {
 		t.Fatal("stale worktree metadata")
 	}
-	again, err := mergequeue.Merge(w.input("lane-1", neverRecheck(t)))
+	again, err := mergequeue.Merge(context.Background(), w.input("lane-1", neverRecheck(t)))
 	if err != nil || again.Status != mergequeue.Conflict {
 		t.Fatalf("a second attempt: %v %+v", err, again)
 	}
@@ -262,7 +262,7 @@ func TestAFailedRecheckKeepsStagingWhereItWas(t *testing.T) {
 	other := w.advance("staging", map[string]string{"other.txt": "y\n"})
 	git(t, w.repo, "branch", "-f", "staging", other)
 	finding := record.Finding{ID: "qc-unit-1", Severity: record.Blocking, Message: "merged tree fails"}
-	res, err := mergequeue.Merge(w.input("lane-1", func(string, string) (mergequeue.Outcome, error) {
+	res, err := mergequeue.Merge(context.Background(), w.input("lane-1", func(string, string) (mergequeue.Outcome, error) {
 		return mergequeue.Outcome{Pass: false, Summary: "unit failed", Findings: []record.Finding{finding}}, nil
 	}))
 	if err != nil {
@@ -282,7 +282,7 @@ func TestARecheckErrorIsAnErrorAndNothingMoves(t *testing.T) {
 	w.lane("lane-1", "staging", map[string]string{"lane.txt": "x\n"})
 	other := w.advance("staging", map[string]string{"other.txt": "y\n"})
 	git(t, w.repo, "branch", "-f", "staging", other)
-	_, err := mergequeue.Merge(w.input("lane-1", func(string, string) (mergequeue.Outcome, error) {
+	_, err := mergequeue.Merge(context.Background(), w.input("lane-1", func(string, string) (mergequeue.Outcome, error) {
 		return mergequeue.Outcome{}, os.ErrDeadlineExceeded
 	}))
 	if err == nil || w.tip("staging") != other {
@@ -294,7 +294,7 @@ func TestStagingCheckedOutInAWorktreeFollowsTheFastForward(t *testing.T) {
 	w := newWorld(t)
 	git(t, w.repo, "checkout", "-q", "staging")
 	tip := w.lane("lane-1", "staging", map[string]string{"new.txt": "n\n"})
-	res, err := mergequeue.Merge(w.input("lane-1", neverRecheck(t)))
+	res, err := mergequeue.Merge(context.Background(), w.input("lane-1", neverRecheck(t)))
 	if err != nil || res.Status != mergequeue.Merged {
 		t.Fatalf("%v %+v", err, res)
 	}
@@ -312,11 +312,11 @@ func TestMergingAnAlreadyMergedLaneIsIdempotent(t *testing.T) {
 	other := w.advance("staging", map[string]string{"other.txt": "y\n"})
 	git(t, w.repo, "branch", "-f", "staging", other)
 	pass := func(string, string) (mergequeue.Outcome, error) { return mergequeue.Outcome{Pass: true}, nil }
-	first, err := mergequeue.Merge(w.input("lane-1", pass))
+	first, err := mergequeue.Merge(context.Background(), w.input("lane-1", pass))
 	if err != nil || first.Status != mergequeue.Merged {
 		t.Fatalf("%v %+v", err, first)
 	}
-	second, err := mergequeue.Merge(w.input("lane-1", neverRecheck(t)))
+	second, err := mergequeue.Merge(context.Background(), w.input("lane-1", neverRecheck(t)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,7 +348,7 @@ func TestMergesRunOneAtATimeAndTheSecondRebasesOntoTheFirst(t *testing.T) {
 		in := w.input(lane, slow)
 		in.CheckedTree = strings.Repeat("0", 40)
 		wg.Go(func() {
-			results[i], errs[i] = mergequeue.Merge(in)
+			results[i], errs[i] = mergequeue.Merge(context.Background(), in)
 		})
 	}
 	wg.Wait()
@@ -375,12 +375,12 @@ func TestMergeRefusesIncompleteInput(t *testing.T) {
 		"no branch":  {Home: w.home, Request: req, Repo: w.repo, Recheck: neverRecheck(t)},
 		"no home":    {Request: req, Repo: w.repo, Branch: "x", Recheck: neverRecheck(t)},
 	} {
-		if _, err := mergequeue.Merge(in); err == nil {
+		if _, err := mergequeue.Merge(context.Background(), in); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
 	}
 	in := w.input("no-such-lane", neverRecheck(t))
-	if _, err := mergequeue.Merge(in); err == nil || !strings.Contains(err.Error(), "no-such-lane") {
+	if _, err := mergequeue.Merge(context.Background(), in); err == nil || !strings.Contains(err.Error(), "no-such-lane") {
 		t.Errorf("unknown lane branch: %v", err)
 	}
 }
@@ -398,7 +398,7 @@ func TestMergeRefusesTamperedRequestRecord(t *testing.T) {
 		lines = append(lines, bytes.Replace(row.Line, []byte(`"title":"t"`), []byte(`"title":"tampered"`), 1))
 	}
 	dbtest.RewriteEvents(t, w.home.DB, record.RequestStream(req), lines)
-	if _, err := mergequeue.Merge(w.input("lane-1", neverRecheck(t))); err == nil || !strings.Contains(err.Error(), "integrity") {
+	if _, err := mergequeue.Merge(context.Background(), w.input("lane-1", neverRecheck(t))); err == nil || !strings.Contains(err.Error(), "integrity") {
 		t.Fatalf("tampered record should fail before merge, got err=%v", err)
 	}
 	if w.tip("staging") != before {

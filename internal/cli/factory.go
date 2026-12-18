@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -54,6 +55,7 @@ type runSession struct {
 	screenIDs        []string
 	checkSlots       int
 	shouldSkipReview bool
+	ctx              context.Context
 
 	outMu          sync.Mutex
 	mu             sync.Mutex
@@ -267,7 +269,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 		return err
 	}
 	defer record.ReleaseInto(&err, unlock)
-	err = withRunLocks(h, *req, func() error {
+	err = withRunLocks(h, *req, func(ctx context.Context) error {
 		if *answer != "" {
 			if err := orchestrator.AnswerLane(h, *req, *lane, *answer, *by); err != nil {
 				return err
@@ -281,7 +283,7 @@ func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 			return err
 		}
 		s := &runSession{
-			e: e, h: h, b: b, shouldSkipReview: *skipReview,
+			e: e, h: h, b: b, shouldSkipReview: *skipReview, ctx: ctx,
 			lanes: map[string]*sandbox.Lane{}, plans: map[string]*analyzer.Plan{},
 		}
 		snapshot := b.confirmed
@@ -487,12 +489,12 @@ func cmdRun(e env, set *flag.FlagSet, args []string) (err error) {
 			}
 			err = nil
 		} else {
-			err = orchestrator.Run(cfg, steps)
+			err = orchestrator.Run(ctx, cfg, steps)
 		}
 		for pass := 0; err == nil && s.shouldRunAgain && pass < 3; pass++ {
 			s.shouldRunAgain = false
 			fmt.Fprintf(e.stdout, "\nthe release started fix lanes: running them\n")
-			err = orchestrator.Run(cfg, steps)
+			err = orchestrator.Run(ctx, cfg, steps)
 		}
 		if errors.Is(err, orchestrator.ErrBlocked) {
 			fmt.Fprintf(e.stdout, "\nblocked: %v\nsee `t12 request report --home %s --request %s`\n", err, s.h.Dir, *req)
