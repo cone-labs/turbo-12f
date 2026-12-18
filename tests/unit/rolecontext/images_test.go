@@ -167,25 +167,6 @@ func TestStartEmptyTextAndZeroImagesRejected(t *testing.T) {
 	}
 }
 
-func TestStartAgyHarnessRejectsImagesExplicitly(t *testing.T) {
-	t.Parallel()
-	h := newHome(t)
-	tmp := t.TempDir()
-	img := writeTestPNG(t, tmp, "screen.png")
-
-	_, err := rolecontext.Start(h, "req-agy-img", "", rolecontext.Options{
-		Harness:  rolecontext.HarnessAgy,
-		Images:   []string{img},
-		RealHome: t.TempDir(),
-	})
-	if err == nil {
-		t.Fatal("expected explicit error for agy harness with images")
-	}
-	if !strings.Contains(strings.ToLower(err.Error()), "image") {
-		t.Fatalf("error %q should mention image incompatibility", err)
-	}
-}
-
 func TestResumeReloadsAttachedTurnImages(t *testing.T) {
 	t.Parallel()
 	h := newHome(t)

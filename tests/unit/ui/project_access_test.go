@@ -80,8 +80,8 @@ func TestProjectAccessEndpointsInviteUpdateRemoveAndSync(t *testing.T) {
 		t.Fatalf("viewer access page mismatch: %+v", vPage)
 	}
 	ePage := decode[projectAccessResp](t, a.get("/api/p/bakery-blog/access", editor))
-	if !ePage.CanManage || len(ePage.KnownUsers) != 0 || ePage.Mail {
-		t.Fatalf("non-operator editor should manage project without global knownUsers: %+v", ePage)
+	if !ePage.CanManage || !slices.Equal(ePage.KnownUsers, []string{"out@example.com"}) || ePage.Mail {
+		t.Fatalf("a project Admin who is not an Operator should manage the project and see the accounts not yet on it: %+v", ePage)
 	}
 	oPage := decode[projectAccessResp](t, a.get("/api/p/bakery-blog/access", op))
 	if !oPage.CanManage || !slices.Equal(oPage.KnownUsers, []string{"out@example.com"}) {

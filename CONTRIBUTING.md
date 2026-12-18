@@ -63,7 +63,8 @@ behaviour only.
 
 ### Database tests
 
-Tests that need Postgres (`dbtest.New(t)`, `recordtest`) read `T12_TEST_DATABASE_URL` and **skip** when it is unset. They
+Tests that need Postgres (`dbtest.New(t)`, `recordtest`) read `T12_TEST_DATABASE_URL` and **skip** when it is unset,
+unless `T12_REQUIRE_TEST_DB=1` (set in CI and by `scripts/setup.sh`), which makes them fail instead. They
 never read `DATABASE_URL`: that is the production Neon database, `dbtest` refuses a test URL equal to it, and tests
 that start `t12` as a child process hand it the test URL as its `DATABASE_URL`. Keep `DATABASE_URL` out of the
 environment you test in (`unset DATABASE_URL`), and never put `T12_TEST_DATABASE_URL` or `T12_DB_ENDPOINT` in

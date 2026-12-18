@@ -13,6 +13,7 @@ const bakeryTeam: TeamPage = {
   description: "Bakery team",
   created: 1700000000,
   createdBy: "op@example.com",
+  autoResolveTechnical: false,
   role: "admin",
   caps: { run: true, answer: true, notes: true, signOff: true, manage: true },
   canManage: true,

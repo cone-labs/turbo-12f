@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -120,6 +121,7 @@ func newApp(t *testing.T, with ...func(*ui.Server)) *app {
 		set(server)
 	}
 	srv := server.Handler()
+	t.Cleanup(server.Close)
 	return &app{t: t, srv: srv, acc: acc, home: h, log: log, clk: clk, calls: calls, origin: base}
 }
 
@@ -250,11 +252,24 @@ func (a *app) ensureTeam(session, project string) {
 	if err := a.acc.AssignProjectToTeam(u, project, wt.Slug); err != nil {
 		a.t.Fatal(err)
 	}
+	if _, err := a.acc.SetProjectVisibility(project, access.ProjectVisibility{
+		Draft:    access.TeamRoles(),
+		Building: access.TeamRoles(),
+		Done:     access.TeamRoles(),
+	}); err != nil {
+		a.t.Fatal(err)
+	}
 }
 
 func (a *app) admin(op, email, project string) string {
 	a.t.Helper()
 	session := a.member(op, email, project, "developer")
+	a.promoteToAdmin(op, email, project)
+	return session
+}
+
+func (a *app) promoteToAdmin(op, email, project string) {
+	a.t.Helper()
 	u, _, err := a.acc.User(op)
 	if err != nil {
 		a.t.Fatal(err)
@@ -274,7 +289,6 @@ func (a *app) admin(op, email, project string) string {
 	if err := a.acc.RespondToTeamInvite(access.User{Email: email}, wt.Slug, invite.ID, true); err != nil {
 		a.t.Fatal(err)
 	}
-	return session
 }
 
 type homePayload struct {
@@ -496,7 +510,7 @@ func TestAViewerReadsAndAnEditorsAnswerReachesTheFactoryUnderTheirName(t *testin
 	plain := decode[requestPayload](t, a.get("/api/r/"+bakeryReq, viewer))
 	detailed := decode[requestPayload](t, a.get("/api/r/"+bakeryReq+"?view=detailed", viewer))
 	if plain.ID != bakeryReq || plain.Project != "bakery-blog" || plain.Detailed || !detailed.Detailed || plain.Title != "Bakery blog: reader comments" ||
-		plain.Now == "" || plain.State != "asking" || len(plain.Steps) != 11 || plain.Lanes == nil || plain.OpenFindings == nil || plain.Recent == nil || plain.Access.Editor {
+		plain.Now == "" || plain.State != "asking" || !slices.Equal(plain.Steps, []string{"analyze", "engineer", "qa", "merge-policy", "merge", "deploy-dry-run"}) || plain.Lanes == nil || plain.OpenFindings == nil || plain.Recent == nil || plain.Access.Editor {
 		t.Errorf("plain and detailed request pages:\n%+v\n---\n%+v", plain, detailed)
 	}
 	decisions := decode[struct{ Decisions []decisionPayload }](t, a.get("/api/r/"+bakeryReq+"/decisions", viewer))
@@ -639,11 +653,15 @@ func TestTheEvidenceViewsFollowTheirAudienceAndTheScorecardWritesNothing(t *test
 	if acc := decode[struct{ Rows []any }](t, a.get("/api/r/"+bakeryReq+"/acceptance", viewer)); acc.Rows == nil {
 		t.Error("acceptance rows are null, not a list")
 	}
-	if rec := a.get("/api/r/"+bakeryReq+"/quality", viewer); rec.Code != http.StatusNotFound {
-		t.Errorf("the Viewer's Quality: %d", rec.Code)
+	if rec := a.get("/api/r/"+bakeryReq+"/quality", viewer); rec.Code != http.StatusOK {
+		t.Errorf("the team member's Quality: %d", rec.Code)
 	}
-	if rec := a.get("/api/scorecard", viewer); rec.Code != http.StatusNotFound {
-		t.Errorf("the Viewer's Scorecard: %d", rec.Code)
+	if rec := a.get("/api/scorecard", viewer); rec.Code != http.StatusOK {
+		t.Errorf("the team member's Scorecard: %d", rec.Code)
+	}
+	client := a.member(op, "client@example.com", "bakery-blog", "client")
+	if rec := a.get("/api/r/"+bakeryReq+"/quality", client); rec.Code != http.StatusForbidden {
+		t.Errorf("the client's Quality: %d", rec.Code)
 	}
 	before, _ := a.home.Events(bakeryReq)
 	for _, path := range []string{"/api/scorecard", "/api/scorecard?view=detailed&days=7", "/api/r/" + bakeryReq + "/quality"} {
@@ -793,12 +811,9 @@ func TestPreferencesAreReadByTheTeamAndChangedByOperatorsThroughConfigSet(t *tes
 	if !strings.HasPrefix(calls[1], "config|approve|") || !strings.HasSuffix(calls[1], "|--by|lan@example.com|--why|ok|--operator-checked|") {
 		t.Fatalf("approval handed to t12: %s", calls[1])
 	}
-	st, _ := a.acc.Read()
-	if err := a.acc.SetOperator(operatorOf(st), "viewer@example.com", true); err != nil {
-		t.Fatal(err)
-	}
+	a.promoteToAdmin(op, "viewer@example.com", "bakery-blog")
 	if rec := a.post("/api/p/bakery-blog/preferences/decide", decide, op); rec.Code != http.StatusConflict {
-		t.Errorf("with a second Operator, the author approved their own safety change: %d", rec.Code)
+		t.Errorf("with a second Admin, the author approved their own safety change: %d", rec.Code)
 	}
 	if rec := a.post("/api/p/bakery-blog/preferences", url.Values{"key": {"budgets.diff_cap_lines"}, "value": {"0"}, "why": {"disable cap"}}, op); rec.Code != http.StatusOK {
 		t.Fatalf("save diff cap: %d %s", rec.Code, rec.Body.String())

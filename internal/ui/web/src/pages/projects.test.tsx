@@ -17,7 +17,7 @@ afterEach(() => {
   teardownShellTestEnv()
 })
 
-const row = { project: "shop", now: "Being built", state: "building", tasksDone: 0, tasksTotal: 0, updated: 1, fullTitle: "" }
+const row = { project: "shop", now: "Being built", state: "building", tasksDone: 0, tasksTotal: 0, updated: 1, fullTitle: "", canDelete: false }
 
 const home: Home = {
   ...emptyHome,

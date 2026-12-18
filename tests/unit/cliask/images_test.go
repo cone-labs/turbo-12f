@@ -9,10 +9,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/cone-labs/turbo-12f/internal/cli"
+	"github.com/cone-labs/turbo-12f/internal/omprpc"
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/record/recordtest"
@@ -76,10 +77,17 @@ func TestAskImageFlagUsageAndValidationErrors(t *testing.T) {
 	}
 }
 
-func TestAskImageOnlyStartAndAnswerFlowViaCLI(t *testing.T) {
-	t.Setenv("T12_HARNESS", "agy")
+func TestAskImageOnlyStartAndAnswerReachTheModelViaCLI(t *testing.T) {
 	h := recordtest.New(t)
-	deps := cli.Deps{DB: h.DB}
+	var sent [][]string
+	deps := cli.Deps{DB: h.DB, AskSession: func(s omprpc.Spec) omprpc.Outcome {
+		var names []string
+		for _, img := range s.Images {
+			names = append(names, img.Name)
+		}
+		sent = append(sent, names)
+		return omprpc.Outcome{Status: omprpc.StatusError, Detail: "the model is down"}
+	}}
 	imgDir := t.TempDir()
 	shot := makePNGFile(t, imgDir, "wireframe.png")
 	prodDir := filepath.Join(t.TempDir(), "repo")
@@ -95,10 +103,10 @@ func TestAskImageOnlyStartAndAnswerFlowViaCLI(t *testing.T) {
 	const reqID = "r-20261125-120000-aa11"
 	code := cli.Main([]string{"ask", "--home", h.Dir, "--id", reqID, "--project-dir", prodDir, "--image", shot}, &out, &errb, deps)
 	if code == 0 {
-		t.Fatal("expected agy harness to error explicitly when image is attached")
+		t.Fatal("ask succeeded although the model session failed")
 	}
-	if !strings.Contains(strings.ToLower(errb.String()), "image") {
-		t.Fatalf("expected explicit image incompatibility error, got stderr=%q", errb.String())
+	if len(sent) != 1 || !slices.Equal(sent[0], []string{"wireframe.png"}) {
+		t.Fatalf("images sent to the model = %v, want [[wireframe.png]]", sent)
 	}
 
 	events, err := h.Events(reqID)
@@ -142,10 +150,10 @@ func TestAskImageOnlyStartAndAnswerFlowViaCLI(t *testing.T) {
 	shot2 := makePNGFile(t, imgDir, "detail.png")
 	code = cli.Main([]string{"ask", "--home", h.Dir, "--request", reqID, "--image", shot2}, &out, &errb, deps)
 	if code == 0 {
-		t.Fatal("expected agy harness error on image-only --answer")
+		t.Fatal("answer succeeded although the model session failed")
 	}
-	if !strings.Contains(strings.ToLower(errb.String()), "image") {
-		t.Fatalf("expected image error on --answer, got stderr=%q", errb.String())
+	if len(sent) != 2 || !slices.Contains(sent[1], "detail.png") {
+		t.Fatalf("images sent to the model = %v, want detail.png in the answer turn", sent)
 	}
 	events, err = h.Events(reqID)
 	if err != nil {

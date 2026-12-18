@@ -166,6 +166,23 @@ start_pg() {
   [ "$ready" = 1 ] || die "Docker container $docker_container did not become ready"
 }
 
+# Parallel test packages drop scratch schemas of ~100 tables each with CASCADE; the default 64 lock slots per
+# transaction run out ("out of shared memory", SQLSTATE 53200).
+max_locks=1024
+ensure_locks() {
+  local have
+  have="$(psql_admin -d postgres -tAc 'SHOW max_locks_per_transaction')"
+  [ "$have" -ge "$max_locks" ] && return 0
+  say "test-db: raising max_locks_per_transaction from $have to $max_locks (restarts PostgreSQL)"
+  psql_admin -d postgres -c "ALTER SYSTEM SET max_locks_per_transaction = $max_locks" >/dev/null
+  if [ "$backend" = "host" ]; then
+    "$pgbin/pg_ctl" -D "$data" -m fast -w -t 60 stop >/dev/null
+  else
+    docker stop "$docker_container" >/dev/null
+  fi
+  start_pg
+}
+
 ensure_db() {
   local target="$1"
   local reset_db="${2:-0}"
@@ -288,6 +305,7 @@ start)
   take_lock
   init_cluster
   start_pg
+  ensure_locks
   ensure_db "$db_name" 0
   start_shim
   check_through_shim
@@ -306,6 +324,7 @@ ensure-db)
   take_lock
   init_cluster
   start_pg
+  ensure_locks
   ensure_db "$target_db" "$reset_flag"
   start_shim
   ;;

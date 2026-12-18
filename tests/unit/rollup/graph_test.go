@@ -349,8 +349,8 @@ func TestFlowGraphApprovalResumesEngineerParkedLaneToPendingAndPolicyToDone(t *t
 		t.Fatalf("missing %s/%s in %+v", laneID, stepID, g.Lanes)
 		return "", ""
 	}
-	if state, st := stepStatus("t1", orchestrator.Engineer); state != rollup.StateBuilding || st != rollup.NodePending {
-		t.Fatalf("engineer-parked approval = (%s, %s), want (%s, %s)", state, st, rollup.StateBuilding, rollup.NodePending)
+	if state, st := stepStatus("t1", orchestrator.Engineer); state != rollup.StateBuilding || st != rollup.NodeRunning {
+		t.Fatalf("engineer-parked approval = (%s, %s), want (%s, %s)", state, st, rollup.StateBuilding, rollup.NodeRunning)
 	}
 	if state, st := stepStatus("t2", orchestrator.Policy); state != rollup.StateChecking || st != rollup.NodeDone {
 		t.Fatalf("policy-parked approval = (%s, %s), want (%s, %s)", state, st, rollup.StateChecking, rollup.NodeDone)

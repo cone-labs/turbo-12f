@@ -2,6 +2,7 @@ import { ArrowUp, Image as ImageIcon } from "@phosphor-icons/react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "@/api/client"
+import type { ExplainReply } from "@/api/types"
 import { formatModelName } from "@/components/agent-tile"
 import { BrandMark } from "@/components/brand"
 import { ConnectGate, useCan } from "@/components/connect-gate"
@@ -31,8 +32,6 @@ const maxQuestion = 2000
  * the chat asks for the answer until it is there. The server gives up on a worker after five minutes. */
 const explainPollMs = 2000
 const explainMaxWaitMs = 5 * 60 * 1000
-
-type ExplainReply = { answer?: string; pending?: string; model?: string }
 
 function wait(ms: number): Promise<void> {
   const { promise, resolve } = Promise.withResolvers<void>()

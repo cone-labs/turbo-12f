@@ -335,8 +335,9 @@ func TestRecordOutcomesBestEffortWritesOutcomesAndWarnsOnError(t *testing.T) {
 	}
 }
 
-func TestReportBugCompletesWithoutSpecGate(t *testing.T) {
+func TestReportBugCompletesWhenTheAdvisoryReviewFails(t *testing.T) {
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
+	t.Setenv(rolecontext.ReviewEnv, "warn")
 	t.Setenv("T12_HARNESS", "omp")
 	t.Setenv("T12_MODEL", "anthropic/claude-sonnet-5-5")
 
@@ -370,11 +371,11 @@ func TestReportBugCompletesWithoutSpecGate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var gateModels []string
+	reviews := 0
 	session := func(s omprpc.Spec) omprpc.Outcome {
-		if strings.HasPrefix(s.Prompt, "<change>") {
-			gateModels = append(gateModels, s.Argv[0])
-			return omprpc.Outcome{Status: omprpc.StatusError, Detail: "unexpected spec gate session"}
+		if strings.Contains(s.Prompt, "`"+rolecontext.JudgeToolName+"`") {
+			reviews++
+			return omprpc.Outcome{Status: omprpc.StatusError, Detail: "the review is down"}
 		}
 		var turn map[string]any
 		if err := json.Unmarshal([]byte(`{
@@ -428,7 +429,14 @@ func TestReportBugCompletesWithoutSpecGate(t *testing.T) {
 		"Submit button does nothing for Customers on the Home page when they Click submit. Keep Existing style and No redesign."); err != nil {
 		t.Fatalf("reportBug: %v", err)
 	}
-	if len(gateModels) != 0 {
-		t.Fatalf("gate models = %v, want 0 (blind spec gate removed)", gateModels)
+	if reviews != 1 {
+		t.Fatalf("reviews = %d, want the one advisory review of the ready plan", reviews)
+	}
+	events, err := h.Events(parentReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(events, func(ev record.Event) bool { return ev.Type == record.EvBugReported }) {
+		t.Fatalf("parent request has no %s event: %+v", record.EvBugReported, events)
 	}
 }

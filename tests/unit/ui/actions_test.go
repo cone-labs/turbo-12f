@@ -380,7 +380,7 @@ func TestExternalRequestLocksBlockUIDispatchWithoutSpawningT12(t *testing.T) {
 	unlockRunMerge := holdExternalLock(t, a.home, record.LockRunMerge, req)
 	unlockRun := holdExternalLock(t, a.home, record.LockRun, req)
 	mergeRec := a.post("/api/r/"+req+"/merge", nil, op)
-	if mergeRec.Code != http.StatusConflict || decode[errorBody](t, mergeRec).Error != "the build of this conversation is still running; release when it has ended" {
+	if mergeRec.Code != http.StatusConflict || decode[errorBody](t, mergeRec).Error != "the factory is still building this conversation; this opens when every part is built" {
 		t.Fatalf("merge while external run lock held = %d %s", mergeRec.Code, mergeRec.Body.String())
 	}
 	if buildRec := a.post("/api/r/"+req+"/build", nil, op); buildRec.Code != http.StatusConflict {
@@ -464,14 +464,18 @@ func TestRequestStatusPagesReflectExternalLocks(t *testing.T) {
 				t.Fatalf("%s GET %s = %+v, want busy=%v building=%v", label, path, got, wantBuild || wantAction, wantBuild)
 			}
 		}
-		for _, path := range []string{"/api/r/" + req + "/release", "/api/r/" + req + "/decisions", "/api/r/" + req + "/bugbash"} {
+		for path, wantBusy := range map[string]bool{
+			"/api/r/" + req + "/release":   wantAction,
+			"/api/r/" + req + "/bugbash":   wantAction,
+			"/api/r/" + req + "/decisions": wantBuild || wantAction,
+		} {
 			rec := a.get(path, op)
 			if rec.Code != http.StatusOK {
 				t.Fatalf("%s GET %s = %d %s", label, path, rec.Code, rec.Body.String())
 			}
 			got := decode[statusPayload](t, rec)
-			if got.Busy != wantAction {
-				t.Fatalf("%s GET %s = %+v, want busy=%v", label, path, got, wantAction)
+			if got.Busy != wantBusy {
+				t.Fatalf("%s GET %s = %+v, want busy=%v", label, path, got, wantBusy)
 			}
 		}
 		convRec := a.get("/api/r/"+req+"/conversation", op)

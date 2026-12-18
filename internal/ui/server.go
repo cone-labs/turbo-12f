@@ -110,7 +110,21 @@ type Server struct {
 
 func (s *Server) Idle() { s.signIns.Wait() }
 
+type syncWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (w *syncWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.w.Write(p)
+}
+
 func (s *Server) Handler() http.Handler {
+	if _, ok := s.Log.(*syncWriter); s.Log != nil && !ok {
+		s.Log = &syncWriter{w: s.Log}
+	}
 	s.Home = s.Home.WithEventCache()
 	s.startObserver()
 	s.startBoardSync()

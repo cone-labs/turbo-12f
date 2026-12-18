@@ -16,17 +16,15 @@ func TestStartBuildLaneAnswersPausedLaneWhileBuildIsBusy(t *testing.T) {
 	connectAI(t, f, "ada@example.com")
 
 	reqID := "r-parallel-1"
-	if _, err := f.srv.Home.Append(reqID, record.Event{
+	appendAll(t, f.srv.Home, reqID, record.Event{
 		Lane:   "t4",
 		Step:   orchestrator.Engineer,
 		Type:   record.EvProblem,
 		Detail: map[string]any{"reason": "waiting on person"},
-	}); err != nil {
-		t.Fatal(err)
-	}
+	})
 
 	f.srv.jobs.mu.Lock()
-	f.srv.jobs.byID[runJob(reqID)] = &job{isRunning: true}
+	f.srv.jobs.byID = map[string]*job{runJob(reqID): {isRunning: true}}
 	f.srv.jobs.mu.Unlock()
 
 	if err := f.srv.startBuildLane("ada@example.com", reqID, "t4", "Accept the change", false); err != nil {

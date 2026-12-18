@@ -26,6 +26,7 @@ const sampleTeamPage: TeamPage = {
   description: "Internal platform repos",
   created: 1700000000,
   createdBy: "op@example.com",
+  autoResolveTechnical: true,
   role: "admin",
   caps: { run: true, answer: true, notes: true, signOff: true, manage: true },
   canManage: true,

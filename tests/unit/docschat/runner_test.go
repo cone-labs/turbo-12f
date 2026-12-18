@@ -282,9 +282,25 @@ EOF
 	if err := <-pgDone; !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled Run err = %v, want context.Canceled", err)
 	}
-	if err := syscall.Kill(childPID, 0); !errors.Is(err, syscall.ESRCH) {
+	if !gone(childPID, 2*time.Second) {
 		_ = syscall.Kill(childPID, syscall.SIGKILL)
-		t.Fatalf("child pid %d survived process-group cancel (kill err = %v)", childPID, err)
+		t.Fatalf("child pid %d survived process-group cancel", childPID)
+	}
+}
+
+func gone(pid int, within time.Duration) bool {
+	for deadline := time.Now().Add(within); ; time.Sleep(10 * time.Millisecond) {
+		if errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
+			return true
+		}
+		if stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid)); err == nil {
+			if _, after, ok := strings.Cut(string(stat), ") "); ok && strings.HasPrefix(after, "Z") {
+				return true
+			}
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
 	}
 }
 

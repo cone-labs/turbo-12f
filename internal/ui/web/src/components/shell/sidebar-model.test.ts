@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test"
 import type { HomeRequest, InboxItem } from "@/api/types"
 import { buildSidebarModel } from "@/components/shell/sidebar-model"
 
-const base = { now: "Discussing", state: "draft", tasksDone: 0, tasksTotal: 0, updated: 1, fullTitle: "", repository: undefined }
+const base = { now: "Discussing", state: "draft", tasksDone: 0, tasksTotal: 0, updated: 1, fullTitle: "", repository: undefined, canDelete: false }
 const req = (over: Partial<HomeRequest> & { id: string }): HomeRequest => ({ ...base, title: over.id, project: "", ...over })
 
 const empty = { archivedRequests: [], heads: {}, seen: [], own: [], unassigned: [], hasTeam: false, inbox: [] }

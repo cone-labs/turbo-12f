@@ -26,7 +26,7 @@ export function TeamSettings({ d, syncAfterMutation }: { d: TeamPage; syncAfterM
   const setActiveTeam = useApp((s) => s.setActiveTeam)
   const [name, setName] = useState(d.name)
   const [description, setDescription] = useState(d.description ?? "")
-  const initialAutoResolve = d.autoResolveTechnical ?? true
+  const initialAutoResolve = d.autoResolveTechnical
   const [autoResolve, setAutoResolve] = useState(initialAutoResolve)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)

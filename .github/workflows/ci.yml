@@ -19,17 +19,36 @@ jobs:
         with:
           go-version: "1.27.4"
       - run: go build ./...
-      - run: go vet ./internal/... ./cmd/...
+      - run: go vet ./...
 
-  orchestrator-db:
+  go-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ui, unit, 0, 1, 2, 3]
+    env:
+      SHARDS: 4
+      T12_REQUIRE_TEST_DB: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.4"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - run: scripts/test-db.sh start
-      - run: eval "$(scripts/test-db.sh env)" && go test ./tests/unit/orchestrator/ -count=1
+      - name: go test -race (shard ${{ matrix.shard }})
+        run: |
+          eval "$(scripts/test-db.sh env)"
+          heavy='^github.com/cone-labs/turbo-12f/(internal/ui|tests/unit)$'
+          case "${{ matrix.shard }}" in
+            ui) pkgs=./internal/ui/ ;;
+            unit) pkgs=./tests/unit/ ;;
+            *) pkgs=$(go list ./internal/... ./cmd/... ./pkg/... ./tests/unit/... | grep -Ev "$heavy" | awk -v n="$SHARDS" -v i="${{ matrix.shard }}" 'NR % n == i') ;;
+          esac
+          go test -short -race -count=1 -timeout 45m $pkgs
 
   templates:
     runs-on: ubuntu-latest
