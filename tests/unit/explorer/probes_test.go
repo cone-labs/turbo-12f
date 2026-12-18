@@ -136,6 +136,9 @@ func (f fixture) serve(t *testing.T) string {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		body, ok := f[r.URL.Path]
 		if !ok {
+			body, ok = f["*"]
+		}
+		if !ok {
 			http.NotFound(w, r)
 			return
 		}
@@ -325,6 +328,23 @@ func TestTheReachProbeNamesTheExpectedScreensNoClickReaches(t *testing.T) {
 	}
 	if clean := runScript(t, modules, "reach.mjs", app, `[{"id":"howto-screen","title":"How to play"}]`); strings.Contains(clean, "FINDING ") || !strings.Contains(clean, "reach ok") {
 		t.Errorf("a reachable screen is reported:\n%s", clean)
+	}
+}
+
+func TestTheReachProbeAnswersAnErrorPageByAskingForAnAddressThatDoesNotExist(t *testing.T) {
+	modules := playwrightDir(t)
+	screens := `[{"id":"not-found","title":"Not Found (404)"},{"id":"error","title":"Error state"}]`
+	withPage := fixture{"/": title + `<a href="/howto">How to play</a>`, "/howto": `<h1>How to play</h1><a href="/">Home</a>`}
+	if out := runScript(t, modules, "reach.mjs", withPage.serve(t), screens); strings.Contains(out, "FINDING ") || !strings.Contains(out, "reach ok") {
+		t.Errorf("an app that answers a missing address with its 404 page is reported:\n%s", out)
+	}
+	withoutPage := fixture{"/": title + `<a href="/howto">How to play</a>`, "/howto": `<h1>How to play</h1><a href="/">Home</a>`, "*": title + `<a href="/howto">How to play</a>`}
+	out := runScript(t, modules, "reach.mjs", withoutPage.serve(t), screens)
+	if !strings.Contains(out, `FINDING screen-unreachable: the spec names the screen "not-found"`) {
+		t.Errorf("an app that shows its home page for a missing address has no 404 page, and the finding is missing:\n%s", out)
+	}
+	if strings.Contains(out, `screen "error"`) {
+		t.Errorf("an error state no click or address can trigger is reported:\n%s", out)
 	}
 }
 
