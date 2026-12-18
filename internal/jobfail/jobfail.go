@@ -4,9 +4,11 @@ import (
 	"cmp"
 	"errors"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -61,8 +63,8 @@ func outputLine(lines []string) string {
 			return truncate(trimmed)
 		}
 	}
-	for i := len(lines) - 1; i >= 0; i-- {
-		trimmed := strings.TrimSpace(lines[i])
+	for _, line := range slices.Backward(lines) {
+		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, WorkerStartedPrefix) || strings.HasPrefix(trimmed, CredentialsReadyPrefix) {
 			continue
 		}
@@ -84,13 +86,4 @@ func isBareExitStatus(msg string) bool {
 	return true
 }
 
-func truncate(s string) string {
-	if len(s) <= maxMessageRunes {
-		return s
-	}
-	r := []rune(s)
-	if len(r) <= maxMessageRunes {
-		return s
-	}
-	return string(r[:maxMessageRunes])
-}
+func truncate(s string) string { return textclip.Clip(s, maxMessageRunes, "") }

@@ -62,8 +62,7 @@ func (h Home) WithLease(name string, ttl, wait time.Duration, fn func(ctx contex
 			return fn(ctx)
 		})
 		if ran && errors.Is(err, db.ErrLeaseLost) {
-			var lost *leaseLostError
-			if !errors.As(err, &lost) {
+			if _, ok := errors.AsType[*leaseLostError](err); !ok {
 				err = &leaseLostError{name: name, err: err}
 			}
 		}

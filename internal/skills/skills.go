@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -300,7 +301,7 @@ func ParsePin(name string, pin any) (Pin, error) {
 
 func isRegular(h *tar.Header) bool {
 	switch h.Typeflag {
-	case tar.TypeReg, tar.TypeRegA, tar.TypeCont, tar.TypeGNUSparse:
+	case tar.TypeReg, tar.TypeCont, tar.TypeGNUSparse:
 		return true
 	}
 	return false
@@ -550,11 +551,7 @@ func Build(name string, pin Pin, stream io.Reader, lim Limits) (map[string][]byt
 
 func Layout(dest, name string, files map[string][]byte) error {
 	root := filepath.Join(dest, name)
-	rels := make([]string, 0, len(files))
-	for rel := range files {
-		rels = append(rels, rel)
-	}
-	slices.Sort(rels)
+	rels := slices.Sorted(maps.Keys(files))
 	for _, rel := range rels {
 		target := filepath.Join(root, filepath.FromSlash(rel))
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {

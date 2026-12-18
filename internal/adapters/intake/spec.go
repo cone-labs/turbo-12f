@@ -2,6 +2,7 @@ package intake
 
 import (
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -9,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/common"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 // Python's \s (str.isspace); Go's \s is ASCII only.
@@ -49,13 +51,6 @@ func pyIsSpace(r rune) bool { return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x
 func pyStrip(s string) string { return strings.TrimFunc(s, pyIsSpace) }
 
 func pyFields(s string) []string { return strings.FieldsFunc(s, pyIsSpace) }
-
-func cutRunes(s string, n int) string {
-	if r := []rune(s); len(r) > n {
-		return string(r[:n])
-	}
-	return s
-}
 
 func pyList(items []string) string {
 	quoted := make([]string, len(items))
@@ -168,7 +163,7 @@ func SpecCheck(body, idPrefix string, dependsText bool) (*Fields, []string, []st
 	}
 	if len(openQuestions) > 0 {
 		refusals = append(refusals, fmt.Sprintf("open questions are left: %s; decide them and record the choice under Decisions",
-			common.PyRepr(cutRunes(openQuestions[0], 200))))
+			common.PyRepr(textclip.Clip(openQuestions[0], 200, ""))))
 	}
 	fields := &Fields{Criteria: criteria}
 	touches := labelled["touches"]
@@ -189,7 +184,7 @@ func SpecCheck(body, idPrefix string, dependsText bool) (*Fields, []string, []st
 		for _, t := range touches {
 			set[filepath.Clean(t)] = true
 		}
-		fields.Touches = sortedKeys(set)
+		fields.Touches = slices.Sorted(maps.Keys(set))
 	}
 	depends, hasDepends := labelled["depends_on"]
 	switch {
@@ -218,22 +213,13 @@ func SpecCheck(body, idPrefix string, dependsText bool) (*Fields, []string, []st
 			for _, id := range ids {
 				set[id] = true
 			}
-			fields.DependsOn = sortedKeys(set)
+			fields.DependsOn = slices.Sorted(maps.Keys(set))
 		}
 	}
 	if len(refusals) > 0 {
 		return nil, refusals, warnings
 	}
 	return fields, refusals, warnings
-}
-
-func sortedKeys(set map[string]bool) []string {
-	keys := make([]string, 0, len(set))
-	for k := range set {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 type blocker struct {
@@ -265,7 +251,7 @@ func relationRefusals(is issue, repo, idPrefix string) ([]string, []string) {
 	for _, b := range is.BlockedBy {
 		name := fmt.Sprintf("%s#%d", b.Repo, b.Number)
 		switch {
-		case strings.ToLower(b.Repo) != strings.ToLower(repo):
+		case !strings.EqualFold(b.Repo, repo):
 			refusals = append(refusals, fmt.Sprintf("it is blocked by %s in another repository, which the queue cannot see", name))
 		case b.State == "open":
 			ids[fmt.Sprintf("%s-%d", idPrefix, b.Number)] = true
@@ -273,7 +259,7 @@ func relationRefusals(is issue, repo, idPrefix string) ([]string, []string) {
 			refusals = append(refusals, fmt.Sprintf("it is blocked by %s, which was closed without landing", name))
 		}
 	}
-	return sortedKeys(ids), refusals
+	return slices.Sorted(maps.Keys(ids)), refusals
 }
 
 func issueToTask(is issue, adapter, repo, idPrefix string, dependsText bool, projects []string) (taskID string, task map[string]any, problem string, warnings []string) {
@@ -281,7 +267,7 @@ func issueToTask(is issue, adapter, repo, idPrefix string, dependsText bool, pro
 	fields, refusals, warnings := SpecCheck(is.Body, idPrefix, dependsText)
 	native, more := relationRefusals(is, repo, idPrefix)
 	refusals = append(refusals, more...)
-	title := cutRunes(strings.Join(pyFields(is.Title), " "), 200)
+	title := textclip.Clip(strings.Join(pyFields(is.Title), " "), 200, "")
 	if title == "" {
 		refusals = append(refusals, "the issue has no title")
 	}
@@ -322,7 +308,7 @@ func issueToTask(is issue, adapter, repo, idPrefix string, dependsText bool, pro
 		task["project"] = project
 	}
 	if len(depends) > 0 {
-		task["depends_on"] = sortedKeys(depends)
+		task["depends_on"] = slices.Sorted(maps.Keys(depends))
 	}
 	return taskID, task, "", warnings
 }

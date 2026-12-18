@@ -3,6 +3,7 @@ package model
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -110,11 +111,7 @@ func RoleKind(run Run, role string) (string, error) {
 	}
 	spec, ok := roles[role]
 	if !ok {
-		names := make([]string, 0, len(roles))
-		for name := range roles {
-			names = append(names, name)
-		}
-		slices.Sort(names)
+		names := slices.Sorted(maps.Keys(roles))
 		return "", fmt.Errorf("role %s is not in this run; roles are %s", profile.Repr(role), profile.Repr(Anys(names)))
 	}
 	return spec.Kind, nil

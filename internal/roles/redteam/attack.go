@@ -130,7 +130,7 @@ func attack(in Input, commit string) (attackResult, error) {
 		}
 	}
 	if out, err := cageRun(in.app().StartScript()); err != nil {
-		return attackResult{}, fmt.Errorf("redteam: the build did not start in the lane cage: %v: %s", err, tailText(out, 400))
+		return attackResult{}, fmt.Errorf("redteam: the build did not start in the lane cage: %w: %s", err, tailText(out, 400))
 	}
 	defer cageRun(served.StopScript)
 

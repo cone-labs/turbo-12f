@@ -14,6 +14,7 @@ import (
 
 	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/imginput"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -98,11 +99,7 @@ const (
 func ObjectKey(sha string) string { return "feedback/" + sha }
 
 func clip(s string, limit int) string {
-	s = strings.ToValidUTF8(strings.TrimSpace(s), "")
-	if utf8.RuneCountInString(s) <= limit {
-		return s
-	}
-	return string([]rune(s)[:limit])
+	return textclip.Clip(strings.ToValidUTF8(strings.TrimSpace(s), ""), limit, "")
 }
 
 func (d *Draft) clean() error {

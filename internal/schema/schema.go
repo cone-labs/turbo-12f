@@ -174,11 +174,7 @@ func validate(s S, v any, path string, out *[]Violation) {
 			return
 		}
 		props, _ := s["properties"].(map[string]any)
-		var keys []string
-		for k := range obj {
-			keys = append(keys, k)
-		}
-		slices.Sort(keys)
+		keys := slices.Sorted(maps.Keys(obj))
 		if required, ok := s["required"].([]any); ok {
 			for _, r := range required {
 				name, ok := r.(string)

@@ -122,7 +122,7 @@ func nextURL(header http.Header) (string, error) {
 		}
 		start, end := strings.Index(part, "<"), strings.Index(part, ">")
 		if start < 0 || end < 0 {
-			return "", errors.New("Link header has a next page without a <url>")
+			return "", errors.New("the Link header has a next page without a <url>")
 		}
 		if end < start {
 			return "", nil

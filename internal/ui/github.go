@@ -128,8 +128,7 @@ func (e *upstreamError) Error() string { return e.err.Error() }
 func (e *upstreamError) Unwrap() error { return e.err }
 
 func (s *Server) denyGitHubCall(w http.ResponseWriter, err error) {
-	var gerr *ghcli.Error
-	if errors.As(err, &gerr) {
+	if _, ok := errors.AsType[*ghcli.Error](err); ok {
 		deny(w, githubErrorStatus(err), err.Error())
 		return
 	}
@@ -137,8 +136,7 @@ func (s *Server) denyGitHubCall(w http.ResponseWriter, err error) {
 }
 
 func githubCallError(err error) error {
-	var gerr *ghcli.Error
-	if errors.As(err, &gerr) {
+	if _, ok := errors.AsType[*ghcli.Error](err); ok {
 		return &actionError{status: githubErrorStatus(err), err: err}
 	}
 	return &upstreamError{err}

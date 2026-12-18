@@ -71,15 +71,6 @@ func (a Account) Deployer(project, repoDir string) Deployer {
 	return &AccountDeployer{Account: a, Project: project, RepoDir: repoDir}
 }
 
-type repoReader struct{ dir string }
-
-func (r repoReader) FileAt(commit, path string) ([]byte, error) {
-	return gitio.Exec.FileAt(r.dir, commit, path)
-}
-func (r repoReader) Files(commit, prefix string) ([]string, error) {
-	return gitio.Exec.Files(r.dir, commit, prefix)
-}
-
 type AccountDeployer struct {
 	Account Account
 	Project string

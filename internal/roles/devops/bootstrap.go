@@ -185,7 +185,7 @@ func remotesOf(dir string) map[string]string {
 	if err != nil {
 		return out
 	}
-	for _, name := range strings.Fields(names) {
+	for name := range strings.FieldsSeq(names) {
 		if url, err := gitio.Run(dir, "remote", "get-url", name); err == nil {
 			out[name] = url
 		}

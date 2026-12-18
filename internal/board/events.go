@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,12 +15,7 @@ import (
 var WebhookEvents = []string{"issues", "issue_comment", "pull_request", "pull_request_review", "pull_request_review_comment", "check_suite", "check_run"}
 
 func HandlesEvent(event string) bool {
-	for _, e := range WebhookEvents {
-		if e == event {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(WebhookEvents, event)
 }
 
 type eventUser struct {

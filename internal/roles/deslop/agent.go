@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -41,8 +42,6 @@ type HitVerdict struct {
 	Verdict string `json:"verdict"`
 	Reason  string `json:"reason"`
 }
-
-type LiteralVerdict = HitVerdict
 
 type agentAnswer struct {
 	Findings []AgentFinding `json:"findings"`
@@ -195,11 +194,7 @@ func agentPass(in Input, commit string, scripted []record.Finding, escapedGuards
 			Severity: record.ShouldFix, Rule: "DS-agent-" + f.Pattern, Path: f.Path, Line: f.Lines[0],
 			Message: fmt.Sprintf("%s (%s, lines %d-%d): %s Fix: %s", f.What, detail, f.Lines[0], f.Lines[1], f.Why, f.Fix)})
 	}
-	judged := make([]string, 0, len(verdictByID))
-	for id := range verdictByID {
-		judged = append(judged, id)
-	}
-	slices.Sort(judged)
+	judged := slices.Sorted(maps.Keys(verdictByID))
 	fresh, err := firstTime(in.Home, in.Request, in.Lane, "judged", judged)
 	if err != nil {
 		return res, err

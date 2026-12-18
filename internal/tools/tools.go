@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode"
@@ -304,7 +305,7 @@ func checkEntry(where string, e any, fields, required []field) []string {
 			problems = append(problems, fmt.Sprintf("%s is missing %s", where, profile.Repr(f.name)))
 		}
 	}
-	for _, k := range sortedKeys(entry) {
+	for _, k := range slices.Sorted(maps.Keys(entry)) {
 		if !slices.Contains(names(fields), k) {
 			problems = append(problems, fmt.Sprintf("%s has unexpected %s", where, profile.Repr(k)))
 		}
@@ -317,15 +318,6 @@ func checkEntry(where string, e any, fields, required []field) []string {
 		}
 	}
 	return problems
-}
-
-func sortedKeys(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 func Parse(text, kind string) (string, map[string]any, error) {
@@ -358,7 +350,7 @@ func Parse(text, kind string) (string, map[string]any, error) {
 			problems = append(problems, "missing arg "+profile.Repr(f.name))
 		}
 	}
-	for _, k := range sortedKeys(args) {
+	for _, k := range slices.Sorted(maps.Keys(args)) {
 		if !slices.Contains(names(spec), k) {
 			problems = append(problems, "unexpected arg "+profile.Repr(k))
 		}

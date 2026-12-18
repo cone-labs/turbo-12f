@@ -109,7 +109,7 @@ func linkDeps(run model.Run, worktree, checkout string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if rel, err := filepath.Rel(realWorktree, resolved); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		if rel, err := filepath.Rel(realWorktree, resolved); err != nil || !filepath.IsLocal(rel) {
 			return nil, fmt.Errorf("declared dependency %s resolves outside the worktree (to %s); verify_deps must name paths inside the worktree", dep, resolved)
 		}
 		if err := os.Symlink(resolved, target); err != nil {

@@ -94,10 +94,10 @@ func importConversation(ctx context.Context, e *importer.Env, req string, byDir 
 	var first, last Event
 	if len(lines) > 0 {
 		if err := json.Unmarshal(lines[0], &first); err != nil {
-			return fmt.Errorf("%s: first event: %v", dir, err)
+			return fmt.Errorf("%s: first event: %w", dir, err)
 		}
 		if err := json.Unmarshal(lines[len(lines)-1], &last); err != nil {
-			return fmt.Errorf("%s: last event: %v", dir, err)
+			return fmt.Errorf("%s: last event: %w", dir, err)
 		}
 		first, last = legacyEvent(first), legacyEvent(last)
 	}

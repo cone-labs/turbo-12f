@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -43,9 +44,7 @@ func tags(names ...string) []any {
 func atask(gid string, extra map[string]any) map[string]any {
 	data := map[string]any{"gid": gid, "name": "Fix greet", "notes": "", "html_notes": asanaHTML, "completed": false,
 		"permalink_url": "https://app.asana.example/0/P1/" + gid, "tags": tags("factory")}
-	for k, v := range extra {
-		data[k] = v
-	}
+	maps.Copy(data, extra)
 	return data
 }
 
@@ -341,7 +340,7 @@ func TestTheIntakeAdaptersImportOnlyTheStandardLibraryAndTheSharedHelpers(t *tes
 	t.Parallel()
 	const prefix = "github.com/cone-labs/turbo-12f/"
 	allowed := map[string]bool{prefix + "internal/adapters/common": true, prefix + "internal/store": true,
-		prefix + "internal/model": true, prefix + "internal/record": true}
+		prefix + "internal/model": true, prefix + "internal/record": true, prefix + "internal/textclip": true}
 	files, err := filepath.Glob(repo.Path("internal", "adapters", "intake", "*.go"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no sources: %v", err)

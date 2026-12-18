@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -365,8 +366,8 @@ func (s *Server) fetchStartIssues(rawIssues []string, target startTarget) ([]ghi
 func (s *Server) stageStartInputs(id string, sub turnSubmission, fetched []ghissue.Issue, singleSnap, multiSnap []byte, args []string) ([]string, func(), error) {
 	var cleanups []func()
 	runCleanups := func() {
-		for i := len(cleanups) - 1; i >= 0; i-- {
-			cleanups[i]()
+		for _, cleanup := range slices.Backward(cleanups) {
+			cleanup()
 		}
 	}
 	paths, imgCleanup, err := stageUploadImages(sub.images)

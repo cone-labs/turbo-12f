@@ -239,9 +239,9 @@ func TestEveryShapeOfMockDrawsAPageThatIsNotBlank(t *testing.T) {
 			for _, items := range []int{0, 3, 13} {
 				for _, screens := range []int{1, 6} {
 					spec := rolecontext.MockUISpec{Template: tpl, Mood: mood, Font: "an-unknown-font"}
-					for s := 0; s < screens; s++ {
+					for s := range screens {
 						sc := rolecontext.MockScreen{ID: "s" + strconv.Itoa(s)}
-						for i := 0; i < items; i++ {
+						for range items {
 							sc.Items = append(sc.Items, rolecontext.MockItem{Title: "item", Meta: "1"})
 						}
 						spec.Screens = append(spec.Screens, sc)

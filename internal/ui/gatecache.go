@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sync"
 
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/roles/release"
+	"github.com/cone-labs/turbo-12f/internal/safego"
 	"github.com/cone-labs/turbo-12f/internal/uistate"
 )
 
@@ -59,6 +61,24 @@ func convsStamp(convs []uistate.Conversation) string {
 		fmt.Fprintf(h, "%s:%d:%d:%d:%d;", c.ID, c.Stamp.Seq, c.Stamp.ModNano, c.Stamp.StateRev, c.Stamp.StateAt)
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+func (s *Server) readGateInputs() gateInputs {
+	if s.Cloud != nil {
+		return gateInputs{}
+	}
+	var gi gateInputs
+	var errs [3]error
+	var wg sync.WaitGroup
+	safego.GoErr(&wg, &errs[0], "conversations", func() { gi.list, errs[0] = s.state().Conversations(s.ctx()) })
+	safego.GoErr(&wg, &errs[1], "ledger stamp", func() { gi.ledger = s.ledgerStamp() })
+	safego.GoErr(&wg, &errs[2], "saved summaries", func() { gi.saved = s.savedSummaries() })
+	wg.Wait()
+	if errors.Join(errs[:]...) != nil {
+		return gateInputs{}
+	}
+	gi.convs = convsStamp(gi.list)
+	return gi
 }
 
 func (s *Server) gateStamp(ledger, convs, repo string) string {

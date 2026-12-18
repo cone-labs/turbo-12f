@@ -2,6 +2,7 @@ package adapterprofile_test
 
 import (
 	"encoding/json"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -115,11 +116,7 @@ func TestABrokenPackageJSONIsAnErrorNotASilentSkip(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := repoAt{"bad": {"package.json": "{not json"}, "listy": {"package.json": "[]"}}
-	keys := []string{}
-	for commit := range src {
-		keys = append(keys, commit)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(src))
 	for _, commit := range keys {
 		if _, err := p.ApplicableSkills("red", src, commit); err == nil || !strings.Contains(err.Error(), "package.json") {
 			t.Errorf("%s: err = %v, want a package.json error", commit, err)

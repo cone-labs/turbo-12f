@@ -2,7 +2,8 @@ package drive
 
 import (
 	"fmt"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/common"
@@ -34,13 +35,11 @@ var BlindHiddenFields = []string{"test_globs", "protected_paths", "worktree"}
 
 func BlindPrompt(stdout string, context Context) (string, error) {
 	head := stdout
-	if i := strings.LastIndex(stdout, ContextMarker+"\n"); i >= 0 {
-		head = stdout[:i]
+	if before, _, ok := strings.CutLast(stdout, ContextMarker+"\n"); ok {
+		head = before
 	}
 	shown := make(map[string]any, len(context))
-	for k, v := range context {
-		shown[k] = v
-	}
+	maps.Copy(shown, context)
 	for _, k := range BlindHiddenFields {
 		delete(shown, k)
 	}
@@ -101,11 +100,7 @@ func protected(ctx Context) []string {
 
 func testCommands(ctx Context) [][]string {
 	tiers, _ := ctx["tiers"].(map[string]any)
-	names := make([]string, 0, len(tiers))
-	for name := range tiers {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(tiers))
 	out := [][]string{}
 	for _, name := range names {
 		tier, _ := tiers[name].(map[string]any)

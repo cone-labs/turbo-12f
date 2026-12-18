@@ -75,7 +75,3 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 	runner.RegisterSecret(c.CloudflareToken)
 	return c, nil
 }
-
-func (c Config) Configured() bool {
-	return c.CloudflareToken != "" && c.CloudflareAccount != "" || c.VercelToken != ""
-}

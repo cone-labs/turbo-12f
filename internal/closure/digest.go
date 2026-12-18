@@ -11,6 +11,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/metrics"
 	"github.com/cone-labs/turbo-12f/internal/orchestrator"
 	"github.com/cone-labs/turbo-12f/internal/record"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -226,13 +227,7 @@ func next(after []record.Event, lane, typ string) (record.Event, bool) {
 	return record.Event{}, false
 }
 
-func clip(s string) string {
-	s = strings.TrimSpace(s)
-	if r := []rune(s); len(r) > maxText {
-		return string(r[:maxText]) + "…"
-	}
-	return s
-}
+func clip(s string) string { return textclip.Clip(strings.TrimSpace(s), maxText, "…") }
 
 func tail[T any](xs []T) []T {
 	if len(xs) > maxItems {

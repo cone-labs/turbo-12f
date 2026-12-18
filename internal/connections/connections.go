@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -172,8 +173,6 @@ type Store struct {
 
 func Open(h record.Home) Store { return Store{Home: h, seal: projectenv.Open(h), now: time.Now} }
 
-func (s Store) WithKey(key string) Store { s.seal = s.seal.WithKey(key); return s }
-
 func (s Store) WithClock(now func() time.Time) Store { s.now = now; return s }
 
 func (s Store) ctx() context.Context { return context.Background() }
@@ -183,12 +182,7 @@ func aad(email, kind string) []byte { return []byte("user-connection\x00" + emai
 func normalize(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
 func validKind(kind string) bool {
-	for _, k := range Kinds {
-		if k == kind {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(Kinds, kind)
 }
 
 type credential map[string]string
@@ -284,9 +278,7 @@ func (s Store) Save(email, kind string, fields map[string]string, label string, 
 		return fmt.Errorf("%w: unknown connection %q", ErrBadInput, kind)
 	}
 	c := credential{}
-	for k, v := range fields {
-		c[k] = v
-	}
+	maps.Copy(c, fields)
 	if err := c.validate(kind); err != nil {
 		return err
 	}

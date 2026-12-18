@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -235,11 +236,7 @@ func GateText(g GateResult, checks *Checks) string {
 	fmt.Fprintf(&b, "## Release gate: %s\n\nStaging tree `%.12s`.\n\n", state, g.Tree)
 	if len(g.States) > 0 {
 		b.WriteString("| Request | Standing |\n|---|---|\n")
-		ids := make([]string, 0, len(g.States))
-		for id := range g.States {
-			ids = append(ids, id)
-		}
-		slices.Sort(ids)
+		ids := slices.Sorted(maps.Keys(g.States))
 		for _, id := range ids {
 			fmt.Fprintf(&b, "| %s | %s |\n", id, g.States[id])
 		}

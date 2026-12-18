@@ -324,3 +324,13 @@ func TestAFailureWhileTheFactoryIsUpIsNotReplacedByTheChatDatabase(t *testing.T)
 		t.Fatalf("got %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestClassifySendKeepsWhyTheSendWasHeld(t *testing.T) {
+	s := &Server{}
+	for _, cause := range []error{errBlocked, errDraining} {
+		got := s.classifySend(cause)
+		if !errors.Is(got, db.ErrTransient) || !errors.Is(got, cause) {
+			t.Fatalf("classifySend(%v) = %v, want a transient error that still wraps the cause", cause, got)
+		}
+	}
+}

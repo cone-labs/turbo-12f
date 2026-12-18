@@ -118,8 +118,7 @@ func (s *Service) pull(ctx context.Context, p Project, actor Actor, st *SyncStat
 		}
 		page = pg.NextPage
 	}
-	var rl *RateLimitError
-	if errors.As(failure, &rl) {
+	if rl, ok := errors.AsType[*RateLimitError](failure); ok {
 		st.RetryAfter = rl.RetryAfter
 	}
 	cur, err := s.Store.Sync(ctx, p.Name)

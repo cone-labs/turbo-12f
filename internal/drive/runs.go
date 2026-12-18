@@ -78,22 +78,27 @@ func (r *runsLogger) dispatchStart(runsDir string, now time.Time, lane, issue st
 	return pid, workerLog
 }
 
-func (r *runsLogger) dispatchEnd(runsDir string, now time.Time, pid int, workerLog, transcriptPath, status, detail string) {
+func (r *runsLogger) dispatchEnd(runsDir string, now time.Time, pid int, workerLog, transcriptPath, status, detail string) (err error) {
 	if runsDir == "" || pid == 0 {
-		return
+		return nil
 	}
 	stamp := now.UTC().Format("15:04:05")
 	r.appendRunnerLine(runsDir, now, fmt.Sprintf("[%s] pid=%d %s", stamp, pid, status))
 	if workerLog != "" {
-		f, err := os.OpenFile(workerLog, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err == nil {
-			defer f.Close()
-			if raw, err := os.ReadFile(transcriptPath); err == nil && len(raw) > 0 {
+		f, oerr := os.OpenFile(workerLog, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if oerr == nil {
+			defer func() {
+				if cerr := f.Close(); err == nil {
+					err = cerr
+				}
+			}()
+			if raw, rerr := os.ReadFile(transcriptPath); rerr == nil && len(raw) > 0 {
 				_, _ = f.Write(raw)
 			}
 			_, _ = fmt.Fprintf(f, "=== status=%s detail=%s ===\n", status, detail)
 		}
 	}
+	return nil
 }
 
 func (r *runsLogger) observeBoard(d *Driver, rows []Row) {

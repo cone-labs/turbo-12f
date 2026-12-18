@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -500,9 +501,7 @@ func (p *kanbanPass) openLanePR(ctx context.Context, lane string, want lanePR, e
 		return nil
 	}
 	detail := map[string]any{"repo": p.Repo, "number": pr.Number, "url": pr.URL, "head": want.Head, "base": want.Base}
-	for k, v := range extra {
-		detail[k] = v
-	}
+	maps.Copy(detail, extra)
 	if _, err := p.Home.Append(p.Request, record.Event{Lane: lane, Type: kanban.EvLanePROpened, Detail: detail}); err != nil {
 		return err
 	}

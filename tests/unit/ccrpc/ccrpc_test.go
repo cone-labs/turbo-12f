@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -137,9 +138,7 @@ var usage = obj{"claude-opus-5-5": obj{"inputTokens": 10, "outputTokens": 5, "ca
 
 func (p *fake) result(extra obj) {
 	f := obj{"type": "result", "subtype": "success", "is_error": false, "modelUsage": usage, "total_cost_usd": 0.25}
-	for k, v := range extra {
-		f[k] = v
-	}
+	maps.Copy(f, extra)
 	p.emit(f)
 }
 

@@ -342,3 +342,19 @@ func TestAPaletteMayBeColourValuesOrTheColoursThePersonNamed(t *testing.T) {
 		t.Errorf("a two-word reference was refused as a direction:\n%s", gap)
 	}
 }
+
+func TestWhenSeveralRulesBreakTheDesignerHearsTheSameOneEveryTime(t *testing.T) {
+	theme := designerMock().Theme
+	theme.Primary, theme.Accent = "#1a1a1a", "#1a1a1a"
+	pass := designPass{System: "geist", Brief: "x", Theme: &theme, Mood: "calm", Font: "sans"}
+	for range 100 {
+		_, err := mergeDesign(designerMock(), pass, designLocks{}, "")
+		if err == nil || !strings.Contains(err.Error(), "the primary color") {
+			t.Fatalf("both colours fail: want the primary first, got %v", err)
+		}
+		_, err = mergeDesign(designerMock(), pass, designLocks{Theme: true, Mood: true, Font: true}, "")
+		if err == nil || !strings.HasPrefix(err.Error(), "theme:") {
+			t.Fatalf("three locked fields changed: want theme first, got %v", err)
+		}
+	}
+}

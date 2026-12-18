@@ -28,7 +28,7 @@ func Install(t *testing.T) func() (argv []string, env map[string]string) {
 			t.Fatalf("the fake claude never ran: %v %v", errA, errE)
 		}
 		env := map[string]string{}
-		for _, kv := range strings.Split(string(e), "\n") {
+		for kv := range strings.SplitSeq(string(e), "\n") {
 			if k, v, ok := strings.Cut(kv, "="); ok {
 				env[k] = v
 			}

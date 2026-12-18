@@ -1,5 +1,7 @@
 package devseed
 
+import "maps"
+
 import "testing"
 
 func TestCheckLocalSafe(t *testing.T) {
@@ -52,12 +54,8 @@ func TestCheckLocalEnv(t *testing.T) {
 	}
 	getenv := func(extra map[string]string) func(string) string {
 		m := make(map[string]string, len(base)+len(extra))
-		for k, v := range base {
-			m[k] = v
-		}
-		for k, v := range extra {
-			m[k] = v
-		}
+		maps.Copy(m, base)
+		maps.Copy(m, extra)
 		return func(k string) string { return m[k] }
 	}
 	if err := CheckLocalEnv(getenv(nil)); err != nil {

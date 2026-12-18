@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/gitio"
@@ -17,6 +18,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/roles/codereview"
 	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
 	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 type CaptureInput struct {
@@ -287,8 +289,8 @@ func previousBlockingFindings(h record.Home, req, lane string, current record.Ro
 	if err != nil {
 		return nil
 	}
-	for i := len(reports) - 1; i >= 0; i-- {
-		r := reports[i]
+	for _, r := range slices.Backward(reports) {
+
 		if r.Role == "code-review" && r.Lane == lane && r.Verdict == record.Fail && r.Ended.Before(current.Ended) {
 			return r.Findings
 		}
@@ -407,10 +409,7 @@ func inferStrategistRoute(rep record.RoleReport, events []record.Event, lane str
 
 func firstLineSnippet(s string, maxLen int) string {
 	line := strings.TrimSpace(strings.SplitN(s, "\n", 2)[0])
-	if len(line) > maxLen {
-		return line[:maxLen]
-	}
-	return line
+	return textclip.ClipBytes(line, maxLen, "")
 }
 
 func sanitizeSlug(s string) string {

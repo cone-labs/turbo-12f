@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -398,11 +399,7 @@ type proposalInputs struct {
 }
 
 func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
-	keys := make([]string, 0, len(in.latestOutcome))
-	for k := range in.latestOutcome {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(in.latestOutcome))
 	counts, bads := map[string]int{}, map[string][]string{}
 	var outcomes []Outcome
 	for _, k := range keys {
@@ -423,11 +420,7 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 				Propose: t.Propose, Status: "proposed", Written: in.now, EvidenceIDs: bads[t.Kind]})
 		}
 	}
-	rulesSeen := make([]string, 0, len(in.approved))
-	for r := range in.approved {
-		rulesSeen = append(rulesSeen, r)
-	}
-	slices.Sort(rulesSeen)
+	rulesSeen := slices.Sorted(maps.Keys(in.approved))
 	for _, rule := range rulesSeen {
 		n := in.approved[rule] + in.sentBack[rule]
 		if n >= MergePolicyMin && float64(in.approved[rule])/float64(n) > MergePolicyApproved {
@@ -444,11 +437,7 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 			}
 		}
 	}
-	gNames := make([]string, 0, len(in.gProps))
-	for name := range in.gProps {
-		gNames = append(gNames, name)
-	}
-	slices.Sort(gNames)
+	gNames := slices.Sorted(maps.Keys(in.gProps))
 	seenGuardrail := map[string]bool{}
 	for _, name := range gNames {
 		gp := in.gProps[name]
@@ -488,11 +477,7 @@ func buildProposals(in proposalInputs) ([]Proposal, []Outcome, []string) {
 			Manifesto:   gp.Manifesto,
 		})
 	}
-	escKeys := make([]string, 0, len(in.escapedCauses))
-	for k := range in.escapedCauses {
-		escKeys = append(escKeys, k)
-	}
-	slices.Sort(escKeys)
+	escKeys := slices.Sorted(maps.Keys(in.escapedCauses))
 	for _, causeKey := range escKeys {
 		list := in.escapedCauses[causeKey]
 		reqSet := map[string]bool{}
@@ -761,11 +746,7 @@ func (sc Scorecard) Render() string {
 	}
 	fmt.Fprintf(&b, "Model use (volume): %d tokens, $%.2f. Work time: %s.\n\n", sc.Tokens, sc.USD, plainDuration(sc.Seconds))
 	b.WriteString("### Per role\n\n| Role | Runs | Passed | Failed | Blocked | Findings | Tokens | Time |\n|---|---|---|---|---|---|---|---|\n")
-	roles := make([]string, 0, len(sc.Roles))
-	for r := range sc.Roles {
-		roles = append(roles, r)
-	}
-	slices.Sort(roles)
+	roles := slices.Sorted(maps.Keys(sc.Roles))
 	for _, r := range roles {
 		s := sc.Roles[r]
 		fmt.Fprintf(&b, "| %s | %d | %d | %d | %d | %d | %d | %s |\n", r, s.Runs, s.Passed, s.Failed, s.Blocked, s.Findings, s.Tokens, plainDuration(s.Seconds))

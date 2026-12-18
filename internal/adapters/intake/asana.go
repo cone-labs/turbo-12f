@@ -104,7 +104,7 @@ func listAsana(env common.Env, apiBase, project, tag, token string) ([]issue, er
 func hasTag(tags any, tag string) bool {
 	list, _ := tags.([]any)
 	for _, t := range list {
-		if name, ok := t.(map[string]any); ok && strings.ToLower(common.Str(name["name"])) == strings.ToLower(tag) {
+		if name, ok := t.(map[string]any); ok && strings.EqualFold(common.Str(name["name"]), tag) {
 			return true
 		}
 	}

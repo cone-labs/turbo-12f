@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -99,8 +100,7 @@ func (b *Bucket) do(ctx context.Context, method, key string, body []byte) (*http
 	signV4(req, sum, b.keyID, b.secret, "auto", b.now())
 	resp, err := b.http.Do(req)
 	if err != nil {
-		var ue *url.Error
-		if errors.As(err, &ue) {
+		if ue, ok := errors.AsType[*url.Error](err); ok {
 			err = ue.Err
 		}
 		return nil, &transportError{err}
@@ -162,11 +162,7 @@ func signV4(req *http.Request, payloadSHA, keyID, secret, region string, at time
 	for k, v := range req.Header {
 		headers[strings.ToLower(k)] = strings.Join(v, ",")
 	}
-	names := make([]string, 0, len(headers))
-	for k := range headers {
-		names = append(names, k)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(headers))
 	var canonHeaders strings.Builder
 	for _, k := range names {
 		canonHeaders.WriteString(k + ":" + strings.TrimSpace(headers[k]) + "\n")

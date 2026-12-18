@@ -134,7 +134,7 @@ func cmdRetro(e env, set *flag.FlagSet, args []string) error {
 func boardRow(run model.Run) map[string]any {
 	tdd := model.Obj(run["tdd"])
 	return map[string]any{
-		"task_id": run["task_id"], "phase": run["phase"], "candidate": nilIfEmpty(model.Str(model.Obj(run["candidate"])["commit"])),
+		"task_id": run["task_id"], "phase": run["phase"], "candidate": store.NilIfEmpty(model.Str(model.Obj(run["candidate"])["commit"])),
 		"qc_step": qcStep(run), "tdd_step": tdd["step"], "cycle": tdd["cycle"], "unit": nil, "waiting": nil, "max_lanes": tdd["max_lanes"],
 	}
 }
@@ -143,14 +143,7 @@ func qcStep(run model.Run) any {
 	if run["phase"] != "qc" {
 		return nil
 	}
-	return nilIfEmpty(model.QCStepOf(run))
-}
-
-func nilIfEmpty(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
+	return store.NilIfEmpty(model.QCStepOf(run))
 }
 
 func budgetLeft(row map[string]any, run model.Run, done bool, opsSpentByLanes int) {

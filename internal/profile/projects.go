@@ -168,12 +168,7 @@ func (p Profile) checkProjects() error {
 }
 
 func (p Profile) ProjectNames() []string {
-	names := make([]string, 0, len(p.Projects))
-	for name := range p.Projects {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
+	return slices.Sorted(maps.Keys(p.Projects))
 }
 
 func globRoot(glob string) []string {

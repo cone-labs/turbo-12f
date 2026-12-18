@@ -23,7 +23,7 @@ func twoAlts() []spec.Alternative {
 
 func req(id string, p spec.Priority, serves []string, scenarios int) spec.Requirement {
 	r := spec.Requirement{ID: id, Title: id, Text: id, Priority: p, Source: spec.Said, Serves: serves}
-	for i := 0; i < scenarios; i++ {
+	for range scenarios {
 		r.Scenarios = append(r.Scenarios, spec.Scenario{ID: id + "-s", Name: "s", Given: []string{"g"}, When: []string{"w"}, Then: []string{"t"}})
 	}
 	return r

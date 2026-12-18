@@ -111,7 +111,7 @@ func ConnectRepo(h record.Home, opts ConnectOptions) (ConnectResult, error) {
 	name := cmp.Or(strings.TrimSpace(opts.Meta.Name), ref.Name)
 	defaultBranch := cmp.Or(opts.DefaultBranch, strings.TrimSpace(opts.Meta.DefaultBranch), project.DefaultMainBranch)
 	if err := ghrepo.ValidateBranchName(defaultBranch); err != nil {
-		return ConnectResult{}, fmt.Errorf("%w: %v", ErrBadInput, err)
+		return ConnectResult{}, fmt.Errorf("%w: %w", ErrBadInput, err)
 	}
 	cloneOrSync := opts.CloneOrSync
 	if cloneOrSync == nil {
@@ -234,7 +234,7 @@ func InitLocalProject(h record.Home, opts InitOptions) (ConnectResult, error) {
 	if raw := strings.TrimSpace(opts.Repository); raw != "" {
 		ref, err := ghrepo.ParseRepoRef(raw)
 		if err != nil {
-			return ConnectResult{}, fmt.Errorf("%w: %v", ErrBadInput, err)
+			return ConnectResult{}, fmt.Errorf("%w: %w", ErrBadInput, err)
 		}
 		repoSlug = ref.Slug()
 	}

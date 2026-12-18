@@ -17,7 +17,6 @@ import (
 )
 
 type world struct {
-	mu       sync.Mutex
 	commits  map[string]map[string]string
 	head     string
 	files    map[string]string
@@ -166,12 +165,7 @@ func (w *world) DiffStat(a, b string, paths []string) (string, error) {
 }
 
 func (w *world) TrackedFiles() ([]string, error) {
-	var out []string
-	for p := range w.commits[w.head] {
-		out = append(out, p)
-	}
-	slices.Sort(out)
-	return out, nil
+	return slices.Sorted(maps.Keys(w.commits[w.head])), nil
 }
 
 func contains(list []string, s string) bool {
@@ -181,11 +175,7 @@ func contains(list []string, s string) bool {
 const deleted = "<deleted>"
 
 func patchOf(files map[string]string) string {
-	paths := make([]string, 0, len(files))
-	for p := range files {
-		paths = append(paths, p)
-	}
-	slices.Sort(paths)
+	paths := slices.Sorted(maps.Keys(files))
 	var out strings.Builder
 	for _, p := range paths {
 		fmt.Fprintf(&out, "=== %s\n%s", p, files[p])

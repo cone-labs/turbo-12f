@@ -129,7 +129,7 @@ func classify(text string, qs []Question) verdict {
 
 func splitAnswer(text string) []string {
 	var out []string
-	for _, p := range strings.Split(text, ";") {
+	for p := range strings.SplitSeq(text, ";") {
 		if p = strings.TrimSpace(p); p != "" {
 			out = append(out, p)
 		}

@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -109,12 +110,7 @@ func (c *Conn) sendPassword(pw string) error {
 }
 
 func hasMechanism(list []byte, want string) bool {
-	for _, m := range strings.Split(string(list), "\x00") {
-		if m == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.Split(string(list), "\x00"), want)
 }
 
 func md5Password(user, password string, salt []byte) string {
@@ -137,9 +133,7 @@ type scramClient struct {
 
 func newScramClient(password string) *scramClient {
 	var raw [18]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		panic(err)
-	}
+	_, _ = rand.Read(raw[:])
 	return newScramClientNonce(password, base64.StdEncoding.EncodeToString(raw[:]))
 }
 
@@ -153,7 +147,7 @@ func (s *scramClient) next(serverFirst string) (string, error) {
 	s.serverFirst = serverFirst
 	var nonce, salt string
 	var iter int
-	for _, part := range strings.Split(serverFirst, ",") {
+	for part := range strings.SplitSeq(serverFirst, ",") {
 		k, v, ok := strings.Cut(part, "=")
 		if !ok {
 			continue
@@ -203,7 +197,7 @@ func (s *scramClient) verify(serverFinal string) error {
 	if s.saltedPasswd == nil {
 		return errors.New("pgwire: SCRAM final message before the exchange")
 	}
-	for _, part := range strings.Split(serverFinal, ",") {
+	for part := range strings.SplitSeq(serverFinal, ",") {
 		if e, ok := strings.CutPrefix(part, "e="); ok {
 			return fmt.Errorf("pgwire: SCRAM authentication failed: %s", e)
 		}

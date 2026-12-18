@@ -226,8 +226,8 @@ func jsResolvedDeps(commit string, readLock func(string) ([]byte, string, error)
 				return nil, fmt.Errorf("%s at %.12s: %w", lockPath, commit, err)
 			}
 			for k := range doc.Packages {
-				if idx := strings.LastIndex(k, "node_modules/"); idx >= 0 {
-					if name := k[idx+len("node_modules/"):]; name != "" {
+				if _, after, ok := strings.CutLast(k, "node_modules/"); ok {
+					if name := after; name != "" {
 						out[name] = true
 					}
 				}
@@ -893,15 +893,13 @@ func readTOMLValue(s string, i int) (string, []string, map[string]string, int) {
 	}
 	if s[i] == '{' {
 		fields := map[string]string{}
-		depth := 1
 		i++
-		for i < len(s) && depth > 0 {
+		for i < len(s) {
 			i = skipTOMLSpaceAndComments(s, i)
 			if i >= len(s) {
 				break
 			}
 			if s[i] == '}' {
-				depth--
 				i++
 				break
 			}

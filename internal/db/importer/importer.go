@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -145,11 +146,7 @@ func (s StepReport) summary() string {
 		status = "FAILED: " + s.Err.Error()
 	}
 	fmt.Fprintf(&b, "%-14s %s (%s)", s.Name, status, s.Duration.Round(time.Millisecond))
-	keys := make([]string, 0, len(s.Counts))
-	for k := range s.Counts {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(s.Counts))
 	for _, k := range keys {
 		fmt.Fprintf(&b, " %s=%d", k, s.Counts[k])
 	}

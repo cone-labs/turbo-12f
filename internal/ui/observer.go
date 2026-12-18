@@ -62,7 +62,7 @@ func (s *Server) observerEntries() ([]observer.Entry, error) {
 		c.entries = append(c.entries, e)
 		c.lastID = l.ID
 	}
-	return c.entries[:len(c.entries):len(c.entries)], nil
+	return slices.Clip(c.entries), nil
 }
 
 func (s *Server) observerLoop() *observer.Loop {

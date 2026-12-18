@@ -110,7 +110,7 @@ func sproutPhoneSpec() rolecontext.MockUISpec {
 func stressSpec(template string) rolecontext.MockUISpec {
 	long := strings.Repeat("Reconciliation", 6)
 	var many []rolecontext.MockItem
-	for i := 0; i < 40; i++ {
+	for i := range 40 {
 		many = append(many, tk(long[:20+i%30], "Project "+strings.Repeat("Z", i%9), "Today · 09:30 · 2h 30m · label-"+strings.Repeat("x", i%25)+" · another-label · yet-another-one"))
 	}
 	return rolecontext.MockUISpec{

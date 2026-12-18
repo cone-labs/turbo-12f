@@ -119,7 +119,7 @@ func EnsureInside(path, home string) (string, error) {
 	}
 	actual := filepath.Join(realDir, base)
 	rel, err := filepath.Rel(realHome, actual)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if err != nil || !filepath.IsLocal(rel) {
 		return "", fmt.Errorf("path escapes the state home: %s", path)
 	}
 	return actual, nil
@@ -140,41 +140,11 @@ func ReadJSONLines(path string) ([]map[string]any, error) {
 	return out, nil
 }
 
-func AppendJSONLine(path string, v any) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
+func NilIfEmpty(s string) any {
+	if s == "" {
+		return nil
 	}
-	line, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	_, err = f.Write(append(line, '\n'))
-	return err
-}
-
-func ReadJSONLinesAs[T any](path string) ([]T, error) {
-	rows, err := ReadJSONLines(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	out := make([]T, 0, len(rows))
-	for _, r := range rows {
-		data, _ := json.Marshal(r)
-		var v T
-		if err := json.Unmarshal(data, &v); err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, nil
+	return s
 }
 
 func LastLine(s string) string {

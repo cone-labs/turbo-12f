@@ -426,8 +426,8 @@ func TestExternalRequestLocksBlockUIDispatchWithoutSpawningT12(t *testing.T) {
 		if _, err := os.Stat(a.calls); !os.IsNotExist(err) {
 			t.Fatalf("t12 was unexpectedly invoked while %s locks held (stat err=%v)", tc.name, err)
 		}
-		for i := len(unlocks) - 1; i >= 0; i-- {
-			unlocks[i]()
+		for _, unlock := range slices.Backward(unlocks) {
+			unlock()
 		}
 	}
 
@@ -517,8 +517,8 @@ func TestRequestStatusPagesReflectExternalLocks(t *testing.T) {
 			unlocks = append(unlocks, holdExternalLock(t, a.home, kind, req))
 		}
 		checkAll(tc.wantBuild, tc.wantAction, tc.wantWorking, tc.label)
-		for i := len(unlocks) - 1; i >= 0; i-- {
-			unlocks[i]()
+		for _, unlock := range slices.Backward(unlocks) {
+			unlock()
 		}
 		checkAll(false, false, false, "after-"+tc.label)
 	}

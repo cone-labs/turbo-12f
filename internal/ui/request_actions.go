@@ -86,8 +86,7 @@ func (s *Server) writeActionResult(w http.ResponseWriter, err error) {
 		notFound(w)
 		return
 	}
-	var ae *actionError
-	if errors.As(err, &ae) {
+	if ae, ok := errors.AsType[*actionError](err); ok {
 		if ae.status == 0 || ae.status == http.StatusInternalServerError || infrastructureFailure(ae.err) {
 			s.fail(w, ae.err)
 			return
@@ -803,8 +802,7 @@ func (s *Server) releaseRequest(v viewer, id, verb, why string) error {
 }
 
 func denyForm(w http.ResponseWriter, err error) {
-	var tooBig *http.MaxBytesError
-	if errors.As(err, &tooBig) {
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 		deny(w, http.StatusRequestEntityTooLarge, "the message or images are too large")
 		return
 	}

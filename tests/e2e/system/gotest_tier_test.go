@@ -3,6 +3,7 @@ package system
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -93,11 +94,7 @@ func events(t *testing.T, stream string) map[string][]string {
 
 func eventsEqual(t *testing.T, got, want map[string][]string) {
 	t.Helper()
-	var pkgs []string
-	for p := range want {
-		pkgs = append(pkgs, p)
-	}
-	slices.Sort(pkgs)
+	pkgs := slices.Sorted(maps.Keys(want))
 	if len(got) != len(want) {
 		t.Errorf("got events of %d packages, want %d", len(got), len(want))
 	}

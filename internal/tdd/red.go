@@ -2,6 +2,7 @@ package tdd
 
 import (
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"sort"
@@ -273,11 +274,7 @@ func (e Engine) Red(args map[string]any) (string, error) {
 			created[p] = true
 		}
 	}
-	createdList := make([]string, 0, len(created))
-	for p := range created {
-		createdList = append(createdList, p)
-	}
-	sort.Strings(createdList)
+	createdList := slices.Sorted(maps.Keys(created))
 	tdd["created_tests"] = model.Anys(createdList)
 	blobs, err := repo.BlobMap(snapshot, isTest)
 	if err != nil {

@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -168,7 +169,7 @@ func TestEachWorkerRunsInAnIsolatedOmpSessionWithItsRolesTools(t *testing.T) {
 			t.Fatalf("transcript of %s: %v", e["type"], err)
 		}
 		var sawCall bool
-		for _, line := range strings.Split(string(transcript), "\n") {
+		for line := range strings.SplitSeq(string(transcript), "\n") {
 			if strings.Contains(line, `"dir":"out"`) && strings.Contains(line, `"type":"host_tool_call"`) {
 				sawCall = true
 			}
@@ -180,12 +181,7 @@ func TestEachWorkerRunsInAnIsolatedOmpSessionWithItsRolesTools(t *testing.T) {
 }
 
 func guardKeys(g map[string]any) []string {
-	keys := make([]string, 0, len(g))
-	for k := range g {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
+	return slices.Sorted(maps.Keys(g))
 }
 
 func TestGuardPoliciesFollowTheRoleKind(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -197,7 +198,7 @@ func skillWhen(where string, v any) (*When, error) {
 		return nil, fmt.Errorf(`%s: when must be null, {"dependency": name} or {"files": [globs]}`, where)
 	}
 	list := stringList(files)
-	if list == nil || len(list) == 0 || slices.Contains(list, "") {
+	if len(list) == 0 || slices.Contains(list, "") {
 		return nil, fmt.Errorf("%s: when.files must be a non-empty list of globs", where)
 	}
 	return &When{Files: list}, nil
@@ -224,16 +225,8 @@ func parseSkills(raw json.RawMessage, roles map[string]Role) (map[string]Skill, 
 	if !ok {
 		return nil, fmt.Errorf("%s: skills must be an object of skill name to pin", Path)
 	}
-	names := make([]string, 0, len(pins))
-	for name := range pins {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	roleNames := make([]string, 0, len(roles))
-	for name := range roles {
-		roleNames = append(roleNames, name)
-	}
-	slices.Sort(roleNames)
+	names := slices.Sorted(maps.Keys(pins))
+	roleNames := slices.Sorted(maps.Keys(roles))
 	out := make(map[string]Skill, len(pins))
 	for _, name := range names {
 		where := fmt.Sprintf("%s: skill %q", Path, name)

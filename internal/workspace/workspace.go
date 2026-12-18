@@ -40,8 +40,7 @@ func git(cwd string, input []byte, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
+		if _, ok := errors.AsType[*exec.ExitError](err); !ok {
 			return nil, fail("git %s: %v", args[0], err)
 		}
 		return nil, fail("git %s: %s", strings.Join(args, " "), strings.TrimSpace(stderr.String()))

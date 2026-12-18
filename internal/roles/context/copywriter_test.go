@@ -15,10 +15,9 @@ func pool(prefix string, n, words int) []string {
 }
 
 func goodCopy(screen string) copyScreen {
-	return copyScreen{Screen: screen, MockCopy: MockCopy{
+	return copyScreen{Screen: screen,
 		Headings: pool("Heading", 9, 3), Lines: pool("Line", 9, 12), Labels: pool("Label", 13, 2),
-		Actions: pool("Act", 6, 2), Names: pool("Name", 9, 1), Values: pool("Value", 13, 1),
-	}}
+		Actions: pool("Act", 6, 2), Names: pool("Name", 9, 1), Values: pool("Value", 13, 1)}
 }
 
 func TestACopyPassFillsEveryScreenAndOnlyAddsLists(t *testing.T) {

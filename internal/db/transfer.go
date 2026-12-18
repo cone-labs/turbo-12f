@@ -92,8 +92,7 @@ func (n NeonAPI) DataTransfer(ctx context.Context) (bytes int64, periodStart tim
 	req.Header.Set("Accept", "application/json")
 	resp, err := hc.Do(req)
 	if err != nil {
-		var ue *url.Error
-		if errors.As(err, &ue) {
+		if ue, ok := errors.AsType[*url.Error](err); ok {
 			err = ue.Err
 		}
 		return 0, time.Time{}, fmt.Errorf("neon api: %w", err)

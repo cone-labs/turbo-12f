@@ -340,11 +340,6 @@ func (s *Server) prefillGates(st access.State, v viewer, items []inboxInput, gat
 	}
 }
 
-func (s *Server) inboxFromEntries(st access.State, v viewer, items []inboxInput, gi gateInputs) []InboxItem {
-	out, _ := s.inboxSplit(st, v, items, gi)
-	return out
-}
-
 func (s *Server) inboxSplit(st access.State, v viewer, items []inboxInput, gi gateInputs) (out []InboxItem, paused map[string]bool) {
 	gates := map[string]gateEntry{}
 	s.prefillGates(st, v, items, gates, gi)

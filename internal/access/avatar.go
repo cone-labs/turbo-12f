@@ -22,10 +22,8 @@ func ValidAvatar(d string) bool {
 		return true
 	}
 	if name, ok := strings.CutPrefix(d, "preset:"); ok {
-		for _, p := range AvatarPresets {
-			if p == name {
-				return true
-			}
+		if slices.Contains(AvatarPresets, name) {
+			return true
 		}
 	}
 	return false

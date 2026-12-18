@@ -3,6 +3,7 @@ package unit
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"sort"
@@ -15,12 +16,7 @@ import (
 var ctxRoles = []string{"analyzer", "red", "green", "refactor", "reviewer-bugs", "reviewer-quality"}
 
 func keysOf(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 func withoutWorktree(t *testing.T, context map[string]any) string {

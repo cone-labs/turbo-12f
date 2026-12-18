@@ -54,9 +54,7 @@ func Open(in Input) (Result, error) {
 			return Result{}, err
 		}
 		did = append(did, "included AI authorship disclosure, automated gates summary, and bounded human review focus")
-		for _, w := range brief.Warnings {
-			notDone = append(notDone, w)
-		}
+		notDone = append(notDone, brief.Warnings...)
 		for _, pe := range brief.ProposalErrors {
 			notDone = append(notDone, "Guardrail proposal warning: "+pe)
 		}

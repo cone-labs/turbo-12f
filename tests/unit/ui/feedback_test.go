@@ -5,6 +5,7 @@ import (
 	"context"
 	"image/color"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -69,9 +70,7 @@ var reportFields = map[string]string{
 
 func fieldsWith(fields map[string]string, kv ...string) map[string]string {
 	out := map[string]string{}
-	for k, v := range fields {
-		out[k] = v
-	}
+	maps.Copy(out, fields)
 	for i := 0; i+1 < len(kv); i += 2 {
 		out[kv[i]] = kv[i+1]
 	}

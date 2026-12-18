@@ -291,22 +291,13 @@ func has(list []string, s string) bool {
 }
 
 func (w *World) TrackedFiles() ([]string, error) {
-	var out []string
-	for p := range w.at(w.head) {
-		out = append(out, p)
-	}
-	slices.Sort(out)
-	return out, nil
+	return slices.Sorted(maps.Keys(w.at(w.head))), nil
 }
 
 const Deleted = "<deleted>"
 
 func PatchOf(files map[string]string) string {
-	paths := make([]string, 0, len(files))
-	for p := range files {
-		paths = append(paths, p)
-	}
-	slices.Sort(paths)
+	paths := slices.Sorted(maps.Keys(files))
 	var out strings.Builder
 	for _, p := range paths {
 		fmt.Fprintf(&out, "=== %s\n%s", p, files[p])

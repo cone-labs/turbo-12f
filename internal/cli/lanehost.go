@@ -210,7 +210,7 @@ func (h stepHost) linkLaneDeps(repo, worktree, fork string) error {
 	return nil
 }
 
-func excludeFromGit(repo, dep string) error {
+func excludeFromGit(repo, dep string) (err error) {
 	common, err := gitio.Run(repo, "rev-parse", "--git-common-dir")
 	if err != nil {
 		return err
@@ -234,7 +234,11 @@ func excludeFromGit(repo, dep string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() {
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}()
 	lead := ""
 	if len(text) > 0 && !strings.HasSuffix(string(text), "\n") {
 		lead = "\n"

@@ -5,7 +5,6 @@ import (
 	"embed"
 	"fmt"
 	"strings"
-	"sync"
 
 	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/dbmigrate"
@@ -24,14 +23,10 @@ type Store struct {
 	db         *db.Client
 	objects    db.ObjectStore
 	isSeparate bool
-
-	mu         sync.Mutex
-	isMigrated bool
+	migrated   dbmigrate.Once
 }
 
 func New(c *db.Client, objects db.ObjectStore) *Store { return &Store{db: c, objects: objects} }
-
-func Configured(getenv func(string) string) bool { return strings.TrimSpace(getenv(EnvURL)) != "" }
 
 func Open(getenv func(string) string, factory *db.Client) (*Store, error) {
 	objects, err := db.ObjectsFromEnv()
@@ -68,15 +63,4 @@ func (s *Store) Version(ctx context.Context) (int, error) { return migrations.Ve
 
 func (s *Store) Migrate(ctx context.Context) ([]int, error) { return migrations.Migrate(ctx, s.db) }
 
-func (s *Store) ready(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.isMigrated {
-		return nil
-	}
-	if _, err := s.Migrate(ctx); err != nil {
-		return err
-	}
-	s.isMigrated = true
-	return nil
-}
+func (s *Store) ready(ctx context.Context) error { return migrations.Ready(ctx, s.db, &s.migrated) }

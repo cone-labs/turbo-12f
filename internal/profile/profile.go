@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -377,11 +378,7 @@ func checkTiers(where string, tiers map[string]Tier) error {
 	if _, ok := tiers["unit"]; !ok {
 		return fmt.Errorf("%s: tiers needs a unit tier", where)
 	}
-	names := make([]string, 0, len(tiers))
-	for name := range tiers {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(tiers))
 	for _, name := range names {
 		tier := tiers[name]
 		at := fmt.Sprintf("%s: tiers.%s", where, name)
@@ -431,10 +428,7 @@ func scopePaths(key string, paths []string) ([]string, error) {
 		}
 		seen[filepath.Clean(p)] = true
 	}
-	out := make([]string, 0, len(seen))
-	for p := range seen {
-		out = append(out, p)
-	}
+	out := slices.AppendSeq([]string{}, maps.Keys(seen))
 	slices.Sort(out)
 	return out, nil
 }
@@ -444,11 +438,7 @@ func roles(spec map[string]json.RawMessage) (map[string]Role, error) {
 	for name, kind := range BuiltinRoles {
 		out[name] = Role{Kind: kind, Skills: []string{}}
 	}
-	names := make([]string, 0, len(spec))
-	for name := range spec {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(spec))
 	for _, name := range names {
 		where := fmt.Sprintf("%s: role %q", Path, name)
 		if !nameRe.MatchString(name) {

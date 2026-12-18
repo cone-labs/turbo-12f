@@ -2,6 +2,7 @@ package access
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -97,11 +98,7 @@ func (wt WorkspaceTeam) adminCount() int {
 func (st State) DeleteBlockers(email string) []string {
 	email = Normalize(email)
 	var out []string
-	slugs := make([]string, 0, len(st.Workspaces))
-	for slug := range st.Workspaces {
-		slugs = append(slugs, slug)
-	}
-	slices.Sort(slugs)
+	slugs := slices.Sorted(maps.Keys(st.Workspaces))
 	for _, slug := range slugs {
 		wt := st.Workspaces[slug]
 		if wt.Members[email] != TeamAdmin || wt.adminCount() != 1 || len(wt.Members) < 2 {

@@ -26,19 +26,6 @@ var (
 	controlWordRe = regexp.MustCompile(`(?i)\b(?:buttons?|controls?|links?|toggles?|tabs?|menu items?)\b`)
 )
 
-func screenWords(s spec.ScreenBrief) []string {
-	words := []string{s.Title, s.Purpose, s.Content.Heading, s.PrimaryAction.Label, s.PrimaryAction.Effect}
-	words = append(words, s.Content.Words...)
-	words = append(words, s.Hierarchy...)
-	for _, st := range s.States {
-		words = append(words, st.Name, st.Sees)
-	}
-	for _, c := range s.Controls {
-		words = append(words, c.Label, c.Does)
-	}
-	return words
-}
-
 func controlWords(s spec.ScreenBrief) []string {
 	words := []string{s.PrimaryAction.Label}
 	for _, c := range s.Controls {
@@ -70,7 +57,7 @@ func checkDesignAgainstScreens(screens []spec.ScreenBrief, brief string) error {
 	}
 	for _, id := range ids {
 		line := lines[id]
-		for _, clause := range strings.Split(line, "\n") {
+		for clause := range strings.SplitSeq(line, "\n") {
 			if !controlWordRe.MatchString(clause) {
 				continue
 			}

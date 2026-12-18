@@ -3,6 +3,7 @@ package limits
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -24,18 +25,9 @@ func statText(label string, s *Summary, format string) string {
 	return fmt.Sprintf("%s p50 "+format+" p90 "+format+" max "+format, label, s.P50, s.P90, s.Max)
 }
 
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
-}
-
 func RouteText(routes map[string]int) string {
 	var parts []string
-	for _, route := range sortedKeys(routes) {
+	for _, route := range slices.Sorted(maps.Keys(routes)) {
 		parts = append(parts, fmt.Sprintf("%s %d", route, routes[route]))
 	}
 	return strings.Join(parts, ", ")
@@ -55,7 +47,7 @@ func TierLines(tr TierReport) []string {
 			line.label, stat.MedianS, stat.MaxS, stat.N, stat.LimitS))
 	}
 	var refusals []string
-	for _, check := range sortedKeys(tr.Slow) {
+	for _, check := range slices.Sorted(maps.Keys(tr.Slow)) {
 		refusals = append(refusals, fmt.Sprintf("%s %d", check, tr.Slow[check]))
 	}
 	if len(refusals) == 0 {
@@ -111,7 +103,7 @@ func ReportText(home string, data Data, rec *Recommendation) string {
 	if data.Tiers != nil {
 		lines = append(lines, TierLines(data.TierReport)...)
 	}
-	for _, repo := range sortedKeys(data.Integration) {
+	for _, repo := range slices.Sorted(maps.Keys(data.Integration)) {
 		p := data.Integration[repo]
 		routes := RouteText(p.Routes)
 		if routes != "" {

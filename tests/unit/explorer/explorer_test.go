@@ -1,6 +1,7 @@
 package explorer_test
 
 import (
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -176,9 +177,7 @@ func TestAVisualFindingCitesTheBriefAndBlocksWhenItsRecipeReplays(t *testing.T) 
 			"fragment":     func(f map[string]any) { f["brief_quote"] = "deep pine" },
 		} {
 			bad := map[string]any{}
-			for k, v := range visual {
-				bad[k] = v
-			}
+			maps.Copy(bad, visual)
 			mut(bad)
 			if ok, msg, _ := s.OnCall(explorer.Tool, map[string]any{"findings": []any{bad}, "explored": []any{}}); ok {
 				t.Errorf("%s: a visual finding that does not cite the brief was accepted", name)

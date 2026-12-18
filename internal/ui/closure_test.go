@@ -25,11 +25,10 @@ func TestClosureReportAndPromote(t *testing.T) {
 	if rec := h.do(http.MethodGet, base, h.opCookie, nil); rec.Code != http.StatusNotFound {
 		t.Fatalf("no report: status %d, want 404: %s", rec.Code, rec.Body)
 	}
-	rep := closure.Report{Request: id, Project: "shop", Answer: closure.Answer{
+	rep := closure.Report{Request: id, Project: "shop",
 		Summary: "Built checkout.", WentWell: []string{"merged"}, Failures: []closure.Failure{{What: "qc", HowOvercome: "fixed"}}, Improvements: []string{},
 		ProjectRules:   []closure.Item{{Title: "Ask for keys up front", Description: "The run blocked on a key."}},
-		FactoryLessons: []closure.Item{{Title: "Context creator asks for keys", Description: "Keys block runs."}},
-	}}
+		FactoryLessons: []closure.Item{{Title: "Context creator asks for keys", Description: "Keys block runs."}}}
 	if _, err := h.srv.Home.DB.PutDoc(ctx, closure.DocKind, id, rep, db.Any); err != nil {
 		t.Fatal(err)
 	}

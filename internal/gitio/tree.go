@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 type Tree struct{ Dir string }
@@ -374,14 +376,7 @@ func (t Tree) Merge(branch, message string) (commit string, conflicts []string, 
 		if text == "" {
 			text = strings.TrimSpace(obs.Stdout)
 		}
-		conflicts = []string{truncateRunes(text, 200)}
+		conflicts = []string{textclip.Clip(text, 200, "")}
 	}
 	return "", conflicts, nil
-}
-
-func truncateRunes(s string, n int) string {
-	if r := []rune(s); len(r) > n {
-		return string(r[:n])
-	}
-	return s
 }

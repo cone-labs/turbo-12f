@@ -2,6 +2,7 @@ package retro
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -267,11 +268,7 @@ func Collect(h record.Home) (Data, error) {
 		byRuns[question] = len(set)
 	}
 	for _, question := range byCount(byRuns, func(a, b string) bool { return a < b }) {
-		var names []string
-		for name := range escalations[question] {
-			names = append(names, name)
-		}
-		slices.Sort(names)
+		names := slices.Sorted(maps.Keys(escalations[question]))
 		data.Escalations = append(data.Escalations, Escalation{question, names})
 	}
 	if p := m.project(); p != nil {
@@ -298,11 +295,7 @@ func (d Data) FindingClasses() []string {
 
 func Proposals(d Data, minCount int) []Proposal {
 	var out []Proposal
-	names := make([]string, 0, len(d.Static))
-	for name := range d.Static {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(d.Static))
 	for _, name := range names {
 		if g := d.Static[name]; g.FailedRuns >= minCount {
 			out = append(out, Proposal{"static",
@@ -337,11 +330,7 @@ func Proposals(d Data, minCount int) []Proposal {
 				"put the answer in the task template or the acceptance criteria"})
 		}
 	}
-	projects := make([]string, 0, len(d.Integration))
-	for p := range d.Integration {
-		projects = append(projects, p)
-	}
-	slices.Sort(projects)
+	projects := slices.Sorted(maps.Keys(d.Integration))
 	for _, name := range projects {
 		if p := d.Integration[name]; p.Attempts >= minCount && p.Rate >= IntegrationRate {
 			out = append(out, Proposal{"integration",
@@ -354,11 +343,7 @@ func Proposals(d Data, minCount int) []Proposal {
 
 func ReportText(home string, d Data, found []Proposal) string {
 	lines := []string{"turbo-12f retro — " + home, fmt.Sprintf("runs read: %d", d.Runs), "", "Static checks:"}
-	names := make([]string, 0, len(d.Static))
-	for name := range d.Static {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(d.Static))
 	for _, name := range names {
 		g := d.Static[name]
 		timing := ""
@@ -380,11 +365,7 @@ func ReportText(home string, d Data, found []Proposal) string {
 		stops = []string{"none"}
 	}
 	lines = append(lines, "Stops: "+strings.Join(stops, ", "))
-	projects := make([]string, 0, len(d.Integration))
-	for p := range d.Integration {
-		projects = append(projects, p)
-	}
-	slices.Sort(projects)
+	projects := slices.Sorted(maps.Keys(d.Integration))
 	for _, name := range projects {
 		p := d.Integration[name]
 		routes := limits.RouteText(p.Routes)

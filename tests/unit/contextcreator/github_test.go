@@ -2,7 +2,6 @@ package contextcreator_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -259,7 +258,7 @@ func TestTheGitHubChannelNeedsTheTokenAndTheAPIAnswering(t *testing.T) {
 		t.Errorf("no token: %v", err)
 	}
 	g.Env.Environ = append(g.Env.Environ, "GITHUB_TOKEN=wrong")
-	if _, err := g.engine().Start(contextcreator.StartArgs{Repo: g.Repo.Dir, Project: "chatbridge", GitHub: "octo/chat#7"}); err == nil || !strings.Contains(err.Error(), fmt.Sprintf("could not read issue octo/chat#7")) {
+	if _, err := g.engine().Start(contextcreator.StartArgs{Repo: g.Repo.Dir, Project: "chatbridge", GitHub: "octo/chat#7"}); err == nil || !strings.Contains(err.Error(), "could not read issue octo/chat#7") {
 		t.Errorf("a refused token: %v", err)
 	}
 	if entries := g.conversations(); len(entries) != 0 {

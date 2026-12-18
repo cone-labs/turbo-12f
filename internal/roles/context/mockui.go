@@ -15,6 +15,7 @@ import (
 
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -137,14 +138,7 @@ var mockUISchema = func() schema.S {
 	}, "template", "mood", "font", "brand", "theme", "screens")
 }()
 
-func clip(s string, n int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	r := []rune(s)
-	if len(r) > n {
-		return strings.TrimSpace(string(r[:n-1])) + "…"
-	}
-	return s
-}
+func clip(s string, n int) string { return textclip.FitLine(s, n, "…") }
 
 func ParseMockTarget(s string) (time.Time, bool) {
 	s = strings.TrimSpace(s)
@@ -180,12 +174,15 @@ func Contrast(a, b string) float64 {
 func checkMockUI(m *MockUISpec) error {
 	m.Brand = clip(m.Brand, 40)
 	t := m.Theme
-	for role, pair := range map[string][2]string{"text on background": {t.Text, t.Background}, "text on surface": {t.Text, t.Surface}} {
-		if !hexColorRe.MatchString(pair[0]) || !hexColorRe.MatchString(pair[1]) {
+	for _, p := range []struct {
+		role   string
+		fg, bg string
+	}{{"text on background", t.Text, t.Background}, {"text on surface", t.Text, t.Surface}} {
+		if !hexColorRe.MatchString(p.fg) || !hexColorRe.MatchString(p.bg) {
 			return fmt.Errorf("mock_ui.theme: colors are #RRGGBB")
 		}
-		if c := Contrast(pair[0], pair[1]); c < 4.5 {
-			return fmt.Errorf("mock_ui.theme: %s has contrast %.1f:1; pick colors with at least 4.5:1", role, c)
+		if c := Contrast(p.fg, p.bg); c < 4.5 {
+			return fmt.Errorf("mock_ui.theme: %s has contrast %.1f:1; pick colors with at least 4.5:1", p.role, c)
 		}
 	}
 	if c := Contrast(t.Muted, t.Background); c < 3 {

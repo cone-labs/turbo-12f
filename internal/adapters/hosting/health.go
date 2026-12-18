@@ -43,7 +43,7 @@ func (h Health) Check(ctx context.Context, siteURL string) error {
 		req.Header.Set("User-Agent", "turbo-12f-health")
 		resp, err := client.Do(req)
 		if err != nil {
-			last = fmt.Errorf("GET %s: %v", siteURL, scrubURLError(err))
+			last = fmt.Errorf("GET %s: %w", siteURL, scrubURLError(err))
 			continue
 		}
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))

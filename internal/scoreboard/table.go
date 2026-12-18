@@ -2,6 +2,7 @@ package scoreboard
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"text/tabwriter"
 )
@@ -81,12 +82,7 @@ func Compare(a, b Metrics) string {
 
 func diffFailed(a, b []string) (onlyA, onlyB []string) {
 	in := func(xs []string, x string) bool {
-		for _, y := range xs {
-			if x == y {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(xs, x)
 	}
 	for _, x := range a {
 		if !in(b, x) {

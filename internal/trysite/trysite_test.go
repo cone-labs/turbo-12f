@@ -72,7 +72,7 @@ func okBuild(context.Context) (string, error) { return "/dist", nil }
 
 func publish(t *testing.T, s Store, p Provider, project string, info hosting.Project) Outcome {
 	t.Helper()
-	out, err := s.Publish(context.Background(), Config{Limits: Limits{TTL: 2 * time.Hour, MaxLive: 3}},
+	out, err := s.Publish(context.Background(), Config{TTL: 2 * time.Hour, MaxLive: 3},
 		[]Provider{p}, Request{Project: project, Info: info}, okBuild)
 	if err != nil {
 		t.Fatalf("publish %s: %v", project, err)
@@ -172,7 +172,7 @@ func TestAProjectPublishesOnceEveryTenHoursMeasuredFromTheStartOfTheLastOne(t *t
 func TestAPublishThatFailedBeforeGoingLiveDoesNotUseTheAllowance(t *testing.T) {
 	s, clk := setup(t)
 	p := &fakeProvider{name: "cloudflare", servesServer: true, failOn: "try-flaky"}
-	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}}
+	cfg := Config{TTL: time.Hour, MaxLive: 3}
 	if _, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "flaky"}, okBuild); err == nil {
 		t.Fatal("expected the upload to fail")
 	}
@@ -229,7 +229,7 @@ func TestExpiredSitesAreDeletedByTheNextPublishAndLiveOnesAreKept(t *testing.T) 
 func TestRepublishingDoesNotDeleteTheNewSiteWhenTheOldRowExpires(t *testing.T) {
 	s, clk := setup(t)
 	p := &fakeProvider{name: "cloudflare", servesServer: true}
-	cfg := Config{Limits: Limits{TTL: 12 * time.Hour, MaxLive: 3}}
+	cfg := Config{TTL: 12 * time.Hour, MaxLive: 3}
 	for i := range 2 {
 		if out, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "same"}, okBuild); err != nil || out.State != Live {
 			t.Fatalf("outcome = %+v, %v", out, err)
@@ -263,7 +263,7 @@ func TestAProjectThatNeedsItsServerIsToldToUseItsOwnAccountOnVercel(t *testing.T
 		t.Fatalf("a static app publishes on Vercel: %+v", static)
 	}
 	cf := &fakeProvider{name: "cloudflare", servesServer: true}
-	out, err := s.Publish(context.Background(), Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}},
+	out, err := s.Publish(context.Background(), Config{TTL: time.Hour, MaxLive: 3},
 		[]Provider{vercel, cf}, Request{Project: "withdb", Info: info}, okBuild)
 	if err != nil || out.State != Live || out.Provider != "cloudflare" {
 		t.Fatalf("outcome = %+v, %v", out, err)
@@ -272,7 +272,7 @@ func TestAProjectThatNeedsItsServerIsToldToUseItsOwnAccountOnVercel(t *testing.T
 
 func TestPublishSaysSoWhenTheFactoryHasNoAccount(t *testing.T) {
 	s, _ := setup(t)
-	out, err := s.Publish(context.Background(), Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}}, nil,
+	out, err := s.Publish(context.Background(), Config{TTL: time.Hour, MaxLive: 3}, nil,
 		Request{Project: "x"}, okBuild)
 	if err != nil || out.State != Refused || out.Reason != NotSetUp {
 		t.Fatalf("outcome = %+v, %v", out, err)
@@ -282,7 +282,7 @@ func TestPublishSaysSoWhenTheFactoryHasNoAccount(t *testing.T) {
 func TestFailedBuildAndFailedUploadAreRecordedAndNeverBlockTheSlot(t *testing.T) {
 	s, _ := setup(t)
 	p := &fakeProvider{name: "cloudflare", servesServer: true, failOn: "try-bad"}
-	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 1}}
+	cfg := Config{TTL: time.Hour, MaxLive: 1}
 	_, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "nobuild"},
 		func(context.Context) (string, error) { return "", errors.New("vite exploded") })
 	if err == nil || !strings.Contains(err.Error(), "vite exploded") {
@@ -311,7 +311,7 @@ func TestABuildThatDiesWithItsCancelledContextStillMarksTheSiteFailed(t *testing
 	p := &fakeProvider{name: "cloudflare", servesServer: true}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 1}}
+	cfg := Config{TTL: time.Hour, MaxLive: 1}
 	_, err := s.Publish(ctx, cfg, []Provider{p}, Request{Project: "cancelled"}, func(ctx context.Context) (string, error) {
 		cancel()
 		return "", ctx.Err()
@@ -331,19 +331,17 @@ func TestABuildThatDiesWithItsCancelledContextStillMarksTheSiteFailed(t *testing
 func TestParallelPublishesNeverExceedTheLiveLimit(t *testing.T) {
 	s, _ := setup(t)
 	p := &fakeProvider{name: "cloudflare", servesServer: true}
-	cfg := Config{Limits: Limits{TTL: time.Hour, MaxLive: 3}}
+	cfg := Config{TTL: time.Hour, MaxLive: 3}
 	var wg sync.WaitGroup
 	outs := make([]Outcome, 6)
 	for i := range outs {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			out, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: fmt.Sprintf("p%d", i)}, okBuild)
 			if err != nil {
 				t.Error(err)
 			}
 			outs[i] = out
-		}()
+		})
 	}
 	wg.Wait()
 	live := 0
@@ -431,7 +429,7 @@ func TestVercelSiteIsPublishedToTheTeamAndDeletedAfterItExpires(t *testing.T) {
 	}
 	s, clk := setup(t)
 	vp := vercelProvider{adapterhosting.Direct{VercelURL: srv.URL}, hosting.VercelAccount{Token: "tok-try", Team: "cone-labs"}}
-	cfg := Config{Limits: Limits{TTL: 2 * time.Hour, MaxLive: 3}}
+	cfg := Config{TTL: 2 * time.Hour, MaxLive: 3}
 	out, err := s.Publish(context.Background(), cfg, []Provider{vp}, Request{Project: "sproutdo"},
 		func(context.Context) (string, error) { return dist, nil })
 	if err != nil || out.State != Live || out.URL != "https://try-sproutdo.vercel.app" {
@@ -470,10 +468,10 @@ func (p *secretProvider) Publish(ctx context.Context, s Site) (Published, error)
 
 func TestAMissingIntegrationKeyRefusesTheTestSiteBeforeAnythingIsBuiltAndAKeyIsHandedToTheWorker(t *testing.T) {
 	s, _ := setup(t)
-	p := &secretProvider{fakeProvider: fakeProvider{name: "cloudflare", servesServer: true}}
+	p := &secretProvider{name: "cloudflare", servesServer: true}
 	built := false
 	build := func(context.Context) (string, error) { built = true; return "/dist", nil }
-	cfg := Config{Limits: Limits{TTL: 2 * time.Hour, MaxLive: 3}}
+	cfg := Config{TTL: 2 * time.Hour, MaxLive: 3}
 	advice := "Add your Google key (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) in the project's Environment settings for Preview."
 
 	out, err := s.Publish(context.Background(), cfg, []Provider{p}, Request{Project: "sproutdo", Needs: advice}, build)

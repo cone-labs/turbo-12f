@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -252,9 +253,7 @@ func RunCase(c EvalCase, cfg RunConfig) TrialResult {
 
 func trialRequestID() string {
 	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		panic(err)
-	}
+	_, _ = rand.Read(b[:])
 	return "r-eval-" + hex.EncodeToString(b[:])
 }
 
@@ -759,7 +758,7 @@ func synthRoutesFile(routes []string) string {
 func writeRepoFiles(dir string, files map[string]string) error {
 	for rel, content := range files {
 		clean := filepath.Clean(filepath.FromSlash(rel))
-		if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		if !filepath.IsLocal(clean) {
 			return fmt.Errorf("eval case file %q leaves repo", rel)
 		}
 		full := filepath.Join(dir, clean)
@@ -1050,13 +1049,8 @@ func promptRequirementIDs(prompt string) []string {
 }
 
 func firstFileKey(files map[string]string) string {
-	var keys []string
-	for k := range files {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	if len(keys) == 0 {
+	if len(files) == 0 {
 		return ""
 	}
-	return keys[0]
+	return slices.Min(slices.Collect(maps.Keys(files)))
 }

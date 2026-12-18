@@ -262,8 +262,7 @@ func (c *Client) run(ctx context.Context, stmts []Stmt, opts BatchOptions, batch
 	}
 	attrs := []slog.Attr{slog.String("sql", brief(stmts)), slog.Int("stmts", len(stmts)), slog.Duration("took", time.Since(started)), slog.Int("attempts", attempts)}
 	if err != nil {
-		var de *Error
-		if errors.As(err, &de) {
+		if de, ok := errors.AsType[*Error](err); ok {
 			attrs = append(attrs, slog.String("code", de.Code))
 		}
 		attrs = append(attrs, slog.String("err", err.Error()))

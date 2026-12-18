@@ -74,7 +74,7 @@ func TestTheKeyComesFromTheEnvironmentAndTheWrongKeyOpensNothing(t *testing.T) {
 
 func TestAProjectHoldsAtMostMaxVarsVariables(t *testing.T) {
 	s := projectenv.Open(openHome(t))
-	for i := 0; i < projectenv.MaxVars; i++ {
+	for i := range projectenv.MaxVars {
 		if _, err := s.Set("bakery", fmt.Sprintf("VAR_%03d", i), "value-"+strings.Repeat("x", 3), nil, "ada"); err != nil {
 			t.Fatalf("variable %d: %v", i, err)
 		}

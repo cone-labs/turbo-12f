@@ -1,8 +1,9 @@
 package metrics
 
 import (
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -107,11 +108,7 @@ func CodeSamples(snap Snapshot) []Sample {
 		out = append(out, mk(CodeEscapedDefects, "count", float64(bugs), nil))
 	}
 	if len(touched) > 0 {
-		names := make([]string, 0, len(touched))
-		for f := range touched {
-			names = append(names, f)
-		}
-		sort.Strings(names)
+		names := slices.Sorted(maps.Keys(touched))
 		if len(names) > MaxTouchedFiles {
 			names = names[:MaxTouchedFiles]
 		}

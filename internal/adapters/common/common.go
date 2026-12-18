@@ -21,6 +21,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/model"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/store"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 type Env struct {
@@ -92,8 +93,7 @@ func (e Env) Exit(err error) int {
 		return 0
 	}
 	code := 1
-	var f FatalError
-	if errors.As(err, &f) {
+	if f, ok := errors.AsType[FatalError](err); ok {
 		code = f.Code
 	}
 	fmt.Fprintln(e.Stderr, err.Error())
@@ -195,21 +195,14 @@ func message(body any, fallback string) string {
 		return fallback
 	}
 	if nested, ok := obj["error"].(map[string]any); ok && Truthy(nested["message"]) {
-		return cut(Text(nested["message"]), 300)
+		return textclip.Clip(Text(nested["message"]), 300, "")
 	}
 	for _, key := range []string{"message", "errors"} {
 		if Truthy(obj[key]) {
-			return cut(Text(obj[key]), 300)
+			return textclip.Clip(Text(obj[key]), 300, "")
 		}
 	}
 	return fallback
-}
-
-func cut(s string, n int) string {
-	if r := []rune(s); len(r) > n {
-		return string(r[:n])
-	}
-	return s
 }
 
 func Dig(v any, keys ...string) any {
@@ -268,7 +261,7 @@ func Text(v any) string {
 	return string(data)
 }
 
-func Head12(v any) string { return cut(Text(v), 12) }
+func Head12(v any) string { return textclip.Clip(Text(v), 12, "") }
 
 func Ref(v any) *string {
 	if s, ok := v.(string); ok {

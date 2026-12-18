@@ -3,6 +3,7 @@ package rollup
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -311,11 +312,7 @@ func detailedReport(h record.Home, req string, includeBrief bool) (string, error
 	}
 
 	latest := latestByRole(d.reports)
-	roles := make([]string, 0, len(latest))
-	for r := range latest {
-		roles = append(roles, r)
-	}
-	slices.Sort(roles)
+	roles := slices.Sorted(maps.Keys(latest))
 	b.WriteString("\n### Latest result per role\n\n| Role | Step | Verdict | Findings | Notes |\n|---|---|---|---|---|\n")
 	for _, role := range roles {
 		r := latest[role]
@@ -357,11 +354,7 @@ func detailedReport(h record.Home, req string, includeBrief bool) (string, error
 		s.usd += r.Cost.USD
 		s.secs += r.Cost.Seconds
 	}
-	all := make([]string, 0, len(per))
-	for r := range per {
-		all = append(all, r)
-	}
-	slices.Sort(all)
+	all := slices.Sorted(maps.Keys(per))
 	for _, r := range all {
 		s := per[r]
 		fmt.Fprintf(&b, "| %s | %d | %d | %.2f | %s |\n", r, s.runs, s.tokens, s.usd, plainDuration(s.secs))
@@ -466,11 +459,7 @@ func laneSummary(d data, lane string) (string, error) {
 		}
 	}
 	if len(sendBacks) > 0 {
-		keys := make([]string, 0, len(sendBacks))
-		for k := range sendBacks {
-			keys = append(keys, k)
-		}
-		slices.Sort(keys)
+		keys := slices.Sorted(maps.Keys(sendBacks))
 		b.WriteString("\nSent back: ")
 		for i, k := range keys {
 			if i > 0 {

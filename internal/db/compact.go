@@ -60,7 +60,7 @@ WHERE encoding = 'identity' AND NOT gzip_tried AND (sha256, idx) > ($1, $2) ORDE
 			packed, enc := packChunk(raw)
 			if enc == EncodingGzip {
 				if back, err := UnpackChunk(packed, enc); err != nil || !bytes.Equal(back, raw) {
-					return st, fmt.Errorf("db: compact %s/%d: gzip did not round-trip: %v", sha, idx, err)
+					return st, fmt.Errorf("db: compact %s/%d: gzip did not round-trip: %w", sha, idx, err)
 				}
 				st.Compressed++
 				stmts = append(stmts, Idem(`UPDATE blob_chunks SET data = $3, encoding = 'gzip', gzip_tried = true

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"crypto/rand"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -63,11 +64,7 @@ func (st State) TeamOfProject(project string) (WorkspaceTeam, bool) {
 	if project == "" || len(st.Workspaces) == 0 {
 		return WorkspaceTeam{}, false
 	}
-	slugs := make([]string, 0, len(st.Workspaces))
-	for slug := range st.Workspaces {
-		slugs = append(slugs, slug)
-	}
-	slices.Sort(slugs)
+	slugs := slices.Sorted(maps.Keys(st.Workspaces))
 	for _, slug := range slugs {
 		wt := st.Workspaces[slug]
 		if slices.Contains(wt.Projects, project) {

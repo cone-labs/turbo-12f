@@ -32,6 +32,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/rollup"
 	"github.com/cone-labs/turbo-12f/internal/schema"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 	"github.com/cone-labs/turbo-12f/internal/workersession"
 )
 
@@ -61,7 +62,8 @@ const (
 	explainTimeout                    = 90 * time.Second
 )
 
-const reasonExplainNeedsKey = "Ask why runs on your own agent. Connect Gemini, Claude or GPT under Your connections."
+//lint:ignore ST1005 people read this error verbatim as a sentence in the Ask why panel
+var errExplainNeedsKey = errors.New("Ask why runs on your own agent. Connect Gemini, Claude or GPT under Your connections.")
 
 const (
 	explainWorkerWait = 5 * time.Minute
@@ -171,8 +173,7 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
 		r.Body = http.MaxBytesReader(w, r.Body, maxMultipartBody)
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
-			var tooBig *http.MaxBytesError
-			if errors.As(err, &tooBig) {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 				return explainInput{}, &actionError{status: http.StatusRequestEntityTooLarge, err: errors.New("the message or images are too large")}
 			}
 			return explainInput{}, badRequest("the question could not be read")
@@ -186,8 +187,7 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 	} else {
 		r.Body = http.MaxBytesReader(w, r.Body, explainMaxBodyBytes)
 		if err := r.ParseForm(); err != nil {
-			var tooBig *http.MaxBytesError
-			if errors.As(err, &tooBig) {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 				return explainInput{}, &actionError{status: http.StatusRequestEntityTooLarge, err: errors.New("the question is too long")}
 			}
 			return explainInput{}, badRequest("the question could not be read")
@@ -206,9 +206,9 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 		Lane:     strings.TrimSpace(form.Get("lane")),
 		Question: strings.TrimSpace(form.Get("question")),
 		Images:   images,
-		Project:  truncateRunes(strings.TrimSpace(form.Get("project")), 120),
-		Page:     truncateRunes(strings.TrimSpace(form.Get("page")), 200),
-		ErrorMsg: truncateRunes(strings.TrimSpace(form.Get("error")), explainMaxContextRunes),
+		Project:  textclip.Clip(strings.TrimSpace(form.Get("project")), 120, "…"),
+		Page:     textclip.Clip(strings.TrimSpace(form.Get("page")), 200, "…"),
+		ErrorMsg: textclip.Clip(strings.TrimSpace(form.Get("error")), explainMaxContextRunes, "…"),
 		Harness:  strings.ToLower(strings.TrimSpace(form.Get("harness"))),
 		Model:    strings.TrimSpace(form.Get("model")),
 	}
@@ -251,20 +251,13 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 			if (t.Role != "user" && t.Role != "assistant") || c == "" {
 				continue
 			}
-			in.History = append(in.History, explainTurn{Role: t.Role, Content: truncateRunes(c, explainMaxTurnRunes)})
+			in.History = append(in.History, explainTurn{Role: t.Role, Content: textclip.Clip(c, explainMaxTurnRunes, "…")})
 		}
 		if len(in.History) > explainMaxHistory {
 			in.History = in.History[len(in.History)-explainMaxHistory:]
 		}
 	}
 	return in, nil
-}
-
-func truncateRunes(s string, limit int) string {
-	if utf8.RuneCountInString(s) <= limit {
-		return s
-	}
-	return string([]rune(s)[:limit]) + "…"
 }
 
 var explainClosingTag = regexp.MustCompile(`(?i)</(facts|client_context|history|question|turn)\b`)
@@ -306,7 +299,7 @@ func explainFacts(digests []rollup.LaneDigest, events []record.Event, lane strin
 		}
 		fmt.Fprintf(&jobBuf, "Failed job (%s)\n", cmp.Or(jf.Action, "action"))
 		if jf.Error != "" {
-			fmt.Fprintf(&jobBuf, "error: %s\n", truncateRunes(strings.TrimSpace(jf.Error), explainMaxJobErrorRunes))
+			fmt.Fprintf(&jobBuf, "error: %s\n", textclip.Clip(strings.TrimSpace(jf.Error), explainMaxJobErrorRunes, "…"))
 		}
 		if len(jf.Lines) > 0 {
 			lines := jf.Lines
@@ -315,7 +308,7 @@ func explainFacts(digests []rollup.LaneDigest, events []record.Event, lane strin
 			}
 			jobBuf.WriteString("output lines (tail):\n")
 			for _, line := range lines {
-				jobBuf.WriteString("  " + truncateRunes(line, explainMaxJobLineRunes) + "\n")
+				jobBuf.WriteString("  " + textclip.Clip(line, explainMaxJobLineRunes, "…") + "\n")
 			}
 		}
 		jobBuf.WriteString("\n")
@@ -396,7 +389,7 @@ func explainRecent(events []record.Event, lane string) []string {
 		default:
 			continue
 		}
-		out = append(out, fmt.Sprintf("%s at %s (part %s): %s", e.Type, cmp.Or(e.Step, "-"), cmp.Or(e.Lane, "-"), truncateRunes(strings.Join(strings.Fields(what), " "), 600)))
+		out = append(out, fmt.Sprintf("%s at %s (part %s): %s", e.Type, cmp.Or(e.Step, "-"), cmp.Or(e.Lane, "-"), textclip.Clip(strings.Join(strings.Fields(what), " "), 600, "…")))
 	}
 	if len(out) > explainMaxEvents {
 		out = out[len(out)-explainMaxEvents:]
@@ -499,8 +492,7 @@ func (s *Server) explainBlocker(w http.ResponseWriter, r *http.Request, v viewer
 	prompt := explainPrompt(explainFacts(digests, events, in.Lane, failedJobs...), "", in.History, in.Question)
 	reply, err := s.runExplain(v.User.Email, a.ID, prompt, in.Images, in.Harness, in.Model)
 	if err != nil {
-		var ae *actionError
-		if errors.As(err, &ae) {
+		if _, ok := errors.AsType[*actionError](err); ok {
 			s.writeActionResult(w, err)
 			return
 		}
@@ -546,8 +538,7 @@ func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer
 	prompt := explainPrompt(facts, clientCtx.String(), in.History, in.Question)
 	reply, err := s.runExplain(v.User.Email, "workspace", prompt, in.Images, in.Harness, in.Model)
 	if err != nil {
-		var ae *actionError
-		if errors.As(err, &ae) {
+		if _, ok := errors.AsType[*actionError](err); ok {
 			s.writeActionResult(w, err)
 			return
 		}
@@ -811,7 +802,7 @@ func (s *Server) explainRouteOf(email, reqHarness, reqModel string) (explainRout
 	}
 	if s.Cloud != nil {
 		if !creds.Has(connections.Agy) && !creds.Has(connections.Omp) {
-			return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
+			return explainRoute{}, conflictErr(errExplainNeedsKey)
 		}
 		return cloudExplainRoute(creds, rm, explicitHarness)
 	}
@@ -888,7 +879,7 @@ func cloudExplainRoute(creds connections.Credentials, rm project.RoleModel, expl
 	}
 	if cfg.APIKey == "" {
 		if !connected {
-			return explainRoute{}, conflictErr(errors.New(reasonExplainNeedsKey))
+			return explainRoute{}, conflictErr(errExplainNeedsKey)
 		}
 		if err := creds.NeedHarness(harness); err != nil {
 			return explainRoute{}, conflictErr(err)

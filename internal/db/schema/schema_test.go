@@ -91,16 +91,14 @@ func TestMigrateConcurrent(t *testing.T) {
 	applied := make([]int, n)
 	start := make(chan struct{})
 	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			did, err := schema.Migrate(ctx(t), c)
 			if err != nil {
 				t.Error(err)
 			}
 			applied[i] = len(did)
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()

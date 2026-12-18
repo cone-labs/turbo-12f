@@ -519,8 +519,7 @@ func (s *Service) push(ctx context.Context, p Project, out *Outcome) error {
 }
 
 func (s *Service) failPush(ctx context.Context, p Project, iss Issue, err error) {
-	var rl *RateLimitError
-	if errors.As(err, &rl) {
+	if rl, ok := errors.AsType[*RateLimitError](err); ok {
 		s.backoff(ctx, p, rl.RetryAfter, err.Error())
 	}
 	_ = s.Store.SetSyncError(ctx, iss.ID, err.Error())

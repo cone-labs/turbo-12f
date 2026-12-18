@@ -411,3 +411,16 @@ func TestWorkerEnvAndImagesComeFromTheDatabase(t *testing.T) {
 		t.Fatalf("loadAskTask = %+v, %v", task, err)
 	}
 }
+
+func TestLoadConfigRejectsMalformedInputArgs(t *testing.T) {
+	t.Setenv("T12_INPUT_ARGS_JSON", `{"reason": `)
+	_, err := loadConfig()
+	if err == nil || !strings.Contains(err.Error(), "T12_INPUT_ARGS_JSON") {
+		t.Fatalf("loadConfig error = %v, want one naming T12_INPUT_ARGS_JSON", err)
+	}
+	t.Setenv("T12_INPUT_ARGS_JSON", `{"reason":"because"}`)
+	cfg, err := loadConfig()
+	if err != nil || cfg.Args["reason"] != "because" {
+		t.Fatalf("loadConfig = %v, %v; want the args decoded", cfg.Args, err)
+	}
+}

@@ -1,5 +1,7 @@
 package access
 
+import "slices"
+
 import "fmt"
 
 const (
@@ -24,21 +26,11 @@ var projectRoles = []string{TeamPM, TeamBA, TeamDeveloper, TeamClient}
 func TeamRoles() []string { return append([]string(nil), teamRoles...) }
 
 func validTeamRole(role string) bool {
-	for _, r := range teamRoles {
-		if r == role {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(teamRoles, role)
 }
 
 func validProjectRole(role string) bool {
-	for _, r := range projectRoles {
-		if r == role {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(projectRoles, role)
 }
 
 func LegacyRole(role string) string {

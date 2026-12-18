@@ -69,7 +69,7 @@ func readStream(ctx context.Context, c *db.Client, stream string) ([]Event, erro
 		if d.Type == "product-bound" {
 			d.Type = "project-bound"
 		}
-		return Event{Seq: d.Seq, TS: d.TS, Lane: d.Lane, Role: d.Role, Step: d.Step, Type: d.Type, Detail: d.Detail}, nil
+		return Event(d), nil
 	})
 }
 

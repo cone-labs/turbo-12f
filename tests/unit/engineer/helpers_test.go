@@ -47,7 +47,6 @@ const brief = `# Task: slugify
 - **THEN** the slug is "hello-world"
 `
 
-const slugTest = "// REQUIRES src/slug.ts\nimport { slugify } from './slug';\n"
 const slugTestNoComment = "REQUIRES src/slug.ts\n"
 
 type world struct {

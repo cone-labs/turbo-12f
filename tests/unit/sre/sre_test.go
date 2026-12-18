@@ -149,3 +149,16 @@ func TestTriageRecordsTheAgentsClassAsADecision(t *testing.T) {
 		t.Fatalf("decisions %+v %v", ds, err)
 	}
 }
+
+func TestFindingsListNewFingerprintsInOrder(t *testing.T) {
+	v := sre.Verdict{New: map[string]string{"c3": "x", "a1": "x", "b2": "x", "e5": "x", "d4": "x"}}
+	for range 100 {
+		var ids []string
+		for _, f := range v.Findings("https://x") {
+			ids = append(ids, f.ID)
+		}
+		if got := strings.Join(ids, ","); got != "sre-fingerprint-a1,sre-fingerprint-b2,sre-fingerprint-c3,sre-fingerprint-d4,sre-fingerprint-e5" {
+			t.Fatalf("findings out of order: %s", got)
+		}
+	}
+}

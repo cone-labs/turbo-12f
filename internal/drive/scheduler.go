@@ -3,10 +3,13 @@ package drive
 import (
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -162,9 +165,7 @@ func NewScheduler(board Board, steps Stepper, o SchedulerOptions) *Scheduler {
 
 func (s *Scheduler) Stuck() map[Key]string {
 	out := make(map[Key]string, len(s.stuck))
-	for k, v := range s.stuck {
-		out[k] = v
-	}
+	maps.Copy(out, s.stuck)
 	return out
 }
 
@@ -332,7 +333,7 @@ func (s *Scheduler) Settle(row Row, result StepResult) (bool, error) {
 		s.dropped++
 		if hits > MaxConsecutiveRateLimitRetries {
 			why := fmt.Sprintf("%s was rate limited %d times: %s", row.Action(), hits, result.Line)
-			s.markStuck(k, truncate(why, 200))
+			s.markStuck(k, textclip.Clip(why, 200, ""))
 			return false, nil
 		}
 		delay := min(s.BackoffMax, s.BackoffBase*float64(int64(1)<<(hits-1)))
@@ -400,11 +401,4 @@ func (s *Scheduler) RunTask(taskID string) (bool, error) {
 func (in *Inflight) drainAll() {
 	in.Wait()
 	in.flights = map[*flight]bool{}
-}
-
-func truncate(s string, n int) string {
-	if r := []rune(s); len(r) > n {
-		return string(r[:n])
-	}
-	return s
 }

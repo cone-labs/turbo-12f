@@ -72,7 +72,7 @@ func (s *Server) boardRuns(w http.ResponseWriter, r *http.Request, v viewer, a b
 		}
 	}
 	inbox := map[string]string{}
-	items, paused := s.inboxSplit(a.st, v, inputs, gateInputs{})
+	items, paused := s.inboxSplit(a.st, v, inputs, s.readGateInputs())
 	for _, it := range items {
 		if inbox[it.Request] == "" || it.Kind == inboxPart {
 			inbox[it.Request] = map[string]string{inboxPart: "ok", inboxSignOff: "signoff"}[it.Kind]

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,10 +19,8 @@ func WithJSON(argv []string) (out []string, ok bool) {
 	if !ok {
 		return argv, false
 	}
-	for _, a := range argv[at+1:] {
-		if a == "-json" {
-			return argv, true
-		}
+	if slices.Contains(argv[at+1:], "-json") {
+		return argv, true
 	}
 	out = append(out, argv[:at+1]...)
 	out = append(out, "-json")
@@ -53,7 +52,7 @@ func ParseGoJSON(output string) goReport {
 	failed := map[string]bool{}
 	type piece struct{ test, text string }
 	var pieces []piece
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		var ev goEvent
 		if strings.HasPrefix(line, "{") && json.Unmarshal([]byte(line), &ev) == nil && ev.Action != "" {
 			report.Events++
@@ -225,7 +224,7 @@ var testLineRe = regexp.MustCompile(`--- (?:PASS|FAIL): (\S+) \((\d+(?:\.\d+)?)s
 
 func SlowestTests(output string, n int) []map[string]any {
 	seen := map[string]float64{}
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		var ev goEvent
 		if strings.HasPrefix(line, "{") && json.Unmarshal([]byte(line), &ev) == nil && ev.Test != "" && ev.Elapsed > 0 &&
 			(ev.Action == "pass" || ev.Action == "fail") {

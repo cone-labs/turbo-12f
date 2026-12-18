@@ -3,6 +3,7 @@ package tdd
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"sort"
@@ -159,11 +160,7 @@ func mergedLanes(lh LaneHost, rec map[string]any) (map[string]map[string]any, er
 }
 
 func sortedLanes(lanes map[string]map[string]any) []map[string]any {
-	units := make([]string, 0, len(lanes))
-	for u := range lanes {
-		units = append(units, u)
-	}
-	sort.Strings(units)
+	units := slices.Sorted(maps.Keys(lanes))
 	out := make([]map[string]any, len(units))
 	for i, u := range units {
 		out[i] = lanes[u]
@@ -281,11 +278,7 @@ func (e Engine) reopenLane(lh LaneHost, rec map[string]any, merged []map[string]
 	for _, p := range model.StringList(rec["created_tests"]) {
 		created[p] = true
 	}
-	createdList := make([]string, 0, len(created))
-	for p := range created {
-		createdList = append(createdList, p)
-	}
-	sort.Strings(createdList)
+	createdList := slices.Sorted(maps.Keys(created))
 	testGlobs := TestGlobs(rec)
 	blobs, err := repo.BlobMap(mergeCommit, func(p string) bool { return globs.Match(p, testGlobs) })
 	if err != nil {
@@ -295,13 +288,11 @@ func (e Engine) reopenLane(lh LaneHost, rec map[string]any, merged []map[string]
 	for p, b := range blobs {
 		locked[p] = b
 	}
-	for k, v := range map[string]any{
+	maps.Copy(rec, map[string]any{
 		"last_good_commit": mergeCommit, "scope_base": mergeCommit, "step": "green", "status": "active",
 		"finished_at": nil, "last_error": failure, "created_tests": model.Anys(createdList), "locked": locked,
 		"reopened": map[string]any{"merge_commit": mergeCommit, "pre_merge": pre, "failed": model.Anys(blamed), "tail": failure["tail"]},
-	} {
-		rec[k] = v
-	}
+	})
 	model.Obj(rec["attempts"])["green"] = 0
 	return nil
 }
@@ -309,12 +300,8 @@ func (e Engine) reopenLane(lh LaneHost, rec map[string]any, merged []map[string]
 func (e Engine) startIntegrationGreen(rec map[string]any, merged []map[string]any, mergeCommit, pre string, blamed []string, failure map[string]any) {
 	tdd := model.Obj(e.Run["tdd"])
 	locked := map[string]any{}
-	for k, v := range model.Obj(tdd["locked"]) {
-		locked[k] = v
-	}
-	for k, v := range model.Obj(rec["locked"]) {
-		locked[k] = v
-	}
+	maps.Copy(locked, model.Obj(tdd["locked"]))
+	maps.Copy(locked, model.Obj(rec["locked"]))
 	tdd["locked"] = locked
 	if tdd["red_commit"] == nil {
 		tdd["red_commit"] = mergeCommit
@@ -327,11 +314,7 @@ func (e Engine) startIntegrationGreen(rec map[string]any, merged []map[string]an
 			owns[p] = true
 		}
 	}
-	ownList := make([]string, 0, len(owns))
-	for p := range owns {
-		ownList = append(ownList, p)
-	}
-	sort.Strings(ownList)
+	ownList := slices.Sorted(maps.Keys(owns))
 	sort.Strings(units)
 	tdd["step"], tdd["last_good_commit"], tdd["current"], tdd["red"], tdd["last_error"] = model.IntegrationGreen, mergeCommit, nil, nil, failure
 	tdd["pending_merge"] = map[string]any{"unit": rec["unit"], "pre_merge": pre, "merge_commit": mergeCommit,
@@ -506,8 +489,8 @@ func (e Engine) ToIntegrationGreen(rec map[string]any) (string, error) {
 	blamed := model.StringList(reopened["failed"])
 	e.startIntegrationGreen(rec, merged, commit, pre, blamed, failure)
 	failures := model.List(tdd["integration_failures"])
-	for i := len(failures) - 1; i >= 0; i-- {
-		if f := model.Obj(failures[i]); f["unit"] == unit {
+	for _, failure := range slices.Backward(failures) {
+		if f := model.Obj(failure); f["unit"] == unit {
 			f["route"], f["failed"] = "scope-refused", model.Anys(blamed)
 			break
 		}
@@ -634,20 +617,14 @@ func (e Engine) completeMerge(lh LaneHost, rec map[string]any, lanes map[string]
 	tdd["last_good_commit"], tdd["red_commit"] = commit, commit
 	locked := map[string]any{}
 	for _, src := range []any{tdd["locked"], rec["locked"]} {
-		for k, v := range model.Obj(src) {
-			locked[k] = v
-		}
+		maps.Copy(locked, model.Obj(src))
 	}
 	tdd["locked"] = locked
 	created := map[string]bool{}
 	for _, p := range append(model.StringList(tdd["created_tests"]), model.StringList(rec["created_tests"])...) {
 		created[p] = true
 	}
-	createdList := make([]string, 0, len(created))
-	for p := range created {
-		createdList = append(createdList, p)
-	}
-	sort.Strings(createdList)
+	createdList := slices.Sorted(maps.Keys(created))
 	tdd["created_tests"] = model.Anys(createdList)
 	tdd["items"] = append(model.List(tdd["items"]), model.Clone(model.List(rec["items"]))...)
 	tdd["history"] = append(model.List(tdd["history"]), model.Clone(model.List(rec["history"]))...)

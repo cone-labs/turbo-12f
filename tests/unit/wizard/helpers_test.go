@@ -3,6 +3,7 @@ package wizard_test
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -95,9 +96,7 @@ func (w *world) workspace(rules string, extra map[string]any) {
 	w.t.Helper()
 	ws := map[string]any{"project_repo": "https://github.com/acme/shop.git", "work_dir": w.wd,
 		"commit_name": "Ada", "commit_email": "ada@example.com", "rules_branch": rules}
-	for k, v := range extra {
-		ws[k] = v
-	}
+	maps.Copy(ws, extra)
 	data, _ := json.Marshal(ws)
 	if err := os.WriteFile(filepath.Join(w.wd, wizard.WorkspaceFile), data, 0o644); err != nil {
 		w.t.Fatal(err)
@@ -108,9 +107,7 @@ func (w *world) run(phase string, extra map[string]any) {
 	w.t.Helper()
 	rec := map[string]any{"task_id": "gh-7", "phase": phase, "branch": "task/gh-7", "delivery_adapter": "github",
 		"worktree": filepath.Join(w.wd, "state", "worktrees", "gh-7"), "escalations": []any{}}
-	for k, v := range extra {
-		rec[k] = v
-	}
+	maps.Copy(rec, extra)
 	if err := model.SaveRun(w.home(), rec); err != nil {
 		w.t.Fatal(err)
 	}
@@ -152,7 +149,7 @@ func callsOf(calls []wizardfake.Call, tool string, prefix ...string) []wizardfak
 
 func lines(text string) []string {
 	var out []string
-	for _, l := range strings.Split(text, "\n") {
+	for l := range strings.SplitSeq(text, "\n") {
 		if strings.TrimSpace(l) != "" {
 			out = append(out, l)
 		}

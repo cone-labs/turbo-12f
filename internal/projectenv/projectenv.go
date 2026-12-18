@@ -67,9 +67,7 @@ func (s Store) WithKey(key string) Store { s.key = key; return s }
 
 func GenerateKey() string {
 	fresh := make([]byte, keyBytes)
-	if _, err := rand.Read(fresh); err != nil {
-		panic(err)
-	}
+	_, _ = rand.Read(fresh)
 	return base64.StdEncoding.EncodeToString(fresh)
 }
 

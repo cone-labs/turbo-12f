@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -43,22 +44,13 @@ func ParseRoleFlag(entries []string, flagName string, allowed []string) (map[str
 		if _, dup := parsed[role]; dup {
 			return nil, fmt.Errorf("%s: role %s given more than once", flagName, pyRepr(role))
 		}
-		if len(allowed) > 0 && !contains(allowed, value) {
+		if len(allowed) > 0 && !slices.Contains(allowed, value) {
 			return nil, fmt.Errorf("%s %s: %s is not one of %s", flagName, pyRepr(entry), pyRepr(value),
 				strings.Join(allowed, ", "))
 		}
 		parsed[role] = value
 	}
 	return parsed, nil
-}
-
-func contains(list []string, s string) bool {
-	for _, item := range list {
-		if item == s {
-			return true
-		}
-	}
-	return false
 }
 
 type Config struct {
@@ -123,7 +115,7 @@ func Parse(args []string) (Config, error) {
 	if *home == "" {
 		return Config{}, usageErr("the following arguments are required: --home")
 	}
-	if !contains(Harnesses, *harness) {
+	if !slices.Contains(Harnesses, *harness) {
 		return Config{}, usageErr("--harness %s: %s is not one of %s", pyRepr(*harness), pyRepr(*harness),
 			strings.Join(Harnesses, ", "))
 	}
@@ -236,8 +228,7 @@ func Main(args []string, env Env) int {
 		return 0
 	}
 	if err != nil {
-		var u *UsageError
-		if errors.As(err, &u) {
+		if _, ok := errors.AsType[*UsageError](err); ok {
 			fmt.Fprintf(env.Stderr, "%s\nt12-runner: error: %s\n", usage, err)
 			return 2
 		}

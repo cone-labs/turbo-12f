@@ -46,8 +46,6 @@ var known = []Provider{
 	{"rest-api", "REST API", "", "The service's own API settings page: create an API key or token and copy it."},
 }
 
-func Known() []Provider { return slices.Clone(known) }
-
 func Lookup(id string) (Provider, bool) {
 	for _, p := range known {
 		if p.ID == id {
@@ -140,18 +138,6 @@ func Check(list []Integration) []string {
 		}
 		if in.CallbackPath != "" && (in.Auth == APIKey || !pathRe.MatchString(in.CallbackPath) || strings.Contains(in.CallbackPath, "..")) {
 			out = append(out, fmt.Sprintf("%s.callback_path: %q must be a path such as /api/auth/google/callback, and only for oauth_app or webhook_secret", where, in.CallbackPath))
-		}
-	}
-	return out
-}
-
-func Vars(list []Integration) []string {
-	var out []string
-	for _, in := range list {
-		for _, v := range in.EnvVars {
-			if !slices.Contains(out, v) {
-				out = append(out, v)
-			}
 		}
 	}
 	return out

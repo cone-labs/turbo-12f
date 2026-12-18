@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -25,11 +26,7 @@ func Excluded(file string) bool {
 }
 
 func Select(sources map[string][]byte, changed func(file string, line int) bool, first []string) ([]Mutant, error) {
-	files := make([]string, 0, len(sources))
-	for file := range sources {
-		files = append(files, file)
-	}
-	slices.Sort(files)
+	files := slices.Sorted(maps.Keys(sources))
 	var picked []Mutant
 	for _, file := range files {
 		found, err := Find(file, sources[file])

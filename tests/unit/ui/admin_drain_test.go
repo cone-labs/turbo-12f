@@ -328,9 +328,7 @@ func TestAdminCancelDrainExpiryConcurrentNoSpuriousExternalBusy(t *testing.T) {
 	errs := make(chan error, 16)
 	firstProbes := make(chan struct{}, 4)
 	for range 4 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			var once sync.Once
 			signal := func() { once.Do(func() { firstProbes <- struct{}{} }) }
 			defer signal()
@@ -348,18 +346,16 @@ func TestAdminCancelDrainExpiryConcurrentNoSpuriousExternalBusy(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		for range 4 {
 			<-firstProbes
 		}
 		if !timers.fireEntry(snap[0]) {
 			errs <- errors.New("fake timer was not pending")
 		}
-	}()
+	})
 	wg.Wait()
 	close(errs)
 	for err := range errs {

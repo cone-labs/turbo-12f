@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -87,10 +89,8 @@ func (s *Server) resolveProjectForConversation(id, boundRepo string, repoMap map
 				return cp.Name
 			}
 		}
-		for name, snap := range snaps {
-			if snap.Repository != "" && strings.EqualFold(snap.Repository, slug) {
-				return name
-			}
+		if name, _, ok := matchSnapshotProject(snaps, slug, ""); ok {
+			return name
 		}
 	}
 	if name := s.Home.ConversationProject(id); name != "" {
@@ -188,6 +188,22 @@ type projectInventory struct {
 	repoDirToName   map[string]string
 	repoSlugToName  map[string]string
 	entryProject    map[string]string
+}
+
+func matchSnapshotProject(snaps map[string]record.ConnectedProject, repo, name string) (string, record.ConnectedProject, bool) {
+	if repo != "" {
+		for _, n := range slices.Sorted(maps.Keys(snaps)) {
+			if strings.EqualFold(snaps[n].Repository, repo) {
+				return n, snaps[n], true
+			}
+		}
+	}
+	if name != "" {
+		if snap, ok := snaps[name]; ok {
+			return name, snap, true
+		}
+	}
+	return "", record.ConnectedProject{}, false
 }
 
 func (s *Server) cloudSnapshotProjects() map[string]record.ConnectedProject {

@@ -75,7 +75,7 @@ func parseBasisNote(line string, m *MustHave) bool {
 	if c[2] == "" {
 		return true
 	}
-	for _, part := range strings.Split(c[2], "; ") {
+	for part := range strings.SplitSeq(c[2], "; ") {
 		label, tradeoff, _ := strings.Cut(part, " - ")
 		m.Alternatives = append(m.Alternatives, Alternative{Label: label, Tradeoff: tradeoff})
 	}

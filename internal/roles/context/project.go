@@ -6,18 +6,19 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/cone-labs/turbo-12f/internal/gitio"
 	"github.com/cone-labs/turbo-12f/internal/orchestrator"
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -42,17 +43,6 @@ func readRegularFile(path string, maxBytes int64) ([]byte, error) {
 		return nil, fmt.Errorf("%s: file too large", path)
 	}
 	return os.ReadFile(path)
-}
-
-func truncateUTF8(s string, maxBytes int) string {
-	if maxBytes <= 0 || len(s) <= maxBytes {
-		return s
-	}
-	cut := maxBytes
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
-		cut--
-	}
-	return s[:cut]
 }
 
 type projectContext struct {
@@ -201,7 +191,7 @@ func buildRepoOverview(root string, prod project.Project) string {
 	}
 	out := strings.TrimSpace(b.String())
 	if len(out) > maxOverviewBytes {
-		out = strings.TrimSpace(truncateUTF8(out, maxOverviewBytes-16)) + "\n...(truncated)"
+		out = strings.TrimSpace(textclip.ClipBytes(out, maxOverviewBytes-16, "")) + "\n...(truncated)"
 	}
 	return out
 }
@@ -259,16 +249,12 @@ func manifestSummary(root string) string {
 			}
 			if desc := oneLineText(pkg.Description); desc != "" {
 				if len(desc) > 200 {
-					desc = truncateUTF8(desc, 200) + "..."
+					desc = textclip.ClipBytes(desc, 200, "...")
 				}
 				lines = append(lines, "description: "+desc)
 			}
 			if len(pkg.Scripts) > 0 {
-				keys := make([]string, 0, len(pkg.Scripts))
-				for k := range pkg.Scripts {
-					keys = append(keys, k)
-				}
-				slices.Sort(keys)
+				keys := slices.Sorted(maps.Keys(pkg.Scripts))
 				lines = append(lines, "scripts: "+strings.Join(keys, ", "))
 			}
 			var deps []string
@@ -308,7 +294,7 @@ func readmeExcerpt(root string) string {
 		}
 		text := strings.TrimSpace(strings.ReplaceAll(string(data), "\r\n", "\n"))
 		if len(text) > maxReadmeBytes {
-			text = strings.TrimSpace(truncateUTF8(text, maxReadmeBytes)) + "\n..."
+			text = strings.TrimSpace(textclip.ClipBytes(text, maxReadmeBytes, "")) + "\n..."
 		}
 		return text
 	}

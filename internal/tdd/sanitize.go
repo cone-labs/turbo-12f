@@ -1,8 +1,9 @@
 package tdd
 
 import (
+	"maps"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -22,12 +23,7 @@ func hasWord(line, word string, extra ...rune) bool {
 		if isWord(r) {
 			return true
 		}
-		for _, x := range extra {
-			if r == x {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(extra, r)
 	}
 	for from := 0; from <= len(line); {
 		at := strings.Index(line[from:], word)
@@ -115,11 +111,7 @@ func SanitizeFailure(output string, testGlobs, testNames []string, assertionPatt
 			keep[i], keep[i+1] = true, true
 		}
 	}
-	indexes := make([]int, 0, len(keep))
-	for i := range keep {
-		indexes = append(indexes, i)
-	}
-	sort.Ints(indexes)
+	indexes := slices.Sorted(maps.Keys(keep))
 	out := []string{}
 	for _, i := range indexes {
 		if i >= len(lines) || strings.TrimSpace(lines[i]) == "" {

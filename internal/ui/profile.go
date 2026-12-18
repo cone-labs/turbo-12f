@@ -66,8 +66,7 @@ func (s *Server) saveAccountProfile(w http.ResponseWriter, r *http.Request, v vi
 	}
 	saved, err := s.Access.SaveProfile(v.User.Email, prof, true)
 	if err != nil {
-		var vErr *access.ProfileValidationError
-		if errors.As(err, &vErr) {
+		if vErr, ok := errors.AsType[*access.ProfileValidationError](err); ok {
 			writeJSON(w, http.StatusBadRequest, fields{"error": err.Error(), "fields": vErr.Fields})
 			return
 		}

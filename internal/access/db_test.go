@@ -48,16 +48,14 @@ func TestConcurrentUpdatesLoseNothing(t *testing.T) {
 	slugs := make(chan string, n)
 	errs := make(chan error, n)
 	for range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			wt, err := s.CreateTeam(op, "", "Studio", "")
 			if err != nil {
 				errs <- err
 				return
 			}
 			slugs <- wt.Slug
-		}()
+		})
 	}
 	wg.Wait()
 	close(slugs)
@@ -88,12 +86,10 @@ func TestALinkRedeemsOnceUnderRace(t *testing.T) {
 	results := make(chan error, n)
 	var wg sync.WaitGroup
 	for range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			_, _, err := s.Redeem(link, "", "")
 			results <- err
-		}()
+		})
 	}
 	wg.Wait()
 	close(results)

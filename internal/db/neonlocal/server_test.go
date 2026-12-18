@@ -60,10 +60,8 @@ func echo(sql string, params []*string) reply {
 	case strings.HasPrefix(sql, "create"):
 		return reply{tag: "CREATE TABLE"}
 	}
-	row := []*string{sp(sql)}
-	for _, p := range params {
-		row = append(row, p)
-	}
+	row := []*string{new(sql)}
+	row = append(row, params...)
 	return reply{fields: [][2]any{{"sql", uint32(25)}}, rows: [][]*string{row[:1]}, tag: "SELECT 1"}
 }
 

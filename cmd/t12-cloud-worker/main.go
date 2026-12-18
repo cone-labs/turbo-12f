@@ -67,7 +67,9 @@ func loadConfig() (workerConfig, error) {
 	}
 	args := map[string]string{}
 	if raw := strings.TrimSpace(os.Getenv("T12_INPUT_ARGS_JSON")); raw != "" {
-		_ = json.Unmarshal([]byte(raw), &args)
+		if err := json.Unmarshal([]byte(raw), &args); err != nil {
+			return workerConfig{}, fmt.Errorf("T12_INPUT_ARGS_JSON is not a JSON object of strings: %w", err)
+		}
 	}
 	runID, _ := strconv.ParseInt(strings.TrimSpace(os.Getenv("GITHUB_RUN_ID")), 10, 64)
 	htmlURL := ""
@@ -156,11 +158,9 @@ func runMain() error {
 	job := &liveJob{rec: rec}
 	stopTicker := make(chan struct{})
 	var tickerWG sync.WaitGroup
-	tickerWG.Add(1)
-	go func() {
-		defer tickerWG.Done()
+	tickerWG.Go(func() {
 		job.syncLinesEvery(stopTicker, jobLinesInterval, tail, cfg.State.SaveJob)
-	}()
+	})
 
 	execErr := credErr
 	if execErr == nil {

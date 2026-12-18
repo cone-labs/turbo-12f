@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 
@@ -101,12 +102,7 @@ func knownEmails(st State) []string {
 			set[email] = struct{}{}
 		}
 	}
-	out := make([]string, 0, len(set))
-	for email := range set {
-		out = append(out, email)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(set))
 }
 
 func importDocs(ctx context.Context, e *importer.Env, dir, kind string, emails []string) error {

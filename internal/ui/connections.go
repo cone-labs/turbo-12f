@@ -279,8 +279,7 @@ func (s *Server) connectionTest(w http.ResponseWriter, r *http.Request, v viewer
 	defer cancel()
 	results, err := connections.Open(s.Home).Test(ctx, v.User.Email, kind, s.githubApp(), s.ConnVerifier)
 	if err != nil {
-		var nc *connections.NotConnectedError
-		if errors.As(err, &nc) {
+		if _, ok := errors.AsType[*connections.NotConnectedError](err); ok {
 			deny(w, http.StatusConflict, err.Error())
 			return
 		}

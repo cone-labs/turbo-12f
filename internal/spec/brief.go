@@ -21,7 +21,7 @@ type VisualBrief struct {
 func ParseVisualBrief(design string) VisualBrief {
 	b := VisualBrief{Sections: map[string]string{}, Lines: map[string]string{}, ScreenLines: map[string]string{}}
 	current := ""
-	for _, line := range strings.Split(design, "\n") {
+	for line := range strings.SplitSeq(design, "\n") {
 		m := briefLineRe.FindStringSubmatch(line)
 		switch {
 		case m != nil && slices.Contains(briefLabels, strings.ToLower(m[1])):
@@ -48,14 +48,14 @@ func ParseVisualBrief(design string) VisualBrief {
 // continue a dropped section, so a reader meets one Direction, one Palette and one line per screen.
 func WithoutRestated(design, override string) string {
 	set := map[string]bool{}
-	for _, line := range strings.Split(override, "\n") {
+	for line := range strings.SplitSeq(override, "\n") {
 		if m := briefLineRe.FindStringSubmatch(line); m != nil {
 			set[strings.ToLower(m[1])] = true
 		}
 	}
 	var kept []string
 	dropping := ""
-	for _, line := range strings.Split(design, "\n") {
+	for line := range strings.SplitSeq(design, "\n") {
 		m := briefLineRe.FindStringSubmatch(line)
 		switch {
 		case m != nil && slices.Contains(briefLabels, strings.ToLower(m[1])):

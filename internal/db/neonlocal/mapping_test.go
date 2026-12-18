@@ -84,7 +84,7 @@ func result() *pgwire.Result {
 			{Name: "id", TableOID: 16385, ColumnID: 1, TypeOID: 23, TypeSize: 4, TypeModifier: -1},
 			{Name: "name", TypeOID: 25, TypeSize: -1, TypeModifier: -1},
 		},
-		Rows: [][]*string{{sp("1"), sp("a\"b")}, {sp("2"), nil}},
+		Rows: [][]*string{{new("1"), new("a\"b")}, {new("2"), nil}},
 	}
 }
 

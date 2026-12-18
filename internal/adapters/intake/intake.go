@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -149,10 +150,7 @@ func intakeProfile(env common.Env, adapter, repoConfig, trunkRepo, trunk string)
 		if !isObject {
 			return nil, nil, fmt.Errorf("cannot read %s: projects is not an object", source)
 		}
-		for name := range declared {
-			projects = append(projects, name)
-		}
-		slices.Sort(projects)
+		projects = slices.Sorted(maps.Keys(declared))
 	}
 	raw := whole["intake"]
 	if !common.Truthy(raw) {

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -225,10 +226,8 @@ var quadrants = [4]quadrant{
 func quadrantOf(head string) int {
 	h := strings.ToLower(strings.TrimSpace(head))
 	for i, q := range quadrants {
-		for _, a := range q.Aliases {
-			if h == a {
-				return i
-			}
+		if slices.Contains(q.Aliases, h) {
+			return i
 		}
 	}
 	return -1

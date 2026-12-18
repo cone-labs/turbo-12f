@@ -3,6 +3,7 @@ package qc
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -148,11 +149,7 @@ func judgeMutation(rep mutationReport, changedTests []string) ([]record.Finding,
 	killers, coverers := map[string]bool{}, map[string]bool{}
 	killed, survived := 0, 0
 	var survivors []string
-	files := make([]string, 0, len(rep.Files))
-	for f := range rep.Files {
-		files = append(files, f)
-	}
-	slices.Sort(files)
+	files := slices.Sorted(maps.Keys(rep.Files))
 	for _, f := range files {
 		for _, m := range rep.Files[f].Mutants {
 			switch m.Status {

@@ -186,8 +186,6 @@ func dataRow(vals ...*string) []byte {
 	return b
 }
 
-func sp(s string) *string { return &s }
-
 func errFields(kv ...any) []byte {
 	var b []byte
 	for i := 0; i < len(kv); i += 2 {

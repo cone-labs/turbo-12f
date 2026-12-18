@@ -11,6 +11,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/omprpc"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 func imageFallbackTitle(imgs []imginput.Input) string {
@@ -119,13 +120,7 @@ func conversationOf(st *state) (thisTurn, request, words string, activeImgs []Im
 	return strings.Join(now, "\n"), request, strings.Join(all, "\n"), activeImgs
 }
 
-func snippet(s string, limit int) string {
-	r := []rune(strings.Join(strings.Fields(s), " "))
-	if len(r) > limit {
-		return string(r[:limit-3]) + "..."
-	}
-	return string(r)
-}
+func snippet(s string, limit int) string { return textclip.FitLine(s, limit, "...") }
 
 func buildPrompt(st *state, cat loadedCatalogue, thisTurn string, handedBack bool, kinds string, pinned []MockComment, redrawNeeded bool, learned []string, rulesBriefText string) string {
 	var b strings.Builder

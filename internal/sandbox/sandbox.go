@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -87,11 +88,7 @@ func WithEnv(environ []string, set map[string]string) []string {
 			out = append(out, kv)
 		}
 	}
-	keys := make([]string, 0, len(set))
-	for k := range set {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(set))
 	for _, k := range keys {
 		out = append(out, k+"="+set[k])
 	}
@@ -519,11 +516,7 @@ func DockerRunArgvIn(name, image, worktree, workdir, verifyHome, tempDir, goCach
 	}
 	out = append(out, "--name", name, "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", strconv.Itoa(ProcessHeadroom),
 		"-w", containerDir, "--user", ContainerUser())
-	keys := make([]string, 0, len(env))
-	for k := range env {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(env))
 	for _, k := range keys {
 		out = append(out, "-e", k+"="+env[k])
 	}
