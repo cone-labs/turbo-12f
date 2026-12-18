@@ -6,6 +6,13 @@ breaking change bumps the minor number. The run record's shape is
 `Version` in `internal/model`. Questions go to huy.leminh@gradion.com,
 security reports as [`SECURITY.md`](SECURITY.md) describes.
 
+## 0.3.19 (2026-12-18)
+
+### Fixed
+
+- The release review no longer fails a Not Found or 404 screen as unreachable; it asks the app for an address that
+  does not exist, and an Error or 500 screen is not reported at all (#198).
+
 ## 0.3.18 (2026-12-18)
 
 ### Added

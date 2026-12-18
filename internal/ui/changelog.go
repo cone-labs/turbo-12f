@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.18"
+const CurrentVersion = "0.3.19"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,16 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.19",
+		Date:    "2026-12-18",
+		Title:   "A 404 page no longer fails the release review",
+		Summary: "The release review now checks a screen named like an error page by asking for an address that does not exist, instead of failing it for having no button that leads there.",
+		Changes: []string{
+			"Answered a Not Found, 404 or Forbidden screen by opening an address that does not exist, and failed it only when the app shows its home page there.",
+			"Stopped reporting a screen named Error, 500 or Offline as unreachable, since no click or address can trigger it.",
+		},
+	},
 	{
 		Version: "0.3.18",
 		Date:    "2026-12-18",
