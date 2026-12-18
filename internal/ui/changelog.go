@@ -2,7 +2,7 @@ package ui
 
 import "net/http"
 
-const CurrentVersion = "0.3.19"
+const CurrentVersion = "0.3.20"
 
 type changelogRelease struct {
 	Version string   `json:"version"`
@@ -19,6 +19,17 @@ type changelogPage struct {
 }
 
 var factoryReleases = []changelogRelease{
+	{
+		Version: "0.3.20",
+		Date:    "2026-12-18",
+		Title:   "A false release finding no longer traps a fix lane",
+		Summary: "When a release check stops showing a finding, the fix lane raised for it closes on its own and the release runs again, and every release check is now tried on apps that are known to be fine.",
+		Changes: []string{
+			"Closed a release fix lane when the new release checks no longer show its finding, instead of waiting for a code change that has nothing to change.",
+			"Told a fix lane that the release re-checks on every build, so it stops asking a person to waive or close it.",
+			"Ran every release probe on apps that are known to be fine, so a check that fails a good app is caught before it ships.",
+		},
+	},
 	{
 		Version: "0.3.19",
 		Date:    "2026-12-18",

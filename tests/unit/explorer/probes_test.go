@@ -348,6 +348,49 @@ func TestTheReachProbeAnswersAnErrorPageByAskingForAnAddressThatDoesNotExist(t *
 	}
 }
 
+var knownGoodApps = map[string]struct {
+	pages   fixture
+	screens string
+}{
+	"a game with hearts, a mute button and a 404 page": {
+		pages: fixture{
+			"/":     `<h1>Snow Fight</h1><p>Throw snowballs.</p><button onclick="location.href='/play'">Play</button><button aria-pressed="false" onclick="this.setAttribute('aria-pressed','true')">Mute</button>`,
+			"/play": `<h1>Round</h1><p>Hearts <b id=h>3</b></p><p>Time <b id=t>60</b></p><button onclick="h.textContent=2">Throw</button><a href="/">Back to Title</a>`,
+		},
+		screens: `[{"id":"title","title":"Title Screen"},{"id":"game","title":"Game Screen"},{"id":"not-found","title":"Not Found screen"},{"id":"error","title":"Error state"}]`,
+	},
+	"a score game whose opponent waits for the player": {
+		pages: fixture{
+			"/":     title,
+			"/play": score + `<button onclick="p.textContent=+p.textContent+1">Throw</button><a href="/">Back to Menu</a>`,
+		},
+		screens: `[{"id":"title","title":"Title"},{"id":"play","title":"Play"},{"id":"round-over","title":"Round Over"},{"id":"404","title":"404 page"}]`,
+	},
+	"a single page that answers every address with a 404 page": {
+		pages: fixture{
+			"/":      `<h1>Pastry menu</h1><a href="/hours">Hours</a>`,
+			"/hours": `<h1>Hours</h1><a href="/">Menu</a>`,
+			"*":      `<h1>Page not found</h1><a href="/">Menu</a>`,
+		},
+		screens: `[{"id":"menu","title":"Menu"},{"id":"hours","title":"Hours"},{"id":"not-found","title":"Not Found"}]`,
+	},
+}
+
+func TestEveryProbeLeavesAKnownGoodAppAlone(t *testing.T) {
+	modules := playwrightDir(t)
+	for name, tc := range knownGoodApps {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			app := tc.pages.serve(t)
+			for _, probe := range []string{"controls.mjs", "idle-game.mjs", "reach.mjs"} {
+				if out := runScript(t, modules, probe, app, tc.screens); strings.Contains(out, "FINDING ") {
+					t.Errorf("%s reports a finding on an app nothing is wrong with:\n%s", probe, out)
+				}
+			}
+		})
+	}
+}
+
 func TestAProbeThatCannotLoadOrFindControlsSkipsInsteadOfFiring(t *testing.T) {
 	modules := playwrightDir(t)
 	pages := fixture{"/": `<h1>Only text</h1><p>No buttons, no links.</p>`}
