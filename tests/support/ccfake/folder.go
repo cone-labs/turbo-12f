@@ -1,6 +1,9 @@
 package ccfake
 
-import "slices"
+import (
+	"maps"
+	"slices"
+)
 
 func Folder(firstRun, vague bool) []any {
 	count := "3"
@@ -107,10 +110,5 @@ The CRM accepts 60 requests a minute.
 }
 
 func sortedPaths(m map[string]string) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(m))
 }

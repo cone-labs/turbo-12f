@@ -3,6 +3,7 @@ package change
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -34,12 +35,7 @@ func FromFiles(files []File) *Folder {
 func (f *Folder) Set(path, content string) { f.Files[path] = content }
 
 func (f *Folder) Paths() []string {
-	out := make([]string, 0, len(f.Files))
-	for p := range f.Files {
-		out = append(out, p)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(f.Files))
 }
 
 func ReadDir(dir string) (*Folder, error) {
@@ -113,7 +109,7 @@ func ValidateFiles(files []File) error {
 		}
 		seen[f.Path] = true
 	}
-	for _, p := range sortedKeys(seen) {
+	for _, p := range slices.Sorted(maps.Keys(seen)) {
 		for d := path.Dir(p); d != "."; d = path.Dir(d) {
 			if seen[d] {
 				return fmt.Errorf("change.files: %q is a file and also the folder of %q", d, p)
@@ -121,15 +117,6 @@ func ValidateFiles(files []File) error {
 		}
 	}
 	return nil
-}
-
-func sortedKeys(m map[string]bool) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
 }
 
 type Step struct {

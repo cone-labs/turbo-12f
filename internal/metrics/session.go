@@ -82,10 +82,6 @@ func RecordSpan(s Span) { Default().Span(s) }
 
 func RecordWait(w Wait) { Default().Wait(w) }
 
-func RecordSamples(samples ...Sample) { Default().Samples(samples...) }
-
-func Observe(key string, load func() (Snapshot, error)) { Default().Observe(key, load) }
-
 func Flush(limit time.Duration) {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()

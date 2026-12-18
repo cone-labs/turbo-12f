@@ -2,8 +2,8 @@ package tdd
 
 import (
 	"fmt"
+	"maps"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/globs"
@@ -162,11 +162,7 @@ func (e Engine) redTierFix(args map[string]any) (string, error) {
 	for _, p := range added {
 		created[p] = true
 	}
-	createdList := make([]string, 0, len(created))
-	for p := range created {
-		createdList = append(createdList, p)
-	}
-	sort.Strings(createdList)
+	createdList := slices.Sorted(maps.Keys(created))
 	locked := map[string]any{}
 	for p, b := range blobs {
 		locked[p] = b

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 var learnedIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
@@ -33,14 +35,6 @@ const (
 	maxExamples  = 5
 	maxDismissed = 200
 )
-
-func shorten(s string, n int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if utf8.RuneCountInString(s) <= n {
-		return s
-	}
-	return string([]rune(s)[:n-1]) + "…"
-}
 
 func Suggest(answers []Answer, have UserProfile) []Suggestion {
 	known := map[string]bool{}
@@ -86,7 +80,7 @@ func Suggest(answers []Answer, have UserProfile) []Suggestion {
 		sum := sha256.Sum256([]byte(a.Request + "\x00" + a.Question))
 		s := Suggestion{
 			ID:      "ex-" + hex.EncodeToString(sum[:6]),
-			Text:    fmt.Sprintf("When asked “%s”, you chose “%s”.", shorten(a.Question, 110), shorten(a.Chosen, 80)),
+			Text:    fmt.Sprintf("When asked “%s”, you chose “%s”.", textclip.FitLine(a.Question, 110, "…"), textclip.FitLine(a.Chosen, 80, "…")),
 			Request: a.Request,
 		}
 		if known[s.ID] {

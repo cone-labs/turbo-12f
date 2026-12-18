@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -101,7 +103,8 @@ func (v Verdict) Findings(target string) []record.Finding {
 		fs = append(fs, record.Finding{ID: "sre-down", Severity: record.Blocking, Rule: "sre.down",
 			Message: fmt.Sprintf("%s is down: %d failed probes in a row from %s. An incident opens.", target, DownAfter, v.Down.Format(time.RFC3339))})
 	}
-	for fp, example := range v.New {
+	for _, fp := range slices.Sorted(maps.Keys(v.New)) {
+		example := v.New[fp]
 		fs = append(fs, record.Finding{ID: "sre-fingerprint-" + fp, Severity: record.Blocking, Rule: "sre.fingerprint",
 			Message: fmt.Sprintf("A failure not seen before (fingerprint %s): %s. One event is an incident.", fp, example)})
 	}

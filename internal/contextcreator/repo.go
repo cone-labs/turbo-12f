@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -136,18 +137,14 @@ func (g git) commit(base string, edit tree, message string) (string, error) {
 	for _, p := range edit.remove {
 		fmt.Fprintf(&info, "0 %s\t%s\x00", strings.Repeat("0", 40), p)
 	}
-	for _, p := range sortedKeys(edit.put) {
+	for _, p := range slices.Sorted(maps.Keys(edit.put)) {
 		blob, err := g.command(nil, []byte(edit.put[p]), "hash-object", "-w", "--stdin")
 		if err != nil {
 			return "", err
 		}
 		fmt.Fprintf(&info, "100644 %s\t%s\x00", strings.TrimSpace(string(blob)), p)
 	}
-	moved := make([]string, 0, len(edit.move))
-	for p := range edit.move {
-		moved = append(moved, p)
-	}
-	slices.Sort(moved)
+	moved := slices.Sorted(maps.Keys(edit.move))
 	for _, p := range moved {
 		e := edit.move[p]
 		fmt.Fprintf(&info, "%s %s\t%s\x00", e.mode, e.sha, p)
@@ -188,15 +185,6 @@ func (g git) holds(commit, subject string, files map[string]string) bool {
 func (g git) isAncestor(commit, ref string) bool {
 	_, err := g.out("merge-base", "--is-ancestor", commit, ref)
 	return err == nil
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	out := make([]string, 0, len(m))
-	for k := range m {
-		out = append(out, k)
-	}
-	slices.Sort(out)
-	return out
 }
 
 type project struct {

@@ -89,9 +89,6 @@ func errBody(kv ...string) []byte {
 	return append(b, 0)
 }
 
-//go:fix inline
-func sp(s string) *string { return new(s) }
-
 func (f *fakePG) serve(nc net.Conn) {
 	defer nc.Close()
 	r := bufio.NewReader(nc)

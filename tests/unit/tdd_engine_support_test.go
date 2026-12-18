@@ -51,11 +51,7 @@ func engAdd(app string, a, b int) int {
 
 func engPython(prefix string) func(files map[string]string) tdd.Outcome {
 	return func(files map[string]string) tdd.Outcome {
-		paths := make([]string, 0, len(files))
-		for p := range files {
-			paths = append(paths, p)
-		}
-		slices.Sort(paths)
+		paths := slices.Sorted(maps.Keys(files))
 		var blocks []string
 		ran, failures, errors := 0, 0, 0
 		for _, path := range paths {

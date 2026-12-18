@@ -67,7 +67,6 @@ var (
 	turnsLeftRe = regexp.MustCompile(`<turns_left>(\d+)</turns_left>`)
 	creatorRe   = regexp.MustCompile(`(?m)^\[turn \d+\] CONTEXT CREATOR \((\w+)\):`)
 	personRe    = regexp.MustCompile(`(?m)^\[turn (\d+)\] PERSON:`)
-	firstRunRe  = regexp.MustCompile(`<first_run>(true|false)</first_run>`)
 )
 
 func section(text, tag string) string {

@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/project"
@@ -65,8 +67,8 @@ func sreWatch(e env, set *flag.FlagSet, args []string) (err error) {
 	if v.Down != nil {
 		fmt.Fprintf(e.stdout, "down from %s: an incident\n", v.Down.Format(time.RFC3339))
 	}
-	for fp, example := range v.New {
-		fmt.Fprintf(e.stdout, "new fingerprint %s: %s\n", fp, example)
+	for _, fp := range slices.Sorted(maps.Keys(v.New)) {
+		fmt.Fprintf(e.stdout, "new fingerprint %s: %s\n", fp, v.New[fp])
 	}
 	if !res.Pass {
 		return errFailed

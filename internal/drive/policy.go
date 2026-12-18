@@ -3,7 +3,7 @@ package drive
 import (
 	"fmt"
 	"maps"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/common"
@@ -100,11 +100,7 @@ func protected(ctx Context) []string {
 
 func testCommands(ctx Context) [][]string {
 	tiers, _ := ctx["tiers"].(map[string]any)
-	names := make([]string, 0, len(tiers))
-	for name := range tiers {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(tiers))
 	out := [][]string{}
 	for _, name := range names {
 		tier, _ := tiers[name].(map[string]any)

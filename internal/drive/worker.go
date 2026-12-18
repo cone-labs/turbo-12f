@@ -63,19 +63,12 @@ func RoleKind(record model.Run, ctx Context, role string) string {
 	return role
 }
 
-func nullable(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
-}
-
 func metaLine(pins []Pin, modelName, thinking string) ([]byte, error) {
 	if pins == nil {
 		pins = []Pin{}
 	}
-	line, err := store.Canonical(map[string]any{"dir": "meta", "skills": pins, "model": nullable(modelName),
-		"thinking": nullable(thinking)})
+	line, err := store.Canonical(map[string]any{"dir": "meta", "skills": pins, "model": store.NilIfEmpty(modelName),
+		"thinking": store.NilIfEmpty(thinking)})
 	return append(line, '\n'), err
 }
 
@@ -346,7 +339,9 @@ func (d *Driver) workerStep(row Row, role string) StepResult {
 		Transcript: transcript, MaxRejections: omprpc.DefaultMaxRejections, MaxCost: d.Omp.MaxCost,
 		Label: label, StartupTimeout: startup,
 	})
-	d.runs.dispatchEnd(d.RunsDir, d.Now(), pid, workerLog, transcript, outcome.Status, outcome.Detail)
+	if err := d.runs.dispatchEnd(d.RunsDir, d.Now(), pid, workerLog, transcript, outcome.Status, outcome.Detail); err != nil {
+		fmt.Fprintf(d.Stderr, "warning: closing the worker log failed: %v\n", err)
+	}
 	metrics.RecordSpan(d.sessionSpan(record, taskID, laneName, kind, session, modelName, began, d.Now(), outcome))
 	if outcome.Status == omprpc.StatusAccepted && len(accepted) > 0 {
 		return StepResult{Line: accepted[len(accepted)-1]}

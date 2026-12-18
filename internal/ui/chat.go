@@ -208,7 +208,7 @@ func (s *Server) classifySend(err error) error {
 		return err
 	}
 	if errors.Is(err, errBlocked) || errors.Is(err, errDraining) || s.factoryDown() {
-		return fmt.Errorf("%w: %v", db.ErrTransient, err)
+		return fmt.Errorf("%w: %w", db.ErrTransient, err)
 	}
 	return err
 }

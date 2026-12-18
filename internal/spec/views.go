@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/cone-labs/turbo-12f/internal/manifesto"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 func humanize(name string) string {
@@ -468,13 +469,7 @@ func LintPlain(text string) []Problem {
 	return out
 }
 
-func snippet(s string) string {
-	r := []rune(oneLine(s))
-	if len(r) > 60 {
-		return string(r[:60]) + "..."
-	}
-	return string(r)
-}
+func snippet(s string) string { return textclip.Clip(oneLine(s), 60, "...") }
 
 func Brief(c Change) string {
 	var b strings.Builder

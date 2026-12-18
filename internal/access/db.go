@@ -307,11 +307,7 @@ func (st State) rows() rows {
 			r.teamLevel[pair{project, email}] = level
 		}
 	}
-	slugs := make([]string, 0, len(st.Workspaces))
-	for slug := range st.Workspaces {
-		slugs = append(slugs, slug)
-	}
-	slices.Sort(slugs)
+	slugs := slices.Sorted(maps.Keys(st.Workspaces))
 	for _, slug := range slugs {
 		wt := st.Workspaces[slug]
 		var autoResolve int8

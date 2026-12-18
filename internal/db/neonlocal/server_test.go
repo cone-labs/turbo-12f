@@ -61,9 +61,7 @@ func echo(sql string, params []*string) reply {
 		return reply{tag: "CREATE TABLE"}
 	}
 	row := []*string{new(sql)}
-	for _, p := range params {
-		row = append(row, p)
-	}
+	row = append(row, params...)
 	return reply{fields: [][2]any{{"sql", uint32(25)}}, rows: [][]*string{row[:1]}, tag: "SELECT 1"}
 }
 

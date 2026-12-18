@@ -3,6 +3,7 @@ package tdd
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -91,7 +92,7 @@ func findingIDs(h record.Home, run model.Run, tdd map[string]any) ([]string, err
 					}
 				}
 			}
-			for _, k := range sortedKeys(n) {
+			for _, k := range slices.Sorted(maps.Keys(n)) {
 				walk(n[k])
 			}
 		case []any:

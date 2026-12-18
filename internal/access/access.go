@@ -160,7 +160,7 @@ func (st *State) emailClaimedAsTailscale(email string) bool {
 
 func (st *State) addUser(u User) error {
 	if st.emailClaimedAsTailscale(u.Email) {
-		return fmt.Errorf("Tailscale login %s is %w", u.Email, ErrTailscaleClaimed)
+		return fmt.Errorf("tailscale login %s is %w", u.Email, ErrTailscaleClaimed)
 	}
 	u.NeedsOnboarding = true
 	st.Users = append(st.Users, u)
@@ -221,7 +221,7 @@ func setTailscale(st *State, email, login string) error {
 			return fmt.Errorf("%q is %w", login, ErrBadTailscale)
 		}
 		if tailscaleClaimed(st, i, login) {
-			return fmt.Errorf("Tailscale login %s is %w", login, ErrTailscaleClaimed)
+			return fmt.Errorf("tailscale login %s is %w", login, ErrTailscaleClaimed)
 		}
 	}
 	st.Users[i].Tailscale = login

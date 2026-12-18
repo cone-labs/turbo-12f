@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -145,5 +148,52 @@ func TestGateStampFollowsTheConfiguredStagingBranch(t *testing.T) {
 
 	if got := srv.gateStamp("", "convs", repo); got != "" {
 		t.Fatalf("a gate without a ledger stamp was given %q", got)
+	}
+}
+
+func TestProjectPageReusesTheReleaseGateOnTheNextLoad(t *testing.T) {
+	h := recordtest.New(t)
+	repo, _ := customStagingRepo(t)
+	const req = "r-20261123-090000-aaaa"
+	if _, err := h.Create(req, map[string]any{"title": "Comments", "opened_by": "person:op@example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, ev := range []record.Event{
+		{Type: record.EvProjectBound, Detail: map[string]any{"repo": repo}},
+		{Lane: "t1", Type: orchestrator.EvTaskAdded, Detail: map[string]any{"title": "Comment form"}},
+		{Lane: "t1", Type: record.EvStepDone, Step: orchestrator.Merge, Detail: map[string]any{"by": "orchestrator"}},
+	} {
+		if _, err := h.Append(req, ev); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.RegisterProject(record.ConnectedProject{Name: "rc-blog", RepoDir: repo}); err != nil {
+		t.Fatal(err)
+	}
+	srv := &Server{Home: h.WithEventCache(), Access: access.Open(h.DB), Log: io.Discard}
+	t.Cleanup(srv.Close)
+	if _, err := srv.Access.SignUp("op@example.com", access.SignUpOptions{Password: "op-pass-12345", FirstOperator: true}); err != nil {
+		t.Fatal(err)
+	}
+	v := viewer{User: access.User{Email: "op@example.com", Operator: true}}
+
+	load := func() {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, "/api/p/rc-blog", nil)
+		r.SetPathValue("project", "rc-blog")
+		rec := httptest.NewRecorder()
+		srv.projectRollupPage(rec, r, v)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("project page = %d %s", rec.Code, rec.Body)
+		}
+	}
+	gi := srv.readGateInputs()
+	if srv.gateStamp(gi.ledger, gi.convs, repo) == "" {
+		t.Fatal("the gate inputs of a project page give no stamp, so its release gate can never be cached")
+	}
+	load()
+	stamp := srv.gateStamp(gi.ledger, gi.convs, repo)
+	if _, ok := srv.gates.get(repo, stamp); !ok {
+		t.Fatal("loading the project page did not leave its release gate in the cache")
 	}
 }

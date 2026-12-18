@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -161,11 +162,7 @@ func signV4(req *http.Request, payloadSHA, keyID, secret, region string, at time
 	for k, v := range req.Header {
 		headers[strings.ToLower(k)] = strings.Join(v, ",")
 	}
-	names := make([]string, 0, len(headers))
-	for k := range headers {
-		names = append(names, k)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(headers))
 	var canonHeaders strings.Builder
 	for _, k := range names {
 		canonHeaders.WriteString(k + ":" + strings.TrimSpace(headers[k]) + "\n")

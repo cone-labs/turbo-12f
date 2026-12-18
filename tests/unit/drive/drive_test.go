@@ -1,7 +1,6 @@
 package drive_test
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"path/filepath"
@@ -12,9 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/drive"
-	"github.com/cone-labs/turbo-12f/internal/model"
 	"github.com/cone-labs/turbo-12f/internal/omprpc"
 )
 
@@ -286,20 +283,6 @@ func TestARateLimitedWorkerIsRunAgainAfterTheBackoffWithTheSleepInjected(t *test
 	}
 	if w.phase["demo-1"] != "local-verified" {
 		t.Errorf("phase = %q", w.phase["demo-1"])
-	}
-}
-
-func (r *rig) logEvent(task, kind string, detail obj) {
-	r.t.Helper()
-	line, err := json.Marshal(obj{"type": kind, "ts": 1700000000.5, "task_id": task, "detail": detail})
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	_, err = r.h.DB.AppendChained(context.Background(), model.RunStream(task), model.GenesisPrev(task), func(seq int64, prev string) (db.EventRow, error) {
-		return db.EventRow{Hash: db.BlobHash(line), Line: line}, nil
-	})
-	if err != nil {
-		r.t.Fatal(err)
 	}
 }
 

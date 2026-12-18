@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/orchestrator"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -85,13 +86,4 @@ func isBareExitStatus(msg string) bool {
 	return true
 }
 
-func truncate(s string) string {
-	if len(s) <= maxMessageRunes {
-		return s
-	}
-	r := []rune(s)
-	if len(r) <= maxMessageRunes {
-		return s
-	}
-	return string(r[:maxMessageRunes])
-}
+func truncate(s string) string { return textclip.Clip(s, maxMessageRunes, "") }

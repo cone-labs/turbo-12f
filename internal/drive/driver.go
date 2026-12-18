@@ -116,9 +116,7 @@ func New(home record.Home, omp OmpConfig, binDir, scratch string) *Driver {
 
 func randomHex() string {
 	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		panic(err)
-	}
+	_, _ = rand.Read(b[:])
 	return hex.EncodeToString(b[:])
 }
 

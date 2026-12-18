@@ -133,9 +133,7 @@ type scramClient struct {
 
 func newScramClient(password string) *scramClient {
 	var raw [18]byte
-	if _, err := rand.Read(raw[:]); err != nil {
-		panic(err)
-	}
+	_, _ = rand.Read(raw[:])
 	return newScramClientNonce(password, base64.StdEncoding.EncodeToString(raw[:]))
 }
 

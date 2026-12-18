@@ -313,7 +313,7 @@ func docker(image, entrypoint string, mounts []string, env map[string]string, ar
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
 	if err != nil {
-		return stdout.String(), fmt.Errorf("%v: %s", err, tailText(stderr.String(), 400))
+		return stdout.String(), fmt.Errorf("%w: %s", err, tailText(stderr.String(), 400))
 	}
 	return stdout.String(), nil
 }
@@ -354,7 +354,7 @@ func gitleaks(in Input, commit string) ([]record.Finding, string, error) {
 		StartLine            int
 	}
 	if err := json.Unmarshal([]byte(strings.TrimSpace(out)), &leaks); err != nil {
-		return nil, out, fmt.Errorf("gitleaks wrote no JSON report: %v", err)
+		return nil, out, fmt.Errorf("gitleaks wrote no JSON report: %w", err)
 	}
 	var fs []record.Finding
 	for _, l := range leaks {
@@ -399,7 +399,7 @@ func osv(in Input, commit string) ([]record.Finding, int, string, error) {
 		if err == nil {
 			err = jerr
 		}
-		return nil, 0, out, fmt.Errorf("osv-scanner wrote no JSON report: %v", err)
+		return nil, 0, out, fmt.Errorf("osv-scanner wrote no JSON report: %w", err)
 	}
 	baseLock, _ := gitio.Exec.FileAt(in.Worktree, in.Base, "package-lock.json")
 	var base struct {

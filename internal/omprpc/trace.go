@@ -5,7 +5,8 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
+
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -143,16 +144,7 @@ func (r *Recorder) snapshot(live bool) []TraceStep {
 	return slices.Clip(out)
 }
 
-func clip(s string, limit int) string {
-	if len(s) <= limit {
-		return s
-	}
-	cut := limit
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
-		cut--
-	}
-	return s[:cut] + "…"
-}
+func clip(s string, limit int) string { return textclip.ClipBytes(s, limit, "…") }
 
 func CommandOf(tool string, args map[string]any) string {
 	if len(args) == 0 {

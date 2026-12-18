@@ -268,13 +268,6 @@ func boardAutomation(a board.AutomationState) boardAutomationView {
 	return v
 }
 
-func unixOrZero(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.Unix()
-}
-
 func boardAssignees(st access.State, project string, cards []board.Issue) []boardAssigneeView {
 	out := []boardAssigneeView{}
 	seen := map[string]bool{}

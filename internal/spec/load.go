@@ -124,7 +124,7 @@ func sections(text string) (title string, body map[string][]string) {
 func joinTrim(lines []string) string { return strings.TrimSpace(strings.Join(lines, "\n")) }
 
 var (
-	changeLine          = regexp.MustCompile("^- \\*\\*Change:\\*\\* (.+)$")
+	changeLine          = regexp.MustCompile(`^- \*\*Change:\*\* (.+)$`)
 	projectLine         = regexp.MustCompile(`^- \*\*(?:Project|Product):\*\* (.+)$`)
 	repositoryLine      = regexp.MustCompile(`^- \*\*Repository:\*\* (.+)$`)
 	existingProjectLine = regexp.MustCompile(`^- \*\*Existing (?:project|product):\*\* (.+)$`)

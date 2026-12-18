@@ -165,12 +165,7 @@ func (s *Sim) Detail(event string) map[string]any {
 }
 
 func (s *Sim) Units() []string {
-	var units []string
-	for u := range s.Lanes {
-		units = append(units, u)
-	}
-	slices.Sort(units)
-	return units
+	return slices.Sorted(maps.Keys(s.Lanes))
 }
 
 type Host struct {

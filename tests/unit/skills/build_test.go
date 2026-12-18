@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -65,12 +66,7 @@ func wantContains(t *testing.T, got, want string) {
 }
 
 func names(files map[string][]byte) []string {
-	var out []string
-	for name := range files {
-		out = append(out, name)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(files))
 }
 
 var vitestFiles = []string{"SKILL.md", "references/api.md", "references/deep/mock.md"}

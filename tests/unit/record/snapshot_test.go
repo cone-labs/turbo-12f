@@ -68,7 +68,7 @@ func snapshotted(t *testing.T) (home record.Home, want []record.Event) {
 
 func TestAColdReaderStartsFromTheSnapshotAndReadsOnlyTheEventsAfterIt(t *testing.T) {
 	t.Parallel()
-	home, want := snapshotted(t)
+	home, _ := snapshotted(t)
 
 	whole := coldHome(t, home)
 	if _, err := home.DB.ExecIdem(t.Context(), `DELETE FROM documents WHERE kind = $1`, record.KindLogSnapshot); err != nil {

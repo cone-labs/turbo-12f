@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"sync"
 
 	"github.com/cone-labs/turbo-12f/internal/db"
 )
@@ -96,6 +97,24 @@ func (s Set) applied(ctx context.Context, c *db.Client) (map[int]string, error) 
 		out[v] = sum
 	}
 	return out, nil
+}
+
+type Once struct {
+	mu   sync.Mutex
+	done bool
+}
+
+func (s Set) Ready(ctx context.Context, c *db.Client, once *Once) error {
+	once.mu.Lock()
+	defer once.mu.Unlock()
+	if once.done {
+		return nil
+	}
+	if _, err := s.Migrate(ctx, c); err != nil {
+		return err
+	}
+	once.done = true
+	return nil
 }
 
 func (s Set) Migrate(ctx context.Context, c *db.Client) ([]int, error) {

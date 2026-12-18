@@ -2,6 +2,7 @@ package contextcreator
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -222,11 +223,7 @@ func (e *Engine) config(st *State) {
 	for _, sc := range c.Schemas {
 		e.printf("    schema   %-36s v%d  %s\n", sc.Tool, sc.Version, sc.SHA256[:12])
 	}
-	var roles []string
-	for r := range c.Models {
-		roles = append(roles, r)
-	}
-	slices.Sort(roles)
+	roles := slices.Sorted(maps.Keys(c.Models))
 	for _, r := range roles {
 		e.printf("    model    %-36s %s\n", r, c.Models[r])
 	}

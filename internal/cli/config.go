@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -89,11 +90,7 @@ func cmdConfig(e env, set *flag.FlagSet, args []string) (err error) {
 		if err != nil {
 			return err
 		}
-		names := make([]string, 0, len(changes))
-		for n := range changes {
-			names = append(names, n)
-		}
-		slices.Sort(names)
+		names := slices.Sorted(maps.Keys(changes))
 		for _, n := range names {
 			c := changes[n]
 			fmt.Fprintf(e.stdout, "%s\t%s\t%s = %s (by %s: %s)\n", n, c.Status, c.Key, c.Value, c.By, c.Why)

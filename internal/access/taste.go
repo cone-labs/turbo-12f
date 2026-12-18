@@ -391,10 +391,6 @@ func (p *UserProfile) RecordPlay(game, at string) {
 	p.Plays[game] = at
 }
 
-func (p UserProfile) hasTaste() bool {
-	return len(p.Signals) > 0 || len(p.Voice) > 0 || len(p.Favourites) > 0
-}
-
 func (p UserProfile) traitsForPrompt() []map[string]any {
 	var out []map[string]any
 	for _, r := range p.Readings() {

@@ -173,8 +173,6 @@ type Store struct {
 
 func Open(h record.Home) Store { return Store{Home: h, seal: projectenv.Open(h), now: time.Now} }
 
-func (s Store) WithKey(key string) Store { s.seal = s.seal.WithKey(key); return s }
-
 func (s Store) WithClock(now func() time.Time) Store { s.now = now; return s }
 
 func (s Store) ctx() context.Context { return context.Background() }

@@ -3,6 +3,7 @@ package rollup
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -834,11 +835,7 @@ func ReportOf(h record.Home, req string, detailed bool) (Report, error) {
 			det.NeedsOK = append(det.NeedsOK, NeedsOKRow{Lane: e.Lane, Rule: rule, Text: "would have waited for the " + sprint(e.Detail["approver"]) + " (" + sprint(e.Detail["why"]) + ")"})
 		}
 	}
-	roles := make([]string, 0, len(latest))
-	for role := range latest {
-		roles = append(roles, role)
-	}
-	slices.Sort(roles)
+	roles := slices.Sorted(maps.Keys(latest))
 	for _, role := range roles {
 		rep := latest[role]
 		det.RoleResults = append(det.RoleResults, RoleResult{Role: role, Step: rep.Step, Verdict: string(rep.Verdict), Findings: len(rep.Findings), Stub: rep.Stub})

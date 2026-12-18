@@ -44,17 +44,13 @@ func ParseRoleFlag(entries []string, flagName string, allowed []string) (map[str
 		if _, dup := parsed[role]; dup {
 			return nil, fmt.Errorf("%s: role %s given more than once", flagName, pyRepr(role))
 		}
-		if len(allowed) > 0 && !contains(allowed, value) {
+		if len(allowed) > 0 && !slices.Contains(allowed, value) {
 			return nil, fmt.Errorf("%s %s: %s is not one of %s", flagName, pyRepr(entry), pyRepr(value),
 				strings.Join(allowed, ", "))
 		}
 		parsed[role] = value
 	}
 	return parsed, nil
-}
-
-func contains(list []string, s string) bool {
-	return slices.Contains(list, s)
 }
 
 type Config struct {
@@ -119,7 +115,7 @@ func Parse(args []string) (Config, error) {
 	if *home == "" {
 		return Config{}, usageErr("the following arguments are required: --home")
 	}
-	if !contains(Harnesses, *harness) {
+	if !slices.Contains(Harnesses, *harness) {
 		return Config{}, usageErr("--harness %s: %s is not one of %s", pyRepr(*harness), pyRepr(*harness),
 			strings.Join(Harnesses, ", "))
 	}

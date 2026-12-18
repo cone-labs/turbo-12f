@@ -57,7 +57,7 @@ func (o Options) Convert(p string) (string, error) {
 	}
 	ext := strings.ToLower(filepath.Ext(name))
 	switch {
-	case contains(textTypes, ext):
+	case slices.Contains(textTypes, ext):
 		data, err := os.ReadFile(p)
 		if err != nil {
 			return "", fmt.Errorf("input %s: %w", name, err)
@@ -101,10 +101,6 @@ func (o Options) external(p, program, pkg string, args ...string) (string, error
 		return "", fmt.Errorf("input %s: %s failed: %w", name, program, err)
 	}
 	return string(out), nil
-}
-
-func contains(list []string, s string) bool {
-	return slices.Contains(list, s)
 }
 
 func XLSX(data []byte) (string, error) {

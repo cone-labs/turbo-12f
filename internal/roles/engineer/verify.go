@@ -2,6 +2,7 @@ package engineer
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -241,7 +242,7 @@ func (r *run) failsOnBase(candidate, label string, newTests []string) ([]Failure
 	for _, file := range newTests {
 		content, err := gitio.Exec.FileAt(r.in.Worktree, candidate, file)
 		if err != nil || content == nil {
-			return nil, fmt.Errorf("engineer: read %s at the candidate: %v", file, err)
+			return nil, fmt.Errorf("engineer: read %s at the candidate: %w", file, err)
 		}
 		target := filepath.Join(base.dir, file)
 		orig, readErr := os.ReadFile(target)
@@ -293,11 +294,7 @@ func (r *run) commentFailures(candidate string) ([]Failure, error) {
 	if err != nil {
 		return nil, err
 	}
-	paths := make([]string, 0, len(added))
-	for p := range added {
-		paths = append(paths, p)
-	}
-	slices.Sort(paths)
+	paths := slices.Sorted(maps.Keys(added))
 	scope := append(slices.Clone(r.in.SourceGlobs), r.in.TestGlobs...)
 	var failures []Failure
 	for _, p := range paths {

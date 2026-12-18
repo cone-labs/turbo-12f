@@ -130,6 +130,3 @@ func finishLane(h record.Home, reqID, lane string, ri repoInfo) error {
 	})
 	return err
 }
-
-//go:fix inline
-func boolPtr(v bool) *bool { return new(v) }

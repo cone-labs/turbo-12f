@@ -18,6 +18,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/roles/codereview"
 	"github.com/cone-labs/turbo-12f/internal/roles/strategist"
 	"github.com/cone-labs/turbo-12f/internal/spec"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 type CaptureInput struct {
@@ -408,10 +409,7 @@ func inferStrategistRoute(rep record.RoleReport, events []record.Event, lane str
 
 func firstLineSnippet(s string, maxLen int) string {
 	line := strings.TrimSpace(strings.SplitN(s, "\n", 2)[0])
-	if len(line) > maxLen {
-		return line[:maxLen]
-	}
-	return line
+	return textclip.ClipBytes(line, maxLen, "")
 }
 
 func sanitizeSlug(s string) string {

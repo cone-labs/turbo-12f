@@ -6,6 +6,7 @@ import (
 
 	"github.com/cone-labs/turbo-12f/internal/globs"
 	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 func (e Engine) runTier(l lane, commit, tier string, argv []string, label string) (Outcome, error) {
@@ -138,7 +139,7 @@ func (e Engine) applyStep(l lane, step, patch string) (res applied, msg string, 
 		return res, msg, err
 	}
 	if err := repo.ApplyPatch(patch); err != nil {
-		return reject("patch-apply", err.Error(), refusal{tail: []string{truncate(err.Error(), 300)}})
+		return reject("patch-apply", err.Error(), refusal{tail: []string{textclip.ClipBytes(err.Error(), 300, "")}})
 	}
 	dirty, err := repo.DirtyPaths()
 	if err != nil {
@@ -205,13 +206,6 @@ func (e Engine) applyStep(l lane, step, patch string) (res applied, msg string, 
 		return res, "", err
 	}
 	return applied{commit, refs, true}, "", nil
-}
-
-func truncate(s string, n int) string {
-	if len(s) > n {
-		return s[:n]
-	}
-	return s
 }
 
 func (e Engine) itemText(tdd map[string]any) string {

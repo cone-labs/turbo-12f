@@ -2,6 +2,7 @@ package tdd
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -51,11 +52,7 @@ func (e Engine) structuralProblem(l lane, tip string) (*structural, []string, er
 	for _, p := range append(changed, sinceFork...) {
 		all[p] = true
 	}
-	paths := make([]string, 0, len(all))
-	for p := range all {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
+	paths := slices.Sorted(maps.Keys(all))
 	protectedPaths := model.StringList(run["protected_paths"])
 	if protected := filterPaths(paths, func(p string) bool { return model.Under(p, protectedPaths) }); len(protected) > 0 {
 		return &structural{"protected", "changes to protected paths: " + strings.Join(protected, ", ")}, nil, nil

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -166,6 +167,7 @@ func (p Pack) Check(added []Added, tree map[string]string) []Hit {
 
 func (p Pack) CheckWith(added []Added, tree map[string]string, extraTestGlobs []string) []Hit {
 	effectiveTests := mergeGlobs(testFiles, extraTestGlobs)
+	paths := slices.Sorted(maps.Keys(tree))
 	var hits []Hit
 	for _, r := range p.Rules {
 		var mine []Added
@@ -190,7 +192,7 @@ func (p Pack) CheckWith(added []Added, tree map[string]string, extraTestGlobs []
 				}
 			}
 		case "test-literal":
-			hits = append(hits, testLiterals(r, mine, tree, effectiveTests)...)
+			hits = append(hits, testLiterals(r, mine, tree, paths, effectiveTests)...)
 		case "vi-mock":
 			hits = append(hits, mocks(r, mine, tree)...)
 		case "clone":
@@ -217,7 +219,7 @@ func regexHits(r Rule, added []Added) []Hit {
 
 var literalRe = regexp.MustCompile(`(?:===|!==|==|!=)\s*(?:'([^']{3,})'|"([^"]{3,})"|(\d{3,}))|(?:'([^']{3,})'|"([^"]{3,})")\s*(?:===|!==|==|!=)`)
 
-func testLiterals(r Rule, added []Added, tree map[string]string, effectiveTests []string) []Hit {
+func testLiterals(r Rule, added []Added, tree map[string]string, paths []string, effectiveTests []string) []Hit {
 	var out []Hit
 	for _, a := range added {
 		if globs.Match(a.Path, effectiveTests) {
@@ -225,8 +227,8 @@ func testLiterals(r Rule, added []Added, tree map[string]string, effectiveTests 
 		}
 		for _, m := range literalRe.FindAllStringSubmatch(a.Text, -1) {
 			lit := strings.Join(m[1:], "")
-			for path, text := range tree {
-				if path != a.Path && globs.Match(path, effectiveTests) && strings.Contains(text, lit) {
+			for _, path := range paths {
+				if path != a.Path && globs.Match(path, effectiveTests) && strings.Contains(tree[path], lit) {
 					out = append(out, Hit{Rule: r.ID, Path: a.Path, Line: a.Line, Text: a.Text, Detail: fmt.Sprintf("the literal %q is also in %s", lit, path)})
 					break
 				}

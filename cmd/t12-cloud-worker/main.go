@@ -67,7 +67,9 @@ func loadConfig() (workerConfig, error) {
 	}
 	args := map[string]string{}
 	if raw := strings.TrimSpace(os.Getenv("T12_INPUT_ARGS_JSON")); raw != "" {
-		_ = json.Unmarshal([]byte(raw), &args)
+		if err := json.Unmarshal([]byte(raw), &args); err != nil {
+			return workerConfig{}, fmt.Errorf("T12_INPUT_ARGS_JSON is not a JSON object of strings: %w", err)
+		}
 	}
 	runID, _ := strconv.ParseInt(strings.TrimSpace(os.Getenv("GITHUB_RUN_ID")), 10, 64)
 	htmlURL := ""

@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -223,11 +224,7 @@ func (s *Server) teamDetailPage(w http.ResponseWriter, r *http.Request, v viewer
 		allTeamReqIDs = append(allTeamReqIDs, e.id)
 	}
 
-	prodNames := make([]string, 0, len(teamProdSet))
-	for p := range teamProdSet {
-		prodNames = append(prodNames, p)
-	}
-	slices.Sort(prodNames)
+	prodNames := slices.Sorted(maps.Keys(teamProdSet))
 
 	projectRows := make([]teamProjectRow, 0, len(prodNames))
 	var totalSpend rollup.Spend

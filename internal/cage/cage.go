@@ -75,7 +75,7 @@ var xdgDirs = [...][2]string{
 
 func within(parent, child string) bool {
 	rel, err := filepath.Rel(parent, child)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return err == nil && filepath.IsLocal(rel)
 }
 
 func overlap(a, b string) bool { return within(a, b) || within(b, a) }

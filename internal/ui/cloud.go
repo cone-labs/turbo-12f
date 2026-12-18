@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -151,13 +150,10 @@ func (s *Server) cloudBound(id string) (release.Bound, bool) {
 			b.GitHub = cp.Repository
 		}
 	} else if s.Cloud != nil {
-		for name, snap := range s.cloudSnapshotProjects() {
-			if (b.GitHub != "" && strings.EqualFold(snap.Repository, b.GitHub)) || (prodName != "" && name == prodName) {
-				prodName = name
-				if b.GitHub == "" {
-					b.GitHub = snap.Repository
-				}
-				break
+		if name, snap, ok := matchSnapshotProject(s.cloudSnapshotProjects(), b.GitHub, prodName); ok {
+			prodName = name
+			if b.GitHub == "" {
+				b.GitHub = snap.Repository
 			}
 		}
 	}
@@ -256,8 +252,6 @@ func (s *Server) cloudPreviewView(projectName string) previewView {
 	return previewView{}
 }
 
-func (s *Server) isCloud() bool { return s.Cloud != nil }
-
 func (s *Server) inspectCloudProjectRepo(cp *record.ConnectedProject, name string) projectRepoView {
 	view := projectRepoView{}
 	if (cp == nil || cp.Repository == "") && s.Cloud != nil {
@@ -302,10 +296,6 @@ func (s *Server) inspectCloudProjectRepo(cp *record.ConnectedProject, name strin
 		}
 	}
 	return view
-}
-
-func cloudMethodNotAllowed(w http.ResponseWriter, msg string) {
-	deny(w, http.StatusConflict, msg)
 }
 
 func (s *Server) cloudBugbashAction(reqID, verb, stepRaw, result, note, by string) error {

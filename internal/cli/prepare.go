@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"slices"
@@ -248,12 +249,7 @@ func (a admission) checkVerifySkill(prof profile.Profile, baseCommit string) (ma
 }
 
 func sortedRoles(prof profile.Profile) []string {
-	names := make([]string, 0, len(prof.Roles))
-	for name := range prof.Roles {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
+	return slices.Sorted(maps.Keys(prof.Roles))
 }
 
 func checkCommands(merged map[string]any, prof profile.Profile) error {

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 
 	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/dbmigrate"
@@ -20,10 +19,8 @@ const EnvSchema = "T12_CHAT_DB_SCHEMA"
 var files embed.FS
 
 type Store struct {
-	db *db.Client
-
-	mu         sync.Mutex
-	isMigrated bool
+	db       *db.Client
+	migrated dbmigrate.Once
 }
 
 func New(c *db.Client) *Store { return &Store{db: c} }
@@ -50,18 +47,7 @@ func Down(err error) bool {
 	return err != nil && (errors.Is(err, db.ErrQuota) || errors.Is(err, db.ErrTransient))
 }
 
-func (s *Store) ready(ctx context.Context) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.isMigrated {
-		return nil
-	}
-	if _, err := s.Migrate(ctx); err != nil {
-		return err
-	}
-	s.isMigrated = true
-	return nil
-}
+func (s *Store) ready(ctx context.Context) error { return migrations.Ready(ctx, s.db, &s.migrated) }
 
 var migrations = dbmigrate.Set{FS: files, Package: "chatdb", Database: "chat database", Table: "chat_migrations", Lock: "t12-chat-migrate", Tag: "t12chat"}
 

@@ -1,7 +1,5 @@
 package tokens
 
-import "fmt"
-
 type Palette struct {
 	Background        string
 	Foreground        string
@@ -58,10 +56,6 @@ var Light = Palette{
 
 type RGB struct {
 	R, G, B uint8
-}
-
-func (c RGB) TrueColor() string {
-	return fmt.Sprintf("\x1b[38;2;%d;%d;%dm", c.R, c.G, c.B)
 }
 
 var (

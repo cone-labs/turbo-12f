@@ -45,14 +45,6 @@ func Collect[T any](r *Result, fn func(Row) (T, error)) ([]T, error) {
 	return out, nil
 }
 
-func One[T any](r *Result, fn func(Row) (T, error)) (T, error) {
-	if r.Len() == 0 {
-		var zero T
-		return zero, ErrNotFound
-	}
-	return fn(r.Row(0))
-}
-
 type Row struct {
 	res  *Result
 	vals []*string

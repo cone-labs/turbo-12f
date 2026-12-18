@@ -220,7 +220,7 @@ func TestMultiIssueAskAndRequestIssuesUpdateCLI(t *testing.T) {
 		t.Fatalf("expected usage exit 2 when --note has no mutating flag, got %d", code)
 	}
 
-	code, out, errOut = runCLI(deps, "ask", "--home", homeDir, "--request", "r-mi-1", "--add-issue", "#7", "--answer", "Add #7", "--json")
+	code, _, errOut = runCLI(deps, "ask", "--home", homeDir, "--request", "r-mi-1", "--add-issue", "#7", "--answer", "Add #7", "--json")
 	if code != 0 {
 		t.Fatalf("ask --add-issue #7 failed: code=%d stderr=%s", code, errOut)
 	}

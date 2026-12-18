@@ -99,7 +99,7 @@ func start(log string) (*Session, error) {
 		select {
 		case err := <-s.done:
 			os.RemoveAll(dir)
-			return nil, fmt.Errorf("the context7 forwarder exited before it listened: %v", err)
+			return nil, fmt.Errorf("the context7 forwarder exited before it listened: %w", err)
 		default:
 		}
 		if time.Now().After(deadline) {

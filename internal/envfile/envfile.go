@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -198,11 +199,7 @@ func SyncProcess(set map[string]string, unset []string) error {
 			return err
 		}
 	}
-	keys := make([]string, 0, len(set))
-	for k := range set {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(set))
 	for _, k := range keys {
 		if err := os.Setenv(k, set[k]); err != nil {
 			return err

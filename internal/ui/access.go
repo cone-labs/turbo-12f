@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -169,10 +170,7 @@ func (s *Server) accessPage(w http.ResponseWriter, r *http.Request, v viewer) {
 			seen[p] = struct{}{}
 		}
 	}
-	projects := make([]string, 0, len(seen))
-	for p := range seen {
-		projects = append(projects, p)
-	}
+	projects := slices.AppendSeq([]string{}, maps.Keys(seen))
 	slices.Sort(projects)
 	users := []accessUser{}
 	for _, u := range st.Users {

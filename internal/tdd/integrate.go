@@ -160,11 +160,7 @@ func mergedLanes(lh LaneHost, rec map[string]any) (map[string]map[string]any, er
 }
 
 func sortedLanes(lanes map[string]map[string]any) []map[string]any {
-	units := make([]string, 0, len(lanes))
-	for u := range lanes {
-		units = append(units, u)
-	}
-	sort.Strings(units)
+	units := slices.Sorted(maps.Keys(lanes))
 	out := make([]map[string]any, len(units))
 	for i, u := range units {
 		out[i] = lanes[u]
@@ -282,11 +278,7 @@ func (e Engine) reopenLane(lh LaneHost, rec map[string]any, merged []map[string]
 	for _, p := range model.StringList(rec["created_tests"]) {
 		created[p] = true
 	}
-	createdList := make([]string, 0, len(created))
-	for p := range created {
-		createdList = append(createdList, p)
-	}
-	sort.Strings(createdList)
+	createdList := slices.Sorted(maps.Keys(created))
 	testGlobs := TestGlobs(rec)
 	blobs, err := repo.BlobMap(mergeCommit, func(p string) bool { return globs.Match(p, testGlobs) })
 	if err != nil {
@@ -322,11 +314,7 @@ func (e Engine) startIntegrationGreen(rec map[string]any, merged []map[string]an
 			owns[p] = true
 		}
 	}
-	ownList := make([]string, 0, len(owns))
-	for p := range owns {
-		ownList = append(ownList, p)
-	}
-	sort.Strings(ownList)
+	ownList := slices.Sorted(maps.Keys(owns))
 	sort.Strings(units)
 	tdd["step"], tdd["last_good_commit"], tdd["current"], tdd["red"], tdd["last_error"] = model.IntegrationGreen, mergeCommit, nil, nil, failure
 	tdd["pending_merge"] = map[string]any{"unit": rec["unit"], "pre_merge": pre, "merge_commit": mergeCommit,
@@ -636,11 +624,7 @@ func (e Engine) completeMerge(lh LaneHost, rec map[string]any, lanes map[string]
 	for _, p := range append(model.StringList(tdd["created_tests"]), model.StringList(rec["created_tests"])...) {
 		created[p] = true
 	}
-	createdList := make([]string, 0, len(created))
-	for p := range created {
-		createdList = append(createdList, p)
-	}
-	sort.Strings(createdList)
+	createdList := slices.Sorted(maps.Keys(created))
 	tdd["created_tests"] = model.Anys(createdList)
 	tdd["items"] = append(model.List(tdd["items"]), model.Clone(model.List(rec["items"]))...)
 	tdd["history"] = append(model.List(tdd["history"]), model.Clone(model.List(rec["history"]))...)

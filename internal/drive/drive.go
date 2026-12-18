@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/model"
+	"github.com/cone-labs/turbo-12f/internal/shquote"
 	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
@@ -90,7 +91,7 @@ func (d *Driver) Deliver(taskID string) error {
 			why = strings.TrimSpace(res.Stdout)
 		}
 		fmt.Fprintf(d.Stdout, "%s: delivery stopped at %s: %s\n%s: retry with: cd %s && %s\n",
-			taskID, step.name, why, taskID, Quote(worktree), Join(step.argv))
+			taskID, step.name, why, taskID, shquote.Quote(worktree), shquote.Join(step.argv))
 		return nil
 	}
 	after, err := d.record(taskID)
@@ -113,7 +114,7 @@ func (d *Driver) Deliver(taskID string) error {
 			detail = pyStr(s)
 		}
 		fmt.Fprintf(d.Stdout, "%s: %s did not confirm the delivery (%s: %s); retry with: %s && %s\n",
-			taskID, adapter, pyStr(entry["outcome"]), detail, Join(steps[0].argv), Join(steps[1].argv))
+			taskID, adapter, pyStr(entry["outcome"]), detail, shquote.Join(steps[0].argv), shquote.Join(steps[1].argv))
 	}
 	return nil
 }

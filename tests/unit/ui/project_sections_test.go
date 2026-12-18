@@ -318,13 +318,7 @@ func TestProjectCICombinesGateChecksWithWorkflowRunsAndSaysWhenThereIsNoRepo(t *
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET ci of a project with no repository = %d %s", rec.Code, rec.Body.String())
 	}
-	var empty struct {
-		Workflows struct {
-			Available bool   `json:"available"`
-			Reason    string `json:"reason"`
-		} `json:"workflows"`
-	}
-	empty = decode[struct {
+	empty := decode[struct {
 		Workflows struct {
 			Available bool   `json:"available"`
 			Reason    string `json:"reason"`

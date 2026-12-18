@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -228,11 +229,7 @@ func validate(raw map[string]any, settings []setting) (problems []string, presen
 	}
 	var walk func(obj map[string]any, path string)
 	walk = func(obj map[string]any, path string) {
-		names := make([]string, 0, len(obj))
-		for k := range obj {
-			names = append(names, k)
-		}
-		slices.Sort(names)
+		names := slices.Sorted(maps.Keys(obj))
 		for _, k := range names {
 			key := k
 			if path != "" {

@@ -2,10 +2,10 @@ package tdd
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/globs"
@@ -98,11 +98,7 @@ func (e Engine) testsProblem(tdd map[string]any, unitID, path string, isDir bool
 			return "", err
 		}
 		if len(blobs) > 0 {
-			existing := make([]string, 0, len(blobs))
-			for p := range blobs {
-				existing = append(existing, p)
-			}
-			sort.Strings(existing)
+			existing := slices.Sorted(maps.Keys(blobs))
 			return fmt.Sprintf("unit %s tests directory %s/ already holds test files at the base commit (%s); red only creates test files",
 				unitID, path, strings.Join(existing[:min(3, len(existing))], ", ")), nil
 		}
@@ -242,11 +238,7 @@ func (e Engine) unitProblems(tdd map[string]any, units []map[string]any, items [
 			}
 		}
 		if len(ready) == 0 {
-			var left []string
-			for id := range waiting {
-				left = append(left, id)
-			}
-			sort.Strings(left)
+			left := slices.Sorted(maps.Keys(waiting))
 			return &unitProblem{"unit-after", fmt.Sprintf("the after lists of %s form a cycle", repr(model.Anys(left)))}, nil, nil
 		}
 		for _, id := range ready {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -386,8 +387,13 @@ func Run(ctx context.Context, cfg Config) error {
 				case <-ctx.Done():
 					return
 				}
-				os.RemoveAll(ws.tmp)
-				os.MkdirAll(ws.tmp, 0o700)
+				if err := resetDir(ws.tmp); err != nil {
+					select {
+					case done <- outcome{err: err}:
+					case <-ctx.Done():
+					}
+					return
+				}
 			}
 		}(workspace{copies[i], temps[i]})
 	}
@@ -457,6 +463,16 @@ func Run(ctx context.Context, cfg Config) error {
 		dirs[filepath.ToSlash(rel)] = true
 	}
 	PrintSummary(cfg.Out, report, dirs)
+	return nil
+}
+
+func resetDir(dir string) error {
+	if err := os.RemoveAll(dir); err != nil {
+		return fmt.Errorf("mutate: clear the mutant temp dir: %w", err)
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("mutate: recreate the mutant temp dir: %w", err)
+	}
 	return nil
 }
 
@@ -630,11 +646,7 @@ func baseline(ctx context.Context, dir, tmp string, coverPaths, testPaths []stri
 
 func PrintSummary(w io.Writer, r *Report, dirs map[string]bool) {
 	scores := r.Scores()
-	var names []string
-	for d := range dirs {
-		names = append(names, d)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(dirs))
 	for _, d := range names {
 		s := scores[d]
 		fmt.Fprintf(w, "%s: %d killed, %d survived, %d build-failed, score %.1f%%\n", d, s.Killed, s.Survived, s.BuildFailed, s.Percent())

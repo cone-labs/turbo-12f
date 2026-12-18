@@ -314,9 +314,7 @@ func (s *scan) item(k Kind, lane, source, question string, facts map[string]any,
 	for _, name := range extra {
 		if name == ledgerEvidence && s.gate != nil {
 			it.Extra = s.gate.ledgerFiles()
-			for _, n := range slices.Sorted(maps.Keys(it.Extra)) {
-				candidates = append(candidates, n)
-			}
+			candidates = append(candidates, slices.Sorted(maps.Keys(it.Extra))...)
 			continue
 		}
 		candidates = append(candidates, name)

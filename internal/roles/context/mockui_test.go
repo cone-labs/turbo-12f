@@ -227,3 +227,13 @@ func TestCheckRequiresFreshMockUIOnWholeMockAndVisualEdits(t *testing.T) {
 		t.Fatalf("mockPrompt should instruct redraw when redrawNeeded is true:\n%s", prompt)
 	}
 }
+
+func TestAMockWithTwoUnreadablePairsAlwaysNamesTheSameOne(t *testing.T) {
+	for range 100 {
+		m := layoutSpec("")
+		m.Theme.Text, m.Theme.Background, m.Theme.Surface = "#ffffff", "#ffffff", "#ffffff"
+		if err := checkMockUI(m); err == nil || !strings.Contains(err.Error(), "text on background") {
+			t.Fatalf("want text on background first, got %v", err)
+		}
+	}
+}

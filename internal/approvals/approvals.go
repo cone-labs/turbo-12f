@@ -175,8 +175,6 @@ const (
 	hourLayout     = "2006-01-02T15"
 )
 
-func hourOf(id string) string { return time.Unix(0, askedNanos(id)).UTC().Format(hourLayout) }
-
 func askedNanos(id string) int64 {
 	prefix, _, _ := strings.Cut(id, "-")
 	n, _ := strconv.ParseInt(prefix, 10, 64)

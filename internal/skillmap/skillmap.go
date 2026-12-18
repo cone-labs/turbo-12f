@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -47,11 +48,7 @@ var sourceLine = regexp.MustCompile(`(?m)^> \*\*Factory note[^\n]*SOURCE: `)
 func (m Map) Check() []string {
 	var problems []string
 	words := 0
-	names := make([]string, 0, len(m.Skills))
-	for name := range m.Skills {
-		names = append(names, name)
-	}
-	slices.Sort(names)
+	names := slices.Sorted(maps.Keys(m.Skills))
 	for _, name := range names {
 		data, err := fs.ReadFile(factory.Files, path(name))
 		switch {
@@ -65,11 +62,7 @@ func (m Map) Check() []string {
 		}
 		words += len(strings.Fields(string(data)))
 	}
-	roles := make([]string, 0, len(m.Roles))
-	for r := range m.Roles {
-		roles = append(roles, r)
-	}
-	slices.Sort(roles)
+	roles := slices.Sorted(maps.Keys(m.Roles))
 	for _, role := range roles {
 		for _, name := range m.Roles[role] {
 			if _, ok := m.Skills[name]; !ok {

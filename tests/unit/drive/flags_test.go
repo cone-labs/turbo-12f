@@ -35,12 +35,12 @@ func TestMalformedOrDuplicateFlagsAreUsageErrorsNamingTheFlag(t *testing.T) {
 		{[]string{"--max", "many"}, "max"},
 		{[]string{"--nonsense"}, "nonsense"},
 		{[]string{"stray"}, "unrecognized arguments: stray"},
-		{[]string{"--omp-cmd", "omp 'unclosed"}, "--omp-cmd: No closing quotation"},
-		{[]string{"--agy-cmd", "agy 'unclosed"}, "--agy-cmd: No closing quotation"},
+		{[]string{"--omp-cmd", "omp 'unclosed"}, "--omp-cmd: no closing quotation"},
+		{[]string{"--agy-cmd", "agy 'unclosed"}, "--agy-cmd: no closing quotation"},
 		{[]string{"--harness", "mystery"}, "--harness 'mystery': 'mystery' is not one of omp, agy"},
 		{[]string{"--harness", "agy", "--omp-max-cost", "1.5"}, "--omp-max-cost is not supported with --harness agy"},
 		{[]string{"--model", "a", "--omp-model", "b"}, "conflicting --model and --omp-model"},
-		{[]string{"--notify-cmd", "say \\"}, "--notify-cmd: No escaped character"},
+		{[]string{"--notify-cmd", "say \\"}, "--notify-cmd: no escaped character"},
 	}
 	for _, c := range cases {
 		_, err := drive.Parse(append([]string{"--home", "/h"}, c.args...))
@@ -141,19 +141,5 @@ func TestShlexSplitReadsQuotesAndEscapesLikePython(t *testing.T) {
 		if got, err := drive.Split(line); err == nil {
 			t.Errorf("Split(%q) = %q, want an error", line, got)
 		}
-	}
-}
-
-func TestShlexQuoteAndJoinMatchPython(t *testing.T) {
-	t.Parallel()
-	cases := map[string]string{"": "''", "abc": "abc", "a-b_c/d.e:f=g,h@i%j+k": "a-b_c/d.e:f=g,h@i%j+k",
-		"a b": "'a b'", "it's": `'it'"'"'s'`, "$x": "'$x'", "é": "'é'"}
-	for in, want := range cases {
-		if got := drive.Quote(in); got != want {
-			t.Errorf("Quote(%q) = %q, want %q", in, got, want)
-		}
-	}
-	if got := drive.Join([]string{"git", "push", "origin", "task/x y"}); got != "git push origin 'task/x y'" {
-		t.Errorf("Join = %q", got)
 	}
 }

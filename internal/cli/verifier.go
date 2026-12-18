@@ -75,16 +75,12 @@ func patchOutside(patch string, folders []string) []string {
 			names = []string{line}
 		}
 		for _, file := range names {
-			if (!ok || !model.Under(file, folders)) && !contains(outside, file) {
+			if (!ok || !model.Under(file, folders)) && !slices.Contains(outside, file) {
 				outside = append(outside, file)
 			}
 		}
 	}
 	return outside
-}
-
-func contains(list []string, s string) bool {
-	return slices.Contains(list, s)
 }
 
 func verifierFeatures(args map[string]any) []string {

@@ -1,9 +1,9 @@
 package tdd
 
 import (
+	"maps"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 	"unicode"
 
@@ -111,11 +111,7 @@ func SanitizeFailure(output string, testGlobs, testNames []string, assertionPatt
 			keep[i], keep[i+1] = true, true
 		}
 	}
-	indexes := make([]int, 0, len(keep))
-	for i := range keep {
-		indexes = append(indexes, i)
-	}
-	sort.Ints(indexes)
+	indexes := slices.Sorted(maps.Keys(keep))
 	out := []string{}
 	for _, i := range indexes {
 		if i >= len(lines) || strings.TrimSpace(lines[i]) == "" {

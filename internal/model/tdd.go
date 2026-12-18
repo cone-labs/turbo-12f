@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/cone-labs/turbo-12f/internal/profile"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 var (
@@ -39,7 +40,7 @@ func NewTDD(p profile.Profile, task map[string]any, baseCommit string, maxLanes 
 		"build_timeout_s":         p.BuildTimeoutS,
 		"qc_timeout_s":            p.QCTimeoutS,
 		"test_report":             p.TestReport,
-		"not_red_pattern":         nullIfEmptyString(p.NotRedPattern),
+		"not_red_pattern":         store.NilIfEmpty(p.NotRedPattern),
 		"lint_command":            task["lint_command"],
 		"assertion_pattern":       task["assertion_pattern"],
 		"failure_count_pattern":   task["failure_count_pattern"],
@@ -83,11 +84,4 @@ func nullIfEmpty(v []string) any {
 		return nil
 	}
 	return v
-}
-
-func nullIfEmptyString(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
 }

@@ -893,15 +893,13 @@ func readTOMLValue(s string, i int) (string, []string, map[string]string, int) {
 	}
 	if s[i] == '{' {
 		fields := map[string]string{}
-		depth := 1
 		i++
-		for i < len(s) && depth > 0 {
+		for i < len(s) {
 			i = skipTOMLSpaceAndComments(s, i)
 			if i >= len(s) {
 				break
 			}
 			if s[i] == '}' {
-				depth--
 				i++
 				break
 			}

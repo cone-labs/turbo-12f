@@ -75,7 +75,7 @@ func stageTool(tool, cache, dir string) (string, error) {
 
 func under(dir, path string) bool {
 	rel, err := filepath.Rel(dir, path)
-	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return err == nil && rel != "." && filepath.IsLocal(rel)
 }
 
 // `go test` does not cache the linked test binary (cmd/go/internal/test).

@@ -49,7 +49,7 @@ func listGitHub(env common.Env, apiBase, repo, label, token string) ([]issue, er
 func hasLabel(labels any, label string) bool {
 	list, _ := labels.([]any)
 	for _, lb := range list {
-		if name := common.Str(common.Dig(lb, "name")); strings.ToLower(name) == strings.ToLower(label) {
+		if name := common.Str(common.Dig(lb, "name")); strings.EqualFold(name, label) {
 			return true
 		}
 	}

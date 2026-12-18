@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -137,12 +138,7 @@ func archivedEvidence(h record.Home, taskID string, run Run) []string {
 			collectEvidenceRefs(event, prefix, rels)
 		}
 	}
-	out := make([]string, 0, len(rels))
-	for rel := range rels {
-		out = append(out, rel)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(rels))
 }
 
 func collectEvidenceRefs(v any, prefix string, into map[string]bool) {
@@ -368,11 +364,7 @@ func NewRun(task map[string]any, repo, home, baseCommit string, roles map[string
 		for _, t := range list {
 			set[filepath.Clean(t)] = true
 		}
-		sorted := make([]string, 0, len(set))
-		for t := range set {
-			sorted = append(sorted, t)
-		}
-		slices.Sort(sorted)
+		sorted := slices.Sorted(maps.Keys(set))
 		touches = sorted
 	}
 	dependsOn := []string{}

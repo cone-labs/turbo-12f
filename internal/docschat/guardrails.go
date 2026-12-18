@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	factory "github.com/cone-labs/turbo-12f/assets"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 const (
@@ -41,7 +42,7 @@ func ValidateRequest(req Request) (Request, error) {
 		}
 		history = append(history, Turn{
 			Role:    t.Role,
-			Content: truncateRunes(c, MaxTurnRunes),
+			Content: textclip.Clip(c, MaxTurnRunes, ""),
 		})
 	}
 	if len(history) > MaxHistoryTurns {
@@ -137,7 +138,7 @@ func VerifyReply(raw string, corpus *Corpus) (Reply, error) {
 		verified = append(verified, Citation{
 			URL:     normURL,
 			Heading: heading,
-			Quote:   truncateRunes(strings.TrimSpace(c.Quote), MaxQuoteRunes),
+			Quote:   textclip.Clip(strings.TrimSpace(c.Quote), MaxQuoteRunes, ""),
 		})
 	}
 
@@ -188,18 +189,4 @@ func stripCodeFence(raw string) string {
 
 func escapeDelimiters(s string) string {
 	return closingTagRe.ReplaceAllString(s, "&lt;/$1")
-}
-
-func truncateRunes(s string, limit int) string {
-	if limit <= 0 {
-		return ""
-	}
-	n := 0
-	for i := range s {
-		if n == limit {
-			return s[:i]
-		}
-		n++
-	}
-	return s
 }

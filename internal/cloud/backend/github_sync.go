@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/adapters/ghcli"
@@ -166,8 +168,8 @@ func SyncPlanIssues(ctx context.Context, client *ghapi.Client, home record.Home,
 			b.WriteString(cmp.Or(plainBody, draftSummary(c)))
 			if len(approvedTokens) > 0 {
 				b.WriteString("\n\n### Approved Design Tokens\n")
-				for k, v := range approvedTokens {
-					fmt.Fprintf(&b, "- **%s**: `%s`\n", k, v)
+				for _, k := range slices.Sorted(maps.Keys(approvedTokens)) {
+					fmt.Fprintf(&b, "- **%s**: `%s`\n", k, approvedTokens[k])
 				}
 			}
 			fmt.Fprintf(&b, "\n\n---\nSynced from turbo-12f conversation `%s`.\n", reqID)

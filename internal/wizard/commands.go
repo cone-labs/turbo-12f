@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/cone-labs/turbo-12f/internal/shquote"
 )
 
 func stateDir(ws Workspace) string { return filepath.Join(ws.WorkDir, "state") }
@@ -296,7 +298,7 @@ func (w *wizard) deliver(ws Workspace, n int) error {
 			return err
 		}
 		if r.Code != 0 {
-			return fail("delivery failed at step '%s':\n%s\nretry: %s", s.name, strings.TrimSpace(r.Out()), join(s.argv))
+			return fail("delivery failed at step '%s':\n%s\nretry: %s", s.name, strings.TrimSpace(r.Out()), shquote.Join(s.argv))
 		}
 	}
 	data, err := os.ReadFile(report)

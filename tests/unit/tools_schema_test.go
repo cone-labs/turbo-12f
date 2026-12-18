@@ -29,12 +29,7 @@ func toolsBranchWith(t *testing.T, kind, property string) toolsObj {
 }
 
 func toolsSortedKeys(m toolsObj) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 func toolsSorted(values []string) []string {

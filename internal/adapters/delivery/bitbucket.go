@@ -33,7 +33,7 @@ func bitbucketTip(branchBody any, branch, candidate string) (outcome, detail str
 	if !ok || len(tip) != len(candidate) {
 		return "uncertain", "could not read the full head of branch " + common.PyRepr(branch)
 	}
-	if strings.ToLower(tip) != strings.ToLower(candidate) {
+	if !strings.EqualFold(tip, candidate) {
 		return "rejected", "branch " + common.PyRepr(branch) + " is at " + common.Head12(tip) +
 			", not the reviewed head " + common.Head12(candidate) + "; push the reviewed head"
 	}

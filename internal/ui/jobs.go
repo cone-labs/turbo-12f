@@ -18,6 +18,7 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/record"
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
 	"github.com/cone-labs/turbo-12f/internal/safego"
+	"github.com/cone-labs/turbo-12f/internal/textclip"
 )
 
 type jobs struct {
@@ -93,7 +94,7 @@ func (b *liveBuffer) feedLocked(partial *string, p []byte) {
 			continue
 		}
 		if len(line) > 256 {
-			line = line[:253] + "..."
+			line = textclip.ClipBytes(line, 253, "...")
 		}
 		b.lines = append(b.lines, line)
 		if len(b.lines) > b.max {
@@ -101,20 +102,6 @@ func (b *liveBuffer) feedLocked(partial *string, p []byte) {
 		}
 		b.seq++
 	}
-}
-
-func truncateLineRunes(s string, maxRunes int) string {
-	if len(s) <= maxRunes {
-		return s
-	}
-	r := []rune(s)
-	if len(r) <= maxRunes {
-		return s
-	}
-	if maxRunes <= 3 {
-		return string(r[:maxRunes])
-	}
-	return string(r[:maxRunes-3]) + "..."
 }
 
 func (b *liveBuffer) snapshot() ([]string, uint64) {
@@ -127,7 +114,7 @@ func (b *liveBuffer) snapshot() ([]string, uint64) {
 	copy(out, b.lines)
 	for _, partial := range b.partials() {
 		if partial = strings.TrimSpace(partial); partial != "" {
-			out = append(out, truncateLineRunes(partial, 256))
+			out = append(out, textclip.Fit(partial, 256, "..."))
 		}
 	}
 	if b.max > 0 && len(out) > b.max {
@@ -157,7 +144,7 @@ func tailLines(lines []string, limit int) []string {
 		if line == "" {
 			continue
 		}
-		line = truncateLineRunes(line, 256)
+		line = textclip.Fit(line, 256, "...")
 		out = append(out, line)
 	}
 	if len(out) == 0 {

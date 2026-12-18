@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/db"
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 type ConnectedProject struct {
@@ -50,15 +51,8 @@ ON CONFLICT (name) DO UPDATE SET team = EXCLUDED.team, repo_dir = EXCLUDED.repo_
   default_branch = EXCLUDED.default_branch, staging_branch = EXCLUDED.staging_branch, connected_at = EXCLUDED.connected_at,
   connected_by = EXCLUDED.connected_by, archived = EXCLUDED.archived, archived_at = EXCLUDED.archived_at,
   archived_by = EXCLUDED.archived_by`,
-		p.Name, p.Team, p.RepoDir, p.Repository, p.DefaultBranch, p.StagingBranch, nilIfEmpty(p.ConnectedAt),
-		p.ConnectedBy, p.Archived, nilIfEmpty(p.ArchivedAt), p.ArchivedBy)
-}
-
-func nilIfEmpty(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
+		p.Name, p.Team, p.RepoDir, p.Repository, p.DefaultBranch, p.StagingBranch, store.NilIfEmpty(p.ConnectedAt),
+		p.ConnectedBy, p.Archived, store.NilIfEmpty(p.ArchivedAt), p.ArchivedBy)
 }
 
 const projectsReadTTL = 2 * time.Second

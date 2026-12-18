@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -285,15 +284,6 @@ func SuiteSeconds(run model.Run) float64 {
 	}
 	unit := model.Obj(model.Obj(run["prepare"])["unit"])
 	return model.Float(model.Obj(unit["observation"])["duration_s"])
-}
-
-func sortedKeys(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 func limitS(string) int { return TDDLimitS }

@@ -46,11 +46,7 @@ func igFailureText(name string) string {
 }
 
 func igTests(files map[string]string, tier string, argv []string) tdd.Outcome {
-	var paths []string
-	for p := range files {
-		paths = append(paths, p)
-	}
-	slices.Sort(paths)
+	paths := slices.Sorted(maps.Keys(files))
 	var failed []string
 	for _, p := range paths {
 		name, ok := strings.CutPrefix(p, "tests/test_")

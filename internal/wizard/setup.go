@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+
+	"github.com/cone-labs/turbo-12f/internal/shquote"
 )
 
 var answers = []struct{ flag, prompt string }{
@@ -44,7 +46,7 @@ type profileIntake struct {
 }
 
 func stepFailed(step string, argv []string, detail, retry string) error {
-	return fail("setup failed at step '%s': %s\n%s\nretry: %s", step, join(argv), detail, retry)
+	return fail("setup failed at step '%s': %s\n%s\nretry: %s", step, shquote.Join(argv), detail, retry)
 }
 
 func (w *wizard) setup(rest, args []string) error {
@@ -62,7 +64,7 @@ func (w *wizard) setup(rest, args []string) error {
 	}); err != nil {
 		return err
 	}
-	retry := "t12-wizard " + join(args)
+	retry := "t12-wizard " + shquote.Join(args)
 
 	for i, a := range answers {
 		if got[i].isSet {

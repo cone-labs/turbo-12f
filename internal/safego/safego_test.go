@@ -50,9 +50,9 @@ func TestGoErrStoresThePanicInTheCallersSlotAndWaitReturns(t *testing.T) {
 	)
 	safego.GoErr(&wg, &errs[0], "events", func() { panic("bad event") })
 	safego.GoErr(&wg, &errs[1], "meta", func() { got = "read" })
-	safego.GoErr(&wg, &errs[2], "nil map", func() {
-		var m map[string]int
-		m["x"] = 1
+	safego.GoErr(&wg, &errs[2], "index", func() {
+		var s []int
+		_ = s[len(errs)]
 	})
 	wg.Wait()
 	if errs[0] == nil || errs[0].Error() != "events: panic: bad event" {
@@ -61,7 +61,7 @@ func TestGoErrStoresThePanicInTheCallersSlotAndWaitReturns(t *testing.T) {
 	if errs[1] != nil || got != "read" {
 		t.Fatalf("errs[1] = %v got = %q, want the clean slot untouched", errs[1], got)
 	}
-	if errs[2] == nil || !strings.HasPrefix(errs[2].Error(), "nil map: panic: ") {
+	if errs[2] == nil || !strings.HasPrefix(errs[2].Error(), "index: panic: ") {
 		t.Fatalf("errs[2] = %v", errs[2])
 	}
 }

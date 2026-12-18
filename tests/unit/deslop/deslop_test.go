@@ -342,3 +342,28 @@ func TestMultiStackDeslopRunAndVerdictsAcrossAllScriptedRules(t *testing.T) {
 		t.Fatalf("stats = %+v, err=%v", stats, err)
 	}
 }
+
+func TestATestLiteralHitNamesTheSameFileOnEveryRun(t *testing.T) {
+	p, err := deslop.LoadPack("typescript")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		"src/special.ts":    "if (t === 'Rye bread day') return true\n",
+		"a/special.test.ts": "expect(isSpecial('Rye bread day')).toBe(true)\n",
+		"b/special.test.ts": "expect(isSpecial('Rye bread day')).toBe(true)\n",
+		"c/special.test.ts": "expect(isSpecial('Rye bread day')).toBe(true)\n",
+		"d/special.test.ts": "expect(isSpecial('Rye bread day')).toBe(true)\n",
+	}
+	details := map[string]bool{}
+	for range 200 {
+		for _, h := range run(p, files) {
+			if h.Rule == "DS-B6-test-literal" {
+				details[h.Detail] = true
+			}
+		}
+	}
+	if len(details) != 1 {
+		t.Fatalf("one hit must read the same on every run, got %v", details)
+	}
+}

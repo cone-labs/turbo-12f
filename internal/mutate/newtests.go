@@ -11,6 +11,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -60,11 +61,7 @@ func ParseTests(file string, src []byte, modPath string) (map[string][]string, e
 			}
 			return true
 		})
-		pkgs := make([]string, 0, len(seen))
-		for d := range seen {
-			pkgs = append(pkgs, d)
-		}
-		slices.Sort(pkgs)
+		pkgs := slices.Sorted(maps.Keys(seen))
 		out[fd.Name.Name] = pkgs
 	}
 	return out, nil

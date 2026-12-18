@@ -557,7 +557,7 @@ func (s *Server) projectRollupPage(w http.ResponseWriter, r *http.Request, v vie
 			asleep[row.ID] = line
 		}
 	}
-	items, signOffs := s.inboxSplit(st, v, inboxInputs, gateInputs{})
+	items, signOffs := s.inboxSplit(st, v, inboxInputs, s.readGateInputs())
 	inboxItems := nonNil(items)
 	for _, in := range inboxInputs {
 		if signOffs[in.row.ID] {
@@ -855,10 +855,7 @@ func isStrictSubpath(parent, child string) bool {
 		return false
 	}
 	rel, err := filepath.Rel(absParent, absChild)
-	if err != nil || rel == "." || rel == ".." {
-		return false
-	}
-	return !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return err == nil && rel != "." && filepath.IsLocal(rel)
 }
 
 func isManagedProjectDir(homeDir, name, candidate string) bool {

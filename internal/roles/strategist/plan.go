@@ -248,10 +248,6 @@ func Plan(in PlanInput) ([]Task, error) {
 	return planned, nil
 }
 
-func validatePlannedTasks(c spec.Change, ans planAnswer) ([]Task, string) {
-	return validatePlannedTasksWith(c, ans, nil, 1)
-}
-
 func validatePlannedTasksWith(c spec.Change, ans planAnswer, completed []Task, startID int) ([]Task, string) {
 	if strings.TrimSpace(ans.Reason) == "" {
 		return nil, "reason is required"

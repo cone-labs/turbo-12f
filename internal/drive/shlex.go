@@ -1,7 +1,7 @@
 package drive
 
 import (
-	"fmt"
+	"errors"
 	"strings"
 )
 
@@ -23,7 +23,7 @@ func Split(line string) ([]string, error) {
 				end++
 			}
 			if end == len(rs) {
-				return nil, fmt.Errorf("No closing quotation")
+				return nil, errors.New("no closing quotation")
 			}
 			word.WriteString(string(rs[i+1 : end]))
 			i = end
@@ -37,11 +37,11 @@ func Split(line string) ([]string, error) {
 				word.WriteRune(rs[i])
 			}
 			if i == len(rs) {
-				return nil, fmt.Errorf("No closing quotation")
+				return nil, errors.New("no closing quotation")
 			}
 		case c == '\\':
 			if i+1 == len(rs) {
-				return nil, fmt.Errorf("No escaped character")
+				return nil, errors.New("no escaped character")
 			}
 			inWord = true
 			i++
@@ -55,29 +55,4 @@ func Split(line string) ([]string, error) {
 		words = append(words, word.String())
 	}
 	return words, nil
-}
-
-func Quote(s string) string {
-	if s == "" {
-		return "''"
-	}
-	safe := true
-	for _, c := range s {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("_@%+=:,./-", c)) {
-			safe = false
-			break
-		}
-	}
-	if safe {
-		return s
-	}
-	return "'" + strings.ReplaceAll(s, "'", `'"'"'`) + "'"
-}
-
-func Join(words []string) string {
-	quoted := make([]string, len(words))
-	for i, w := range words {
-		quoted[i] = Quote(w)
-	}
-	return strings.Join(quoted, " ")
 }

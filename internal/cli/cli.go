@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -387,7 +388,7 @@ func checkAbsolutePrograms(text []byte) error {
 
 func inside(child, parent string) bool {
 	rel, err := filepath.Rel(parent, child)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return err == nil && filepath.IsLocal(rel)
 }
 
 func runFlags(e env, set *flag.FlagSet, args []string, required ...string) (home record.Home, taskID string, err error) {
@@ -484,11 +485,7 @@ func walkRefs(label string, value any, visit func(string, evidence.Ref)) {
 				return
 			}
 		}
-		keys := make([]string, 0, len(v))
-		for k := range v {
-			keys = append(keys, k)
-		}
-		slices.Sort(keys)
+		keys := slices.Sorted(maps.Keys(v))
 		for _, k := range keys {
 			walkRefs(strings.TrimPrefix(label+"."+k, "."), v[k], visit)
 		}

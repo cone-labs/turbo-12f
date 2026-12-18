@@ -2,6 +2,7 @@ package qc
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -436,11 +437,7 @@ func (r *run) commentBan(added []AddedLine) error {
 		}
 		byFile[l.Path][l.Line] = true
 	}
-	files := make([]string, 0, len(byFile))
-	for f := range byFile {
-		files = append(files, f)
-	}
-	slices.Sort(files)
+	files := slices.Sorted(maps.Keys(byFile))
 	var log strings.Builder
 	var findings []record.Finding
 	unscanned, hits := []string{}, 0
@@ -453,11 +450,7 @@ func (r *run) commentBan(added []AddedLine) error {
 		if err != nil {
 			return err
 		}
-		lines := make([]int, 0, len(byFile[file]))
-		for line := range byFile[file] {
-			lines = append(lines, line)
-		}
-		slices.Sort(lines)
+		lines := slices.Sorted(maps.Keys(byFile[file]))
 		var ranges []gitio.LineRange
 		for _, line := range lines {
 			ranges = append(ranges, gitio.LineRange{From: line, To: line})

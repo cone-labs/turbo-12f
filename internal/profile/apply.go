@@ -10,6 +10,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/cone-labs/turbo-12f/internal/store"
 )
 
 func Apply(p Profile, task map[string]any) (map[string]any, error) {
@@ -85,7 +87,7 @@ var taskKeys = []rule{
 	{"tiers", "tiers", func(p Profile) any { return plain(p.Tiers) }, fixed},
 	{"lint_command", "list or null", func(p Profile) any { return plain(p.LintCommand) }, fixed},
 	{"assertion_pattern", "str", func(p Profile) any { return p.AssertionPattern }, fixed},
-	{"failure_count_pattern", "str or null", func(p Profile) any { return nullable(p.FailureCountPattern) }, fixed},
+	{"failure_count_pattern", "str or null", func(p Profile) any { return store.NilIfEmpty(p.FailureCountPattern) }, fixed},
 	{"red_stub_max_lines", "int", func(p Profile) any { return json.Number(fmt.Sprint(p.RedStubMaxLines)) }, fixed},
 	{"refactor_skip_max_lines", "int", func(p Profile) any { return json.Number(fmt.Sprint(p.RefactorSkipMaxLines)) }, fixed},
 	{"verify_deps", "list", func(p Profile) any { return plain(p.VerifyDeps) }, subset},
@@ -96,13 +98,6 @@ var taskKeys = []rule{
 	{"attempt_limit", "int", func(p Profile) any { return json.Number(fmt.Sprint(p.Budgets["attempt_limit"])) }, taskWins},
 	{"max_lanes", "int", func(p Profile) any { return json.Number(fmt.Sprint(p.MaxLanes)) }, taskWins},
 	{"engineer", "str", func(p Profile) any { return p.Engineer }, taskWins},
-}
-
-func nullable(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
 }
 
 func plain(v any) any {
@@ -221,12 +216,7 @@ func (p Profile) protectedAndFolders() []string {
 			set[dir] = true
 		}
 	}
-	out := make([]string, 0, len(set))
-	for path := range set {
-		out = append(out, path)
-	}
-	slices.Sort(out)
-	return out
+	return slices.Sorted(maps.Keys(set))
 }
 
 func rejectDepsOverlappingProtected(deps []any, roots []string) error {

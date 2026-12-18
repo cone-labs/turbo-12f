@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"strings"
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/db"
@@ -140,8 +139,6 @@ func (s Store) SaveInboxSent(ctx context.Context, sent map[string][]string) erro
 	_, err := s.DB.PutDoc(ctx, KindInboxSent, "", sent, db.Any)
 	return err
 }
-
-func prefsKey(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
 
 type Footprint struct {
 	EvidenceBytes int64

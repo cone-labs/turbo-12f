@@ -33,7 +33,7 @@ func listGitLab(env common.Env, _, project, label, token string) ([]issue, error
 		labels, _ := item["labels"].([]any)
 		found := false
 		for _, lb := range labels {
-			found = found || strings.ToLower(common.Text(lb)) == strings.ToLower(label)
+			found = found || strings.EqualFold(common.Text(lb), label)
 		}
 		if !found {
 			continue
