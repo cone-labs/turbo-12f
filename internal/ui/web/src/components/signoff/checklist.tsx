@@ -125,6 +125,18 @@ export function Checklist({
     })
   }
 
+  const gate = d.gateInfo
+  if (d.runComplete && gate && gate.checks.length > 0) {
+    const failedChecks = gate.checks.filter((c) => c.verdict.toLowerCase() !== "pass")
+    items.push({
+      key: "release-checks",
+      state: failedChecks.length > 0 ? "problem" : "done",
+      label: "Release checks",
+      value: ratio(gate.checks.length - failedChecks.length, gate.checks.length),
+      detail: failedChecks.length > 0 ? <span className="text-danger">{failedChecks.map((c) => c.name).join(", ")} failed</span> : undefined,
+    })
+  }
+
   const review = d.review
   if (d.runComplete && review) {
     const failedGates = review.gates.filter((g) => g.status === "failed")
