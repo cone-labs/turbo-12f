@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"encoding/json"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -93,7 +94,7 @@ func (stubCloudBackend) RunAsk(record.Home, CloudAskInput) error { return nil }
 func (stubCloudBackend) UpdateIssues(record.Home, string, []ghissue.Issue, string, string, string, int) error {
 	return nil
 }
-func (stubCloudBackend) Dispatch(record.Home, string, string, string, string, string, string, map[string]string) error {
+func (stubCloudBackend) Dispatch(record.Home, cloudstate.DispatchRequest) error {
 	return nil
 }
 func (stubCloudBackend) JobStatus(record.Home, string) (CloudJobStatus, bool) {
@@ -252,8 +253,8 @@ func (c *capturingCloudBackend) RunReleaseHoldOrSignoff(home record.Home, reqID,
 	return ledger.Hold(release.Hold{Request: reqID, By: by, Why: why, At: 1700000100})
 }
 
-func (c *capturingCloudBackend) Dispatch(_ record.Home, reqID, _, kind, projectName, _, _ string, _ map[string]string) error {
-	c.dispatched = append(c.dispatched, kind+":"+projectName+":"+reqID)
+func (c *capturingCloudBackend) Dispatch(_ record.Home, req cloudstate.DispatchRequest) error {
+	c.dispatched = append(c.dispatched, string(req.Action)+":"+req.Project+":"+req.Slot)
 	return nil
 }
 

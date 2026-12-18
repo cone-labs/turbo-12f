@@ -1,8 +1,10 @@
 package gitio
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -50,8 +52,21 @@ var (
 )
 
 func gitEnv(dir string, env map[string]string, args ...string) (runner.Observation, error) {
-	argv := append(append([]string{"git"}, Hardened...), args...)
-	return runner.Run(runner.Spec{Argv: argv, Dir: dir, Env: env, Timeout: timeout})
+	return runner.Run(runner.Spec{Argv: Argv(args...), Dir: dir, Env: env, Timeout: timeout})
+}
+
+// Argv is the argv of a git run under Hardened.
+func Argv(args ...string) []string {
+	return append(append([]string{"git"}, Hardened...), args...)
+}
+
+// Command is git under Hardened, run in dir (the caller's when empty) with env as its whole environment (the caller's when nil).
+func Command(ctx context.Context, dir string, env []string, args ...string) *exec.Cmd {
+	argv := Argv(args...)
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Dir = dir
+	cmd.Env = env
+	return cmd
 }
 
 func ok(dir string, args ...string) (string, error) { return runGit(dir, nil, args...) }

@@ -2,6 +2,7 @@ package backend
 
 import (
 	"context"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -51,7 +52,7 @@ func TestADispatchThatFailsReportsAJobRecordThatCouldNotBeMarkedFailedToo(t *tes
 			t.Fatal(err)
 		}
 	}
-	err := b.Dispatch(home, "r-1", "r-1", "confirm", "app", "acme/app", "op@example.com", nil)
+	err := b.Dispatch(home, cloudstate.DispatchRequest{Slot: "r-1", Request: "r-1", Action: cloudstate.ActionConfirm, Project: "app", Repo: "acme/app", Actor: "op@example.com"})
 	if err == nil || !strings.Contains(err.Error(), "workflow disabled") || !strings.Contains(err.Error(), "cloud_jobs is read-only") {
 		t.Fatalf("Dispatch err = %v, want the dispatch failure joined with the failed save", err)
 	}

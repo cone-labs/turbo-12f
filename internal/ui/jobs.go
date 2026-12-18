@@ -2,9 +2,10 @@ package ui
 
 import (
 	"bytes"
-	"cmp"
 	"errors"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
+	"github.com/cone-labs/turbo-12f/internal/jobfail"
 	"io"
 	"os/exec"
 	"slices"
@@ -13,7 +14,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/cone-labs/turbo-12f/internal/orchestrator"
 	"github.com/cone-labs/turbo-12f/internal/project"
 	"github.com/cone-labs/turbo-12f/internal/record"
 	rolecontext "github.com/cone-labs/turbo-12f/internal/roles/context"
@@ -207,7 +207,7 @@ func actionSlot(req string) jobSlot {
 }
 
 func buildSlot(req string) jobSlot {
-	return jobSlot{key: runJob(req), req: req, locks: []record.RequestLock{record.LockRun}}
+	return jobSlot{key: cloudstate.RunSlot(req), req: req, locks: []record.RequestLock{record.LockRun}}
 }
 
 func localSlot(key string) jobSlot { return jobSlot{key: key} }
@@ -277,7 +277,7 @@ func (s *Server) startWithCallbacks(slot jobSlot, note string, blockedBy jobSlot
 				jb.paused, jb.stopped = nil, nil
 			case jb.paused == nil && jb.stopped == nil:
 				lines, _ := live.snapshot()
-				jb.failed = jobFailureMessageWithLines(tail.String(), lines, err)
+				jb.failed = jobfail.FailureMessage(tail.String(), lines, err)
 			}
 			close(jb.ended)
 		}()
@@ -347,78 +347,6 @@ func (s *Server) jobCommandEnv(slot jobSlot, command string, agentOverride *proj
 	return s.personalEnv(slot, command, env)
 }
 
-func truncateFailureRunes(s string, maxRunes int) string {
-	if len(s) <= maxRunes {
-		return s
-	}
-	r := []rune(s)
-	if len(r) <= maxRunes {
-		return s
-	}
-	return string(r[:maxRunes])
-}
-
-func isExitOutcome(err error) bool {
-	var exit *exec.ExitError
-	return errors.As(err, &exit) && exit.ExitCode() == orchestrator.ExitOutcome
-}
-
-func isBareExitStatus(msg string) bool {
-	rest, ok := strings.CutPrefix(strings.ToLower(strings.TrimSpace(msg)), "exit status ")
-	if !ok || rest == "" {
-		return false
-	}
-	for _, r := range rest {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
-}
-
-func jobFailureMessage(stderr string, err error) string {
-	return jobFailureMessageWithLines(stderr, nil, err)
-}
-
-func jobFailureMessageWithLines(stderr string, lines []string, err error) string {
-	if isExitOutcome(err) {
-		return err.Error()
-	}
-	msg := strings.TrimSpace(stderr)
-	if msg == "" && len(lines) > 0 && (err == nil || isBareExitStatus(err.Error())) {
-		for _, raw := range lines {
-			if trimmed := strings.TrimSpace(raw); strings.HasPrefix(trimmed, "panic:") {
-				return truncateFailureRunes(trimmed, 400)
-			}
-		}
-		for i := len(lines) - 1; i >= 0; i-- {
-			if trimmed := strings.TrimSpace(lines[i]); trimmed != "" {
-				return truncateFailureRunes(trimmed, 400)
-			}
-		}
-	}
-	if msg == "" {
-		if err != nil {
-			return err.Error()
-		}
-		return ""
-	}
-	for _, line := range strings.Split(msg, "\n") {
-		if trimmed := strings.TrimSpace(line); strings.HasPrefix(trimmed, "panic:") {
-			return truncateFailureRunes(trimmed, 400)
-		}
-	}
-	if i := strings.LastIndex(msg, "\n"); i >= 0 && len(msg) > 400 {
-		msg = strings.TrimSpace(msg[i+1:])
-	}
-	if err != nil {
-		return cmp.Or(msg, err.Error())
-	}
-	return msg
-}
-
-func runJob(id string) string { return "run-" + id }
-
 func (s *Server) slotExternallyLocked(slot jobSlot) bool {
 	if s.jobs.externallyLocked != nil {
 		return s.jobs.externallyLocked(slot)
@@ -443,9 +371,9 @@ func (s *Server) actionBusy(id string) bool {
 
 func (s *Server) buildBusy(id string) bool {
 	if s.Cloud != nil {
-		return s.cloudJob(runJob(id)).isRunning
+		return s.cloudJob(cloudstate.RunSlot(id)).isRunning
 	}
-	return s.jobs.get(runJob(id)).isRunning || s.slotExternallyLocked(buildSlot(id))
+	return s.jobs.get(cloudstate.RunSlot(id)).isRunning || s.slotExternallyLocked(buildSlot(id))
 }
 
 func (s *Server) activeActionOf(id string) string {
@@ -453,7 +381,7 @@ func (s *Server) activeActionOf(id string) string {
 		if jb := s.cloudJob(id); jb.isRunning && jb.kind != "" {
 			return jb.kind
 		}
-		if jb := s.cloudJob(runJob(id)); jb.isRunning {
+		if jb := s.cloudJob(cloudstate.RunSlot(id)); jb.isRunning {
 			return "run"
 		}
 		return ""
@@ -461,7 +389,7 @@ func (s *Server) activeActionOf(id string) string {
 	if jb := s.jobs.get(id); jb.isRunning && jb.kind != "" {
 		return jb.kind
 	}
-	if jb := s.jobs.get(runJob(id)); jb.isRunning {
+	if jb := s.jobs.get(cloudstate.RunSlot(id)); jb.isRunning {
 		return "run"
 	}
 	switch {
@@ -513,13 +441,13 @@ func cleanProgressLine(line string) string {
 func (s *Server) liveActivityOf(id string) *liveActivity {
 	var jb job
 	if s.Cloud != nil {
-		if r := s.cloudJob(runJob(id)); r.isRunning {
+		if r := s.cloudJob(cloudstate.RunSlot(id)); r.isRunning {
 			jb = r
 		} else if a := s.cloudJob(id); a.isRunning {
 			jb = a
 		}
 	} else {
-		if r := s.jobs.get(runJob(id)); r.isRunning {
+		if r := s.jobs.get(cloudstate.RunSlot(id)); r.isRunning {
 			jb = r
 		} else if a := s.jobs.get(id); a.isRunning {
 			jb = a

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"os"
 	"strconv"
@@ -97,5 +98,7 @@ func (s *Server) tryPublish(w http.ResponseWriter, r *http.Request, v viewer) {
 		deny(w, http.StatusConflict, refusal.Reason)
 		return
 	}
-	s.reply(w, s.Cloud.Dispatch(s.Home, trysite.Slot(a.Project), a.ID, "try-publish", a.Project, b.GitHub, v.User.Email, nil))
+	s.reply(w, s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+		Slot: trysite.Slot(a.Project), Request: a.ID, Action: cloudstate.ActionTryPublish, Project: a.Project, Repo: b.GitHub, Actor: v.User.Email,
+	}))
 }

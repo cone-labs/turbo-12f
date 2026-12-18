@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/gitio"
 	"io/fs"
 	"math"
 	"math/big"
@@ -325,7 +326,7 @@ func runAdapter(env common.Env, job map[string]any, repo, commit, home, jobDir s
 }
 
 func git(repo string, extra map[string]string, args ...string) error {
-	obs, err := runner.Run(runner.Spec{Argv: append([]string{"git", "-C", repo}, args...), Env: extra})
+	obs, err := runner.Run(runner.Spec{Argv: gitio.Argv(append([]string{"-C", repo}, args...)...), Env: extra})
 	if err != nil {
 		return err
 	}

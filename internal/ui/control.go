@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"sync"
 	"syscall"
@@ -77,7 +78,7 @@ func (s *Server) controlOf(id string) controlView { return s.controlWith(id, s.H
 
 func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req string) bool) controlView {
 	if s.Cloud != nil {
-		run, act := s.cloudJob(runJob(id)), s.cloudJob(id)
+		run, act := s.cloudJob(cloudstate.RunSlot(id)), s.cloudJob(id)
 		var c controlView
 		for _, jb := range []job{run, act} {
 			if !pausable(jb.kind) {
@@ -96,7 +97,7 @@ func (s *Server) controlWith(id string, locked func(kind record.RequestLock, req
 		}
 		return c
 	}
-	run, act := s.jobs.get(runJob(id)), s.jobs.get(id)
+	run, act := s.jobs.get(cloudstate.RunSlot(id)), s.jobs.get(id)
 	var c controlView
 	for _, jb := range []job{run, act} {
 		if !pausable(jb.kind) {
@@ -188,7 +189,7 @@ func (s *Server) haltJob(paused bool) func(http.ResponseWriter, *http.Request, v
 				deny(w, http.StatusForbidden, a.cannot("pause or stop the build", "Developer"))
 				return
 			}
-			key = runJob(a.ID)
+			key = cloudstate.RunSlot(a.ID)
 		case "ask":
 			if !a.Caps.Run {
 				deny(w, http.StatusForbidden, a.cannot("pause or stop the conversation", "Developer"))
@@ -217,7 +218,7 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 		return
 	}
 	if s.Cloud != nil {
-		if run := s.cloudJob(runJob(a.ID)); run.paused != nil {
+		if run := s.cloudJob(cloudstate.RunSlot(a.ID)); run.paused != nil {
 			if !a.Caps.Run {
 				deny(w, http.StatusForbidden, a.cannot("try the build again", "Developer"))
 				return
@@ -241,7 +242,7 @@ func (s *Server) resume(w http.ResponseWriter, r *http.Request, v viewer) {
 		s.reply(w, errors.New("nothing is paused on this conversation"))
 		return
 	}
-	if run := s.jobs.get(runJob(a.ID)); run.paused != nil {
+	if run := s.jobs.get(cloudstate.RunSlot(a.ID)); run.paused != nil {
 		if !a.Caps.Run {
 			deny(w, http.StatusForbidden, a.cannot("try the build again", "Developer"))
 			return

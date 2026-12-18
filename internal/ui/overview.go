@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"strconv"
 	"strings"
@@ -49,7 +50,7 @@ func (s *Server) jobOf(a reqAccess) (jobView, bool) {
 }
 
 func (s *Server) latestFailureDetail(id string) (string, []string) {
-	run, act := s.cloudJob(runJob(id)), s.cloudJob(id)
+	run, act := s.cloudJob(cloudstate.RunSlot(id)), s.cloudJob(id)
 	if run.startedAt >= act.startedAt {
 		return run.failed, run.failureLines()
 	}

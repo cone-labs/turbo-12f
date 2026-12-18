@@ -179,7 +179,7 @@ func TestBackendRunAskConnectAndDispatch(t *testing.T) {
 		t.Fatalf("Events = %d, %v", len(evs), err)
 	}
 
-	if err := b.Dispatch(home, reqID, reqID, "confirm", "app", "acme/app", "op@example.com", nil); err != nil {
+	if err := b.Dispatch(home, cloudstate.DispatchRequest{Slot: reqID, Request: reqID, Action: cloudstate.ActionConfirm, Project: "app", Repo: "acme/app", Actor: "op@example.com"}); err != nil {
 		t.Fatalf("Dispatch: %v", err)
 	}
 	if dispatchedAction != "confirm" {

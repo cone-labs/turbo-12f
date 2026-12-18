@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"testing"
 
 	"github.com/cone-labs/turbo-12f/internal/orchestrator"
@@ -26,7 +27,7 @@ func TestStartBuildLaneAnswersPausedLaneWhileBuildIsBusy(t *testing.T) {
 	}
 
 	f.srv.jobs.mu.Lock()
-	f.srv.jobs.byID[runJob(reqID)] = &job{isRunning: true}
+	f.srv.jobs.byID[cloudstate.RunSlot(reqID)] = &job{isRunning: true}
 	f.srv.jobs.mu.Unlock()
 
 	if err := f.srv.startBuildLane("ada@example.com", reqID, "t4", "Accept the change", false); err != nil {

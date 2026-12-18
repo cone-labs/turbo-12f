@@ -84,7 +84,7 @@ func TestDispatchPassesAReferenceNotSecrets(t *testing.T) {
 	connectUser(t, home, "ada@x.test", "ghu_ada_secret_token")
 	b := &Backend{Client: &ghapi.Client{Token: "FACTORY-TOKEN", BaseURL: srv.URL}, WorkflowRepo: "cone-labs/turbo-12f"}
 
-	if err := b.Dispatch(home, "r-1", "r-1", "run", "shop", "ada/shop", "Ada@X.test", nil); err != nil {
+	if err := b.Dispatch(home, cloudstate.DispatchRequest{Slot: "r-1", Request: "r-1", Action: cloudstate.ActionRun, Project: "shop", Repo: "ada/shop", Actor: "Ada@X.test"}); err != nil {
 		t.Fatal(err)
 	}
 	var inputs map[string]string
@@ -136,7 +136,7 @@ func TestAnObserverRunsForTheConversationsOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := &Backend{Client: &ghapi.Client{Token: "F", BaseURL: srv.URL}, WorkflowRepo: "cone-labs/turbo-12f"}
-	if err := b.Dispatch(home, "r-obs", "r-obs", "ask", "", "", "observer", nil); err != nil {
+	if err := b.Dispatch(home, cloudstate.DispatchRequest{Slot: "r-obs", Request: "r-obs", Action: cloudstate.ActionAsk, Actor: "observer"}); err != nil {
 		t.Fatal(err)
 	}
 	found := false

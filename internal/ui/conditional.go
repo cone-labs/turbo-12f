@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"hash/fnv"
 	"net/http"
 	"strings"
@@ -53,7 +54,7 @@ var convPage = pageSpec{
 	conversation: func(r *http.Request) string { return r.PathValue("id") },
 	local: func(s *Server, r *http.Request) string {
 		id := r.PathValue("id")
-		return s.jobsStamp(true, id, runJob(id), previewKey)
+		return s.jobsStamp(true, id, cloudstate.RunSlot(id), previewKey)
 	},
 }
 

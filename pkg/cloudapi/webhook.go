@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"io"
 	"net/http"
 	"os"
@@ -179,11 +180,15 @@ func (c *cloudRuntime) handleGitHubWebhook(w http.ResponseWriter, r *http.Reques
 	prodName, resolvedRepo := resolveProjectForRequest(c.server.Home, meta.RequestID, repoSlug)
 
 	if c.backend != nil {
-		if err := c.backend.Dispatch(c.server.Home, "run-"+meta.RequestID, meta.RequestID, "run", prodName, resolvedRepo, "github:"+author, map[string]string{
-			"lane":           meta.Lane,
-			"answer":         resolved,
-			"by":             "github:" + author,
-			"decision_issue": issueRef,
+		if err := c.backend.Dispatch(c.server.Home, cloudstate.DispatchRequest{
+			Slot: cloudstate.RunSlot(meta.RequestID), Request: meta.RequestID, Action: cloudstate.ActionRun,
+			Project: prodName, Repo: resolvedRepo, Actor: "github:" + author,
+			Args: map[string]string{
+				"lane":           meta.Lane,
+				"answer":         resolved,
+				"by":             "github:" + author,
+				"decision_issue": issueRef,
+			},
 		}); err != nil {
 			writeConfigError(w, http.StatusConflict, "failed to resume lane: "+err.Error())
 			return

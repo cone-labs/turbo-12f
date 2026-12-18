@@ -3,6 +3,7 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"github.com/cone-labs/turbo-12f/internal/cloud/cloudstate"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -170,7 +171,7 @@ func (s *Server) prefsPage(w http.ResponseWriter, r *http.Request, v viewer) {
 		s.fail(w, err)
 		return
 	}
-	jb := s.cloudJob("p:" + name)
+	jb := s.cloudJob(cloudstate.ProjectSlot(name))
 	page := prefsPage{jobView: jobView{Busy: jb.isRunning, Failed: jb.failed, FailedLines: jb.failureLines()}, Project: name, Detailed: detailed(r),
 		Fields: make([]fieldView, 0, len(fields)), Fixed: project.FixedRules, Waiting: []waiting{},
 		SoleOperator: projectAdmins(st, name) == 1, CanManage: st.CanManageProject(v.User, name), EditableFile: project.PreferencesPath}
@@ -210,12 +211,13 @@ func (s *Server) setPref(w http.ResponseWriter, r *http.Request, v viewer) {
 		if cp, found, _ := s.Home.FindProjectByName(name); found {
 			repoSlug = cp.Repository
 		}
-		s.reply(w, s.Cloud.Dispatch(s.Home, "p:"+name, "", "config-set", name, repoSlug, v.User.Email, map[string]string{
-			"key": key, "value": value, "why": why,
+		s.reply(w, s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+			Slot: cloudstate.ProjectSlot(name), Action: cloudstate.ActionConfigSet, Project: name, Repo: repoSlug, Actor: v.User.Email,
+			Args: map[string]string{"key": key, "value": value, "why": why},
 		}))
 		return
 	}
-	s.reply(w, s.start(localSlot("p:"+name).as(v.User.Email), "", jobSlot{}, "config", "set", "--repo", repo, "--home", s.Home.Dir,
+	s.reply(w, s.start(localSlot(cloudstate.ProjectSlot(name)).as(v.User.Email), "", jobSlot{}, "config", "set", "--repo", repo, "--home", s.Home.Dir,
 		"--key", key, "--value", value, "--by", v.User.Email, "--why", why))
 }
 
@@ -262,11 +264,12 @@ func (s *Server) decidePref(w http.ResponseWriter, r *http.Request, v viewer) {
 		if cp, found, _ := s.Home.FindProjectByName(name); found {
 			repoSlug = cp.Repository
 		}
-		s.reply(w, s.Cloud.Dispatch(s.Home, "p:"+name, "", "config-decide", name, repoSlug, v.User.Email, map[string]string{
-			"verb": verb, "proposal": proposal, "why": why,
+		s.reply(w, s.Cloud.Dispatch(s.Home, cloudstate.DispatchRequest{
+			Slot: cloudstate.ProjectSlot(name), Action: cloudstate.ActionConfigDecide, Project: name, Repo: repoSlug, Actor: v.User.Email,
+			Args: map[string]string{"verb": verb, "proposal": proposal, "why": why},
 		}))
 		return
 	}
-	s.reply(w, s.start(localSlot("p:"+name).as(v.User.Email), "", jobSlot{}, "config", verb, "--home", s.Home.Dir, "--proposal", proposal,
+	s.reply(w, s.start(localSlot(cloudstate.ProjectSlot(name)).as(v.User.Email), "", jobSlot{}, "config", verb, "--home", s.Home.Dir, "--proposal", proposal,
 		"--by", v.User.Email, "--why", why, "--operator-checked"))
 }
