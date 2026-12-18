@@ -25,8 +25,15 @@ afterEach(() => {
   teardownShellTestEnv()
 })
 
+const defaultVisibility: ProjectAccessPage["visibility"] = {
+  draft: ["admin", "pm", "ba"],
+  building: ["admin", "pm", "ba", "developer", "client"],
+  done: ["admin", "pm", "ba", "developer", "client"],
+}
+
 const emptyAccessPage: ProjectAccessPage = {
   project: "bakery-blog",
+  visibility: defaultVisibility,
   canManage: true,
   mail: false,
   members: [],
@@ -216,6 +223,7 @@ test("closes and navigates home when non-operator editor removes themselves", as
   const onOpenChange = vi.fn()
   const selfAccess: ProjectAccessPage = {
     project: "bakery-blog",
+    visibility: defaultVisibility,
     canManage: true,
     mail: true,
       members: [{ email: "ed@example.com", level: "developer" }],
@@ -252,6 +260,7 @@ test("renders read-only view for viewers without mutation controls", async () =>
   resetAppStore(viewerUser)
   const viewerAccess: ProjectAccessPage = {
     project: "bakery-blog",
+    visibility: defaultVisibility,
     canManage: false,
     mail: true,
       members: [
@@ -296,6 +305,7 @@ test.each([
 test("deduplicates members present in both inherited team members and direct project members", async () => {
   const mixedAccess: ProjectAccessPage = {
     project: "bakery-blog",
+    visibility: defaultVisibility,
     team: { slug: "core", name: "Core Team" },
     canManage: true,
     mail: true,
@@ -323,6 +333,7 @@ test("deduplicates members present in both inherited team members and direct pro
 test("uses team.memberCount when all team members are already direct members and surfaces higher inherited team role", async () => {
   const allDirectAccess: ProjectAccessPage = {
     project: "bakery-blog",
+    visibility: defaultVisibility,
     team: { slug: "core", name: "Core Team", memberCount: 1 },
     canManage: true,
     mail: true,
@@ -348,6 +359,7 @@ test("removing a direct member with an inherited team role explains fallback acc
 
   let state: ProjectAccessPage = {
     project: "bakery-blog",
+    visibility: defaultVisibility,
     team: { slug: "core", name: "Core Team", memberCount: 1 },
     canManage: true,
     mail: true,

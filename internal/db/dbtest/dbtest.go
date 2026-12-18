@@ -14,7 +14,10 @@ import (
 	"github.com/cone-labs/turbo-12f/internal/db/schema"
 )
 
-const EnvURL = "T12_TEST_DATABASE_URL"
+const (
+	EnvURL     = "T12_TEST_DATABASE_URL"
+	EnvRequire = "T12_REQUIRE_TEST_DB"
+)
 
 func URL() string { return strings.TrimSpace(os.Getenv(EnvURL)) }
 
@@ -24,6 +27,9 @@ func Base(t testing.TB) *db.Client {
 	t.Helper()
 	raw := URL()
 	if raw == "" {
+		if os.Getenv(EnvRequire) == "1" {
+			t.Fatalf("%s is not set and %s=1: start the test database with scripts/test-db.sh start", EnvURL, EnvRequire)
+		}
 		t.Skipf("%s is not set: skipping the Neon database test (point it at database t12_test)", EnvURL)
 	}
 	u, err := url.Parse(raw)

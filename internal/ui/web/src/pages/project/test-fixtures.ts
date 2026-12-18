@@ -173,4 +173,5 @@ export const healthyProjectPage: ProjectPage = {
   questions: 1,
   advisorySlop: 0,
   costNotReported: 0,
+  proposals: [],
 }

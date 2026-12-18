@@ -22,21 +22,21 @@ func TestAutonomyLevelsMoveOnlyTheLimitsAPersonCouldSetByHand(t *testing.T) {
 		want  project.Autonomy
 	}{
 		{"default is the explicit settings", prefsWith("default", "rules", 2, 3),
-			project.Autonomy{Level: "default", FixAttempts: 3, RetryTokens: 2, MatchesWait: true}},
+			project.Autonomy{Level: "default", FixAttempts: 3, RetryTokens: 2, AutoResolveTechnical: true, AutoResolveCap: 3, MatchesWait: true}},
 		{"an unset level is default", prefsWith("", "rules", 1, 2),
-			project.Autonomy{Level: "default", FixAttempts: 2, RetryTokens: 1, MatchesWait: true}},
+			project.Autonomy{Level: "default", FixAttempts: 2, RetryTokens: 1, AutoResolveTechnical: true, AutoResolveCap: 3, MatchesWait: true}},
 		{"an unknown level is default", prefsWith("yolo", "auto", 2, 3),
-			project.Autonomy{Level: "default", FixAttempts: 3, RetryTokens: 2}},
-		{"review makes every part wait even under merge mode auto", prefsWith("review", "auto", 2, 3),
+			project.Autonomy{Level: "default", FixAttempts: 3, RetryTokens: 2, AutoResolveTechnical: true, AutoResolveCap: 3}},
+		{"review makes every part wait even under merge mode auto, and resolves nothing alone", prefsWith("review", "auto", 2, 3),
 			project.Autonomy{Level: "review", FixAttempts: 3, RetryTokens: 2, PartsWait: true, MatchesWait: true}},
 		{"auto raises the budgets, retries and answers one question", prefsWith("auto", "rules", 2, 3),
-			project.Autonomy{Level: "auto", FixAttempts: 4, RetryTokens: 3, StepRetries: 2, AnswerQuestions: 1, MatchesWait: true}},
+			project.Autonomy{Level: "auto", FixAttempts: 4, RetryTokens: 3, StepRetries: 2, AnswerQuestions: 1, AutoResolveTechnical: true, AutoResolveCap: 3, MatchesWait: true}},
 		{"auto keeps a budget set higher by hand", prefsWith("auto", "rules", 5, 5),
-			project.Autonomy{Level: "auto", FixAttempts: 5, RetryTokens: 5, StepRetries: 2, AnswerQuestions: 1, MatchesWait: true}},
+			project.Autonomy{Level: "auto", FixAttempts: 5, RetryTokens: 5, StepRetries: 2, AnswerQuestions: 1, AutoResolveTechnical: true, AutoResolveCap: 3, MatchesWait: true}},
 		{"auto honours merge mode auto", prefsWith("auto", "auto", 2, 3),
-			project.Autonomy{Level: "auto", FixAttempts: 4, RetryTokens: 3, StepRetries: 2, AnswerQuestions: 1}},
+			project.Autonomy{Level: "auto", FixAttempts: 4, RetryTokens: 3, StepRetries: 2, AnswerQuestions: 1, AutoResolveTechnical: true, AutoResolveCap: 3}},
 		{"turbo stops waiting at merge policy matches", prefsWith("turbo", "rules", 2, 3),
-			project.Autonomy{Level: "turbo", FixAttempts: 5, RetryTokens: 5, StepRetries: 4, AnswerQuestions: 3}},
+			project.Autonomy{Level: "turbo", FixAttempts: 5, RetryTokens: 5, StepRetries: 4, AnswerQuestions: 3, AutoResolveTechnical: true, AutoResolveCap: 3}},
 	} {
 		if got := tc.prefs.ResolveAutonomy(""); got != tc.want {
 			t.Errorf("%s: got %+v, want %+v", tc.name, got, tc.want)

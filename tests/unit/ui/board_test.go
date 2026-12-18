@@ -442,7 +442,13 @@ func TestBoardAClientOnlyLooksAndAPMFilesTicketsButNeverRunsTheFactory(t *testin
 	if card.Run.Stage != 0 || card.Run.Needs != "reply" || card.Run.Running {
 		t.Fatalf("a conversation still being agreed asks the team for a reply: %+v", card.Run)
 	}
-	if mine := decode[boardPayload](t, a.get(path, kim)).Columns[1].Cards[0]; mine.Mine || mine.Run == nil || mine.Run.Needs != "" || mine.Run.Words != "The team is working out the details" {
+	if draft := decode[boardPayload](t, a.get(path, kim)).Columns[1].Cards[0]; draft.Mine || draft.Run != nil || draft.RequestID != "" {
+		t.Fatalf("a client must not see the run of a conversation still being agreed: %+v", draft)
+	}
+	if _, err := a.home.Append(started.Issue.RequestID, record.Event{Type: record.EvConfirmed, Detail: map[string]any{"by": "lan@example.com"}}); err != nil {
+		t.Fatal(err)
+	}
+	if mine := decode[boardPayload](t, a.get(path, kim)).Columns[1].Cards[0]; mine.Mine || mine.Run == nil || mine.Run.Needs != "" || mine.Run.Words != "The team is getting ready to build" {
 		t.Fatalf("the client's view of a started ticket: %+v", mine)
 	}
 }

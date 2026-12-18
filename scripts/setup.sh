@@ -206,6 +206,12 @@ ls bin
 
 step "Unit tests (the e2e tier and live model tests are not run here)"
 unit_failed=0
+if test_db_env="$(scripts/test-db.sh start)"; then
+  eval "$test_db_env"
+  export T12_REQUIRE_TEST_DB=1
+else
+  printf '%s\n' '!! the test database did not start: database tests are skipped' >&2
+fi
 go test -short ./tests/unit/... ./internal/... ./cmd/... || unit_failed=1
 unit_warning='!! some unit tests failed (see above); the factory is built, but setup did not pass'
 [ "$unit_failed" = 0 ] || printf '\n%s\n' "$unit_warning" >&2

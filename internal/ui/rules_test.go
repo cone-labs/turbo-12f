@@ -371,7 +371,7 @@ func TestScopedRulesPatchRejectsOverlappingWrites(t *testing.T) {
 
 func TestRejectRuleSuggestion(t *testing.T) {
 	h := newRulesTestHarness(t)
-	const name = "guardrail-promote-blocking-no-console"
+	const name = "guardrail-promote-blocking-no-console.json"
 	if err := deslop.SaveGuardrailProposal(h.srv.Home, name, deslop.GuardrailProposal{
 		Name:   name,
 		Rule:   "no-console",

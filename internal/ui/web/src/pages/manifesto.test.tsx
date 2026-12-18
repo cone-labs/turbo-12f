@@ -202,6 +202,7 @@ test("ProjectAnalyticsPage handles a project with no conversations cleanly", asy
     questions: 0,
     advisorySlop: 0,
     costNotReported: 0,
+    proposals: [],
   }
   vi.spyOn(api, "get").mockImplementation((path: string) => (path.startsWith("/api/metrics/sloppiness") ? Promise.reject(new ApiError(404, "not found")) : Promise.resolve(projectData as never)))
   render(

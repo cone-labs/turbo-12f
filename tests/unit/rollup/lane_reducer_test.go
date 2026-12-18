@@ -98,19 +98,19 @@ func TestEngineerAndPolicyParkApprovalAndSendBackAgreeAcrossAllRollupViews(t *te
 	if !slices.Equal(sum.Tasks, tasks) || sum.Now != "We are building Editor." || now != sum.Now {
 		t.Fatalf("SummarizeEvents/NowFromEvents mismatch: sum=%+v now=%q", sum, now)
 	}
-	if len(prog.Lanes) != 1 || prog.Lanes[0].State != rollup.StateBuilding || prog.Lanes[0].Cells[engIdx] != rollup.CellNone {
+	if len(prog.Lanes) != 1 || prog.Lanes[0].State != rollup.StateBuilding || prog.Lanes[0].Cells[engIdx] != rollup.CellRunning {
 		t.Fatalf("ProgressOf after engineer waiver approval: %+v", prog.Lanes)
 	}
 	if !strings.Contains(statusPlain, "Now: We are building Editor.") || !strings.Contains(statusPlain, "- Editor: being built.") {
 		t.Fatalf("plain Status after engineer waiver approval:\n%s", statusPlain)
 	}
-	if col := gridCol(t, statusDetailed, "t1", "engineer"); col != "" {
-		t.Fatalf("detailed Status engineer cell = %q, want empty", col)
+	if col := gridCol(t, statusDetailed, "t1", "engineer"); col != ".." {
+		t.Fatalf("detailed Status engineer cell = %q, want %q", col, "..")
 	}
 	if col := gridCol(t, statusDetailed, "t1", "analyze"); col != "ok" {
 		t.Fatalf("detailed Status analyze cell = %q, want ok", col)
 	}
-	if len(graph.Lanes) != 1 || graph.Lanes[0].State != rollup.StateBuilding || graph.Lanes[0].Steps[engIdx].Status != rollup.NodePending {
+	if len(graph.Lanes) != 1 || graph.Lanes[0].State != rollup.StateBuilding || graph.Lanes[0].Steps[engIdx].Status != rollup.NodeRunning {
 		t.Fatalf("FlowGraph after engineer waiver approval: %+v", graph.Lanes)
 	}
 

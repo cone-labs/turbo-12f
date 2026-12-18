@@ -286,10 +286,10 @@ func TestTranscriptAndPostingWorkFromTheChatDatabaseWhenTheFactoryIsDown(t *test
 		t.Fatalf("the posted message is not visible: %s", rec.Body)
 	}
 
-	if rec = do(httptest.NewRequest(http.MethodGet, "/api/c/"+chatReq+"/conversation", nil), "someone-else"); rec.Code != http.StatusInternalServerError {
+	if rec = do(httptest.NewRequest(http.MethodGet, "/api/c/"+chatReq+"/conversation", nil), "someone-else"); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("a session the factory never confirmed read the conversation: %d", rec.Code)
 	}
-	if rec = do(httptest.NewRequest(http.MethodGet, "/api/c/r-20261202-100000-ffff/conversation", nil), "cookie-1"); rec.Code != http.StatusInternalServerError {
+	if rec = do(httptest.NewRequest(http.MethodGet, "/api/c/r-20261202-100000-ffff/conversation", nil), "cookie-1"); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("a grant for one conversation opened another: %d", rec.Code)
 	}
 }

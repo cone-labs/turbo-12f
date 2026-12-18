@@ -473,8 +473,9 @@ export function ProjectAccessPanel({
         building: next.building.join(","),
         done: next.done.join(","),
       })
-      if (res.visibility) {
-        setData((prev) => (prev ? { ...prev, visibility: res.visibility } : prev))
+      const saved = res.visibility
+      if (saved) {
+        setData((prev) => (prev ? { ...prev, visibility: saved } : prev))
       }
       return res.notice ?? "Visibility updated."
     })

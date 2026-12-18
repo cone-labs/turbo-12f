@@ -23,6 +23,7 @@ const sampleHome: Home = {
       tasksDone: 1,
       tasksTotal: 2,
       updated: 1700000000,
+      canDelete: false,
     },
   ],
   projects: ["bakery-blog"],
@@ -342,6 +343,7 @@ const homeData: Home = {
       tasksDone: 0,
       tasksTotal: 0,
       updated: 1700000000,
+      canDelete: false,
       source: {
         ref: "acme/shop#42",
         url: "https://github.com/acme/shop/issues/42",

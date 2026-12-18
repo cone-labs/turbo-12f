@@ -234,6 +234,11 @@ test("shows repository unavailable alert while preserving historical conversatio
 test("opens Share dialog from the project header", async () => {
   const accessPage: ProjectAccessPage = {
     project: "bakery-blog",
+    visibility: {
+      draft: ["admin", "pm", "ba"],
+      building: ["admin", "pm", "ba", "developer", "client"],
+      done: ["admin", "pm", "ba", "developer", "client"],
+    },
     canManage: true,
     mail: false,
     members: [

@@ -60,6 +60,18 @@ export type Capabilities = { startConversation: Capability; createProject: Capab
 
 export type LearnedItem = { id: string; text: string; at: string }
 
+export type TasteSignal = {
+  key: string
+  axis: string
+  value: number
+  weight: number
+  source: string
+  note?: string
+  at: string
+}
+
+export type TasteFavourite = { key: string; tag: string }
+
 export type UserProfile = {
   displayName?: string
   role?: string
@@ -73,6 +85,10 @@ export type UserProfile = {
   generalContext?: string
   learned?: LearnedItem[]
   dismissed?: string[]
+  signals?: TasteSignal[]
+  voice?: string[]
+  favourites?: TasteFavourite[]
+  plays?: Record<string, string>
   updatedAt?: string
 }
 
@@ -285,7 +301,7 @@ export type TeamPage = {
   icon?: string
   created: number
   createdBy?: string
-  autoResolveTechnical?: boolean
+  autoResolveTechnical: boolean
   role: TeamRole
   caps: RoleCaps
   canManage: boolean
@@ -317,7 +333,7 @@ export type HomeRequest = {
   project: string
   draftProject?: string
   draftTeam?: string
-  canDelete?: boolean
+  canDelete: boolean
   repository?: RequestRepository
   now: string
   state: string
@@ -811,7 +827,7 @@ export type ConversationPage = PageBase &
 
 export type DecisionsPage = PageBase &
   Job & {
-    confirmed?: string
+    confirmed: string
     maxChanges: number
     decisions: {
       id: string
@@ -898,12 +914,12 @@ export type SettingsPage = PageBase &
     created: number
     repo: string
     bound: boolean
-    delivered?: boolean
+    delivered: boolean
     building: boolean
     preview: Preview
     testers: string[]
     canBuild: boolean
-    canDelete?: boolean
+    canDelete: boolean
     canPreview: boolean
     canInviteTesters: boolean
     runComplete: boolean
@@ -1186,7 +1202,7 @@ export type ProjectPage = {
   questions: number
   advisorySlop: number
   costNotReported: number
-  proposals?: ProposalRow[]
+  proposals: ProposalRow[]
   proposalErrors?: string[]
 }
 
@@ -1203,7 +1219,7 @@ export type ProjectAccessPage = {
   team?: ProjectTeamRef
   canManage: boolean
   mail: boolean
-  visibility?: ProjectVisibility
+  visibility: ProjectVisibility
   members: { email: string; level: ShareRole; inheritedRole?: TeamRole }[]
   teamMembers?: ProjectInheritedMember[]
   knownUsers?: string[]
@@ -2021,6 +2037,7 @@ export type ScopedRule = {
   description: string
   severity: RuleSeverity
   enabled: boolean
+  sourceProposal?: string
   createdBy: string
   updatedBy: string
   createdAt: string
@@ -2083,6 +2100,16 @@ export type ObserverTaste = {
   known: number
   games: TasteGame[]
   plays: Record<string, string>
+  voice: string[]
+  favourites: string[]
+}
+
+export type ExplainReply = {
+  answer?: string
+  pending?: string
+  harness: string
+  model: string
+  durationMs: number
 }
 
 export type TasteGuess = { axis: string; high: boolean; text: string }

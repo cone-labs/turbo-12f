@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/db"
 	"github.com/cone-labs/turbo-12f/internal/rollup"
 )
 
@@ -112,9 +114,19 @@ func (s *Server) qualityPage(w http.ResponseWriter, r *http.Request, v viewer) {
 	writeJSON(w, http.StatusOK, qualityPage{pageBase: s.baseOf(a, r), QualityDetail: q})
 }
 
+type databaseUsage struct {
+	TodayBytes      int64  `json:"todayBytes"`
+	MonthBytes      int64  `json:"monthBytes"`
+	MonthLimitBytes int64  `json:"monthLimitBytes"`
+	TodayCalls      int64  `json:"todayCalls"`
+	Source          string `json:"source"`
+	Level           string `json:"level"`
+}
+
 type scorecardPage struct {
-	Days     int  `json:"days"`
-	Detailed bool `json:"detailed"`
+	Days     int            `json:"days"`
+	Detailed bool           `json:"detailed"`
+	Database *databaseUsage `json:"database,omitempty"`
 	rollup.ScoreData
 }
 
@@ -160,5 +172,28 @@ func (s *Server) scorecardPage(w http.ResponseWriter, r *http.Request, v viewer)
 	}
 	sc.Proposals = []rollup.ProposalRow{}
 	sc.ProposalErrors = []string{}
-	writeJSON(w, http.StatusOK, scorecardPage{Days: days, Detailed: detailed(r), ScoreData: sc})
+	writeJSON(w, http.StatusOK, scorecardPage{Days: days, Detailed: detailed(r), Database: s.readDatabaseUsage(), ScoreData: sc})
+}
+
+func (s *Server) readDatabaseUsage() *databaseUsage {
+	now := time.Now()
+	var api *db.NeonAPI
+	if a, ok := db.NeonAPIFromEnv(); ok {
+		api = &a
+	}
+	t, ok, err := db.MonthlyTransfer(context.Background(), s.Home.DB, now, api)
+	if err != nil {
+		if s.Log != nil {
+			fmt.Fprintf(s.Log, "t12 ui: database usage: %v\n", err)
+		}
+		return nil
+	}
+	if !ok {
+		return nil
+	}
+	out := &databaseUsage{MonthBytes: t.MonthBytes, MonthLimitBytes: t.LimitBytes, Source: t.Source, Level: t.Level()}
+	if u, known, err := db.ReadUsage(context.Background(), s.Home.DB, now); err == nil && known {
+		out.TodayBytes, out.TodayCalls = u.TodayBytes, u.TodayCalls
+	}
+	return out
 }

@@ -41,7 +41,7 @@ function TeamRouteProbe() {
   return <div data-testid="team-route">{pathname}{search}</div>
 }
 
-const row = { project: "", now: "Discussing", state: "draft", tasksDone: 0, tasksTotal: 0, updated: 1 }
+const row = { project: "", now: "Discussing", state: "draft", tasksDone: 0, tasksTotal: 0, updated: 1, canDelete: false }
 
 const richHome: Home = {
   ...emptyHome,

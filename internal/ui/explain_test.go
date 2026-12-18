@@ -697,7 +697,8 @@ func TestAskWhyHarnessAndCheapModelSelection(t *testing.T) {
 	t.Setenv(connections.SharedEnv, "")
 	f := newAccountFixture(t)
 	connectAI(t, f, "op@example.com")
-	f.srv.explain.session = answeringWith("Short answer.", nil)
+	var seen omprpc.Spec
+	f.srv.explain.session = answeringWith("Short answer.", &seen)
 
 	rec := postMultipartExplain(
 		f.srv.explainGeneral,

@@ -13,6 +13,7 @@ const req = (id: string, state: string, extra: Partial<HomeRequest> = {}): HomeR
   tasksDone: 0,
   tasksTotal: 0,
   updated: 100,
+  canDelete: false,
   ...extra,
 })
 

@@ -60,6 +60,8 @@ const taste = (over: Partial<ObserverTaste> = {}): ObserverTaste => ({
   known: 0.25,
   games: [duel, balloons, matters, fourWays],
   plays: {},
+  voice: [],
+  favourites: [],
   ...over,
 })
 

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/cone-labs/turbo-12f/internal/access"
+	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
 type activityWorld struct {
@@ -18,11 +19,12 @@ type activityWorld struct {
 	ada, kim, zed viewer
 	opv           viewer
 	seq           map[string]int
+	hash          map[string]string
 }
 
 func newActivityWorld(t *testing.T) *activityWorld {
 	t.Helper()
-	w := &activityWorld{accountFixture: newAccountFixture(t), seq: map[string]int{}}
+	w := &activityWorld{accountFixture: newAccountFixture(t), seq: map[string]int{}, hash: map[string]string{}}
 	for _, name := range []string{"ada", "kim", "zed"} {
 		email := name + "@example.com"
 		w.addUser(t, email)
@@ -64,9 +66,20 @@ func (w *activityWorld) conversation(t *testing.T, id, project, title string) {
 func (w *activityWorld) event(t *testing.T, id, typ, at string, detail map[string]any) {
 	t.Helper()
 	w.seq[id]++
+	prev, ok := w.hash[id]
+	if !ok {
+		prev = record.Genesis(id)
+	}
+	hash := id + typ + at
+	w.hash[id] = hash
+	stamp, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, _ := json.Marshal(record.Event{Seq: w.seq[id], TS: float64(stamp.Unix()), Request: id, Type: typ, Detail: detail, Prev: prev, Hash: hash})
 	doc, _ := json.Marshal(map[string]any{"type": typ, "detail": detail})
 	if _, err := w.srv.Home.DB.Exec(w.srv.ctx(), `INSERT INTO events (stream, seq, prev_hash, hash, line, doc, created_at)
-VALUES ($1, $2, '', $3, decode('7b7d', 'hex'), $4::jsonb, $5::timestamptz)`, "request:"+id, w.seq[id], id+typ+at, string(doc), at); err != nil {
+VALUES ($1, $2, $3, $4, convert_to($5, 'UTF8'), $6::jsonb, $7::timestamptz)`, "request:"+id, w.seq[id], prev, hash, string(line), string(doc), at); err != nil {
 		t.Fatal(err)
 	}
 }
