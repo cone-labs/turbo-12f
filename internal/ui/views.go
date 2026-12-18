@@ -172,7 +172,11 @@ func (s *Server) scorecardPage(w http.ResponseWriter, r *http.Request, v viewer)
 	}
 	sc.Proposals = []rollup.ProposalRow{}
 	sc.ProposalErrors = []string{}
-	writeJSON(w, http.StatusOK, scorecardPage{Days: days, Detailed: detailed(r), Database: s.readDatabaseUsage(), ScoreData: sc})
+	page := scorecardPage{Days: days, Detailed: detailed(r), ScoreData: sc}
+	if v.User.Operator {
+		page.Database = s.readDatabaseUsage()
+	}
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (s *Server) readDatabaseUsage() *databaseUsage {
