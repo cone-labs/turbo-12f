@@ -122,7 +122,7 @@ func ParseMetadata(body string) (Metadata, bool) {
 		return Metadata{}, false
 	}
 	var out Metadata
-	for _, field := range strings.Fields(m[1]) {
+	for field := range strings.FieldsSeq(m[1]) {
 		k, v, ok := strings.Cut(field, "=")
 		if !ok {
 			continue

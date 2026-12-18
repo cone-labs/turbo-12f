@@ -94,8 +94,7 @@ func (s *Server) sql(w http.ResponseWriter, r *http.Request) {
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			write(w, http.StatusBadRequest, encodeMessage(fmt.Sprintf("request is too large (max is %d bytes)", maxBody), false))
 		} else {
 			write(w, http.StatusBadRequest, encodeMessage("could not read the request body: "+err.Error(), false))
@@ -188,8 +187,7 @@ func (s *Server) run(ctx context.Context, spec connSpec, req *request, opts batc
 }
 
 func (s *Server) failure(err error) (int, []byte) {
-	var pe *pgwire.Error
-	if errors.As(err, &pe) {
+	if pe, ok := errors.AsType[*pgwire.Error](err); ok {
 		return http.StatusBadRequest, encodeError(pe)
 	}
 	if errors.Is(err, context.DeadlineExceeded) {

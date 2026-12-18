@@ -131,7 +131,7 @@ func (c workerConfig) pushProjectRepo(ctx context.Context, prodDir string) error
 		}
 	}
 	if out, err := runGit(ctx, env, prodDir, "for-each-ref", "--format=%(refname)", "refs/heads/t12/"); err == nil {
-		for _, ref := range strings.Fields(out) {
+		for ref := range strings.FieldsSeq(out) {
 			refs = append(refs, "+"+ref)
 		}
 	}
@@ -231,7 +231,7 @@ func branchWorktree(ctx context.Context, env []string, dir, branch string) strin
 		return ""
 	}
 	path := ""
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		switch {
 		case strings.HasPrefix(line, "worktree "):
 			path = strings.TrimPrefix(line, "worktree ")

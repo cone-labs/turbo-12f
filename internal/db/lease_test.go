@@ -89,9 +89,7 @@ func TestLeaseSimultaneousAcquireHasOneWinner(t *testing.T) {
 	var wg sync.WaitGroup
 	start := make(chan struct{})
 	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			_, err := c.AcquireLease(ctx(t), "integration:p", db.NewOwner("w"+string(rune('a'+i))), time.Minute)
 			switch {
@@ -102,7 +100,7 @@ func TestLeaseSimultaneousAcquireHasOneWinner(t *testing.T) {
 			default:
 				t.Error(err)
 			}
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()
@@ -118,9 +116,7 @@ func TestLeaseMutualExclusionUnderContention(t *testing.T) {
 	shared := 0
 	var wg sync.WaitGroup
 	for range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for range rounds {
 				err := c.WithLease(ctx(t), "migrate:home", 20*time.Second, true, func(context.Context, *db.Lease) error {
 					if inside.Add(1) != 1 {
@@ -137,7 +133,7 @@ func TestLeaseMutualExclusionUnderContention(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if overlaps.Load() != 0 || shared != workers*rounds {

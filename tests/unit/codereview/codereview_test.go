@@ -2,6 +2,7 @@ package codereview_test
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,9 +72,7 @@ func newInputWith(t *testing.T, baseFiles, candFiles map[string]string, stack st
 func newInput(t *testing.T, extra map[string]string) codereview.Input {
 	t.Helper()
 	cand := map[string]string{"src/a.ts": "export const a = 2 + SENTINEL_DIFF_LINE\n"}
-	for rel, text := range extra {
-		cand[rel] = text
-	}
+	maps.Copy(cand, extra)
 	return newInputWith(t,
 		map[string]string{
 			"src/a.ts":          "export const a = 1\n",

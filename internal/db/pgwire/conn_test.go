@@ -60,8 +60,8 @@ func TestQueryExtendedProtocolRoundTrip(t *testing.T) {
 			f.write('1')
 			f.write('2')
 			f.write('T', rowDesc([2]any{"a", uint32(25)}, [2]any{"b", uint32(23)}, [2]any{"c", uint32(17)}))
-			f.write('D', dataRow(sp("héllo"), nil, sp(`\x00ff`)))
-			f.write('D', dataRow(sp(""), sp("7"), nil))
+			f.write('D', dataRow(new("héllo"), nil, new(`\x00ff`)))
+			f.write('D', dataRow(new(""), new("7"), nil))
 			f.write('N', errFields('S', "NOTICE", 'M', "ignored"))
 			f.write('C', cs("SELECT 2"))
 			f.readyFor('I')
@@ -72,7 +72,7 @@ func TestQueryExtendedProtocolRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
-	res, err := c.Query(ctxT(t), "SELECT $1::text, $2::int, $3::text", []*string{sp("héllo"), nil, sp("")})
+	res, err := c.Query(ctxT(t), "SELECT $1::text, $2::int, $3::text", []*string{new("héllo"), nil, new("")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestQueryExtendedProtocolRoundTrip(t *testing.T) {
 	if len(res.Rows) != 2 || *res.Rows[0][0] != "héllo" || res.Rows[0][1] != nil || *res.Rows[0][2] != `\x00ff` || *res.Rows[1][0] != "" || *res.Rows[1][1] != "7" || res.Rows[1][2] != nil {
 		t.Fatalf("rows = %v", res.Rows)
 	}
-	if _, err := c.Query(ctxT(t), "SELECT $1::text, $2::int, $3::text", []*string{sp("héllo"), nil, sp("")}); err != nil {
+	if _, err := c.Query(ctxT(t), "SELECT $1::text, $2::int, $3::text", []*string{new("héllo"), nil, new("")}); err != nil {
 		t.Fatalf("second query: %v", err)
 	}
 }

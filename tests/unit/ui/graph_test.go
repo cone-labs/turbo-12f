@@ -249,10 +249,10 @@ func TestGraphStreamPushesLiveUpdatesOnEventAppend(t *testing.T) {
 				eventName, dataLine = "", ""
 				continue
 			}
-			if strings.HasPrefix(line, "event:") {
-				eventName = strings.TrimSpace(strings.TrimPrefix(line, "event:"))
-			} else if strings.HasPrefix(line, "data:") {
-				dataLine = strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+			if after, ok := strings.CutPrefix(line, "event:"); ok {
+				eventName = strings.TrimSpace(after)
+			} else if after, ok := strings.CutPrefix(line, "data:"); ok {
+				dataLine = strings.TrimSpace(after)
 			}
 		}
 		if err := scanner.Err(); err != nil && ctx.Err() == nil {

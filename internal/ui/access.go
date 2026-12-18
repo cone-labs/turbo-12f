@@ -125,8 +125,8 @@ func (s *Server) collectKnownContacts(st access.State) []knownContact {
 	}
 	if entries, err := s.homeEntries(); err == nil {
 		for _, e := range entries {
-			if strings.HasPrefix(e.opener, "person:") {
-				merge(strings.TrimPrefix(e.opener, "person:"), "", "history", false)
+			if after, ok := strings.CutPrefix(e.opener, "person:"); ok {
+				merge(after, "", "history", false)
 			}
 		}
 	}

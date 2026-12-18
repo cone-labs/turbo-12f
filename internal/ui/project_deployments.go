@@ -56,8 +56,8 @@ func (s *Server) projectDeploymentsPage(w http.ResponseWriter, r *http.Request, 
 			Class: p.Class, Previous: p.Previous, Detail: p.Detail, URL: p.URL, At: int64(p.At)})
 	}
 	var live *projectPromotion
-	for i := len(promotions) - 1; i >= 0; i-- {
-		cur := promotions[i]
+	for i, cur := range slices.Backward(promotions) {
+
 		if cur.Outcome != "promoted" {
 			continue
 		}

@@ -2,6 +2,7 @@ package neonlocal
 
 import (
 	"context"
+	"maps"
 	"sync"
 	"time"
 
@@ -66,9 +67,7 @@ func (p *pool) startupParams(spec connSpec) map[string]string {
 		"IntervalStyle":    "postgres",
 		"bytea_output":     "hex",
 	}
-	for k, v := range spec.Params {
-		m[k] = v
-	}
+	maps.Copy(m, spec.Params)
 	return m
 }
 

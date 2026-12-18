@@ -70,7 +70,7 @@ func checkDesignAgainstScreens(screens []spec.ScreenBrief, brief string) error {
 	}
 	for _, id := range ids {
 		line := lines[id]
-		for _, clause := range strings.Split(line, "\n") {
+		for clause := range strings.SplitSeq(line, "\n") {
 			if !controlWordRe.MatchString(clause) {
 				continue
 			}

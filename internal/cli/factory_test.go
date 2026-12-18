@@ -424,7 +424,7 @@ func TestReportBugCompletesWithoutSpecGate(t *testing.T) {
 		return omprpc.Outcome{Status: omprpc.StatusAccepted, Turns: 1, Usage: []omprpc.ModelUsage{{Model: "fake", Input: 10, Output: 5}}}
 	}
 
-	e := env{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, Deps: Deps{AskSession: session}}
+	e := env{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, AskSession: session}
 	if err := reportBug(e, h, release.Bound{Repo: repo}, parentReq, "alice", "r-20261127-000002-0001",
 		"Submit button does nothing for Customers on the Home page when they Click submit. Keep Existing style and No redesign."); err != nil {
 		t.Fatalf("reportBug: %v", err)

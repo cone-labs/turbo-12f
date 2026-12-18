@@ -248,7 +248,7 @@ func designBlock(p designPass, before, after MockUISpec) string {
 func stripDesignBlock(design string) string {
 	var kept []string
 	skipping := false
-	for _, line := range strings.Split(design, "\n") {
+	for line := range strings.SplitSeq(design, "\n") {
 		switch {
 		case strings.HasPrefix(line, designHeading):
 			skipping = true
@@ -427,7 +427,7 @@ func isUIProject(projectType string, mock *MockUISpec) bool {
 
 func contentWords(s string) int {
 	n := 0
-	for _, w := range strings.Fields(strings.ToLower(s)) {
+	for w := range strings.FieldsSeq(strings.ToLower(s)) {
 		if w = strings.Trim(w, ".,;:!?()\"'`*-"); w != "" && !genericWords[w] {
 			n++
 		}

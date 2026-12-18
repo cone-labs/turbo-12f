@@ -125,14 +125,14 @@ func markerID(body string) string {
 }
 
 func splitMarker(body string) (clean, id string) {
-	i := strings.LastIndex(body, markerPrefix)
-	if i < 0 {
+	before0, after0, ok0 := strings.CutLast(body, markerPrefix)
+	if !ok0 {
 		return body, ""
 	}
-	rest := body[i+len(markerPrefix):]
-	end := strings.Index(rest, "-->")
-	if end < 0 {
+	rest := after0
+	before, _, ok := strings.Cut(rest, "-->")
+	if !ok {
 		return body, ""
 	}
-	return strings.TrimRight(body[:i], " \n\r\t"), strings.TrimSpace(rest[:end])
+	return strings.TrimRight(before0, " \n\r\t"), strings.TrimSpace(before)
 }

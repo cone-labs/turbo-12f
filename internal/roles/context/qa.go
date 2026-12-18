@@ -49,7 +49,7 @@ func wallQuestions(text string, turn int) []Question {
 		return nil
 	}
 	var qs []Question
-	for _, line := range strings.Split(wall, "\n") {
+	for line := range strings.SplitSeq(wall, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			if len(qs) > 0 {

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -38,9 +39,7 @@ func (v Vercel) api() apiClient {
 
 func (v Vercel) scope(extra url.Values) string {
 	q := url.Values{}
-	for k, vals := range extra {
-		q[k] = vals
-	}
+	maps.Copy(q, extra)
 	if t := strings.TrimSpace(v.Team); t != "" {
 		if strings.HasPrefix(t, "team_") {
 			q.Set("teamId", t)

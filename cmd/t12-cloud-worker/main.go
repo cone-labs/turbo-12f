@@ -156,11 +156,9 @@ func runMain() error {
 	job := &liveJob{rec: rec}
 	stopTicker := make(chan struct{})
 	var tickerWG sync.WaitGroup
-	tickerWG.Add(1)
-	go func() {
-		defer tickerWG.Done()
+	tickerWG.Go(func() {
 		job.syncLinesEvery(stopTicker, jobLinesInterval, tail, cfg.State.SaveJob)
-	}()
+	})
 
 	execErr := credErr
 	if execErr == nil {

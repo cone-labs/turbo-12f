@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -87,13 +89,9 @@ func PrepareSession(spec HomeSpec, environ []string, extra map[string]string) ([
 		return nil, err
 	}
 	merged := make(map[string]string, len(authEnv)+len(extra)+2)
-	for k, v := range authEnv {
-		merged[k] = v
-	}
+	maps.Copy(merged, authEnv)
 	merged["XDG_CONFIG_HOME"] = filepath.Join(spec.ScratchHome, ".config")
-	for k, v := range extra {
-		merged[k] = v
-	}
+	maps.Copy(merged, extra)
 	merged["HOME"] = spec.ScratchHome
 	return sandbox.WithEnv(environ, merged), nil
 }
@@ -128,8 +126,8 @@ func buildHomeWithSettings(spec HomeSpec, settingsBytes []byte, settingsExists, 
 			_ = os.RemoveAll(spec.ScratchHome)
 			return
 		}
-		for i := len(created) - 1; i >= 0; i-- {
-			_ = os.RemoveAll(created[i])
+		for _, c := range slices.Backward(created) {
+			_ = os.RemoveAll(c)
 		}
 	}()
 	if spec.RealHome != "" {

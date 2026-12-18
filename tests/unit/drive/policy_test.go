@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -188,12 +189,7 @@ func TestEveryRoleWithAShellCarriesTheNoTestsRule(t *testing.T) {
 }
 
 func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, want)
 }
 
 func makeSkill(t *testing.T, cache string) obj {
@@ -306,9 +302,7 @@ func TestTheGuardFileTheRunnerWritesIsTheGoldenPolicyOfEachRoleKind(t *testing.T
 				cache := r.d.Omp.SkillsCache
 				r.ctx["skills"] = []any{makeSkill(t, cache)}
 				want = obj{}
-				for k, v := range g.Kinds[kind].GuardWithSkills {
-					want[k] = v
-				}
+				maps.Copy(want, g.Kinds[kind].GuardWithSkills)
 				want["allow_read"] = []any{filepath.Join(cache, "ponytail@"+strings.Repeat("1", 40))}
 				if golden := g.Kinds[kind].GuardWithSkills["allow_read"]; golden == nil || len(g.Mounts) != 1 {
 					t.Fatalf("golden has no mount for %s", kind)

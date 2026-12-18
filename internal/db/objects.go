@@ -99,8 +99,7 @@ func (b *Bucket) do(ctx context.Context, method, key string, body []byte) (*http
 	signV4(req, sum, b.keyID, b.secret, "auto", b.now())
 	resp, err := b.http.Do(req)
 	if err != nil {
-		var ue *url.Error
-		if errors.As(err, &ue) {
+		if ue, ok := errors.AsType[*url.Error](err); ok {
 			err = ue.Err
 		}
 		return nil, &transportError{err}

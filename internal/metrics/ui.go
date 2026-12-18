@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/png"
+	"maps"
 	"path"
 	"regexp"
 	"strings"
@@ -80,9 +81,7 @@ func (u UIStats) Samples() []Sample {
 
 func dimsWithLane(dims map[string]any, lane string) map[string]any {
 	out := map[string]any{"lane": lane}
-	for k, v := range dims {
-		out[k] = v
-	}
+	maps.Copy(out, dims)
 	return out
 }
 

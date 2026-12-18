@@ -109,9 +109,9 @@ func probeLines(output string, i int, tag string) string {
 	}
 	body, _, _ := strings.Cut(rest, "=== t12-recipe-end-"+fmt.Sprint(i))
 	var lines []string
-	for _, l := range strings.Split(body, "\n") {
-		if strings.HasPrefix(l, tag) {
-			lines = append(lines, "- "+strings.TrimSpace(strings.TrimPrefix(l, tag)))
+	for l := range strings.SplitSeq(body, "\n") {
+		if after, ok0 := strings.CutPrefix(l, tag); ok0 {
+			lines = append(lines, "- "+strings.TrimSpace(after))
 		}
 	}
 	return strings.Join(lines, "\n")

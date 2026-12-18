@@ -49,8 +49,7 @@ func TestValidateReplanEvents(t *testing.T) {
 }
 
 func actionStatusOf(err error) int {
-	var ae *actionError
-	if errors.As(err, &ae) {
+	if ae, ok := errors.AsType[*actionError](err); ok {
 		return ae.status
 	}
 	return 0

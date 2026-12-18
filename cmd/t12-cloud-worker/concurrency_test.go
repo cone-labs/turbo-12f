@@ -137,11 +137,9 @@ func TestLiveJobActionWriteDoesNotRaceTheLinesTicker(t *testing.T) {
 
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		job.syncLinesEvery(stop, time.Millisecond, &tail, save)
-	}()
+	})
 
 	deadline := time.Now().Add(50 * time.Millisecond)
 	for i := 0; time.Now().Before(deadline); i++ {

@@ -129,7 +129,7 @@ func parseCSVEnv(key string) []string {
 		return nil
 	}
 	var out []string
-	for _, part := range strings.Split(raw, ",") {
+	for part := range strings.SplitSeq(raw, ",") {
 		if v := strings.TrimSpace(part); v != "" {
 			out = append(out, v)
 		}

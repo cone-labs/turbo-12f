@@ -51,7 +51,7 @@ func TestPRBodyForegoundsOutcomesDisclosesAuthorshipAndDeduplicatesBoundedFocus(
 			{ID: "dup-" + lane, Severity: record.ShouldFix, Rule: "DS-A3-swallowed-error", Path: "src/shared.ts", Line: 12,
 				Message: "src/shared.ts:12 empty catch (DS-A3-swallowed-error; Manifesto #6 Root cause over workarounds): catch (e) {}"},
 		}
-		for i := 0; i < 6; i++ {
+		for i := range 6 {
 			findings = append(findings, record.Finding{
 				ID:       fmt.Sprintf("u-%s-%d", lane, i),
 				Severity: record.ShouldFix,

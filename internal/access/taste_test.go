@@ -172,7 +172,7 @@ func TestThinEvidenceIsNotTrustedAndTheObserverIsOnlyToldWhatItCanTrust(t *testi
 func TestSignalsAreCappedAndWhatThePersonSaidOutlivesTheRest(t *testing.T) {
 	var p UserProfile
 	p.SetSelf("t", "look", 1)
-	for i := 0; i < MaxSignals+50; i++ {
+	for i := range MaxSignals + 50 {
 		p.AddSignals("t", Signal{Key: "h" + string(rune('A'+i%26)) + strings.Repeat("x", i), Axis: "pace", Value: 0.1, Weight: 0.1, Source: SourceHabit})
 	}
 	if len(p.Signals) != MaxSignals {
@@ -211,13 +211,11 @@ func TestTwoPlaysSavedAtOnceAreBothKept(t *testing.T) {
 		me := "ada" + strings.Repeat("x", i) + "@example.com"
 		var wg sync.WaitGroup
 		for _, game := range []string{"first", "second"} {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 				if _, err := s.RecordPlay(me, game, PlayResult{}); err != nil {
 					t.Error(err)
 				}
-			}()
+			})
 		}
 		wg.Wait()
 		got, _, err := s.ReadProfile(me)

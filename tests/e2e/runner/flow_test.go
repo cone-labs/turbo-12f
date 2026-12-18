@@ -168,7 +168,7 @@ func TestEachWorkerRunsInAnIsolatedOmpSessionWithItsRolesTools(t *testing.T) {
 			t.Fatalf("transcript of %s: %v", e["type"], err)
 		}
 		var sawCall bool
-		for _, line := range strings.Split(string(transcript), "\n") {
+		for line := range strings.SplitSeq(string(transcript), "\n") {
 			if strings.Contains(line, `"dir":"out"`) && strings.Contains(line, `"type":"host_tool_call"`) {
 				sawCall = true
 			}

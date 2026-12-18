@@ -3,6 +3,7 @@ package tdd
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -199,9 +200,7 @@ func (e Engine) pause(l lane, question, kind string, extra map[string]any) error
 		return e.Host.Save("human-contact", map[string]any{"question": question, "kind": kind})
 	}
 	entry := map[string]any{"question": question, "kind": kind, "asked_at": model.NowS(), "answer": nil, "answered_at": nil}
-	for k, v := range extra {
-		entry[k] = v
-	}
+	maps.Copy(entry, extra)
 	l.tdd["escalations"] = append(model.List(l.tdd["escalations"]), entry)
 	l.tdd["status"] = "paused"
 	return e.Host.Save("human-contact", map[string]any{"question": question, "kind": kind})

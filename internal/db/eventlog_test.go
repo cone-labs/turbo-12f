@@ -152,9 +152,7 @@ func TestAppendChainedManyWriters(t *testing.T) {
 	const writers, each = 5, 3
 	var wg sync.WaitGroup
 	for w := range writers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for i := range each {
 				_, err := c.AppendChained(ctx(t), "request:m", genesis, func(seq int64, prev string) (db.EventRow, error) {
 					return line(t, "request:m", seq, prev, fmt.Sprintf("w%d-%d", w, i)), nil
@@ -164,7 +162,7 @@ func TestAppendChainedManyWriters(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	rows, err := c.ReadEvents(ctx(t), "request:m", 0, 0)

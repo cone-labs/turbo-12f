@@ -418,7 +418,7 @@ func (s *Server) boardIssuePage(w http.ResponseWriter, r *http.Request, v viewer
 
 func splitLabels(raw string) []string {
 	var out []string
-	for _, l := range strings.Split(raw, ",") {
+	for l := range strings.SplitSeq(raw, ",") {
 		if l = strings.TrimSpace(l); l != "" {
 			out = append(out, l)
 		}

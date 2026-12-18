@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -53,12 +54,7 @@ func ParseRoleFlag(entries []string, flagName string, allowed []string) (map[str
 }
 
 func contains(list []string, s string) bool {
-	for _, item := range list {
-		if item == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, s)
 }
 
 type Config struct {
@@ -236,8 +232,7 @@ func Main(args []string, env Env) int {
 		return 0
 	}
 	if err != nil {
-		var u *UsageError
-		if errors.As(err, &u) {
+		if _, ok := errors.AsType[*UsageError](err); ok {
 			fmt.Fprintf(env.Stderr, "%s\nt12-runner: error: %s\n", usage, err)
 			return 2
 		}

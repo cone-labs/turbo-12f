@@ -92,8 +92,7 @@ func (e Env) Exit(err error) int {
 		return 0
 	}
 	code := 1
-	var f FatalError
-	if errors.As(err, &f) {
+	if f, ok := errors.AsType[FatalError](err); ok {
 		code = f.Code
 	}
 	fmt.Fprintln(e.Stderr, err.Error())

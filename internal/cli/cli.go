@@ -194,8 +194,7 @@ func Main(args []string, stdout, stderr io.Writer, deps Deps) int {
 		if errors.Is(err, flag.ErrHelp) || errors.Is(err, errUsage) {
 			return 2
 		}
-		var ce exitCodeError
-		if errors.As(err, &ce) {
+		if ce, ok := errors.AsType[exitCodeError](err); ok {
 			return ce.code
 		}
 		if !errors.Is(err, errFailed) {

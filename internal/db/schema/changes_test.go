@@ -137,9 +137,7 @@ func TestChangesSurviveConcurrentAppends(t *testing.T) {
 	var wg sync.WaitGroup
 	for w := range writers {
 		conv := []string{convA, convB}[w%2]
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for range each {
 				if _, err := c.AppendChained(ctx(t), "request:"+conv, "genesis", func(seq int64, prev string) (db.EventRow, error) {
 					line := []byte(fmt.Sprintf(`{"seq":%d,"w":%d}`, seq, w))
@@ -150,7 +148,7 @@ func TestChangesSurviveConcurrentAppends(t *testing.T) {
 					return
 				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	got := revs(t, c)

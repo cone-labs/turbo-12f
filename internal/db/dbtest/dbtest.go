@@ -58,7 +58,7 @@ func New(t testing.TB) *db.Client {
 func migrate(t testing.TB, c *db.Client) {
 	t.Helper()
 	var err error
-	for attempt := 0; attempt < 4; attempt++ {
+	for attempt := range 4 {
 		if attempt > 0 {
 			time.Sleep(time.Duration(attempt) * 500 * time.Millisecond)
 		}

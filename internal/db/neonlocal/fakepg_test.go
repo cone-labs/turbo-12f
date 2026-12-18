@@ -89,7 +89,8 @@ func errBody(kv ...string) []byte {
 	return append(b, 0)
 }
 
-func sp(s string) *string { return &s }
+//go:fix inline
+func sp(s string) *string { return new(s) }
 
 func (f *fakePG) serve(nc net.Conn) {
 	defer nc.Close()
@@ -164,7 +165,7 @@ func (f *fakePG) serve(nc net.Conn) {
 					params = append(params, nil)
 					continue
 				}
-				params = append(params, sp(string(rest[:l])))
+				params = append(params, new(string(rest[:l])))
 				rest = rest[l:]
 			}
 		case 'S':

@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -212,9 +214,7 @@ func (r *rig) writeRun(task string, extra obj) {
 	r.t.Helper()
 	run := obj{"task_id": task, "run_id": "RID", "repo": "/repo", "phase": "tdd", "worktree": r.worktree,
 		"branch": "task/" + task, "budgets": obj{"op_limit": 10, "ops_used": 0}}
-	for k, v := range extra {
-		run[k] = v
-	}
+	maps.Copy(run, extra)
 	if err := model.SaveRun(r.h, run); err != nil {
 		r.t.Fatal(err)
 	}
@@ -266,12 +266,7 @@ func flagValue(argv []string, name string) (string, bool) {
 }
 
 func has(argv []string, name string) bool {
-	for _, a := range argv {
-		if a == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(argv, name)
 }
 
 func row(nxt string) drive.Row {

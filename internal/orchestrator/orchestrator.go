@@ -721,7 +721,7 @@ func pausedFrom(events []record.Event) map[string]string {
 	out := maps.Clone(stuck)
 	for id, e := range waiting {
 		waits, _ := DependencyWait(e)
-		for _, dep := range strings.Split(waits, ", ") {
+		for dep := range strings.SplitSeq(waits, ", ") {
 			if _, ok := stuck[dep]; ok {
 				out[id], _ = e.Detail["reason"].(string)
 				break

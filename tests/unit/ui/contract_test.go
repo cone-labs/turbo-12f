@@ -471,8 +471,7 @@ func checkNoShadowing(t *testing.T, root reflect.Type, visited map[reflect.Type]
 	seen := map[string]string{}
 	var walkEmbedded func(cur reflect.Type, prefix string)
 	walkEmbedded = func(cur reflect.Type, prefix string) {
-		for i := range cur.NumField() {
-			sf := cur.Field(i)
+		for sf := range cur.Fields() {
 			ft := sf.Type
 			for ft.Kind() == reflect.Pointer {
 				ft = ft.Elem()
@@ -500,8 +499,7 @@ func collectGoFields(t reflect.Type) map[string]goFieldInfo {
 	out := map[string]goFieldInfo{}
 	var walk func(cur reflect.Type)
 	walk = func(cur reflect.Type) {
-		for i := range cur.NumField() {
-			sf := cur.Field(i)
+		for sf := range cur.Fields() {
 			ft := sf.Type
 			for ft.Kind() == reflect.Pointer {
 				ft = ft.Elem()

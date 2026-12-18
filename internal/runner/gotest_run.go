@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -159,9 +160,7 @@ func (t Tiers) buildGoTests(spec TierSpec, plan goTestPlan, build *Observation, 
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, max(1, runtime.GOMAXPROCS(0)/2))
 	for n, i := range withTests {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			if stop.Load() {
@@ -173,7 +172,7 @@ func (t Tiers) buildGoTests(spec TierSpec, plan goTestPlan, build *Observation, 
 			if errs[n] != nil || failed(steps[n]) {
 				stop.Store(true)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	for n, i := range withTests {
@@ -212,9 +211,7 @@ func (t Tiers) buildGoTests(spec TierSpec, plan goTestPlan, build *Observation, 
 func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit time.Duration) (Observation, error) {
 	exec := t.exec()
 	env := map[string]string{}
-	for k, v := range spec.Env {
-		env[k] = v
-	}
+	maps.Copy(env, spec.Env)
 	if built.goroot != "" && (spec.Sandbox == nil || spec.Sandbox.Adapter != "docker") {
 		// `go test` puts GOROOT/bin first on PATH for the tests it runs.
 		env["PATH"] = filepath.Join(built.goroot, "bin") + string(os.PathListSeparator) + os.Getenv("PATH")
@@ -244,9 +241,7 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 		if p.Binary == "" {
 			continue
 		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
 			left := time.Until(deadline)
@@ -257,7 +252,7 @@ func (t Tiers) goTestRun(spec TierSpec, plan goTestPlan, built *goBuilt, limit t
 			results[i].obs, results[i].err = exec(Spec{Argv: plan.binaryArgv(built.test2json, p.ImportPath, p.Binary), Dir: p.Dir, Env: env,
 				Sandbox: box, Timeout: left, GoJSON: spec.GoJSON && plan.shouldUseJSON, Combined: !plan.shouldUseJSON})
 			results[i].hasRun = true
-		}()
+		})
 	}
 	wg.Wait()
 	obs := Observation{Argv: append([]string(nil), spec.Command...), Sandbox: "none"}

@@ -3,6 +3,7 @@ package drive
 import (
 	"fmt"
 	"io"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -162,9 +163,7 @@ func NewScheduler(board Board, steps Stepper, o SchedulerOptions) *Scheduler {
 
 func (s *Scheduler) Stuck() map[Key]string {
 	out := make(map[Key]string, len(s.stuck))
-	for k, v := range s.stuck {
-		out[k] = v
-	}
+	maps.Copy(out, s.stuck)
 	return out
 }
 

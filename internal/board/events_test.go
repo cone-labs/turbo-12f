@@ -3,6 +3,7 @@ package board_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -27,9 +28,7 @@ func issuePayload(t *testing.T, action string, n int, title, state string, updat
 	issue := map[string]any{"number": n, "node_id": fmt.Sprintf("I_%d", n), "title": title, "body": "body " + title, "state": state,
 		"html_url": fmt.Sprintf("https://github.com/%s/issues/%d", repo, n), "updated_at": updated.UTC().Format(time.RFC3339),
 		"labels": []map[string]any{{"name": "bug"}}, "assignees": []map[string]any{{"login": "octocat"}}}
-	for k, v := range extra {
-		issue[k] = v
-	}
+	maps.Copy(issue, extra)
 	return payload(t, map[string]any{"action": action, "issue": issue})
 }
 

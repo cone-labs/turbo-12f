@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -646,9 +647,7 @@ func notFound(w http.ResponseWriter) { deny(w, http.StatusNotFound, "not found")
 func okJSON(w http.ResponseWriter, extra ...fields) {
 	body := fields{"ok": true}
 	for _, e := range extra {
-		for k, v := range e {
-			body[k] = v
-		}
+		maps.Copy(body, e)
 	}
 	writeJSON(w, http.StatusOK, body)
 }

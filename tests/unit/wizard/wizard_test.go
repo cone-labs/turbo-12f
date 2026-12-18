@@ -21,7 +21,7 @@ func TestTheWizardImportsOnlyTheStandardLibraryAndTheFactoryItself(t *testing.T)
 		t.Fatalf("go list: %v", err)
 	}
 	var std int
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
 		path, isStd, _ := strings.Cut(line, " ")
 		switch {
 		case isStd == "true":

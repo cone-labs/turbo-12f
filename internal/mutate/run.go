@@ -94,7 +94,7 @@ func readGoModIgnores(src string) goModIgnores {
 	}
 	var ignores goModIgnores
 	inBlock := false
-	for _, line := range strings.Split(string(b), "\n") {
+	for line := range strings.SplitSeq(string(b), "\n") {
 		if i := strings.Index(line, "//"); i >= 0 {
 			line = line[:i]
 		}
@@ -391,9 +391,7 @@ func Run(ctx context.Context, cfg Config) error {
 			}
 		}(workspace{copies[i], temps[i]})
 	}
-	feederWG.Add(1)
-	go func() {
-		defer feederWG.Done()
+	feederWG.Go(func() {
 		defer close(work)
 		for _, j := range queue {
 			select {
@@ -402,7 +400,7 @@ func Run(ctx context.Context, cfg Config) error {
 				return
 			}
 		}
-	}()
+	})
 	go func() {
 		defer close(closerDone)
 		wg.Wait()

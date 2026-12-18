@@ -286,7 +286,7 @@ func seedConvAsking(cfg Config, ri repoInfo) error {
 				{Label: "Date-range overrides", Description: "Schedule closures weeks in advance.", Tradeoff: "Hours switch by themselves, though every closure needs a date range entered first."},
 				{Label: "Seasonal schedule sets", Description: "Swap the whole week for a season.", Tradeoff: "Good for long summer hours, though it is heavy for a single holiday."},
 			},
-			AllowCustom: boolPtr(true),
+			AllowCustom: new(true),
 		},
 		{
 			ID:          "q-soldout",
@@ -299,7 +299,7 @@ func seedConvAsking(cfg Config, ri repoInfo) error {
 				{Label: "Show 'Sold out' badge", Description: "Customers still see what you normally bake.", Tradeoff: "Regulars see the full menu, though a long sold-out list can look empty.", Recommended: true},
 				{Label: "Hide until tomorrow", Description: "Menu only lists items available right now.", Tradeoff: "The menu stays short and tidy, though customers cannot tell a pastry is only sold out today."},
 			},
-			AllowCustom: boolPtr(true),
+			AllowCustom: new(true),
 		},
 	}
 	if _, err := h.Append(ConvAsking, record.Event{

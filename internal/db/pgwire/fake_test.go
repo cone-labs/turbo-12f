@@ -186,7 +186,8 @@ func dataRow(vals ...*string) []byte {
 	return b
 }
 
-func sp(s string) *string { return &s }
+//go:fix inline
+func sp(s string) *string { return new(s) }
 
 func errFields(kv ...any) []byte {
 	var b []byte

@@ -1,6 +1,7 @@
 package rolecontext_test
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -18,9 +19,9 @@ func steppingClock() func() time.Time {
 
 func lastReplyTrace(t *testing.T, msgs []rolecontext.Message) *rolecontext.Trace {
 	t.Helper()
-	for i := len(msgs) - 1; i >= 0; i-- {
-		if msgs[i].From == "factory" {
-			return msgs[i].Trace
+	for _, msg := range slices.Backward(msgs) {
+		if msg.From == "factory" {
+			return msg.Trace
 		}
 	}
 	t.Fatal("no factory reply")

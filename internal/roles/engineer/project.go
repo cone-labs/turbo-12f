@@ -2,6 +2,7 @@ package engineer
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -195,12 +196,8 @@ func (p *project) execWithEnv(dir string, argv []string, extra map[string]string
 	orig := p.env
 	if len(extra) > 0 {
 		merged := make(map[string]string, len(orig)+len(extra))
-		for k, v := range orig {
-			merged[k] = v
-		}
-		for k, v := range extra {
-			merged[k] = v
-		}
+		maps.Copy(merged, orig)
+		maps.Copy(merged, extra)
 		p.env = merged
 		defer func() { p.env = orig }()
 	}

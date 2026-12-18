@@ -127,7 +127,7 @@ func TestAFailedStepStopsThatRunPrintsTheRetryAndGoesOn(t *testing.T) {
 		}
 		out := r.out.String()
 		var retry string
-		for _, line := range strings.Split(out, "\n") {
+		for line := range strings.SplitSeq(out, "\n") {
 			ok := strings.Contains(line, "demo-1")
 			for _, frag := range s.fragments {
 				ok = ok && strings.Contains(line, frag)

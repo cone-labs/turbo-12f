@@ -171,8 +171,7 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
 		r.Body = http.MaxBytesReader(w, r.Body, maxMultipartBody)
 		if err := r.ParseMultipartForm(8 << 20); err != nil {
-			var tooBig *http.MaxBytesError
-			if errors.As(err, &tooBig) {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 				return explainInput{}, &actionError{status: http.StatusRequestEntityTooLarge, err: errors.New("the message or images are too large")}
 			}
 			return explainInput{}, badRequest("the question could not be read")
@@ -186,8 +185,7 @@ func readExplainInput(w http.ResponseWriter, r *http.Request) (explainInput, err
 	} else {
 		r.Body = http.MaxBytesReader(w, r.Body, explainMaxBodyBytes)
 		if err := r.ParseForm(); err != nil {
-			var tooBig *http.MaxBytesError
-			if errors.As(err, &tooBig) {
+			if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 				return explainInput{}, &actionError{status: http.StatusRequestEntityTooLarge, err: errors.New("the question is too long")}
 			}
 			return explainInput{}, badRequest("the question could not be read")
@@ -499,8 +497,7 @@ func (s *Server) explainBlocker(w http.ResponseWriter, r *http.Request, v viewer
 	prompt := explainPrompt(explainFacts(digests, events, in.Lane, failedJobs...), "", in.History, in.Question)
 	reply, err := s.runExplain(v.User.Email, a.ID, prompt, in.Images, in.Harness, in.Model)
 	if err != nil {
-		var ae *actionError
-		if errors.As(err, &ae) {
+		if _, ok := errors.AsType[*actionError](err); ok {
 			s.writeActionResult(w, err)
 			return
 		}
@@ -546,8 +543,7 @@ func (s *Server) explainGeneral(w http.ResponseWriter, r *http.Request, v viewer
 	prompt := explainPrompt(facts, clientCtx.String(), in.History, in.Question)
 	reply, err := s.runExplain(v.User.Email, "workspace", prompt, in.Images, in.Harness, in.Model)
 	if err != nil {
-		var ae *actionError
-		if errors.As(err, &ae) {
+		if _, ok := errors.AsType[*actionError](err); ok {
 			s.writeActionResult(w, err)
 			return
 		}

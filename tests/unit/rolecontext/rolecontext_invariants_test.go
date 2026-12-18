@@ -111,7 +111,7 @@ func TestConfirmCommitsOnlyTheSpecAndLeavesOtherWorksTreeAndIndexAlone(t *testin
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, f := range strings.Fields(git(t, repo, "show", "--name-only", "--format=", out.Commit)) {
+			for f := range strings.FieldsSeq(git(t, repo, "show", "--name-only", "--format=", out.Commit)) {
 				if !strings.HasPrefix(f, "openspec/") {
 					t.Errorf("the confirm commit carries %s, which is not the spec", f)
 				}

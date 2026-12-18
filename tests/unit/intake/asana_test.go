@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -43,9 +44,7 @@ func tags(names ...string) []any {
 func atask(gid string, extra map[string]any) map[string]any {
 	data := map[string]any{"gid": gid, "name": "Fix greet", "notes": "", "html_notes": asanaHTML, "completed": false,
 		"permalink_url": "https://app.asana.example/0/P1/" + gid, "tags": tags("factory")}
-	for k, v := range extra {
-		data[k] = v
-	}
+	maps.Copy(data, extra)
 	return data
 }
 

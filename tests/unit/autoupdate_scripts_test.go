@@ -245,8 +245,7 @@ func runAutoupdate(t *testing.T, script string, env []string, args ...string) (i
 	if err == nil {
 		return 0, string(out)
 	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 		return exitErr.ExitCode(), string(out)
 	}
 	t.Fatalf("running autoupdate.sh %v: %v (%s)", args, err, out)

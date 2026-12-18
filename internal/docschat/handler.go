@@ -11,6 +11,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -317,8 +318,7 @@ func (h *handler) handleChat(w http.ResponseWriter, r *http.Request) {
 	var rawReq Request
 	dec := json.NewDecoder(r.Body)
 	if err := dec.Decode(&rawReq); err != nil {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeErrorJSON(w, http.StatusRequestEntityTooLarge, "request body too large")
 			return
 		}
@@ -326,8 +326,7 @@ func (h *handler) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		var maxErr *http.MaxBytesError
-		if errors.As(err, &maxErr) {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
 			writeErrorJSON(w, http.StatusRequestEntityTooLarge, "request body too large")
 			return
 		}
@@ -580,8 +579,8 @@ func requestClientIP(r *http.Request, trusted []netip.Prefix) string {
 	}
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		parts := strings.Split(xff, ",")
-		for i := len(parts) - 1; i >= 0; i-- {
-			addr, err := netip.ParseAddr(strings.TrimSpace(parts[i]))
+		for _, part := range slices.Backward(parts) {
+			addr, err := netip.ParseAddr(strings.TrimSpace(part))
 			if err != nil {
 				continue
 			}

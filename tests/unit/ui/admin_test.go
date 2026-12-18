@@ -490,9 +490,7 @@ func TestAdminStatusAndDrainConcurrentNoSpuriousExternalBusy(t *testing.T) {
 	var wg sync.WaitGroup
 	errs := make(chan error, 32)
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			st, err := ui.FetchAdminStatus(t.Context(), sock, false)
 			if err != nil {
@@ -502,12 +500,10 @@ func TestAdminStatusAndDrainConcurrentNoSpuriousExternalBusy(t *testing.T) {
 			if st.ExternalBusy {
 				errs <- fmt.Errorf("spurious ExternalBusy in status: %+v", st)
 			}
-		}()
+		})
 	}
 	for range 4 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			st, drained, err := ui.RequestAdminDrain(t.Context(), sock, false, 2*time.Second)
 			if err != nil {
@@ -517,7 +513,7 @@ func TestAdminStatusAndDrainConcurrentNoSpuriousExternalBusy(t *testing.T) {
 			if !drained || st.ExternalBusy {
 				errs <- fmt.Errorf("unexpected drain result drained=%v status=%+v", drained, st)
 			}
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()

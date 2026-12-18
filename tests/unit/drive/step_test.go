@@ -678,11 +678,9 @@ func TestBlindWorktreesAreMadeAndRemovedOneAtATime(t *testing.T) {
 	r.ctx["test_globs"] = []any{"tests/**"}
 	var wg sync.WaitGroup
 	for range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			r.d.Step(row("green: green"))
-		}()
+		})
 	}
 	wg.Wait()
 	if len(r.trees.blind) != 8 || len(r.trees.gone) != 8 {

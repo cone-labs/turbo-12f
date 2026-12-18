@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"os/exec"
@@ -97,9 +98,7 @@ func FilterEnv(environ []string, extra map[string]string) []string {
 
 func ContainerEnv(verification map[string]string) map[string]string {
 	env := map[string]string{"GIT_ALLOW_PROTOCOL": "none", "PYTHONDONTWRITEBYTECODE": "1"}
-	for k, v := range verification {
-		env[k] = v
-	}
+	maps.Copy(env, verification)
 	return env
 }
 

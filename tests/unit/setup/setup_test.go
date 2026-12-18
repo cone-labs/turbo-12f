@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -68,9 +69,7 @@ func newTestManager(t *testing.T) (*setup.Manager, map[string]string) {
 			for _, k := range unset {
 				delete(envMap, k)
 			}
-			for k, v := range set {
-				envMap[k] = v
-			}
+			maps.Copy(envMap, set)
 			return nil
 		},
 	}

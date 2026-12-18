@@ -334,8 +334,8 @@ func (s *scan) item(k Kind, lane, source, question string, facts map[string]any,
 }
 
 func lastEvent(events []record.Event, lane string, types ...string) (record.Event, bool) {
-	for i := len(events) - 1; i >= 0; i-- {
-		if e := events[i]; e.Lane == lane && slices.Contains(types, e.Type) {
+	for _, event := range slices.Backward(events) {
+		if e := event; e.Lane == lane && slices.Contains(types, e.Type) {
 			return e, true
 		}
 	}

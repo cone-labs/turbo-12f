@@ -30,8 +30,8 @@ func (s *Server) learnedOf(email string, skipMessages map[string]bool) ([]access
 	var out []access.Answer
 	var messages []string
 	take := func(id string, entries []questionEntry, by func(questionEntry) bool) {
-		for i := len(entries) - 1; i >= 0; i-- {
-			e := entries[i]
+		for _, e := range slices.Backward(entries) {
+
 			if e.Status != "answered" || !by(e) {
 				continue
 			}

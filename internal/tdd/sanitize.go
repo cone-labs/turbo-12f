@@ -2,6 +2,7 @@ package tdd
 
 import (
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -22,12 +23,7 @@ func hasWord(line, word string, extra ...rune) bool {
 		if isWord(r) {
 			return true
 		}
-		for _, x := range extra {
-			if r == x {
-				return true
-			}
-		}
-		return false
+		return slices.Contains(extra, r)
 	}
 	for from := 0; from <= len(line); {
 		at := strings.Index(line[from:], word)

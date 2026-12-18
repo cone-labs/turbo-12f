@@ -625,9 +625,9 @@ func (s *Server) conversationPage(w http.ResponseWriter, r *http.Request, v view
 		page.Draft = &draft
 	}
 	if page.Failed == "" && len(c.Messages) == 0 {
-		for i := len(events) - 1; i >= 0; i-- {
-			if events[i].Type == record.EvRequestBlocked {
-				if reason, _ := events[i].Detail["reason"].(string); reason != "" {
+		for _, event := range slices.Backward(events) {
+			if event.Type == record.EvRequestBlocked {
+				if reason, _ := event.Detail["reason"].(string); reason != "" {
 					page.Failed = reason
 				}
 				break

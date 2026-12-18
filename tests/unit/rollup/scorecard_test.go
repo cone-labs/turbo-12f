@@ -230,14 +230,12 @@ func TestRecordOutcomesConcurrentCallsDoNotDuplicateEvents(t *testing.T) {
 	errs := make(chan error, workers)
 	var wg sync.WaitGroup
 	for range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			<-start
 			n, err := rollup.RecordOutcomes(h)
 			totalWritten.Add(int64(n))
 			errs <- err
-		}()
+		})
 	}
 	close(start)
 	wg.Wait()

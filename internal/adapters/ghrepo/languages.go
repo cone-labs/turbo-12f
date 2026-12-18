@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 )
@@ -44,9 +45,7 @@ func storeLanguages(entries map[string][]Language) {
 	if len(languageCache.byKey)+len(entries) > languageCacheLimit {
 		languageCache.byKey = map[string][]Language{}
 	}
-	for k, v := range entries {
-		languageCache.byKey[k] = v
-	}
+	maps.Copy(languageCache.byKey, entries)
 }
 
 func WithLanguages(ctx context.Context, run RunFunc, repos []Repo) []Repo {

@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cone-labs/turbo-12f/internal/metrics"
 	"github.com/cone-labs/turbo-12f/internal/record"
 )
 
@@ -12,8 +11,8 @@ func TestRoleCostsCountEverySession(t *testing.T) {
 	at := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 	span := func(role, lane string, start, secs int, tokens int64, usd float64) session {
 		s := at.Add(time.Duration(start) * time.Second)
-		return session{Span: metrics.Span{Role: role, Lane: lane, Harness: "omp", Model: "m1", Started: s, Ended: s.Add(time.Duration(secs) * time.Second),
-			TokensIn: tokens, CostUSD: usd, CostSource: "reported"}, reportedUSD: usd}
+		return session{Role: role, Lane: lane, Harness: "omp", Model: "m1", Started: s, Ended: s.Add(time.Duration(secs) * time.Second),
+			TokensIn: tokens, CostUSD: usd, CostSource: "reported", reportedUSD: usd}
 	}
 	report := func(role, lane string, start, secs int, cost record.Cost) record.RoleReport {
 		cost.Seconds = float64(secs)
@@ -74,8 +73,8 @@ func TestUnpricedSessionsCarryOnlyWhatTheHarnessReported(t *testing.T) {
 	at := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 	mk := func(role, harness string, start int, tokens int64, listPrice, reported float64) session {
 		s := at.Add(time.Duration(start) * time.Second)
-		return session{Span: metrics.Span{Role: role, Harness: harness, Model: "m1", Started: s, Ended: s.Add(10 * time.Second), TokensIn: tokens,
-			CostUSD: listPrice, CostSource: "estimated:2026-01-01"}, reportedUSD: reported}
+		return session{Role: role, Harness: harness, Model: "m1", Started: s, Ended: s.Add(10 * time.Second), TokensIn: tokens,
+			CostUSD: listPrice, CostSource: "estimated:2026-01-01", reportedUSD: reported}
 	}
 	d := data{sessions: []session{
 		mk("strategist", "omp", 0, 100, 0.50, 0.30),
@@ -119,7 +118,7 @@ func TestReportedCostSumsTheUsageAndIgnoresAgy(t *testing.T) {
 func TestThinkingFallsBackToTheRolesHarness(t *testing.T) {
 	at := time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 	d := data{
-		sessions: []session{{Span: metrics.Span{Role: "engineer", Harness: "omp", Model: "configured-name", Started: at, Ended: at.Add(time.Second), TokensIn: 5}}},
+		sessions: []session{{Role: "engineer", Harness: "omp", Model: "configured-name", Started: at, Ended: at.Add(time.Second), TokensIn: 5}},
 		reports:  []record.RoleReport{{Role: "engineer", Cost: record.Cost{Harness: "omp", Model: "normalized-name", Thinking: "high", Tokens: 5}}},
 	}
 	_, models := d.roleCosts()

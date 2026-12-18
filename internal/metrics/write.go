@@ -2,6 +2,7 @@ package metrics
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -50,9 +51,7 @@ func projectSQL(project, conversation int) string {
 
 func withAttr(m map[string]any, k string, v any) map[string]any {
 	out := make(map[string]any, len(m)+1)
-	for a, b := range m {
-		out[a] = b
-	}
+	maps.Copy(out, m)
 	out[k] = v
 	return out
 }

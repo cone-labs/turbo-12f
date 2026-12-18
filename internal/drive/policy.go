@@ -2,6 +2,7 @@ package drive
 
 import (
 	"fmt"
+	"maps"
 	"sort"
 	"strings"
 
@@ -34,13 +35,11 @@ var BlindHiddenFields = []string{"test_globs", "protected_paths", "worktree"}
 
 func BlindPrompt(stdout string, context Context) (string, error) {
 	head := stdout
-	if i := strings.LastIndex(stdout, ContextMarker+"\n"); i >= 0 {
-		head = stdout[:i]
+	if before, _, ok := strings.CutLast(stdout, ContextMarker+"\n"); ok {
+		head = before
 	}
 	shown := make(map[string]any, len(context))
-	for k, v := range context {
-		shown[k] = v
-	}
+	maps.Copy(shown, context)
 	for _, k := range BlindHiddenFields {
 		delete(shown, k)
 	}

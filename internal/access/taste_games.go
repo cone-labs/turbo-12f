@@ -139,7 +139,7 @@ func Play(game string, in PlayInput) (PlayResult, error) {
 	if g.Kind == "pick" {
 		var titles []string
 		for _, r := range g.Rounds {
-			for _, id := range strings.Split(strings.ToLower(in.Picks[r.ID]), ",") {
+			for id := range strings.SplitSeq(strings.ToLower(in.Picks[r.ID]), ",") {
 				if i := slices.IndexFunc(r.Options, func(o Option) bool { return o.ID == id }); i >= 0 {
 					titles = append(titles, strings.ToLower(r.Options[i].Title))
 				}

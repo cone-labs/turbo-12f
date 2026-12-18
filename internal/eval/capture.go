@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/gitio"
@@ -287,8 +288,8 @@ func previousBlockingFindings(h record.Home, req, lane string, current record.Ro
 	if err != nil {
 		return nil
 	}
-	for i := len(reports) - 1; i >= 0; i-- {
-		r := reports[i]
+	for _, r := range slices.Backward(reports) {
+
 		if r.Role == "code-review" && r.Lane == lane && r.Verdict == record.Fail && r.Ended.Before(current.Ended) {
 			return r.Findings
 		}

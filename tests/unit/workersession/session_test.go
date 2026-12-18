@@ -117,8 +117,8 @@ func TestPrepareAgyCleansScratchHomeOnFinish(t *testing.T) {
 	}
 	var agyHome string
 	for _, kv := range spec.Env {
-		if strings.HasPrefix(kv, "HOME=") {
-			agyHome = strings.TrimPrefix(kv, "HOME=")
+		if after, ok := strings.CutPrefix(kv, "HOME="); ok {
+			agyHome = after
 			break
 		}
 	}

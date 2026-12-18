@@ -396,7 +396,7 @@ var (
 func splitScreens(text string) (design string, screens []ScreenBrief, rules *GameRules) {
 	var kept, section []string
 	in := false
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		trimmed := strings.TrimRight(line, " \t\r")
 		switch {
 		case trimmed == "## "+screensHeading:

@@ -246,7 +246,7 @@ func TestAFailedDeliveryStepStopsThereAndNamesOneRetry(t *testing.T) {
 				t.Fatalf("code %d: %s", r.code, r.all())
 			}
 			var retries []string
-			for _, l := range strings.Split(r.all(), "\n") {
+			for l := range strings.SplitSeq(r.all(), "\n") {
 				if strings.Contains(strings.ToLower(l), "retry") {
 					retries = append(retries, l)
 				}

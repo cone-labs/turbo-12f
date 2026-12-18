@@ -286,10 +286,7 @@ func (c *mockCtx) matrixBody() string {
 	var in [4][]int
 	for i, it := range items {
 		h, _ := groupOf(it)
-		q := quadrantOf(h)
-		if q < 0 {
-			q = 0
-		}
+		q := max(quadrantOf(h), 0)
 		if names[q] == "" {
 			names[q] = h
 		}

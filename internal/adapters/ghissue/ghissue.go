@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -589,8 +590,8 @@ func applyBoundsWithLimit(issue *Issue, maxBytes int) {
 
 	kept := make([]Comment, 0, len(issue.Comments))
 	droppedBySize := false
-	for i := len(issue.Comments) - 1; i >= 0; i-- {
-		c := issue.Comments[i]
+	for _, c := range slices.Backward(issue.Comments) {
+
 		cost := len(formatComment(c)) + 2
 		if cost <= remaining {
 			kept = append(kept, c)
@@ -652,7 +653,7 @@ func truncateMarkdown(s string, maxBytes int) string {
 
 func unclosedFence(s string) bool {
 	inFence := false
-	for _, line := range strings.Split(s, "\n") {
+	for line := range strings.SplitSeq(s, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "```") {
 			inFence = !inFence

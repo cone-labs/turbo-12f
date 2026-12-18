@@ -313,13 +313,11 @@ func TestConcurrentSyncsOpenEachLaneOnce(t *testing.T) {
 
 	var wg sync.WaitGroup
 	for range 6 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			if err := testSync(board.client(), home, reqID, "", io.Discard).syncIssuesAndPRs(context.Background()); err != nil {
 				t.Errorf("sync: %v", err)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	board.mu.Lock()

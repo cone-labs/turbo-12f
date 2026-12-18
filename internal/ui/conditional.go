@@ -131,7 +131,7 @@ func (w *versionWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 func matchesTag(values []string, tag string) bool {
 	for _, v := range values {
-		for _, t := range strings.Split(v, ",") {
+		for t := range strings.SplitSeq(v, ",") {
 			if strings.TrimPrefix(strings.TrimSpace(t), "W/") == tag {
 				return true
 			}

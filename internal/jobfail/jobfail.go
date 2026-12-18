@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"os/exec"
+	"slices"
 	"strings"
 
 	"github.com/cone-labs/turbo-12f/internal/orchestrator"
@@ -61,8 +62,8 @@ func outputLine(lines []string) string {
 			return truncate(trimmed)
 		}
 	}
-	for i := len(lines) - 1; i >= 0; i-- {
-		trimmed := strings.TrimSpace(lines[i])
+	for _, line := range slices.Backward(lines) {
+		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, WorkerStartedPrefix) || strings.HasPrefix(trimmed, CredentialsReadyPrefix) {
 			continue
 		}

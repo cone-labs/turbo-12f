@@ -150,8 +150,7 @@ func projectConnectErrStatus(err error) int {
 	if errors.Is(err, devops.ErrBadInput) {
 		return http.StatusBadRequest
 	}
-	var gerr *ghrepo.Error
-	if errors.As(err, &gerr) {
+	if _, ok := errors.AsType[*ghrepo.Error](err); ok {
 		return githubErrorStatus(err)
 	}
 	return http.StatusInternalServerError
@@ -340,15 +339,15 @@ func (s *Server) projectDeliveredRows(ids []string) []projectDeliveryRow {
 		} else {
 			title = id
 		}
-		for i := len(evs) - 1; i >= 0; i-- {
-			if evs[i].Type == record.EvDelivered {
-				by, _ := evs[i].Detail["by"].(string)
-				promo, _ := evs[i].Detail["promotion"].(string)
+		for _, ev := range slices.Backward(evs) {
+			if ev.Type == record.EvDelivered {
+				by, _ := ev.Detail["by"].(string)
+				promo, _ := ev.Detail["promotion"].(string)
 				rows = append(rows, projectDeliveryRow{
 					Request:   id,
 					Title:     title,
 					By:        rollup.NormalizeActor(by),
-					At:        int64(evs[i].TS),
+					At:        int64(ev.TS),
 					Promotion: promo,
 				})
 				break

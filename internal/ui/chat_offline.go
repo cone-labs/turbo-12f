@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"regexp"
@@ -104,7 +105,7 @@ func (o *offlineChat) conversation(w http.ResponseWriter, r *http.Request, id st
 		return false
 	}
 	page := conversationPage{
-		pageBase: pageBase{ID: id, Access: accessView{Editor: g.Answer, Run: g.Answer}, Title: offlineTitle(msgs), FullTitle: offlineTitle(msgs)},
+		ID: id, Access: accessView{Editor: g.Answer, Run: g.Answer}, Title: offlineTitle(msgs), FullTitle: offlineTitle(msgs),
 		Messages: []message{},
 		Gate:     gateView{},
 		Lanes:    []rollup.Lane{},
@@ -231,9 +232,7 @@ func (c *capturedResponse) Write(p []byte) (int, error) {
 }
 
 func (c *capturedResponse) replay(w http.ResponseWriter) {
-	for k, v := range c.header {
-		w.Header()[k] = v
-	}
+	maps.Copy(w.Header(), c.header)
 	if c.code == 0 {
 		c.code = http.StatusOK
 	}

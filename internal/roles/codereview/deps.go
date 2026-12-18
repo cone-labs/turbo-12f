@@ -226,8 +226,8 @@ func jsResolvedDeps(commit string, readLock func(string) ([]byte, string, error)
 				return nil, fmt.Errorf("%s at %.12s: %w", lockPath, commit, err)
 			}
 			for k := range doc.Packages {
-				if idx := strings.LastIndex(k, "node_modules/"); idx >= 0 {
-					if name := k[idx+len("node_modules/"):]; name != "" {
+				if _, after, ok := strings.CutLast(k, "node_modules/"); ok {
+					if name := after; name != "" {
 						out[name] = true
 					}
 				}

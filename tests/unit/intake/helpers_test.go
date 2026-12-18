@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -41,9 +43,7 @@ func issue(number int, body any, extra map[string]any) map[string]any {
 	data := map[string]any{"number": number, "title": "Fix greet", "body": body,
 		"html_url": fmt.Sprintf("https://github.example/o/r/issues/%d", number),
 		"labels":   []any{map[string]any{"name": "factory"}}}
-	for k, v := range extra {
-		data[k] = v
-	}
+	maps.Copy(data, extra)
 	return data
 }
 
@@ -205,12 +205,7 @@ func (c *githubCase) ok(items []any, extra ...string) result {
 }
 
 func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, want)
 }
 
 func (c *githubCase) factory(items []any, extra ...string) result {
